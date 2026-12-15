@@ -956,7 +956,7 @@ describe('getE2BExecutor, egress allowlist', () => {
     expect(createOptions.network.allowOut).toContain('app.agiworkforce.test');
   });
 
-  it('allows extra hostnames on top of the trusted preset', async () => {
+  it('allows exact extra hostnames on top of the trusted preset and drops a saved wildcard', async () => {
     const { getE2BExecutor } = await import('../runtime');
     await getE2BExecutor({
       ...codeScope('code-extra-hosts', 'trusted'),
@@ -967,8 +967,9 @@ describe('getE2BExecutor, egress allowlist', () => {
       network: { allowOut: string[] };
     };
     expect(createOptions.network.allowOut).toEqual(
-      expect.arrayContaining(['api.example.com', '*.internal.example.com', 'github.com']),
+      expect.arrayContaining(['api.example.com', 'github.com']),
     );
+    expect(createOptions.network.allowOut).not.toContain('*.internal.example.com');
   });
 
   it('allows only the extra hosts and the proxy host under none, nothing else', async () => {

@@ -429,8 +429,19 @@ function resolveAllowOutHosts(
   if (networkAccess === 'trusted') {
     for (const host of TRUSTED_CODE_HOSTS) hosts.add(host);
   }
-  for (const host of extraHosts ?? []) hosts.add(host);
+  for (const host of extraHosts ?? []) {
+    // A wildcard lets every subdomain through, wherever its owner points it, and
+    // no lookup can show those stay off private addresses. New sessions refuse
+    // one before creation; this drops any a saved session or environment still
+    // carries, so a resume never opens it.
+    if (isWildcardHost(host)) continue;
+    hosts.add(host);
+  }
   return [...hosts];
+}
+
+function isWildcardHost(host: string): boolean {
+  return host.includes('*');
 }
 
 function createNetworkOptions(

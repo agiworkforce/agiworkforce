@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/services/cloud-code-session-service');
+type ManagedComputeAccessModule = typeof import('@/lib/services/managed-compute-access');
 
 const {
   mockGetUserScopedDb,
@@ -9,6 +10,8 @@ const {
   mockE2bReady,
   mockBetaEnabled,
   mockOpenPullRequest,
+  mockGetSubscription,
+  mockEvaluateAccess,
 } = vi.hoisted(() => ({
   mockGetUserScopedDb: vi.fn(),
   mockRateLimit: vi.fn(),
@@ -16,6 +19,8 @@ const {
   mockE2bReady: vi.fn(),
   mockBetaEnabled: vi.fn(),
   mockOpenPullRequest: vi.fn(),
+  mockGetSubscription: vi.fn(),
+  mockEvaluateAccess: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -33,6 +38,13 @@ vi.mock('@/lib/managed-compute-gate', () => ({
   isManagedComputePrivateBetaEnabled: mockBetaEnabled,
 }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
+vi.mock('@/lib/services/subscription-service', () => ({
+  SubscriptionService: { getSubscription: mockGetSubscription },
+}));
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => {
+  const actual = await importOriginal<ManagedComputeAccessModule>();
+  return { ...actual, evaluateManagedComputeAccess: mockEvaluateAccess };
+});
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return { ...actual, openCloudCodeSessionPullRequest: mockOpenPullRequest };
@@ -61,6 +73,8 @@ beforeEach(() => {
   mockE2bReady.mockReturnValue(true);
   mockBetaEnabled.mockReturnValue(true);
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockEvaluateAccess.mockResolvedValue({ allowed: true });
   mockOpenPullRequest.mockResolvedValue({
     session: { id: SESSION_ID },
     url: 'https://github.com/acme/widgets/pull/7',

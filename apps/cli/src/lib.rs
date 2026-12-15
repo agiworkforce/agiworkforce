@@ -2037,6 +2037,25 @@ pub fn resolve_destructive_decision(force: bool, interactive: bool) -> Destructi
 
 /// Names of the plugins installed for this folder and account, by directory
 /// and manifest name.
+/// The integrity claim an install command was given. AUDIT-FIX: H-16, every
+/// install path asks for one: a publisher signature, a pinned digest or the
+/// explicit unsafe override.
+fn plugin_integrity_claim(
+    integrity: Option<&str>,
+    unsafe_no_integrity: bool,
+) -> anyhow::Result<plugins::PluginIntegrity> {
+    match (integrity, unsafe_no_integrity) {
+        (Some(claim), _) if claim.starts_with("sha256:") => {
+            Ok(plugins::PluginIntegrity::PinnedSha256(claim.to_string()))
+        }
+        (Some(claim), _) => anyhow::bail!(
+            "Refusing install: unsupported integrity claim '{claim}'. Only --integrity sha256:<hex> is implemented."
+        ),
+        (None, true) => Ok(plugins::PluginIntegrity::UnsafeSkip),
+        (None, false) => Ok(plugins::PluginIntegrity::PublisherSignature),
+    }
+}
+
 pub(crate) fn installed_plugin_names() -> Vec<String> {
     let mut manager = plugins::PluginsManager::new();
     if manager
@@ -2430,6 +2449,13 @@ enum MarketplaceSubcommand {
         /// Installation scope (user, project, local).
         #[arg(long, default_value = "user")]
         scope: String,
+        /// `sha256:<hex>` the installed plugin must hash to, as for `agi plugin install`.
+        /// `agi plugin digest <path>` prints it. An unsigned plugin needs it.
+        #[arg(long)]
+        integrity: Option<String>,
+        /// Bypass integrity verification. Prints a warning to stderr every install.
+        #[arg(long)]
+        unsafe_no_integrity: bool,
         /// Install an unsigned plugin when `plugins.require_signed` is set, unless managed
         /// settings forbid the override.
         #[arg(long)]
@@ -6969,19 +6995,8 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                         git_ref,
                     } => {
                         // AUDIT-FIX: H-16, supply-chain integrity is required.
-                        let pintegrity = match (integrity.as_deref(), *unsafe_no_integrity) {
-                            (Some(s), _) if s.starts_with("sha256:") => {
-                                plugins::PluginIntegrity::PinnedSha256(s.to_string())
-                            }
-                            (Some(s), _) => {
-                                anyhow::bail!(
-                                    "Refusing install: unsupported integrity claim '{}'. Only --integrity sha256:<hex> is implemented.",
-                                    s
-                                );
-                            }
-                            (None, true) => plugins::PluginIntegrity::UnsafeSkip,
-                            (None, false) => plugins::PluginIntegrity::PublisherSignature,
-                        };
+                        let pintegrity =
+                            plugin_integrity_claim(integrity.as_deref(), *unsafe_no_integrity)?;
                         let psignature =
                             plugins::PluginSignaturePolicy::configured(*unsafe_allow_unsigned)
                                 .map_err(|error| anyhow::anyhow!("Refusing install: {error}"))?;
@@ -7789,12 +7804,16 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     MarketplaceSubcommand::Install {
                         source,
                         scope,
+                        integrity,
+                        unsafe_no_integrity,
                         unsafe_allow_unsigned,
                     } => {
+                        let claim =
+                            plugin_integrity_claim(integrity.as_deref(), *unsafe_no_integrity)?;
                         let policy =
                             plugins::PluginSignaturePolicy::configured(*unsafe_allow_unsigned)
                                 .map_err(|error| anyhow::anyhow!("Refusing install: {error}"))?;
-                        mp.install(source, &home, scope, &policy).await?;
+                        mp.install(source, &home, scope, &policy, &claim).await?;
                         Ok(())
                     }
                     MarketplaceSubcommand::Uninstall { name } => {

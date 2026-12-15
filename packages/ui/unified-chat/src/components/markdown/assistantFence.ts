@@ -334,7 +334,7 @@ export function classifyAssistantFence(
   }
   if (normalized === 'citation') {
     const citation = parseCitation(source);
-    const href = citation ? safeHref(citation.href) : null;
+    const href = citation?.href ? safeHref(citation.href) : null;
     if (!citation || !href) return fallback('invalid', normalized, source);
     return { kind: 'citation', ...citation, href };
   }

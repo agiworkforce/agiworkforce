@@ -82,3 +82,30 @@ describe('a surface asking the bubble to open its editor', () => {
     expect(controller.onEditRequestHandled).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the Edit control while a reply streams', () => {
+  function renderEditable(controller: MessageInlineEditController) {
+    render(
+      <MessageInlineEditProvider value={controller}>
+        <MessageBubble message={userMessage()} onEdit={vi.fn()} />
+      </MessageInlineEditProvider>,
+    );
+    return screen.getByRole('button', { name: 'Edit message' });
+  }
+
+  it('is disabled while the surface refuses edits, rather than doing nothing on click', () => {
+    const beginEdit = vi.fn(() => false);
+    const button = renderEditable({ beginEdit, submitEdit: vi.fn(), editPaused: true });
+
+    expect(button).toBeDisabled();
+  });
+
+  it('opens the editor once the reply has finished', () => {
+    const beginEdit = vi.fn(() => true);
+    const button = renderEditable({ beginEdit, submitEdit: vi.fn(), editPaused: false });
+
+    expect(button).not.toBeDisabled();
+    button.click();
+    expect(beginEdit).toHaveBeenCalledWith('msg-1');
+  });
+});

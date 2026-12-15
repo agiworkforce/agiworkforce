@@ -1,6 +1,12 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
-import { promptBeforeReply, scheduleFromPromptHref } from './schedule-from-turn';
+import {
+  SCHEDULE_DRAFT_QUERY_PARAM,
+  promptBeforeReply,
+  readScheduleDraft,
+  scheduleFromPromptHref,
+} from './schedule-from-turn';
 
 describe('turning a finished chat turn into a schedule', () => {
   const messages = [
@@ -17,9 +23,19 @@ describe('turning a finished chat turn into a schedule', () => {
     expect(promptBeforeReply(messages, 'missing')).toBeNull();
   });
 
-  it('hands the request to the schedules page in the URL', () => {
-    expect(scheduleFromPromptHref('Draft & send')).toBe(
-      '/chat/schedules?fromPrompt=Draft%20%26%20send',
+  it('hands the request to the schedules page without putting it in the URL', () => {
+    const href = scheduleFromPromptHref('Draft & send the payroll numbers');
+    const target = new URL(href, 'https://agi.invalid');
+
+    expect(target.pathname).toBe('/chat/schedules');
+    expect(href).not.toContain('payroll');
+    expect(readScheduleDraft(target.searchParams.get(SCHEDULE_DRAFT_QUERY_PARAM))).toBe(
+      'Draft & send the payroll numbers',
     );
+  });
+
+  it('reads nothing for a draft id that was never stored or is malformed', () => {
+    expect(readScheduleDraft('00000000-0000-4000-8000-000000000000')).toBeNull();
+    expect(readScheduleDraft('../other-key')).toBeNull();
   });
 });

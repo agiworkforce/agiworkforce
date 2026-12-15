@@ -200,7 +200,6 @@ const ROW_LABEL_TEMPORARY = TEMPORARY_CHAT_LABEL;
 const ROW_LABEL_TEMPORARY_SAVING = `${TEMPORARY_CHAT_LABEL} · saving…`;
 const ROW_LABEL_MANAGE_CONNECTORS = 'Manage in Settings';
 const ROW_LABEL_OPEN_CONNECTORS = 'Manage connectors';
-const ROW_LABEL_BROWSE_CONNECTORS = 'Browse connectors';
 const ROW_LABEL_ADD_CUSTOM_CONNECTOR = 'Add custom connector';
 const ROW_LABEL_MANAGE_SKILLS = 'Manage skills';
 const ROW_LABEL_MANAGE_PLUGINS = 'Manage plugins';
@@ -1453,14 +1452,6 @@ function ChatMenu(props: MenuProps) {
             className={SUBMENU_MANAGE_CLASS}
           >
             {ROW_LABEL_OPEN_CONNECTORS}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => openDirectorySettings(props, SETTINGS_SECTION_CONNECTORS)}
-            className={SUBMENU_MANAGE_CLASS}
-          >
-            {ROW_LABEL_BROWSE_CONNECTORS}
           </button>
           {connectorsReleased() ? (
             <button

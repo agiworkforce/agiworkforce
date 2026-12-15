@@ -68,6 +68,7 @@ import {
   ACTION_ICON_SIZE_DESCENDANT,
   ACTION_ROW_MIN_HEIGHT,
 } from './messageActionRow';
+import { sentAtLabel } from './sent-at-label';
 import { variantDeleteConfirm } from './variantDeleteConfirm';
 import {
   RESPONSE_RATING_REMOVE_FAILED,
@@ -367,6 +368,8 @@ export interface MessageInlineEditController {
    */
   requestedEditMessageId?: string | null;
   onEditRequestHandled?: () => void;
+  /** True while the surface refuses every edit because a reply is streaming. */
+  editPaused?: boolean;
 }
 
 const MessageInlineEditContext = React.createContext<MessageInlineEditController | null>(null);
@@ -794,6 +797,8 @@ interface MessageBubbleProps {
    */
   countVariantFollowers?: (messageId: string) => number;
   onPin?: (messageId: string) => void;
+  /** Hides the rating buttons, for a turn the server keeps no row for (a temporary chat). */
+  ratingUnavailable?: boolean;
   onReact?: (messageId: string, reactionType: 'up' | 'down' | null) => void;
   onBranch?: (messageId: string) => void;
   isBranching?: boolean;
@@ -865,6 +870,7 @@ const MessageBubbleComponent = function MessageBubble({
   onDeleteVariant,
   countVariantFollowers,
   onPin,
+  ratingUnavailable = false,
   onBranch,
   isBranching = false,
   branchNavigation,
@@ -1005,6 +1011,7 @@ const MessageBubbleComponent = function MessageBubble({
   // open; `submitEdit` performs the replacing resend. Absent provider => the
   // legacy `onEdit` (composer prefill) still runs, so no surface loses Edit.
   const inlineEdit = useMessageInlineEdit();
+  const editPaused = inlineEdit?.editPaused === true;
   const [isEditing, setIsEditing] = useState(false);
 
   useLayoutEffect(() => {
@@ -2978,6 +2985,7 @@ const MessageBubbleComponent = function MessageBubble({
             <ResearchActivity
               research={message.metadata.research}
               messageId={message.id}
+              servedModelId={message.model ?? message.metadata?.model ?? null}
               isStreaming={message.isStreaming ?? false}
               isRetrying={isRetryingResearch}
               {...(onRetryResearch ? { onRetry: () => onRetryResearch(message.id) } : {})}
@@ -4170,11 +4178,15 @@ const MessageBubbleComponent = function MessageBubble({
                             className={cn(ACTION_BUTTON_SIZE, ACTION_BUTTON_TONE)}
                             onClick={handleBeginEdit}
                             aria-label="Edit message"
+                            aria-disabled={editPaused || undefined}
+                            disabled={editPaused}
                           >
                             <Pencil className={ACTION_ICON_SIZE} aria-hidden="true" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Edit</TooltipContent>
+                        <TooltipContent>
+                          {editPaused ? 'Edit when the reply finishes' : 'Edit'}
+                        </TooltipContent>
                       </Tooltip>
                     )}
 
@@ -4199,7 +4211,7 @@ const MessageBubbleComponent = function MessageBubble({
                       </Tooltip>
                     )}
 
-                    {!isUser && hasReadableTurn && (
+                    {!isUser && hasReadableTurn && !ratingUnavailable && (
                       <>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -4402,10 +4414,7 @@ const MessageBubbleComponent = function MessageBubble({
                               title={message.timestamp.toLocaleString()}
                               className="tabular-nums"
                             >
-                              {message.timestamp.toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
+                              {sentAtLabel(message.timestamp)}
                             </time>
                           </span>
                           {answeredByLabel && (
@@ -4801,6 +4810,7 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   if (prev.onDeleteVariant !== next.onDeleteVariant) return false;
   if (prev.countVariantFollowers !== next.countVariantFollowers) return false;
   if (prev.onPin !== next.onPin) return false;
+  if (prev.ratingUnavailable !== next.ratingUnavailable) return false;
   if (prev.onReact !== next.onReact) return false;
   if (prev.onBranch !== next.onBranch) return false;
   if (prev.onReadAloud !== next.onReadAloud) return false;

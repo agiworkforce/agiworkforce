@@ -203,6 +203,7 @@ impl Marketplace {
         home: &Path,
         scope: &str,
         signature: &crate::plugins::PluginSignaturePolicy,
+        integrity: &crate::plugins::PluginIntegrity,
     ) -> Result<()> {
         let plugins_dir = home.join("plugins");
         std::fs::create_dir_all(&plugins_dir).context("failed to create plugins directory")?;
@@ -234,8 +235,10 @@ impl Marketplace {
             self.install_from_path(source, &name, &plugins_dir)?
         };
 
+        // The same provenance gate `agi plugin install` applies: a publisher
+        // signature, a pinned digest, or the explicit unsafe override.
         let signature_state =
-            match crate::plugins::evaluate_plugin_signature(&install_path, signature) {
+            match crate::plugins::verify_plugin_provenance(&install_path, integrity, signature) {
                 Ok(state) => state,
                 Err(error) => {
                     let _ = std::fs::remove_dir_all(&install_path);
@@ -1330,6 +1333,7 @@ mod tests {
                 home.path(),
                 "user",
                 &crate::plugins::PluginSignaturePolicy::default(),
+                &crate::plugins::PluginIntegrity::PublisherSignature,
             )
             .await
             .unwrap_err()
@@ -1386,9 +1390,35 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn marketplace_install_accepts_an_unsigned_plugin_by_default_and_lists_it_unsigned() {
+    async fn marketplace_install_refuses_an_unsigned_plugin_with_no_integrity_claim() {
         let home = tempfile::tempdir().unwrap();
         let (_source, source_dir) = unsigned_source();
+
+        let err = Marketplace
+            .install(
+                source_dir.to_str().unwrap(),
+                home.path(),
+                "user",
+                &crate::plugins::PluginSignaturePolicy::default(),
+                &crate::plugins::PluginIntegrity::PublisherSignature,
+            )
+            .await
+            .unwrap_err()
+            .to_string();
+
+        assert!(err.contains("--integrity sha256"), "{err}");
+        assert!(!home.path().join("plugins").join("unsigned").exists());
+        assert!(!Marketplace::list_installed(home.path())
+            .plugins
+            .contains_key("unsigned"));
+    }
+
+    #[tokio::test]
+    async fn marketplace_install_accepts_an_unsigned_plugin_with_a_matching_digest_and_lists_it_unsigned(
+    ) {
+        let home = tempfile::tempdir().unwrap();
+        let (_source, source_dir) = unsigned_source();
+        let digest = crate::plugins::plugin_content_sha256(&source_dir).unwrap();
 
         Marketplace
             .install(
@@ -1396,6 +1426,7 @@ mod tests {
                 home.path(),
                 "user",
                 &crate::plugins::PluginSignaturePolicy::default(),
+                &crate::plugins::PluginIntegrity::PinnedSha256(format!("sha256:{digest}")),
             )
             .await
             .unwrap();
@@ -1904,6 +1935,7 @@ mod tests {
                     require_signed: true,
                     ..Default::default()
                 },
+                &crate::plugins::PluginIntegrity::UnsafeSkip,
             )
             .await
             .unwrap_err()

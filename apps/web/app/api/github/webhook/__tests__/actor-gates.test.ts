@@ -230,6 +230,29 @@ describe('automatic pull request review', () => {
     expect(mocks.getPrReviewSnapshot).not.toHaveBeenCalled();
   });
 
+  it('refuses to review when the in-flight check cannot be read, rather than reading it as none', async () => {
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('from github_installations')) return [LINKED_INSTALLATION];
+      if (sql.includes('order by attempted_at desc limit 1')) {
+        throw new Error('database unavailable');
+      }
+      if (sql.includes('count(*)')) return [{ cnt: '0' }];
+      if (sql.includes('insert into github_pr_review_attempts')) return [{ id: 'attempt-1' }];
+      return [];
+    });
+
+    await POST(request('pull_request', pullRequestEvent('MEMBER')));
+    await settleBackgroundWork();
+
+    expect(
+      mocks.query.mock.calls.some(([sql]) =>
+        String(sql).includes('order by attempted_at desc limit 1'),
+      ),
+    ).toBe(true);
+    expect(mocks.reviewPullRequestDiff).not.toHaveBeenCalled();
+    expect(mocks.getPrReviewSnapshot).not.toHaveBeenCalled();
+  });
+
   it('counts a failed attempt that spent tokens against the cap', async () => {
     await POST(request('pull_request', pullRequestEvent('MEMBER')));
     await vi.waitFor(() => expect(settlementCount()).toBe(1));

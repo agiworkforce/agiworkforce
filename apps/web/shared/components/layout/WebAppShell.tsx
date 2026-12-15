@@ -61,7 +61,7 @@ import {
   toggleConversationArchive,
 } from '@shared/components/layout/sidebar-session-actions';
 import {
-  copyProjectLink,
+  projectShareHref,
   deleteProjectOptimistically,
   projectHref,
   projectNewChatHref,
@@ -410,7 +410,10 @@ export function WebAppShell({
   // kebab menu is where the rename field actually lives, this shell has no
   // settings dialog of its own to open inline.
   const handleProjectRename = handleProjectSettings;
-  const handleProjectShare = useCallback((projectId: string) => copyProjectLink(projectId), []);
+  const handleProjectShare = useCallback(
+    (projectId: string) => router.push(projectShareHref(projectId)),
+    [router],
+  );
   const handleProjectPin = useCallback(
     (projectId: string) => {
       const project = storeProjects.find((p) => p.id === projectId);

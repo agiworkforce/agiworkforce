@@ -5582,7 +5582,7 @@ fn handle_theme_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
             // TUI recolors on the next frame.
             crate::tui::terminal_palette::set_active_theme(choice.applied() as u8);
             // Persist so the choice survives a restart.
-            let text = theme_set_message(choice, app.config.persist_theme_project(choice.slug()));
+            let text = theme_set_message(choice, app.config.persist_theme_user(choice.slug()));
             app.input.clear();
             app.cursor = 0;
             app.chat_messages.push(ChatMessage {
@@ -5646,12 +5646,25 @@ fn detect_mode_intent(text: &str) -> Option<InteractionMode> {
     let slash_command = lower.trim_start().starts_with('/');
     let exact = exact.strip_prefix('/').unwrap_or(exact).trim();
 
+    // Leaving plan mode is checked first: "exit plan mode" names plan mode too,
+    // and must not switch into it.
+    if !slash_command
+        && (lower.contains("exit plan")
+            || lower.contains("leave plan")
+            || lower.contains("out of plan mode")
+            || lower.contains("stop planning"))
+    {
+        return Some(InteractionMode::Chat);
+    }
+
     // Plan mode triggers, non-escalating (read-only), natural language allowed.
+    // A bare mention of "plan mode" switches only when it is the whole message,
+    // so a question about plan mode does not change the session.
     if !slash_command
         && (lower.contains("go to plan mode")
             || lower.contains("enter plan mode")
             || lower.contains("switch to plan")
-            || lower.contains("plan mode")
+            || exact == "plan mode"
             || lower.contains("plan this first")
             || lower.contains("plan first")
             || lower.contains("plan before")
@@ -5701,12 +5714,7 @@ fn detect_mode_intent(text: &str) -> Option<InteractionMode> {
     }
 
     // Back to chat mode, non-escalating (de-escalates), natural language allowed.
-    if !slash_command
-        && (lower.contains("normal mode")
-            || lower.contains("chat mode")
-            || lower.contains("exit plan")
-            || lower.contains("stop planning"))
-    {
+    if !slash_command && (lower.contains("normal mode") || lower.contains("chat mode")) {
         return Some(InteractionMode::Chat);
     }
 
@@ -6740,7 +6748,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                         crate::tui::terminal_palette::set_active_theme(choice.applied() as u8);
                         SlashResult::SystemMessage(theme_set_message(
                             choice,
-                            app.config.persist_theme_project(choice.slug()),
+                            app.config.persist_theme_user(choice.slug()),
                         ))
                     }
                     None => SlashResult::SystemMessage(format!(
@@ -9740,6 +9748,27 @@ mod tests {
         assert_eq!(
             detect_mode_intent("back to chat mode"),
             Some(InteractionMode::Chat)
+        );
+    }
+
+    #[test]
+    fn leaving_or_asking_about_plan_mode_does_not_enter_it() {
+        for phrase in [
+            "exit plan mode",
+            "please leave plan mode now",
+            "get out of plan mode",
+        ] {
+            assert_eq!(
+                detect_mode_intent(phrase),
+                Some(InteractionMode::Chat),
+                "{phrase}"
+            );
+        }
+        assert_eq!(detect_mode_intent("how does plan mode work?"), None);
+        assert_eq!(detect_mode_intent("plan mode"), Some(InteractionMode::Plan));
+        assert_eq!(
+            detect_mode_intent("enter plan mode"),
+            Some(InteractionMode::Plan)
         );
     }
 

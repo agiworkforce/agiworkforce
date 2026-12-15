@@ -21,14 +21,15 @@ export function projectNewChatHref(projectId: string): string {
   return `/chat?projectId=${encodeURIComponent(projectId)}`;
 }
 
-export async function copyProjectLink(projectId: string): Promise<void> {
-  const url = `${window.location.origin}${projectHref(projectId)}`;
-  try {
-    await navigator.clipboard.writeText(url);
-    toast.success('Project link copied');
-  } catch {
-    toast.error('Could not copy the project link');
-  }
+export const PROJECT_SHARE_QUERY_PARAM = 'share';
+
+/**
+ * Share from a sidebar row opens the project with its sharing dialog, where the
+ * audience and invitations are set. Copying the bare project URL shared nothing:
+ * the link opens only for someone who already has access.
+ */
+export function projectShareHref(projectId: string): string {
+  return `${projectHref(projectId)}?${PROJECT_SHARE_QUERY_PARAM}=1`;
 }
 
 export async function toggleProjectPin(

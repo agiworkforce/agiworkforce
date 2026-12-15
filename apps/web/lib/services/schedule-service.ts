@@ -926,9 +926,14 @@ function validateScheduleInput(
   });
 }
 
+/**
+ * Schedules that still hold a place in the plan allowance. A completed or expired
+ * schedule can never be edited or turned back on, so it no longer counts.
+ */
 export async function countSchedules(db: DatabaseAdapter, userId: string): Promise<number> {
   const [row] = await db.query<{ count: string }>(
-    `select count(*)::text as count from scheduled_tasks where user_id = $1`,
+    `select count(*)::text as count from scheduled_tasks
+      where user_id = $1 and status not in ('completed', 'expired')`,
     [userId],
   );
   const parsed = Number.parseInt(row?.count ?? '0', 10);
@@ -1769,17 +1774,31 @@ function boundedError(error: string | null | undefined): string | null {
   return error.slice(0, MAX_ERROR_LENGTH);
 }
 
+interface ScheduleRunOutcome {
+  status: Exclude<ScheduleRunStatus, 'running' | 'awaiting_approval'>;
+  result?: Record<string, unknown> | ScheduledExecutionResult | null;
+  error?: string | null;
+  completedAt: Date;
+  requireExpiredLease?: boolean;
+}
+
 export async function finalizeScheduleRun(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
-  outcome: {
-    status: Exclude<ScheduleRunStatus, 'running' | 'awaiting_approval'>;
-    result?: Record<string, unknown> | ScheduledExecutionResult | null;
-    error?: string | null;
-    completedAt: Date;
-    requireExpiredLease?: boolean;
-  },
+  outcome: ScheduleRunOutcome,
 ): Promise<ScheduleRun> {
+  return (await settleScheduleRun(db, claim, outcome)).run;
+}
+
+/**
+ * Finalizes a run and says whether the schedule queued another attempt for it,
+ * so a failure that will be retried is not announced as the schedule failing.
+ */
+async function settleScheduleRun(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  outcome: ScheduleRunOutcome,
+): Promise<{ run: ScheduleRun; retryQueued: boolean }> {
   const completedAt = outcome.completedAt.toISOString();
   const startedAt = new Date(claim.startedAt ?? claim.scheduledFor);
   const durationMs = Math.max(0, outcome.completedAt.getTime() - startedAt.getTime());
@@ -1821,7 +1840,13 @@ export async function finalizeScheduleRun(
         [claim.runId, claim.task.id],
       );
       if (!existing) throw new ScheduleNotFoundError('Schedule run not found');
-      return mapScheduleRun(existing);
+      const replayed = mapScheduleRun(existing);
+      return {
+        run: replayed,
+        retryQueued:
+          (replayed.status === 'failed' || replayed.status === 'timeout') &&
+          (currentTask.retryAttempt ?? 0) > 0,
+      };
     }
 
     let nextExecutionAt: string | null = currentTask.nextExecutionAt;
@@ -1933,7 +1958,7 @@ export async function finalizeScheduleRun(
     );
     const run = mapScheduleRun(runRow);
     reported.value = { task: currentTask, run, retryQueued: retryable };
-    return run;
+    return { run, retryQueued: retryable };
   });
   // After the commit: the writer takes a handle, not a transaction, and a card
   // that cannot be posted must not undo a run that finished. Only the call that
@@ -2004,8 +2029,11 @@ async function announceScheduleRun(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
   status: ScheduleRunStatus,
+  retryQueued: boolean,
 ): Promise<void> {
   if (status === 'running' || status === 'cancelled' || status === 'awaiting_approval') return;
+  // The attempt that ends the retries reports the failure; one that will be tried again does not.
+  if (retryQueued && status !== 'success') return;
   try {
     await enqueueJob(db, {
       kind: 'notifications.schedule-completed',
@@ -2408,10 +2436,10 @@ const SCHEDULE_DELETED_MESSAGE = 'The schedule was deleted while this run was in
 async function finalizeClaimedRun(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
-  outcome: Parameters<typeof finalizeScheduleRun>[2],
-): Promise<{ run: ScheduleRun; taskGone: boolean }> {
+  outcome: ScheduleRunOutcome,
+): Promise<{ run: ScheduleRun; taskGone: boolean; retryQueued: boolean }> {
   try {
-    return { run: await finalizeScheduleRun(db, claim, outcome), taskGone: false };
+    return { ...(await settleScheduleRun(db, claim, outcome)), taskGone: false };
   } catch (error) {
     if (!(error instanceof ScheduleNotFoundError)) throw error;
     logger.info(
@@ -2421,6 +2449,7 @@ async function finalizeClaimedRun(
     const completedAt = outcome.completedAt.toISOString();
     return {
       taskGone: true,
+      retryQueued: false,
       run: {
         id: claim.runId,
         taskId: claim.task.id,
@@ -2570,7 +2599,7 @@ async function runClaimedSchedule(
     });
     if (finalized.taskGone) return finalized.run;
     const run = await withRunChat(db, claim, finalized.run);
-    await announceScheduleRun(db, claim, run.status);
+    await announceScheduleRun(db, claim, run.status, finalized.retryQueued);
     return run;
   } catch (error) {
     const externallyCancelled = options.signal?.aborted === true;
@@ -2596,7 +2625,7 @@ async function runClaimedSchedule(
     }
     if (settled.taskGone) return settled.run;
     capture();
-    await announceScheduleRun(db, claim, settled.run.status);
+    await announceScheduleRun(db, claim, settled.run.status, settled.retryQueued);
     return settled.run;
   } finally {
     removeAbortListener();

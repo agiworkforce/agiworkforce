@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.js';
 
 if (!process.env['NODE_ENV']) {
   process.stderr.write(

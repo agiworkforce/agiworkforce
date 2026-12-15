@@ -136,8 +136,6 @@ authentication and by account after it (`chat-turn-pipeline.md`).
 - `WEB-ORG-VIEWER-ROLE-UNUSED-01`: the `viewer` role is assignable and no code path reads it.
 - `WEB-SSO-SCIM-CONFIG-NO-STEP-UP-01`: SSO connection and SCIM token changes need only a session,
   no fresh factor.
-- `WEB-CODE-PULL-REQUEST-ACCESS-01`: opening a pull request skips the subscription and workspace
-  Code policy check the other Code actions apply.
 
 ## Not verified here
 

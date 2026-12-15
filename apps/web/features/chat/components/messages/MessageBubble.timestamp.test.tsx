@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { getManagedModelPresentationLabel } from '@agiworkforce/unified-chat';
 import { getModels, isModelLive } from '@agiworkforce/types';
 import { MessageBubble } from './MessageBubble';
+import { sentAtLabel } from './sent-at-label';
 
 beforeEach(() => {
   useSettingsStore.setState({ showModelName: true });
@@ -53,9 +54,8 @@ describe('MessageBubble timestamp (CLR-03)', () => {
       expect(stamp.tagName).toBe('TIME');
       expect(stamp.getAttribute('dateTime')).toBe(SENT_AT.toISOString());
       expect(stamp.getAttribute('title')).toBe(SENT_AT.toLocaleString());
-      expect(stamp.textContent).toBe(
-        SENT_AT.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      );
+      expect(stamp.textContent).toBe(sentAtLabel(SENT_AT));
+      expect(stamp.textContent).toContain('2024');
     },
   );
 

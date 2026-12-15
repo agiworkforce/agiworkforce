@@ -352,7 +352,7 @@ import {
   toggleConversationArchive,
 } from '@shared/components/layout/sidebar-session-actions';
 import {
-  copyProjectLink,
+  projectShareHref,
   deleteProjectOptimistically,
   projectHref,
   projectNewChatHref,
@@ -5174,7 +5174,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     setProjectSettingsId(projectId);
   }, []);
 
-  const handleProjectShare = useCallback((projectId: string) => copyProjectLink(projectId), []);
+  const handleProjectShare = useCallback(
+    (projectId: string) => router.push(projectShareHref(projectId)),
+    [router],
+  );
 
   /**
    * Project settings: open the settings dialog.
@@ -5983,8 +5986,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       submitEdit: (id, content) => messageInlineEditHandlersRef.current.submitEdit(id, content),
       requestedEditMessageId,
       onEditRequestHandled: clearEditRequest,
+      editPaused: isStreaming,
     }),
-    [clearEditRequest, requestedEditMessageId],
+    [clearEditRequest, isStreaming, requestedEditMessageId],
   );
 
   const editLastUserMessage = useCallback(() => {

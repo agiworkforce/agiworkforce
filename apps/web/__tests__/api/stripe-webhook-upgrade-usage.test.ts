@@ -119,6 +119,20 @@ describe('subscription webhook usage rollover', () => {
     expect(serviceMocks.allocate).not.toHaveBeenCalled();
   });
 
+  it('resets rather than carries when a higher-ranked plan has a smaller allowance', async () => {
+    const db = database('max_15x', '2026-07-01T00:00:00.000Z');
+    const nextPeriodStart = Date.parse('2026-07-18T18:00:00.000Z') / 1000;
+
+    await updateSubscriptionFromStripeSubscription(
+      db as never,
+      {} as Stripe,
+      subscription('enterprise', nextPeriodStart),
+    );
+
+    expect(serviceMocks.carryUpgrade).not.toHaveBeenCalled();
+    expect(serviceMocks.reset).toHaveBeenCalledOnce();
+  });
+
   it('still resets included usage on an ordinary renewal of the same plan', async () => {
     const db = database('pro', '2026-07-01T00:00:00.000Z');
     const nextPeriodStart = Date.parse('2026-08-01T00:00:00.000Z') / 1000;

@@ -1133,6 +1133,22 @@ describe('cloud code session run lease', () => {
     expect(row.run_lease_token).toBe(current?.leaseToken);
   });
 
+  it('refuses commands and commits on an existing session once the plan no longer includes Code', async () => {
+    const db = createFakeDb();
+    const sessionId = await readySession(db);
+    const executorCalls = vi.mocked(getE2BExecutor).mock.calls.length;
+
+    await expect(runCloudCodeCommand(db, OWNER, sessionId, 'ls', 'free')).rejects.toBeInstanceOf(
+      CloudCodeLimitError,
+    );
+    await expect(
+      commitAndPushCloudCodeSession(db, OWNER, sessionId, 'free', 'fix things'),
+    ).rejects.toBeInstanceOf(CloudCodeLimitError);
+
+    expect(vi.mocked(getE2BExecutor).mock.calls.length).toBe(executorCalls);
+    expect(storedRow(db, sessionId).run_lease_token).toBeNull();
+  });
+
   it('runs a command on a session wedged by a killed turn instead of reporting it busy', async () => {
     const db = createFakeDb();
     const sessionId = await readySession(db);

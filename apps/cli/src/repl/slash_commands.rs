@@ -871,7 +871,7 @@ fn persist_shared_ui_config(cmd: &str, arg: &str, session: &AgentSession, config
         }
         "/theme" if !arg.trim().is_empty() => {
             if let Some(choice) = crate::tui::widgets::theme_picker::ThemeChoice::from_arg(arg) {
-                if let Err(err) = config.persist_theme_project(choice.slug()) {
+                if let Err(err) = config.persist_theme_user(choice.slug()) {
                     output::print_warn(&format!("Failed to persist theme: {err}"));
                 }
             }

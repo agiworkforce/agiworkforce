@@ -26,6 +26,7 @@ import { assertFreeDailyAllowance } from '@/lib/services/tier-unit-quota-service
 import { TEMPORARY_CHAT_PROJECT_REFUSAL } from '@/lib/temporary-chat-policy';
 import { selectChatProject } from '@/lib/server/project-read-access';
 import { formatMaintenanceEnd, maintenanceUnderway } from '@/lib/server/service-notices';
+import { likeContaining } from '@/lib/server/like-pattern';
 
 const PAGE_SORT_COLUMN = 'page_sort_key';
 // Pinned-first then newest-first, as one fixed-width text key: lexicographic
@@ -93,7 +94,7 @@ async function handleGetConversations(request: NextRequest) {
       where.push(`project_id = $${params.length}`);
     }
     if (q) {
-      params.push(`%${q}%`);
+      params.push(likeContaining(q));
       where.push(`title ilike $${params.length}`);
     }
     if (archivedFilter === 'only') {

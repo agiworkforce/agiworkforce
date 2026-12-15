@@ -8,6 +8,7 @@ const shared = vi.hoisted(() => ({ isOrgShared: false }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useParams: () => ({ id: 'project-1' }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@shared/components/layout/WebAppShell', () => ({

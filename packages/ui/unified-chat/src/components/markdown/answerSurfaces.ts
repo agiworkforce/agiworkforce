@@ -1,3 +1,5 @@
+import { stripTrackingParams } from './citationMarkers';
+
 export const ANSWER_SURFACE_LANGUAGES: ReadonlySet<string> = new Set([
   'cards',
   'card',
@@ -180,7 +182,8 @@ export interface TimelineStep {
 export interface CitationSpec {
   title: string;
   source: string;
-  href: string;
+  /** An absolute http(s) address with tracking parameters removed, or null when none is safe to open. */
+  href: string | null;
   summary: string;
 }
 
@@ -738,15 +741,26 @@ export function checklistProgress(items: readonly CheckItem[]): string {
   return `${done} of ${items.length}`;
 }
 
+const CITATION_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+
+function citationHref(raw: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  return CITATION_PROTOCOLS.has(parsed.protocol) ? stripTrackingParams(parsed.href) : null;
+}
+
 export function parseCitation(source: string): CitationSpec | null {
   const { fields } = fieldMap(source);
   const title = fields.get('title') ?? '';
-  const href = fields.get('url') ?? fields.get('href') ?? '';
-  if (!title || !href) return null;
+  if (!title) return null;
   return {
     title,
     source: fields.get('source') ?? '',
-    href,
+    href: citationHref(fields.get('url') ?? fields.get('href') ?? ''),
     summary: fields.get('summary') ?? '',
   };
 }

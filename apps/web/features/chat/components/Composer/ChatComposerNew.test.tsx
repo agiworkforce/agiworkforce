@@ -1946,7 +1946,7 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByRole('menu', { name: 'Connectors' })).not.toBeInTheDocument();
     expect(screen.getByText('No connectors connected yet.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Browse connectors' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage connectors' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('connectors');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));

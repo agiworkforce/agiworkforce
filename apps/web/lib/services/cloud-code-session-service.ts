@@ -182,6 +182,20 @@ export const CLOUD_CODE_RUN_LEASE_SECONDS =
   ) + CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS;
 
 /**
+ * Session creation asks the plan once; an action that runs code or pushes asks
+ * again, so an account that moved to a plan without Code cannot keep using a
+ * session it opened before. Reading, discarding and closing stay open so the
+ * work can still be reviewed and taken away.
+ */
+function assertPlanRunsCode(planTier: string, action: string): void {
+  if (planIncludesAgiCode(planTier)) return;
+  throw new CloudCodeLimitError(
+    `Your plan does not include managed Code sessions, so this session can no longer ${action}. You can still review its changes or close it.`,
+    0,
+  );
+}
+
+/**
  * The sandbox scope of one Code session operation. The operation pauses the
  * sandbox before it returns, so its hold and timeout end when its route could
  * no longer be running rather than at the plan's longest sandbox run.
@@ -1795,6 +1809,7 @@ export const runCloudCodeCommand = tracedCodeAction(
     planTier: string,
     signal?: AbortSignal,
   ): Promise<{ session: CloudCodeSession; terminalEntry: CloudCodeTerminalEntry }> {
+    assertPlanRunsCode(planTier, 'run commands');
     const command = typeof commandValue === 'string' ? commandValue.trim() : '';
     if (!command || command.length > MAX_COMMAND_LENGTH || command.includes('\0')) {
       throw new CloudCodeValidationError(
@@ -1957,6 +1972,7 @@ export const runCloudCodeNotebookCell = tracedCodeAction(
     outputs: NotebookCellOutput[];
     error?: string;
   }> {
+    assertPlanRunsCode(planTier, 'run notebook cells');
     const { code, language } = validateNotebookCell(cellValue);
 
     const session = await getCloudCodeSession(db, owner, sessionId);
@@ -2300,6 +2316,7 @@ export const commitAndPushCloudCodeSession = tracedCodeAction(
     messageValue: unknown,
     filesValue?: unknown,
   ): Promise<{ session: CloudCodeSession; push: CommandExecutionResult }> {
+    assertPlanRunsCode(planTier, 'commit and push');
     const message = validatedCommitMessage(messageValue);
     const files = parseRequestedChangedFiles(filesValue);
     const credential = await resolvePushCredential(db, owner, sessionId);
@@ -2404,6 +2421,7 @@ export const commitFileAndPushCloudCodeSession = tracedCodeAction(
     messageValue: unknown,
     filePath: string,
   ): Promise<CommandExecutionResult> {
+    assertPlanRunsCode(planTier, 'commit and push');
     const message = validatedCommitMessage(messageValue);
     const [file] = parseRequestedChangedFiles([filePath]) ?? [];
     if (!file) throw new CloudCodeValidationError('Choose the file to commit');

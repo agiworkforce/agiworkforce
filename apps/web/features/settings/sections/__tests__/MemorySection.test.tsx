@@ -150,6 +150,26 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
     );
   });
 
+  it('keeps Start import unavailable while persistent memory is off', async () => {
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    const toggle = await screen.findByRole('switch', { name: 'Persistent memory' });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Start import' })).toBeDisabled();
+  });
+
+  it('offers Start import once persistent memory is on', async () => {
+    fetchPreferenceNamespace.mockImplementation(async (_namespace: string, fallback: unknown) => ({
+      ...(fallback as Record<string, unknown>),
+      memory: true,
+    }));
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    const button = await screen.findByRole('button', { name: 'Start import' });
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
   it('keeps Include sensitive topics in memory unavailable while memory is off', async () => {
     render(<MemorySection />, { wrapper: cloud.wrapper });
 

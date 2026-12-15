@@ -67,11 +67,13 @@ vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => (
   listCloudCodeNotebookFiles: mocks.service,
   writeCloudCodeNotebookFile: mocks.service,
   readCloudCodeNotebookFile: mocks.service,
+  openCloudCodeSessionPullRequest: mocks.service,
 }));
 
 import * as changes from './changes/route';
 import * as notebookFiles from './notebook/files/route';
 import * as notebookFile from './notebook/files/[...path]/route';
+import * as pullRequest from './pull-request/route';
 
 const SESSION_ID = '22222222-2222-4222-8222-222222222222';
 const BASE = `http://localhost:3000/api/code/sessions/${SESSION_ID}`;
@@ -110,6 +112,12 @@ const cases: Array<[string, Handler, () => NextRequest, Record<string, unknown>]
     notebookFile.GET as Handler,
     () => new NextRequest(`${BASE}/notebook/files/a.py`),
     { path: ['a.py'] },
+  ],
+  [
+    'POST pull request',
+    pullRequest.POST as Handler,
+    () => new NextRequest(`${BASE}/pull-request`, { method: 'POST' }),
+    {},
   ],
 ];
 

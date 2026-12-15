@@ -1262,9 +1262,13 @@ impl CliConfig {
 
     /// Persist the chosen terminal theme so it survives a restart. Without this
     /// the picker recolours the running TUI and the choice dies with the process.
-    pub fn persist_theme_project(&mut self, slug: &str) -> Result<PathBuf> {
-        self.ui.theme = Some(slug.to_ascii_lowercase());
-        self.save_project_ui_settings()
+    /// A theme is the person's display preference, so it goes to their own
+    /// config file, never into the repository they happen to be in.
+    pub fn persist_theme_user(&mut self, slug: &str) -> Result<PathBuf> {
+        let slug = slug.to_ascii_lowercase();
+        let path = Self::save_user_value("ui.theme", &slug)?;
+        self.ui.theme = Some(slug);
+        Ok(path)
     }
 
     pub fn persist_terminal_title_project(
@@ -3543,6 +3547,25 @@ model = "fixture-config-model"
         assert_eq!(merged.default.provider, default_provider());
         assert!(merged.default.stream);
         assert_eq!(merged.default.max_tokens, default_max_tokens());
+    }
+
+    #[test]
+    fn a_chosen_theme_is_saved_in_the_user_file_under_ui() {
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join("config.toml");
+
+        CliConfig::save_user_value_at(&path, "ui.theme", "light").expect("save");
+
+        let written: toml::Table =
+            toml::from_str(&std::fs::read_to_string(&path).unwrap()).expect("parses");
+        assert_eq!(
+            written
+                .get("ui")
+                .and_then(toml::Value::as_table)
+                .and_then(|ui| ui.get("theme"))
+                .and_then(toml::Value::as_str),
+            Some("light")
+        );
     }
 
     #[test]

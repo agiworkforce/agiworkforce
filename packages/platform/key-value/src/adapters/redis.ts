@@ -254,11 +254,34 @@ export function createNodeRedisKeyValueStore(connect: NodeRedisConnect): KeyValu
   return new NodeRedisKeyValueStore(connect);
 }
 
+/**
+ * ioredis queues a command behind up to twenty reconnects by default, so a
+ * Redis that is down holds every call past the request deadline and the
+ * circuit breaker never sees a failure in time to open. One reconnect per
+ * command and a short connect timeout make an outage fail fast; commands
+ * issued while a healthy server is still connecting are queued as before.
+ */
+const FAIL_FAST_CLIENT_OPTIONS = {
+  maxRetriesPerRequest: 1,
+  connectTimeout: 2_000,
+} as const;
+
+interface NodeRedisClient extends NodeRedisLike {
+  on(event: 'error', listener: (error: unknown) => void): unknown;
+}
+
 export function connectToLocalRedis(url: string): NodeRedisConnect {
   return async () => {
     const module = (await import(IOREDIS_MODULE)) as {
-      default: new (connectionUrl: string) => NodeRedisLike;
+      default: new (
+        connectionUrl: string,
+        options: typeof FAIL_FAST_CLIENT_OPTIONS,
+      ) => NodeRedisClient;
     };
-    return new module.default(url);
+    const client = new module.default(url, FAIL_FAST_CLIENT_OPTIONS);
+    // Each failed call already reaches the circuit breaker; without a listener
+    // ioredis also prints every reconnect failure as an unhandled error.
+    client.on('error', () => undefined);
+    return client;
   };
 }

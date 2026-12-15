@@ -41,6 +41,7 @@ import {
   quoteForNewChatDraft,
   type NewChatSourceKind,
 } from '@features/chat/lib/new-chat-entry';
+import { likeContaining } from '@/lib/server/like-pattern';
 
 const DEFAULT_RESULT_LIMIT = 50;
 const MAX_RESULT_LIMIT = 100;
@@ -319,7 +320,7 @@ async function handleGet(request: NextRequest) {
     throw createError.validation('startDate must not be after endDate');
   }
 
-  const sessionParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const sessionParams: unknown[] = [userId, likeContaining(q), organizationId];
   const sessionClauses: string[] = [
     'user_id = $1',
     'title ilike $2',
@@ -337,7 +338,7 @@ async function handleGet(request: NextRequest) {
     sessionParams.push(endDate);
   }
 
-  const projectParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const projectParams: unknown[] = [userId, likeContaining(q), organizationId];
   const projectClauses: string[] = [
     'user_id = $1',
     '(name ilike $2 or description ilike $2)',
@@ -354,7 +355,7 @@ async function handleGet(request: NextRequest) {
     projectParams.push(endDate);
   }
 
-  const fileParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const fileParams: unknown[] = [userId, likeContaining(q), organizationId];
   const fileClauses: string[] = [
     'user_id = $1',
     "(coalesce(metadata->>'filename','') ilike $2 or coalesce(prompt,'') ilike $2)",
@@ -370,7 +371,7 @@ async function handleGet(request: NextRequest) {
     fileClauses.push(`created_at <= $${fileParams.length + 1}`);
     fileParams.push(endDate);
   }
-  const msgParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const msgParams: unknown[] = [userId, likeContaining(q), organizationId];
   const msgClauses: string[] = [
     'c.user_id = $1',
     'm.content ilike $2',
@@ -482,7 +483,7 @@ async function handleGet(request: NextRequest) {
              and ($5::timestamptz is null or created_at <= $5::timestamptz)
            order by updated_at desc, id
            limit $6`,
-            [userId, organizationId, `%${q}%`, startDate, endDate, limit],
+            [userId, organizationId, likeContaining(q), startDate, endDate, limit],
           )
         : [],
     ]);

@@ -542,11 +542,18 @@ export function AnswerSurface({
           <p className="px-4 text-xs text-[var(--chat-text-secondary)]">{citation.source}</p>
         ) : null}
         {citation.summary ? <p className="px-4 py-2 text-sm">{citation.summary}</p> : null}
-        <p className="px-4 pb-3">
-          <a href={citation.href} className="text-sm text-[var(--chat-info-text)] underline">
-            {citation.href}
-          </a>
-        </p>
+        {citation.href ? (
+          <p className="px-4 pb-3">
+            <a
+              href={citation.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-[var(--chat-info-text)] underline"
+            >
+              {citation.href}
+            </a>
+          </p>
+        ) : null}
       </article>
     );
   }

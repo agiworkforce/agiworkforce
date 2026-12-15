@@ -904,6 +904,7 @@ function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
   return (
     <div
       data-testid="sources-drop-overlay"
+      data-file-drop-zone=""
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);

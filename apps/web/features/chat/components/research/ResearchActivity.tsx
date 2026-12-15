@@ -223,6 +223,11 @@ interface ResearchActivityProps {
   onPlanDecision?: (decision: ResearchPlanDecision, options?: ResearchPlanOptions) => void;
   /** Connected apps this account may read from. Empty when none are connected. */
   connectorOptions?: readonly ResearchConnectorOption[];
+  /**
+   * The model that served this research turn. The picker can say Auto, which
+   * names no model, so the estimate prices the turn by the model it ran on.
+   */
+  servedModelId?: string | null;
 }
 
 const CONTROL_BUTTON_CLASS = cn(
@@ -273,6 +278,7 @@ export function ResearchActivity({
   isRetrying = false,
   onPlanDecision,
   connectorOptions,
+  servedModelId,
 }: ResearchActivityProps) {
   const { plural } = useUiTranslation('chat');
   const isActive =
@@ -281,15 +287,16 @@ export function ResearchActivity({
       research.phase === 'searching' ||
       research.phase === 'synthesizing');
   const selectedModelId = useModelStore((state) => state.selectedModelId);
+  const estimateModelId = servedModelId || selectedModelId;
   const costEstimate = {
-    modelId: selectedModelId,
+    modelId: estimateModelId,
     rounds: research.maxIterations,
     searches: research.maxSearches,
   };
   const runEstimate =
     isActive && research.maxIterations && research.maxSearches !== undefined
       ? estimateResearchCredits({
-          modelId: selectedModelId,
+          modelId: estimateModelId,
           rounds: research.maxIterations,
           searches: research.maxSearches,
         })
