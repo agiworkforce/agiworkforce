@@ -102,4 +102,76 @@ describe('Gmail send_composed_email', () => {
     });
     expect(payload.scopes).toEqual(['https://www.googleapis.com/auth/gmail.compose']);
   });
+
+  // WEB-MAIL-CARD-SEND-LEAVES-DRAFT-01: the card of a draft the assistant created sends that
+  // draft, so the reply stays in its thread and Drafts no longer holds it.
+  it('updates and sends the Gmail draft the card stands for, keeping its thread', async () => {
+    mocks.fetch
+      .mockResolvedValueOnce({
+        ok: true,
+        response: {
+          ok: true,
+          json: async () => ({
+            id: 'draft-1',
+            message: {
+              threadId: 'thread-9',
+              payload: {
+                headers: [
+                  { name: 'In-Reply-To', value: '<original@mail.example>' },
+                  { name: 'References', value: '<original@mail.example>' },
+                ],
+              },
+            },
+          }),
+        },
+      })
+      .mockResolvedValueOnce({ ok: true, response: { ok: true, json: async () => ({}) } })
+      .mockResolvedValueOnce({
+        ok: true,
+        response: { ok: true, json: async () => ({ id: 'message-7', threadId: 'thread-9' }) },
+      });
+
+    const result = await executeGmailAction('user-1', GMAIL_SEND_COMPOSED_EMAIL_ACTION, {
+      ...ARGS,
+      draft_id: 'draft-1',
+    });
+
+    expect(JSON.parse(result.content)).toEqual({
+      sent: true,
+      messageId: 'message-7',
+      threadId: 'thread-9',
+      draftId: 'draft-1',
+    });
+    const urls = mocks.fetch.mock.calls.map((call) => String(call[0]));
+    expect(urls[0]).toContain('/drafts/draft-1?format=metadata');
+    expect(urls[1]).toBe('https://gmail.googleapis.com/gmail/v1/users/me/drafts/draft-1');
+    expect(urls[2]).toBe('https://gmail.googleapis.com/gmail/v1/users/me/drafts/send');
+    expect(urls.some((url) => url.endsWith('/messages/send'))).toBe(false);
+    const update = JSON.parse((mocks.fetch.mock.calls[1]?.[1] as { body: string }).body) as {
+      message: { raw: string; threadId: string };
+    };
+    expect(update.message.threadId).toBe('thread-9');
+    const raw = Buffer.from(update.message.raw, 'base64url').toString('utf8');
+    expect(raw).toContain('In-Reply-To: <original@mail.example>');
+    expect(raw).toContain('To: friend@example.test');
+  });
+
+  it('sends a new message when the draft the card named is gone', async () => {
+    mocks.fetch
+      .mockResolvedValueOnce({ ok: true, response: { ok: false, status: 404 } })
+      .mockResolvedValueOnce({
+        ok: true,
+        response: { ok: true, json: async () => ({ id: 'message-2', threadId: 'thread-2' }) },
+      });
+
+    const result = await executeGmailAction('user-1', GMAIL_SEND_COMPOSED_EMAIL_ACTION, {
+      ...ARGS,
+      draft_id: 'deleted-draft',
+    });
+
+    expect(result.isError).toBe(false);
+    expect(String(mocks.fetch.mock.calls[1]?.[0])).toBe(
+      'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+    );
+  });
 });
