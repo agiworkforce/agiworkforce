@@ -3051,7 +3051,7 @@ mod tests {
         std::fs::create_dir_all(workspace.join("config")).unwrap();
         std::fs::create_dir_all(workspace.join("src")).unwrap();
         std::fs::write(workspace.join(".env"), "SECRET=1").unwrap();
-        let mut named_operands = vec![
+        let named_operands = [
             ("cat .env", ".env"),
             ("cat ./.ENV", "./.ENV"),
             ("head -n1 config/secrets.json", "config/secrets.json"),
@@ -3060,12 +3060,14 @@ mod tests {
         ];
         // A link to a credential file is followed; making one needs a Unix symlink.
         #[cfg(unix)]
-        {
+        let linked_operand = {
             std::os::unix::fs::symlink(workspace.join(".env"), workspace.join("notes.txt"))
                 .unwrap();
-            named_operands.push(("cat notes.txt", "notes.txt"));
-        }
-        for (command, named) in named_operands {
+            Some(("cat notes.txt", "notes.txt"))
+        };
+        #[cfg(not(unix))]
+        let linked_operand = None;
+        for (command, named) in named_operands.into_iter().chain(linked_operand) {
             assert_eq!(
                 sensitive_operands(command, Some(&workspace), &workspace),
                 vec![named.to_string()],
