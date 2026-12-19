@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(),
   csrf: vi.fn<(...args: unknown[]) => Promise<Response | null>>(async () => null),
   recordAuditEvent: vi.fn<(...args: unknown[]) => Promise<void>>(async () => undefined),
+  planTier: vi.fn<(...args: unknown[]) => Promise<string>>(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -49,6 +50,12 @@ vi.mock('@/lib/github-app', async (importOriginal) => ({
   deleteGitHubAppInstallation: vi.fn(),
 }));
 
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  resolveEntitledPlanTier: (...args: unknown[]) => mocks.planTier(...args),
+}));
+
+import { agiCodeMinimumPlan, planIncludesAgiCode } from '@agiworkforce/types';
 import { PATCH } from './route';
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CsrfModule = typeof import('@/lib/csrf');
@@ -69,6 +76,7 @@ function patchRequest(body: unknown) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.csrf.mockResolvedValue(null);
+  mocks.planTier.mockResolvedValue(agiCodeMinimumPlan() ?? 'enterprise');
   mocks.query.mockResolvedValue([
     { installation_id: String(INSTALLATION_ID), pr_review_enabled: true, account_login: 'acme' },
   ]);
@@ -212,5 +220,43 @@ describe('PATCH /api/github/installations, pull request review setting', () => {
     await PATCH(patchRequest({ installationId: INSTALLATION_ID, prReviewEnabled: true }));
 
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses to turn reviews on for a plan without AGI Code (WEB-PULL-REQUEST-REVIEW-PLAN-ADMISSION-01)', async () => {
+    expect(planIncludesAgiCode('free')).toBe(false);
+    mocks.planTier.mockResolvedValue('free');
+
+    const response = await PATCH(
+      patchRequest({ installationId: INSTALLATION_ID, prReviewEnabled: true }),
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ code: 'plan_required' });
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it('refuses to turn reviews on when the plan cannot be read', async () => {
+    mocks.planTier.mockRejectedValue(new Error('database unavailable'));
+
+    const response = await PATCH(
+      patchRequest({ installationId: INSTALLATION_ID, prReviewEnabled: true }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it('always lets reviews be turned off, whatever the plan', async () => {
+    mocks.planTier.mockResolvedValue('free');
+    mocks.query.mockResolvedValue([
+      { installation_id: String(INSTALLATION_ID), pr_review_enabled: false, account_login: 'acme' },
+    ]);
+
+    const response = await PATCH(
+      patchRequest({ installationId: INSTALLATION_ID, prReviewEnabled: false }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.planTier).not.toHaveBeenCalled();
   });
 });

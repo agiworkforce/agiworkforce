@@ -159,6 +159,89 @@ describe('the finish reason stored with an assistant turn', () => {
   });
 });
 
+describe('why a truncated turn ended, as stored', () => {
+  const PROVIDER_FAILURE = {
+    message: 'The provider is overloaded right now. Try again in a moment.',
+    code: 'provider_overloaded',
+    retryable: true,
+  };
+
+  it('stores a partial answer the provider failed with its reason, as a failure', async () => {
+    await persistAssistantTurn({
+      processed,
+      userId: USER_ID,
+      snapshot: snapshot({
+        content: 'Half an ans',
+        truncated: true,
+        finishReason: null,
+        truncationReason: 'stream_failed',
+        streamError: PROVIDER_FAILURE,
+      }),
+    });
+
+    expect(reloaded().metadata).toMatchObject({
+      truncated: true,
+      truncationReason: 'stream_failed',
+      streamError: PROVIDER_FAILURE,
+    });
+  });
+
+  it('stores a reader that went away as cancelled and leaves the failure key to the client', async () => {
+    rows.set(MESSAGE_ID, {
+      content: 'Half an ans',
+      model: 'fixture-served-model',
+      metadata: { streamError: { message: 'Interrupted.', code: 'stream_interrupted' } },
+    });
+
+    await persistAssistantTurn({
+      processed,
+      userId: USER_ID,
+      snapshot: snapshot({
+        content: 'Half an ans',
+        truncated: true,
+        truncationReason: 'stream_cancelled',
+      }),
+    });
+
+    const written = JSON.parse(
+      String(
+        db.execute.mock.calls.find(([sql]) => sql.includes('insert into web_messages'))?.[1]?.[7],
+      ),
+    ) as Record<string, unknown>;
+    expect(written['truncationReason']).toBe('stream_cancelled');
+    expect(written).not.toHaveProperty('streamError');
+    expect(reloaded().metadata['streamError']).toMatchObject({ code: 'stream_interrupted' });
+  });
+
+  it('reads a writer that gave no reason from what it stored', async () => {
+    await persistAssistantTurn({
+      processed,
+      userId: USER_ID,
+      snapshot: snapshot({ truncated: true, finishReason: 'error' }),
+    });
+    expect(reloaded().metadata['truncationReason']).toBe('stream_failed');
+
+    rows.clear();
+    await persistAssistantTurn({
+      processed,
+      userId: USER_ID,
+      snapshot: snapshot({ truncated: true }),
+    });
+    expect(reloaded().metadata['truncationReason']).toBe('stream_cancelled');
+  });
+
+  it('never writes an empty failure key on a turn that finished', async () => {
+    await persistAssistantTurn({
+      processed,
+      userId: USER_ID,
+      snapshot: snapshot({ content: 'Here is the answer.', finishReason: 'stop' }),
+    });
+
+    expect(reloaded().metadata).toMatchObject({ truncated: false, truncationReason: null });
+    expect(reloaded().metadata).not.toHaveProperty('streamError');
+  });
+});
+
 describe('reading the finish reason the client was sent', () => {
   it('takes the last finish reason from wire events', () => {
     expect(

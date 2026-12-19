@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { promptBeforeReply, scheduleFromPromptHref } from './schedule-from-turn';
+import {
+  SCHEDULE_DRAFT_QUERY_PARAM,
+  promptBeforeReply,
+  scheduleFromPromptHref,
+  takeScheduleDraftPrompt,
+} from './schedule-from-turn';
 
 describe('turning a finished chat turn into a schedule', () => {
   const messages = [
@@ -17,9 +22,28 @@ describe('turning a finished chat turn into a schedule', () => {
     expect(promptBeforeReply(messages, 'missing')).toBeNull();
   });
 
-  it('hands the request to the schedules page in the URL', () => {
-    expect(scheduleFromPromptHref('Draft & send')).toBe(
-      '/chat/schedules?fromPrompt=Draft%20%26%20send',
-    );
+  afterEach(() => window.sessionStorage.clear());
+
+  // WEB-SCHEDULE-PROMPT-IN-URL-01: the prompt is handed over in session
+  // storage; the address carries only an opaque key.
+  it('hands the request to the schedules page without putting it in the address', () => {
+    const prompt = 'Draft & send the payroll summary to finance';
+    const href = scheduleFromPromptHref(prompt);
+    const target = new URL(href, 'https://agi.invalid');
+
+    expect(target.pathname).toBe('/chat/schedules');
+    expect(href).not.toContain('payroll');
+    expect(href).not.toContain(encodeURIComponent(prompt));
+    expect([...target.searchParams.keys()]).toEqual([SCHEDULE_DRAFT_QUERY_PARAM]);
+
+    const key = target.searchParams.get(SCHEDULE_DRAFT_QUERY_PARAM);
+    expect(takeScheduleDraftPrompt(key)).toBe(prompt);
+    expect(takeScheduleDraftPrompt(key)).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('reads nothing for a missing or unknown key', () => {
+    expect(takeScheduleDraftPrompt(null)).toBeNull();
+    expect(takeScheduleDraftPrompt('not-a-handoff')).toBeNull();
   });
 });

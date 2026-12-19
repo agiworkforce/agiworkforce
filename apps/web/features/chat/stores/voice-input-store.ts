@@ -7,6 +7,7 @@ import {
 } from '@agiworkforce/types';
 import { isSupportedLanguage } from '@agiworkforce/i18n';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
+import { payloadCeilingBytes } from '@/lib/payload-ceiling';
 
 const CLOUD_TRANSCRIPTION_MODEL = getRoutingSlotModel('voice_transcription');
 
@@ -15,6 +16,25 @@ const STORE_VERSION = 1;
 const DEFAULT_LANGUAGE = 'en-US';
 const TRANSCRIBE_ENDPOINT = '/api/voice/transcribe';
 const RECORDER_TIMESLICE_MS = 100;
+/**
+ * Opus carries speech at this rate without loss a listener or a transcriber
+ * notices, and it is a quarter of what a browser picks by default, so a
+ * recording can run four times as long before it reaches the cap below.
+ */
+const DICTATION_AUDIO_BITS_PER_SECOND = 32_000;
+/** The form's other fields and boundaries. */
+const TRANSCRIBE_FORM_HEADROOM_BYTES = 16 * 1024;
+/**
+ * The most audio one transcription request can carry. A body over the route's
+ * ceiling is refused with 413 before the route reads it, so a recording is
+ * never allowed to grow past what can be sent.
+ */
+export const DICTATION_MAX_RECORDING_BYTES =
+  payloadCeilingBytes(TRANSCRIBE_ENDPOINT) - TRANSCRIBE_FORM_HEADROOM_BYTES;
+/** Room for the audio the recorder still flushes after it is told to stop. */
+const RECORDING_STOP_MARGIN_BYTES = 64 * 1024;
+export const DICTATION_RECORDING_LIMIT_BYTES =
+  DICTATION_MAX_RECORDING_BYTES - RECORDING_STOP_MARGIN_BYTES;
 const LOCALE_SUBTAG_SEPARATOR = '-';
 
 export type VoiceInputMode = 'idle' | 'listening' | 'transcribing' | 'error';
@@ -29,6 +49,11 @@ export interface VoiceInputState {
   captureStream: MediaStream | null;
   canRetryTranscription: boolean;
   allowanceRefusal: AllowanceRefusal | null;
+  /**
+   * The recording reached the most one request can carry. The owner stops it
+   * and transcribes what was captured; nothing past the cap is kept.
+   */
+  recordingLimitReached: boolean;
 }
 
 interface VoiceInputActions {
@@ -47,6 +72,7 @@ interface RuntimeRefs {
   mediaStream: MediaStream | null;
   mediaRecorder: MediaRecorder | null;
   audioChunks: Blob[];
+  recordedBytes: number;
   stopResolve: (() => void) | null;
   failedRecording: Blob | null;
   owner: RequestAuthority | null;
@@ -58,6 +84,7 @@ const rt: RuntimeRefs = {
   mediaStream: null,
   mediaRecorder: null,
   audioChunks: [],
+  recordedBytes: 0,
   stopResolve: null,
   failedRecording: null,
   owner: null,
@@ -78,6 +105,7 @@ export function _resetRuntimeRefs(): void {
   rt.mediaStream = null;
   rt.mediaRecorder = null;
   rt.audioChunks = [];
+  rt.recordedBytes = 0;
   rt.stopResolve = null;
   rt.failedRecording = null;
 }
@@ -202,6 +230,7 @@ function releaseCapture(): void {
   rt.mediaStream?.getTracks().forEach((track) => track.stop());
   rt.mediaStream = null;
   rt.audioChunks = [];
+  rt.recordedBytes = 0;
   rt.stopResolve?.();
   rt.stopResolve = null;
 }
@@ -256,6 +285,7 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
       captureStream: null,
       canRetryTranscription: false,
       allowanceRefusal: null,
+      recordingLimitReached: false,
 
       startListening: async (owner) => {
         if (!owner.isCurrent()) return;
@@ -274,6 +304,7 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
           transcript: '',
           canRetryTranscription: false,
           allowanceRefusal: null,
+          recordingLimitReached: false,
         });
 
         try {
@@ -293,19 +324,34 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
 
           rt.mediaStream = stream;
           rt.audioChunks = [];
+          rt.recordedBytes = 0;
 
           const mimeType = getBestMimeType();
-          const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+          const recorder = new MediaRecorder(stream, {
+            ...(mimeType ? { mimeType } : {}),
+            audioBitsPerSecond: DICTATION_AUDIO_BITS_PER_SECOND,
+          });
           rt.mediaRecorder = recorder;
 
           recorder.ondataavailable = (e) => {
             if (
-              generation === rt.generation &&
-              rt.owner === owner &&
-              owner.isCurrent() &&
-              e.data.size > 0
+              generation !== rt.generation ||
+              rt.owner !== owner ||
+              !owner.isCurrent() ||
+              e.data.size === 0
             )
-              rt.audioChunks.push(e.data);
+              return;
+            // Audio past the cap is dropped rather than sent: the request it
+            // would make is refused whole, and the transcript of everything
+            // before it would be lost with it.
+            if (rt.recordedBytes + e.data.size > DICTATION_MAX_RECORDING_BYTES) {
+              if (!get().recordingLimitReached) set({ recordingLimitReached: true });
+              return;
+            }
+            rt.audioChunks.push(e.data);
+            rt.recordedBytes += e.data.size;
+            if (rt.recordedBytes >= DICTATION_RECORDING_LIMIT_BYTES && !get().recordingLimitReached)
+              set({ recordingLimitReached: true });
           };
 
           recorder.onstop = () => {
@@ -355,6 +401,7 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
 
         const chunks = rt.audioChunks.slice();
         rt.audioChunks = [];
+        rt.recordedBytes = 0;
 
         if (chunks.length === 0) {
           set({ mode: 'idle' });
@@ -422,7 +469,13 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
           set({ canRetryTranscription: false, allowanceRefusal: null });
         }
         releaseCapture();
-        set({ mode: 'idle', transcript: '', error: null, captureStream: null });
+        set({
+          mode: 'idle',
+          transcript: '',
+          error: null,
+          captureStream: null,
+          recordingLimitReached: false,
+        });
       },
 
       clearTranscript: (owner) => {

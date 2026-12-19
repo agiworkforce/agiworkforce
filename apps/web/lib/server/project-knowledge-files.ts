@@ -6,7 +6,10 @@ import { logger } from '@/lib/logger';
 import { mapKnowledgeFileRow } from '@/lib/projects';
 import type { getUserScopedDb } from '@/lib/server/rls-db';
 import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
-import { resolveProjectWriteAccess } from '@/lib/services/org-sharing-service';
+import {
+  ARCHIVED_PROJECT_SOURCES_MESSAGE,
+  selectWritableProject,
+} from '@/lib/server/project-write-access';
 import {
   extractProjectKnowledgeFile,
   ProjectKnowledgeExtractionError,
@@ -195,7 +198,12 @@ export interface ProjectKnowledgeScope {
   projectId: string;
 }
 
-export type ProjectKnowledgeCapacity = { status: 'ready'; planTier: BillingPlanTier };
+export type ProjectKnowledgeCapacity = {
+  status: 'ready';
+  planTier: BillingPlanTier;
+  /** The project's owner, whose account holds the file's retrieval document. */
+  projectOwnerUserId: string;
+};
 
 export async function checkProjectKnowledgeCapacity(
   scope: ProjectKnowledgeScope,
@@ -213,39 +221,12 @@ export async function checkProjectKnowledgeCapacity(
   if (!attachmentValidation.ok) {
     throw createError.validation(attachmentValidation.message);
   }
-  const [owned] = await db.query<{ id: string; is_archived: boolean }>(
-    `select id, is_archived
-       from user_projects
-      where id = $1
-        and user_id = $2
-        and organization_id is not distinct from $3::uuid
-        and deleted_at is null
-      limit 1`,
-    [projectId, userId, organizationId],
-  );
-
-  let archived = owned?.is_archived === true;
-  if (!owned) {
-    const writeAccess = await resolveProjectWriteAccess(db, { projectId, userId, organizationId });
-    if (writeAccess !== 'editor') {
-      throw createError.notFound('Project not found');
-    }
-    const [shared] = await db.query<{ id: string; is_archived: boolean }>(
-      `select id, is_archived
-         from user_projects
-        where id = $1
-          and organization_id is not distinct from $2::uuid
-          and deleted_at is null
-        limit 1`,
-      [projectId, organizationId],
-    );
-    if (!shared) {
-      throw createError.notFound('Project not found');
-    }
-    archived = shared.is_archived === true;
+  const project = await selectWritableProject(db, { userId, organizationId }, projectId);
+  if (!project) {
+    throw createError.notFound('Project not found');
   }
-  if (archived) {
-    throw createError.conflict('This project is archived. Unarchive it to add sources.');
+  if (project.isArchived) {
+    throw createError.conflict(ARCHIVED_PROJECT_SOURCES_MESSAGE);
   }
 
   const [countRow] = await db.query<{ count: number; replaces_current?: boolean }>(
@@ -267,8 +248,14 @@ export async function checkProjectKnowledgeCapacity(
        from project_knowledge_files
       where project_id = $1 and checksum_sha256 = $2 and deleted_at is null
         and superseded_at is null
+        and exists (
+          select 1 from user_projects owner_project
+           where owner_project.id = project_knowledge_files.project_id
+             and owner_project.user_id = $3
+             and owner_project.deleted_at is null
+        )
       limit 1`,
-    [projectId, body.checksumSha256.trim()],
+    [projectId, body.checksumSha256.trim(), project.ownerUserId],
   );
   if (duplicate) {
     throw createError.conflict(`This file is already in the project as "${duplicate.file_name}".`);
@@ -279,7 +266,7 @@ export async function checkProjectKnowledgeCapacity(
   const sizeRefusal = attachmentSizeRefusal(allowance.planTier, 'knowledge-file', body.byteCount);
   if (sizeRefusal) throw sizeRefusal;
   await assertFileStorageAvailable(storageScope, body.byteCount, allowance);
-  return { status: 'ready', planTier: allowance.planTier };
+  return { status: 'ready', planTier: allowance.planTier, projectOwnerUserId: project.ownerUserId };
 }
 
 export async function findProjectKnowledgeFileByChecksum(
@@ -315,7 +302,7 @@ export async function registerProjectKnowledgeFile(
   origin?: ExternalResourceReferenceInput,
 ): Promise<ProjectKnowledgeRegistration> {
   const { db, userId, organizationId, projectId } = scope;
-  const { planTier } = await checkProjectKnowledgeCapacity(scope, body);
+  const { planTier, projectOwnerUserId } = await checkProjectKnowledgeCapacity(scope, body);
 
   let extraction: Awaited<ReturnType<typeof extractProjectKnowledgeFile>>;
   try {
@@ -509,7 +496,7 @@ export async function registerProjectKnowledgeFile(
   await purgeUploadedKnowledgeObject(db, userId, projectId, extraction.objectKey);
 
   const fileId = String(data['id'] ?? '');
-  await dispatchKnowledgeIndexing(db, fileId, userId);
+  await dispatchKnowledgeIndexing(db, fileId, projectOwnerUserId);
   const indexStates = await readIndexStates(db, projectId, [fileId]);
 
   return {

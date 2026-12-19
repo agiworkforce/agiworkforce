@@ -34270,7 +34270,7 @@
                 "5. CLI skills: nothing to press; after enough repeated sessions a message 'Learned skill: <name> (confidence: N%)' appears."
               ],
               "feedback_and_outputs": [
-                "Web: navigation to /chat/schedules?fromPrompt=<prompt> (apps/web/features/tasks/components/TasksPage.test.tsx:95-105).",
+                "Web: navigation to /chat/schedules?draft=<key>; the prompt itself waits in this tab's session storage under that key, never in the address (apps/web/features/tasks/components/TasksPage.test.tsx:98-128; apps/web/features/schedules/components/schedule-from-turn.ts:28-37).",
                 "Mobile: navigation to /(app)/schedules/create with prompt and model params (CloudTasksScreen.tsx:644-653).",
                 "CLI: line 'auto Learned skill: <name> (confidence: N%)' unless quiet (agent/chat.rs:1583-1590)."
               ],
@@ -34281,7 +34281,7 @@
             "current_implementation": {
               "working": [
                 "Web: onSaveAsRoutine is passed to the detail panel when the transport has saveAsRoutine and the run is an agiwork run; the web transport implements it by pushing the Schedules URL with the prompt from routinePromptFromGoal (goal, then 'Constraints:' and 'Deliverable:' lines) (TasksPage.tsx:668-670,963-967 in packages/ui; apps/web/features/tasks/components/TasksPage.tsx:72-74; apps/web/features/schedules/lib/schedule-form.ts:196-204).",
-                "Web Schedules page reads the fromPrompt query as draftPrompt (apps/web/features/schedules/components/SchedulesPageWithProjects.tsx:37,53).",
+                "Web Schedules page reads the draft key from the address, takes the prompt out of session storage as it reads it and keeps it in memory as draftPrompt until the form is filled in (apps/web/features/schedules/components/SchedulesPageWithProjects.tsx:38-45,63-64; schedule-from-turn.ts:39-53). A link opened in a new tab or window has no such entry, so the form opens empty.",
                 "Mobile: routineDraftFromRun yields {prompt, model} only for completed, ready_for_review and partial runs with a preview (runPresentation.ts:370-382); handleMakeRoutine closes the sheet and routes to schedules/create (CloudTasksScreen.tsx:644-653).",
                 "CLI: after each turn it counts tool uses, analyses the session, and saves a skill file when a pattern recurs; the file is loaded with user skills (agent/chat.rs:1557-1592; skill_learner.rs:62-175; skills.rs:694-697).",
                 "CLI separately can create schedules by command ('agi schedules create' with a prompt, timezone and model) (apps/cli/src/lib.rs:1516-1535,4384)."
@@ -34361,13 +34361,13 @@
                 "kind": "service",
                 "name": "scheduleFromPromptHref",
                 "path": "apps/web/features/schedules/components/schedule-from-turn.ts",
-                "role": "Builds /chat/schedules?fromPrompt=..."
+                "role": "Stores the prompt in session storage and builds /chat/schedules?draft=<key>."
               },
               {
                 "kind": "screen",
                 "name": "SchedulesPageWithProjects",
                 "path": "apps/web/features/schedules/components/SchedulesPageWithProjects.tsx",
-                "role": "Reads fromPrompt and hands draftPrompt to the form."
+                "role": "Reads the draft key, takes the prompt from session storage and hands draftPrompt to the form."
               },
               {
                 "kind": "service",
@@ -34588,7 +34588,7 @@
               ],
               "diagnostics": [
                 "CLI log text '[skill_learner] failed to save learned skill' and '[skill_learner] failed to load recent tool patterns'.",
-                "Web: check the Schedules URL query fromPrompt.",
+                "Web: check the Schedules URL query draft and the matching agi:schedule-draft:<key> entry in this tab's session storage.",
                 "Mobile: route params prompt and model on /(app)/schedules/create."
               ]
             },
@@ -47862,8 +47862,9 @@
             },
             "current_implementation": {
               "working": [
-                "Detection: late by more than missedExecutionGraceMs counts as missed; applies only to scheduled, first attempts (schedule-service.ts:2102-2118). Grace is twice the 15 minute sweep interval (30 minutes) or twice an hour in low-power mode (packages/platform/utils/src/scheduling/schedule-time.ts:259; schedule-service.ts:81-85).",
+                "Detection: late by more than missedExecutionGraceMs counts as missed; applies only to scheduled, first attempts (schedule-service.ts:2102-2118). Grace is twice the effective sweep interval: 30 minutes, or two hours while low-power mode makes the sweep hourly (apps/web/lib/schedules/schedule-sweep-cadence.ts; schedule-service.ts:93-95).",
                 "Policy: skip finalizes the run as cancelled with {missedExecution, skipped:true}, returns the run slot; run_once continues and stores the missed details in the result; both write an audit event (schedule-service.ts:2256-2268, :2120-2138, :2156-2166).",
+                "Notices: a failed or timed-out attempt that will be retried tells nobody until its last attempt ends; a credit-cap pause and an occurrence refused by policy (no managed compute access, or a blocked secret) reach the owner as a failure does, with the reason; a missed-run skip, a condition-not-met skip and a run the person stopped send nothing (schedule-service.ts:2097-2132; apps/web/lib/services/schedule-notice-reasons.ts).",
                 "A run that resumes after approval keeps its missed-run details (schedule-service.ts:2220, :2039).",
                 "Retries: failed or timeout, scheduled triggers only, while retriesSpent is below retryMaxAttempts, no cap reached and the expiry not passed; delay is backoff doubled per retry, exponent capped at 10, capped at one day; a retry claims under its own key and does not spend a run (schedule-service.ts:1643-1647, :1713-1735; :1381-1382).",
                 "Shared note text via describeScheduleRunTiming, used by Web, Tauri desktop, Mobile, VS Code and Chrome (see user_experience).",
@@ -48096,7 +48097,7 @@
                   "evidence": "schedule-service.ts:2309-2335; apps/web/lib/services/scheduled-agent-executor.ts:866-1187"
                 },
                 {
-                  "what_happens": "finalizeScheduleRun writes the run result and decides the next time: retry with doubling delay, or next occurrence, or completed/expired, or pause at cap; failed and timed-out runs queue a notification, cancelled ones do not.",
+                  "what_happens": "finalizeScheduleRun writes the run result and decides the next time: retry with doubling delay, or next occurrence, or completed/expired, or pause at cap; a run that ended queues a notification once no retry is left, as do a credit-cap pause and an occurrence a policy refused; a missed or condition-not-met skip and a run the person stopped queue none.",
                   "runs_on": "our servers",
                   "evidence": "schedule-service.ts:1653-1810, :1822-1847"
                 },
@@ -48224,7 +48225,7 @@
                 },
                 {
                   "path": "apps/web/lib/services/schedule-service.policies.test.ts",
-                  "covers": "Retry claimed under its own key without spending a run (235); retry scheduled after backoff (250); no retry for hand-started runs (288); skips a late occurrence and audits it (305); policy refusal without retry or notice (532); says nothing for skipped or cancelled runs (626)."
+                  "covers": "Retry claimed under its own key without spending a run (235); retry scheduled after backoff (250); no retry for hand-started runs (288); skips a late occurrence and audits it (305); policy refusal without a retry, told as skipped (534); a credit-cap pause told before and after a run (575, 605); no failure notice until the last attempt (628); says nothing for a condition skip or a cancelled run (716)."
                 },
                 {
                   "path": "apps/web/lib/services/schedule-service.test.ts",
@@ -48476,7 +48477,6 @@
               "Where the audit event is stored and how long it is kept.",
               "What the recovery code does for an expired lease beyond the error text (schedule-service.ts:2360-2420 only partly read).",
               "Exact error a usage-allowance refusal raises in reserveManagedUsageRequest and how it shows in run history.",
-              "Whether a skipped Cloud run counts toward notifications in any app (the code sends none for cancelled runs).",
               "Wording of the Local routine 'run once' option label (only 'Skip missed runs' read).",
               "Behaviour of the older Tauri local scheduler (scheduler_* commands, AgiWorkScheduled.tsx) for missed runs beyond one visible sentence at line 148.",
               "Handler details of GET /api/schedules/[id]/runs."

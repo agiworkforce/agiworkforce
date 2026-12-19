@@ -94,6 +94,20 @@ vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
   isManagedComputePrivateBetaEnabled: () => true,
 }));
 
+// The Code gate itself is covered in webhook/__tests__/actor-gates.test.ts;
+// here it admits the installing account on a plan that includes Code.
+vi.mock('@/lib/services/github-code-access', async (importOriginal) => {
+  const { agiCodeMinimumPlan } = await vi.importActual<ScanModule1>('@agiworkforce/types');
+  return {
+    ...(await importOriginal<GitHubCodeAccessModule>()),
+    authorizeGitHubCodeWork: async () => ({
+      allowed: true,
+      planTier: agiCodeMinimumPlan() ?? 'enterprise',
+      organizationId: null,
+    }),
+  };
+});
+
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
     getSubscription: vi.fn().mockResolvedValue({ plan_tier: 'premium', status: 'active' }),
@@ -111,15 +125,23 @@ vi.mock('@/lib/code-review/pipeline', async (importOriginal) => ({
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   getNeonDb: vi.fn(() => ({
-    query: vi.fn().mockResolvedValue([
-      {
-        user_id: 'user-1',
-        pr_review_enabled: true,
-        review_model: null,
-        verified_repositories: ['owner/repo'],
-        writable_repositories: ['owner/repo'],
-      },
-    ]),
+    // Only the installation lookup finds a row: no attempt is in flight and the
+    // monthly count is zero, so each review runs.
+    query: vi.fn(async (sql: string) => {
+      if (sql.includes('from github_installations')) {
+        return [
+          {
+            user_id: 'user-1',
+            pr_review_enabled: true,
+            review_model: null,
+            verified_repositories: ['owner/repo'],
+            writable_repositories: ['owner/repo'],
+          },
+        ];
+      }
+      if (sql.includes('insert into github_pr_review_attempts')) return [{ id: 'attempt-1' }];
+      return [];
+    }),
     execute: vi.fn().mockResolvedValue(1),
     transaction: vi.fn((fn: (db: unknown) => unknown) => fn({})),
     withUser: vi.fn(() => ({})),
@@ -332,3 +354,4 @@ type ImportedModule3 = typeof import('@/lib/github-app');
 type ImportedModule2 = typeof import('@/lib/managed-compute-gate');
 type ImportedModule1 = typeof import('@/lib/code-review/pipeline');
 type ImportedModule0 = typeof import('@/lib/server/neon-db');
+type GitHubCodeAccessModule = typeof import('@/lib/services/github-code-access');

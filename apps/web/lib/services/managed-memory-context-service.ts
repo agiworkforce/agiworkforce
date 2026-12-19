@@ -32,6 +32,7 @@ import { UNKNOWN_SURFACE, workspaceKindFor } from '@/lib/observability/denials';
 import { recordDenial } from '@/lib/observability/metrics';
 import { withSpan } from '@/lib/observability/span';
 import { logger } from '@/lib/logger';
+import { LOADABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
 import { WORKSPACE_MEMORY_SETTINGS_KEY } from '@/lib/services/workspace-memory-switches';
 import type { ChatCompletionRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
 
@@ -1229,12 +1230,18 @@ function agentMemoryChoice(row: AgentChoiceRow | undefined): AgentMemoryChoice {
 
 async function buildAgentMemoryScope(
   db: ManagedMemoryContextDb,
-  params: { userId: string; agentId: string; projectId: string | null },
+  params: {
+    userId: string;
+    organizationId: string | null;
+    agentId: string;
+    projectId: string | null;
+  },
   choice: AgentMemoryChoice,
 ): Promise<AgentMemoryScope> {
   if (!choice.memoryEnabled) return { enabled: false };
   const project = await loadProjectMemoryScope(db, {
     userId: params.userId,
+    organizationId: params.organizationId,
     projectId: params.projectId,
   });
   return {
@@ -1252,11 +1259,21 @@ async function buildAgentMemoryScope(
  */
 export async function agentMemoryScope(
   db: ManagedMemoryContextDb,
-  params: { userId: string; agentId: string; projectId?: string | null },
+  params: {
+    userId: string;
+    organizationId: string | null;
+    agentId: string;
+    projectId?: string | null;
+  },
 ): Promise<AgentMemoryScope> {
   return buildAgentMemoryScope(
     db,
-    { userId: params.userId, agentId: params.agentId, projectId: params.projectId ?? null },
+    {
+      userId: params.userId,
+      organizationId: params.organizationId,
+      agentId: params.agentId,
+      projectId: params.projectId ?? null,
+    },
     await readAgentMemoryChoice(db, params),
   );
 }
@@ -1282,7 +1299,12 @@ export async function readAgentMemoryChoice(
  */
 export async function conversationAgentMemory(
   db: ManagedMemoryContextDb,
-  params: { userId: string; conversationId: string; projectId?: string | null },
+  params: {
+    userId: string;
+    organizationId: string | null;
+    conversationId: string;
+    projectId?: string | null;
+  },
 ): Promise<ConversationAgentMemory | null> {
   const [row] = await db.query<AgentChoiceRow & { agent_id: string | null }>(
     `select c.agent_id::text as agent_id, t.memory_enabled, t.uses_account_memory
@@ -1295,7 +1317,12 @@ export async function conversationAgentMemory(
   if (!row?.agent_id) return null;
   const scope = await buildAgentMemoryScope(
     db,
-    { userId: params.userId, agentId: row.agent_id, projectId: params.projectId ?? null },
+    {
+      userId: params.userId,
+      organizationId: params.organizationId,
+      agentId: row.agent_id,
+      projectId: params.projectId ?? null,
+    },
     agentMemoryChoice(row),
   );
   return { ...scope, agentId: row.agent_id };
@@ -1485,19 +1512,24 @@ export function managedMemoryContextLoader(
  * Reads a project's memory posture. A project that cannot be read falls back to
  * global-only rather than to the project's memories: guessing "this project
  * exists" would surface rows the caller may not be entitled to.
+ *
+ * The project is reached the way a turn loads its project context: its owner in
+ * any workspace, and a member of a share in the admitted one, so the project
+ * memory a member's chat writes there is read back there, under the project's
+ * own choice about global memory.
  */
 export async function loadProjectMemoryScope(
   db: ManagedMemoryContextDb,
-  params: { userId: string; projectId: string | null },
+  params: { userId: string; organizationId: string | null; projectId: string | null },
 ): Promise<MemoryScope> {
   if (!params.projectId) return GLOBAL_MEMORY_SCOPE;
   const [row] = await db.query<{ uses_global_memory: boolean }>(
-    `select coalesce((to_jsonb(user_projects)->>'uses_global_memory')::boolean, true)
+    `select coalesce((to_jsonb(p)->>'uses_global_memory')::boolean, true)
               as uses_global_memory
-       from user_projects
-      where id = $1::uuid and user_id = $2 and deleted_at is null
+       from user_projects p
+      where ${LOADABLE_PROJECT_SCOPE_SQL}
       limit 1`,
-    [params.projectId, params.userId],
+    [params.projectId, params.userId, params.organizationId],
   );
   if (!row) return GLOBAL_MEMORY_SCOPE;
   return { projectId: params.projectId, usesGlobalMemory: row.uses_global_memory !== false };

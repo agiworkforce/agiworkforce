@@ -9,6 +9,7 @@ import type {
   ManagedMediaVideoProvider,
   ManagedMediaVideoResolution,
 } from '@agiworkforce/cloud-contracts';
+import type { MediaImageInput } from '@features/media/lib/media-image-refs';
 
 export interface GeneratedImage {
   url?: string;
@@ -37,7 +38,8 @@ export interface ImageGenerationResponse {
 }
 
 export type VideoInputImages =
-  { kind: 'first_frame'; imageBase64: string } | { kind: 'reference'; imagesBase64: string[] };
+  | { kind: 'first_frame'; image: MediaImageInput }
+  | { kind: 'reference'; images: MediaImageInput[] };
 
 export interface VideoGenerationRequest {
   prompt: string;

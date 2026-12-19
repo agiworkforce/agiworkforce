@@ -9,18 +9,19 @@ import {
   useSidePanelWidth,
 } from '@features/chat/components/SidePanelResizeHandle';
 import { SourcesPanel } from './SourcesPanel';
+import type { ProjectSourceAccess } from '../lib/project-source-access';
 
 export interface ProjectSourcesPanelProps {
   projectId: string;
   projectName: string;
-  readOnly: boolean;
+  access: ProjectSourceAccess;
   onClose: () => void;
 }
 
 export function ProjectSourcesPanel({
   projectId,
   projectName,
-  readOnly,
+  access,
   onClose,
 }: ProjectSourcesPanelProps) {
   const layout = useOverlayLayout();
@@ -49,7 +50,7 @@ export function ProjectSourcesPanel({
             The files this project’s chats can read.
           </SheetDescription>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-            <SourcesPanel projectId={projectId} readOnly={readOnly} />
+            <SourcesPanel projectId={projectId} access={access} />
           </div>
         </SheetContent>
       </Sheet>
@@ -93,7 +94,7 @@ export function ProjectSourcesPanel({
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          <SourcesPanel projectId={projectId} readOnly={readOnly} />
+          <SourcesPanel projectId={projectId} access={access} />
         </div>
       </div>
     </>

@@ -2,6 +2,11 @@ import 'server-only';
 
 import { escapeHtml } from '@/lib/html-escape';
 import { logger } from '@/lib/logger';
+import {
+  SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT,
+  scheduleSkipReasonText,
+  type ScheduleNoticeReason,
+} from '@/lib/services/schedule-notice-reasons';
 import { sendTransactionalEmail, type SendEmailResult } from '@/lib/support/handoff/resend-client';
 
 export const TRANSACTIONAL_EMAIL_FOOTER_STYLE = 'color:#666;font-size:12px';
@@ -18,9 +23,46 @@ export interface ScheduleEmailInput {
   idempotencyKey?: string;
   to: string;
   taskName: string;
-  status: 'success' | 'failed' | 'timeout' | 'awaiting_approval';
+  status: 'success' | 'failed' | 'timeout' | 'awaiting_approval' | 'paused' | 'skipped';
+  reason?: ScheduleNoticeReason;
   approvalSummary?: string;
   scheduleUrl?: string;
+}
+
+function scheduleEmailCopy(input: ScheduleEmailInput): { subject: string; statement: string } {
+  const task = `Your scheduled task “${input.taskName}”`;
+  switch (input.status) {
+    case 'awaiting_approval':
+      return {
+        subject: `Scheduled task needs your approval: ${input.taskName}`,
+        statement: `${task} is paused until you approve or deny its next step${input.approvalSummary ? `: ${input.approvalSummary}` : ''}. Open Scheduled to review it.`,
+      };
+    case 'success':
+      return {
+        subject: `Scheduled task completed: ${input.taskName}`,
+        statement: `${task} completed.`,
+      };
+    case 'paused':
+      return {
+        subject: `Scheduled task paused: ${input.taskName}`,
+        statement: `${task} ${SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT}`,
+      };
+    case 'skipped':
+      return {
+        subject: `Scheduled task skipped: ${input.taskName}`,
+        statement: `${task} did not run. ${scheduleSkipReasonText(input.reason)}`,
+      };
+    case 'timeout':
+      return {
+        subject: `Scheduled task timed out: ${input.taskName}`,
+        statement: `${task} timed out.`,
+      };
+    case 'failed':
+      return {
+        subject: `Scheduled task failed: ${input.taskName}`,
+        statement: `${task} failed.`,
+      };
+  }
 }
 
 export async function sendScheduleCompletionEmail(
@@ -35,17 +77,7 @@ export async function sendScheduleCompletionEmail(
     };
   }
 
-  const succeeded = input.status === 'success';
-  const awaitingApproval = input.status === 'awaiting_approval';
-  const verb = succeeded ? 'completed' : input.status === 'timeout' ? 'timed out' : 'failed';
-  const subject = awaitingApproval
-    ? `Scheduled task needs your approval: ${input.taskName}`
-    : succeeded
-      ? `Scheduled task completed: ${input.taskName}`
-      : `Scheduled task ${verb}: ${input.taskName}`;
-  const statement = awaitingApproval
-    ? `Your scheduled task “${input.taskName}” is paused until you approve or deny its next step${input.approvalSummary ? `: ${input.approvalSummary}` : ''}. Open Scheduled to review it.`
-    : `Your scheduled task “${input.taskName}” ${verb}.`;
+  const { subject, statement } = scheduleEmailCopy(input);
 
   const lines = [
     statement,

@@ -4,10 +4,22 @@ import { escapeHtml } from '@/lib/html-escape';
 
 const mocks = vi.hoisted(() => ({ send: vi.fn(), warn: vi.fn() }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: mocks.warn } }));
-vi.mock('@/lib/support/handoff/resend-client', () => ({ sendTransactionalEmail: mocks.send }));
+type LoggerModule = typeof import('@/lib/logger');
+type ResendClientModule = typeof import('@/lib/support/handoff/resend-client');
 
-import { sendAccountSecurityEnabledEmail } from '../notification-email-service';
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
+  logger: { warn: mocks.warn },
+}));
+vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
+  ...(await importOriginal<ResendClientModule>()),
+  sendTransactionalEmail: mocks.send,
+}));
+
+import {
+  sendAccountSecurityEnabledEmail,
+  sendScheduleCompletionEmail,
+} from '../notification-email-service';
 
 const input = {
   to: 'owner@example.test',
@@ -77,5 +89,43 @@ describe('enabled email undo-specific presentation', () => {
       { reason: 'rejected' },
       '[notifications] account security undo email failed',
     );
+  });
+});
+
+// WEB-SCHEDULE-CANCELLATION-NOTIFICATION-01
+describe('scheduled task email for a pause or a skip', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv('RESEND_API_KEY', 'fixture-not-a-real-api-key');
+    vi.stubEnv('AGI_NOTIFICATIONS_FROM_EMAIL', 'notify@example.test');
+    mocks.send.mockResolvedValue({ delivered: true, providerMessageId: 'message-fixture' });
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('names the pause and how to undo it', async () => {
+    await sendScheduleCompletionEmail({
+      to: 'owner@example.test',
+      taskName: 'Daily brief',
+      status: 'paused',
+      reason: 'credit_cap_reached',
+    });
+
+    const sent = mocks.send.mock.calls[0]![0] as TransactionalEmailInput;
+    expect(sent.subject).toBe('Scheduled task paused: Daily brief');
+    expect(sent.text).toContain('used its credit cap and is paused. Raise the cap');
+  });
+
+  it('names a skipped run and why', async () => {
+    await sendScheduleCompletionEmail({
+      to: 'owner@example.test',
+      taskName: 'Daily brief',
+      status: 'skipped',
+      reason: 'managed_compute_access_denied',
+    });
+
+    const sent = mocks.send.mock.calls[0]![0] as TransactionalEmailInput;
+    expect(sent.subject).toBe('Scheduled task skipped: Daily brief');
+    expect(sent.text).toContain('did not run. Your account cannot run scheduled tasks right now.');
   });
 });

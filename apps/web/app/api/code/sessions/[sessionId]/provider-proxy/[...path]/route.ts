@@ -190,9 +190,14 @@ async function evaluateProviderProxyAccess(
     subscription(),
     resolveCloudCodeSessionOwnerOrganizationId(db, userId, sessionId),
   ]);
-  const decision = await evaluateManagedComputeAccess(db, userId, resolvedSubscription, 'cli', {
-    organizationId,
-  });
+  const decision = await evaluateManagedComputeAccess(
+    db,
+    userId,
+    resolvedSubscription,
+    'cli',
+    { organizationId },
+    'code',
+  );
 
   if (decision.allowed) {
     await writeCachedProviderProxyAccess(sessionId, decision);

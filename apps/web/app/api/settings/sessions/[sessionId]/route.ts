@@ -12,6 +12,7 @@ import { getIdentityProvider } from '@/lib/server/identity';
 import { revokeSessionMobileIntentTokens } from '@/lib/server/mobile-intent-tokens';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { handleIdentitySecurityEvent } from '@/lib/services/identity-events';
+import { revokeSignedOutPushDelivery } from '@/lib/services/push-notification-service';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 
 const PROVIDER_SESSION_ID = /^sess_[A-Za-z0-9]+$/;
@@ -23,7 +24,7 @@ async function handleRevoke(
   const rateLimitResponse = await withRateLimit(request, 'settings-session-revoke');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { userId, currentSessionId } = await resolveSessionsPrincipal(request);
+  const { db, userId, currentSessionId } = await resolveSessionsPrincipal(request);
 
   const csrfError = await requireCsrfToken(request);
   if (csrfError) return csrfError as NextResponse;
@@ -48,6 +49,12 @@ async function handleRevoke(
     await identity.revokeSession(target.id);
   }
   await revokeSessionMobileIntentTokens(getNeonDb(), userId, target.id);
+  await revokeSignedOutPushDelivery(db, {
+    userId,
+    scope: { kind: 'sessions', sessionIds: [target.id] },
+    request,
+    source: 'revoke_session',
+  });
 
   const isCurrent = currentSessionId !== null && target.id === currentSessionId;
   logger.info({ userId, sessionId: target.id, isCurrent }, 'Account session revoked');

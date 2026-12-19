@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 4. The server checks the arguments and each skill (executePluginDraftTool) and returns the draft to the client (plugin-draft-tool.ts:107-143).
 5. The card shows. The person presses Save plugin (POST /api/plugins/authored) or Save as a skill (POST /api/skills) (PluginDraftCard.tsx:47-54).
 6. The card shows the saved line and Open link.
-7. Web routine: choose 'Run this on a schedule'. The browser goes to /chat/schedules?fromPrompt=<the prompt before that reply> (WebChatPage.tsx:2347-2349; schedule-from-turn.ts:7, 21) and the Schedules page reads the prompt (SchedulesPageWithProjects.tsx:37).
+7. Web routine: choose 'Run this on a schedule'. The prompt before that reply is kept in this tab's session storage and the browser goes to /chat/schedules?draft=<key> (WebChatPage.tsx:2556-2559; schedule-from-turn.ts:28-37); the Schedules page takes the prompt by that key, removing it from storage as it reads it, and keeps it in memory until the form is filled in (SchedulesPageWithProjects.tsx:38-45; schedule-from-turn.ts:39-53). The address never carries the prompt, so a link opened in a new tab or window opens an empty form.
 8. CLI skill: type /save-skill [name]; the command sends a prompt asking the agent to write .agiworkforce/skills/<name>/SKILL.md and show it (claude_parity.rs:891-899).
 9. CLI routine: type /save-routine [schedule]; the prompt asks the agent to write a standalone prompt and call cron_create (claude_parity.rs:901-908), which asks for approval when confirmation is on and then creates the schedule through /api/schedules (task_registry/mod.rs:22-62).
 
@@ -117,7 +117,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- The web 'Run this on a schedule' item opens a form with the prompt filled in; it does not create the routine by itself [inferred from the fromPrompt link and the draftPrompt read at SchedulesPageWithProjects.tsx:37]. I did not open the form code to confirm every field.
+- The web 'Run this on a schedule' item opens a form with the prompt filled in; it does not create the routine by itself [inferred from the draft link and the draftPrompt read at SchedulesPageWithProjects.tsx:38-44]. I did not open the form code to confirm every field.
 - The card's 'Save as a skill' appears only for a draft with exactly one skill (PluginDraftCard.tsx:140).
 - The brief marks web S110.15 as missing and desktop S110.15 as missing; the code shows a web menu path, so the brief is out of date for web and desktop (doc: knowledge-base/data/area-briefs/110-cross-product-experiences-to-include-in-the-product-map.md, S110.15 versus MessageBubble.tsx:4050-4054).
 
@@ -175,8 +175,8 @@ From reading the code. Not a test result.
 | component | MessageBubble menu items | `apps/web/features/chat/components/messages/MessageBubble.tsx` | Hosts 'Save as skill', 'Run this on a schedule' and the TurnPluginDraftCard (lines 2956, 4050-4060). |
 | hook | useSaveAsSkill / SaveAsSkillProvider | `apps/web/features/skills/components/save-as-skill.ts` | Provides the Save as skill action, the fixed prompt and the authoring capability check. |
 | component | ChatMessageList wiring | `apps/web/features/chat/components/messages/ChatMessageList.tsx` | Decides whether Save as skill and schedule actions are available (lines 1436-1462). |
-| hook | schedule-from-turn | `apps/web/features/schedules/components/schedule-from-turn.ts` | Builds the /chat/schedules?fromPrompt= link and finds the prompt before a reply. |
-| screen | SchedulesPageWithProjects | `apps/web/features/schedules/components/SchedulesPageWithProjects.tsx` | Reads the fromPrompt draft prompt (line 37). |
+| hook | schedule-from-turn | `apps/web/features/schedules/components/schedule-from-turn.ts` | Stores the prompt in session storage, builds the /chat/schedules?draft= link and finds the prompt before a reply. |
+| screen | SchedulesPageWithProjects | `apps/web/features/schedules/components/SchedulesPageWithProjects.tsx` | Takes the draft prompt out of session storage by the draft key (lines 38-45). |
 | service | schedule-tool (create_schedule) | `apps/web/lib/server/tools/schedule-tool.ts` | Chat tool that creates a scheduled task from a request. |
 | service | user-skill-authoring | `apps/web/lib/services/user-skill-authoring.ts` | AGI_USER_SKILL_AUTHORING switch. |
 | endpoint | POST /api/skills | `apps/web/app/api/skills/route.ts` | Creates a user skill; checks CSRF, rate limit, the authoring switch and the skills workspace gate (lines 206-222). |
@@ -328,7 +328,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## Unknown
 
 - Whether Electron Local mode (on-device inference) can produce a draft card; the draft tool is added in the server chat-completions route and the Local path was not traced.
-- Exact fields and behaviour of the Schedules form when opened with fromPrompt (form code not opened).
+- Exact fields and behaviour of the Schedules form when opened with a draft prompt (form code not opened).
 - Deletion and retention rules for user_skills rows.
 - How saved skills are invoked later on each app (invocation path not opened).
 - Whether the brief's 'desktop done' for S110.14 means only the hosted web app inside Electron; AGENTS.md section 5 implies it.
