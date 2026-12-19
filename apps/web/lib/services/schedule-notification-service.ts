@@ -8,9 +8,19 @@ import { SITE_URL } from '@/lib/seo/site';
 import { sendPushToUser } from './push-notification-service';
 import { sendScheduleCompletionEmail } from './notification-email-service';
 import { recordNotification } from './notification-service';
+import {
+  SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT,
+  scheduleSkipReasonText,
+  type ScheduleNoticeReason,
+} from './schedule-notice-reasons';
 
 export const SCHEDULE_PUSH_PREFERENCE_KEY = 'mobilePushScheduleDone';
 export const SCHEDULE_EMAIL_PREFERENCE_KEY = 'emailScheduleDone';
+
+/** A pause or a skip reaches the person as a failure does: same switch, same quiet hours. */
+function isFailureNotice(status: ScheduleCompletionNotice['status']): boolean {
+  return status === 'failed' || status === 'timeout' || status === 'paused' || status === 'skipped';
+}
 
 export interface SchedulePreferences {
   push: boolean;
@@ -86,7 +96,10 @@ export async function loadSchedulePreferences(
     email: enabled && schedule.email && preferences[SCHEDULE_EMAIL_PREFERENCE_KEY] !== false,
     email_address: typeof row?.email === 'string' ? row.email : null,
     chatId:
-      notice?.status === 'awaiting_approval' || typeof row?.schedule_chat_id !== 'string'
+      notice?.status === 'awaiting_approval' ||
+      notice?.status === 'paused' ||
+      notice?.status === 'skipped' ||
+      typeof row?.schedule_chat_id !== 'string'
         ? null
         : row.schedule_chat_id,
   };
@@ -96,7 +109,7 @@ export function scheduleQuietHoursType(
   status: ScheduleCompletionNotice['status'],
 ): string | undefined {
   if (status === 'awaiting_approval') return 'agent_approval_needed';
-  if (status === 'failed' || status === 'timeout') return 'agent_failed';
+  if (isFailureNotice(status)) return 'agent_failed';
   return undefined;
 }
 
@@ -109,19 +122,27 @@ export interface ScheduleCompletionNotice {
   userId: string;
   taskId: string;
   taskName: string;
-  status: 'success' | 'failed' | 'timeout' | 'cancelled' | 'awaiting_approval';
+  status:
+    'success' | 'failed' | 'timeout' | 'cancelled' | 'awaiting_approval' | 'paused' | 'skipped';
   runId?: string;
+  reason?: ScheduleNoticeReason;
   approvalStep?: number;
   approvalSummary?: string;
 }
 
+/**
+ * One notice per run, and a run that also paused its schedule sends the pause
+ * as a second notice, so the pause has its own key.
+ */
 export function scheduleNoticeKey(
   prefix: string,
   notice: Pick<ScheduleCompletionNotice, 'status' | 'approvalStep'> & { runId: string },
 ): string {
-  return notice.status === 'awaiting_approval'
-    ? `${prefix}:${notice.runId}:approval:${notice.approvalStep ?? 0}`
-    : `${prefix}:${notice.runId}`;
+  if (notice.status === 'awaiting_approval') {
+    return `${prefix}:${notice.runId}:approval:${notice.approvalStep ?? 0}`;
+  }
+  if (notice.status === 'paused') return `${prefix}:${notice.runId}:paused`;
+  return `${prefix}:${notice.runId}`;
 }
 
 export function scheduleNoticeTarget(taskId: string, chatId: string | null): NotificationTarget {
@@ -151,6 +172,20 @@ function noticeCopy(notice: ScheduleCompletionNotice): {
   }
   if (notice.status === 'success') {
     return { title: 'Scheduled task finished', body: `“${name}” completed.`, severity: 'success' };
+  }
+  if (notice.status === 'paused') {
+    return {
+      title: 'Scheduled task paused',
+      body: `“${name}” ${SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT}`,
+      severity: 'warning',
+    };
+  }
+  if (notice.status === 'skipped') {
+    return {
+      title: 'Scheduled task skipped',
+      body: `“${name}” did not run. ${scheduleSkipReasonText(notice.reason)}`,
+      severity: 'warning',
+    };
   }
   return {
     title: 'Scheduled task failed',
@@ -217,6 +252,7 @@ export async function notifyScheduleCompleted(
             to: preferences.email_address,
             taskName: notice.taskName,
             status: notice.status,
+            ...(notice.reason ? { reason: notice.reason } : {}),
             scheduleUrl: scheduleNoticeUrl(notice.taskId, chatId),
             ...(notice.runId
               ? {

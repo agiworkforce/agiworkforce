@@ -44,6 +44,8 @@ describe('readPersistedAssistantTurn', () => {
       model: 'model-under-test',
       truncated: false,
       truncationReason: null,
+      finishReason: null,
+      streamError: null,
     });
 
     expect(mocks.claimedScope).toHaveBeenCalledWith({
@@ -95,6 +97,72 @@ describe('readPersistedAssistantTurn', () => {
       truncated: true,
       truncationReason: 'stream_cancelled',
     });
+  });
+
+  it('returns the finish and the failure the turn was stored with', async () => {
+    const streamError = {
+      message: 'The provider is overloaded right now. Try again in a moment.',
+      code: 'provider_overloaded',
+      retryable: true,
+      retryAfterSeconds: 30,
+      requestId: 'req-1',
+    };
+    mocks.query.mockResolvedValue([
+      {
+        content: 'half an answer',
+        model: 'model-under-test',
+        metadata: {
+          truncated: true,
+          truncationReason: 'stream_failed',
+          finishReason: null,
+          streamError,
+        },
+      },
+    ]);
+
+    await expect(read()).resolves.toMatchObject({
+      truncated: true,
+      truncationReason: 'stream_failed',
+      finishReason: null,
+      streamError,
+    });
+  });
+
+  it('returns a stored Stop as the stopped finish', async () => {
+    mocks.query.mockResolvedValue([
+      {
+        content: 'half an answer',
+        model: 'model-under-test',
+        metadata: {
+          truncated: true,
+          truncationReason: 'stream_cancelled',
+          finishReason: 'stopped',
+        },
+      },
+    ]);
+
+    await expect(read()).resolves.toMatchObject({ finishReason: 'stopped', streamError: null });
+  });
+
+  it('reads a stored failure field by field, since a client save also writes the column', async () => {
+    const stored = (streamError: unknown) =>
+      mocks.query.mockResolvedValueOnce([
+        { content: 'x', model: 'm', metadata: { truncated: true, streamError } },
+      ]);
+
+    stored('A legacy failure string.');
+    await expect(read()).resolves.toMatchObject({
+      streamError: { message: 'A legacy failure string.' },
+    });
+
+    stored({ message: 'Failed.', code: 42, retryable: 'yes', retryAfterSeconds: -1, extra: 'x' });
+    expect((await read())?.streamError).toEqual({ message: 'Failed.' });
+
+    stored({ code: 'no_message' });
+    await expect(read()).resolves.toMatchObject({ streamError: null });
+
+    stored({ message: 'y'.repeat(5000) });
+    expect((await read())?.streamError?.message).toHaveLength(2000);
   });
 
   it('answers null when the row is not this reader to see', async () => {

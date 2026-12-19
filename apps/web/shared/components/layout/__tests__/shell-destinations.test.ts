@@ -9,7 +9,12 @@ import { helpHrefForPath } from '@/lib/support/help-entry-points';
 
 import { APP_NAV_DESTINATIONS } from '../app-nav-items';
 import { conversationHref } from '../sidebar-session-actions';
-import { projectHref, projectNewChatHref } from '../sidebar-project-actions';
+import {
+  PROJECT_SHARE_QUERY_PARAM,
+  projectHref,
+  projectNewChatHref,
+  projectShareHref,
+} from '../sidebar-project-actions';
 
 const LAYOUT_DIR = path.resolve(__dirname, '..');
 const APP_DIR = path.resolve(LAYOUT_DIR, '../../../app');
@@ -179,4 +184,12 @@ describe('every route answers a failure and a missing address', () => {
       expect(/\{\s*String\(\s*error\s*\)\s*\}/.test(source)).toBe(false);
     },
   );
+});
+
+describe('sharing a project from a sidebar row', () => {
+  it('opens the project page with its sharing dialog requested, not a copied URL', () => {
+    const target = new URL(projectShareHref('p 1'), 'https://agi.invalid');
+    expect(target.pathname).toBe(projectHref('p 1'));
+    expect(target.searchParams.get(PROJECT_SHARE_QUERY_PARAM)).toBe('1');
+  });
 });

@@ -226,6 +226,93 @@ describe('useChatStream', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  async function retypeAfterFailedCreate(unsentSaveStatus: number) {
+    const placeholderId = 'conv-unsent-placeholder';
+    const savedId = 'conv-created-on-resend';
+    useChatStore.setState({ activeConversationId: placeholderId, conversations: [] });
+    const order: string[] = [];
+    const completionBodies: Array<Record<string, unknown>> = [];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input);
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      if (url.includes('/messages')) {
+        order.push(`save:${String(body['role'])}:${String(body['content'])}`);
+        const status = body['content'] === 'first try' ? unsentSaveStatus : 200;
+        return new Response(JSON.stringify({ message: { id: body['id'] } }), { status });
+      }
+      if (url.includes('/api/llm/')) {
+        order.push('completion');
+        completionBodies.push(body);
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              new TextEncoder().encode(
+                `data: ${JSON.stringify({ choices: [{ delta: { content: 'Hi' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`,
+              ),
+            );
+            controller.close();
+          },
+        });
+        return new Response(stream, { status: 200 });
+      }
+      return new Response('{}', { status: 200 });
+    });
+    const { result } = renderHook(() => useChatStream());
+
+    await act(async () => {
+      await result.current.sendMessage('first try', {
+        conversationId: placeholderId,
+        ensureConversationId: async () => {
+          useChatStore.getState().setError('Something went wrong on our side.', placeholderId);
+          return null;
+        },
+      });
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.sendMessage('second try', {
+        conversationId: placeholderId,
+        ensureConversationId: async () => {
+          useChatStore.setState((state) => ({
+            conversations: [
+              ...state.conversations,
+              { ...TEMP_CONVERSATION, id: savedId, isTemporary: false },
+            ],
+          }));
+          return savedId;
+        },
+      });
+    });
+
+    return {
+      order,
+      userMessage: completionBodies[0]?.['user_message'] as Record<string, unknown> | undefined,
+      visible: (useChatStore.getState().messagesByConversation[savedId] ?? []).map((m) => [
+        m.role,
+        m.content,
+      ]),
+    };
+  }
+
+  it('sends a retyped question after a failed new-chat create without naming the unsent one as its parent', async () => {
+    const { order, userMessage, visible } = await retypeAfterFailedCreate(200);
+    expect(userMessage).toBeDefined();
+    expect(userMessage).not.toHaveProperty('parent_id');
+    expect(order).toEqual(['save:user:first try', 'completion', 'save:assistant:Hi']);
+    expect(visible).toEqual([
+      ['user', 'first try'],
+      ['user', 'second try'],
+      ['assistant', 'Hi'],
+    ]);
+  });
+
+  it('still answers the retyped question when the unsent one cannot be saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { order, visible } = await retypeAfterFailedCreate(400);
+    expect(order.filter((entry) => entry === 'completion')).toHaveLength(1);
+    expect(visible.at(-1)).toEqual(['assistant', 'Hi']);
+  });
+
   it('shows a reached free limit as a limit card, never as an error row', async () => {
     const chatOfferings = Object.entries(getProviderOfferings()).filter(
       ([, offering]) => offering.quotaProbeProtocol === 'chat',
@@ -4903,6 +4990,108 @@ describe('useChatStream', () => {
           }),
         ],
       });
+    });
+
+    function routeStopBeforeAnswer(saveBodies: Array<Record<string, unknown>>) {
+      let completionStarted!: () => void;
+      const started = new Promise<void>((resolve) => {
+        completionStarted = resolve;
+      });
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.includes('/messages')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          saveBodies.push(body);
+          return new Response(JSON.stringify({ message: { id: body['id'] } }), { status: 200 });
+        }
+        if (url.includes('/api/llm/')) {
+          if (init?.signal?.aborted)
+            throw new DOMException('The user aborted a request.', 'AbortError');
+          completionStarted();
+          return await new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener(
+              'abort',
+              () => reject(new DOMException('The user aborted a request.', 'AbortError')),
+              { once: true },
+            );
+          });
+        }
+        return new Response('{}', { status: 200 });
+      });
+      return started;
+    }
+
+    it('saves the question before the stopped answer when Stop lands before the route answers', async () => {
+      useChatStore.setState({
+        conversations: [PERSISTED_CONV],
+        activeConversationId: PERSISTED_CONV.id,
+      });
+      const saveBodies: Array<Record<string, unknown>> = [];
+      const completionStarted = routeStopBeforeAnswer(saveBodies);
+
+      const { result } = renderHook(() => useChatStream());
+      let send!: Promise<boolean>;
+      act(() => {
+        send = result.current.sendMessage('  question  ', { conversationId: PERSISTED_CONV.id });
+      });
+      await completionStarted;
+      act(() => result.current.stopGeneration(PERSISTED_CONV.id));
+      await act(async () => {
+        await send;
+      });
+
+      const user = useChatStore
+        .getState()
+        .messagesByConversation[PERSISTED_CONV.id]?.find((m) => m.role === 'user');
+      expect(saveBodies.map((body) => body['role'])).toEqual(['user', 'assistant']);
+      expect(saveBodies[0]).toMatchObject({ id: user?.id, role: 'user' });
+      expect(String(saveBodies[0]?.['content']).trim()).toBe('question');
+      expect((saveBodies[1]?.['metadata'] as Record<string, unknown>)?.['finishReason']).toBe(
+        'stopped',
+      );
+    });
+
+    it('saves the question when Stop lands while a new chat is still being created', async () => {
+      const placeholderId = 'conv-placeholder';
+      useChatStore.setState({
+        conversations: [{ ...PERSISTED_CONV, id: placeholderId }],
+        activeConversationId: placeholderId,
+      });
+      const saveUrls: string[] = [];
+      const saveBodies: Array<Record<string, unknown>> = [];
+      routeStopBeforeAnswer(saveBodies);
+      const recordUrls = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        if (String(input).includes('/messages')) saveUrls.push(String(input));
+        return recordUrls(input, init);
+      });
+      let createConversation!: (id: string) => void;
+      const created = new Promise<string>((resolve) => {
+        createConversation = resolve;
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      let send!: Promise<boolean>;
+      act(() => {
+        send = result.current.sendMessage('question', {
+          conversationId: placeholderId,
+          ensureConversationId: async () => {
+            const id = await created;
+            useChatStore.setState((state) => ({
+              conversations: [...state.conversations, { ...PERSISTED_CONV, id }],
+            }));
+            return id;
+          },
+        });
+      });
+      act(() => result.current.stopGeneration(placeholderId));
+      await act(async () => {
+        createConversation(PERSISTED_CONV.id);
+        await send;
+      });
+
+      expect(saveBodies.map((body) => body['role'])).toEqual(['user', 'assistant']);
+      expect(saveUrls.every((url) => url.includes(PERSISTED_CONV.id))).toBe(true);
     });
 
     it('APPENDS the continuation to the same assistant message and persists the merged text', async () => {

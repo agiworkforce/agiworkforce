@@ -68,6 +68,33 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) 
   sealedProjectKnowledgeKey: (key: string) => key.replace(/\/([^/]+)$/, '/sealed/$1'),
 }));
 
+// Write access is resolved by its own helper and tested with each role in
+// [fileId]/__tests__/shared-editor-access.test.ts. This stand-in keeps the one
+// project read these cases script, so a scripted empty row still reads as absent
+// and a scripted archived row as archived.
+vi.mock('@/lib/server/project-write-access', () => ({
+  ARCHIVED_PROJECT_SOURCES_MESSAGE: 'This project is archived. Unarchive it to add sources.',
+  selectWritableProject: async (
+    db: { query: (sql: string, params: unknown[]) => Promise<Array<Record<string, unknown>>> },
+    scope: { userId: string; organizationId: string | null },
+    projectId: string,
+  ) => {
+    const [row] = await db.query('select p.id, p.is_archived from user_projects p', [
+      projectId,
+      scope.userId,
+      scope.organizationId,
+    ]);
+    return row
+      ? {
+          id: projectId,
+          ownerUserId: scope.userId,
+          isArchived: row['is_archived'] === true,
+          access: 'owner',
+        }
+      : null;
+  },
+}));
+
 import { GET, POST } from '@/app/api/projects/[id]/knowledge-files/route';
 import { findProjectKnowledgeFileByChecksum } from '@/lib/server/project-knowledge-files';
 import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
@@ -669,7 +696,8 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
         order.push('supersede');
         return [];
       }
-      if (text.includes('from user_projects')) return [{ id: 'proj-1' }];
+      if (text.includes('from user_projects') && !text.includes('checksum_sha256 = $2'))
+        return [{ id: 'proj-1' }];
       if (text.includes('count(*)')) return [{ count: 1 }];
       if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
       return [];
@@ -702,7 +730,8 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       const text = String(sql);
       if (text.includes('insert into project_knowledge_files')) return [KB_FILE_ROW];
       if (text.includes('set superseded_at')) throw new Error('supersede failed');
-      if (text.includes('from user_projects')) return [{ id: 'proj-1' }];
+      if (text.includes('from user_projects') && !text.includes('checksum_sha256 = $2'))
+        return [{ id: 'proj-1' }];
       if (text.includes('count(*)')) return [{ count: 1 }];
       if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
       return [];

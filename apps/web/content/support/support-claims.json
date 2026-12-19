@@ -843,7 +843,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/project-scoped-memory.test.ts",
-          "name": "scopes the lookup to the owner"
+          "name": "scopes the lookup the way a turn loads its project: owner anywhere, members of a share"
         }
       ]
     },
@@ -6350,13 +6350,13 @@
       "doc": "projects",
       "section": "Shared projects",
       "kind": "prose",
-      "sentence": "If its sources panel is empty, it says the owner has not added any sources yet and that only they can add or remove them.",
+      "sentence": "If its sources panel is empty, it says you can view the project but only its owner and people who can edit it can add sources.",
       "implementation": ["apps/web/features/projects/components/SourcesPanel.tsx"],
       "proof": [
         {
           "kind": "test",
           "file": "apps/web/features/projects/components/__tests__/SourcesPanel.org-shared.test.tsx",
-          "name": "says the owner owns the sources instead of inviting an upload that would fail"
+          "name": "tells a viewer that the owner and editors add sources, not the owner alone"
         },
         {
           "kind": "test",

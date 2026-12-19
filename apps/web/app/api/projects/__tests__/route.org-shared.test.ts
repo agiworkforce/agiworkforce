@@ -402,6 +402,55 @@ describe('the payload says which projects the caller may write', () => {
     expect(body.projects.find((p) => p.id === OWNED_PROJECT)?.isOrgShared).toBe(false);
   });
 
+  // Live defect 4 (PR 697): the project page reads the list, so a list without
+  // the editor grant showed an editor the viewer's Sources with no Add or Remove.
+  it('tells an editor row from a viewer row in the list body, as the detail does', async () => {
+    const READ_ONLY_PROJECT = '77777777-7777-4777-8777-777777777777';
+    mockResolveSharedProjectScope.mockResolvedValue({
+      organizationId: ORG,
+      projectIds: [SHARED_PROJECT, READ_ONLY_PROJECT],
+      writableProjectIds: [SHARED_PROJECT],
+    });
+    mockResolveActiveOrganizationId.mockResolvedValue(ORG);
+    // Answers as Postgres would: shared_access exists only if the statement
+    // selects it, from the writable id set it binds.
+    mockRlsQuery.mockImplementation(async (sql: string, params: unknown[]) => {
+      const writable = /when p\.id = any\(\$(\d+)::uuid\[\]\) then 'write'/.exec(sql);
+      return [
+        projectRow(),
+        projectRow({ id: READ_ONLY_PROJECT }),
+        projectRow({ id: OWNED_PROJECT, user_id: 'member-1' }),
+      ].map((row) => {
+        const owned = row['user_id'] === params[0];
+        const writableIds = writable ? (params[Number(writable[1]) - 1] as string[]) : [];
+        return {
+          ...row,
+          is_org_shared: !owned,
+          ...(writable
+            ? {
+                shared_access: owned
+                  ? null
+                  : writableIds.includes(String(row['id']))
+                    ? 'write'
+                    : 'read',
+              }
+            : {}),
+        };
+      });
+    });
+
+    const response = await LIST_PROJECTS(listRequest());
+    const body = (await response.json()) as {
+      projects: { id: string; sharedAccess: string | null }[];
+    };
+    const accessOf = (id: string) => body.projects.find((p) => p.id === id)?.sharedAccess;
+
+    expect(response.status).toBe(200);
+    expect(accessOf(SHARED_PROJECT)).toBe('write');
+    expect(accessOf(READ_ONLY_PROJECT)).toBe('read');
+    expect(accessOf(OWNED_PROJECT)).toBeNull();
+  });
+
   it('marks the detail body shared when the row came from the shared read', async () => {
     mockResolveSharedProjectScope.mockResolvedValue({
       organizationId: ORG,

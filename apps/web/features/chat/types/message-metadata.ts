@@ -12,6 +12,7 @@ import type {
   WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
 import type { ArtifactDerivationPolicy } from '@agiworkforce/artifacts';
+import type { CitationOffsets } from '@agiworkforce/unified-chat/message-sources';
 import { isChatOutputFormat, type ChatOutputFormat } from '@/lib/chat-output-format';
 export type { SearchResponse, SearchResult, MediaGenerationResult } from './search-media';
 export type WebSearchResults = SearchResponse | SearchResult[];
@@ -291,6 +292,8 @@ export interface WebChatMessageMetadata {
     title?: string;
     url?: string;
   }>;
+  /** Where each citation arrived in the answer, so a `[n]` resolves to the page it closes. */
+  citationOffsets?: CitationOffsets;
 
   reaction?: string;
 

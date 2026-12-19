@@ -67,6 +67,22 @@ describe('loadPastChatExcerpts', () => {
     expect(params[3]).toBe('project-1');
   });
 
+  it('matches a snake_case term literally rather than letting _ stand for any character', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+
+    await loadPastChatExcerpts(
+      { query },
+      { userId: 'user-1', query: 'What did I set max_tokens to?' },
+    );
+
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    const ilikes = sql.match(/\bilike \$\d+/g) ?? [];
+    expect(ilikes.length).toBeGreaterThan(0);
+    expect(sql.match(/\bilike \$\d+ escape '\\'/g)).toHaveLength(ilikes.length);
+    expect(params).toContain('%max\\_tokens%');
+    expect(params).not.toContain('%max_tokens%');
+  });
+
   it('reads nothing when the question carries no searchable term', async () => {
     const query = vi.fn();
 

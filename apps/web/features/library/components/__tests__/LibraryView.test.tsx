@@ -47,7 +47,11 @@ vi.mock('@features/chat/services/document-export-service', () => ({ exportDocume
 
 // The same boundary for uploads: the Library's New menu must reach the one
 // upload path that catalogs an asset, not a second uploader of its own.
-vi.mock('@features/chat/services/chat-attachment-upload', () => ({ uploadChatAttachments }));
+type AttachmentUploadModule = typeof import('@features/chat/services/chat-attachment-upload');
+vi.mock('@features/chat/services/chat-attachment-upload', async (importOriginal) => ({
+  ...(await importOriginal<AttachmentUploadModule>()),
+  uploadChatAttachments,
+}));
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   getCsrfToken: vi.fn(async () => 'csrf-token'),

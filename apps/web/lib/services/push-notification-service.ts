@@ -5,8 +5,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { enqueueJob } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
 import { recordNotificationDelivery, type NotificationChannel } from '@/lib/observability/metrics';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { sendWebPushToUser } from './web-push-service';
+import { deleteEveryWebPushSubscription, sendWebPushToUser } from './web-push-service';
 import { QuietHoursUnreadableError, heldByQuietHours } from './quiet-hours-service';
 import {
   MobilePushPreferencesSchema,
@@ -144,6 +146,64 @@ async function invalidateTokens(tokens: readonly string[]): Promise<void> {
   } catch (error) {
     logger.warn({ error, count: tokens.length }, '[push] failed to clear invalidated tokens');
   }
+}
+
+const CLEAR_SESSION_PUSH_TOKENS = `update public.mobile_devices
+     set push_token = null, updated_at = now()
+   where user_id = $1
+     and push_token is not null
+     and id::text in (
+       select install_id from public.device_registrations
+        where user_id = $1 and surface = 'mobile' and identity_session_id = any($2::text[])
+     )
+   returning id`;
+
+const CLEAR_EVERY_PUSH_TOKEN = `update public.mobile_devices
+     set push_token = null, updated_at = now()
+   where user_id = $1 and push_token is not null
+   returning id`;
+
+export type SignedOutPushScope =
+  { kind: 'sessions'; sessionIds: readonly string[] } | { kind: 'all' };
+
+/**
+ * A push token is where the account's notices go, so a sign-in that has ended
+ * must lose it or its lock screen keeps showing them. `all` also drops every
+ * browser registration, which records no sign-in and cannot be singled out.
+ * The app posts its token again on its next sign-in.
+ */
+export async function revokeSignedOutPushDelivery(
+  db: DatabaseAdapter,
+  input: { userId: string; scope: SignedOutPushScope; request: Request; source: string },
+): Promise<number> {
+  let revoked: number;
+  if (input.scope.kind === 'all') {
+    const mobile = await db.query<{ id: string }>(CLEAR_EVERY_PUSH_TOKEN, [input.userId]);
+    revoked = mobile.length + (await deleteEveryWebPushSubscription(db, input.userId));
+  } else if (input.scope.sessionIds.length === 0) {
+    return 0;
+  } else {
+    const mobile = await db.query<{ id: string }>(CLEAR_SESSION_PUSH_TOKENS, [
+      input.userId,
+      [...input.scope.sessionIds],
+    ]);
+    revoked = mobile.length;
+  }
+
+  if (revoked > 0) {
+    await recordAuditEvent({
+      userId: input.userId,
+      eventType: 'device_trust_revoked',
+      request: input.request,
+      detail: {
+        resourceType: 'push_registration',
+        source: input.source,
+        count: revoked,
+        trusted: false,
+      },
+    });
+  }
+  return revoked;
 }
 
 async function sendExpoPushToUser(

@@ -2315,7 +2315,7 @@
           "ordinal": 3,
           "heading": "Shared projects",
           "headingPath": "Projects: group chats around shared context › Shared projects",
-          "text": "A shared project can show the sources you have access to. If its sources\npanel is empty, it says the owner has not added any sources yet and that only\nthey can add or remove them. The sources panel does not offer shared readers\nupload or delete controls."
+          "text": "A shared project can show the sources you have access to. If its sources\npanel is empty, it says you can view the project but only its owner and people\nwho can edit it can add sources. The sources panel does not offer shared readers\nupload or delete controls."
         },
         {
           "id": "projects#4",

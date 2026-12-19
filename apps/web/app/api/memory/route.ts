@@ -5,6 +5,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { selectReadableProject } from '@/lib/server/project-read-access';
 import type { UserMemoryRow } from '@/lib/server/neon-types';
 import {
   MANAGED_MEMORY_MAX_PAGE_SIZE,
@@ -143,12 +144,12 @@ async function handleCreateMemory(request: NextRequest) {
 
   let projectId: string | null = null;
   if (body.projectId) {
-    const [project] = await db.query<{ id: string }>(
-      `select id from user_projects
-        where id = $1::uuid and user_id = $2 and deleted_at is null
-          and organization_id is not distinct from $3::uuid
-        limit 1`,
-      [body.projectId, userId, organizationId ?? null],
+    // The memory is the caller's own, confined to the project, so reading the
+    // project is enough: a member who can chat there keeps memory there.
+    const project = await selectReadableProject(
+      db,
+      { userId, organizationId: organizationId ?? null },
+      body.projectId,
     );
     if (!project) throw createError.notFound('Project not found');
     projectId = project.id;
