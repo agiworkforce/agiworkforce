@@ -24,6 +24,7 @@ import {
   PRODUCT_ANALYTICS_RETENTION_KEY,
   settingDefinition,
 } from '@/features/admin/lib/settings-definitions';
+import { MCP_TASK_MAXIMUM_AGE_DAYS } from '@/lib/connectors/mcp-background-task-retention';
 
 export type DataClass =
   'customer_content' | 'derived_content' | 'operational_record' | 'audit_trail' | 'telemetry';
@@ -188,6 +189,7 @@ const OPERATIONAL_RECORD = [
   'managed_usage_plan_breaker_holds',
   'managed_usage_plan_daily_accounts',
   'managed_usage_requests',
+  'mcp_background_tasks',
   'mcp_task_bindings',
   'messaging_connections',
   'mobile_app_transactions',
@@ -482,8 +484,13 @@ const AD_THIRTY_DAY_STORES: ReadonlySet<string> = new Set([
 ]);
 const AD_PURGE_PATH = 'ads purge of rows older than 30 days (lib/ads)';
 
+const MCP_BACKGROUND_TASKS_STORE = 'mcp_background_tasks';
+const MCP_BACKGROUND_TASK_PRUNE_PATH =
+  'queue-drain prune of finished background tasks (lib/connectors/mcp-background-task-jobs.ts)';
+
 function maximumAgeDays(store: string): number | null {
   if (store === 'security_audit_logs') return SECURITY_AUDIT_LOG_RETENTION_DAYS;
+  if (store === MCP_BACKGROUND_TASKS_STORE) return MCP_TASK_MAXIMUM_AGE_DAYS;
   if (store === SIGNALING_SESSIONS_STORE) return SIGNALING_SESSION_MAXIMUM_AGE_DAYS;
   if (store === PRODUCT_ANALYTICS_STORE) return PRODUCT_ANALYTICS_RETENTION.maximumDays;
   if (AD_THIRTY_DAY_STORES.has(store)) return AD_USER_DATA_RETENTION_DAYS;
@@ -516,6 +523,7 @@ function deletionPath(entry: {
   else if (entry.store === 'security_audit_logs') paths.push(SECURITY_LOG_RETENTION_CRON_PATH);
   else if (entry.store === PRODUCT_ANALYTICS_STORE) paths.push(PRODUCT_ANALYTICS_PURGE_PATH);
   else if (AD_THIRTY_DAY_STORES.has(entry.store)) paths.push(AD_PURGE_PATH);
+  else if (entry.store === MCP_BACKGROUND_TASKS_STORE) paths.push(MCP_BACKGROUND_TASK_PRUNE_PATH);
   else if (entry.maximumAgeDays !== null) paths.push('lib/billing/financial-record-retention.ts');
   return paths.length > 0 ? paths.join('; ') : null;
 }

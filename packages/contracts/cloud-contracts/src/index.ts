@@ -69,6 +69,7 @@ export {
   MAX_CHAT_COMPLETION_REQUEST_BYTES,
 } from './tool-call-limits';
 export * from './mcp-elicitation';
+export * from './mcp-background-tasks';
 export * from './cloud-code-sessions';
 export * from './github-repository-url';
 export * from './cloud-code-handoff';

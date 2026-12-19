@@ -39,6 +39,7 @@ import {
 } from '@/lib/services/schedule-notice-reasons';
 import { QuietHoursUnreadableError, quietHoursEndFor } from '@/lib/services/quiet-hours-service';
 import { fireEventTriggerJob } from '@/lib/triggers/trigger-fire';
+import { runMcpTaskPollJob } from '@/lib/connectors/mcp-background-task-jobs';
 import {
   DEVICE_REVOCATION_REASONS,
   revocationIsStale,
@@ -387,4 +388,5 @@ export const BACKGROUND_JOB_HANDLERS: JobHandlerRegistry = {
   'data-export.expire-archive': expireDataExportArchive,
   'email.data-export-ready': sendDataExportReadyEmailJob,
   'voice.funding-check': runVoiceFundingCheckJob,
+  'mcp-tasks.poll': runMcpTaskPollJob,
 };
