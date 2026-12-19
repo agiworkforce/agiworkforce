@@ -40,7 +40,7 @@ type ContextCompactionModule = typeof import('./context-compaction');
 type ComputeGateModule = typeof import('@/lib/managed-compute-gate');
 type FreeTrialModule = typeof import('@/lib/services/free-trial-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const CONVERSATION_ID = '9b1f3c2e-6d4a-4f7b-8c1e-2a3b4c5d6e7f';
 const WORKSPACE_ID = '3c6f1d2a-8b4e-4f7a-9c1d-5e2b7a9f0c34';
 const PRECEDENCE_VERSION = 2;
@@ -215,7 +215,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-09-01T00:00:00Z'),
   current_period_end: new Date('2026-10-01T00:00:00Z'),
@@ -253,7 +253,7 @@ function chatRequestFor(
       ...headers,
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'Who are you, and which model are you running on?' }],
       stream: true,
       ...body,
@@ -764,7 +764,7 @@ describe('the identity and chat setup the flagged identity version reports', () 
 
   it('says the workspace default answers a member who left the model on Auto', async () => {
     const auto = getDefaultAutoRoutingProfile();
-    const workspaceDefault = getModelMetadataById(PRO_CHAT_MODEL);
+    const workspaceDefault = getModelMetadataById(PREMIUM_CHAT_MODEL);
     if (!workspaceDefault) throw new Error('the pro chat model is not in the catalog');
 
     const joined = await systemText(
@@ -774,7 +774,7 @@ describe('the identity and chat setup the flagged identity version reports', () 
         workspaceControls: {
           ...DEFAULT_WORKSPACE_CONTROLS,
           appliedOverrideIds: [],
-          defaultModelId: PRO_CHAT_MODEL,
+          defaultModelId: PREMIUM_CHAT_MODEL,
         },
       },
     );
@@ -1195,7 +1195,7 @@ describe('what the plan leaves out, under chat prompt v20', () => {
       .join('\n\n');
   }
 
-  it('tells a Pro web turn only what Pro leaves out, read from the plan registry', async () => {
+  it('tells a Premium web turn only what Premium leaves out, read from the plan registry', async () => {
     const joined = await boundSystemText('chat-system-prompt-plan-locked-web', 'web');
 
     expect(joined).toContain(chatSystemPromptSection(v20, 'plan_locked_heading'));

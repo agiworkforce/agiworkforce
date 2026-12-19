@@ -121,7 +121,7 @@ describe('managed model picker', () => {
 
   it('intersects server admission with the bundled capability catalog', () => {
     const options = getManagedModelPickerOptions({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: [admittedModel, 'provider/future-model-not-in-this-build'],
       allowedAutoModes: ['auto-economy', 'auto-balanced'],
     });
@@ -174,7 +174,7 @@ describe('managed model picker', () => {
 
   it('resets stale manual and named Auto selections while preserving admitted choices', () => {
     const access = {
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: [admittedModel],
       allowedAutoModes: ['auto-economy'],
     };
@@ -192,7 +192,7 @@ describe('managed model picker', () => {
   });
 
   it('keeps Auto effort explicitly unresolved until a concrete route exists', () => {
-    expect(getManagedEffortControlState('auto', undefined, undefined, 'pro')).toEqual({
+    expect(getManagedEffortControlState('auto', undefined, undefined, 'premium')).toEqual({
       status: 'awaiting-route',
       options: [],
       gated: [],
@@ -202,7 +202,7 @@ describe('managed model picker', () => {
 
   it('offers the full effort ladder on a plan with manual model selection', () => {
     const modelId = modelWithEffortGatedOnFree();
-    const state = getManagedEffortControlState('auto', modelId, 'not-supported', 'pro');
+    const state = getManagedEffortControlState('auto', modelId, 'not-supported', 'premium');
 
     expect(state).toMatchObject({
       status: 'ready',
@@ -248,12 +248,12 @@ describe('managed model picker', () => {
     expect(model).toBeDefined();
     const modelId = model!.id;
 
-    expect(getManagedOutboundEffort('auto', undefined, 'high', 'pro')).toBeUndefined();
-    expect(getManagedOutboundEffort('auto-economy', undefined, 'high', 'pro')).toBeUndefined();
-    expect(getManagedOutboundEffort('auto', modelId, 'not-supported', 'pro')).toBe(
+    expect(getManagedOutboundEffort('auto', undefined, 'high', 'premium')).toBeUndefined();
+    expect(getManagedOutboundEffort('auto-economy', undefined, 'high', 'premium')).toBeUndefined();
+    expect(getManagedOutboundEffort('auto', modelId, 'not-supported', 'premium')).toBe(
       resolveModelEffort(modelId, 'not-supported'),
     );
-    expect(getManagedOutboundEffort(modelId, undefined, 'not-supported', 'pro')).toBe(
+    expect(getManagedOutboundEffort(modelId, undefined, 'not-supported', 'premium')).toBe(
       resolveModelEffort(modelId, 'not-supported'),
     );
   });
@@ -264,7 +264,7 @@ describe('managed model picker', () => {
     const gatedEffort = entitlement.gated[0]!;
 
     expect(getManagedOutboundEffort(modelId, undefined, gatedEffort, 'free')).toBe(entitlement.cap);
-    expect(getManagedOutboundEffort(modelId, undefined, gatedEffort, 'pro')).toBe(gatedEffort);
+    expect(getManagedOutboundEffort(modelId, undefined, gatedEffort, 'premium')).toBe(gatedEffort);
   });
 });
 
@@ -322,7 +322,7 @@ describe('a saved model pick that has been retired', () => {
   it('falls back to Auto for an unknown or no longer offered id, keeps Auto and offered picks, and waits for the account', async () => {
     const { resolveSavedModelPick } =
       await import('../src/features/cloud-bridge/managedModelPicker');
-    const access = { subscriptionTier: 'pro', modelIds: [admittedModel], allowedAutoModes: [] };
+    const access = { subscriptionTier: 'premium', modelIds: [admittedModel], allowedAutoModes: [] };
     expect(resolveSavedModelPick('provider/removed', access)).toEqual({ selection: 'auto' });
     expect(resolveSavedModelPick('auto', access)).toEqual({ selection: 'auto' });
     expect(resolveSavedModelPick(admittedModel, access)).toEqual({ selection: admittedModel });

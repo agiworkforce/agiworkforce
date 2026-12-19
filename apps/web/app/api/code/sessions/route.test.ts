@@ -52,7 +52,7 @@ vi.mock('@/lib/services/organization-policy-code-gate', () => ({
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
-    getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
+    getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
   },
 }));
 vi.mock('@/lib/e2b/templates', async (importOriginal) => {
@@ -122,7 +122,7 @@ describe('GET /api/code/sessions, whether the plan includes AGI Code', () => {
   });
 
   it('tells a paid account its plan includes it', async () => {
-    const body = await availabilityFor('pro');
+    const body = await availabilityFor('premium');
 
     expect(body.availability.planEntitled).toBe(true);
     expect(listCloudCodeRuntimes).toHaveBeenCalledTimes(1);

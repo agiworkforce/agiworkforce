@@ -487,7 +487,7 @@ describe('ModelSelector top-plan badge', () => {
     'a chat model that needs the top plan',
   );
   const lowerPlanMetadata = requireCatalogModel(
-    (model) => model.modelType !== 'image' && getMinimumRequiredTier(model.id) === 'pro',
+    (model) => model.modelType !== 'image' && getMinimumRequiredTier(model.id) === 'premium',
     'a chat model a lower plan reaches',
   );
   const topPlanModel = createChatModelInfo({

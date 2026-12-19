@@ -332,11 +332,11 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
     useBillingStore.setState({
       user: { id: 'fixture-user' },
       subscription: {
-        tier: 'pro' as never,
-        display_name: 'pro',
+        tier: 'premium' as never,
+        display_name: 'premium',
         status: 'active',
         current_period_end: null,
-        plan_name: 'pro',
+        plan_name: 'premium',
       },
       initialized: true,
       isLoading: false,
@@ -344,7 +344,7 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
       error: null,
     });
     mocks.usage = {
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       usage_percentage: 10,
       weekly_usage_percentage: 80,
       weekly_reset_at: new Date(Date.now() + 3 * DAY_MS + 3_600_000).toISOString(),

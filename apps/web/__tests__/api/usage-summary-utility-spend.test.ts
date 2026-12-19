@@ -20,10 +20,10 @@ vi.mock('@/lib/services/effective-subscription-service', async () => {
   );
   return {
     resolveEntitlementBundle: async () => ({
-      plan: 'pro',
+      plan: 'premium',
       entitled: true,
       subscription: {
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         current_period_start: '2026-09-01T00:00:00.000Z',
         current_period_end: '2026-10-01T00:00:00.000Z',
@@ -132,7 +132,7 @@ describe('managed usage summary, metered auxiliary spend', () => {
     for (const sql of windowQueries) {
       expect(sql).toContain("metadata->>'is_overage' is distinct from 'true'");
     }
-    const monthlyBudget = getPlanUsageBudgetMicrousd({ tier: 'pro', catalogVersion: null });
+    const monthlyBudget = getPlanUsageBudgetMicrousd({ tier: 'premium', catalogVersion: null });
     expect(summary.usage_percentage).toBe(toPublicUsagePercentage(500_000, monthlyBudget));
     expect(summary.usage_percentage).not.toBe(toPublicUsagePercentage(800_000, monthlyBudget));
   });

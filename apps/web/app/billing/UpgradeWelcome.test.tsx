@@ -10,7 +10,7 @@ type MockSubscription = {
 } | null;
 
 const billingState = vi.hoisted(() => ({
-  subscription: { tier: 'pro', status: 'active' } as MockSubscription,
+  subscription: { tier: 'premium', status: 'active' } as MockSubscription,
   refreshUser: vi.fn(async () => {}),
 }));
 
@@ -25,43 +25,43 @@ import { UpgradeWelcome } from './UpgradeWelcome';
 import { getBillingPlanPricing } from '@agiworkforce/types';
 
 const PLAN_LABEL = {
-  max_15x: getBillingPlanPricing('max_15x').label,
+  ultra: getBillingPlanPricing('ultra').label,
 } as const;
 
 const PERIOD_END_UNIX = Math.floor(Date.UTC(2026, 8, 14) / 1000);
 
 describe('UpgradeWelcome', () => {
   beforeEach(() => {
-    billingState.subscription = { tier: 'pro', status: 'active' };
+    billingState.subscription = { tier: 'premium', status: 'active' };
     billingState.refreshUser.mockClear();
     planChange.fetchPlanChangeState.mockReset();
     planChange.fetchPlanChangeState.mockRejectedValue(new Error('unavailable'));
   });
 
   it('does not mistake the previous paid tier for the checkout target', () => {
-    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="max_15x" />);
+    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="ultra" />);
 
     expect(screen.getByRole('heading', { name: 'Payment received.' })).toBeInTheDocument();
-    expect(screen.getByText(`Activating your ${PLAN_LABEL.max_15x} plan…`)).toBeInTheDocument();
+    expect(screen.getByText(`Activating your ${PLAN_LABEL.ultra} plan…`)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /all set/i })).toBeNull();
     unmount();
   });
 
   it('requires the exact target to have an entitled status before claiming activation', () => {
-    billingState.subscription = { tier: 'max_15x', status: 'canceled' };
-    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="max_15x" />);
+    billingState.subscription = { tier: 'ultra', status: 'canceled' };
+    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="ultra" />);
 
-    expect(screen.getByText(`Activating your ${PLAN_LABEL.max_15x} plan…`)).toBeInTheDocument();
+    expect(screen.getByText(`Activating your ${PLAN_LABEL.ultra} plan…`)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /all set/i })).toBeNull();
     unmount();
   });
 
   it('confirms only after the exact checkout target is active, and names the plan beside it', () => {
-    billingState.subscription = { tier: 'max_15x', status: 'active' };
-    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="max_15x" />);
+    billingState.subscription = { tier: 'ultra', status: 'active' };
+    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="ultra" />);
 
     expect(screen.getByRole('heading', { name: /all set/i })).toBeInTheDocument();
-    expect(screen.getByText(`${PLAN_LABEL.max_15x}`)).toBeInTheDocument();
+    expect(screen.getByText(`${PLAN_LABEL.ultra}`)).toBeInTheDocument();
     expect(screen.getByText('$200/month')).toBeInTheDocument();
     expect(screen.queryByText(/Activating your/i)).toBeNull();
     expect(billingState.refreshUser).not.toHaveBeenCalled();

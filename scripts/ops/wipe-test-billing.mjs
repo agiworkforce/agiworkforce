@@ -143,6 +143,7 @@ export const KEPT_TABLES = Object.freeze([
   { table: 'support_access_grants', why: 'support access consent, an audit record' },
   { table: 'erasure_ledger_replays', why: 'privacy erasure compliance record' },
   { table: 'plan_key_migration_0446_backup', why: 'migration 0442 reversal record' },
+  { table: 'plan_key_migration_0474_backup', why: 'migration 0474 reversal record' },
 ]);
 
 /** Billing-looking names a person must classify before the wipe may run. */

@@ -37,7 +37,7 @@ function billing(overrides: Partial<PlacesSearchBilling> = {}): PlacesSearchBill
   return {
     userId: 'user_1',
     organizationId: 'org_1',
-    planTier: 'pro',
+    planTier: 'premium',
     requestId: 'req-1',
     turnRef: 'turn-1',
     surface: 'web',
@@ -96,7 +96,7 @@ describe('reservePlacesSearchCharge', () => {
     expect(reserveSearchCharge).toHaveBeenCalledWith({
       userId: 'user_1',
       organizationId: 'org_1',
-      planTier: 'pro',
+      planTier: 'premium',
       requestId: 'req-1',
       callRef: 'call-1',
       feature: PLACES_SEARCH_FEATURE,

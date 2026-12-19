@@ -119,7 +119,9 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | no overflow menu; row buttons only (pin, move to group, mark unread); no share, rename, delete in row | no overflow menu; row buttons only (pin, move to group, mark unread); no share, rename, delete in row |
+
+Code: `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6451-6469`, `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6488-6496`, `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6516-6516`
 
 ## S5.21: Inline rename field.
 

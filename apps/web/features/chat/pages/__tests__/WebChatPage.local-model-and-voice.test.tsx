@@ -542,7 +542,7 @@ describe('the chat intelligence control in voice settings', () => {
   });
 
   it('sets the routing profile on Auto and leaves the chat model alone', async () => {
-    signIn('pro');
+    signIn('premium');
     useModelStore.getState().setSelectedModelId(AUTO_MODEL_ID);
     await renderVoiceSurface();
 
@@ -559,7 +559,7 @@ describe('the chat intelligence control in voice settings', () => {
 
   it('is not offered when the chat is pinned to one model', async () => {
     expect(PINNED_MODEL_ID).toBeDefined();
-    signIn('pro');
+    signIn('premium');
     useModelStore.getState().setSelectedModelId(PINNED_MODEL_ID!);
     await renderVoiceSurface();
 

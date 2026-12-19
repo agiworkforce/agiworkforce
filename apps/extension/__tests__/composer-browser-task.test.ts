@@ -223,7 +223,7 @@ function harness(activePersistenceEntry?: {
           (capture.reason ?? '').startsWith('The page could not be read'),
     attachPdfTabToTurn: vi.fn(async () => false),
     pageReadRefusal: vi.fn(async () => null),
-    managedModelAccess: { subscriptionTier: 'pro' },
+    managedModelAccess: { subscriptionTier: 'premium' },
     callerToolsAllowedForPlan: () => true,
     refusesPageActionOnFree,
     observationToSend,

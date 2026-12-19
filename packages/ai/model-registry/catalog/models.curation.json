@@ -96,7 +96,7 @@
       "date": "2026-09-06",
       "verifiedBy": "live-route-probes-alibaba-model-studio-models-dev",
       "status": "CORRECTION",
-      "notes": "One current model per family. Audited all 26 family slots in model-families.json for a released same-family successor already in the catalog and found five families carrying two generations. qwen/qwen-flash was the only slot whose active model was the older one, so it is the only promotion: Qwen3.5-Flash to Qwen3.8-Flash. The other four already served the successor, so their predecessors were retired without a slot move: gemini-3.6-flash under gemini-3.8-flash, gemini-3.1-flash-lite under gemini-3.5-flash-lite, kimi-k2.6 under kimi-k3, and minimax-m2.7 under minimax-m3. minimax-m2.7 was also the last explicit model id left in tierAllowedModels.pro_additions beside minimax-m3 and it is gone from that list; every other tier entry is already a family slot reference, so those follow the promotion on their own. All five predecessors are deprecated rather than removed: the records stay in the catalog and stay resolvable, so a conversation that named one still opens, and lifecycle.deprecated takes them out of the picker and out of every routing target the compiler resolves. Evidence for the promotion. Qwen3.8-Flash answers: probed 2026-09-06 through its own default route, qwen/qwen-3.8-flash on the dashscope-intl endpoint, first byte at 1011 ms, echoing the model id qwen3.8-flash back, recorded in probes.json. The managed OpenRouter route was probed first because that is what managed cloud dispatches on for Qwen, and it returned 404 with every endpoint excluded by the account zero-data-retention setting at openrouter.ai/settings/privacy. That is an account policy rather than a model fact: the outgoing Qwen3.5-Flash fails the same way through the same route, while gemini-3.8-flash, kimi-k3 and minimax-m3 all answer through it. Release date and shape: models.dev publishes alibaba/qwen3.8-flash with release_date 2026-08-26, a 1,000,000-token context, 131,072 output tokens and 0.15 in / 0.47 out per million, and alibabacloud.com/help/en/model-studio/qwen3-8-flash, retrieved 2026-09-06 and last updated there 2026-08-28, confirms the same 1M context and 131,072 output ceiling. Neither source publishes benchmark scores for this model, so the advance from probed to evaluated rests on that published capability, limit and pricing record plus the live probe, not on comparative scores; that gap is stated here rather than papered over. Two judgments a reviewer should see. The promotion breached the default 25 percent input cost regression ceiling: input rises 0.10 to 0.15 per million, a 50 percent increase, while output rises 0.40 to 0.47, 17.5 percent, and context holds at 1M while max output more than doubles from 64,000 to 131,072. The per-family thresholds override that families.mjs already merges is set on qwen/qwen-flash at maxInputCostIncreaseRatio 0.5 so the slot accepts this generation, and it is recorded here because the family record has no field to carry a reason. Second, loadFamilySnapshot in scripts/compile.mjs never passed the gateway catalog to buildNormalizedRegistry, so every family slot command has crashed since gateways were introduced; the missing argument is restored, which is what made this audit possible at all."
+      "notes": "One current model per family. Audited all 26 family slots in model-families.json for a released same-family successor already in the catalog and found five families carrying two generations. qwen/qwen-flash was the only slot whose active model was the older one, so it is the only promotion: Qwen3.5-Flash to Qwen3.8-Flash. The other four already served the successor, so their predecessors were retired without a slot move: gemini-3.6-flash under gemini-3.8-flash, gemini-3.1-flash-lite under gemini-3.5-flash-lite, kimi-k2.6 under kimi-k3, and minimax-m2.7 under minimax-m3. minimax-m2.7 was also the last explicit model id left in tierAllowedModels.premium_additions beside minimax-m3 and it is gone from that list; every other tier entry is already a family slot reference, so those follow the promotion on their own. All five predecessors are deprecated rather than removed: the records stay in the catalog and stay resolvable, so a conversation that named one still opens, and lifecycle.deprecated takes them out of the picker and out of every routing target the compiler resolves. Evidence for the promotion. Qwen3.8-Flash answers: probed 2026-09-06 through its own default route, qwen/qwen-3.8-flash on the dashscope-intl endpoint, first byte at 1011 ms, echoing the model id qwen3.8-flash back, recorded in probes.json. The managed OpenRouter route was probed first because that is what managed cloud dispatches on for Qwen, and it returned 404 with every endpoint excluded by the account zero-data-retention setting at openrouter.ai/settings/privacy. That is an account policy rather than a model fact: the outgoing Qwen3.5-Flash fails the same way through the same route, while gemini-3.8-flash, kimi-k3 and minimax-m3 all answer through it. Release date and shape: models.dev publishes alibaba/qwen3.8-flash with release_date 2026-08-26, a 1,000,000-token context, 131,072 output tokens and 0.15 in / 0.47 out per million, and alibabacloud.com/help/en/model-studio/qwen3-8-flash, retrieved 2026-09-06 and last updated there 2026-08-28, confirms the same 1M context and 131,072 output ceiling. Neither source publishes benchmark scores for this model, so the advance from probed to evaluated rests on that published capability, limit and pricing record plus the live probe, not on comparative scores; that gap is stated here rather than papered over. Two judgments a reviewer should see. The promotion breached the default 25 percent input cost regression ceiling: input rises 0.10 to 0.15 per million, a 50 percent increase, while output rises 0.40 to 0.47, 17.5 percent, and context holds at 1M while max output more than doubles from 64,000 to 131,072. The per-family thresholds override that families.mjs already merges is set on qwen/qwen-flash at maxInputCostIncreaseRatio 0.5 so the slot accepts this generation, and it is recorded here because the family record has no field to carry a reason. Second, loadFamilySnapshot in scripts/compile.mjs never passed the gateway catalog to buildNormalizedRegistry, so every family slot command has crashed since gateways were introduced; the missing argument is restored, which is what made this audit possible at all."
     },
     {
       "date": "2026-09-05",
@@ -336,7 +336,7 @@
       "date": "2026-07-10",
       "verifiedBy": "reasoning-effort-capability-wave-2026-07-10",
       "status": "PASS",
-      "notes": "Added additive per-model `reasoning` capability blocks (control/supportedEfforts/defaultEffort/canDisableThinking/thinkingBudget/request paths) for every served model, sourced from docs/research/reasoning-effort-capability-matrix-2026-07-10.md (live-probed 2026-07-10). Fixed claude-haiku-4.5 capabilities.thinking false->true (live 200 with thinking_tokens; control=thinking_budget classic enabled+budget, NOT adaptive). Added GPT-5.6 family (sol/terra/luna) as availability:\"coming_soon\" (LIVE 404 on our key 2026-07-10, NOT provisioned); bare gpt-5.6 will alias to Sol at GA (no canonicalization alias added this wave, the family is non-routable while coming_soon); kept OUT of tierAllowedModels/SLOT_REGISTRY/taskRouting/defaultModel (enforced by new check:availability-invariant). 5.6 reasoning ladder none/low/medium/high/xhigh/max (max above xhigh). Ultra (multi_agent.enabled + max_concurrent_subagents, beta responses_multi_agent=v1), Pro (reasoning.mode:\"pro\"), persistent reasoning (reasoning.context), and programmatic tool calling (tool type programmatic_tool_calling + allowed_callers) are RESPONSES-API-ONLY and INERT this wave, our web chat route uses /chat/completions, so the at-GA wave must add a Responses path for those four; effort/vision/tools work on the existing chat path. Added inert tierPolicy.minTier authored data (NOT used to derive tierAllowedModels this wave, all budget models stay available for testing per founder). Gemini 3.x request path migrated to thinkingConfig.thinkingLevel (thinkingBudget kept as legacy fallback). The launch-era pricing figures in this historical note were superseded by the current official rates verified in the top 2026-08-10 entry; reasoningDots remains 5/4/3."
+      "notes": "Added additive per-model `reasoning` capability blocks (control/supportedEfforts/defaultEffort/canDisableThinking/thinkingBudget/request paths) for every served model, sourced from docs/research/reasoning-effort-capability-matrix-2026-07-10.md (live-probed 2026-07-10). Fixed claude-haiku-4.5 capabilities.thinking false->true (live 200 with thinking_tokens; control=thinking_budget classic enabled+budget, NOT adaptive). Added GPT-5.6 family (sol/terra/luna) as availability:\"coming_soon\" (LIVE 404 on our key 2026-07-10, NOT provisioned); bare gpt-5.6 will alias to Sol at GA (no canonicalization alias added this wave, the family is non-routable while coming_soon); kept OUT of tierAllowedModels/SLOT_REGISTRY/taskRouting/defaultModel (enforced by new check:availability-invariant). 5.6 reasoning ladder none/low/medium/high/xhigh/max (max above xhigh). Ultra (multi_agent.enabled + max_concurrent_subagents, beta responses_multi_agent=v1), Pro (reasoning.mode:\"premium\"), persistent reasoning (reasoning.context), and programmatic tool calling (tool type programmatic_tool_calling + allowed_callers) are RESPONSES-API-ONLY and INERT this wave, our web chat route uses /chat/completions, so the at-GA wave must add a Responses path for those four; effort/vision/tools work on the existing chat path. Added inert tierPolicy.minTier authored data (NOT used to derive tierAllowedModels this wave, all budget models stay available for testing per founder). Gemini 3.x request path migrated to thinkingConfig.thinkingLevel (thinkingBudget kept as legacy fallback). The launch-era pricing figures in this historical note were superseded by the current official rates verified in the top 2026-08-10 entry; reasoningDots remains 5/4/3."
     },
     {
       "date": "2026-07-28",
@@ -612,7 +612,7 @@
       "date": "2026-10-18",
       "verifiedBy": "official-google-gemini-4-argon-ga-pages-no-live-call",
       "status": "ROSTER",
-      "notes": "On the owner's request of 2026-10-18, gemini-4-argon goes from coming_soon to live. Google made it available to everyone on 2026-10-13: the Gemini API and AI Studio serve it as gemini-4-argon, labelled stable, and it is not on the free tier. Read on 2026-10-18 from https://ai.google.dev/gemini-api/docs/latest-model (last updated 2026-10-16), the model page https://ai.google.dev/gemini-api/docs/models/gemini-4-argon and https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud (2026-10-13). The row takes apiModelId, the shared 1,048,576-token window in place of contextWindowUnpublished, a 65,536 maxOutputTokens (the synchronous default; the long decode needs background execution), text, image, audio, video and PDF input, low/medium/high thinking levels defaulting to medium on thinkingConfig.thinkingLevel with no budget path, implicit caching from 4,096 tokens, and the introductory $2/$0.10/$10 with promo_expires_at 2026-12-01 and post_promo_prices $4/$0.20/$20. Capabilities follow the model page; computer use, listed as Preview, and deep research, not listed, are false. tierPolicy.minTier is pro, the tier of the row it replaces. The google/gemini-pro slot pattern now also matches -argon ids, and the slot moves from gemini-3.1-pro-preview to gemini-4-argon; the promotion was built with the family tool's own functions, since its promote command refuses without a probe and an eval gate run. Under the owner's order of 2026-10-07 to keep only the newest generation of every family, gemini-3.1-pro-preview then leaves through the retire tool into retired-models.json, naming gemini-4-argon, with its marketplace routes, probe and synced record; Google has announced no shutdown date for it. The slot keeps it as previous with an empty fallback chain. The tool built the retirement record from a registry that no longer had the synced record, so its context window, capabilities, release date and successor were restored from the registry before this change. gemini-3.5-flash-lite and gemini-3.8-flash now name gemini-4-argon as their variant partner, and gemini-4-argon names gemini-3.5-flash-lite. The capabilityCoverage gate fails and is recorded as failing: the slot's 2,000,000 minimum context predates the current rows, and neither model meets it. The slot is in pro_additions and serves the long_context_balanced and long_context_pro Auto slots and Google's complex_reasoning and long_context task routes, so those move to the new model; at the post-introductory price its input costs twice and its output 67% more than gemini-3.1-pro-preview did. The direct Google route carries the promotion and its end date. A marketplace route cannot carry the end date, so the one OpenRouter route is priced at the post-introductory $4/$20 with a $0.20 cache read now, which overstates the cost until 2026-12-01 and never understates it after; a registry test holds every route of a running promotion at or above the post-promotion price. Vercel AI Gateway and Experiential Labs also list the model and get no route. The row carries OpenRouter's slug google/gemini-4-argon, read from OpenRouter's model endpoints listing on 2026-10-18, because every direct-provider chat model needs one for OpenRouter failover. The OpenRouter adapter turns a prompt-cache request on a google/ slug into cache_control breakpoints, which OpenRouter uses for Gemini's explicit caching; providerCompatibility.explicitPromptCache false now makes it send none for this model. No probe was made and the eval gate was not run; the owner has not approved spend for this model."
+      "notes": "On the owner's request of 2026-10-18, gemini-4-argon goes from coming_soon to live. Google made it available to everyone on 2026-10-13: the Gemini API and AI Studio serve it as gemini-4-argon, labelled stable, and it is not on the free tier. Read on 2026-10-18 from https://ai.google.dev/gemini-api/docs/latest-model (last updated 2026-10-16), the model page https://ai.google.dev/gemini-api/docs/models/gemini-4-argon and https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud (2026-10-13). The row takes apiModelId, the shared 1,048,576-token window in place of contextWindowUnpublished, a 65,536 maxOutputTokens (the synchronous default; the long decode needs background execution), text, image, audio, video and PDF input, low/medium/high thinking levels defaulting to medium on thinkingConfig.thinkingLevel with no budget path, implicit caching from 4,096 tokens, and the introductory $2/$0.10/$10 with promo_expires_at 2026-12-01 and post_promo_prices $4/$0.20/$20. Capabilities follow the model page; computer use, listed as Preview, and deep research, not listed, are false. tierPolicy.minTier is pro, the tier of the row it replaces. The google/gemini-pro slot pattern now also matches -argon ids, and the slot moves from gemini-3.1-pro-preview to gemini-4-argon; the promotion was built with the family tool's own functions, since its promote command refuses without a probe and an eval gate run. Under the owner's order of 2026-10-07 to keep only the newest generation of every family, gemini-3.1-pro-preview then leaves through the retire tool into retired-models.json, naming gemini-4-argon, with its marketplace routes, probe and synced record; Google has announced no shutdown date for it. The slot keeps it as previous with an empty fallback chain. The tool built the retirement record from a registry that no longer had the synced record, so its context window, capabilities, release date and successor were restored from the registry before this change. gemini-3.5-flash-lite and gemini-3.8-flash now name gemini-4-argon as their variant partner, and gemini-4-argon names gemini-3.5-flash-lite. The capabilityCoverage gate fails and is recorded as failing: the slot's 2,000,000 minimum context predates the current rows, and neither model meets it. The slot is in premium_additions and serves the long_context_balanced and long_context_pro Auto slots and Google's complex_reasoning and long_context task routes, so those move to the new model; at the post-introductory price its input costs twice and its output 67% more than gemini-3.1-pro-preview did. The direct Google route carries the promotion and its end date. A marketplace route cannot carry the end date, so the one OpenRouter route is priced at the post-introductory $4/$20 with a $0.20 cache read now, which overstates the cost until 2026-12-01 and never understates it after; a registry test holds every route of a running promotion at or above the post-promotion price. Vercel AI Gateway and Experiential Labs also list the model and get no route. The row carries OpenRouter's slug google/gemini-4-argon, read from OpenRouter's model endpoints listing on 2026-10-18, because every direct-provider chat model needs one for OpenRouter failover. The OpenRouter adapter turns a prompt-cache request on a google/ slug into cache_control breakpoints, which OpenRouter uses for Gemini's explicit caching; providerCompatibility.explicitPromptCache false now makes it send none for this model. No probe was made and the eval gate was not run; the owner has not approved spend for this model."
     },
     {
       "date": "2026-10-22",
@@ -780,7 +780,7 @@
       "date": "2026-12-01",
       "verifiedBy": "owner-decision-2026-12-01-plan-model-classes",
       "status": "POLICY",
-      "notes": "Owner decision of 2026-12-01 on which models each plan may use, by the cost of one long answer: class A everyday (openai/gpt-fast, anthropic/claude-haiku), class B open everyday (qwen/qwen-flash, deepseek/deepseek-flash, google/gemini-flash-lite), class C advanced (deepseek/deepseek-pro, qwen/qwen-plus, zhipu/glm, google/gemini-flash, xai/grok), class D frontier (anthropic/claude-sonnet, openai/gpt-balanced, google/gemini-pro, moonshot/kimi) and class E top (anthropic/claude-opus, anthropic/claude-fable, openai/gpt-frontier); Free is A and B, Basic A to C, Premium (pro, and team through it) A to D, Max and Max 15x A to E, enterprise and byok unchanged. This change carries the paid half. tierAllowedModels.economy (floor Basic) now names A, B and C: deepseek/deepseek-flash, deepseek/deepseek-pro, qwen/qwen-plus and zhipu/glm move down from pro_additions and xai/grok from flagship_additions, and deepseek-flash, deepseek-v4-pro, qwen-3.7-plus, glm-5.3 and grok-4.7 take tierPolicy.minTier basic. pro_additions keeps D only and flagship_additions E only, so grok-4.7 is no longer a flagship model (isFlagshipModel reads the Max floor). An explicit pick on Basic is also admitted per routing slot (tierAdmissionRejection in packages/ai/routing/src/auto.ts): qwen-3.7-plus sat only in reasoning_balanced, glm-5.3 only in escalation_coding and gemini-4-hydrogen only in multimodal_balanced and search_premium, none of them in auto.tierAllowedSlots.basic, so Basic was refused all three, Hydrogen included although it was already Basic-floor. Three slots, advanced_qwen, advanced_google and advanced_zhipu, are appended after every existing slot (so getSlotForModel is unchanged) and to tierAllowedSlots.basic only, the one tier that lacked them; like fast_anthropic they are in no task's preferredSlots, slotBackups or jurisdictionFallbackSlots. Reusing reasoning_balanced or escalation_coding was rejected because both are in preferredSlots and would put those models into Basic Auto's failover walk. deepseek-v4-pro, grok-4.7, kimi-k3 and claude-fable-5-2 sit in no tier-gated slot and needed none. The Free half (class B for Free picks) is not made here: every slot in tierAllowedSlots.free is also offered to Auto as a slot preference by utility calls (UTILITY_SLOTS in apps/web/lib/server/managed-cloud-routing/admission.ts) and by the speed profile (speedFirstSlots in packages/ai/routing/src/speed-first-slots.ts), which is how Free Auto reaches claude-haiku-5-5 today, so a Free pick-only slot for a class B model would let system-initiated Free routing reach it. qwen-3.8-flash, deepseek-flash and gemini-3.5-flash-lite therefore stay at minTier basic until those two callers exclude explicit-pick slots. GLM-5.3 Flash and MiniMax M3.1 Flash have no family, so neither is named in tierAllowedModels; whether to name them is an owner question. GLM-5.3 Flash keeps the price-derived Basic floor and cannot reach Free unless it is named; MiniMax M3.1 Flash has no floor at all, because its managed route is blocked until its licence notices are given, so no plan is offered it. GPT-6.1 Terra has no family and is not admitted for managed traffic, so it is not named. No live provider call was made."
+      "notes": "Owner decision of 2026-12-01 on which models each plan may use, by the cost of one long answer: class A everyday (openai/gpt-fast, anthropic/claude-haiku), class B open everyday (qwen/qwen-flash, deepseek/deepseek-flash, google/gemini-flash-lite), class C advanced (deepseek/deepseek-pro, qwen/qwen-plus, zhipu/glm, google/gemini-flash, xai/grok), class D frontier (anthropic/claude-sonnet, openai/gpt-balanced, google/gemini-pro, moonshot/kimi) and class E top (anthropic/claude-opus, anthropic/claude-fable, openai/gpt-frontier); Free is A and B, Basic A to C, Premium (pro, and team through it) A to D, Max and Max 15x A to E, enterprise and byok unchanged. This change carries the paid half. tierAllowedModels.economy (floor Basic) now names A, B and C: deepseek/deepseek-flash, deepseek/deepseek-pro, qwen/qwen-plus and zhipu/glm move down from premium_additions and xai/grok from flagship_additions, and deepseek-flash, deepseek-v4-pro, qwen-3.7-plus, glm-5.3 and grok-4.7 take tierPolicy.minTier basic. premium_additions keeps D only and flagship_additions E only, so grok-4.7 is no longer a flagship model (isFlagshipModel reads the Max floor). An explicit pick on Basic is also admitted per routing slot (tierAdmissionRejection in packages/ai/routing/src/auto.ts): qwen-3.7-plus sat only in reasoning_balanced, glm-5.3 only in escalation_coding and gemini-4-hydrogen only in multimodal_balanced and search_premium, none of them in auto.tierAllowedSlots.basic, so Basic was refused all three, Hydrogen included although it was already Basic-floor. Three slots, advanced_qwen, advanced_google and advanced_zhipu, are appended after every existing slot (so getSlotForModel is unchanged) and to tierAllowedSlots.basic only, the one tier that lacked them; like fast_anthropic they are in no task's preferredSlots, slotBackups or jurisdictionFallbackSlots. Reusing reasoning_balanced or escalation_coding was rejected because both are in preferredSlots and would put those models into Basic Auto's failover walk. deepseek-v4-pro, grok-4.7, kimi-k3 and claude-fable-5-2 sit in no tier-gated slot and needed none. The Free half (class B for Free picks) is not made here: every slot in tierAllowedSlots.free is also offered to Auto as a slot preference by utility calls (UTILITY_SLOTS in apps/web/lib/server/managed-cloud-routing/admission.ts) and by the speed profile (speedFirstSlots in packages/ai/routing/src/speed-first-slots.ts), which is how Free Auto reaches claude-haiku-5-5 today, so a Free pick-only slot for a class B model would let system-initiated Free routing reach it. qwen-3.8-flash, deepseek-flash and gemini-3.5-flash-lite therefore stay at minTier basic until those two callers exclude explicit-pick slots. GLM-5.3 Flash and MiniMax M3.1 Flash have no family, so neither is named in tierAllowedModels; whether to name them is an owner question. GLM-5.3 Flash keeps the price-derived Basic floor and cannot reach Free unless it is named; MiniMax M3.1 Flash has no floor at all, because its managed route is blocked until its licence notices are given, so no plan is offered it. GPT-6.1 Terra has no family and is not admitted for managed traffic, so it is not named. No live provider call was made."
     },
     {
       "date": "2026-12-01",
@@ -798,31 +798,31 @@
       "date": "2026-12-01",
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
-      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. deepseek/deepseek-pro moves from tierAllowedModels.economy to pro_additions and deepseek-v4-pro takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. deepseek/deepseek-pro moves from tierAllowedModels.economy to premium_additions and deepseek-v4-pro takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
     },
     {
       "date": "2026-12-01",
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
-      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. zhipu/glm moves from tierAllowedModels.economy to pro_additions and glm-5.3 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_zhipu is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through escalation_coding. No live provider call was made."
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. zhipu/glm moves from tierAllowedModels.economy to premium_additions and glm-5.3 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_zhipu is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through escalation_coding. No live provider call was made."
     },
     {
       "date": "2026-12-01",
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
-      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. xai/grok moves from tierAllowedModels.economy to pro_additions and grok-4.7 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. xai/grok moves from tierAllowedModels.economy to premium_additions and grok-4.7 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
     },
     {
       "date": "2026-12-01",
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
-      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-flash moves from tierAllowedModels.economy to pro_additions and gemini-4-hydrogen takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_google is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through multimodal_balanced and search_premium. No live provider call was made."
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-flash moves from tierAllowedModels.economy to premium_additions and gemini-4-hydrogen takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_google is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through multimodal_balanced and search_premium. No live provider call was made."
     },
     {
       "date": "2026-12-01",
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
-      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. moonshot/kimi moves from tierAllowedModels.pro_additions to flagship_additions and kimi-k3 takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not. No live provider call was made."
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. moonshot/kimi moves from tierAllowedModels.premium_additions to flagship_additions and kimi-k3 takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not. No live provider call was made."
     },
     {
       "date": "2026-12-01",
@@ -840,7 +840,7 @@
       "date": "2026-12-01",
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
-      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-pro moves from tierAllowedModels.pro_additions to flagship_additions and gemini-4-argon takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not now that its introductory price has ended (post_promo_prices from 2026-12-01). long_context_balanced leaves every tier's tierAllowedSlots, because Auto never places a Max-floor model on its own (packages/ai/routing/src/__tests__/everyday-routing.test.ts), and the long_context task's balanced and premium profiles name multimodal_balanced after it, so Auto on Premium and higher answers long-context turns with the gemini-flash family model, which those plans have and which reads the same 1,048,576-token context, falling back to workhorse_general. Argon stays reachable by an explicit pick on Max and higher. Falling straight to workhorse_general was rejected: it would leave Premium long-context turns on one developer, so a workspace that blocks that developer would get no route at all. No live provider call was made."
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-pro moves from tierAllowedModels.premium_additions to flagship_additions and gemini-4-argon takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not now that its introductory price has ended (post_promo_prices from 2026-12-01). long_context_balanced leaves every tier's tierAllowedSlots, because Auto never places a Max-floor model on its own (packages/ai/routing/src/__tests__/everyday-routing.test.ts), and the long_context task's balanced and premium profiles name multimodal_balanced after it, so Auto on Premium and higher answers long-context turns with the gemini-flash family model, which those plans have and which reads the same 1,048,576-token context, falling back to workhorse_general. Argon stays reachable by an explicit pick on Max and higher. Falling straight to workhorse_general was rejected: it would leave Premium long-context turns on one developer, so a workspace that blocks that developer would get no route at all. No live provider call was made."
     },
     {
       "date": "2026-12-02",
@@ -1513,7 +1513,7 @@
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "costOverride": {
         "inputCost": 2,
@@ -1606,7 +1606,7 @@
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "costOverride": {
         "inputCost": 1,
@@ -1950,7 +1950,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "costOverride": {
         "inputCost": 2,
@@ -2254,7 +2254,7 @@
         "control": "none"
       },
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "costOverride": {
         "inputCost": 2,
@@ -2383,7 +2383,7 @@
         "cached_input": 0.044
       },
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "releasedOverride": "August 13, 2026",
       "providerCompatibility": {
@@ -3344,7 +3344,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "releasedOverride": "November 2026",
       "lifecycle": {
@@ -3410,7 +3410,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "lifecycle": {
         "stage": "promoted",
@@ -3636,7 +3636,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "contextOverride": 500000,
       "capabilitiesOverride": {
@@ -3912,7 +3912,7 @@
       "deprecation_date": null,
       "releasedOverride": "June 2026",
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "contextWindow": 1000000,
       "inputCost": 0.3,
@@ -4400,7 +4400,7 @@
       "deprecation_date": null,
       "releasedOverride": "October 2026",
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "premium"
       },
       "contextWindow": 1000000,
       "inputCost": 0.15,
@@ -4440,7 +4440,7 @@
       "family:deepseek/deepseek-flash",
       "family:qwen/qwen-plus"
     ],
-    "pro_additions": [
+    "premium_additions": [
       "family:openai/gpt-balanced",
       "family:anthropic/claude-sonnet",
       "family:google/gemini-flash",

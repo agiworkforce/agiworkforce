@@ -19,10 +19,10 @@ vi.mock('@/lib/security-audit', () => ({
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_current' ? 'pro' : null,
+    priceId === 'price_current' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'].includes(tier),
-  getTierMapping: () => ({ price_current: { tier: 'pro', interval: 'monthly' } }),
+    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+  getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -114,7 +114,7 @@ function planRefundRows(sql: string, alreadyRevokedMicrousd = 0): unknown[] {
       {
         subscription_id: 'sub_row',
         stripe_subscription_id: 'sub_primary',
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         current_period_start: PERIOD_START,
         current_period_end: PERIOD_END,
       },
@@ -201,7 +201,7 @@ describe('charge.refunded revokes the entitlement the refund paid for', () => {
     expect(recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: 'plan_changed',
-        detail: expect.objectContaining({ previousPlanTier: 'pro', planTier: 'free' }),
+        detail: expect.objectContaining({ previousPlanTier: 'premium', planTier: 'free' }),
       }),
     );
   });

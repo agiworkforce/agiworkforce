@@ -89,7 +89,7 @@ const STATE = {
 };
 
 const SUMMARY = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   usage_percentage: 10,
   usage_reset_at: null,
   has_usage_remaining: true,
@@ -124,6 +124,6 @@ describe('parseUsageLimitPromotionState', () => {
       limit_promotions: { resets: null },
     });
     expect(unreadable.limit_promotions).toBeUndefined();
-    expect(unreadable.plan_tier).toBe('pro');
+    expect(unreadable.plan_tier).toBe('premium');
   });
 });

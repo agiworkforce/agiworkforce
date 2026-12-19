@@ -6,18 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S71.20: Home-screen widgets.
-
-- Done when: The user can add an AGI widget to the phone home screen that opens or starts a chat.
-- Wave: 5
-- Build on: mobile
-
-## S71.21: Lock-screen widgets where supported.
-
-- Done when: Where the OS supports it, the user can place an AGI widget on the lock screen.
-- Wave: 5
-- Build on: mobile
-
 ## S71.22: Live activity where supported.
 
 - Done when: Where supported, a running agent task or voice session shows as a Live Activity / ongoing notification with progress.

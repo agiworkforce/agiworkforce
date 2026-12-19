@@ -16,7 +16,7 @@ const ACCESS_KEYS = [
   'planChange',
 ] as const;
 
-const PLAN_TIERS = ['free', 'plus', 'pro', 'max', 'enterprise'];
+const PLAN_TIERS = ['free', 'plus', 'premium', 'max', 'enterprise'];
 
 describe('subscription access policy · ladder', () => {
   it('ranks every stored subscription status the billing surfaces can write', () => {
@@ -85,8 +85,8 @@ describe('subscription access policy · monotonic access', () => {
 
 describe('subscription access policy · disputes and chargebacks', () => {
   it('stores a chargeback as a strictly lower-access state than active', () => {
-    const disputed = resolveSubscriptionAccess(CHARGEBACK_STORED_STATUS, 'pro');
-    const active = resolveSubscriptionAccess('active', 'pro');
+    const disputed = resolveSubscriptionAccess(CHARGEBACK_STORED_STATUS, 'premium');
+    const active = resolveSubscriptionAccess('active', 'premium');
 
     expect(subscriptionAccessRank(CHARGEBACK_STORED_STATUS)).toBeLessThan(
       subscriptionAccessRank('active'),
@@ -119,7 +119,7 @@ describe('subscription access policy · live billing relationship', () => {
         false,
       );
     }
-    expect(resolveSubscriptionAccess('past_due', 'pro').managedExecution).toBe(false);
+    expect(resolveSubscriptionAccess('past_due', 'premium').managedExecution).toBe(false);
   });
 });
 
@@ -182,7 +182,7 @@ describe('subscription access policy · enterprise collection grace', () => {
   });
 
   it('does not extend the grace rule to non-enterprise tiers', () => {
-    const access = resolveSubscriptionAccess('past_due', 'pro', { readOnly: false });
+    const access = resolveSubscriptionAccess('past_due', 'premium', { readOnly: false });
     for (const key of ACCESS_KEYS) expect(access[key]).toBe(false);
   });
 });

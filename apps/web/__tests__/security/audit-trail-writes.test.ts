@@ -238,7 +238,7 @@ describe('recordAuditEvent, writes a real security_audit_logs row', () => {
       eventType: 'plan_changed',
       endpoint: '/api/stripe-webhook',
       surface: 'stripe_webhook',
-      detail: { previousPlanTier: 'pro', planTier: 'free', source: 'stripe_webhook' },
+      detail: { previousPlanTier: 'premium', planTier: 'free', source: 'stripe_webhook' },
     });
 
     const row = decodeAuditRow(auditParams());
@@ -246,7 +246,7 @@ describe('recordAuditEvent, writes a real security_audit_logs row', () => {
     expect(row.endpoint).toBe('/api/stripe-webhook');
     expect(row.ipAddress).toBeNull();
     expect(row.userAgent).toBeNull();
-    expect(row.details).toMatchObject({ previousPlanTier: 'pro', planTier: 'free' });
+    expect(row.details).toMatchObject({ previousPlanTier: 'premium', planTier: 'free' });
   });
 
   it('carries a non-success outcome into the row details and raises severity', async () => {

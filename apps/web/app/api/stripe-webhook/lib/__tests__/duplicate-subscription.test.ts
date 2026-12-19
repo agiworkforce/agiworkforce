@@ -39,10 +39,10 @@ vi.mock('@/lib/services/credit-service', () => ({
   CreditService: {},
 }));
 vi.mock('@/lib/price-tier-mapping', () => ({
-  resolvePlanTier: () => 'pro',
-  isValidPlanTier: (tier: unknown) => tier === 'pro' || tier === 'enterprise',
+  resolvePlanTier: () => 'premium',
+  isValidPlanTier: (tier: unknown) => tier === 'premium' || tier === 'enterprise',
   isPriceIdRegistered: (priceId: unknown) => priceId === 'price_pro_monthly',
-  getTierMapping: () => ({ price_pro_monthly: { tier: 'pro', interval: 'monthly' } }),
+  getTierMapping: () => ({ price_pro_monthly: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => 'prod_enterprise',
   isEnterpriseProductId: (productId: unknown) => productId === 'prod_enterprise',
 }));
@@ -97,7 +97,7 @@ function stripeSubscription(fake: FakeSubscription) {
     cancel_at_period_end: false,
     canceled_at: null,
     latest_invoice: fake.latest_invoice,
-    metadata: { user_id: 'user_1', plan_tier: 'pro', ...fake.metadata },
+    metadata: { user_id: 'user_1', plan_tier: 'premium', ...fake.metadata },
     items: {
       data: [
         {
@@ -269,7 +269,7 @@ function secondCheckout(subscriptionId: string) {
     subscription: subscriptionId,
     client_reference_id: 'user_1',
     payment_status: 'paid',
-    metadata: { user_id: 'user_1', plan_tier: 'pro' },
+    metadata: { user_id: 'user_1', plan_tier: 'premium' },
     line_items: { data: [{ price: { id: 'price_pro_monthly' }, quantity: 1 }] },
     total_details: null,
   } as never;
@@ -1041,7 +1041,7 @@ describe('refunding a charge from another subscription', () => {
             {
               subscription_id: 'row_1',
               stripe_subscription_id: 'sub_A',
-              plan_tier: 'pro',
+              plan_tier: 'premium',
               current_period_start: new Date(PERIOD_START * 1000),
               current_period_end: new Date(PERIOD_END * 1000),
             },

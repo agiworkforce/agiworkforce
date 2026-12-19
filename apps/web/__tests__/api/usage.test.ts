@@ -131,7 +131,7 @@ const MOCK_BALANCE = {
 const MOCK_SUBSCRIPTION = {
   id: 'sub-xyz',
   user_id: 'user-123',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active',
   current_period_start: new Date('2026-02-01'),
   current_period_end: new Date('2026-02-28'),
@@ -206,7 +206,7 @@ describe('GET /api/usage', () => {
     expect(response.status).toBe(200);
     const data = await response.json();
 
-    expect(data.plan_tier).toBe('pro');
+    expect(data.plan_tier).toBe('premium');
     expect(data.usage_percentage).toBeCloseTo(25, 1);
     expect(data.subscription_status).toBe('active');
     expect(data).not.toHaveProperty('credits_allocated_cents');

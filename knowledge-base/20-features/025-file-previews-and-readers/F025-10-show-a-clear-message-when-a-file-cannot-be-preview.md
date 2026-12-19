@@ -6,7 +6,7 @@ aliases: ["Unsupported-preview fallback", "Partial-extraction warning", "Downloa
 area: "25 File previews and readers"
 available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "missing", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S25.30", "S25.31"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:cloud", "SYS-files-artifacts-and-storage", "SYS-api-and-contracts", "SYS-shared-ui-and-design", "api:GET /api/files/{id}/text", "api:GET /api/library", "F025-07"]
 basis: "code inspection"
@@ -29,12 +29,11 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
-| CLI | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| CLI | built | built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

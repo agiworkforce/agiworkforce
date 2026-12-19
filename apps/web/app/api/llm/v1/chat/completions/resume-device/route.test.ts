@@ -220,7 +220,7 @@ function processed() {
     conversationId: CONVERSATION_ID,
     provider: 'anthropic',
     requestedModel: 'claude-test',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     chatRequest: { model: 'claude-test', messages: [], stream: true },
     llmRequest: { model: 'claude-test', messages: [], max_tokens: 4096, stream: true },
     quotaWarningHeader: null,
@@ -280,7 +280,7 @@ beforeEach(() => {
     ok: true,
     userId: 'user-1',
     token: 'tok',
-    subscription: { plan_tier: 'pro' },
+    subscription: { plan_tier: 'premium' },
   });
   mocks.turnSlot.mockImplementation(async (_caller: unknown, dispatch: () => Promise<Response>) =>
     dispatch(),
@@ -354,7 +354,7 @@ describe('POST /api/llm/v1/chat/completions/resume-device', () => {
 
     expect(response.status).toBe(200);
     expect(mocks.turnSlot).toHaveBeenCalledWith(
-      { userId: 'user-1', planTier: 'pro' },
+      { userId: 'user-1', planTier: 'premium' },
       expect.any(Function),
     );
     expect(mocks.claim).toHaveBeenCalledWith(db, {

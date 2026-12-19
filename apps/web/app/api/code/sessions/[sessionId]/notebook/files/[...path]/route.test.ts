@@ -25,7 +25,7 @@ vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
-    getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
+    getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
   },
 }));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
@@ -93,7 +93,7 @@ describe('GET /notebook/files/[...path]', () => {
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
       'output.bin',
-      'pro',
+      'premium',
     );
     expect(response.headers.get('Content-Disposition')).toBe('attachment; filename="output.bin"');
     const body = new Uint8Array(await response.arrayBuffer());
@@ -107,7 +107,7 @@ describe('GET /notebook/files/[...path]', () => {
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
       'nested/output.bin',
-      'pro',
+      'premium',
     );
   });
 

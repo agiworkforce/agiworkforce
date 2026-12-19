@@ -40,7 +40,9 @@ Record the Chrome version, OS, account/plan state, tagged commit, ZIP SHA-256,
 Store item ID, and pass/fail evidence. A failure must be fixed and the entire
 affected row repeated on the newly packaged artifact.
 
-## State on 2026-12-04
+## State on 2026-12-12 (first read 2026-12-04)
+
+Re-checked 2026-12-12 at `241fadb64b`: source is still 0.0.6 (`apps/extension/manifest.json:4`), the remote still has no `v-ext-*` tag above `v-ext-0.0.3`, and the store item and variables are as read on 2026-12-04 (not re-read). One thing changed: decision D-2026-12-09-10 (`docs/decisions/2026-12-09-extension-all-sites-at-install.md`, merged in PR #688) moved `http://*/*` and `https://*/*` into required `host_permissions`, so the narrowing option below is settled against and `EXT-CONTENT-SCRIPT-ALL-SITES-01` should be re-read against that decision. Decision D-2026-12-09-13 adds a gate: before the tag, run the runbook's update check (install the published 0.0.5, update to the candidate, confirm Chrome keeps it enabled with no new warning). The workload-identity re-bind is still an open founder action (`audit/decisions/founder-actions.md`, "[Release] Re-bind what trusts the old repository path").
 
 The store item exists and is public at 0.0.5 (store listing read 2026-12-04; updated 2026-11-25).
 The repository variables `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set and the
@@ -60,12 +62,11 @@ the second:
 - **Store warning refused.** The only tagged run that reached the store, `v-ext-0.0.3` (run
   44929130411, 2026-11-21; `v-ext-0.0.2` failed source validation before submitting), passed Google sign-in and failed on the store's `:publish` call: HTTP 400 FAILED_PRECONDITION,
   reason MANUAL_CONFIRMATION_REQUIRED, warning BROAD_HOST_USAGE, because
-  `apps/extension/scripts/publish-chrome-web-store.mjs` sends `blockOnWarnings: true`. The flag and
-  the manifest's all-sites host declarations are unchanged since that tag
-  (EXT-CONTENT-SCRIPT-ALL-SITES-01). Decided 2026-12-12 (D-2026-12-12-03): the owner keeps broad
-  access, and the publish script now submits with warnings blocked first and resubmits past the broad
-  host warning only; any other warning still stops the release. Not yet exercised against the store:
-  the next tagged run is the first.
+  `apps/extension/scripts/publish-chrome-web-store.mjs` sent `blockOnWarnings: true` and stopped
+  there. Decided 2026-12-12 (D-2026-12-12-03): the owner keeps broad access, and the publish script
+  now submits with warnings blocked first and resubmits past the broad host warning only; any other
+  warning still stops the release. Not yet exercised against the store: the next tagged run is the
+  first, and whether the store raises the warning again after the hand-uploaded 0.0.5 is unknown.
 
 ### Local rehearsal, 2026-12-04 (wave 8)
 
@@ -114,7 +115,10 @@ These were open on 2026-11-11 and are closed now:
 Engineering:
 
 1. Done 2026-12-12 (D-2026-12-12-03): the publish script accepts the broad host warning alone.
-2. Merge this branch, then push `v-ext-0.0.6` from the merged commit when the owner asks.
+   Narrowing the hosts is not on the table: D-2026-12-09-10 made all-sites access a required
+   install-time permission.
+2. Merge this branch, run the update check of D-2026-12-09-13, then push `v-ext-0.0.6` (or the
+   next version) from the merged commit when the owner asks.
 3. Run the release rows above on the tagged ZIP once production is ready (founder steps 2 to 4).
 
 Founder:

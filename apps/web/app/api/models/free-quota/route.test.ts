@@ -177,7 +177,7 @@ it('reports unknown availability when the deployment has no shared state store',
 });
 
 it('keeps promotional chat offerings exclusive to Free accounts', async () => {
-  mocks.plan.mockResolvedValue('pro');
+  mocks.plan.mockResolvedValue('premium');
   const { status, body } = await catalogue();
   expect(status).toBe(200);
   expect(body.models.length).toBeGreaterThan(0);
@@ -185,7 +185,7 @@ it('keeps promotional chat offerings exclusive to Free accounts', async () => {
 });
 
 it('lists eligible image and video offerings for a video-entitled paid tier', async () => {
-  mocks.plan.mockResolvedValue('max_15x');
+  mocks.plan.mockResolvedValue('ultra');
   const { status, body } = await catalogue();
   expect(status).toBe(200);
   expect(body.models.some((model) => model.category === 'image')).toBe(true);
@@ -232,12 +232,12 @@ it('lists only the media kinds a paid plan includes, in the order the server wil
   mocks.mediaStorage = true;
   await attestAll();
 
-  mocks.plan.mockResolvedValue('pro');
+  mocks.plan.mockResolvedValue('premium');
   const pro = (await catalogue()).body;
   expect(categories(pro)).toEqual(['image', 'video']);
   expect(pro.limitedOffer?.map((offer) => offer.category)).toEqual(['video']);
 
-  mocks.plan.mockResolvedValue('max_15x');
+  mocks.plan.mockResolvedValue('ultra');
   const max = (await catalogue()).body;
   expect(categories(max)).toEqual(['image', 'video']);
   expect(max).not.toHaveProperty('limitedOffer');

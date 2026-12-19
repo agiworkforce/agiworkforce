@@ -50,6 +50,8 @@ These come from the owner. They apply to every session that uses this folder.
 
 ## Owner decisions still open (asked 2026-11-24)
 
+Checked 2026-12-12: no answer to these three was found in `audit/decisions/` or `docs/decisions/`, so they stay open. The Free-usage rule matches the recorded instruction R-05 (`docs/decisions/2026-11-28-recorded-founder-instructions.md`); the 2027-01-01 sales date was not rechecked here.
+
 1. May view-only members chat in a project shared with them? Main allows it since the merge of 2026-11-24.
 2. Should idle sign-out be off by default? Main sets it to Never since the merge of 2026-11-24.
 3. Should a paid plan granted by hand never lapse by date? Today chat stops when its one-month period ends.

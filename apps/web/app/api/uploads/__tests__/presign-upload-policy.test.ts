@@ -427,7 +427,7 @@ describe('POST /api/uploads/presign · chat attachment size', () => {
         byteCount: number;
         mimeType?: string;
       };
-      const refusal = attachmentSizeRefusal('pro', kind, byteCount, mimeType);
+      const refusal = attachmentSizeRefusal('premium', kind, byteCount, mimeType);
       if (refusal) throw refusal;
     });
   });

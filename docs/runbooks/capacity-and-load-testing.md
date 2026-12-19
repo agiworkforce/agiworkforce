@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 What the system's limits are, which of them are measured, and how to measure the
 rest. `tools/load-test` holds the scenarios; this file holds the targets and the

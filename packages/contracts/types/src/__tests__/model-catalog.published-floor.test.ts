@@ -20,14 +20,14 @@ import {
  * These assert the relationship rather than a list of model ids, so the guard
  * survives catalogue edits instead of being a second copy of the catalogue.
  */
-const PLANS = ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'] as const;
+const PLANS = ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
 
 const FLOOR_RANK: Readonly<Record<string, number>> = {
   free: 0,
   basic: 1,
-  pro: 2,
+  premium: 2,
   max: 3,
-  max_15x: 3,
+  ultra: 3,
   team: 2,
   enterprise: 4,
 };

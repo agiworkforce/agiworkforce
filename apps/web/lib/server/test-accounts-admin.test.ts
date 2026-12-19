@@ -120,7 +120,7 @@ function fakeDb(options: FakeOptions = {}) {
       }
       if (sql.includes('set plan_override')) return [];
       if (sql.includes('update public.test_accounts')) {
-        return options.removeReturns === false ? [] : [{ reason: 'qa', plan_override: 'pro' }];
+        return options.removeReturns === false ? [] : [{ reason: 'qa', plan_override: 'premium' }];
       }
       return [];
     }),
@@ -202,9 +202,9 @@ describe('registerTestAccount', () => {
   });
 
   it.each([
-    ['a paid plan', { plan: 'pro' }],
-    ['a team plan', { plan: 'max_15x' }],
-    ['a workspace seat', { source: 'seat', plan: 'pro' }],
+    ['a paid plan', { plan: 'premium' }],
+    ['a team plan', { plan: 'ultra' }],
+    ['a workspace seat', { source: 'seat', plan: 'premium' }],
     ['an unrecognised plan key', { plan: 'platinum' }],
     ['a Stripe subscription on a free row', { subscription: { stripe_subscription_id: 'sub_1' } }],
     ['an Apple transaction', { subscription: { apple_original_transaction_id: 'a1' } }],
@@ -297,7 +297,7 @@ describe('removeTestAccount', () => {
     expect(stored).toMatchObject({
       actorRole: 'engineering',
       status: 'removed',
-      changesBefore: ['test_account=true', 'plan_override=pro'],
+      changesBefore: ['test_account=true', 'plan_override=premium'],
       changesAfter: ['test_account=false', 'plan_override=none'],
     });
   });
@@ -330,7 +330,7 @@ describe('listTestAccounts', () => {
           created_at: '2026-12-08T00:00:00.000Z',
           removed_at: null,
           removed_by: null,
-          plan_override: 'pro',
+          plan_override: 'premium',
           override_updated_at: '2026-12-08T01:00:00.000Z',
           override_updated_by: 'user_eng',
           override_expires_at: '2027-01-07T01:00:00.000Z',
@@ -362,7 +362,7 @@ describe('listTestAccounts', () => {
         createdAt: '2026-12-08T00:00:00.000Z',
         removedAt: null,
         removedBy: null,
-        planOverride: 'pro',
+        planOverride: 'premium',
         overrideUpdatedAt: '2026-12-08T01:00:00.000Z',
         overrideUpdatedBy: 'user_eng',
         overrideExpiresAt: '2027-01-07T01:00:00.000Z',
@@ -373,7 +373,7 @@ describe('listTestAccounts', () => {
 
   it('offers the catalog self-serve individual plans, named as the catalog names them', () => {
     const options = testAccountPlanOptions();
-    expect(options.map((option) => option.tier)).toEqual(['basic', 'pro', 'max', 'max_15x']);
+    expect(options.map((option) => option.tier)).toEqual(['basic', 'premium', 'max', 'ultra']);
     expect(options.every((option) => option.label.length > 0)).toBe(true);
   });
 });
@@ -394,7 +394,7 @@ describe('setTestAccountPlanOverride', () => {
 
     it('sets the plan for the CEO, with an expiry from the stored limit, and audits before and after in the same transaction', async () => {
       const { db, calls } = fakeDb({ activeOverride: null, overrideDays: 7 });
-      await set(ceo, 'pro', db);
+      await set(ceo, 'premium', db);
 
       const select = calls.find((call) => call.sql.includes('select id, plan_override'));
       expect(select?.sql).toContain('removed_at is null');
@@ -403,7 +403,7 @@ describe('setTestAccountPlanOverride', () => {
       expect(limitsRead).toBeDefined();
       const update = calls.find((call) => call.sql.includes('set plan_override'));
       const expiresAt = new Date('2026-12-15T10:00:00.000Z');
-      expect(update?.params).toEqual(['row_1', 'pro', 'user_ceo', 'user_t', expiresAt]);
+      expect(update?.params).toEqual(['row_1', 'premium', 'user_ceo', 'user_t', expiresAt]);
       expect(recordAuditEvent).toHaveBeenCalledWith(
         expect.objectContaining({ db, required: true }),
       );
@@ -414,30 +414,39 @@ describe('setTestAccountPlanOverride', () => {
         actorRole: 'platform_admin',
         status: 'plan_override_set',
         changesBefore: ['plan_override=none', 'plan_override_expires_at=none'],
-        changesAfter: ['plan_override=pro', `plan_override_expires_at=${expiresAt.toISOString()}`],
+        changesAfter: [
+          'plan_override=premium',
+          `plan_override_expires_at=${expiresAt.toISOString()}`,
+        ],
       });
     });
 
     it('uses the default thirty days the table declares when the limit has not been changed', async () => {
       const { db, calls } = fakeDb({ activeOverride: null });
-      await set(ceo, 'pro', db);
+      await set(ceo, 'premium', db);
       const update = calls.find((call) => call.sql.includes('set plan_override'));
       expect(update?.params?.[4]).toEqual(new Date('2027-01-07T10:00:00.000Z'));
     });
 
     it('renews the expiry when the same plan is set again, recording the old expiry', async () => {
       const { db, calls } = fakeDb({
-        activeOverride: 'pro',
+        activeOverride: 'premium',
         activeExpiry: '2026-12-09T00:00:00.000Z',
         overrideDays: 2,
       });
-      await set(ceo, 'pro', db);
+      await set(ceo, 'premium', db);
       const update = calls.find((call) => call.sql.includes('set plan_override'));
       expect(update?.params?.[4]).toEqual(new Date('2026-12-10T10:00:00.000Z'));
       const stored = sanitizeAuditDetail(vi.mocked(recordAuditEvent).mock.calls[0]?.[0].detail);
       expect(stored).toMatchObject({
-        changesBefore: ['plan_override=pro', 'plan_override_expires_at=2026-12-09T00:00:00.000Z'],
-        changesAfter: ['plan_override=pro', 'plan_override_expires_at=2026-12-10T10:00:00.000Z'],
+        changesBefore: [
+          'plan_override=premium',
+          'plan_override_expires_at=2026-12-09T00:00:00.000Z',
+        ],
+        changesAfter: [
+          'plan_override=premium',
+          'plan_override_expires_at=2026-12-10T10:00:00.000Z',
+        ],
       });
     });
 
@@ -468,7 +477,7 @@ describe('setTestAccountPlanOverride', () => {
 
   it('refuses Engineering, which may register and remove test accounts but never set a plan', async () => {
     const { db, calls } = fakeDb({ activeOverride: null });
-    await expect(set(engineering, 'pro', db)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(set(engineering, 'premium', db)).rejects.toMatchObject({ statusCode: 403 });
     await expect(set(engineering, null, db)).rejects.toMatchObject({ statusCode: 403 });
     expect(calls).toHaveLength(0);
     expect(recordAuditEvent).not.toHaveBeenCalled();
@@ -476,7 +485,7 @@ describe('setTestAccountPlanOverride', () => {
 
   it('refuses, and writes nothing, when the stored expiry length cannot be read', async () => {
     const { db, calls } = fakeDb({ activeOverride: null, limitsFail: true });
-    await expect(set(ceo, 'pro', db)).rejects.toMatchObject({ statusCode: 503 });
+    await expect(set(ceo, 'premium', db)).rejects.toMatchObject({ statusCode: 503 });
     expect(calls.some((call) => call.sql.includes('set plan_override'))).toBe(false);
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
@@ -484,12 +493,12 @@ describe('setTestAccountPlanOverride', () => {
   it('fails the change when its audit record cannot be written', async () => {
     const { db } = fakeDb({ activeOverride: null });
     vi.mocked(recordAuditEvent).mockRejectedValueOnce(new Error('audit table down'));
-    await expect(set(ceo, 'pro', db)).rejects.toThrow('audit table down');
+    await expect(set(ceo, 'premium', db)).rejects.toThrow('audit table down');
   });
 
   it('refuses an account that is not an active test account', async () => {
     const { db, calls } = fakeDb();
-    await expect(set(ceo, 'pro', db)).rejects.toThrow(/not a test account/);
+    await expect(set(ceo, 'premium', db)).rejects.toThrow(/not a test account/);
     expect(calls.some((call) => call.sql.includes('set plan_override'))).toBe(false);
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
@@ -505,21 +514,25 @@ describe('setTestAccountPlanOverride', () => {
 
   it('refuses a role without the capability, whatever the route let through', async () => {
     const { db, calls } = fakeDb({ activeOverride: null });
-    await expect(set(finance, 'pro', db)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(set(finance, 'premium', db)).rejects.toMatchObject({ statusCode: 403 });
     expect(calls).toHaveLength(0);
   });
 
   it("refuses the actor's own account", async () => {
     const own = fakeDb({ activeOverride: null });
     await expect(
-      setTestAccountPlanOverride(ceo, { targetUserId: 'user_ceo', planOverride: 'pro' }, own.db),
+      setTestAccountPlanOverride(
+        ceo,
+        { targetUserId: 'user_ceo', planOverride: 'premium' },
+        own.db,
+      ),
     ).rejects.toMatchObject({ statusCode: 403 });
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it("checks the account's own billing without the override, and refuses a real customer", async () => {
     vi.mocked(resolveEntitlementBundle).mockResolvedValue(
-      bundle({ subscription: { plan_tier: 'pro', stripe_subscription_id: 'sub_1' } }),
+      bundle({ subscription: { plan_tier: 'premium', stripe_subscription_id: 'sub_1' } }),
     );
     const { db, calls } = fakeDb({ activeOverride: null });
     await expect(set(ceo, 'max', db)).rejects.toThrow(/real customer/);
@@ -536,20 +549,20 @@ describe('setTestAccountPlanOverride', () => {
         bundle({ plan, subscription: { plan_tier: plan } }),
       );
       const { db } = fakeDb({ activeOverride: null });
-      await expect(set(ceo, 'pro', db)).rejects.toThrow(/Local or BYOK/);
+      await expect(set(ceo, 'premium', db)).rejects.toThrow(/Local or BYOK/);
       expect(recordAuditEvent).not.toHaveBeenCalled();
     },
   );
 
   it('refuses an account that has bought credits since it was registered', async () => {
     const { db } = fakeDb({ activeOverride: null, purchases: { purchase: true } });
-    await expect(set(ceo, 'pro', db)).rejects.toThrow(/bought credits/);
+    await expect(set(ceo, 'premium', db)).rejects.toThrow(/bought credits/);
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('fails closed when the billing state cannot be read', async () => {
     vi.mocked(resolveEntitlementBundle).mockRejectedValue(new Error('billing down'));
     const { db } = fakeDb({ activeOverride: null });
-    await expect(set(ceo, 'pro', db)).rejects.toMatchObject({ statusCode: 503 });
+    await expect(set(ceo, 'premium', db)).rejects.toMatchObject({ statusCode: 503 });
   });
 });

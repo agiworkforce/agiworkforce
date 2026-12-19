@@ -491,7 +491,7 @@ describe('Voice conversation PTT + hands-free', () => {
     activateCloudAccount('voice-test-account');
     mockSelectedModel = DEFAULT_LOCAL_MODEL_ID;
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useSettingsStore.setState({ voiceEnabled: false });
     const state = chatState();
     state.sendMessage.mockResolvedValue(true);
@@ -503,7 +503,7 @@ describe('Voice conversation PTT + hands-free', () => {
     expect(state.sendMessage).toHaveBeenCalledWith(
       'voice-conv-1',
       'cloud request',
-      getDefaultCloudModelIdForTier('pro'),
+      getDefaultCloudModelIdForTier('premium'),
     );
   });
 

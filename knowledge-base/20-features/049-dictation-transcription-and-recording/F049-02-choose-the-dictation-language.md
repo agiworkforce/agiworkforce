@@ -6,7 +6,7 @@ aliases: ["Dictation language", "Speech language", "Spoken language", "Voice lan
 area: "49 Dictation, transcription, and recording"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "not seen by a person"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S49.03"]
 depends_on: ["F049-01", "surface:web", "surface:mobile", "surface:cli", "surface:chrome", "surface:vscode", "SYS-voice-and-media", "SYS-shared-ui-and-design", "file:apps/web/features/settings/sections/VoiceSection.tsx", "file:apps/cli/src/voice_languages.rs", "mode:local", "mode:cloud"]
 basis: "code inspection"
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | built | built | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | built | built | not seen by a person |
-| VS Code | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | built | built | not seen by a person |
 | Chrome | partly built (this page lists unfinished parts) | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

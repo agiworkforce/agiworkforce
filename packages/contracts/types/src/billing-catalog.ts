@@ -1,15 +1,16 @@
 import { MAX_ATTACHMENT_BYTES } from './chat';
 import { MICROUSD_PER_USD } from './credits';
 import { FEATURE_RATE_CARD } from './rate-card';
+import { currentPlanKey } from './renamed-plan-keys';
 
 export type BillingPlanTier =
   | 'local-only'
   | 'byok'
   | 'free'
   | 'basic'
-  | 'pro'
+  | 'premium'
   | 'max'
-  | 'max_15x'
+  | 'ultra'
   | 'team'
   | 'team_premium'
   | 'enterprise';
@@ -22,18 +23,18 @@ export const BILLING_INTERVALS = [
 
 export const SELF_SERVE_PAID_PLAN_TIERS = [
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
   'team',
 ] as const satisfies readonly BillingPlanTier[];
 export type SelfServePaidPlanTier = (typeof SELF_SERVE_PAID_PLAN_TIERS)[number];
 
 export const SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER = [
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
 ] as const satisfies readonly SelfServePaidPlanTier[];
 export type SelfServeIndividualPlanTier = (typeof SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER)[number];
 
@@ -185,8 +186,8 @@ export const BILLING_PLAN_PRICING = {
     label: 'Basic',
     monthlyPriceUsd: 8,
   },
-  pro: {
-    id: 'pro',
+  premium: {
+    id: 'premium',
     label: 'Premium',
     monthlyPriceUsd: 20,
   },
@@ -195,8 +196,8 @@ export const BILLING_PLAN_PRICING = {
     label: 'Max',
     monthlyPriceUsd: 100,
   },
-  max_15x: {
-    id: 'max_15x',
+  ultra: {
+    id: 'ultra',
     label: 'Ultra',
     monthlyPriceUsd: 200,
   },
@@ -229,9 +230,9 @@ export const PLAN_SURFACE_VISIBILITY: Record<BillingPlanTier, readonly BillingSu
   byok: ['web', 'desktop', 'mobile'],
   free: ['web', 'desktop', 'mobile'],
   basic: ['web', 'desktop', 'mobile'],
-  pro: ['web', 'desktop', 'mobile'],
+  premium: ['web', 'desktop', 'mobile'],
   max: ['web', 'desktop', 'mobile'],
-  max_15x: ['web', 'desktop', 'mobile'],
+  ultra: ['web', 'desktop', 'mobile'],
   team: ['web', 'desktop', 'mobile'],
   team_premium: ['web', 'desktop', 'mobile'],
   enterprise: ['web', 'desktop', 'mobile'],
@@ -261,16 +262,16 @@ export function isTeamPlanTier(value: string | null | undefined): value is TeamS
   return teamSeatTypeOfPlan(value) !== null;
 }
 
-export function isProPlanTier(value: string | null | undefined): value is 'pro' {
-  return value === 'pro';
+export function isPremiumPlanTier(value: string | null | undefined): value is 'premium' {
+  return value === 'premium';
 }
 
 export function isMaxPlanTier(value: string | null | undefined): value is 'max' {
   return value === 'max';
 }
 
-export function isMax15xPlanTier(value: string | null | undefined): value is 'max_15x' {
-  return value === 'max_15x';
+export function isUltraPlanTier(value: string | null | undefined): value is 'ultra' {
+  return value === 'ultra';
 }
 
 export function isEnterprisePlanTier(value: string | null | undefined): value is 'enterprise' {
@@ -314,23 +315,30 @@ export type BillingPlanCapability =
 const CLOUD_CHAT_TIERS = [
   'free',
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
   'team',
   'team_premium',
   'enterprise',
 ] as const;
 const PAID_TIERS = [
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
   'team',
   'team_premium',
   'enterprise',
 ] as const;
-const PRO_TIERS = ['pro', 'max', 'max_15x', 'team', 'team_premium', 'enterprise'] as const;
+const PREMIUM_AND_ABOVE_TIERS = [
+  'premium',
+  'max',
+  'ultra',
+  'team',
+  'team_premium',
+  'enterprise',
+] as const;
 
 export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   Record<BillingPlanCapability, readonly BillingPlanTier[]>
@@ -343,14 +351,14 @@ export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   connectors: PAID_TIERS,
   remote_control: PAID_TIERS,
   cloud_sync: CLOUD_CHAT_TIERS,
-  agi_work: PRO_TIERS,
+  agi_work: PREMIUM_AND_ABOVE_TIERS,
   deep_research: PAID_TIERS,
   image_generation: PAID_TIERS,
-  video_generation: ['max_15x', 'enterprise'],
-  managed_api: PRO_TIERS,
-  developer_surfaces: PRO_TIERS,
-  slack_app: PRO_TIERS,
-  artifact_connectors: PRO_TIERS,
+  video_generation: ['ultra', 'enterprise'],
+  managed_api: PREMIUM_AND_ABOVE_TIERS,
+  developer_surfaces: PREMIUM_AND_ABOVE_TIERS,
+  slack_app: PREMIUM_AND_ABOVE_TIERS,
+  artifact_connectors: PREMIUM_AND_ABOVE_TIERS,
   team_admin: ['team', 'team_premium', 'enterprise'],
   enterprise_controls: ['enterprise'],
 });
@@ -370,7 +378,7 @@ export function canUseBillingPlanCapability(
  */
 export const CLOUD_COMPUTER_PLAN_TIERS: readonly BillingPlanTier[] = Object.freeze([
   'max',
-  'max_15x',
+  'ultra',
 ]);
 
 export function canUseCloudComputer(plan: string | null | undefined): boolean {
@@ -847,7 +855,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     maxConcurrentChatFileIntakes: 3,
     chatContext: BASIC_CHAT_CONTEXT,
   },
-  pro: {
+  premium: {
     projects: 'unlimited',
     knowledgeStorageBytes: 20 * BYTES_PER_GIB,
     monthlyDownloadBytes: 3 * BYTES_PER_GIB,
@@ -868,7 +876,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     chatContext: PREMIUM_CHAT_CONTEXT,
   },
   max: MAX_PLAN_PRODUCT_LIMITS,
-  max_15x: {
+  ultra: {
     projects: 'unlimited',
     knowledgeStorageBytes: 100 * BYTES_PER_GIB,
     monthlyDownloadBytes: 30 * BYTES_PER_GIB,
@@ -1518,17 +1526,17 @@ export type BillingPlanParse =
 
 /**
  * The one reading of a stored or wire plan key, on every surface. Only the
- * catalog's own keys are plans; nothing else is folded into one. Retired
- * spellings (`hobby`, `pro_plus`, `max_20x`) were rewritten in every stored row
- * by migration 0442, and a payment provider names its plan through price
- * metadata or a store product key, never through a spelling.
+ * catalog's own keys are plans, plus the pre-rename keys that
+ * `renamed-plan-keys.ts` reads as the plan they became. Nothing else is folded
+ * into a plan: retired spellings (`hobby`, `pro_plus`, `max_20x`) were rewritten
+ * in every stored row by migration 0442.
  */
 export function parseBillingPlanTier(value: unknown): BillingPlanParse {
   if (value === null || value === undefined) return { status: 'absent' };
   if (typeof value !== 'string') return { status: 'unrecognized', raw: String(value) };
   const trimmed = value.trim();
   if (trimmed === '') return { status: 'absent' };
-  const lowered = trimmed.toLowerCase();
+  const lowered = currentPlanKey(trimmed.toLowerCase());
   return isBillingPlanTier(lowered)
     ? { status: 'plan', plan: lowered }
     : { status: 'unrecognized', raw: trimmed };

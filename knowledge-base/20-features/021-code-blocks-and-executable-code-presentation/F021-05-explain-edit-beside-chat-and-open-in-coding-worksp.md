@@ -6,7 +6,7 @@ aliases: ["Edit beside chat", "Edit in Canvas", "Edit this code beside the chat"
 area: "21 Code blocks and executable code presentation"
 available_on: ["web", "desktop", "mobile", "vscode"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "partial", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "not seen by a person", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S21.24", "S21.25", "S21.26"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:vscode", "SYS-files-artifacts-and-storage", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "F021-02", "file:packages/ui/unified-chat/src/components/markdown/codeBlockEditor.ts", "file:apps/web/features/chat/utils/artifact-detector.ts"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | partly built | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

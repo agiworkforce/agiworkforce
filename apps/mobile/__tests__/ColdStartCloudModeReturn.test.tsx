@@ -169,7 +169,7 @@ jest.mock('../src/features/waitlist/store', () => ({
     { getState: () => mockWaitlistState },
   ),
 }));
-const mockTierState = { refreshTier: jest.fn().mockResolvedValue(false), tier: 'pro' };
+const mockTierState = { refreshTier: jest.fn().mockResolvedValue(false), tier: 'premium' };
 jest.mock('../src/features/billing/store', () => ({
   useTierStore: Object.assign(
     (selector: (state: typeof mockTierState) => unknown) => selector(mockTierState),

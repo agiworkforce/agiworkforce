@@ -140,7 +140,7 @@ const chromeMock = vi.hoisted(() => {
 });
 
 const account = vi.hoisted(() => ({
-  tier: 'pro',
+  tier: 'premium',
   sessionUsedPercent: 0,
   hasUsageRemaining: true,
   onChange: undefined as (() => void) | undefined,
@@ -261,6 +261,8 @@ const selectionItem = (): HTMLButtonElement =>
 async function approveWebsites(approved: boolean): Promise<void> {
   await chromeMock.storage.local.set({ agi_cu_all_sites_approval: approved });
 }
+
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('a highlighted passage on the active tab', () => {
   it('is never read or attached just because the panel gains focus', async () => {

@@ -230,7 +230,7 @@ describe('getManagedModelAccess', () => {
     }> = {},
   ): Response {
     return accessResponse({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       usage_percentage: 0,
       usage_reset_at: '2026-08-01T00:00:00.000Z',
       has_usage_remaining: true,
@@ -253,13 +253,13 @@ describe('getManagedModelAccess', () => {
       .mockResolvedValueOnce(
         accessResponse({
           data: [{ id: 'model-a' }],
-          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+          x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: ['auto'] },
         }),
       )
       .mockResolvedValueOnce(activeUsageResponse());
 
     await expect(getManagedModelAccess('session-token', controller.signal)).resolves.toMatchObject({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: ['model-a'],
       allowedAutoModes: ['auto'],
     });
@@ -278,7 +278,7 @@ describe('getManagedModelAccess', () => {
       .mockResolvedValueOnce(
         accessResponse({
           data: [{ id: 'model-a' }],
-          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+          x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: ['auto'] },
         }),
       )
       .mockResolvedValueOnce(
@@ -341,7 +341,7 @@ describe('getManagedModelAccess', () => {
       .mockResolvedValueOnce(
         accessResponse({
           data: [{ id: 'model-a' }],
-          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+          x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: ['auto'] },
         }),
       )
       .mockResolvedValueOnce(
@@ -360,7 +360,7 @@ describe('getManagedModelAccess', () => {
       .mockResolvedValueOnce(
         accessResponse({
           data: [{ id: 'model-a' }],
-          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+          x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: ['auto'] },
         }),
       )
       .mockResolvedValueOnce(
@@ -381,12 +381,12 @@ describe('getManagedModelAccess', () => {
       .mockResolvedValueOnce(
         accessResponse({
           data: [{ id: 'model-a' }],
-          x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: ['auto'] },
+          x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: ['auto'] },
         }),
       )
       .mockResolvedValueOnce(
         accessResponse({
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           usage_percentage: 100,
           usage_reset_at: null,
           has_usage_remaining: false,
@@ -404,7 +404,7 @@ describe('getManagedModelAccess', () => {
 
     await expect(getManagedModelAccess('session-token')).resolves.toMatchObject({
       subscriptionTier: 'free',
-      accountPlanTier: 'pro',
+      accountPlanTier: 'premium',
       subscriptionStatus: 'canceled',
     });
   });
@@ -419,7 +419,7 @@ describe('getManagedModelAccess', () => {
             ...Array.from({ length: 250 }, (_, index) => ({ id: `model-${index}` })),
           ],
           x_agi_workforce: {
-            user_tier: 'pro',
+            user_tier: 'premium',
             allowed_auto_modes: [
               ' auto ',
               'auto',

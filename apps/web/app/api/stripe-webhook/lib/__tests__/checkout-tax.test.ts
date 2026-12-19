@@ -29,10 +29,10 @@ vi.mock('@/lib/services/credit-service', () => ({
   CreditService: {},
 }));
 vi.mock('@/lib/price-tier-mapping', () => ({
-  resolvePlanTier: () => 'pro',
-  isValidPlanTier: (tier: unknown) => tier === 'pro',
+  resolvePlanTier: () => 'premium',
+  isValidPlanTier: (tier: unknown) => tier === 'premium',
   isPriceIdRegistered: () => true,
-  getTierMapping: () => ({ price_pro_monthly: { tier: 'pro', interval: 'monthly' } }),
+  getTierMapping: () => ({ price_pro_monthly: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -82,7 +82,7 @@ function makeSession(
     customer: 'cus_1',
     subscription: 'sub_live_1',
     client_reference_id: 'user_1',
-    metadata: { user_id: 'user_1', plan_tier: 'pro' },
+    metadata: { user_id: 'user_1', plan_tier: 'premium' },
     line_items: { data: [{ price: { id: 'price_pro_monthly' }, quantity: 1 }] },
     ...(automaticTax ? { automatic_tax: automaticTax } : {}),
     total_details: amountTax === null ? null : { amount_tax: amountTax },

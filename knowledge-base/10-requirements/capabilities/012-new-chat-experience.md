@@ -131,7 +131,7 @@ revision: "f51d16e747"
 
 **Temporary-chat control.** Before or during a new chat the user can switch it to a temporary chat that is not kept in history.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
 - Feature: [F012-08 Temporary chat](../../20-features/012-new-chat-experience/F012-08-temporary-chat.md)
 - Competitor trace: CAP-conversations-and-history-13
 
@@ -176,7 +176,7 @@ revision: "f51d16e747"
 
 **Resumption of an unsent draft.** An unsent draft typed in a new chat is restored when the user returns (after navigation or reload).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome done
 - Feature: [F012-11 Unsent draft restore](../../20-features/012-new-chat-experience/F012-11-unsent-draft-restore.md)
 - Competitor trace: CAP-conversations-and-history-01
 

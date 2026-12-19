@@ -51,7 +51,7 @@ function subscription(
           id: 'si_1',
           current_period_start: periodStart,
           current_period_end: periodStart + 30 * 24 * 60 * 60,
-          price: { id: planTier === 'pro' ? 'price_pro' : 'price_max' },
+          price: { id: planTier === 'premium' ? 'price_pro' : 'price_max' },
         },
       ],
     },
@@ -96,7 +96,7 @@ describe('subscription webhook usage rollover', () => {
   });
 
   it('carries consumption into a fresh billing period when the paid plan changes upward', async () => {
-    const db = database('pro', '2026-07-01T00:00:00.000Z');
+    const db = database('premium', '2026-07-01T00:00:00.000Z');
     const nextPeriodStart = Date.parse('2026-07-18T18:00:00.000Z') / 1000;
 
     await updateSubscriptionFromStripeSubscription(
@@ -108,7 +108,7 @@ describe('subscription webhook usage rollover', () => {
     expect(serviceMocks.carryUpgrade).toHaveBeenCalledWith(
       'user-123',
       'sub_db_1',
-      'pro',
+      'premium',
       'max',
       new Date(nextPeriodStart * 1000),
       new Date((nextPeriodStart + 30 * 24 * 60 * 60) * 1000),
@@ -120,13 +120,13 @@ describe('subscription webhook usage rollover', () => {
   });
 
   it('still resets included usage on an ordinary renewal of the same plan', async () => {
-    const db = database('pro', '2026-07-01T00:00:00.000Z');
+    const db = database('premium', '2026-07-01T00:00:00.000Z');
     const nextPeriodStart = Date.parse('2026-08-01T00:00:00.000Z') / 1000;
 
     await updateSubscriptionFromStripeSubscription(
       db as never,
       {} as Stripe,
-      subscription('pro', nextPeriodStart),
+      subscription('premium', nextPeriodStart),
     );
 
     expect(serviceMocks.reset).toHaveBeenCalledOnce();
@@ -191,7 +191,7 @@ describe('subscription webhook usage rollover', () => {
   });
 
   it('does not provision a plan while Stripe is still waiting for upgrade payment', async () => {
-    const db = database('pro', '2026-07-01T00:00:00.000Z');
+    const db = database('premium', '2026-07-01T00:00:00.000Z');
     const nextPeriodStart = Date.parse('2026-07-18T18:00:00.000Z') / 1000;
 
     await updateSubscriptionFromStripeSubscription(

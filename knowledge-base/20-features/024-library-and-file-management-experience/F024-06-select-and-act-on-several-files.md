@@ -6,7 +6,7 @@ aliases: ["Multi-select", "Select saved files", "Batch delete", "Batch download"
 area: "24 Library and file-management experience"
 available_on: ["mobile"]
 implementation: {web: "missing", desktop: "missing", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S24.20", "S24.21", "S24.22", "S24.23"]
 depends_on: ["F024-01", "F024-04", "SYS-files-artifacts-and-storage", "SYS-security-and-privacy", "SYS-subscriptions-entitlements-and-usage", "SYS-api-and-contracts", "SYS-authentication-and-identity", "table:media_assets", "api:DELETE /api/media", "api:POST /api/media", "store:library-store-cloud", "surface:mobile", "mode:cloud"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | not built | not built | n/a |
 | Desktop | not built | not built | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

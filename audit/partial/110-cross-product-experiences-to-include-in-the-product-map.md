@@ -60,6 +60,21 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`, `apps/mobile/src/features/chat/component
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
+## S110.06: Image → edited image → video.
+
+- Done when: An image (generated or uploaded) can be edited, and the edited image then used as the input to generate a video.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | image edit and image-to-video both exist, but no direct hand-off of an edited/generated image into video generation; user must re-attach | image edit and image-to-video both exist, but no direct hand-off of an edited/generated image into video generation; user must re-attach |
+| desktop | partial | image edit and image-to-video both exist, but no direct hand-off of an edited/generated image into video generation; user must re-attach | image edit and image-to-video both exist, but no direct hand-off of an edited/generated image into video generation; user must re-attach |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5949-5950`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:620-620`, `apps/web/app/api/media/video/generate/route.ts:642-651`, `apps/web/features/chat/components/ImageGenerationCard.tsx:28-33`
+
 ## S110.07: Voice → durable work task.
 
 - Done when: A request made in voice mode becomes a durable AGI Work task (runs in background, tracked in Tasks) without the user retyping it.

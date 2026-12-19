@@ -79,7 +79,7 @@ describe('ReferralsSection', () => {
     expect(await screen.findByRole('textbox', { name: 'Invite link' })).toHaveValue(LINK);
     expect(
       screen.getByText(
-        `Friends get 7 days of ${getBillingPlanPricing('pro').label} free. You each get 500 credits after their first payment.`,
+        `Friends get 7 days of ${getBillingPlanPricing('premium').label} free. You each get 500 credits after their first payment.`,
       ),
     ).toBeInTheDocument();
     const progress = within(screen.getByRole('region', { name: 'Your progress' }));

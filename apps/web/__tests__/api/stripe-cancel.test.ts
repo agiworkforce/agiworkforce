@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import crypto from 'crypto';
@@ -70,7 +69,7 @@ vi.mock('@/lib/services/credit-service', () => ({
 }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
-  resolvePlanTier: vi.fn(() => 'pro'),
+  resolvePlanTier: vi.fn(() => 'premium'),
   isValidPlanTier: vi.fn(() => true),
   getTierMapping: vi.fn(() => ({})),
 }));

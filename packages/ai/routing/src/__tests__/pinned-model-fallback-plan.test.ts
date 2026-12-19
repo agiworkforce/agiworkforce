@@ -6,7 +6,7 @@ import { resolveAutoRoute, type AutoRoutingRequest, type SelectedAutoRoute } fro
 const registryRoutes: Record<string, { harnessId: string }> = modelRegistry.routes;
 const WEB_RUNTIME_PROFILE = 'web/cloud-chat';
 const MANAGED = 'managed_cloud' as const;
-const PAID_TIER = 'pro';
+const PAID_TIER = 'premium';
 
 function managedPin(selection: string): AutoRoutingRequest {
   return {

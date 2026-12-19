@@ -3,7 +3,8 @@ id: "COMP-teams-and-admin"
 type: "competitor-trace"
 title: "Teams and admin"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,49 +14,55 @@ Both leaders document a deep admin layer: roles, SSO, SCIM, audit and compliance
 
 **How the products divide this topic.** Evidence reviewed 2026-11-22. Claude (claude.ai) admin pages are on support.claude.com and claude.com: Team and Enterprise plans, Primary Owner, Owner, Admin, User and Enterprise custom roles. Claude Code is a separate coding tool; its admin pages (code.claude.com: managed settings, server-managed settings, self-hosted gateway) connect to Claude chat through the same organisation and admin console, and Team or Enterprise plans. ChatGPT admin pages are on help.openai.com (Business, Enterprise, Edu workspaces plus a tenant Admin Console). Codex is a separate coding tool; pages on learn.chatgpt.com (requirements.toml, access tokens, service accounts, Work admin) show the same workspace console governing ChatGPT, Codex and Work. Plan limits matter: both leaders gate SSO, SCIM, audit export, custom roles and compliance APIs to Enterprise (ChatGPT Business has SSO but no SCIM; Claude Team has JIT). AGI ledger statuses come from code reading. The public Desktop shows the hosted web app, so Desktop status mirrors Web. The surface matrix doc (docs/product) disagrees with the ledger on Desktop administration; code ranks higher, and I did not re-verify per route.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-teams-and-admin-01](#cap-teams-and-admin-01) | Workspace with members and invitations | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-02](#cap-teams-and-admin-02) | Built-in roles and role changes | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-03](#cap-teams-and-admin-03) | Primary owner and ownership transfer | yes | partly | built | code inspected only |
-| [CAP-teams-and-admin-04](#cap-teams-and-admin-04) | Custom roles and delegated admin areas | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-05](#cap-teams-and-admin-05) | Groups: manual, directory-synced, dynamic | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-06](#cap-teams-and-admin-06) | Seat types and seat management | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-07](#cap-teams-and-admin-07) | Domain verification, domain capture and join rules | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-08](#cap-teams-and-admin-08) | Single sign-on (SAML and OIDC) | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-09](#cap-teams-and-admin-09) | Required SSO, member exemptions and several identity providers | yes | yes | not built | code inspected only |
-| [CAP-teams-and-admin-10](#cap-teams-and-admin-10) | Directory provisioning: SCIM and just-in-time | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-11](#cap-teams-and-admin-11) | Network and session security: IP allowlist, MFA, session length | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-12](#cap-teams-and-admin-12) | Model and provider access policy | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-13](#cap-teams-and-admin-13) | Feature switches with role and group exceptions | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-14](#cap-teams-and-admin-14) | Connector, app, MCP and per-tool policy | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-15](#cap-teams-and-admin-15) | Skills, plugins and private marketplace | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-16](#cap-teams-and-admin-16) | Sharing and publishing controls | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-17](#cap-teams-and-admin-17) | Retention, legal holds and deletion | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-18](#cap-teams-and-admin-18) | Data residency and customer-managed keys | partly | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-19](#cap-teams-and-admin-19) | Audit log viewer, export and streaming | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-20](#cap-teams-and-admin-20) | Compliance API and eDiscovery export | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-21](#cap-teams-and-admin-21) | Usage analytics and cost visibility | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-22](#cap-teams-and-admin-22) | Spend limits and budgets | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-23](#cap-teams-and-admin-23) | Billing administration | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-24](#cap-teams-and-admin-24) | Admin API keys and service accounts | yes | yes | built | code inspected only |
-| [CAP-teams-and-admin-25](#cap-teams-and-admin-25) | Managed configuration for apps and coding tools | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-26](#cap-teams-and-admin-26) | Organization memory and workspace-wide instructions | yes | yes | partly built | code inspected only |
-| [CAP-teams-and-admin-27](#cap-teams-and-admin-27) | Company gateway and corporate-managed inference | yes | unknown | not built | not verified |
-| [CAP-teams-and-admin-28](#cap-teams-and-admin-28) | Member removal, leaving and workspace wind-down | yes | yes | built | code inspected only |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-teams-and-admin-01](#cap-teams-and-admin-01) | Workspace with members and invitations | yes | yes | unknown | built | code inspected only |  |
+| [CAP-teams-and-admin-02](#cap-teams-and-admin-02) | Built-in roles and role changes | yes | yes | partly | built | code inspected only |  |
+| [CAP-teams-and-admin-03](#cap-teams-and-admin-03) | Primary owner and ownership transfer | yes | partly | unknown | built | code inspected only |  |
+| [CAP-teams-and-admin-04](#cap-teams-and-admin-04) | Custom roles and delegated admin areas | yes | yes | partly | built | code inspected only |  |
+| [CAP-teams-and-admin-05](#cap-teams-and-admin-05) | Groups: manual, directory-synced, dynamic | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-teams-and-admin-06](#cap-teams-and-admin-06) | Seat types and seat management | yes | yes | partly | built | code inspected only |  |
+| [CAP-teams-and-admin-07](#cap-teams-and-admin-07) | Domain verification, domain capture and join rules | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-teams-and-admin-08](#cap-teams-and-admin-08) | Single sign-on (SAML and OIDC) | yes | yes | unknown | built | code inspected only |  |
+| [CAP-teams-and-admin-09](#cap-teams-and-admin-09) | Required SSO, member exemptions and several identity providers | yes | yes | unknown | not built | code inspected only |  |
+| [CAP-teams-and-admin-10](#cap-teams-and-admin-10) | Directory provisioning: SCIM and just-in-time | yes | yes | unknown | built | code inspected only |  |
+| [CAP-teams-and-admin-11](#cap-teams-and-admin-11) | Network and session security: IP allowlist, MFA, session length | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-teams-and-admin-12](#cap-teams-and-admin-12) | Model and provider access policy | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-teams-and-admin-13](#cap-teams-and-admin-13) | Feature switches with role and group exceptions | yes | yes | partly | built | code inspected only |  |
+| [CAP-teams-and-admin-14](#cap-teams-and-admin-14) | Connector, app, MCP and per-tool policy | yes | yes | partly | built | code inspected only |  |
+| [CAP-teams-and-admin-15](#cap-teams-and-admin-15) | Skills, plugins and private marketplace | yes | yes | partly | built | code inspected only |  |
+| [CAP-teams-and-admin-16](#cap-teams-and-admin-16) | Sharing and publishing controls | yes | yes | yes | built | code inspected only |  |
+| [CAP-teams-and-admin-17](#cap-teams-and-admin-17) | Retention, legal holds and deletion | yes | yes | yes | built | code inspected only |  |
+| [CAP-teams-and-admin-18](#cap-teams-and-admin-18) | Data residency and customer-managed keys | partly | yes | unknown | partly built | code inspected only |  |
+| [CAP-teams-and-admin-19](#cap-teams-and-admin-19) | Audit log viewer, export and streaming | yes | yes | partly | built | code inspected only |  |
+| [CAP-teams-and-admin-20](#cap-teams-and-admin-20) | Compliance API and eDiscovery export | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-teams-and-admin-21](#cap-teams-and-admin-21) | Usage analytics and cost visibility | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-teams-and-admin-22](#cap-teams-and-admin-22) | Spend limits and budgets | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-teams-and-admin-23](#cap-teams-and-admin-23) | Billing administration | yes | yes | unknown | built | code inspected only |  |
+| [CAP-teams-and-admin-24](#cap-teams-and-admin-24) | Admin API keys and service accounts | yes | yes | unknown | built | code inspected only |  |
+| [CAP-teams-and-admin-25](#cap-teams-and-admin-25) | Managed configuration for apps and coding tools | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-teams-and-admin-26](#cap-teams-and-admin-26) | Organization memory and workspace-wide instructions | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-teams-and-admin-27](#cap-teams-and-admin-27) | Company gateway and corporate-managed inference | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-teams-and-admin-28](#cap-teams-and-admin-28) | Member removal, leaving and workspace wind-down | yes | yes | unknown | built | code inspected only |  |
+| [CAP-teams-and-admin-29](#cap-teams-and-admin-29) | Admin switch for temporary chats and user chat deletion | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-teams-and-admin-30](#cap-teams-and-admin-30) | Under-18 feature availability table for Workspace education | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-teams-and-admin-01 Workspace with members and invitations
 
 An organisation space where admins list members with role, invite by email, renew or revoke invites, and members accept.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans): Admins manage members and invites; shareable invite link, default on for Team, off for non-SSO Enterprise, unavailable under SSO; joiners get lowest seat tier. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8542216-managing-members-seat-types-and-roles-in-chatgpt-business](https://help.openai.com/en/articles/8542216-managing-members-seat-types-and-roles-in-chatgpt-business): Owners manage members, seat types and roles in a Business workspace; owners can resend manual invitations (help.openai.com/en/articles/10479654). Plans: Business, Enterprise, Edu.
+- **Google Workspace (Gemini app is a core service): unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Describes only Gemini app settings; user and invitation management belongs to generic Workspace admin help that was not read. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W22; docs/product/commercial.md Enterprise Path). A workspace owner or admin can invite, list, renew, revoke and remove members, enforced by the server, on every app that shows the workspace.
 
@@ -82,12 +89,16 @@ An organisation space where admins list members with role, invite by email, rene
 
 Fixed roles (owner, admin, member and others) that decide who can manage people, billing and settings.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans): Role catalog: Team has Owner, Admin, User; Enterprise adds Custom; Primary Owner is the single top role. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/enterprise/roles-and-workspace-permissions.md](https://learn.chatgpt.com/docs/enterprise/roles-and-workspace-permissions.md): Built-in roles Owner, Admin, Member and Analytics Viewer set admin authority; custom roles add feature permissions only. Plans: Enterprise, Edu, Business.
+- **Google Workspace Admin console: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Changing Gemini app settings requires the Gemini Settings administrator privilege; the full role list was not read. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W22). Built-in roles with server-enforced permissions, a role picker for owners, and an analytics-only viewer role.
 
@@ -113,12 +124,16 @@ Fixed roles (owner, admin, member and others) that decide who can manage people,
 
 One accountable owner who can hand ownership to another member after confirmation.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans): Current Primary Owner transfers the single role by confirming the new owner's email; SCIM skips the Primary Owner. Plans: Team, Enterprise.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/12844995-chatgpt-for-teachers](https://help.openai.com/en/articles/12844995-chatgpt-for-teachers): A sole owner cannot leave the workspace (Teachers workspace page); no general transfer procedure found in the catalogue lines read. Plans: Teachers.
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): No ownership transfer is described for the Gemini app. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W22; AGENTS.md section 9 on confirming irreversible actions). Owner transfer is atomic, confirmed with a named consequence, and the last owner cannot leave.
 
@@ -144,12 +159,16 @@ One accountable owner who can hand ownership to another member after confirmatio
 
 Admin-built roles with per-feature permissions and delegated admin areas so someone can run billing or analytics without being owner.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans](https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans): Custom roles grant or restrict features, admin areas, connectors and models; some items (owners, API keys, Compliance API) stay owner-only. Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/enterprise/roles-and-workspace-permissions.md](https://learn.chatgpt.com/docs/enterprise/roles-and-workspace-permissions.md): Owners create custom roles with Default/On/Off per permission, assign by group or directly; roles combine additively. Plans: Enterprise, Edu.
+- **Google Workspace Admin console: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): A dedicated Gemini Settings administrator privilege can be delegated, which implies delegated admin areas; custom role building was not read. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Owners create, edit and delete custom roles from a permission set and assign them to members or groups; permissions take effect on every surface.
 
@@ -175,12 +194,16 @@ Admin-built roles with per-feature permissions and delegated admin areas so some
 
 Member groups used to carry roles, limits and sharing; can come from an identity provider or attribute rules.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans](https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans): Groups organise members for spend limits, custom-role access and sharing; created manually or by SCIM; up to 1000 groups. Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/enterprise/groups-and-provisioning.md](https://learn.chatgpt.com/docs/enterprise/groups-and-provisioning.md): Group types: manual, identity-provider managed (SCIM), dynamic from SCIM attributes (also learn.chatgpt.com/docs/enterprise/dynamic-groups.md). Plans: Enterprise.
+- **Google Workspace Admin console: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-conversation-sharing-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-conversation-sharing-on-or-off) (checked 2026-12-07): Settings apply to the organization, organizational units or configuration groups and group settings override unit settings; directory-synced or dynamic groups are not described. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Admins create manual and directory-synced groups and grant roles to them; dynamic rule groups are a later option.
 
@@ -206,12 +229,16 @@ Member groups used to carry roles, limits and sharing; can come from an identity
 
 Paid seats with tiers; admins see used and free seats, add seats, assign seat types.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans): Team has Premium or Standard seats; Enterprise adds Chat or Chat plus Claude Code seats; seat tier is visible to admins only. Plans: Team, Enterprise.
 - **ChatGPT, Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/user-lifecycle.md](https://learn.chatgpt.com/docs/enterprise/user-lifecycle.md): Workspaces may offer ChatGPT and Codex-only seats; converting to Codex-only hides chats without deleting data. Plans: Enterprise, Business.
+- **Google Workspace editions: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): The Gemini app is included in listed Business, Enterprise, Essentials, Frontline, nonprofit and Education editions, Google AI Pro for Education gives premium access, and access needs a license unless the admin allows all users. Plans: Workspace and Education editions.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (founder decision 2026-10-08)). Standard and Premium Team seats on one subscription; only the owner changes bill-altering seats; admin may assign a paid Premium seat.
 
@@ -237,13 +264,17 @@ Paid seats with tiers; admins see used and free seats, add seats, assign seat ty
 
 Prove a company domain by DNS, then control who may join, find the workspace or have personal accounts claimed.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/14625619-claim-and-migrate-accounts-on-your-domain](https://support.claude.com/en/articles/14625619-claim-and-migrate-accounts-on-your-domain): Enterprise domain capture needs DNS verification, enforced SSO and JIT or SCIM; 30-day migration window; one-way toggle. Plans: Enterprise.
   - [https://support.claude.com/en/articles/13566435-find-and-join-a-team-or-enterprise-organization](https://support.claude.com/en/articles/13566435-find-and-join-a-team-or-enterprise-organization): Discoverable toggle per domain; join approval automatic or by admin. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10489721-troubleshooting-sso-workspace-access-and-domain-verification](https://help.openai.com/en/articles/10489721-troubleshooting-sso-workspace-access-and-domain-verification): Verify domains with a DNS TXT record; parent domain does not cover subdomains. Plans: Enterprise, Edu, Business.
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Domain verification and join rules are generic Workspace features not described on the Gemini app pages. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md Enterprise Path (SSO/SCIM); ledger S87.09). DNS TXT domain verification before sign-in routing; allowed-domain joining and discovery as later options.
 
@@ -268,12 +299,16 @@ Prove a company domain by DNS, then control who may join, find the workspace or 
 
 Members sign in through the company identity provider; certificates and secrets can be updated or the connection removed.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso](https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso): Owners configure SAML or OIDC with Okta, Entra, Google and others; update certificate; delete connection signs everyone out. Plans: Team, Enterprise, Console.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11489188-setting-up-single-sign-on-sso-for-chatgpt-business](https://help.openai.com/en/articles/11489188-setting-up-single-sign-on-sso-for-chatgpt-business): Business workspaces can require SSO; Business has no SCIM. Plans: Business, Enterprise, Edu.
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): No SSO setting appears on the Gemini app admin pages. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (owner decision 2026-10-22: single sign-on stays on Enterprise)). Owners configure SAML or OIDC for a verified domain; single sign-on stays on Enterprise.
 
@@ -299,12 +334,16 @@ Members sign in through the company identity provider; certificates and secrets 
 
 Force all members through SSO, exempt named outside members, support several providers for one domain.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso](https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso): Require SSO toggle hides email login; Console and Claude toggles; (support.claude.com/en/articles/18246779) multiple identity providers. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10489721-troubleshooting-sso-workspace-access-and-domain-verification](https://help.openai.com/en/articles/10489721-troubleshooting-sso-workspace-access-and-domain-verification): Workspace SSO policy; per-member exemption Allow login without SSO for external members. Plans: Business, Enterprise, Edu.
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): No required-SSO control appears on the Gemini app admin pages. Plans: n/a.
+
+**AGI status as of 2026-11-24: not built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Owner can require SSO for the workspace and exempt chosen outside members, with a lock-out warning.
 
@@ -330,12 +369,16 @@ Force all members through SSO, exempt named outside members, support several pro
 
 The identity provider creates, updates and removes members; JIT creates users at first SSO sign-in.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13133195-set-up-jit-or-scim-provisioning](https://support.claude.com/en/articles/13133195-set-up-jit-or-scim-provisioning): JIT creates users at first SSO login with User role; SCIM group mappings set roles and seat tiers; Primary Owner exempt. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10011769-scim-provisioning-and-management](https://help.openai.com/en/articles/10011769-scim-provisioning-and-management): SCIM syncs users and groups from Okta, Entra, Google and others; independent of SSO; sync about every 30-40 minutes. Plans: Enterprise, Edu (not standalone Business).
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): No SCIM or just-in-time provisioning appears on the Gemini app admin pages. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md Enterprise Path (SSO/SCIM)). SCIM v2 with a bearer token creates, updates and deprovisions members; JIT with a default role.
 
@@ -361,12 +404,16 @@ The identity provider creates, updates and removes members; JIT creates users at
 
 Restrict access to listed IP ranges, require multi-factor sign-in, cap session length, sign members out everywhere.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13200993-restrict-access-to-claude-with-ip-allowlisting](https://support.claude.com/en/articles/13200993-restrict-access-to-claude-with-ip-allowlisting): Enterprise owners set an IP allowlist themselves (public beta). Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): IP allowlisting for ChatGPT and Compliance API keys; workspace MFA is not enforced by ChatGPT, use the identity provider (learn.chatgpt.com/docs/enterprise/work-admin-faq.md). Plans: Enterprise, Edu.
+- **Gemini app in Workspace: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/gemini-app-firewall-settings](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/gemini-app-firewall-settings) (checked 2026-12-07): A domain allowlist of about 38 hosts keeps the app reachable behind a firewall and the page says IP rules alone are unreliable; an IP allowlist, session length and MFA enforcement for Gemini are not described. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Owner-set IP allowlist and workspace MFA requirement enforced at the API.
 
@@ -392,12 +439,16 @@ Restrict access to listed IP ranges, require multi-factor sign-in, cap session l
 
 Admins allow or block models per workspace and role, set a default model and an effort ceiling.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans](https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans): Org Models page enables or disables models; roles grant subsets; effort caps per role; smallest model cannot be disabled. Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Owners manage which models are available per workspace and role; admins can cap reasoning per model. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Admin toggles for individual models, Deep Research, Gems or Canvas are not described; availability is by edition and age only. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md Enterprise Path (provider and connector policy)). Allow or block providers and models for the workspace; blocked requests refused server-side.
 
@@ -423,12 +474,16 @@ Admins allow or block models per workspace and role, set a default model and an 
 
 Admins turn product features (code, research, browser, computer use, Remote Control, plugins) on or off for the workspace with exceptions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13455879-use-claude-cowork-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13455879-use-claude-cowork-on-team-and-enterprise-plans): Owners toggle Cowork and cloud runs; Enterprise can scope to groups with custom roles. Plans: Team, Enterprise.
 - **ChatGPT, Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/work-admin-faq.md](https://learn.chatgpt.com/docs/enterprise/work-admin-faq.md): Separate permissions for Work Cloud, Work Local and Codex Local; local computer access toggle. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Admins switch the Gemini app on or off, user access, conversation history and Gemini in Chrome by organization, unit or group, but not individual features such as research or computer use. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W22). Each switched-off feature is refused wherever it runs, with a policy diagnostic that says why.
 
@@ -453,13 +508,17 @@ Admins turn product features (code, research, browser, computer use, Remote Cont
 
 Admins allow or block connectors and custom MCP servers and set each tool to allow, approve or block.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12592343-enabling-and-using-the-desktop-extension-allowlist](https://support.claude.com/en/articles/12592343-enabling-and-using-the-desktop-extension-allowlist): Owners can allow only approved desktop extensions; Enterprise can block all; local policy keys override. Plans: Team, Enterprise.
   - [https://code.claude.com/docs/en/managed-mcp.md](https://code.claude.com/docs/en/managed-mcp.md): Managed MCP policy for Claude Code (Claude Code, separate tool). Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps](https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps): Admin controls for plugins and apps; apps admin console with Enabled, Available, Draft tabs (release notes help.openai.com/en/articles/11391654). Plans: Business, Enterprise, Edu.
+- **Gemini app in Workspace: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-google-apps-in-gemini-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-google-apps-in-gemini-on-or-off) (checked 2026-12-07): One toggle governs Gmail, Drive, Calendar, Docs, Keep, Tasks and Classroom, another other Google apps, and non-Google apps go through the Marketplace allowlist; per-tool policy and MCP are not mentioned. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md Enterprise Path (provider/connector policy)). Blocked connectors are not offered or connectable; per-tool decisions enforced in the tool loop.
 
@@ -485,13 +544,17 @@ Admins allow or block connectors and custom MCP servers and set each tool to all
 
 Admins control which skills and plugins members may use and publish a private catalogue.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13119606-provision-and-manage-skills-for-your-organization](https://support.claude.com/en/articles/13119606-provision-and-manage-skills-for-your-organization): Owners provision skills org-wide, share to groups, with security scanning of uploads. Plans: Team, Enterprise.
   - [https://code.claude.com/docs/en/plugins/org.md](https://code.claude.com/docs/en/plugins/org.md): Org plugin distribution for Claude Code (separate tool). Plans: Team, Enterprise.
 - **ChatGPT, Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/admin-plugin.md](https://learn.chatgpt.com/docs/enterprise/admin-plugin.md): Admin plugin install policy (available, installed, by role, disabled). Plans: Business, Enterprise.
+- **Gemini app in Workspace: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app) (checked 2026-12-07): The admin navigation lists articles on skill sharing and Gem sharing, whose content was not read, and no private marketplace is described. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Per-item skill and plugin policy with a private catalogue; product enforces it. Note AGENTS.md: skills marked product ship to customers.
 
@@ -517,12 +580,16 @@ Admins control which skills and plugins members may use and publish a private ca
 
 Admins see shared projects, set access, and switch external sharing and public publishing on or off.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): Org sharing controls: master toggle, org-wide sharing, external sharing by email; audit records sharing events. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/enterprise/chatgpt-work-overview.md](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-overview.md): Library sharing can be disabled per workspace or role (learn.chatgpt.com/docs/enterprise; Enterprise). Plans: Enterprise.
+- **Gemini app in Workspace: yes**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-conversation-sharing-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-conversation-sharing-on-or-off) (checked 2026-12-07): Admins control conversation sharing via link (off by default) and via Drive (on by default) by organization, unit or group; turning links off keeps earlier links alive until deleted. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W22 (sharing policy)). External sharing and public publishing switches refused server-side; admin sees and can stop shared projects.
 
@@ -548,12 +615,17 @@ Admins see shared projects, set access, and switch external sharing and public p
 
 Set how long workspace conversations are kept; hold data for legal reasons.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9970975-access-audit-logs](https://support.claude.com/en/articles/9970975-access-audit-logs): Enterprise custom retention; shortening deletes permanently (minimum 30 days) on save (support.claude.com article on winding down Enterprise). Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8411955-managing-workspace-settings-in-chatgpt-enterprise](https://help.openai.com/en/articles/8411955-managing-workspace-settings-in-chatgpt-enterprise): Workspace retention policy; Library retention and compliance export per learn.chatgpt.com/docs/enterprise. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: yes**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Conversation history is on by default with 18-month retention and admins can set 3, 18 or 36 months; only admins can change it. Plans: Workspace.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app) (checked 2026-12-07): Vault for Gemini retention rules keep temporary and deleted chats, with the user told that admins may still see their activity. Plans: Workspace with Vault.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 9 (irreversible actions ask first)). Scheduled retention sweep withholding legal holds; destructive changes ask first naming what is lost.
 
@@ -579,12 +651,16 @@ Set how long workspace conversations are kept; hold data for legal reasons.
 
 Choose the region where workspace data is stored and seal data under the customer's own key.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/16994751-artifacts-admin-guide-for-team-and-enterprise](https://support.claude.com/en/articles/16994751-artifacts-admin-guide-for-team-and-enterprise) (this address is not in the saved catalogue; treat as unverified): Customer-managed keys supported on Enterprise; no data residency for Design (artifact admin guide). Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): In-region data residency for sync connectors including Japan; EKM supported for agents. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/gemini/generative-ai-in-google-workspace-privacy-hub](https://knowledge.workspace.google.com/admin/gemini/generative-ai-in-google-workspace-privacy-hub) (checked 2026-12-07): Data regions and customer-managed keys are not addressed for the Gemini app. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-04-region-neutral-data-residency.md). US-only today; no residency claim until a second region exists for a signed customer.
 
@@ -610,12 +686,16 @@ Choose the region where workspace data is stored and seal data under the custome
 
 Browse and export admin and security events, and stream them to a SIEM.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9970975-access-audit-logs](https://support.claude.com/en/articles/9970975-access-audit-logs): Enterprise owners export 180 days of audit logs by emailed link; schema lists actor, event, IP, device; chat contents excluded. Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12289294-managing-your-tenant-in-admin-console](https://help.openai.com/en/articles/12289294-managing-your-tenant-in-admin-console): Global admins see tenant audit logs; workspace audit logs cover Codex policy changes. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: partly**
+  - [https://knowledge.workspace.google.com/admin/gemini/generative-ai-in-google-workspace-privacy-hub](https://knowledge.workspace.google.com/admin/gemini/generative-ai-in-google-workspace-privacy-hub) (checked 2026-12-07): Audit logs of user interactions with the Gemini app are available through the Reporting API; a viewer and SIEM streaming were not read. Plans: Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md Enterprise Path (audit logs)). Filterable audit trail, export that is itself recorded, and streaming to a SIEM.
 
@@ -641,12 +721,16 @@ Browse and export admin and security events, and stream them to a SIEM.
 
 Machine access to conversation and file content for security and legal review.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13015708-access-the-compliance-api](https://support.claude.com/en/articles/13015708-access-the-compliance-api): Programmatic access to activity, chat data, files and audit events; only the Primary Owner enables it. Plans: Enterprise.
 - **ChatGPT, Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/work-admin-faq.md](https://learn.chatgpt.com/docs/enterprise/work-admin-faq.md): Compliance Logs Platform keeps 30 days; logs Work and agent responses, not every action. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app) (checked 2026-12-07): Google Vault for Gemini can log and retain chats including temporary ones; export or machine access to content is not described. Plans: Workspace with Vault.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Admin exports workspace content in a machine-readable format with the export recorded.
 
@@ -671,12 +755,16 @@ Machine access to conversation and file content for security and legal review.
 
 Dashboards of adoption, seats, usage and spend by member, model and product, with export.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude, Claude Code: yes**
   - [https://support.claude.com/en/articles/12883420-view-usage-analytics-for-team-and-enterprise-plans](https://support.claude.com/en/articles/12883420-view-usage-analytics-for-team-and-enterprise-plans): Analytics for adoption and spend; Analytics API; member self-view; Claude Code dashboard (separate tool) shows lines accepted. Plans: Team, Enterprise.
 - **ChatGPT, Codex: yes**
   - [https://help.openai.com/en/articles/10875114-workspace-analytics-for-chatgpt-enterprise-and-edu](https://help.openai.com/en/articles/10875114-workspace-analytics-for-chatgpt-enterprise-and-edu): Usage overview, workplace health, users view, CSV exports, analytics viewer role. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): No usage analytics or cost dashboard is described on the Gemini app admin pages. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 5.3 (usage limits, audit trails)). Usage and spend by member, model, product area and provider over a period, exportable.
 
@@ -702,12 +790,16 @@ Dashboards of adoption, seats, usage and spend by member, model and product, wit
 
 Caps on managed usage at organisation, group and member level, alerts, and requests for more.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/14782391-claude-enterprise-consumption-guide](https://support.claude.com/en/articles/14782391-claude-enterprise-consumption-guide): Spend limits at org, group, user and seat-type level; pooled group budgets with alerts; increase-request queue. Plans: Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12289294-managing-your-tenant-in-admin-console](https://help.openai.com/en/articles/12289294-managing-your-tenant-in-admin-console): Workspace usage limits with group and user overrides (also help.openai.com 10128477 notes). Plans: Enterprise, Edu.
+- **Gemini app in Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): No spend limits or budgets are described. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md Enterprise Path (managed-credit ledger)). Monthly org budget with alert and enforcement; per-group and per-user limits as the leaders do.
 
@@ -733,12 +825,16 @@ Caps on managed usage at organisation, group and member level, alerts, and reque
 
 Admin manages plan, seats, payment, invoices and contract.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans): Owners add seats under Billing, prorated; invoices via organization settings (support.claude.com 16607668). Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8542216-managing-members-seat-types-and-roles-in-chatgpt-business](https://help.openai.com/en/articles/8542216-managing-members-seat-types-and-roles-in-chatgpt-business): Owners manage seats and billing for the workspace. Plans: Business, Enterprise.
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Billing administration is not covered on the Gemini app admin pages. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md; owner decision 2026-11-15). Plan, seats, payment method and invoices managed in the console; no subscription sales before 2027-01-01.
 
@@ -763,12 +859,16 @@ Admin manages plan, seats, payment, invoices and contract.
 
 Scoped, expiring admin keys and non-human accounts for automation and CI.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13015708-access-the-compliance-api](https://support.claude.com/en/articles/13015708-access-the-compliance-api): Admin and compliance keys, enabled by the Primary Owner; Enterprise Admin API spend limit endpoints (public beta). Plans: Enterprise.
 - **ChatGPT, Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/service-accounts.md](https://learn.chatgpt.com/docs/enterprise/service-accounts.md): Service accounts for headless Codex with roles, groups and audit attribution; pay-as-you-go plans. Plans: Enterprise, Business.
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Admin API keys and service accounts are not covered for the Gemini app. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Admin keys with scope and expiry, revocable, plus service accounts that outlive their creator.
 
@@ -794,13 +894,17 @@ Scoped, expiring admin keys and non-human accounts for automation and CI.
 
 IT pushes policy to installed clients by device management or a managed file, with fail-closed behaviour.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code, Claude: yes**
   - [https://code.claude.com/docs/en/admin-setup.md](https://code.claude.com/docs/en/admin-setup.md): Managed settings via admin console, plist, registry or file; precedence over developer settings; forced login method and organisation. Plans: Team, Enterprise.
   - [https://support.claude.com/en/articles/12622667-enterprise-configuration-for-claude-desktop](https://support.claude.com/en/articles/12622667-enterprise-configuration-for-claude-desktop): Enterprise configuration for the Claude Desktop app (chat product). Plans: Enterprise.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/agent-security.md](https://learn.chatgpt.com/docs/enterprise/agent-security.md): requirements.toml delivered by cloud, device or system for the Codex app, CLI and IDE (Codex, separate tool); policies with Requirements, Defaults, Overrides. Plans: Enterprise.
+- **Gemini in Chrome and Gemini mobile app: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Gemini in Chrome can be disabled with the GeminiSettings Chrome Enterprise policy and the mobile app has no Gemini-specific control but can be blocked through device management. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). CLI, VS Code and Chrome honour a managed policy; Desktop and Mobile later; fails closed.
 
@@ -826,12 +930,16 @@ IT pushes policy to installed clients by device management or a managed file, wi
 
 Admin controls whether memory is available and sets instructions or a policy reminder for all members.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12622667-enterprise-configuration-for-claude-desktop](https://support.claude.com/en/articles/12622667-enterprise-configuration-for-claude-desktop): Org-level memory toggle in Organization settings > Capabilities (catalogue ch01:200). Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): General tab for name, logo, workspace-wide instructions and a recurring AI policy reminder. Plans: Enterprise, Edu.
+- **Gemini app in Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): No organization-wide memory switch or instructions are described. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Admin memory switch, enforced; org instructions as an option.
 
@@ -856,12 +964,16 @@ Admin controls whether memory is available and sets instructions or a policy rem
 
 A company-run gateway gives SSO and per-group policy in front of a coding tool using the company's cloud provider.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/claude-apps-gateway.md](https://code.claude.com/docs/en/claude-apps-gateway.md): Self-hosted gateway with SSO sign-in, per-group policy and telemetry in front of Bedrock, Vertex, Foundry or the API (Claude Code and Desktop). Plans: Enterprise (via cloud providers).
 - **Codex: unknown**
   - no page found in the saved documentation
+- **Gemini CLI and Workspace: unknown**
+  - [https://geminicli.com/docs/resources/quota-and-pricing/](https://geminicli.com/docs/resources/quota-and-pricing/) (checked 2026-12-07): Lists Workspace and Vertex AI sign-ins but no company gateway; the page is dated 18 June 2026 and says the CLI was replaced. Plans: Workspace.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Not required today. Owner choice whether to match.
 
@@ -885,12 +997,16 @@ A company-run gateway gives SSO and per-group policy in front of a coding tool u
 
 Removing a member ends access but keeps data; members can leave; the organisation can be deactivated or deleted.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13133750-manage-members-on-team-and-enterprise-plans): Re-adding the same email restores chats and projects (catalogue ch01:251); removal does not delete data. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10011769-scim-provisioning-and-management](https://help.openai.com/en/articles/10011769-scim-provisioning-and-management): Removing a user from the identity provider drops access after sync but does not delete their account. Plans: Enterprise, Edu.
+- **Google Workspace: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Member removal and wind-down are generic Workspace tasks not described for the Gemini app. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W22 (removing access closes subsequent reads)). Removal closes later reads and actions; data kept per policy; last owner cannot leave.
 
@@ -911,6 +1027,41 @@ Removing a member ends access but keeps data; members can leave; the organisatio
 3. Wind-down names what is deleted.
 
 **Verification: code inspected only.** Comparison rows; route directories exist.
+
+## CAP-teams-and-admin-29 Admin switch for temporary chats and user chat deletion
+
+Workspace admins decide whether members may use unsaved chats and delete their own chats, with legal-hold retention overriding both.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Gemini app in Google Workspace: yes**
+  - [https://workspaceupdates.googleblog.com/2026/06/temporary-chats-and-conversation-deletion-control-for-gemini.html](https://workspaceupdates.googleblog.com/2026/06/temporary-chats-and-conversation-deletion-control-for-gemini.html) (checked 2026-12-07): Two admin controls, on by default for all Workspace customers from June 2026, can be disabled per domain, unit or group and Vault retention still applies. Plans: All Workspace editions.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/enable-temporary-chats-in-gemini-app) (checked 2026-12-07): With Vault for Gemini both settings default to off and users are told admins may still see their activity. Plans: Workspace with Vault.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-teams-and-admin-30 Under-18 feature availability table for Workspace education
+
+A published list of which assistant features are available to users under 18 in school accounts.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Gemini app in Google Workspace for Education: yes**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): The page carries an under-18 feature table last updated 20 October 2026 and the Gemini app is on by default only for users over 18 with a license. Plans: Education editions.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

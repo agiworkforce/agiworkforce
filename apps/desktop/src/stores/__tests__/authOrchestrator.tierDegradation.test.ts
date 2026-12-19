@@ -118,10 +118,10 @@ describe('DES-C20: a failed /api/me never strands Cloud on a null plan', () => {
   it('retains a tier this session already confirmed instead of downgrading it', async () => {
     await emitUntil(
       authState({
-        subscription: { plan_tier: 'max_15x', status: 'active' },
+        subscription: { plan_tier: 'ultra', status: 'active' },
         subscriptionFetchStatus: 'succeeded',
       }),
-      planIs('max_15x'),
+      planIs('ultra'),
     );
     expect(useUnifiedAuthStore.getState().subscriptionFetchStatus).toBe('succeeded');
 
@@ -133,7 +133,7 @@ describe('DES-C20: a failed /api/me never strands Cloud on a null plan', () => {
     );
 
     const state = useUnifiedAuthStore.getState();
-    expect(state.plan).toBe('max_15x');
+    expect(state.plan).toBe('ultra');
     expect(state.planDisplayName).not.toBe('Loading...');
   });
 

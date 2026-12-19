@@ -234,7 +234,7 @@ describe.skipIf(!connectionString)('seat funding follows the subscription that p
         stripeSubscriptionId: `sub_team_${suffix}`,
       });
       await subscription(tx, successor, {
-        planTier: 'pro',
+        planTier: 'premium',
         stripeSubscriptionId: `sub_pro_${suffix}`,
       });
       const org = await organization(tx, {

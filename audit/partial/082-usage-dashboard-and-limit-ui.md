@@ -15,3 +15,15 @@ nothing is left.
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
+
+## S82.28: Resume-after-reset preference.
+
+- Done when: Users can choose to have blocked work resume automatically (or be notified) once their limit resets.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | partial | web UI reachable in hosted desktop, but push targets registered browsers/mobile; no Electron registration found; no auto-resume option (notify only) | web UI reachable in hosted desktop, but push targets registered browsers/mobile; no Electron registration found; no auto-resume option (notify only) |
+
+Code: `apps/web/features/settings/sections/NotificationsSection.tsx:75-76`, `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5246-5255`, `apps/web/app/api/usage/reset-reminder/route.ts:15-16`

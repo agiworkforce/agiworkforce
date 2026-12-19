@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Text-to-video composer.** User writes a text prompt in a video mode and gets a generated video clip back.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome done
 - Feature: [F046-01 Write a prompt and pick the clip options](../../20-features/046-video-generation-studio/F046-01-write-a-prompt-and-pick-the-clip-options.md)
 - Competitor trace: CAP-images-and-video-19
 
@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Image-to-video input.** User supplies an image as the first frame or source of a video (image-to-video).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, Chrome missing
 - Feature: [F046-06 Start from an image or video](../../20-features/046-video-generation-studio/F046-06-start-from-an-image-or-video.md)
 - Competitor trace: CAP-images-and-video-20, CAP-images-and-video-21
 
@@ -39,7 +39,7 @@ revision: "f51d16e747"
 
 **Multiple reference slots.** User fills several reference slots (images, characters, styles) for one video.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, Chrome missing
 - Feature: [F046-06 Start from an image or video](../../20-features/046-video-generation-studio/F046-06-start-from-an-image-or-video.md)
 
 ## S46.05
@@ -197,7 +197,7 @@ revision: "f51d16e747"
 
 **Progress display.** User sees progress while the video is generated.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome done
 - Feature: [F046-03 Progress and stop](../../20-features/046-video-generation-studio/F046-03-progress-and-stop.md)
 - Competitor trace: CAP-images-and-video-19
 
@@ -221,7 +221,7 @@ revision: "f51d16e747"
 
 **Retry failed job.** User retries a failed video job with the same settings.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome done
 - Feature: [F046-04 Try again after a failure](../../20-features/046-video-generation-studio/F046-04-try-again-after-a-failure.md)
 - Competitor trace: CAP-images-and-video-19
 
@@ -237,7 +237,7 @@ revision: "f51d16e747"
 
 **Playback controls.** User plays, pauses and scrubs a finished clip in the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome done
 - Feature: [F046-05 Clip library, playback, download and share](../../20-features/046-video-generation-studio/F046-05-clip-library-playback-download-and-share.md)
 - Competitor trace: CAP-images-and-video-19
 
@@ -245,7 +245,7 @@ revision: "f51d16e747"
 
 **Download.** User downloads a finished clip as a file.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome done
 - Feature: [F046-05 Clip library, playback, download and share](../../20-features/046-video-generation-studio/F046-05-clip-library-playback-download-and-share.md)
 - Competitor trace: CAP-images-and-video-19
 

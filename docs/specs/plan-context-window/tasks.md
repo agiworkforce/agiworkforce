@@ -1,13 +1,32 @@
 # Context window by plan: tasks
 
-Status: Draft
+Status: W1 to W4 landed; follow-ups and register work open
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-12
+
+Checked 2026-12-12 against origin/main. W1 to W4 and the mobile card landed in `2367038940`
+(`feat(chat): per-plan context window caps with a context-full card and new chat with summary`) and
+`1e9140ac88` (free chat follows the model's price step, card from 80%). Evidence by wave:
+
+- W1: `chatContext` in `packages/contracts/types/src/billing-catalog.ts:614`,
+  `CONTEXT_WINDOW_FULL_CODE` at `:1259`, `packages/contracts/types/src/chat-context-budget.ts`,
+  `ContextWindowFullDetailsSchema` in `packages/contracts/cloud-contracts/src/conversations.ts:334`.
+- W2: `apps/web/db/neon/0464_conversation_continuation.sql` with its down file and migration test.
+- W3: `apps/web/app/api/chat/conversations/[id]/continuations/route.ts`,
+  `apps/web/app/api/llm/v1/chat/completions/lib/conversation-continuation.ts`,
+  `context-compaction.ts`, `context-window.ts`, and the export change in `apps/web/app/api/user/export/route.ts`.
+- W4: `packages/ui/unified-chat/src/components/ContextWindowFullCard.tsx`, `ContinuedFromHeader.tsx`,
+  `apps/web/features/chat/components/ContextWindowFullNotice.tsx`.
+- Not checked: the runtime acceptance run on localhost (W4 "Runtime check"); the only runtime records
+  found are `S81.12` rows in `audit/ledger/verification-records.jsonl` (2026-12-05, before the commits above).
+- Open: Chrome, VS Code and CLI show no context-full handling (no `context_window_full` in
+  `apps/extension/src`, `apps/extension-vscode/src`, `apps/cli/src`), and no `CONTEXT-FULL-*` row exists
+  in `audit/registers/known-flaws.md` or `audit/ledger/feature-surface-map.json`.
 
 The work runs in lane order: contract first, then each consumer lane, then the generated mirrors.
 Each wave reports before the next starts.
 
-## W1 contracts-types (llm-engineer)
+## W1 contracts-types (llm-engineer) (done, `2367038940`)
 
 - **Plan caps.** Add `chatContext` to `BillingPlanProductLimits`, with the values in spec R1.
 - **Resolver.** Add `packages/contracts/types/src/chat-context-budget.ts`:
@@ -31,7 +50,7 @@ Each wave reports before the next starts.
 - **Guards:** `check:boundaries`, `check:dependency-direction`, `check:hardcoded-arrays`,
   `check:model-id-literals`, `check:concept-registry`.
 
-## W2 database-compliance (database-engineer)
+## W2 database-compliance (database-engineer) (done, `2367038940`; applied locally only)
 
 - Write `0464_conversation_continuation.sql` and its down file from `plan.md`.
 - Add a migration test in the style of the existing `*-migration.test.ts`, and add 0464 to the
@@ -39,7 +58,7 @@ Each wave reports before the next starts.
 - Apply it locally only.
 - **Guards:** `check:rls-boundary`, `check:db-isolation`.
 
-## W3 web-api-billing (backend-engineer, with llm-engineer for the compaction module)
+## W3 web-api-billing (backend-engineer, with llm-engineer for the compaction module) (done, `2367038940`, `1e9140ac88`)
 
 - **Callers.** Point every caller in spec R1 at the resolver.
 - **Admission.** Add the order of checks and the zero-cost refusal in `request-processor.ts`, plus
@@ -68,7 +87,7 @@ Each wave reports before the next starts.
   - export and erasure.
 - **Evidence.** Run `pnpm evidence:affected` and recheck what it lists.
 
-## W4 web-ui (web-frontend-engineer, design via product-design-engineer)
+## W4 web-ui (web-frontend-engineer, design via product-design-engineer) (code done, `2367038940`; runtime check not recorded)
 
 - **Card.** Build the card in `packages/ui/unified-chat`, with the copy from spec R2 and the
   `useNewChat` wiring to the continuation (`features/chat/hooks/use-new-chat.ts`,
@@ -80,7 +99,7 @@ Each wave reports before the next starts.
 
 ## Follow-up rows (one per surface, each recorded in the feature-surface map until closed)
 
-- CONTEXT-FULL-MOBILE-01: mobile-engineer.
+- CONTEXT-FULL-MOBILE-01: mobile-engineer (card and continuation landed in `2367038940`; sync link and simulator check remain).
 - CONTEXT-FULL-CHROME-01: chrome-extension-engineer.
 - CONTEXT-FULL-VSCODE-01: vscode-extension-engineer.
 - CONTEXT-FULL-CLI-01: cli-engineer.

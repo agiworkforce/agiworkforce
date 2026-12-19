@@ -17,7 +17,7 @@ const chatModel: ModelInfo = createChatModelInfo({
     (model) => model.capabilities.tools,
     {
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'desktop/cloud-chat',
     },
@@ -28,7 +28,7 @@ const chatModel: ModelInfo = createChatModelInfo({
     (model) => model.capabilities.tools,
     {
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'desktop/cloud-chat',
     },
@@ -60,7 +60,7 @@ function seedConversation(): void {
     recentModelIds: [],
     lastRoutingDecision: null,
   });
-  useTierStore.setState({ tier: 'pro', currentConversationProvider: null });
+  useTierStore.setState({ tier: 'premium', currentConversationProvider: null });
 }
 
 function makeRuntime(

@@ -16,16 +16,6 @@ nothing is left.
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
 
-## S107.11: Remix/fork.
-
-- Done when: From a public shared conversation a viewer copies it into their own account and keeps working on it.
-- Wave: 3
-- Already works on: web
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-
 ## S107.12: Prompt reuse.
 
 - Done when: From a public example a visitor reuses its prompt: the prompt lands in their composer ready to send.
@@ -56,6 +46,19 @@ nothing is left.
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S107.16: Block/mute controls.
+
+- Done when: A user can block or mute another user or creator so their content no longer appears.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| mobile | partial | hides a sharer from Shared with you only; no general block/mute of users or creators | hides a sharer from Shared with you only; no general block/mute of users or creators |
+
+Code: `apps/mobile/src/features/projects/components/SharedWithYouScreen.tsx:228-252`, `apps/mobile/src/features/shared-with-you/SharedItemSafetyActions.tsx:13-19`
 
 ## S107.20: Publisher participation.
 

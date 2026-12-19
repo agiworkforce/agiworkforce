@@ -4,6 +4,8 @@ Status: Response-budget slice implemented behind off-by-default flags; remaining
 Owner: Provider/platform owner, with Managed inference and billing owners
 Last updated: 2026-10-23
 
+Checked 2026-12-12 against origin/main: the response-budget slice is on main (`e71e220530`, `feat(web): add auto response assessment`; `apps/web/lib/services/model-rollout/semantic-response-assessment-service.ts`, flags in `apps/web/lib/feature-flags/routing-flags.ts`). Semantic model selection is still unbuilt. Status above is unchanged. The task ticks below were not re-audited task by task; recheck the open ones against the slice before starting any.
+
 Design: [spec.md](spec.md) and [plan.md](plan.md). Each slice should be independently
 reviewable. The feature remains off until the rollout evidence is complete.
 

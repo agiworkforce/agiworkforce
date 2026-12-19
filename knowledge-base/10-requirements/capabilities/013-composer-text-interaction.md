@@ -124,7 +124,7 @@ revision: "f51d16e747"
 
 **Draft autosave.** The unsent composer text is saved automatically while typing, so it survives a reload or crash.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome partial
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome partial
 - Seen in a real run: Web FAIL
 - Feature: [F013-07 Drafts: autosave, recovery, isolation](../../20-features/013-composer-text-interaction/F013-07-drafts-autosave-recovery-isolation.md)
 
@@ -132,7 +132,7 @@ revision: "f51d16e747"
 
 **Draft recovery.** After a reload, crash or failed send, the unsent text is put back in the composer (with a notice).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome partial
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI partial, VS Code partial, Chrome partial
 - Seen in a real run: Web FAIL
 - Feature: [F013-07 Drafts: autosave, recovery, isolation](../../20-features/013-composer-text-interaction/F013-07-drafts-autosave-recovery-isolation.md)
 
@@ -140,7 +140,7 @@ revision: "f51d16e747"
 
 **Draft isolation by conversation.** Each conversation keeps its own unsent draft; switching chats never carries text into another chat.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome partial
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome partial
 - Feature: [F013-07 Drafts: autosave, recovery, isolation](../../20-features/013-composer-text-interaction/F013-07-drafts-autosave-recovery-isolation.md)
 
 ## S13.19
@@ -154,7 +154,7 @@ revision: "f51d16e747"
 
 **Prompt suggestions.** The product offers prompt suggestions (e.g. follow-up questions) that the user can pick to fill or send the next message.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI missing, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile done, CLI missing, VS Code done, Chrome missing
 - Feature: [F013-08 Prompt history and prompt suggestions](../../20-features/013-composer-text-interaction/F013-08-prompt-history-and-prompt-suggestions.md)
 
 ## S13.21
@@ -196,7 +196,7 @@ revision: "f51d16e747"
 
 **File mention.** Typing a mention in the composer can reference a file, whose contents are included with the message.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Feature: [F013-10 @ mentions of projects, files, folders, apps, tabs and agents](../../20-features/013-composer-text-interaction/F013-10-mentions-of-projects-files-folders-apps-tabs-and-a.md)
 
 ## S13.27

@@ -86,7 +86,11 @@ const TRAINING_MODEL = getManualOverrideModelIds().find(
   (model) => !modelKeepsInputsOutOfTraining(model),
 );
 
-function review(trainingOptOut: boolean, preferredModel: string | null = null, planTier = 'pro') {
+function review(
+  trainingOptOut: boolean,
+  preferredModel: string | null = null,
+  planTier = 'premium',
+) {
   owner.trainingOptOut = trainingOptOut;
   return reviewPullRequestDiff({
     diff: DIFF,
@@ -115,7 +119,7 @@ describe('automated code review is charged to the installing account', () => {
     expect(mocks.reserve).toHaveBeenCalledTimes(mocks.drain.mock.calls.length);
     expect(mocks.reserve.mock.calls[0]?.[0]).toMatchObject({
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       idempotencyKey: 'code-review:attempt-1:0:correctness',
       quotaFeature: 'code_review',
     });
@@ -182,7 +186,7 @@ describe('automated code review honours the provider-training opt-out', () => {
     expect(reviewSummaryBody(outcome)).not.toContain('was not used');
   });
 
-  it.each(['free', 'pro', 'max'])(
+  it.each(['free', 'premium', 'max'])(
     'routes Auto on %s only to a model and provider that keep inputs out of training',
     async (planTier) => {
       await review(true, null, planTier);
@@ -196,7 +200,7 @@ describe('automated code review honours the provider-training opt-out', () => {
     },
   );
 
-  it('still reviews on Pro for an account that opted out', async () => {
+  it('still reviews on Premium for an account that opted out', async () => {
     const outcome = await review(true);
 
     expect(outcome.status).toBe('no-findings');

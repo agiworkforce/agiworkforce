@@ -32,7 +32,7 @@ const topUp = {
 
 const subscriptionProduct = {
   ...MOBILE_IAP_PRODUCT_DEFINITIONS.find(
-    (item) => item.kind === 'subscription' && item.planTier === 'pro',
+    (item) => item.kind === 'subscription' && item.planTier === 'premium',
   )!,
   productId: 'fixture.subscription',
 };
@@ -82,7 +82,7 @@ function harness(
       return [
         {
           id: 'sub-1',
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           status: options.subscriptionStatus ?? 'active',
           stripe_subscription_id: null,
           apple_original_transaction_id: 'original-apple-1',

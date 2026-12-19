@@ -2,7 +2,8 @@
 
 Status: Current
 Owner: Team Lead session (Claude Code), reporting to the founder
-Last updated: 2026-12-05
+Last updated: 2026-12-12
+Checked 2026-12-12 against `origin/main` at `241fadb64b`.
 
 The live dashboard for the founder's 2026-12-04 charter: run the repository as an engineering
 organization, through a native Claude Code Agent Team working in small waves, until the Free
@@ -11,7 +12,37 @@ Product is public on all six surfaces. This file holds coordination state only. 
 verification results to `audit/ledger/verification-records.jsonl` (AGENTS.md §11). Delete this
 folder when the operation ends, after moving anything still true to those owners.
 
-## Current state
+## Status on 2026-12-12
+
+Checked against `origin/main` at `241fadb64b` (2026-12-11). The tables below are the 2026-12-05
+record and are kept as history; where they disagree with this section, this section wins.
+
+Closed on `main`:
+
+- Pull requests #652 to #661 are merged (#658 launch combined 2026-12-05, #659 CLI 0.0.11 readiness
+  2026-12-05, #660 per-plan context window 2026-12-06, #661 visual QA of the extensions). #644 (iOS
+  release follow-ups) merged 2026-12-11. W12 shipped as #660 and #653 is merged (2026-12-05).
+- Migration 0464 (context window) is recorded; production records applied through 469 on
+  2026-12-09 (`scripts/config/production-migrations-applied.json`, `appliedThrough`).
+- `CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01` and `CLI-COMMENT-APOSTROPHE-HIDES-COMMAND-01` are no longer
+  rows in `audit/registers/known-flaws.md`; the CLI safety work continued in #664, #665, #671
+  and #672.
+- Decision records E33 to E49 are in `docs/decisions/2026-12-04-engineering-decisions.md`.
+
+Open, and where it lives now:
+
+- CLI 0.0.11: the code is on `main` (`apps/cli/Cargo.toml` is 0.0.11) but the only GitHub release is
+  `v-cli-0.0.1`; the tag awaits the founder's confirmation.
+- Free shared-stop abuse: `BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`.
+- Local environment carrying production storage credentials: `DEV-LOCAL-ENV-PRODUCTION-STORAGE-01`.
+- Founder decisions 1 to 3 below (token rotation, Sentry and PostHog accounts, CI credentials): not
+  re-checked on 2026-12-12; their state is in `audit/decisions/founder-actions.md`.
+- Screenshot QA of the other five surfaces: not re-checked; open work lives in `audit/`.
+- Production version and migration status after 2026-12-09 were not read today.
+
+The "Current state" table below describes 2026-12-05 and is superseded by the list above.
+
+## Current state (2026-12-05, superseded)
 
 | Field          | Value                                                                                                                                                                                                            |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

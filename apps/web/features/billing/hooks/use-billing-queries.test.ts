@@ -18,7 +18,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import { buildBillingInfoFromUsage, useBillingData } from './use-billing-queries';
 
 const usage: ManagedUsageSummaryResponse = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   usage_percentage: 42,
   usage_reset_at: '2026-08-18T00:00:00.000Z',
   has_usage_remaining: true,
@@ -60,15 +60,15 @@ describe('buildBillingInfoFromUsage', () => {
 
   it('derives public plan features from the shared limit and capability catalog', () => {
     const free = buildBillingInfoFromUsage({ ...usage, plan_tier: 'free' });
-    const max15x = buildBillingInfoFromUsage({ ...usage, plan_tier: 'max_15x' });
+    const ultraInfo = buildBillingInfoFromUsage({ ...usage, plan_tier: 'ultra' });
 
     expect(free.features).toContain('5 projects');
-    expect(max15x.features).toContain('Projects with no set limit');
+    expect(ultraInfo.features).toContain('Projects with no set limit');
     // Remote Control is Coming soon (decision E31), so no plan lists it yet.
-    expect(max15x.features).not.toContain('Remote Control');
+    expect(ultraInfo.features).not.toContain('Remote Control');
     expect(free.features).not.toContain('Remote Control');
-    expect(max15x.features).toContain('Video generation');
-    expect([...free.features, ...max15x.features].join('\n')).not.toMatch(/custom MCP server/);
+    expect(ultraInfo.features).toContain('Video generation');
+    expect([...free.features, ...ultraInfo.features].join('\n')).not.toMatch(/custom MCP server/);
   });
 });
 
@@ -102,7 +102,7 @@ describe('useBillingData freshness', () => {
 
     fetchMock.mockImplementation(
       async () =>
-        new Response(JSON.stringify({ ...usage, plan_tier: 'max_15x' }), {
+        new Response(JSON.stringify({ ...usage, plan_tier: 'ultra' }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
@@ -110,7 +110,7 @@ describe('useBillingData freshness', () => {
     window.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event('focus'));
 
-    await waitFor(() => expect(result.current.data?.plan).toBe('max_15x'));
+    await waitFor(() => expect(result.current.data?.plan).toBe('ultra'));
     expect(fetchMock.mock.calls.length).toBeGreaterThan(readsBeforeReturn);
   });
 

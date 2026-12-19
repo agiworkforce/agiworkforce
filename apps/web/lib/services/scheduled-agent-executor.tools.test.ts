@@ -265,7 +265,7 @@ describe('scheduled agent tool access', () => {
     vi.clearAllMocks();
     vi.stubEnv('PERPLEXITY_API_KEY', 'test-search-key');
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
     } as never);
     routeTo(TOOL_CAPABLE_MODEL);

@@ -3,7 +3,8 @@ id: "COMP-sharing-and-collaboration"
 type: "competitor-trace"
 title: "Sharing and collaboration"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,45 +14,46 @@ Claude and ChatGPT both share chats as snapshot links, share artifacts and proje
 
 **How the products divide this topic.** Claude (chat product, support.claude.com): chat snapshot links, named-person chat invites, project sharing (Team, Enterprise), artifact sharing with roles, Docs, Sheets and whiteboard co-editing. Claude Code (code.claude.com): cloud session sharing (Private/Team) and artifact comments that a Claude Code session answers; these connect to the chat product through shared artifacts at claude.ai. ChatGPT (help.openai.com, learn.chatgpt.com): conversation links, project sharing for all plans, Teams, Spaces and Pages, Sites, Library sharing, workspace agents. Codex: read-only snapshot share of a coding chat (Codex pages are the coding tool). Plan limits matter: Claude public chat links are on Free to Ultra and not on Team or Enterprise; named-person chat shares, org sharing and project sharing are Team or Enterprise; ChatGPT Teams, Library sharing and Sites co-editing are Business or Enterprise; project sharing in ChatGPT covers individual plans with collaborator caps. ChatGPT group chats were retired on 2026-07-09. All competitor facts are from the 2026-11-22 catalogue, reviewed 2026-11-22. AGI status comes from code reading in the comparison files plus one human run (web scorecard W-14).
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-sharing-and-collaboration-01](#cap-sharing-and-collaboration-01) | Share a chat as a public snapshot link | yes | yes | partly built | seen working by a person |
-| [CAP-sharing-and-collaboration-02](#cap-sharing-and-collaboration-02) | Update a shared snapshot | yes | yes | built | seen working by a person |
-| [CAP-sharing-and-collaboration-03](#cap-sharing-and-collaboration-03) | Revoke a link and manage all shared links | yes | yes | built | seen working by a person |
-| [CAP-sharing-and-collaboration-04](#cap-sharing-and-collaboration-04) | Share a chat with specific people by email | yes | unknown | not built | not verified |
-| [CAP-sharing-and-collaboration-05](#cap-sharing-and-collaboration-05) | Share a chat with the whole workspace | yes | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-06](#cap-sharing-and-collaboration-06) | What a shared chat hides | yes | yes | built | seen failing by a person |
-| [CAP-sharing-and-collaboration-07](#cap-sharing-and-collaboration-07) | Continue a shared chat as your own | unknown | yes | partly built | code inspected only |
-| [CAP-sharing-and-collaboration-08](#cap-sharing-and-collaboration-08) | Share a single reply | unknown | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-09](#cap-sharing-and-collaboration-09) | Link lifetime and expiry | unknown | yes | partly built | seen working by a person |
-| [CAP-sharing-and-collaboration-10](#cap-sharing-and-collaboration-10) | Admin sharing controls | yes | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-11](#cap-sharing-and-collaboration-11) | Artifact sharing: private by default, audiences by plan | yes | partly | built | code inspected only |
-| [CAP-sharing-and-collaboration-12](#cap-sharing-and-collaboration-12) | Artifact roles: view, comment, edit | yes | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-13](#cap-sharing-and-collaboration-13) | Invite people to an artifact by email | yes | yes | built | not verified |
-| [CAP-sharing-and-collaboration-14](#cap-sharing-and-collaboration-14) | Comments on shared artifacts and agent replies | yes | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-15](#cap-sharing-and-collaboration-15) | Embed a published artifact | yes | unknown | not built | not verified |
-| [CAP-sharing-and-collaboration-16](#cap-sharing-and-collaboration-16) | Share a project with view or edit roles | yes | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-17](#cap-sharing-and-collaboration-17) | Share a project with a group | yes | yes | not built | not verified |
-| [CAP-sharing-and-collaboration-18](#cap-sharing-and-collaboration-18) | Project link for anyone invited, with collaborator caps | unknown | yes | not built | not verified |
-| [CAP-sharing-and-collaboration-19](#cap-sharing-and-collaboration-19) | Chats inside a shared project: branch, leave and keep a copy | unknown | yes | not built | not verified |
-| [CAP-sharing-and-collaboration-20](#cap-sharing-and-collaboration-20) | Share Library files and folders | unknown | yes | not built | not verified |
-| [CAP-sharing-and-collaboration-21](#cap-sharing-and-collaboration-21) | Live co-editing of docs, pages, sheets and slides | yes | yes | not built | not verified |
-| [CAP-sharing-and-collaboration-22](#cap-sharing-and-collaboration-22) | Live whiteboard with follow mode | yes | unknown | not built | not verified |
-| [CAP-sharing-and-collaboration-23](#cap-sharing-and-collaboration-23) | Teams and shared Spaces | partly | yes | not built | not verified |
-| [CAP-sharing-and-collaboration-24](#cap-sharing-and-collaboration-24) | Hosted sites: audience, outside viewers, editors | partly | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-25](#cap-sharing-and-collaboration-25) | Share a scheduled task | unknown | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-26](#cap-sharing-and-collaboration-26) | Share agents, plugins and skills | yes | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-27](#cap-sharing-and-collaboration-27) | Share a coding session as a read-only snapshot | yes | yes | partly built | not verified |
-| [CAP-sharing-and-collaboration-28](#cap-sharing-and-collaboration-28) | Group chats and mentions of people | unknown | partly | not built | not verified |
-| [CAP-sharing-and-collaboration-29](#cap-sharing-and-collaboration-29) | Shareable public profile | unknown | yes | not built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-sharing-and-collaboration-01](#cap-sharing-and-collaboration-01) | Share a chat as a public snapshot link | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-sharing-and-collaboration-02](#cap-sharing-and-collaboration-02) | Update a shared snapshot | yes | yes | no | built | seen working by a person |  |
+| [CAP-sharing-and-collaboration-03](#cap-sharing-and-collaboration-03) | Revoke a link and manage all shared links | yes | yes | yes | built | seen working by a person |  |
+| [CAP-sharing-and-collaboration-04](#cap-sharing-and-collaboration-04) | Share a chat with specific people by email | yes | unknown | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-05](#cap-sharing-and-collaboration-05) | Share a chat with the whole workspace | yes | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-06](#cap-sharing-and-collaboration-06) | What a shared chat hides | yes | yes | partly | built | seen failing by a person |  |
+| [CAP-sharing-and-collaboration-07](#cap-sharing-and-collaboration-07) | Continue a shared chat as your own | unknown | yes | yes | partly built | code inspected only |  |
+| [CAP-sharing-and-collaboration-08](#cap-sharing-and-collaboration-08) | Share a single reply | unknown | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-09](#cap-sharing-and-collaboration-09) | Link lifetime and expiry | unknown | yes | yes | partly built | seen working by a person |  |
+| [CAP-sharing-and-collaboration-10](#cap-sharing-and-collaboration-10) | Admin sharing controls | yes | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-11](#cap-sharing-and-collaboration-11) | Artifact sharing: private by default, audiences by plan | yes | partly | partly | built | code inspected only |  |
+| [CAP-sharing-and-collaboration-12](#cap-sharing-and-collaboration-12) | Artifact roles: view, comment, edit | yes | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-13](#cap-sharing-and-collaboration-13) | Invite people to an artifact by email | yes | yes | partly | built | not verified |  |
+| [CAP-sharing-and-collaboration-14](#cap-sharing-and-collaboration-14) | Comments on shared artifacts and agent replies | yes | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-15](#cap-sharing-and-collaboration-15) | Embed a published artifact | yes | unknown | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-16](#cap-sharing-and-collaboration-16) | Share a project with view or edit roles | yes | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-17](#cap-sharing-and-collaboration-17) | Share a project with a group | yes | yes | partly | not built | not verified |  |
+| [CAP-sharing-and-collaboration-18](#cap-sharing-and-collaboration-18) | Project link for anyone invited, with collaborator caps | unknown | yes | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-19](#cap-sharing-and-collaboration-19) | Chats inside a shared project: branch, leave and keep a copy | unknown | yes | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-20](#cap-sharing-and-collaboration-20) | Share Library files and folders | unknown | yes | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-21](#cap-sharing-and-collaboration-21) | Live co-editing of docs, pages, sheets and slides | yes | yes | partly | not built | not verified |  |
+| [CAP-sharing-and-collaboration-22](#cap-sharing-and-collaboration-22) | Live whiteboard with follow mode | yes | unknown | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-23](#cap-sharing-and-collaboration-23) | Teams and shared Spaces | partly | yes | unknown | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-24](#cap-sharing-and-collaboration-24) | Hosted sites: audience, outside viewers, editors | partly | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-25](#cap-sharing-and-collaboration-25) | Share a scheduled task | unknown | yes | unknown | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-26](#cap-sharing-and-collaboration-26) | Share agents, plugins and skills | yes | yes | partly | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-27](#cap-sharing-and-collaboration-27) | Share a coding session as a read-only snapshot | yes | yes | unknown | partly built | not verified |  |
+| [CAP-sharing-and-collaboration-28](#cap-sharing-and-collaboration-28) | Group chats and mentions of people | unknown | partly | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-29](#cap-sharing-and-collaboration-29) | Shareable public profile | unknown | yes | unknown | not built | not verified |  |
+| [CAP-sharing-and-collaboration-30](#cap-sharing-and-collaboration-30) | Copy a shared Canvas into your own account | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-sharing-and-collaboration-01 Share a chat as a public snapshot link
 
 A person creates a link that shows a frozen copy of a chat, including artifacts. Anyone with the link can read it. Later messages stay private.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16762437-public-links-for-shared-chats](https://support.claude.com/en/articles/16762437-public-links-for-shared-chats): Anyone with the link can view a view-only snapshot without a Claude account; later messages stay private. Catalogue ch05:59. Plans: Free, Pro, Max, Ultra; not Team or Enterprise (ch05:63). Apps: web.
@@ -59,6 +61,25 @@ A person creates a link that shows a frozen copy of a chat, including artifacts.
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): Creating shares is web only for now; shared chats open on any device (ch05:72). Apps: ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): Share creates a link to the whole conversation, one response, images or uploaded files; mobile can use it too (oh08:62). Apps: web, ios, android.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): Share below a response creates a g.co/gemini/share link to the whole conversation as a snapshot, including Canvas docs, images and videos; later messages do not change it. Plans: Signed in; admin may disable for work or school.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Every link expires (at most 30 days); Claude and ChatGPT links last until the user unshares. CLI cannot create a link. Local chat behavior not established.
+
+Entry point: Chat > Share Size of the work: small.
+
+- web: ShareConversationDialog offers expiry choices topped at 30 days (ShareConversationDialog.tsx:30; api/share/route.ts:60 default 7 days)
+- mobile: not checked
+- desktop: not checked
+- cli: no share command found
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/share/ShareConversationDialog.tsx:30`; `apps/web/app/api/share/route.ts:60`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md:283 lists Shared chats in Privacy settings). A signed-in user on every app that has chat history can create, copy and open a view-only snapshot link of a chat. Creation on phone is allowed. Later messages do not appear in the snapshot.
 
@@ -85,12 +106,16 @@ A person creates a link that shows a frozen copy of a chat, including artifacts.
 
 The owner refreshes an existing link so it shows the chat as it is now.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): 'Update shared chat' replaces the snapshot with current content for everyone with access (ch05:67). Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): A personal share is a snapshot; Update link adds later messages. Workspace shares include later messages automatically (oh08:63). Plans: Workspace live behaviour: Business, Enterprise, Edu. Apps: web.
+- **Gemini app on the web (public chat links): no**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): A public link shows the chat as it was when the link was made and later messages do not appear; the only listed actions are copy, reshare and delete, with no refresh of an existing link. Plans: All; the page says nothing about plan limits for link owners.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). The owner can update a link without changing its address, and the dialog says what viewers will see.
 
@@ -115,12 +140,16 @@ The owner refreshes an existing link so it shows the chat as it is now.
 
 The owner turns a link off at once and sees a list of everything shared, with a remove button for each.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10593882-share-and-unshare-chats](https://support.claude.com/en/articles/10593882-share-and-unshare-chats): Settings > Privacy > Shared chats lists title, date and link with Unshare (ch01:80); setting visibility to Private kills the link (ch01:79). Plans: Free, Pro, Max, Ultra (list). Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): Settings > Data controls > Shared links > Manage lists conversation and task links, with delete per link or delete all (oh08:66). Apps: web.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): Settings > Your public links lets you delete single links or use Delete all links; deleting a link does not delete the chat. Plans: Signed in.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md:45 (artifacts: share, revoke); docs/product/definition.md:283 (Shared chats in Privacy settings); AGENTS.md section 9 (irreversible actions ask first)). Revoke is one confirmed action that names what is lost. A Shared links list in Settings shows every link on every app and deleting a chat also kills its links.
 
@@ -147,12 +176,16 @@ The owner turns a link off at once and sees a list of everything shared, with a 
 
 The owner invites named people. Only they, signed in, can open the snapshot. Invites expire if unused.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): Invites go to specific emails, view-only; invitees without an account sign up free; pending invites expire after 30 days; recipients cannot reply or download files (ch05:64-66). Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web.
 - **ChatGPT: unknown**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): Shared links have no configurable expiry or recipient list (oh08:68). Catalogue shows no named-person chat share. Apps: web.
+- **Gemini app (web and mobile): unknown**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): Chat sharing is by public link that anyone holding it can open and reshare; inviting named people for a chat is not described. Plans: Signed in.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: only one competitor documents it; owner has not decided). Offer chat shares to named people with view-only access, a visible people list, remove and turn-off.
 
@@ -178,12 +211,16 @@ The owner invites named people. Only they, signed in, can open the snapshot. Inv
 
 The owner limits a link to signed-in members of the same organization.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): On Team/Enterprise choose 'Anyone at [org]' so signed-in members with the link can view, unless an admin disables it (ch05:69). Plans: Team, Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8798634-managing-data-sharing-and-privacy-in-chatgpt-business](https://help.openai.com/en/articles/8798634-managing-data-sharing-and-privacy-in-chatgpt-business): Business members create links viewable only by workspace members; outsiders are redirected (oh09:99). Plans: Business. Apps: web.
+- **Gemini app chats in Google Workspace (admin-controlled): partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-conversation-sharing-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-conversation-sharing-on-or-off) (checked 2026-12-07): Admins can turn on Drive sharing of conversations, where only signed-in Google accounts can open the chat and Drive sharing settings apply, so it can stay inside the organization; there is no separate organization-only option and public link sharing is off by default. Plans: Google Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). A workspace audience option exists on chat links, works even when public links are off for that workspace, and shows who can read it.
 
@@ -208,12 +245,16 @@ The owner limits a link to signed-in members of the same organization.
 
 A shared page leaves out attached files, raw tool data and secrets, and is not meant for search engines.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10593882-share-and-unshare-chats](https://support.claude.com/en/articles/10593882-share-and-unshare-chats): Attached files and raw MCP tool-call data are not in the snapshot; Personal Finance figures can appear on public links (ch01:78, ch05:62). Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): Pages are not meant for search indexing; links have no expiry (oh08:68). Apps: web.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): Your name and account are not added to the page, and a Gem chat can omit the Gem instructions, but uploaded images are viewable and downloadable; search-engine indexing is not addressed. Plans: Signed in.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 6 (minimum data)). Snapshots strip files, tool traces, local paths and known secret patterns, and the dialog tells the owner what viewers will and will not see.
 
@@ -239,12 +280,16 @@ A shared page leaves out attached files, raw tool data and secrets, and is not m
 
 A viewer copies a shared chat into their account to keep working.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): Recipients of a named share cannot reply, copy to their account or download files (ch05:65). Public-link behaviour not shown. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): May 24, 2023: recipients can view a shared conversation or copy it into their own chats to continue (oh08:393). Apps: web.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): Open the link and press Continue this chat to save it to your History; not for users under 18 or for Gem chats, and needs an AI plan if the creator had one. Plans: 18+; matching plan if original was on a paid plan.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S107.11). A signed-in viewer of a public snapshot can copy it into their own account.
 
@@ -269,12 +314,17 @@ A viewer copies a shared chat into their account to keep working.
 
 The user shares one answer, image or file by link instead of the whole chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): Share creates a link to the whole conversation, one assistant response, images or uploaded files (oh08:62). Apps: web, ios, android.
+- **Gemini app (web): partly**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): A chat link always covers the whole conversation, not one response. Plans: Signed in.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): A single Canvas item can be shared by its own link and copied by the recipient with Copy Canvas. Plans: All plans.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: one competitor documents it). A reply menu offers a link to that one reply.
 
@@ -298,12 +348,16 @@ The user shares one answer, image or file by link instead of the whole chat.
 
 How long a shared link lasts and whether the owner picks it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): Pending invites expire after 30 days (ch05:66). Chat link lifetime not stated in catalogue. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): Shared links have no configurable expiry; they last until unshared (oh08:68). Apps: web.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): Links have no fixed expiry and live while the chat stays in History; deleting any part of the chat, by hand or automatically, deletes the link. The owner cannot pick a lifetime. Plans: Signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (proposed; source: AGI offers 1, 7 or 30 days; owner has not decided on no-expiry). Owner chooses an expiry or no expiry for each link.
 
@@ -328,13 +382,17 @@ How long a shared link lasts and whether the owner picks it.
 
 Workspace admins turn sharing on or off and limit it to the org or to outside people.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people](https://support.claude.com/en/articles/16762496-share-a-chat-with-specific-people): Org settings > Data and privacy > Sharing: master toggle, org-wide sharing (default on), external sharing by email (ch05:70). Plans: Team, Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8411955-managing-workspace-settings-in-chatgpt-enterprise](https://help.openai.com/en/articles/8411955-managing-workspace-settings-in-chatgpt-enterprise): Admin control to share chats and scheduled tasks in the workspace; off blocks task links (oh09:25). Plans: Enterprise. Apps: web.
   - [https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md](https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md): Role toggles for sharing chats, files, pages, folders, spaces and workspace links (cl04:15, cl04:26). Plans: Edu. Apps: web.
+- **Gemini app (Workspace): partly**
+  - [https://support.google.com/gemini/answer/13743730](https://support.google.com/gemini/answer/13743730) (checked 2026-12-07): A Workspace administrator can turn chat sharing off, in which case the Share option disappears; narrower org-or-outside scopes are not described. Plans: Work or school account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/requirements.md:850 lists Team/admin console as a later suite requirement). Admins control chat, artifact, project and site sharing per workspace and per role, and members see why a Share option is off.
 
@@ -359,13 +417,17 @@ Workspace admins turn sharing on or off and limit it to the org or to outside pe
 
 Artifacts start private. The owner publishes to a link, to the org or to named people.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9547008-share-artifacts](https://support.claude.com/en/articles/9547008-share-artifacts): Private by default; Share with link (Pro and up), org-wide or named people (Team, Enterprise); legacy publish gives a public link usable without an account (ch06:193, ch06:197). Plans: Free to Enterprise, varying. Apps: web, desktop.
   - [https://code.claude.com/docs/en/artifacts.md](https://code.claude.com/docs/en/artifacts.md): Claude Code view: new artifacts private; public links need no sign-in and are off until an Owner enables them (cc01:171). Separate coding tool, same claude.ai artifacts. Plans: Pro to Enterprise. Apps: web.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Canvas assets share like a conversation (oh01:322). Plans: Enterprise, Edu. Apps: web.
+- **Gemini app Canvas: partly**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas items are shared by g.co/gemini/share link or social post; anyone with an app's public link can view and edit data tied to that app. Audience choices beyond public link are not described. Plans: All plans.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md:45; ledger S26.31 and S26.32). Every artifact shows private, workspace or public state, and the owner picks the audience and can take it down.
 
@@ -391,13 +453,18 @@ Artifacts start private. The owner publishes to a link, to the org or to named p
 
 Invited people hold a role on an artifact: view, comment or edit.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9547008-share-artifacts](https://support.claude.com/en/articles/9547008-share-artifacts): Access levels Can view, Commenter, Can edit; editors cannot manage sharing (ch06:194). Plans: Pro to Enterprise. Apps: web, desktop.
   - [https://code.claude.com/docs/en/artifacts.md](https://code.claude.com/docs/en/artifacts.md): Team and Enterprise viewers can be promoted to editors who republish through Claude; stale publishes are refused and merged (cc01:174). Plans: Team, Enterprise. Apps: web, cli.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/space/collaboration.md](https://learn.chatgpt.com/docs/space/collaboration.md): Pages and spaces share with View, Comment or Edit roles (cl07:67). Apps: web, desktop.
+- **Gemini Notebook and Drive-style sharing of chats and canvases (web): partly**
+  - [https://support.google.com/gemininotebook/answer/16322204](https://support.google.com/gemininotebook/answer/16322204) (checked 2026-12-07): Notebooks have owner or editor and viewer roles with a viewer able to ask questions, but there is no comment role. Plans: Not tied to a plan.
+  - [https://workspaceupdates.googleblog.com/2026/04/share-chats-canvases-and-generated-media-from-the-Gemini-app-securely-via-Google-Drive.html](https://workspaceupdates.googleblog.com/2026/04/share-chats-canvases-and-generated-media-from-the-Gemini-app-securely-via-Google-Drive.html) (checked 2026-12-07): Workspace users can share chats and canvases as snapshots through the Drive sharing dialog, but the post does not list the roles; Canvas links on personal accounts give view and copy. Plans: Workspace, admin setting, from June 2026.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S23.22 for project roles). Artifacts support view, comment and edit roles enforced on the server, and stale edits are refused rather than overwritten.
 
@@ -422,12 +489,17 @@ Invited people hold a role on an artifact: view, comment or edit.
 
 The owner invites named people; the invitee must sign in with that email.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9547008-share-artifacts](https://support.claude.com/en/articles/9547008-share-artifacts): Owner invites by email (beta); invitee needs a Claude account with that address (ch06:195). Plans: Pro to Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/sites/publishing-and-sharing.md](https://learn.chatgpt.com/docs/sites/publishing-and-sharing.md): Share > Only those invited lets you add outside emails as Viewers who sign in with the invited account (cl07:56). This is for Sites, not chat artifacts. Plans: Plus, Pro, Business, Enterprise. Apps: web, desktop.
+- **Gemini app Gems, skills and notebooks; Canvas apps share by public link only: partly**
+  - [https://support.google.com/gemini/answer/17094296?hl=en](https://support.google.com/gemini/answer/17094296?hl=en) (checked 2026-12-07): Skills can be shared in the web app with view or edit access, and a skill with a notebook attached cannot be shared. Plans: 18+, signed in.
+  - [https://support.google.com/gemini/answer/16047321?hl=en](https://support.google.com/gemini/answer/16047321?hl=en) (checked 2026-12-07): For Canvas the help describes a public link where anyone with the link can view and edit app data, with no invite-by-email control. Plans: Not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Owner invites named people, sees who has access, and removes them.
 
@@ -452,13 +524,18 @@ The owner invites named people; the invitee must sign in with that email.
 
 Viewers comment on a shared artifact. The assistant reads and answers a comment thread.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/artifacts.md](https://code.claude.com/docs/en/artifacts.md): Org viewers comment; Send to Claude or @claude activates a thread for Claude to read, reply or resolve; public-link viewers cannot comment. A watching session replies, capped at 60 per hour (cc01:176, cc01:177). This page is Claude Code; the artifacts are claude.ai pages. Plans: Team, Enterprise (comments); Pro and up (auto-reply). Apps: web, cli.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/space/pages.md](https://learn.chatgpt.com/docs/space/pages.md): Real-time co-editing, comments and @mentions on Pages (cl07:78). Apps: web, desktop.
   - [https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-ch](https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-ch) (this address is not in the saved catalogue; treat as unverified): Slides editors co-edit with shared comments and @mentions; @mention ChatGPT to request edits (oh07:78). Plans: Plus, Pro, Business, Enterprise. Apps: web, desktop.
+- **Gemini in Google Docs (Workspace Experiments, web); not the Gemini app Canvas: partly**
+  - [https://support.google.com/docs/answer/17133843](https://support.google.com/docs/answer/17133843) (checked 2026-12-07): Gemini in Docs can draft a reply to a comment thread and edit from comments for users with edit access, as a Workspace Experiments feature. Plans: Workspace Experiments trusted-tester program; the help page lists no editions.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Shared Canvas links let viewers copy the canvas and the page describes no comments. Plans: Signed-in users.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: ledger S26.18 inline comments and S26.19 pending edit-request collection). Viewers with comment role leave comments on an artifact. The author or assistant can answer or turn comments into one batch of requested changes.
 
@@ -484,13 +561,17 @@ Viewers comment on a shared artifact. The assistant reads and answers a comment 
 
 The owner copies an embed snippet that shows a published artifact on another site.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12138966-release-notes](https://support.claude.com/en/articles/12138966-release-notes): Free, Pro and Max users can generate an embed code for shared published artifacts (ch01:319). Plans: Free, Pro, Max. Apps: web.
   - [https://support.claude.com/en/articles/9547008-share-artifacts](https://support.claude.com/en/articles/9547008-share-artifacts): Legacy publish has an Allowed domains embed code (ch06:197). Apps: web, desktop.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app Canvas: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: only Claude documents it). Owner can copy an embed snippet limited to allowed domains.
 
@@ -514,13 +595,17 @@ The owner copies an embed snippet that shows a published artifact on another sit
 
 The owner shares a project with named people or the organization with Can view or Can edit.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9517075-what-are-projects](https://support.claude.com/en/articles/9517075-what-are-projects): Creators share by email, bulk list or the whole org; Can edit changes instructions and knowledge (ch06:181). Plans: Team, Enterprise. Apps: web.
   - [https://support.claude.com/en/articles/9519189-manage-project-visibility-and-sharing](https://support.claude.com/en/articles/9519189-manage-project-visibility-and-sharing): General access: Everyone at org or Only people invited (ch06:187). Plans: Team, Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10169521-projects-in-chatgpt](https://help.openai.com/en/articles/10169521-projects-in-chatgpt): Invite individuals (Business and up also groups) with chat or edit access, or share links (oh01:131). Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini Notebook (separate app) and Gemini notebooks: partly**
+  - [https://support.google.com/gemininotebook/answer/17003757](https://support.google.com/gemininotebook/answer/17003757) (checked 2026-12-07): Notebooks can be shared with collaborators in Gemini Notebook; roles are not described on the fetched pages, and notebooks containing Gemini chats cannot be shared. Plans: Not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: ledger S23.21, S23.22, S23.23, S23.24, S23.34; docs/product/requirements.md:850 defers full collaboration to later suite work). Project owners share with named people at view or edit, the server enforces roles, owner can remove people, and the project says what is shared (instructions, files) and what stays personal (chats, memory).
 
@@ -547,12 +632,17 @@ The owner shares a project with named people or the organization with Can view o
 
 Access follows group membership instead of named people.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9519189-manage-project-visibility-and-sharing](https://support.claude.com/en/articles/9519189-manage-project-visibility-and-sharing): Share to a group so access follows membership; an admin must enable it; Enterprise beta (ch06:188). Plans: Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10169521-projects-in-chatgpt](https://help.openai.com/en/articles/10169521-projects-in-chatgpt): Business and up can invite groups; the higher of group and individual access wins (oh01:131). Plans: Business, Enterprise. Apps: web.
+- **Gemini Notebook and Gemini app admin settings (Workspace): partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-notebook/manage-gemini-notebook-sharing-settings](https://knowledge.workspace.google.com/admin/generative-ai/gemini-notebook/manage-gemini-notebook-sharing-settings) (checked 2026-12-07): For notebooks, sharing outside the organization works with accounts or allowlisted domains and the page states that sharing with Google Groups is not supported. Plans: Google Workspace.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Admin settings for the Gemini app apply to groups and group settings override organizational units, but that is admin configuration and not member access to a shared project. Plans: Google Workspace.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity). Projects, agents and plugins share with workspace groups.
 
@@ -576,12 +666,16 @@ Access follows group membership instead of named people.
 
 The owner picks Only those invited or Anyone with a link (signed in). Collaborator counts are capped by plan.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10169521-projects-in-chatgpt](https://help.openai.com/en/articles/10169521-projects-in-chatgpt): Owner picks Only those invited or Anyone with a link (logged-in users); caps such as Pro 100 collaborators (oh01:132). Plans: Free to Enterprise, caps vary. Apps: web, ios, android.
+- **Gemini notebooks: unknown**
+  - [https://support.google.com/gemini/answer/18560919](https://support.google.com/gemini/answer/18560919) (checked 2026-12-07): Sharing permissions carry over from a Gem to its new skill, but skill sharing is not yet available; Gem link access options end with Gems on 2026-12-17. Plans: Personal account, 18+.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: only ChatGPT documents it; owner has not decided). Link-based project sharing with a visible collaborator cap per plan.
 
@@ -606,12 +700,16 @@ The owner picks Only those invited or Anyone with a link (signed in). Collaborat
 
 Members see who started a chat, branch another's chat, and keep a copy of their own chats when they leave.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/9519189-manage-project-visibility-and-sharing](https://support.claude.com/en/articles/9519189-manage-project-visibility-and-sharing): Chats inside a project follow the project's visibility setting (ch06:187). Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10169521-projects-in-chatgpt](https://help.openai.com/en/articles/10169521-projects-in-chatgpt): Members open another's chat and branch it without altering the original; leaving offers a copy into a new project; a link to one chat shows only that chat (oh01:133-135). Apps: web, ios, android.
+- **Gemini notebooks: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: only ChatGPT documents it). Members can start chats in a shared project, branch others' chats, leave and keep a copy.
 
@@ -636,12 +734,16 @@ Members see who started a chat, branch another's chat, and keep a copy of their 
 
 Files and folders in the user's library are shared as Viewer or Editor.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt](https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt): Share files and folders with specific people or the workspace as Viewer or Editor (oh03:118). Plans: Enterprise, Edu (release notes oh01:176). Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://blog.google/products-and-platforms/products/gemini](https://blog.google/products-and-platforms/products/gemini) (checked 2026-12-07): A My Stuff folder gathers images, videos and reports you created; sharing of files or folders from it as Viewer or Editor is not described. Plans: Not stated.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: only ChatGPT documents it). Library items share with roles and revoke.
 
@@ -665,13 +767,18 @@ Files and folders in the user's library are shared as Viewer or Editor.
 
 Several people edit one document at once with the assistant, with presence and comments.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16923645-get-started-with-claude-docs](https://support.claude.com/en/articles/16923645-get-started-with-claude-docs): Editors work simultaneously with Claude and each other; viewer, commenter, editor levels (ch05:91-92). Plans: All plans. Apps: web, desktop.
   - [https://support.claude.com/en/articles/18324300-get-started-with-claude-sheets](https://support.claude.com/en/articles/18324300-get-started-with-claude-sheets): Share with Can edit so others work in the same cells live (ch06:23). Plans: Pro to Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001549-ge](https://help.openai.com/en/articles/20001549-ge) (this address is not in the saved catalogue; treat as unverified): Share a page or space with view or edit rights; editors collaborate live; subpages inherit access; no public links (oh07:41). Plans: Plus, Pro, Business, Enterprise. Apps: web, desktop, ios, android.
+- **Gemini in Google Docs, Sheets and Slides (web); the Gemini app Canvas has no co-editing: partly**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): AI Pro and above list Gemini in Docs, Sheets, Drive and Slides, which are the shared documents where the Ask Gemini panel is used. Plans: AI Pro and Ultra; business plans separately.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas documents are auto-saved with export to Docs and Slides and the page describes no simultaneous multi-person editing or presence. Plans: Signed-in users.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity; owner has not decided whether to match). Documents and sheets support live multi-person editing with presence, or at minimum safe turn-taking with conflict messages.
 
@@ -696,12 +803,16 @@ Several people edit one document at once with the assistant, with presence and c
 
 Everyone draws on one canvas and can follow a teammate's view.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/18324319-get-started-with-](https://support.claude.com/en/articles/18324319-get-started-with-) (this address is not in the saved catalogue; treat as unverified): Everyone edits live and can follow a teammate's view; Share invites people including outside the organization (ch06:31). Plans: Pro to Enterprise. Apps: web, desktop, ios, android.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: only Claude documents it). Not decided.
 
@@ -725,7 +836,7 @@ Everyone draws on one canvas and can follow a teammate's view.
 
 A team groups coworkers so a Page, Space or task is shared once with the team. A Space holds shared files and Pages.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://code.claude.com/docs/en/claude-projects.md](https://code.claude.com/docs/en/claude-projects.md): Claude Tag is team Slack Claude where everyone in a channel steers shared work; Projects are single-user on some plans (cc03:67). Claude Code docs, not the chat product. Plans: Team, Enterprise.
@@ -733,6 +844,10 @@ A team groups coworkers so a Page, Space or task is shared once with the team. A
   - [https://help.openai.com/en/articles/20001541-teams-in-chatgpt](https://help.openai.com/en/articles/20001541-teams-in-chatgpt): A team groups coworkers so a page or Space is shared once; members invite coworkers or copy a join link (oh07:1, oh07:6). Plans: Business, Enterprise. Apps: web.
   - [https://learn.chatgpt.com/docs/enterprise/teams.md](https://learn.chatgpt.com/docs/enterprise/teams.md): Created from Settings > Teams; invites, join links, ownership (cl04:93-94). Plans: Enterprise. Apps: web.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): ChatGPT Space is available on Pro among individual plans (cl08-pr01:37). Plans: Pro, Business, Enterprise. Apps: web.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: ChatGPT only; docs/product/requirements.md:850 defers collaboration and Team/admin console). Not decided. If built, a team object owns shared items and members keep personal chats and memory private.
 
@@ -756,7 +871,7 @@ A team groups coworkers so a Page, Space or task is shared once with the team. A
 
 Pages the assistant builds are hosted. The owner picks who sees them and who can edit.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/14604416-get-started-with-claude-design](https://support.claude.com/en/articles/14604416-get-started-with-claude-design): Design sharing is private by default with view, comment or edit; settings cannot be changed on iOS or Android (ch04:44). Apps: web, ios, android.
@@ -764,6 +879,10 @@ Pages the assistant builds are hosted. The owner picks who sees them and who can
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/sites/publishing-and-sharing.md](https://learn.chatgpt.com/docs/sites/publishing-and-sharing.md): New Sites limited to owner and admins; options include selected users, groups, invited outside viewers, workspace or public; owners promote members to Can edit (cl07:55-57). Plans: Plus, Pro, Business, Enterprise. Apps: web, desktop.
   - [https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites): Site URL, owner transfer, take down (oh05:122). Apps: web, desktop.
+- **Gemini app Canvas: partly**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas apps get a public share link and docs can become a web page; viewer or editor roles for outside people are not described, and shared links open only on the web, not in the mobile app. Plans: All plans; repurposing not for under 18.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: ledger S26.31, S107.05; docs/product/experience-contract.md:45). Sites have an audience choice, outside viewers by email, and a stated owner for each.
 
@@ -789,13 +908,17 @@ Pages the assistant builds are hosted. The owner picks who sees them and who can
 
 A link shares a task's title, instructions and schedule without credentials. The recipient makes their own copy.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Active or paused tasks can be shared as a snapshot without chat history; personal links open to anyone, workspace links only to members (oh01:57-58). Plans: Free to Enterprise. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt): Shared task links expose instructions, not credentials; recipients connect their own account (oh02:31). Apps: web.
+- **Gemini Tasks: unknown**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): The Tasks help page does not describe sharing a task. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). A shared schedule exposes instructions only; recipients bring their own connections.
 
@@ -820,13 +943,18 @@ A link shares a task's title, instructions and schedule without credentials. The
 
 The owner shares an agent, plugin or skill with people, groups or the workspace, with roles such as Can chat and Can edit.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13837440-use-plugins-in-claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude): Authors share plugins with named colleagues or groups and publish to the org with review (ch03:43-44). Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business](https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business): Owner invites Can chat or Can edit; simultaneous edits give a save conflict, not a merge (oh04:23-25). Plans: Business, Enterprise. Apps: web.
   - [https://help.openai.com/en/articles/20001066-skills-in-chatgpt](https://help.openai.com/en/articles/20001066-skills-in-chatgpt): Skills share with people, groups or the workspace (oh03:135). Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini app (web): partly**
+  - [https://support.google.com/gemini/answer/18560919](https://support.google.com/gemini/answer/18560919) (checked 2026-12-07): Skill sharing is not yet available and is promised in the coming weeks; Gems being retired could be shared until 2026-12-17. Plans: Personal account, 18+.
+  - [https://support.google.com/gemini/answer/16504957](https://support.google.com/gemini/answer/16504957) (checked 2026-12-07): Gem sharing gives Viewer or Editor roles, link access and per-person expiry, with Workspace admins able to switch it off. Plans: Web app; Gems end 2026-12-17 on personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S107.20). Agents, plugins and skills share with the workspace and named people, with a clear role.
 
@@ -851,13 +979,20 @@ The owner shares an agent, plugin or skill with people, groups or the workspace,
 
 A coding session is shared by link as a frozen view of messages and diffs, without tool output or secrets.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/claude-code-on-the-web.md](https://code.claude.com/docs/en/claude-code-on-the-web.md): Cloud sessions are Private or Team (Team, Enterprise) or Private or Public; settings can require repo access and hide the name (cc03:27-28). Session link goes into commit and PR text (cc04:122 at cloud-environments.md). Plans: Pro to Enterprise. Apps: web.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/use-chatgpt.md](https://learn.chatgpt.com/docs/use-chatgpt.md): On macOS desktop, Share or /share uploads a snapshot with no tool output (cl07:96). Plans: All Codex plans. Apps: desktop.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Aug 20, 2026: personal link, static, known secret patterns redacted (oh08:196). Workspace links only for authenticated members (oh01:193). Apps: desktop, web, cli.
+- **Antigravity App and CLI (coding tools): unknown**
+  - [https://antigravity.google/docs/cli/conversations/](https://antigravity.google/docs/cli/conversations/) (checked 2026-12-07): The conversations page covers resume, fork, rewind, compact and clean and does not describe exporting or sharing a session. Plans: Not stated.
+  - [https://antigravity.google/docs/features?tab=cli](https://antigravity.google/docs/features?tab=cli) (checked 2026-12-07): The features page lists no sharing feature; check a conversation's menu in the Antigravity App for a Share action. Plans: Not stated.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md:187 (shareable developer-task snapshots set the current floor)). A developer session can be shared as a read-only snapshot with secrets redacted and can be revoked.
 
@@ -882,13 +1017,17 @@ A coding session is shared by link as a frozen view of messages and diffs, witho
 
 Several people chat with the assistant in one thread; typing @ mentions people, agents or files.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/12703475-retiring-group-chats-in-chatgpt](https://help.openai.com/en/articles/12703475-retiring-group-chats-in-chatgpt): Since 2026-07-09 users cannot create or join group chats; existing history stays viewable (oh03:71). Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/space/pages.md](https://learn.chatgpt.com/docs/space/pages.md): @ mentions people, agents, Space files and chats on Pages (cl07:78). Apps: web, desktop.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor evidence only). Not decided. ChatGPT has retired group chats, so parity does not require them.
 
@@ -912,12 +1051,16 @@ Several people chat with the assistant in one thread; typing @ mentions people, 
 
 A profile page with bio, activity and chosen Sites that the owner can make public.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001539-shareable-profiles-in-chatgpt](https://help.openai.com/en/articles/20001539-shareable-profiles-in-chatgpt): Profile at chatgpt.com/profile or /u/username; private by default, shareable; shows activity stats and chosen Sites (oh06:141, oh06:143). Plans: all plans. Apps: web, desktop.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: only ChatGPT documents it; ledger S107.08 creator profiles is missing on web, desktop and mobile). Not decided.
 
@@ -936,6 +1079,23 @@ A profile page with bio, activity and chosen Sites that the owner can make publi
 1. Not set until the owner decides.
 
 **Verification: not verified.** Code searched.
+
+## CAP-sharing-and-collaboration-30 Copy a shared Canvas into your own account
+
+A viewer of a shared artifact link makes their own editable copy with one button.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **claude.ai: unknown**
+  - no official page found
+- **chatgpt.com: unknown**
+  - no official page found
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Opening a public Canvas link offers Copy Canvas to make an editable copy; shared links open only at gemini.google.com. Plans: All plans.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

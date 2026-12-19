@@ -115,7 +115,7 @@ vi.mock('@/lib/connectors/connector-capability', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<ScanModule4>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 vi.mock('@/lib/server/neon-db', async () => ({
   ...(await vi.importActual<NeonDbModule>('@/lib/server/neon-db')),
@@ -168,7 +168,7 @@ vi.mock('@/lib/connectors/mcp-custom-connections', async (importOriginal) => ({
   insertCustomConnector: (...args: unknown[]) => mocks.insertCustom(...args),
   deleteCustomConnectorRows: (...args: unknown[]) => mocks.deleteCustom(...args),
   clearConnectorToolPermissions: (...args: unknown[]) => mocks.clearPermissions(...args),
-  assertCustomConnectorCapacity: vi.fn(async () => ({ planTier: 'pro', connectorLimit: 25 })),
+  assertCustomConnectorCapacity: vi.fn(async () => ({ planTier: 'premium', connectorLimit: 25 })),
   assertConnectorToolCapacity: vi.fn(),
 }));
 vi.mock('@/lib/connectors/directory/tool-names-cache', () => ({

@@ -238,7 +238,7 @@ function harness(
     }),
     BrowserTaskSiteGrants,
     _ctx: context,
-    managedModelAccess: { subscriptionTier: options.plan ?? 'pro' },
+    managedModelAccess: { subscriptionTier: options.plan ?? 'premium' },
     planAllowsChatBrowserTools,
     refusesPageActionOnFree,
     textAfterToolRound: new Set<string>(),
@@ -1831,7 +1831,7 @@ describe('an ordinary site under the one approval to work on websites', () => {
       hostPermission: true,
       ordinaryNeedsApproval: true,
       userRequest: 'Type the username qa.tester into the username field',
-      plan: 'pro',
+      plan: 'premium',
     });
     const done = h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
     await flush();

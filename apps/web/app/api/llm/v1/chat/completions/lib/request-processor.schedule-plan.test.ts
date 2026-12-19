@@ -23,7 +23,7 @@ describe('the schedule tool on a plan without scheduled tasks', () => {
   });
 
   it('stays offered to a plan that includes scheduled tasks', () => {
-    for (const tier of ['pro', 'max', 'max_15x']) {
+    for (const tier of ['premium', 'max', 'ultra']) {
       expect(planWithholdsScheduleTool(tier, PLAN_AWARE), tier).toBe(false);
     }
   });

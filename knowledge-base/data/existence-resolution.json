@@ -12,9 +12,9 @@
  ],
  "review": {
   "reviewed_on": "2026-12-05",
-  "ledger_cases_before": 472,
+  "ledger_cases_before": 268,
   "closed": 60,
-  "open": 412,
+  "open": 208,
   "by_class": {
    "spot-check-page-right": 14,
    "spot-check-ledger-right": 5,
@@ -27,7 +27,7 @@
    "ledger-states-no-reason": 1,
    "unresolved-evidence-partly-found": 28,
    "ledger-strings-present-unread": 39,
-   "page-cites-existing-code": 340
+   "page-cites-existing-code": 136
   },
   "ledger_unverified_cells": {
    "total": 87,
@@ -103,15 +103,6 @@
     "final": "missing"
    }
   },
-  "F004-08": {
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "file-found"
-   }
-  },
   "F004-09": {
    "vscode": {
     "class": "ledger-strings-present-unread",
@@ -128,27 +119,6 @@
    }
   },
   "F004-11": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
    "cli": {
     "class": "ledger-strings-present-unread",
     "ledger": "built",
@@ -174,15 +144,6 @@
     "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
    }
   },
-  "F005-06": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F006-12": {
    "cli": {
     "class": "unresolved-evidence-partly-found",
@@ -198,24 +159,6 @@
     "page": "missing",
     "final": "missing",
     "strings_present": "3 of 3"
-   }
-  },
-  "F008-07": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F009-04": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
    }
   },
   "F009-06": {
@@ -244,22 +187,6 @@
     "strings_present": "1 of 2"
    }
   },
-  "F010-02": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F012-02": {
    "chrome": {
     "class": "ledger-evidence-gone",
@@ -276,24 +203,6 @@
     "final": "missing"
    }
   },
-  "F012-08": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F012-11": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
   "F012-12": {
    "desktop": {
     "class": "ledger-strings-present-unread",
@@ -301,49 +210,6 @@
     "page": "missing",
     "final": "missing",
     "strings_present": "1 of 1"
-   }
-  },
-  "F013-07": {
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F013-08": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "file-found"
-   }
-  },
-  "F013-10": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F014-02": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "file-found"
    }
   },
   "F014-05": {
@@ -370,13 +236,6 @@
     "page": "partial",
     "final": "partial",
     "static_check": "string-found"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F015-11": {
@@ -385,24 +244,6 @@
     "ledger": "built",
     "page": "missing",
     "final": "missing"
-   }
-  },
-  "F016-03": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F016-04": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
    }
   },
   "F016-06": {
@@ -414,85 +255,8 @@
     "strings_present": "4 of 4"
    }
   },
-  "F016-09": {
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
   "F016-11": {
    "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F017-04": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F020-04": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F021-01": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F021-02": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F021-05": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F021-08": {
-   "chrome": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
     "page": "partial",
@@ -515,46 +279,7 @@
     "final": "missing"
    }
   },
-  "F021-11": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F022-01": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F022-02": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "chrome": {
     "class": "spot-check-page-right",
     "ledger": "missing",
@@ -579,47 +304,6 @@
     "strings_present": "2 of 2"
    }
   },
-  "F022-07": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F022-09": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F022-10": {
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F023-03": {
    "chrome": {
     "class": "ledger-unverified-only",
@@ -634,15 +318,6 @@
     "ledger": "unverified",
     "page": "missing",
     "final": "missing"
-   }
-  },
-  "F023-07": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F023-08": {
@@ -662,67 +337,6 @@
     "strings_present": "2 of 2"
    }
   },
-  "F024-05": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F024-06": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F025-01": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F025-03": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "file-found"
-   }
-  },
-  "F025-04": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F025-05": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F025-09": {
    "web": {
     "class": "page-cites-existing-code",
@@ -736,15 +350,6 @@
     "ledger": "missing",
     "page": "partial",
     "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F025-10": {
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
     "static_check": "string-found"
    }
   },
@@ -774,30 +379,7 @@
     "final": "missing"
    }
   },
-  "F026-08": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F026-09": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "mobile": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
@@ -838,13 +420,6 @@
    }
   },
   "F027-03": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "desktop": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
@@ -874,22 +449,6 @@
     "ledger": "unverified",
     "page": "missing",
     "final": "missing"
-   }
-  },
-  "F027-08": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
    }
   },
   "F027-09": {
@@ -1140,104 +699,10 @@
     "page": "built",
     "final": "built",
     "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F030-03": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F030-04": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F030-05": {
    "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F030-07": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F030-08": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F030-11": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "mobile": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
     "page": "partial",
@@ -1638,52 +1103,13 @@
     "static_check": "string-found"
    }
   },
-  "F038-01": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F038-02": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "desktop": {
     "class": "spot-check-page-right",
     "ledger": "missing",
     "page": "partial",
     "final": "partial",
     "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
-   }
-  },
-  "F038-03": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F038-04": {
@@ -1700,27 +1126,6 @@
     "page": "partial",
     "final": "partial",
     "contradicted_by": "apps/web/features/study/components/StudyPage.tsx:56 (sends the CSRF token); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4900 (reads the study instruction)"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "file-found"
-   },
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F038-05": {
@@ -1737,59 +1142,6 @@
     "page": "built",
     "final": "built",
     "contradicted_by": "apps/web/features/study/components/StudyPage.tsx:56 (sends the CSRF token); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4900 (reads the study instruction)"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F038-06": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F038-07": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F038-08": {
@@ -1816,71 +1168,11 @@
    }
   },
   "F038-09": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "cli": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
     "page": "partial",
     "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F038-11": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F038-12": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
     "static_check": "string-found"
    }
   },
@@ -1890,15 +1182,6 @@
     "ledger": "partial",
     "page": "missing",
     "final": "missing"
-   }
-  },
-  "F039-08": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F040-01": {
@@ -1942,24 +1225,6 @@
     "final": "missing"
    }
   },
-  "F040-09": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F041-01": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
   "F041-02": {
    "cli": {
     "class": "ledger-strings-present-unread",
@@ -1974,33 +1239,6 @@
     "page": "missing",
     "final": "missing",
     "strings_present": "1 of 1"
-   }
-  },
-  "F041-03": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F041-04": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F041-05": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
    }
   },
   "F041-06": {
@@ -2019,13 +1257,6 @@
     "page": "partial",
     "final": "partial",
     "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F042-04": {
@@ -2083,24 +1314,6 @@
     "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
    }
   },
-  "F045-02": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F045-03": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F045-05": {
    "mobile": {
     "class": "page-cites-existing-code",
@@ -2117,85 +1330,8 @@
     "static_check": "string-found"
    }
   },
-  "F045-06": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F046-01": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F046-03": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F046-04": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F046-05": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F046-06": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
   "F046-09": {
    "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F047-04": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
     "page": "partial",
@@ -2248,32 +1384,7 @@
     "final": "missing"
    }
   },
-  "F049-01": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F049-02": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
   "F049-03": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "chrome": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
@@ -2282,350 +1393,25 @@
     "static_check": "file-found"
    }
   },
-  "F049-04": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F049-08": {
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F049-09": {
    "web": {
     "class": "ledger-unverified-only",
     "ledger": "unverified",
     "page": "missing",
     "final": "missing"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F049-10": {
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F050-01": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F050-02": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
    }
   },
   "F052-01": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
    "desktop": {
     "class": "spot-check-page-right",
     "ledger": "missing",
     "page": "partial",
     "final": "partial",
     "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F052-02": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F052-03": {
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F052-04": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F052-05": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F052-06": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F052-07": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F052-09": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F052-10": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F052-11": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F052-12": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F053-01": {
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F053-04": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F053-06": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F053-07": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F053-08": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
     "page": "partial",
@@ -2657,20 +1443,6 @@
    }
   },
   "F053-11": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "cli": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
@@ -2685,127 +1457,6 @@
     "ledger": "missing",
     "page": "partial",
     "final": "missing"
-   }
-  },
-  "F054-02": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F054-03": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F054-04": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F054-05": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F054-06": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F054-07": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F054-08": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F054-09": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
    }
   },
   "F055-09": {
@@ -2858,33 +1509,6 @@
     "final": "missing"
    }
   },
-  "F058-02": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F058-05": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F058-06": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F059-09": {
    "chrome": {
     "class": "ledger-unverified-only",
@@ -2900,13 +1524,6 @@
     "page": "missing",
     "final": "partial",
     "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F060-02": {
@@ -2928,13 +1545,6 @@
     "ledger": "partial",
     "page": "missing",
     "final": "missing"
-   },
-   "chrome": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F060-04": {
@@ -2947,13 +1557,6 @@
    }
   },
   "F060-08": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "vscode": {
     "class": "ledger-strings-present-unread",
     "ledger": "partial",
@@ -2963,20 +1566,6 @@
    }
   },
   "F060-09": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "mobile": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
@@ -3263,13 +1852,6 @@
    }
   },
   "F066-06": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "desktop": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
@@ -3416,38 +1998,6 @@
     "static_check": "string-found"
    }
   },
-  "F071-08": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F076-12": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F078-06": {
    "chrome": {
     "class": "ledger-strings-present-unread",
@@ -3455,15 +2005,6 @@
     "page": "missing",
     "final": "missing",
     "strings_present": "4 of 4"
-   }
-  },
-  "F079-08": {
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F081-07": {
@@ -3501,38 +2042,6 @@
     "strings_present": "2 of 2"
    }
   },
-  "F082-12": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "built",
-    "final": "built",
-    "static_check": "string-found"
-   }
-  },
-  "F084-08": {
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F084-11": {
    "chrome": {
     "class": "unresolved-evidence-partly-found",
@@ -3565,24 +2074,6 @@
     "final": "missing"
    }
   },
-  "F085-12": {
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F086-02": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F086-04": {
    "cli": {
     "class": "ledger-strings-present-unread",
@@ -3592,55 +2083,12 @@
     "strings_present": "5 of 5"
    }
   },
-  "F086-08": {
-   "cli": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F088-01": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F088-02": {
    "chrome": {
     "class": "ledger-unverified-only",
     "ledger": "unverified",
     "page": "missing",
     "final": "missing"
-   }
-  },
-  "F088-06": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "vscode": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F088-07": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F088-11": {
@@ -3660,38 +2108,6 @@
     "final": "partial"
    }
   },
-  "F105-05": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F105-12": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
   "F106-05": {
    "desktop": {
     "class": "unresolved-evidence-partly-found",
@@ -3707,56 +2123,6 @@
     "page": "missing",
     "final": "missing",
     "strings_present": "50 of 50"
-   }
-  },
-  "F106-07": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F106-08": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F107-07": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   }
-  },
-  "F107-08": {
-   "mobile": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
    }
   },
   "F108-01": {
@@ -3812,20 +2178,6 @@
    }
   },
   "F110-04": {
-   "web": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
-   "desktop": {
-    "class": "page-cites-existing-code",
-    "ledger": "missing",
-    "page": "partial",
-    "final": "partial",
-    "static_check": "string-found"
-   },
    "mobile": {
     "class": "page-cites-existing-code",
     "ledger": "missing",
@@ -4121,7 +2473,7 @@
   ]
  },
  "readme": [
-  "**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.",
+  "**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which leaves 268 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.",
   "",
   "| Class | Cells | State | What it means | Catalog shows |",
   "|---|---:|---|---|---|",
@@ -4136,9 +2488,9 @@
   "| ledger-states-no-reason | 1 | open | The ledger says not built, records no reason, and the page reads partly built from other items. | the page's value. Open |",
   "| unresolved-evidence-partly-found | 28 | open | Some of the ledger's cited strings are present and some are gone. | the page's value. Open: no side declared wrong |",
   "| ledger-strings-present-unread | 39 | open | The ledger cites code strings and they are present, but a string match does not show the feature exists on that app: some cite only web code for a non-web app. Not read per item. | the page's value. Open: no side declared wrong |",
-  "| page-cites-existing-code | 340 | open | The page names code that exists today and the ledger cell is a bare \"missing\" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |",
+  "| page-cites-existing-code | 136 | open | The page names code that exists today and the ledger cell is a bare \"missing\" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |",
   "",
-  "60 cells are closed (the side that is right is known); 412 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.",
+  "60 cells are closed (the side that is right is known); 208 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.",
   "",
   "The ledger column reads \"not verified\" in 87 cells whose ledger items are only \"not verified\" or \"not built\" with at least one \"not verified\". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).",
   "",

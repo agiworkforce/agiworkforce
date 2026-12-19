@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 58. MCP and interactive extension products
 
-95 open gaps that touch this area. Area page: [20-features/058-mcp-and-interactive-extension-products](../../20-features/058-mcp-and-interactive-extension-products/README.md).
+96 open gaps that touch this area. Area page: [20-features/058-mcp-and-interactive-extension-products](../../20-features/058-mcp-and-interactive-extension-products/README.md).
 
 ## CMP-C292
 
@@ -490,13 +490,13 @@ revision: "f51d16e747"
 
 ## GAP-F058-02-PARTLY
 
-**Add a server (remote or local): partly built on Web**
+**Add a server (remote or local): partly built on Web, VS Code**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: Web
+- Apps: Web, VS Code
 - Features: [F058-02](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md)
-- Requirement items: S58.03
-- Detail: Web S58.03: The settings adapter exposes the custom server wizard only when the general connector release switch is on. Verify the entitlement and authorization flow before releasing it.
+- Requirement items: S58.03, S58.27
+- Detail: Web S58.03: The settings adapter exposes the custom server wizard only when the general connector release switch is on. Verify the entitlement and authorization flow before releasing it. | VS Code S58.27: localhost works through a plain http URL, but there is no dedicated developer-mode flow
 
 ## GAP-F058-03-01
 
@@ -698,6 +698,16 @@ revision: "f51d16e747"
 - Features: [F058-06](../../20-features/058-mcp-and-interactive-extension-products/F058-06-resources-and-prompts.md)
 - Requirement items: S58.09, S58.10
 - Detail: Mobile: S58.09, S58.10; CLI: S58.09
+
+## GAP-F058-06-PARTLY
+
+**Resources and prompts: partly built on VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F058-06](../../20-features/058-mcp-and-interactive-extension-products/F058-06-resources-and-prompts.md)
+- Requirement items: S58.09, S58.10
+- Detail: VS Code S58.09: resources listed read-only in a quick pick; cannot attach or read them | VS Code S58.10: prompts listed only; cannot run one
 
 ## GAP-F058-07-01
 

@@ -260,7 +260,7 @@ describe('checkpointRequestForResume', () => {
 });
 
 describe('the model selection a checkpoint keeps', () => {
-  const routedModel = getDefaultModelFor('pro', 'chat');
+  const routedModel = getDefaultModelFor('premium', 'chat');
   const autoSelection: ModelSelection = {
     kind: 'picked',
     modelId: getDefaultAutoRoutingProfile().id,
@@ -694,7 +694,7 @@ describe('the page fetch a resumed turn is offered', () => {
   };
   const resumedWithNativeFetch = (): ProcessedRequest =>
     ({
-      chatRequest: { model: getDefaultModelFor('pro', 'chat'), messages: [] },
+      chatRequest: { model: getDefaultModelFor('premium', 'chat'), messages: [] },
       llmRequest: { messages: [], tools: [NATIVE_FETCH] },
     }) as unknown as ProcessedRequest;
   const toolNames = (processed: ProcessedRequest) =>

@@ -16,7 +16,7 @@ function boot(origin: string, epoch: number): ReturnType<typeof vi.fn> {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
     false,
     'queue',
     { origin, epoch },

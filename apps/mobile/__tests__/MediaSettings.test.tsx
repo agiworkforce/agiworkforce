@@ -74,7 +74,7 @@ describe('Settings > Media', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useChatViewStore.setState({ selectedMediaModel: {} });
       useChatViewStore.getState().setFeature('imageGen', true);
-      useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] } as never);
+      useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] } as never);
     });
   });
 
@@ -209,7 +209,7 @@ describe('Settings > Media', () => {
 
   it('says Not available when the server has not granted image creation', () => {
     act(() => {
-      useTierStore.setState({ tier: 'pro', grantedCapabilities: [] } as never);
+      useTierStore.setState({ tier: 'premium', grantedCapabilities: [] } as never);
     });
     const screen = render(<MediaSettingsScreen />);
 

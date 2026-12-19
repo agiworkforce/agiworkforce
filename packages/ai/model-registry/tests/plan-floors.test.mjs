@@ -9,7 +9,7 @@ function catalogWith(unnamed) {
   return {
     tierAllowedModels: {
       economy: ['fixture-cheap', 'fixture-free'],
-      pro_additions: ['fixture-mid'],
+      premium_additions: ['fixture-mid'],
       flagship_additions: ['fixture-top'],
     },
     models: {
@@ -59,9 +59,9 @@ test('names the tier tables first and derives an unnamed chat model from price',
   assert.deepEqual(period.floors, {
     'fixture-free': 'free',
     'fixture-cheap': 'basic',
-    'fixture-mid': 'pro',
+    'fixture-mid': 'premium',
     'fixture-top': 'max',
-    'fixture-unnamed': 'pro',
+    'fixture-unnamed': 'premium',
   });
 });
 

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-15
+Last updated: 2026-12-12
 
 This runbook covers the production identifiers and public verification inputs
 that must agree across EAS, Apple, Google Play, and the web deployment.

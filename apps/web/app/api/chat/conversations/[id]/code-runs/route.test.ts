@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
   surface: vi.fn((): 'web' | 'mobile' => 'web'),
   entitlement: vi.fn(
     async (): Promise<{ plan: string; subscription: Record<string, unknown> | null }> => ({
-      plan: 'pro',
+      plan: 'premium',
       subscription: null,
     }),
   ),
@@ -270,7 +270,7 @@ describe('POST /api/chat/conversations/[id]/code-runs', () => {
 
     expect(response.status).toBe(503);
     expect(mocks.assertCapability).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-1', plan: 'pro', surface: 'web' }),
+      expect.objectContaining({ userId: 'user-1', plan: 'premium', surface: 'web' }),
       'canUseCloudExecution',
       'Running code',
     );
@@ -468,8 +468,8 @@ describe('POST /api/chat/conversations/[id]/code-runs', () => {
 
     it('offers the upgrade checkout would accept to a store-billed plan holding an access code', async () => {
       mocks.entitlement.mockResolvedValueOnce({
-        plan: 'pro',
-        subscription: { plan_tier: 'pro', apple_original_transaction_id: 'apple-txn-1' },
+        plan: 'premium',
+        subscription: { plan_tier: 'premium', apple_original_transaction_id: 'apple-txn-1' },
       });
       mocks.query.mockImplementation(async (sql: string) =>
         sql.includes('beta_redemptions') ? [{ granted: true }] : [{ id: CONVERSATION_ID }],
@@ -484,8 +484,8 @@ describe('POST /api/chat/conversations/[id]/code-runs', () => {
     it('offers the mobile app no purchase, even where the account could buy one', async () => {
       mocks.surface.mockReturnValueOnce('mobile');
       mocks.entitlement.mockResolvedValueOnce({
-        plan: 'pro',
-        subscription: { plan_tier: 'pro', stripe_subscription_id: 'stripe-sub' },
+        plan: 'premium',
+        subscription: { plan_tier: 'premium', stripe_subscription_id: 'stripe-sub' },
       });
 
       const { error } = await refuseWithDeclinedReservation();

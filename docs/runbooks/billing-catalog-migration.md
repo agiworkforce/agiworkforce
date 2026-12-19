@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-29
+Last updated: 2026-12-12
 
 The one-time move from price-id environment variables and regional prices to the
 lookup-keyed global USD catalog (`docs/decisions/2026-11-28-global-usd-catalog.md`,
@@ -93,17 +93,8 @@ the $200 repeating coupon as a margin exposure before launch.
 
 ## 3. Environment variables
 
-Retired; nothing reads them. Remove from Vercel after step 6:
-
-`STRIPE_PRICE_BASIC_MONTHLY_USD`, `STRIPE_PRICE_BASIC_MONTHLY_INR`,
-`STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_MONTHLY_INR`,
-`STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_MAX_MONTHLY`,
-`STRIPE_PRICE_MAX_MONTHLY_INR`, `STRIPE_PRICE_MAX_20X_MONTHLY`,
-`STRIPE_PRICE_MAX_20X_MONTHLY_INR`, `STRIPE_PRICE_TEAM_MONTHLY_USD`,
-`STRIPE_PRICE_TEAM_MONTHLY_INR`, `STRIPE_PRICE_TEAM_YEARLY_USD`,
-`STRIPE_PRICE_TEAM_YEARLY_INR`, `STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD`,
-`STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD`, `STRIPE_PRICE_ENTERPRISE_MONTHLY`,
-`STRIPE_PRICE_ENTERPRISE_YEARLY`, `PRICE_ID_OVERRIDES`
+Retired; nothing reads them. Remove from Vercel after step 6 every variable whose
+name starts with `STRIPE_PRICE_`, and `PRICE_ID_OVERRIDES`
 (`RETIRED_BILLING_ENV_VARS` in `apps/web/lib/validate-env.ts`).
 
 Replacement: none. Prices are found by lookup key with the existing
@@ -187,7 +178,20 @@ Reading the result:
   record.
 - **null**: no plan stored; read as Free, as before.
 
-## 6. Launch: wipe the test billing history
+## 6. Migration 0474: `premium` and `ultra` plan keys
+
+Apply `0474_premium_and_ultra_plan_keys.sql` before the code that ships it is
+deployed; the deploy workflow's `db:migrate verify` step refuses the deploy
+otherwise. The new constraint accepts both spellings, so the running release can still write
+old keys, and the new release reads them through `renamed-plan-keys.ts`. The
+running release does not know `premium` or `ultra`: from the moment the rows are
+rewritten until the new release is live, an account on either plan is told its
+plan was not recognised. Apply the migration immediately before the deploy. The rewritten rows are copied to
+`plan_key_migration_0474_backup`, which the reversal script restores from. Lookup
+keys did not change, so no Stripe resync is needed. Installed clients older than
+this release do not recognise `premium` or `ultra` on the wire.
+
+## 7. Launch: wipe the test billing history
 
 Every subscription before launch belongs to the founder's own accounts, so the
 founder decided to delete the whole test billing history at launch

@@ -871,13 +871,13 @@ describe('429 with paywall payload', () => {
     const paywallBody = {
       kind: 'paywall',
       feature: 'image_quota',
-      requiredTier: 'pro',
+      requiredTier: 'premium',
       reason: '10/10 images used',
     };
     jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeResponse(429, paywallBody));
 
     await expect(api.post('/api/llm/v1/chat/completions', {})).rejects.toThrow(
-      'Paywall: image_quota requires pro tier.',
+      'Paywall: image_quota requires premium tier.',
     );
   });
 
@@ -899,18 +899,18 @@ describe('429 with paywall payload', () => {
     expect(paywallErr.reason).toBe('');
   });
 
-  it('handles max_15x tier correctly', async () => {
+  it('handles ultra tier correctly', async () => {
     const paywallBody = {
       kind: 'paywall',
       feature: 'video_generation',
-      requiredTier: 'max_15x',
-      reason: 'Video generation requires Max 20x',
+      requiredTier: 'ultra',
+      reason: 'Video generation requires Ultra',
     };
     jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeResponse(429, paywallBody));
 
     const err = await api.get('/api/chat').catch((e) => e);
     expect(err).toBeInstanceOf(ApiPaywallError);
-    expect((err as ApiPaywallError).requiredTier).toBe('max_15x');
+    expect((err as ApiPaywallError).requiredTier).toBe('ultra');
   });
 });
 
@@ -1102,7 +1102,7 @@ describe('403 plan-upgrade feature classification', () => {
     error: {
       code: 'plan_upgrade_required',
       message: 'Upgrade required',
-      required_plans: ['max_15x'],
+      required_plans: ['ultra'],
     },
   };
 
@@ -1170,7 +1170,7 @@ describe('403 subscription feature classification', () => {
   );
 
   it('never tells an inactive subscriber to upgrade when the server omits a reason', () => {
-    const error = new ApiPaywallError('image_generation', 'pro', '', 'subscription_inactive');
+    const error = new ApiPaywallError('image_generation', 'premium', '', 'subscription_inactive');
 
     expect(paywallActivityErrorFromApiError(error)).toBe(
       'Your subscription is inactive. Update billing to continue.',
@@ -1191,9 +1191,9 @@ describe('ApiPaywallError class', () => {
   });
 
   it('carries all three fields', () => {
-    const err = new ApiPaywallError('image_quota', 'max_15x', 'custom reason');
+    const err = new ApiPaywallError('image_quota', 'ultra', 'custom reason');
     expect(err.feature).toBe('image_quota');
-    expect(err.requiredTier).toBe('max_15x');
+    expect(err.requiredTier).toBe('ultra');
     expect(err.reason).toBe('custom reason');
   });
 });

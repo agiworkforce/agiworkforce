@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
+  currentPlanKey,
   isPerSeatBillingPlan,
   type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
@@ -17,6 +18,7 @@ export default async function UpgradePlanPage({ params }: { params: Promise<{ pl
   const { plan } = await params;
   // Seat count and interval for per-seat plans are only chosen on /pricing.
   if (isPerSeatBillingPlan(plan)) redirect('/pricing#pricing-team-title');
+  if (currentPlanKey(plan) !== plan) redirect(`/upgrade/${currentPlanKey(plan)}`);
   if (!(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER as readonly string[]).includes(plan)) notFound();
 
   const { subject: userId } = await getRequestIdentity();

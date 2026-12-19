@@ -25,7 +25,7 @@ This area is everything attached to a message the person sent: who sent it, the 
 | [F016-06](F016-06-resend-retry.md) | Resend / Retry | built | built | built | no | built | built |
 | [F016-07](F016-07-branch-from-here.md) | Branch from here | built | built | n/a | built | built | no |
 | [F016-08](F016-08-long-message-collapse.md) | Long message collapse | built | built | no | no | no | no |
-| [F016-09](F016-09-sending-state-queued-pending-draft.md) | Sending state: queued, pending, draft | built | built | built | built | partly | built |
+| [F016-09](F016-09-sending-state-queued-pending-draft.md) | Sending state: queued, pending, draft | built | built | built | partly | partly | partly |
 | [F016-10](F016-10-voice-and-imported-attribution.md) | Voice and imported attribution | no | no | no | built | no | no |
 | [F016-11](F016-11-group-author-and-message-link-not-built.md) | Group author and message link (not built) | partly | no | no | no | no | no |
 

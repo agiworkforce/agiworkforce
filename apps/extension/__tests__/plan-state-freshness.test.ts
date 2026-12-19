@@ -188,7 +188,7 @@ describe('the panel shows the plan the server has now', () => {
         new Response(
           url.includes('usage')
             ? JSON.stringify({ windows: [] })
-            : JSON.stringify({ data: [], subscription_tier: 'max_15x' }),
+            : JSON.stringify({ data: [], subscription_tier: 'ultra' }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
     );

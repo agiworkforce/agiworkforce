@@ -119,7 +119,7 @@ vi.mock('@shared/stores/model-store', () => ({
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) =>
     selector({
-      subscription: { tier: 'max_15x' },
+      subscription: { tier: 'ultra' },
       initialized: true,
       isLoading: false,
       error: null,
@@ -211,7 +211,7 @@ vi.mock('@features/chat/lib/use-model-catalogue', () => ({
     })),
     developers: [{ key: 'openai', label: 'openai', admittedCount: 1, totalCount: 1 }],
     count: MODELS.length,
-    planLabel: 'Max 20x',
+    planLabel: 'Ultra',
   }),
 }));
 

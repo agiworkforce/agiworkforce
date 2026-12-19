@@ -1566,7 +1566,7 @@ mod tests {
             &req,
             Some(Provider::OpenAI),
             openai_reasoning_model(),
-            "pro".to_string(),
+            "premium".to_string(),
         );
 
         assert!(!preferences.local_only);

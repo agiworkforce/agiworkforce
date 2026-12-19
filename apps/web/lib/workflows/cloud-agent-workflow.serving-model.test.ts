@@ -59,7 +59,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/managed-failover', async (importO
     getModelRegistryFacts: facts,
     listCanonicalModels: models,
   } = await import('@agiworkforce/types');
-  const failed = defaultModel('pro', 'chat');
+  const failed = defaultModel('premium', 'chat');
   const rescuer = models().find(
     (model) => model.id !== failed && facts(model.id)?.isRouter !== true,
   )?.id;
@@ -112,7 +112,7 @@ import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
 import { executeCloudAgentWorkflowInvocation } from './steps/execute-cloud-agent-invocation';
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
-const FAILED_MODEL = getDefaultModelFor('pro', 'chat');
+const FAILED_MODEL = getDefaultModelFor('premium', 'chat');
 const RESCUER_MODEL = listCanonicalModels().find(
   (model) => model.id !== FAILED_MODEL && getModelRegistryFacts(model.id)?.isRouter !== true,
 )?.id;

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import {
   isFreeBillingPlanTier,
-  isMax15xPlanTier,
+  isUltraPlanTier,
   managedUsageBucketLabel,
   upgradeOfferTier,
 } from '@agiworkforce/types';
@@ -75,7 +75,7 @@ export function UpgradeChooser() {
   const secondaryTiers: readonly SelectablePaidPlan[] =
     nextIndex === -1
       ? []
-      : WEB_PAID_PLAN_ORDER.slice(nextIndex + 1).filter((plan) => !isMax15xPlanTier(plan));
+      : WEB_PAID_PLAN_ORDER.slice(nextIndex + 1).filter((plan) => !isUltraPlanTier(plan));
 
   const showProrationNote = ready && !ownerBlocked && hasActivePaidPlan && nextTier !== null;
 
