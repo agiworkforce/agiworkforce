@@ -723,7 +723,7 @@ describe('mobile plugins', () => {
         entry({
           id: 'mail',
           name: 'Mail helper',
-          requiredConnectors: ['gmail', 'notion', 'slack'],
+          requiredConnectors: ['gmail', 'notion', 'box'],
         }),
       );
       const { findByText, getByText, queryByText, queryByLabelText, getByLabelText } = render(
@@ -748,7 +748,7 @@ describe('mobile plugins', () => {
     it('leaves out the Connectors card when none it needs can be shown', async () => {
       mockParams.id = 'mail';
       mockPlugin.mockResolvedValue(
-        entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['slack'] }),
+        entry({ id: 'mail', name: 'Mail helper', requiredConnectors: ['box'] }),
       );
       const { findByText, queryByText } = render(<PluginDetailScreen />);
       expect(await findByText('Security scan')).toBeTruthy();

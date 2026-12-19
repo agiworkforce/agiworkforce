@@ -79,6 +79,7 @@ import {
 } from '@/lib/connectors/plaid-config';
 import { accountUrlConnector } from '@/lib/connectors/account-url-connectors';
 import { describeGrantedConnectorScopes } from '@/lib/connectors/scope-descriptions';
+import { requestedPermissionsFor } from '@/lib/connectors/requested-permissions';
 import {
   SENSITIVE_DATA_CONNECTOR_IDS,
   sensitiveDataRegionRefusal,
@@ -344,6 +345,7 @@ async function handleGetConnectors(request: NextRequest) {
     available: offered.available,
     setup: offered.setup,
     pending,
+    requestedPermissions: requestedPermissionsFor(offered.available),
   } satisfies ListConnectorsResponse);
 }
 

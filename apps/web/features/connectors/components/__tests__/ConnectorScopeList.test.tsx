@@ -9,7 +9,11 @@ describe('ConnectorScopeList', () => {
 
     expect(screen.getByText('Permissions requested')).toBeVisible();
     expect(screen.getByText('Reads your Gmail messages and attachments.')).toBeVisible();
-    expect(screen.getByText('Sends email from your Gmail account.')).toBeVisible();
+    expect(
+      screen.getByText('Creates and edits drafts in your Gmail account and can send them.'),
+    ).toBeVisible();
+    // No flow requests gmail.send, so it is not listed as a permission connecting will ask for.
+    expect(screen.queryByText('Sends email from your Gmail account.')).toBeNull();
 
     const badges = screen.getAllByText(/^(Read|Write)$/);
     expect(badges.length).toBeGreaterThan(0);

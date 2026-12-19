@@ -34,7 +34,6 @@ export const GMAIL_SEND_COMPOSED_EMAIL_ACTION = 'send_composed_email';
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const GMAIL_COMPOSE_SCOPE = 'https://www.googleapis.com/auth/gmail.compose';
-const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 10_485_760;
@@ -560,9 +559,7 @@ export async function executeGmailAction(
     if (error instanceof GmailApiError && error.status === INSUFFICIENT_SCOPE_STATUS) {
       if (toolName === GMAIL_READ_ATTACHMENTS_ACTION)
         return { content: error.message, isError: true };
-      return authorizationRequired(toolName, 'insufficient_scope', [
-        toolName === GMAIL_SEND_COMPOSED_EMAIL_ACTION ? GMAIL_SEND_SCOPE : GMAIL_COMPOSE_SCOPE,
-      ]);
+      return authorizationRequired(toolName, 'insufficient_scope', [GMAIL_COMPOSE_SCOPE]);
     }
     if (error instanceof GmailApiError && error.status === UNAUTHORIZED_STATUS) {
       return authorizationRequired(toolName, 'authorization_expired');

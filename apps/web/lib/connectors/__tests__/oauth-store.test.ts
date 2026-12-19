@@ -28,7 +28,9 @@ import {
   getConnectorOAuthGrant,
   getUserConnectorOAuthGrantSummaries,
   listConnectorAccounts,
+  listOtherLiveConnectorOAuthGrants,
   listRevocableConnectorTokens,
+  markConnectorOAuthGrantReauthorizationRequired,
   revokeConnectorOAuthGrant,
   upsertConnectorOAuthGrant,
   withLockedConnectorOAuthGrant,
@@ -1048,5 +1050,65 @@ describe('withLockedConnectorOAuthGrant', () => {
     await expect(
       withLockedConnectorOAuthGrant('user-1', 'linear', 'default', vi.fn()),
     ).rejects.toBe(failure);
+  });
+});
+
+describe('a grant the provider will no longer refresh', () => {
+  it('stays live but loses its refresh token and reads as needing reauthorization', async () => {
+    mockQuery.mockResolvedValueOnce([{ connector_id: 'google-drive' }]);
+
+    await expect(
+      markConnectorOAuthGrantReauthorizationRequired('u1', 'google-drive', 'default'),
+    ).resolves.toBe(true);
+
+    const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('set refresh_token_enc = null');
+    expect(sql).toContain('access_token_expires_at = least(');
+    expect(sql).toContain('revoked_at is null');
+    expect(sql).toContain('refresh_token_enc is not null');
+    expect(sql).not.toMatch(/set[^;]*revoked_at\s*=/);
+    expect(params).toEqual(['u1', 'google-drive', 'default']);
+
+    mockQuery.mockResolvedValueOnce([
+      {
+        connector_id: 'google-drive',
+        granted_scopes: [],
+        access_token_expires_at: new Date(Date.now() - 1_000).toISOString(),
+        refresh_token_enc: null,
+        connected_at: '2026-12-19T00:00:00.000Z',
+        updated_at: '2026-12-19T00:00:00.000Z',
+        account_key: 'default',
+        account_label: null,
+        account_scope: 'personal',
+        is_default: true,
+      },
+    ]);
+    const [summary] = await getUserConnectorOAuthGrantSummaries('u1');
+    expect(summary?.needsReauthorization).toBe(true);
+  });
+});
+
+describe('connectors that share an OAuth client', () => {
+  it('lists the other live grants by connector id or by the issuer of a discovered grant', async () => {
+    mockQuery.mockResolvedValueOnce([{ connector_id: 'google-drive' }]);
+
+    await expect(
+      listOtherLiveConnectorOAuthGrants('u1', 'gmail', {
+        connectorIds: ['google-drive', 'google-calendar'],
+        issuers: [],
+      }),
+    ).resolves.toEqual(['google-drive']);
+
+    const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('revoked_at is null');
+    expect(sql).toContain('connector_id <> $2');
+    expect(params).toEqual(['u1', 'gmail', ['google-drive', 'google-calendar'], []]);
+  });
+
+  it('asks nothing when nothing could share the client', async () => {
+    await expect(
+      listOtherLiveConnectorOAuthGrants('u1', 'linear', { connectorIds: [], issuers: [] }),
+    ).resolves.toEqual([]);
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 });
