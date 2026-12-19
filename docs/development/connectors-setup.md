@@ -320,15 +320,18 @@ the intended review build first.
 [Google Workspace user-data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy).
 
 For the verification demo, use a consenting test account and harmless sample
-mail. Record only after the intended review build passes the real consent,
+mail. The full shooting script for the 2026-12-19 submission, every shot with its
+screen, action and narration for all four connectors, is
+`docs/work/connectors-readiness/google-verification-demo-video.md`; the steps
+below are the Gmail outline it grew from. Record only after the intended review build passes the real consent,
 read and draft journeys; an offline test run is not footage of a working app.
 
 1. On macOS, press Shift-Command-5, select the browser recording area and start
    recording. Keep the app and Google consent interface in English.
 2. Show the app homepage, privacy/terms links, signed-in app and Gmail Connect
    control. Narrate what the build under review does with Gmail.
-3. Connect Gmail and show the full Google consent screen, AGI Workforce branding
-   and requested permissions. Never display passwords, client secrets, tokens or
+3. Connect Gmail and show the full Google consent screen, the AGIWORKFORCE name
+   and logo and the requested permissions. Never display passwords, client secrets, tokens or
    authorization codes. The scopes must match the review submission.
 4. Search for a harmless message titled `AGI Gmail Connector Demo`, read its
    body/thread, and show that the answer matches the actual message. Use only
