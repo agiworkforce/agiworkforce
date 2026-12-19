@@ -74,5 +74,74 @@ export function mcpBackgroundTaskCancelPath(taskId: string): string {
  * every client that renders `progress-update` shows it without a new event type.
  */
 export function mcpBackgroundTaskProgressId(taskId: string): string {
-  return `mcp-task:${taskId}`;
+  return `${MCP_BACKGROUND_TASK_PROGRESS_PREFIX}${taskId}`;
+}
+
+export const MCP_BACKGROUND_TASK_PROGRESS_PREFIX = 'mcp-task:';
+
+/** The background task a progress row names, or null for any other row. */
+export function parseMcpBackgroundTaskProgressId(progressId: string): string | null {
+  if (!progressId.startsWith(MCP_BACKGROUND_TASK_PROGRESS_PREFIX)) return null;
+  const parsed = z
+    .string()
+    .uuid()
+    .safeParse(progressId.slice(MCP_BACKGROUND_TASK_PROGRESS_PREFIX.length));
+  return parsed.success ? parsed.data : null;
+}
+
+/** The host's own words for a task's state; the server's status message is shown apart. */
+export const MCP_BACKGROUND_TASK_STATUS_LABELS: Readonly<Record<McpBackgroundTaskStatus, string>> =
+  {
+    working: 'Running in the background',
+    input_required: 'Waiting at the connector for input',
+    completed: 'Finished',
+    failed: 'Failed',
+    cancelled: 'Cancelled',
+    expired: 'Expired before it finished',
+    lost: 'Stopped: the connector stopped answering',
+  };
+
+export type McpBackgroundTasksFetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface McpBackgroundTasksClientOptions {
+  fetch: McpBackgroundTasksFetch;
+  /** Prepended to the path; empty for a same-origin page. */
+  baseUrl?: string;
+  /** Authentication and anti-forgery headers for a write, as the surface sends them. */
+  headers?: () => Record<string, string> | Promise<Record<string, string>>;
+}
+
+export interface McpBackgroundTasksClient {
+  list(conversationId: string, signal?: AbortSignal): Promise<McpBackgroundTask[]>;
+  cancel(taskId: string): Promise<McpBackgroundTask>;
+}
+
+/** The status list and cancel for any surface that shows the hosted chat. */
+export function createMcpBackgroundTasksClient(
+  options: McpBackgroundTasksClientOptions,
+): McpBackgroundTasksClient {
+  const base = (options.baseUrl ?? '').replace(/\/+$/, '');
+  const headers = async () => (options.headers ? await options.headers() : {});
+  return {
+    async list(conversationId, signal) {
+      const response = await options.fetch(`${base}${mcpBackgroundTasksPath(conversationId)}`, {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: await headers(),
+        ...(signal ? { signal } : {}),
+      });
+      if (!response.ok) throw new Error(`Background tasks could not be read (${response.status})`);
+      return ListMcpBackgroundTasksResponseSchema.parse(await response.json()).tasks;
+    },
+    async cancel(taskId) {
+      const response = await options.fetch(`${base}${mcpBackgroundTaskCancelPath(taskId)}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: await headers(),
+      });
+      if (!response.ok)
+        throw new Error(`The background task was not cancelled (${response.status})`);
+      return CancelMcpBackgroundTaskResponseSchema.parse(await response.json()).task;
+    },
+  };
 }

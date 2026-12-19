@@ -104,17 +104,23 @@ Read 2026-12-19; these pages are the only authority.
   inside its budget, when the model has nothing else to do), or at the start of the
   conversation's next turn. It arms the injection check like any tool result, passes the account
   secret policy, and a Google result is held for a turn that routes Google user data.
+- **Task rows in the chat.** The progress row a turn emits for a task (`mcp-task:<id>`) is left out
+  of the turn's own steps; `BackgroundTaskRows` (`packages/ui/unified-chat`) shows each task under
+  the message that started it with the state the status API reads now (running, finished, failed,
+  cancelled, expired, stopped), the connector's status message as the connector's words, and
+  Cancel behind a confirmation while it runs. The surface supplies the transport through
+  `createMcpBackgroundTasksClient` (cloud-contracts); the web chat wires it.
 - **Status API.** `GET /api/llm/v1/mcp-tasks?conversationId=` lists a chat's tasks without results
   or server handles.
 
 ## Per surface now
 
-| Surface                 | Background Tasks today                                                                 | Still needs                                               |
-| ----------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Web                     | Full hosted path; progress rows in the chat                                            | A task list or cancel control in the chat UI (API exists) |
-| Desktop                 | Same as web (the window shows the hosted app)                                          | Nothing for hosted chats; local-runtime MCP has no tasks  |
-| Mobile, Chrome, VS Code | Hosted chats get tasks and results; progress rows where the shared client renders them | Cancel and list controls on the shared contract           |
-| CLI                     | Blocking calls only (Rust client never declares tasks)                                 | Tasks in `crates/agiworkforce-mcp` (cli-engineer)         |
+| Surface                 | Background Tasks today                                                                | Still needs                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Web                     | Full hosted path; live task rows with Cancel under the message that started each task | Nothing for wave 1                                                                                    |
+| Desktop                 | Same as web (the window shows the hosted app)                                         | Nothing for hosted chats; local-runtime MCP has no tasks                                              |
+| Mobile, Chrome, VS Code | Hosted chats get tasks and results                                                    | Render `BackgroundTaskRows` (or native rows) with the shared client where they show the chat natively |
+| CLI                     | Blocking calls only (Rust client never declares tasks)                                | Tasks in `crates/agiworkforce-mcp` (cli-engineer)                                                     |
 
 ## Limitations (wave 1)
 
@@ -127,8 +133,6 @@ Read 2026-12-19; these pages are the only authority.
 - With a five-minute drain, background polls after a turn ends happen at most every five minutes.
 - `notifications/tasks` subscriptions are not used; the spec makes polling sufficient.
 - The delivered text is not stored with the conversation, so a later turn cannot read it again.
-- A progress row stays `running` on the message that started the task; the result shows in the
-  turn that receives it.
 - The per-surface rows above are read from code, not seen working on any surface.
 - `mcp-background-tasks-migration.live.test.ts` needs a local `_test` Postgres and has not run.
 
