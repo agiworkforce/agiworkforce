@@ -69,7 +69,7 @@ describe('notebook sources', () => {
       'fetch',
       vi.fn(async () => new Response(JSON.stringify({ origins: [] }))),
     );
-    render(<SourcesPanel projectId="project-1" readOnly={false} />);
+    render(<SourcesPanel projectId="project-1" access="owner" />);
     const search = await screen.findByTestId('sources-search');
     fireEvent.change(search, { target: { value: 'hiring' } });
     const list = screen.getByTestId('sources-file-list');
@@ -89,7 +89,7 @@ describe('notebook sources', () => {
       return new Response(JSON.stringify({ status: 'refreshed' }));
     });
     vi.stubGlobal('fetch', fetchMock);
-    render(<SourcesPanel projectId="project-1" readOnly={false} />);
+    render(<SourcesPanel projectId="project-1" access="owner" />);
     const refresh = await screen.findByRole('button', {
       name: 'Refresh Roadmap.docx from Google Drive',
     });

@@ -4,6 +4,7 @@ import { CONVERSATION_SHARE_VISIBILITIES } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { createError } from '@/lib/errors';
 import { assertOrganizationSharedViewerAdmission } from '@/lib/services/organization-shared-viewer-admission';
+import { shareOwnerMayServe } from '@/lib/services/share-owner-eligibility';
 import { resolveOrgMembershipForOrganization } from '@/lib/services/org-sharing-service';
 import { stripCitationMarkup } from '@agiworkforce/provider-protocol';
 import { withoutStoredCitationMarkupRow } from '@/lib/server/stored-assistant-text';
@@ -289,7 +290,7 @@ export async function getOrgReadableSessionByToken(
       limit 1`,
     [token],
   );
-  if (!rows[0]) return null;
+  if (!rows[0] || !(await shareOwnerMayServe(rows[0].owner_id))) return null;
   const session = rowToSession(rows[0]);
   await assertOrganizationSharedViewerAdmission(db, viewerUserId, {
     type: 'session',

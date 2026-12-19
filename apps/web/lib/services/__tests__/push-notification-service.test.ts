@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   execute: vi.fn(),
   fetch: vi.fn(),
   enqueueJob: vi.fn(),
+  recordAuditEvent: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -19,6 +20,10 @@ vi.mock('@/lib/jobs/job-service', async (importOriginal) => ({
 }));
 vi.mock('@/lib/logger', () => ({
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+}));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModule2>()),
+  recordAuditEvent: mocks.recordAuditEvent,
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: mocks.query, execute: mocks.execute }),
@@ -37,8 +42,13 @@ const VAPID_PUBLIC_KEY_ENV = 'WEB_PUSH_VAPID_PUBLIC_KEY';
 const VAPID_PRIVATE_KEY_ENV = 'WEB_PUSH_VAPID_PRIVATE_KEY';
 const VAPID_SUBJECT_ENV = 'WEB_PUSH_VAPID_SUBJECT';
 
-const { deviceAcceptsNotice, getPushTokensForUser, resumeDeferredPush, sendPushToUser } =
-  await import('../push-notification-service');
+const {
+  deviceAcceptsNotice,
+  getPushTokensForUser,
+  resumeDeferredPush,
+  revokeSignedOutPushDelivery,
+  sendPushToUser,
+} = await import('../push-notification-service');
 const { resetWebPushCredentialCache } = await import('../web-push-service');
 
 const TOKEN_A = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]';
@@ -76,6 +86,118 @@ describe('getPushTokensForUser', () => {
     ]);
 
     await expect(getPushTokensForUser('user-1')).resolves.toEqual([TOKEN_A]);
+  });
+});
+
+describe('revokeSignedOutPushDelivery', () => {
+  const request = new Request('http://localhost:3000/api/settings/sessions', { method: 'DELETE' });
+
+  function scopedDb(rowsBySql: Array<[RegExp, Array<{ id: string }>]>) {
+    const query = vi.fn(
+      async (sql: string, _params?: unknown[]) =>
+        rowsBySql.find(([match]) => match.test(sql))?.[1] ?? [],
+    );
+    return { db: { query, execute: vi.fn() } as never, query };
+  }
+
+  it('clears the tokens of the phones registered under the ended sessions only', async () => {
+    const { db, query } = scopedDb([[/mobile_devices/, [{ id: 'install-1' }]]]);
+
+    const revoked = await revokeSignedOutPushDelivery(db, {
+      userId: 'user-1',
+      scope: { kind: 'sessions', sessionIds: ['sess_a', 'sess_b'] },
+      request,
+      source: 'revoke_session',
+    });
+
+    expect(revoked).toBe(1);
+    expect(query).toHaveBeenCalledTimes(1);
+    const [sql, params] = query.mock.calls[0]! as unknown as [string, unknown[]];
+    expect(sql).toMatch(/update public\.mobile_devices\s+set push_token = null/);
+    expect(sql).toContain('where user_id = $1');
+    expect(sql).toContain('id::text in (');
+    expect(sql).toContain("surface = 'mobile' and identity_session_id = any($2::text[])");
+    expect(sql).not.toContain('web_push_subscriptions');
+    expect(params).toEqual(['user-1', ['sess_a', 'sess_b']]);
+  });
+
+  it('touches nothing when no session ended', async () => {
+    const { db, query } = scopedDb([]);
+
+    await expect(
+      revokeSignedOutPushDelivery(db, {
+        userId: 'user-1',
+        scope: { kind: 'sessions', sessionIds: [] },
+        request,
+        source: 'revoke_session',
+      }),
+    ).resolves.toBe(0);
+    expect(query).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('clears every phone token and drops every browser registration when every session ended', async () => {
+    const { db, query } = scopedDb([
+      [/mobile_devices/, [{ id: 'install-1' }, { id: 'install-2' }]],
+      [/web_push_subscriptions/, [{ id: 'browser-1' }]],
+    ]);
+
+    const revoked = await revokeSignedOutPushDelivery(db, {
+      userId: 'user-1',
+      scope: { kind: 'all' },
+      request,
+      source: 'revoke_all_sessions',
+    });
+
+    expect(revoked).toBe(3);
+    const statements = query.mock.calls.map(([sql, params]) => [String(sql), params]);
+    expect(statements).toEqual([
+      [
+        expect.stringMatching(
+          /update public\.mobile_devices[\s\S]*where user_id = \$1 and push_token is not null/,
+        ),
+        ['user-1'],
+      ],
+      [
+        expect.stringMatching(/delete from public\.web_push_subscriptions\s+where user_id = \$1/),
+        ['user-1'],
+      ],
+    ]);
+  });
+
+  it('records what it stopped in the audit trail, and nothing when there was nothing to stop', async () => {
+    const { db } = scopedDb([[/mobile_devices/, [{ id: 'install-1' }]]]);
+    await revokeSignedOutPushDelivery(db, {
+      userId: 'user-1',
+      scope: { kind: 'all' },
+      request,
+      source: 'revoke_all_sessions',
+    });
+
+    expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(1);
+    const [event] = mocks.recordAuditEvent.mock.calls[0]!;
+    expect(event).toMatchObject({
+      userId: 'user-1',
+      eventType: 'device_trust_revoked',
+      request,
+      detail: {
+        resourceType: 'push_registration',
+        source: 'revoke_all_sessions',
+        count: 1,
+        trusted: false,
+      },
+    });
+    const { sanitizeAuditDetail } = await vi.importActual<ImportedModule2>('@/lib/security-audit');
+    expect(sanitizeAuditDetail(event.detail)).toEqual(event.detail);
+
+    mocks.recordAuditEvent.mockClear();
+    await revokeSignedOutPushDelivery(scopedDb([]).db, {
+      userId: 'user-1',
+      scope: { kind: 'sessions', sessionIds: ['sess_a'] },
+      request,
+      source: 'revoke_session',
+    });
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 });
 
@@ -665,3 +787,5 @@ describe('device push preferences', () => {
 type ImportedModule0 = typeof import('@/lib/egress-policy');
 
 type ImportedModule1 = typeof import('@/lib/jobs/job-service');
+
+type ImportedModule2 = typeof import('@/lib/security-audit');

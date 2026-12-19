@@ -1901,6 +1901,61 @@ export const TOOL_LOOP_STREAM_LIMITS = {
   keepRecentToolResults: KEEP_RECENT_TOOL_RESULTS,
 } as const;
 
+export interface CallOrderTurn {
+  /**
+   * Runs `step` after every earlier turn has run its own step or been released,
+   * or once `waitAtMostMs` has passed, so a call whose own deadline is near is
+   * numbered out of order rather than lost to a slower call ahead of it.
+   */
+  run<T>(step: () => T, waitAtMostMs?: number): Promise<T>;
+  /** Lets later turns go when this call ends without running a step. */
+  release(): void;
+}
+
+/**
+ * Hands out turns in the order calls are issued. Each call's numbering step
+ * waits for the earlier calls only, and a call that fails, times out or never
+ * numbers anything releases its turn when it ends, so nothing waits forever.
+ */
+/** Time left before a call's own deadline when it stops waiting for its turn to number. */
+const CALL_ORDER_NUMBERING_MARGIN_MS = 2_000;
+
+export function createCallOrderTurnstile(): { take(): CallOrderTurn } {
+  let previous: Promise<void> = Promise.resolve();
+  return {
+    take() {
+      const before = previous;
+      let release!: () => void;
+      const own = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      previous = before.then(() => own);
+      return {
+        async run<T>(step: () => T, waitAtMostMs?: number): Promise<T> {
+          if (waitAtMostMs === undefined) {
+            await before;
+          } else {
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            await Promise.race([
+              before,
+              new Promise<void>((resolve) => {
+                timer = setTimeout(resolve, Math.max(0, waitAtMostMs));
+              }),
+            ]);
+            clearTimeout(timer);
+          }
+          try {
+            return step();
+          } finally {
+            release();
+          }
+        },
+        release: () => release(),
+      };
+    },
+  };
+}
+
 export async function mapWithConcurrency<T, R>(
   items: readonly T[],
   limit: number,
@@ -2858,6 +2913,12 @@ async function runMcpTool(
     onWebSearchSpend?: (spend: WebSearchSpend) => void;
     freeTrialSpend?: FreeTrialToolSpend;
     sourcePositionFor?: (url: string) => number | undefined;
+    /**
+     * Runs a step that takes citation numbers once every call issued before
+     * this one in the same batch has taken its own, so numbers follow the order
+     * the model asked in rather than the order the searches happened to finish.
+     */
+    numberInCallOrder?: <T>(step: () => T) => Promise<T>;
     isRetrievedSource?: (url: string) => boolean;
     clientTimeZone?: string;
     /** The card kinds the client declared it can draw (`x_interactive_cards.supported`). */
@@ -3441,7 +3502,10 @@ async function runMcpTool(
     }
     // A fetched page takes its number from the same ledger as a search result,
     // and the model is told it, or it can only guess which [n] names the page.
-    const position = executionContext?.sourcePositionFor?.(outcome.url);
+    const positionFor = () => executionContext?.sourcePositionFor?.(outcome.url);
+    const position = executionContext?.numberInCallOrder
+      ? await executionContext.numberInCallOrder(positionFor)
+      : positionFor();
     const fenced = fenceFetchedPage(outcome.url, outcome.title, outcome.content);
     return {
       content: position === undefined ? fenced : `Source [${position}]\n${fenced}`,
@@ -3504,12 +3568,16 @@ async function runMcpTool(
           ),
         }
       : outcome;
-    return {
-      content: formatWebSearchResultForModel(
+    const numbered = () =>
+      formatWebSearchResultForModel(
         enrichedAfterCap,
         executionContext?.sourcePositionFor,
         executionContext?.webSearchCall,
-      ),
+      );
+    return {
+      content: executionContext?.numberInCallOrder
+        ? await executionContext.numberInCallOrder(numbered)
+        : numbered(),
       isError: !enrichedAfterCap.ok,
       sources: webSearchResultsToFetchedSources(enrichedAfterCap),
       ...(enrichedAfterCap.ok && enrichedAfterCap.results.length === 0
@@ -6714,7 +6782,16 @@ export async function* runToolLoop(
     const results: Array<{ tc: PendingToolCall } & ToolLoopToolResult> = [];
     const callsNotRun = new Set<PendingToolCall>();
 
-    const executeTool = (tc: PendingToolCall): Promise<ToolLoopToolResult> => {
+    const executeTool = (
+      tc: PendingToolCall,
+      inCallOrder?: CallOrderTurn['run'],
+    ): Promise<ToolLoopToolResult> => {
+      const numberingDeadlineAt =
+        now() + nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, inFlightWindowMs, now() - startedAt);
+      const numberInCallOrder = inCallOrder
+        ? <T>(step: () => T) =>
+            inCallOrder(step, numberingDeadlineAt - now() - CALL_ORDER_NUMBERING_MARGIN_MS)
+        : undefined;
       if (turnProhibitsTool(turnToolProhibition, tc.qualifiedName)) {
         return Promise.resolve({
           content: prohibitedToolResultMessage(tc.qualifiedName),
@@ -6914,6 +6991,7 @@ export async function* runToolLoop(
               },
               ...(callSpend ? { freeTrialSpend: callSpend } : {}),
               sourcePositionFor,
+              ...(numberInCallOrder ? { numberInCallOrder } : {}),
               isRetrievedSource,
               loadSkillInstallOverrides,
               allowSkill: (skillName) =>
@@ -7052,12 +7130,23 @@ export async function* runToolLoop(
       );
     };
 
+    // Calls run side by side but take citation numbers in the order the model
+    // issued them: it reads its first search's results as [1], and numbering by
+    // finishing order gave that search's pages numbers it then miscounted.
+    const numberingOrder = createCallOrderTurnstile();
     const parallelResults = await mapWithConcurrency(
       readOnly,
       readOnlyConcurrency,
       async (tc) => {
-        const result = await executeTool(tc);
-        return { tc, ...result };
+        const turn = numberingOrder.take();
+        try {
+          const result = await executeTool(tc, (step, waitAtMostMs) =>
+            turn.run(step, waitAtMostMs),
+          );
+          return { tc, ...result };
+        } finally {
+          turn.release();
+        }
       },
       { drainOnError: true },
     );

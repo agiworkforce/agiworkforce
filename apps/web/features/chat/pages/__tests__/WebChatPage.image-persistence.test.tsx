@@ -158,7 +158,7 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
         aspectRatio: string;
         resolution: string;
         durationSecs: number;
-        inputImages?: { kind: 'first_frame'; imageBase64: string };
+        inputImages?: { kind: 'first_frame'; image: { b64_json: string } };
       },
     ) => void;
   }) => (
@@ -195,7 +195,7 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
             aspectRatio: '9:16',
             resolution: '1080p',
             durationSecs: 8,
-            inputImages: { kind: 'first_frame', imageBase64: 'Zml4dHVyZQ==' },
+            inputImages: { kind: 'first_frame', image: { b64_json: 'Zml4dHVyZQ==' } },
           })
         }
       >
@@ -725,7 +725,7 @@ describe('WebChatPage paid image transcript recovery', () => {
     expect(mocks.startVideoGeneration).toHaveBeenCalledWith(
       'synthetic page image video prompt',
       expect.objectContaining({
-        inputImages: { kind: 'first_frame', imageBase64: 'Zml4dHVyZQ==' },
+        inputImages: { kind: 'first_frame', image: { b64_json: 'Zml4dHVyZQ==' } },
       }),
     );
   });

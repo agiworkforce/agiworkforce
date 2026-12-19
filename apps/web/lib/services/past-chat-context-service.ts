@@ -18,6 +18,7 @@ import {
 } from '@agiworkforce/utils';
 import { withSpan } from '@/lib/observability/span';
 import { logger } from '@/lib/logger';
+import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
 import { createPostgresSearchProvider } from './retrieval-search-service';
 import {
   GLOBAL_MEMORY_SCOPE,
@@ -347,7 +348,9 @@ async function loadKeywordPastChatExcerpts(
   ];
   const projectFilter = conversationScopeFilter(scope, values);
   const termFilter = terms
-    .map((term) => `m.content ilike $${values.push(`%${term}%`)}`)
+    .map(
+      (term) => `m.content ilike $${values.push(containsLikePattern(term))} ${LIKE_ESCAPE_CLAUSE}`,
+    )
     .join(' or ');
   const sinceFilter = since
     ? `and m.created_at >= $${values.push(since.toISOString())}::timestamptz`

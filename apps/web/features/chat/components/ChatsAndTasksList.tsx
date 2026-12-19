@@ -34,6 +34,10 @@ import {
   conversationHref,
 } from '@shared/components/layout/sidebar-session-actions';
 import { AGI_WORK_LABEL } from '@/features/chat/lib/agi-work';
+import {
+  TITLE_SEARCH_RATE_LIMITED_MESSAGE,
+  useConversationTitleSearch,
+} from '../hooks/use-conversation-title-search';
 
 export const CHATS_AND_TASKS_ROUTE = '/chat/chats';
 
@@ -119,9 +123,30 @@ export function ChatsAndTasksList() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
 
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const search = useConversationTitleSearch(query);
+  const searching = normalizedQuery.length > 0;
+
   const rows = useMemo<ListRow[]>(() => {
     const running = new Set([...loadingConversationIds, ...streamingConversationIds]);
-    return conversations
+    const loadedById = new Map(
+      conversations.map((conversation) => [conversation.id, conversation]),
+    );
+    const candidates = new Map<string, Conversation>();
+    for (const conversation of conversations) {
+      if (
+        !searching ||
+        (conversation.title || 'Untitled chat').toLocaleLowerCase().includes(normalizedQuery)
+      ) {
+        candidates.set(conversation.id, conversation);
+      }
+    }
+    if (searching) {
+      for (const hit of search.conversations) {
+        if (!candidates.has(hit.id)) candidates.set(hit.id, loadedById.get(hit.id) ?? hit);
+      }
+    }
+    return [...candidates.values()]
       .filter((conversation) => !conversation.isArchived && !conversation.isTemporary)
       .map((conversation) => ({
         conversation,
@@ -141,22 +166,21 @@ export function ChatsAndTasksList() {
     conversations,
     isUnread,
     loadingConversationIds,
+    normalizedQuery,
+    search.conversations,
+    searching,
     streamingConversationIds,
     workModeByConversation,
   ]);
 
-  const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleRows = useMemo(
     () =>
       rows.filter((row) => {
         if (filter === 'chats' && row.isTask) return false;
         if (filter === 'tasks' && !row.isTask) return false;
-        if (!normalizedQuery) return true;
-        return (row.conversation.title || 'Untitled chat')
-          .toLocaleLowerCase()
-          .includes(normalizedQuery);
+        return true;
       }),
-    [rows, filter, normalizedQuery],
+    [rows, filter],
   );
 
   const selectedRows = useMemo(
@@ -164,6 +188,7 @@ export function ChatsAndTasksList() {
     [visibleRows, selectedIds],
   );
 
+  const refreshSearch = search.refresh;
   const exitSelection = useCallback(() => {
     setSelecting(false);
     setSelectedIds(new Set());
@@ -202,9 +227,10 @@ export function ChatsAndTasksList() {
         exitSelection();
       } finally {
         setBulkBusy(false);
+        refreshSearch();
       }
     },
-    [exitSelection],
+    [exitSelection, refreshSearch],
   );
 
   const archiveSelected = useCallback(() => {
@@ -243,11 +269,24 @@ export function ChatsAndTasksList() {
   const openConversation = useCallback((id: string) => router.push(conversationHref(id)), [router]);
 
   const now = Date.now();
-  const showInitialLoading = rows.length === 0 && isLoading;
-  const showLoadFailure = rows.length === 0 && !isLoading && Boolean(listError);
-  const showEmpty = rows.length === 0 && !isLoading && !listError && !hasMoreConversations;
-  const showEarlierHistory = rows.length === 0 && !isLoading && !listError && hasMoreConversations;
-  const showNoMatch = rows.length > 0 && visibleRows.length === 0;
+  const searchSettled = search.status === 'ready';
+  const searchFailed = search.status === 'failed' || search.status === 'rate-limited';
+  const moreToLoad = searching ? search.hasMore : hasMoreConversations;
+  const loadingMore = searching ? search.isLoadingMore : isLoadingMoreConversations;
+  const showInitialLoading = !searching && rows.length === 0 && isLoading;
+  const showLoadFailure = !searching && rows.length === 0 && !isLoading && Boolean(listError);
+  const showEmpty =
+    !searching && rows.length === 0 && !isLoading && !listError && !hasMoreConversations;
+  const showEarlierHistory =
+    !searching && rows.length === 0 && !isLoading && !listError && hasMoreConversations;
+  const showSearching = searching && visibleRows.length === 0 && search.status === 'searching';
+  const showSearchFailure = searching && searchFailed;
+  const showNoMatch =
+    visibleRows.length === 0 &&
+    (searching ? searchSettled && !search.hasMore : rows.length > 0 && !hasMoreConversations);
+  const showNoMatchSoFar =
+    visibleRows.length === 0 &&
+    (searching ? searchSettled && search.hasMore : rows.length > 0 && hasMoreConversations);
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -257,7 +296,7 @@ export function ChatsAndTasksList() {
           Chats and tasks
         </h1>
         <div className="flex shrink-0 items-center gap-2">
-          {rows.length > 0 && (
+          {(rows.length > 0 || selecting) && (
             <Button
               type="button"
               variant="secondary"
@@ -394,11 +433,44 @@ export function ChatsAndTasksList() {
           </p>
         )}
 
+        {showSearching && (
+          <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
+            <Spinner size="sm" />
+            <span>Searching chats and tasks</span>
+          </div>
+        )}
+
+        {showSearchFailure && (
+          <div className={visibleRows.length > 0 ? 'pb-4' : 'py-10'}>
+            <p className="text-sm text-foreground" role="status">
+              {search.status === 'rate-limited'
+                ? TITLE_SEARCH_RATE_LIMITED_MESSAGE
+                : 'Couldn’t search all of your chats and tasks.'}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              className={cn(PILL, 'mt-3')}
+              onClick={search.refresh}
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+
         {showNoMatch && (
           <p className="py-10 text-sm text-muted-foreground">
-            {normalizedQuery
+            {searching
               ? `Nothing matches “${query.trim()}”.`
               : `No ${FILTER_LABELS[filter].toLocaleLowerCase()} yet.`}
+          </p>
+        )}
+
+        {showNoMatchSoFar && (
+          <p className="py-10 text-sm text-muted-foreground">
+            {searching
+              ? 'No matches in what has loaded so far. Older chats may be further back.'
+              : `No ${FILTER_LABELS[filter].toLocaleLowerCase()} in what has loaded so far. Older ones may be further back.`}
           </p>
         )}
 
@@ -419,17 +491,17 @@ export function ChatsAndTasksList() {
           </ul>
         )}
 
-        {hasMoreConversations && !showInitialLoading && !showLoadFailure && (
+        {moreToLoad && !showInitialLoading && !showLoadFailure && (
           <div className="mt-4 flex justify-center">
             <Button
               type="button"
               variant="ghost"
               className={cn(PILL, 'gap-1.5')}
-              disabled={isLoadingMoreConversations}
-              onClick={() => void loadMoreConversations()}
+              disabled={loadingMore}
+              onClick={() => (searching ? search.loadMore() : void loadMoreConversations())}
             >
-              {isLoadingMoreConversations && <Spinner size="sm" />}
-              {isLoadingMoreConversations ? 'Loading more' : 'Load more'}
+              {loadingMore && <Spinner size="sm" />}
+              {loadingMore ? 'Loading more' : 'Load more'}
             </Button>
           </div>
         )}

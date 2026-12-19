@@ -9,8 +9,20 @@ const CACHE_KEY_PREFIX = 'provider-proxy:gate:v1';
 /**
  * How long an ALLOWED gate decision may be trusted without a fresh database
  * read. Bounds, rather than eliminates, the window in which a session keeps
- * spending after its workspace flips to `billing_read_only` mid-session: the
- * whole reason this cache exists is to keep the per-call hot path off the
+ * spending after any refusal `evaluateManagedComputeAccess` can return takes
+ * effect mid-session: `billing_read_only` or a lapsed subscription, the
+ * workspace turning off managed compute or the Code feature, or a spend limit.
+ * Nothing clears an entry when access is revoked, so new calls can be served
+ * for up to this many seconds from when the entry was written, and a call
+ * already streaming can run to the proxy route's `maxDuration`
+ * (docs/security/security.md, section 1.6). A spend limit can lag up to
+ * `SPEND_CACHE_TTL_MS` longer, because the decision written here may rest on
+ * the spend service's own per-instance allow cache. This bounds only harness
+ * sessions served through the provider proxy: a native-loop turn (no
+ * `runtimeId`, which includes GitHub coding tasks) calls the model from the
+ * server, never reads this cache, and meets a revocation only at its next turn
+ * or a GitHub task's pre-push check, within `CLOUD_CODE_AGENT_TURN_BUDGET_MS`.
+ * The whole reason this cache exists is to keep the per-call hot path off the
  * database, so some staleness is the deliberate trade. A REFUSED decision is
  * never cached, {@link invalidateCachedProviderProxyAccess} clears any stale
  * ALLOWED entry instead, so a session that starts failing re-checks on every

@@ -1,8 +1,13 @@
-import type {
-  ManagedMediaImageAspectRatio,
-  ManagedMediaImageOperation,
+import {
+  MANAGED_MEDIA_IMAGE_REF_MAX_BYTES,
+  type ManagedMediaImageAspectRatio,
+  type ManagedMediaImageOperation,
 } from '@agiworkforce/cloud-contracts';
 import { getModelMetadataById, getModels, isModelLive } from '@agiworkforce/types';
+import {
+  type MediaImageInput,
+  MediaImageTooLargeError,
+} from '@features/media/lib/media-image-refs';
 
 export type ImageAspectRatio = 'auto' | ManagedMediaImageAspectRatio;
 
@@ -162,17 +167,17 @@ export interface ResolvedImageGenerationRequestOptions {
    * not a fresh generation from the same prompt.
    */
   operation?: ManagedMediaImageOperation;
-  sourceImageBase64?: string;
-  maskImageBase64?: string;
-  referenceImagesBase64?: string[];
+  sourceImage?: MediaImageInput;
+  maskImage?: MediaImageInput;
+  referenceImages?: MediaImageInput[];
   transparentBackground?: boolean;
 }
 
 export interface ImageEditRequest {
   operation: ManagedMediaImageOperation;
-  sourceImageBase64: string;
-  maskImageBase64?: string;
-  referenceImagesBase64?: string[];
+  sourceImage: MediaImageInput;
+  maskImage?: MediaImageInput;
+  referenceImages?: MediaImageInput[];
   transparentBackground?: boolean;
 }
 
@@ -200,11 +205,9 @@ export function resolveImageGenerationRequestOptions(
     ...(edit
       ? {
           operation: edit.operation,
-          sourceImageBase64: edit.sourceImageBase64,
-          ...(edit.maskImageBase64 ? { maskImageBase64: edit.maskImageBase64 } : {}),
-          ...(edit.referenceImagesBase64?.length
-            ? { referenceImagesBase64: edit.referenceImagesBase64 }
-            : {}),
+          sourceImage: edit.sourceImage,
+          ...(edit.maskImage ? { maskImage: edit.maskImage } : {}),
+          ...(edit.referenceImages?.length ? { referenceImages: edit.referenceImages } : {}),
         }
       : {}),
     ...(transparentBackground || edit?.transparentBackground
@@ -213,35 +216,12 @@ export function resolveImageGenerationRequestOptions(
   };
 }
 
-/**
- * An attached image as the inline bytes the managed media route takes.
- *
- * `FileReader` rather than `File.arrayBuffer()` plus `btoa`: the reader is the
- * one path every browser and jsdom implement, and it hands back base64 already
- * encoded, so a multi-megapixel PNG never becomes a megabyte-long argument list.
- */
-export function readImageFileAsBase64(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error('The image could not be read.'));
-    reader.onload = () => {
-      const result = reader.result;
-      const base64 = typeof result === 'string' ? result.slice(result.indexOf(',') + 1) : '';
-      if (!base64) {
-        reject(new Error('The image could not be read.'));
-        return;
-      }
-      resolve(base64);
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 const REFERENCE_IMAGE_MAX_EDGE = 1024;
 const REFERENCE_IMAGE_QUALITY = 0.9;
 
-export async function readReferenceImageAsBase64(file: Blob): Promise<string> {
-  if (typeof createImageBitmap !== 'function') return readImageFileAsBase64(file);
+/** A guide image at the size a model reads it, so it costs the request no more than it needs. */
+export async function downscaleReferenceImage(file: Blob): Promise<Blob> {
+  if (typeof createImageBitmap !== 'function') return file;
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, REFERENCE_IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
@@ -250,26 +230,90 @@ export async function readReferenceImageAsBase64(file: Blob): Promise<string> {
   const context = canvas.getContext('2d');
   if (!context) {
     bitmap.close();
-    return readImageFileAsBase64(file);
+    return file;
   }
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/jpeg', REFERENCE_IMAGE_QUALITY),
   );
-  return readImageFileAsBase64(blob ?? file);
+  return blob ?? file;
+}
+
+const EDIT_SOURCE_MAX_EDGE = 2048;
+const EDIT_SOURCE_JPEG_QUALITY = 0.85;
+const ALPHA_IMAGE_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/webp', 'image/gif']);
+
+function canvasBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new MediaImageTooLargeError())),
+      type,
+      quality,
+    ),
+  );
+}
+
+async function redraw(image: Blob, width: number, height: number): Promise<HTMLCanvasElement> {
+  const bitmap = await createImageBitmap(image);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    bitmap.close();
+    throw new MediaImageTooLargeError();
+  }
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  return canvas;
+}
+
+/**
+ * The picture to edit, and its mask, within the size one media image may be.
+ * A photo over it is redrawn smaller, as guide images and video frames already
+ * are; a mask is redrawn to the same size, because the model reads the mask
+ * pixel for pixel against the source.
+ */
+export async function fitEditImages(
+  source: Blob,
+  mask?: Blob,
+): Promise<{ source: Blob; mask?: Blob }> {
+  const fits = (image: Blob | undefined) =>
+    image === undefined || image.size <= MANAGED_MEDIA_IMAGE_REF_MAX_BYTES;
+  if (fits(source) && fits(mask)) return { source, ...(mask ? { mask } : {}) };
+  if (typeof createImageBitmap !== 'function') throw new MediaImageTooLargeError();
+
+  const measured = await createImageBitmap(source);
+  const scale = Math.min(1, EDIT_SOURCE_MAX_EDGE / Math.max(measured.width, measured.height));
+  const width = Math.max(1, Math.round(measured.width * scale));
+  const height = Math.max(1, Math.round(measured.height * scale));
+  measured.close();
+
+  const sourceCanvas = await redraw(source, width, height);
+  let fitted = ALPHA_IMAGE_TYPES.has(source.type)
+    ? await canvasBlob(sourceCanvas, 'image/png')
+    : await canvasBlob(sourceCanvas, 'image/jpeg', EDIT_SOURCE_JPEG_QUALITY);
+  if (!fits(fitted) && !mask) {
+    fitted = await canvasBlob(sourceCanvas, 'image/jpeg', EDIT_SOURCE_JPEG_QUALITY);
+  }
+  const fittedMask = mask
+    ? await canvasBlob(await redraw(mask, width, height), 'image/png')
+    : undefined;
+  if (!fits(fitted) || !fits(fittedMask)) throw new MediaImageTooLargeError();
+  return { source: fitted, ...(fittedMask ? { mask: fittedMask } : {}) };
 }
 
 const REFRAME_RATIO_TOLERANCE = 0.01;
 
-function canvasPngBase64(canvas: HTMLCanvasElement): Promise<string> {
+function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => {
       if (!blob) {
         reject(new Error('The image could not be prepared for reframing.'));
         return;
       }
-      readImageFileAsBase64(blob).then(resolve, reject);
+      resolve(blob);
     }, 'image/png'),
   );
 }
@@ -314,15 +358,12 @@ export async function buildReframeEdit(
   maskContext.fillRect(left, top, bitmap.width, bitmap.height);
   bitmap.close();
 
-  const [sourceImageBase64, maskImageBase64] = await Promise.all([
-    canvasPngBase64(source),
-    canvasPngBase64(mask),
-  ]);
-  return { kind: 'edit', edit: { operation: 'outpaint', sourceImageBase64, maskImageBase64 } };
+  const [sourceImage, maskImage] = await Promise.all([canvasPng(source), canvasPng(mask)]);
+  return { kind: 'edit', edit: { operation: 'outpaint', sourceImage, maskImage } };
 }
 
-export async function readImageUrlAsBase64(url: string): Promise<string> {
+export async function readImageUrl(url: string): Promise<Blob> {
   const response = await fetch(url, { credentials: 'same-origin' });
   if (!response.ok) throw new Error('The generated image could not be read for editing.');
-  return readImageFileAsBase64(await response.blob());
+  return response.blob();
 }
