@@ -114,7 +114,9 @@ describe('web tool metadata declares through the shared contract', () => {
       'get_thread',
       'get_message',
       'list_drafts',
+      'get_draft',
       'list_labels',
+      'list_filters',
     ]) {
       const name = `mcp__gmail__${tool}`;
       expect(resolveConnectorToolMetadata('gmail', tool).actionClass).toBe('read');
@@ -126,6 +128,61 @@ describe('web tool metadata declares through the shared contract', () => {
     expect(policyAutoApprovesTool('auto_approve_read_only', 'mcp__gmail__label_message')).toBe(
       false,
     );
+  });
+
+  it.each(['send_message', 'reply', 'forward', 'send_draft'])(
+    'treats Gmail %s as a send that every policy asks about',
+    (tool) => {
+      const name = `mcp__gmail__${tool}`;
+      expect(resolveConnectorToolMetadata('gmail', tool).actionClass).toBe('external_send');
+      expect(toolExternalDelivery(name)).toBe('send');
+      expect(policyAutoApprovesTool('auto_approve_read_only', name)).toBe(false);
+      expect(policyAutoApprovesTool('autonomous', name)).toBe(false);
+      expect(isParallelSafeTool(name)).toBe(false);
+    },
+  );
+
+  it('runs Google Drive and Calendar reads unasked and asks for every change', () => {
+    const reads: Record<string, readonly string[]> = {
+      'google-drive': [
+        'search_files',
+        'list_recent_files',
+        'read_file_content',
+        'download_file_content',
+        'get_file_metadata',
+        'get_file_permissions',
+        'list_file_revisions',
+        'list_shared_drives',
+        'get_shared_drive_metadata',
+      ],
+      'google-calendar': [
+        'list_calendars',
+        'list_events',
+        'search_events',
+        'get_event',
+        'suggest_time',
+      ],
+    };
+    for (const [connectorId, tools] of Object.entries(reads)) {
+      for (const tool of tools) {
+        const name = `mcp__${connectorId}__${tool}`;
+        expect(resolveConnectorToolMetadata(connectorId, tool).actionClass, name).toBe('read');
+        expect(policyAutoApprovesTool('auto_approve_read_only', name), name).toBe(true);
+      }
+    }
+    for (const name of [
+      'mcp__google-drive__share_file',
+      'mcp__google-drive__create_file',
+      'mcp__google-drive__trash_file',
+      'mcp__google-calendar__create_event',
+      'mcp__google-calendar__update_event',
+      'mcp__google-calendar__respond_to_event',
+      'mcp__google-calendar__delete_event',
+    ]) {
+      expect(policyAutoApprovesTool('auto_approve_read_only', name), name).toBe(false);
+      expect(policyAutoApprovesTool('autonomous', name), name).toBe(false);
+    }
+    expect(toolExternalDelivery('mcp__google-calendar__create_event')).toBe('send');
   });
 
   it('requires approval and refuses blind retry for Gmail draft creation', () => {
