@@ -285,7 +285,7 @@ revision: "f51d16e747"
 
 **Load repository instruction files.** The agent loads the repository's instruction files (AGENTS.md, CLAUDE.md) and follows them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile done, CLI done, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done
 - Feature: [F067-10 Repository memory, instruction files and skills](../../20-features/067-coding-capabilities-and-developer-workflows/F067-10-repository-memory-instruction-files-and-skills.md)
 - Competitor trace: CAP-coding-workflows-14, CAP-coding-workflows-22
 

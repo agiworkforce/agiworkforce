@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 The recurring work that keeps the product current after the public Free launch: what runs on its
 own, what a person or agent has to do on a calendar, and who owns each. It does not restate the

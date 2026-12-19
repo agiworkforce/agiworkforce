@@ -7,7 +7,7 @@ import type { RoutingRuntimeState } from '../runtime-state';
 const AUTO_ALIAS = 'auto';
 const WEB_RUNTIME_PROFILE = 'web/cloud-chat';
 const MANAGED = 'managed_cloud' as const;
-const PAID_TIER = 'pro';
+const PAID_TIER = 'premium';
 const ECONOMY_ONLY_TIER = 'basic';
 const MAX_FALLBACK_ROUTES = 4;
 const PARKED_REASON = 'circuit_open' as const;

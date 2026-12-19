@@ -34,7 +34,7 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) 
 }));
 vi.mock('@/lib/server/file-storage', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  resolveFileStorageAllowance: vi.fn(async () => ({ planTier: 'pro' })),
+  resolveFileStorageAllowance: vi.fn(async () => ({ planTier: 'premium' })),
   assertFileStorageAvailable: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/server/external-resource-references', async (importOriginal) => ({

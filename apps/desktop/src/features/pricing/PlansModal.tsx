@@ -33,9 +33,9 @@ const TIER_ORDER: UIPlanTier[] = [
   'byok',
   'free',
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
   'team',
 ];
 

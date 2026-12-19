@@ -122,13 +122,13 @@ revision: "f51d16e747"
 
 ## GAP-F010-02-NOTBUILT
 
-**Move and duplicate: not built on CLI, VS Code**
+**Move and duplicate: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code
+- Apps: CLI, VS Code, Chrome
 - Features: [F010-02](../../20-features/010-modal-and-dialog-inventory/F010-02-move-and-duplicate.md)
-- Requirement items: S10.03
-- Detail: CLI: S10.03; VS Code: S10.03
+- Requirement items: S10.03, S10.04
+- Detail: CLI: S10.03; VS Code: S10.03; Chrome: S10.04
 
 ## GAP-F010-03-01
 

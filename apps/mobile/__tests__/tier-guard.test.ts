@@ -19,11 +19,11 @@ describe('mapBillingPlanToUIPlan, all current BillingPlanTier values', () => {
   });
 
   it('maps pro → pro', () => {
-    expect(mapBillingPlanToUIPlan('pro')).toBe('pro');
+    expect(mapBillingPlanToUIPlan('premium')).toBe('premium');
   });
 
   it('maps team → pro (team uses pro gate, no team UIPlanTier)', () => {
-    expect(mapBillingPlanToUIPlan('team')).toBe('pro');
+    expect(mapBillingPlanToUIPlan('team')).toBe('premium');
   });
 
   it('maps max → max', () => {
@@ -42,7 +42,7 @@ describe('guardProviderSwitch, allow cases', () => {
 
   it('allows switch when currentProvider is null regardless of tier', () => {
     expect(guardProviderSwitch(null, 'anthropic', 'free')).toBe('allow');
-    expect(guardProviderSwitch(null, 'google', 'pro')).toBe('allow');
+    expect(guardProviderSwitch(null, 'google', 'premium')).toBe('allow');
     expect(guardProviderSwitch(null, 'xai', 'max')).toBe('allow');
   });
 
@@ -61,7 +61,7 @@ describe('guardProviderSwitch, allow cases', () => {
 });
 
 describe('guardProviderSwitch, upgrade-required cases', () => {
-  const belowMaxTiers: Tier[] = ['free', 'byok', 'local-only', 'pro', 'team'];
+  const belowMaxTiers: Tier[] = ['free', 'byok', 'local-only', 'premium', 'team'];
 
   for (const tier of belowMaxTiers) {
     it(`blocks cross-provider switch for sub-max tier "${tier}"`, () => {
@@ -74,7 +74,7 @@ describe('guardProviderSwitch, upgrade-required cases', () => {
   });
 
   it('blocks cross-provider switch at pro tier (below canonical max gate)', () => {
-    expect(guardProviderSwitch('anthropic', 'openai', 'pro')).toBe('upgrade-required');
+    expect(guardProviderSwitch('anthropic', 'openai', 'premium')).toBe('upgrade-required');
   });
 
   it('blocks cross-provider switch at team tier (maps to pro, below max gate)', () => {
@@ -98,14 +98,14 @@ describe('guardProviderSwitch, edge cases and stress tests', () => {
   });
 
   it('null currentProvider + any tier always allows (new thread)', () => {
-    const tiers: Tier[] = ['free', 'byok', 'local-only', 'pro', 'team', 'max', 'enterprise'];
+    const tiers: Tier[] = ['free', 'byok', 'local-only', 'premium', 'team', 'max', 'enterprise'];
     for (const tier of tiers) {
       expect(guardProviderSwitch(null, 'openai', tier)).toBe('allow');
     }
   });
 
   it('same provider always allows regardless of tier (no cross-provider switch)', () => {
-    const tiers: Tier[] = ['free', 'byok', 'local-only', 'pro', 'team', 'max', 'enterprise'];
+    const tiers: Tier[] = ['free', 'byok', 'local-only', 'premium', 'team', 'max', 'enterprise'];
     for (const tier of tiers) {
       expect(guardProviderSwitch('anthropic', 'anthropic', tier)).toBe('allow');
     }
@@ -113,13 +113,13 @@ describe('guardProviderSwitch, edge cases and stress tests', () => {
 
   it('team tier behaves identically to pro tier for all switching scenarios', () => {
     expect(guardProviderSwitch('anthropic', 'openai', 'team')).toBe(
-      guardProviderSwitch('anthropic', 'openai', 'pro'),
+      guardProviderSwitch('anthropic', 'openai', 'premium'),
     );
     expect(guardProviderSwitch(null, 'openai', 'team')).toBe(
-      guardProviderSwitch(null, 'openai', 'pro'),
+      guardProviderSwitch(null, 'openai', 'premium'),
     );
     expect(guardProviderSwitch('anthropic', 'anthropic', 'team')).toBe(
-      guardProviderSwitch('anthropic', 'anthropic', 'pro'),
+      guardProviderSwitch('anthropic', 'anthropic', 'premium'),
     );
   });
 });

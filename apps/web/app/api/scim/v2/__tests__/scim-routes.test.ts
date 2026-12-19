@@ -256,7 +256,7 @@ describe('SCIM authentication', () => {
 describe('SCIM entitlement gate', () => {
   it.each([
     ['free', 'free'],
-    ['pro', 'pro'],
+    ['premium', 'premium'],
     ['team', 'team'],
     ['business', 'business'],
   ])('refuses a %s plan, enterprise_controls is enterprise-only', async (_label, planTier) => {

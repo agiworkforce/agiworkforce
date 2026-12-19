@@ -114,7 +114,7 @@ function routeApi(reads: Record<string, ScheduleRead>, memberships = [ORGANIZATI
   mockApiGet.mockImplementation((path: string, options?: { headers?: Record<string, string> }) => {
     if (path === WORKSPACE_OVERVIEW_PATH) {
       return Promise.resolve({
-        access: { plan: 'pro', canManageTeam: false, maxMembers: null },
+        access: { plan: 'premium', canManageTeam: false, maxMembers: null },
         activeOrganizationId: null,
         workspaces: memberships.map((membership) => ({ ...membership, role: 'member' })),
         organization: null,
@@ -190,7 +190,7 @@ describe('notification reminders', () => {
     storedNotifications({});
     mockPatchPreferenceNamespace.mockResolvedValue(undefined);
     act(() => {
-      useTierStore.setState({ tier: 'pro' });
+      useTierStore.setState({ tier: 'premium' });
       useChatAppModeStore.setState({ appMode: 'local' });
       useAuthStore.setState({ isClerkLoaded: false, isClerkSignedIn: false, clerkUserId: null });
       useNotificationPrefsStore.setState({

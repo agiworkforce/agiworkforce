@@ -82,7 +82,7 @@ vi.mock('@/features/workspaces/hooks/use-workspaces', async (importOriginal) => 
 const overview = () => ({
   available: true,
   planAllowed: true,
-  requiredPlans: 'Pro',
+  requiredPlans: 'Premium',
   installations: [
     { id: 'installation-a', teamId: 'T123', teamName: 'Acme', installedAt: '2026-11-01' },
   ],
@@ -424,7 +424,9 @@ it('offers Upgrade through the in-app plan dialog when the plan does not include
   const stop = onAppCommand('open-upgrade', openPlans);
   try {
     const { container } = render(<SlackSection />);
-    expect(await screen.findByText('Answers in Slack are available on Pro plans.')).toBeVisible();
+    expect(
+      await screen.findByText('Answers in Slack are available on Premium plans.'),
+    ).toBeVisible();
     expect(container.querySelector('a[href="/pricing"]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
   } finally {

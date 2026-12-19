@@ -10,15 +10,16 @@ import {
   topUpUnitsForUsd,
 } from './billing-topups';
 import { EEA_COUNTRY_CODES } from './country-groups';
+import { currentStoreProductKey } from './renamed-plan-keys';
 
 export type MobileIapPlatform = 'ios' | 'android';
 export type MobileIapProductKind = 'subscription' | 'top_up';
 
 export const MOBILE_IAP_SUBSCRIPTION_PRODUCT_KEYS = [
   'subscription_basic_monthly',
-  'subscription_pro_monthly',
+  'subscription_premium_monthly',
   'subscription_max_monthly',
-  'subscription_max_15x_monthly',
+  'subscription_ultra_monthly',
 ] as const;
 
 export const MOBILE_IAP_TOP_UP_AMOUNTS_USD = [10, 20, 50, 100] as const;
@@ -76,11 +77,11 @@ export const MOBILE_IAP_PRODUCT_DEFINITIONS = [
     intendedPriceUsd: requireMonthlyPlanPriceUsd('basic'),
   },
   {
-    key: 'subscription_pro_monthly',
+    key: 'subscription_premium_monthly',
     kind: 'subscription',
-    planTier: 'pro',
+    planTier: 'premium',
     interval: 'monthly',
-    intendedPriceUsd: requireMonthlyPlanPriceUsd('pro'),
+    intendedPriceUsd: requireMonthlyPlanPriceUsd('premium'),
   },
   {
     key: 'subscription_max_monthly',
@@ -90,11 +91,11 @@ export const MOBILE_IAP_PRODUCT_DEFINITIONS = [
     intendedPriceUsd: requireMonthlyPlanPriceUsd('max'),
   },
   {
-    key: 'subscription_max_15x_monthly',
+    key: 'subscription_ultra_monthly',
     kind: 'subscription',
-    planTier: 'max_15x',
+    planTier: 'ultra',
     interval: 'monthly',
-    intendedPriceUsd: requireMonthlyPlanPriceUsd('max_15x'),
+    intendedPriceUsd: requireMonthlyPlanPriceUsd('ultra'),
   },
   {
     key: 'top_up_10',
@@ -123,11 +124,12 @@ export const MOBILE_IAP_PRODUCT_DEFINITIONS = [
 ] as const satisfies readonly MobileIapProductDefinition[];
 
 export function getMobileIapProductDefinition(key: string): MobileIapProductDefinition | null {
-  return MOBILE_IAP_PRODUCT_DEFINITIONS.find((definition) => definition.key === key) ?? null;
+  const current = currentStoreProductKey(key);
+  return MOBILE_IAP_PRODUCT_DEFINITIONS.find((definition) => definition.key === current) ?? null;
 }
 
 export function isMobileIapProductKey(value: string): value is MobileIapProductKey {
-  return getMobileIapProductDefinition(value) !== null;
+  return MOBILE_IAP_PRODUCT_DEFINITIONS.some((definition) => definition.key === value);
 }
 
 export interface MobileIapStoreOffer {

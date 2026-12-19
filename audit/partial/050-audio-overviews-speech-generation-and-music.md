@@ -10,37 +10,34 @@ nothing is left.
 
 - Done when: An assistant reply can be played aloud as speech.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 | api | missing | Not built on this surface. |  |
 
 ## S50.02: Voice and language selection.
 
 - Done when: The user can choose the voice and language used for spoken playback.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 | api | missing | Not built on this surface. |  |
 
 ## S50.03: Speaking-rate control where supported.
 
 - Done when: Where supported, the user can set the speaking rate of playback.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 | api | missing | Not built on this surface. |  |

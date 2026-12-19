@@ -16,11 +16,11 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import { surfaceAvailabilitySummary } from '@/lib/surface-status';
 import '@/features/marketing/components/pages/company/company.css';
 
-const { basic, pro } = BILLING_PLAN_PRICING;
+const { basic, premium } = BILLING_PLAN_PRICING;
 const usd = (amount: number) => formatCurrency(amount, 'USD', 'en-US');
 const hypotheticalSubscriptions = 3;
-const hypotheticalOldBill = hypotheticalSubscriptions * pro.monthlyPriceUsd;
-const hypotheticalMonthlyDifference = hypotheticalOldBill - pro.monthlyPriceUsd;
+const hypotheticalOldBill = hypotheticalSubscriptions * premium.monthlyPriceUsd;
+const hypotheticalMonthlyDifference = hypotheticalOldBill - premium.monthlyPriceUsd;
 const updatedLabel = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'long',
   timeZone: 'UTC',
@@ -154,7 +154,7 @@ export default function SubscriptionGuidePage() {
               </Prose>
               <Prose>
                 Current USD monthly prices include {basic.label} at {usd(basic.monthlyPriceUsd)} and{' '}
-                {pro.label} at {usd(pro.monthlyPriceUsd)}. Deep Research is included on{' '}
+                {premium.label} at {usd(premium.monthlyPriceUsd)}. Deep Research is included on{' '}
                 {billingPlanCapabilityPlanLabels('deep_research')} plans, subject to account and
                 workspace access. Prices exclude applicable tax.{' '}
                 <Link href="/pricing">Compare current plans</Link>.
@@ -185,9 +185,9 @@ export default function SubscriptionGuidePage() {
               </Prose>
               <Prose>
                 Suppose your own invoices show {hypotheticalSubscriptions} subscriptions costing{' '}
-                {usd(pro.monthlyPriceUsd)} each, and you can replace all of them with one
-                subscription costing {usd(pro.monthlyPriceUsd)}. The hypothetical difference is{' '}
-                {usd(hypotheticalOldBill)} − {usd(pro.monthlyPriceUsd)} ={' '}
+                {usd(premium.monthlyPriceUsd)} each, and you can replace all of them with one
+                subscription costing {usd(premium.monthlyPriceUsd)}. The hypothetical difference is{' '}
+                {usd(hypotheticalOldBill)} − {usd(premium.monthlyPriceUsd)} ={' '}
                 {usd(hypotheticalMonthlyDifference)} a month, or{' '}
                 {usd(hypotheticalMonthlyDifference * 12)} over twelve months. These are assumed
                 inputs, not current competitor prices, equal allowances or guaranteed savings.

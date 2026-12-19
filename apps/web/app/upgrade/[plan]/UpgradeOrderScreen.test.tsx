@@ -43,7 +43,7 @@ describe('UpgradeOrderScreen', () => {
     render(<UpgradeOrderScreen plan="max" />);
     expect(screen.getByTestId('panel')).toHaveAttribute('data-plan', 'max');
 
-    const nextPrice = getBillingPlanDisplay('max_15x').monthlyPriceUsd;
+    const nextPrice = getBillingPlanDisplay('ultra').monthlyPriceUsd;
     expect(nextPrice).not.toBeNull();
     fireEvent.click(
       screen.getByRole('button', {
@@ -53,9 +53,7 @@ describe('UpgradeOrderScreen', () => {
 
     // The panel re-previews against the newly selected capacity, so the price
     // shown belongs to the plan the button will actually buy.
-    await waitFor(() =>
-      expect(screen.getByTestId('panel')).toHaveAttribute('data-plan', 'max_15x'),
-    );
+    await waitFor(() => expect(screen.getByTestId('panel')).toHaveAttribute('data-plan', 'ultra'));
   });
 
   it('offers no capacity switch for a plan that has only one', () => {

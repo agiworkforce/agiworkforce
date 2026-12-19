@@ -27,9 +27,9 @@ import {
 } from '@/lib/support/doc-metadata';
 
 const BASIC_PLAN_LABEL = getBillingPlanPricing('basic').label;
-const PRO_PLAN_LABEL = getBillingPlanPricing('pro').label;
+const PREMIUM_PLAN_LABEL = getBillingPlanPricing('premium').label;
 
-const PRO_HEADLINE_CAPABILITIES: readonly BillingPlanCapability[] = [
+const PREMIUM_HEADLINE_CAPABILITIES: readonly BillingPlanCapability[] = [
   'agi_work',
   'deep_research',
   'image_generation',
@@ -41,7 +41,7 @@ function headlineCapabilities(capabilities: readonly BillingPlanCapability[]): s
   return capabilities
     .filter(
       (capability) =>
-        PRO_HEADLINE_CAPABILITIES.includes(capability) && planCapabilityReleased(capability),
+        PREMIUM_HEADLINE_CAPABILITIES.includes(capability) && planCapabilityReleased(capability),
     )
     .map((capability) => planCapabilityLabel(capability));
 }
@@ -53,9 +53,9 @@ const BASIC_INCLUDES =
     ? `${planCapabilityLabel('managed_chat')}, plus ${HEADLINE_LIST.format(BASIC_HEADLINES)}`
     : planCapabilityLabel('managed_chat');
 
-const PRO_ADDS_OVER_BASIC = HEADLINE_LIST.format([
+const PREMIUM_ADDS_OVER_BASIC = HEADLINE_LIST.format([
   'higher usage',
-  ...headlineCapabilities(billingPlanCapabilitiesAddedOver('pro', 'basic')),
+  ...headlineCapabilities(billingPlanCapabilitiesAddedOver('premium', 'basic')),
 ]);
 
 export interface FAQ {
@@ -113,8 +113,8 @@ export const STATIC_FAQS: FAQ[] = [
   {
     id: 'faq-003',
     category: 'billing',
-    question: `What is the difference between ${BASIC_PLAN_LABEL} and ${PRO_PLAN_LABEL}?`,
-    answer: `${BASIC_PLAN_LABEL} includes ${BASIC_INCLUDES}. ${PRO_PLAN_LABEL} adds ${PRO_ADDS_OVER_BASIC}. The pricing page shows current availability, regional prices and per-plan limits.`,
+    question: `What is the difference between ${BASIC_PLAN_LABEL} and ${PREMIUM_PLAN_LABEL}?`,
+    answer: `${BASIC_PLAN_LABEL} includes ${BASIC_INCLUDES}. ${PREMIUM_PLAN_LABEL} adds ${PREMIUM_ADDS_OVER_BASIC}. The pricing page shows current availability, regional prices and per-plan limits.`,
     display_order: 3,
     is_published: true,
     updated: '2026-10-12',

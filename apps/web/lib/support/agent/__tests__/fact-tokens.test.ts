@@ -304,30 +304,30 @@ describe('help articles follow the plan catalogue', () => {
 });
 
 describe('static support answers follow the catalogue and the registry', () => {
-  it('builds the Basic and Pro comparison from the plan catalogue', () => {
+  it('builds the Basic and Premium comparison from the plan catalogue', () => {
     const answer = staticText('faq-003');
     const basic = getBillingPlanPricing('basic').label;
-    const pro = getBillingPlanPricing('pro').label;
+    const pro = getBillingPlanPricing('premium').label;
     expect(answer).toContain(`What is the difference between ${basic} and ${pro}?`);
     // Owner decision 2026-12-01: Deep Research and images start at Basic; AGI Work at Premium.
     for (const capability of ['deep_research', 'image_generation'] as const) {
       expect(canUseBillingPlanCapability('basic', capability), capability).toBe(true);
     }
     expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
-    expect(canUseBillingPlanCapability('pro', 'agi_work')).toBe(true);
+    expect(canUseBillingPlanCapability('premium', 'agi_work')).toBe(true);
     expect(answer).toContain(`${basic} includes `);
     expect(answer).toContain('plus Deep Research and Image generation.');
     expect(answer).toContain(`${pro} adds higher usage and AGI Work.`);
-    expect(getPlanCreditAllowance('pro').monthly).toBeGreaterThan(
+    expect(getPlanCreditAllowance('premium').monthly).toBeGreaterThan(
       getPlanCreditAllowance('basic').monthly,
     );
   });
 
-  it('does not sell Chrome chat or an unreleased surface as a Pro addition', () => {
+  it('does not sell Chrome chat or an unreleased surface as a Premium addition', () => {
     const answer = staticText('faq-003');
     expect(canUseBillingPlanCapability('free', 'managed_chat')).toBe(true);
     const basic = getBillingPlanPricing('basic').label;
-    const pro = getBillingPlanPricing('pro').label;
+    const pro = getBillingPlanPricing('premium').label;
     if (isReleased('chrome'))
       expect(answer).toContain(`${basic} includes Cloud chat on the web and Chrome, plus `);
     expect(answer.split(`${pro} adds `)[1]).not.toContain('Chrome');

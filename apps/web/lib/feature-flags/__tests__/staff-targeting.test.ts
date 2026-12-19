@@ -10,7 +10,7 @@ function subject(overrides: Partial<FlagSubject> = {}): FlagSubject {
     userId: 'user_customer',
     workspaceId: null,
     role: 'member',
-    plan: 'pro',
+    plan: 'premium',
     region: 'us',
     country: 'US',
     surface: 'web',

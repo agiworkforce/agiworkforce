@@ -48,7 +48,7 @@ function reservation(db: unknown, overrides: Record<string, unknown> = {}) {
     provider: 'anthropic',
     model: 'served-model',
     estimatedCostMicrousd: 5_000_000,
-    planTier: 'pro',
+    planTier: 'premium',
     isFlagship: false,
     artifactSubject: PUBLISHED,
     ...overrides,
@@ -71,7 +71,7 @@ describe('reserveManagedUsageRequest for a call an app made', () => {
     const [sql, params] = reservationSql(query)!;
     expect(sql).toContain('reserve_artifact_runtime_usage_microusd');
     expect(sql).not.toContain('reserve_managed_usage_request_with_limits_microusd');
-    const limits = getArtifactRuntimeUsageLimits({ tier: 'pro', catalogVersion: null });
+    const limits = getArtifactRuntimeUsageLimits({ tier: 'premium', catalogVersion: null });
     expect(params.slice(12)).toEqual([
       `published:${PUBLISHED_ID}`,
       5,
@@ -147,7 +147,7 @@ describe('artifactUsageSubjectKey', () => {
 
 describe('getArtifactRuntimeUsageLimits', () => {
   it('holds one app below the plan’s own five-hour ceiling', () => {
-    const plan = { tier: 'pro', catalogVersion: null };
+    const plan = { tier: 'premium', catalogVersion: null };
     const limits = getArtifactRuntimeUsageLimits(plan);
     const sessionCap = getPlanSessionUsageCapMicrousd(plan);
 
@@ -159,7 +159,7 @@ describe('getArtifactRuntimeUsageLimits', () => {
     expect(limits.capMicrousd).toBeGreaterThan(0);
     expect(sessionCap).not.toBeNull();
     expect(limits.capMicrousd!).toBeLessThan(sessionCap!);
-    expect(limits.maxCalls).toBe(getPlanMaxArtifactAiCallsPerApp('pro'));
+    expect(limits.maxCalls).toBe(getPlanMaxArtifactAiCallsPerApp('premium'));
     expect(limits.maxCalls).toBeGreaterThan(0);
   });
 
@@ -222,7 +222,7 @@ describe('reserveManagedUsageProviderStep for an app’s run', () => {
       reservation: reserved,
       operationKey: 'provider:2',
       estimatedCostMicrousd: 5_000_000,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
     });
 
@@ -231,7 +231,7 @@ describe('reserveManagedUsageProviderStep for an app’s run', () => {
     expect(params.slice(10)).toEqual([
       `published:${PUBLISHED_ID}`,
       5,
-      getArtifactRuntimeUsageLimits({ tier: 'pro', catalogVersion: null }).capMicrousd,
+      getArtifactRuntimeUsageLimits({ tier: 'premium', catalogVersion: null }).capMicrousd,
     ]);
   });
 
@@ -244,7 +244,7 @@ describe('reserveManagedUsageProviderStep for an app’s run', () => {
         reservation: reserved,
         operationKey: 'provider:3',
         estimatedCostMicrousd: 5_000_000,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
       }),
     ).rejects.toMatchObject({ status: 429, code: 'artifact_runtime_limit_reached' });
@@ -274,7 +274,7 @@ describe('reserveManagedUsageProviderStep for an app’s run', () => {
       },
       operationKey: 'provider:2',
       estimatedCostMicrousd: 5_000_000,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
     });
 

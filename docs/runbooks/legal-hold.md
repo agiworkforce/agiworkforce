@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-09-20
+Last updated: 2026-12-12
 
 How to place, verify, export and release a legal hold, and what to check when
 something looks wrong. The mechanics and their limits are in

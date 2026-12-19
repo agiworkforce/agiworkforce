@@ -29,7 +29,7 @@ const input = {
   workMode: 'chat' as const,
   provider: 'anthropic',
   model: 'claude-test',
-  planTier: 'pro',
+  planTier: 'premium',
 };
 
 function database(conversationAgent: { agent_id: string | null }[]) {

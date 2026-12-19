@@ -143,7 +143,7 @@ function overview(over: Record<string, unknown> = {}) {
     masterKey: 'ads.serving',
     killSwitchLastChange: null,
     killSwitchPhrase: PHRASE,
-    allowlist: { surfaces: ['web', 'desktop'], plans: ['free', 'pro'] },
+    allowlist: { surfaces: ['web', 'desktop'], plans: ['free', 'premium'] },
     caps: CAPS,
     range: { from: '2026-11-25', to: '2026-12-08' },
     totals: {

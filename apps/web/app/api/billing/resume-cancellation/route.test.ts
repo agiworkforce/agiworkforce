@@ -60,7 +60,7 @@ const USER_ID = 'user_resume';
 const STRIPE = { id: 'stripe-client' };
 const MANAGED = { subscriptionId: 'sub_live123', customerId: 'cus_123' };
 const KEPT_MANAGED = { subscriptionId: 'sub_live123', customerId: 'cus_123', kept: true };
-const STATE = { plan: 'pro', cancelAt: null, scheduledChange: null };
+const STATE = { plan: 'premium', cancelAt: null, scheduledChange: null };
 
 const db = { query: vi.fn(), execute: vi.fn() };
 
@@ -79,7 +79,7 @@ beforeEach(() => {
   mocks.recordAuditEvent.mockResolvedValue(undefined);
   mocks.getStripeClientOrNull.mockReturnValue(STRIPE);
   mocks.requireManagedStripeSubscription.mockResolvedValue(MANAGED);
-  mocks.currentPlanOf.mockReturnValue('pro');
+  mocks.currentPlanOf.mockReturnValue('premium');
   mocks.keepCurrentPlan.mockResolvedValue({
     managed: KEPT_MANAGED,
     cancelAtPeriodEnd: false,
@@ -108,7 +108,7 @@ describe('POST /api/billing/resume-cancellation', () => {
       expect.objectContaining({
         userId: USER_ID,
         eventType: 'plan_changed',
-        detail: expect.objectContaining({ planTier: 'pro', status: 'resumed' }),
+        detail: expect.objectContaining({ planTier: 'premium', status: 'resumed' }),
       }),
     );
     expect(mocks.readPlanChangeState).toHaveBeenCalledWith(STRIPE, KEPT_MANAGED);

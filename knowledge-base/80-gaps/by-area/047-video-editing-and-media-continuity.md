@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 47. Video editing and media continuity
 
-58 open gaps that touch this area. Area page: [20-features/047-video-editing-and-media-continuity](../../20-features/047-video-editing-and-media-continuity/README.md).
+59 open gaps that touch this area. Area page: [20-features/047-video-editing-and-media-continuity](../../20-features/047-video-editing-and-media-continuity/README.md).
 
 ## GAP-AREA047-LW03
 
@@ -219,6 +219,16 @@ revision: "f51d16e747"
 - Features: [F047-04](../../20-features/047-video-editing-and-media-continuity/F047-04-keep-characters-and-frames-consistent.md)
 - Requirement items: S47.06, S47.08
 - Detail: Mobile: S47.06, S47.08; Chrome: S47.06, S47.08
+
+## GAP-F047-04-PARTLY
+
+**Keep characters and frames consistent: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F047-04](../../20-features/047-video-editing-and-media-continuity/F047-04-keep-characters-and-frames-consistent.md)
+- Requirement items: S47.06
+- Detail: Web S47.06: Reference images are attached per clip only; no saved character or reference carried across clips | Desktop S47.06: Reference images are attached per clip only; no saved character or reference carried across clips
 
 ## GAP-F047-05-01
 

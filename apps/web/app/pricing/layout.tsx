@@ -7,9 +7,9 @@ const TITLE = 'Pricing: what each plan and each route costs';
 const LISTED_PLANS = [
   BILLING_PLAN_PRICING.free.label,
   BILLING_PLAN_PRICING.basic.label,
-  BILLING_PLAN_PRICING.pro.label,
+  BILLING_PLAN_PRICING.premium.label,
   BILLING_PLAN_PRICING.max.label,
-  BILLING_PLAN_PRICING.max_15x.label,
+  BILLING_PLAN_PRICING.ultra.label,
   BILLING_PLAN_PRICING.team.label,
 ].join(', ');
 const DESCRIPTION = `AGI public alpha pricing for ${LISTED_PLANS}, and ${BILLING_PLAN_PRICING.enterprise.label}, with Local and BYOK choices kept separate from cloud.`;

@@ -6,7 +6,7 @@ aliases: ["Repository memory (S67.37)", "Instruction files (S67.38)", "Project s
 area: "67 Coding capabilities and developer workflows"
 available_on: ["desktop", "cli", "vscode"]
 implementation: {web: "missing", desktop: "built", mobile: "missing", cli: "built", vscode: "built", chrome: "n/a"}
-verification: {web: "n/a", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S67.37", "S67.38", "S67.39"]
 depends_on: ["surface:desktop", "surface:cli", "surface:vscode", "surface:web", "surface:mobile", "mode:local", "mode:own-key", "mode:cloud", "SYS-connectors-plugins-and-skills", "SYS-memory-projects-and-context", "SYS-execution-boundaries", "SYS-security-and-privacy", "SYS-chat-turn-pipeline", "file:apps/cli/src/memory.rs", "file:apps/cli/src/compaction.rs", "file:apps/cli/src/skills.rs"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | not built | not built | n/a |
+| Web | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | not built **(disagrees with the ledger on whether it exists)** | built | not seen by a person |
 | CLI | partly built (this page lists unfinished parts) | built | not seen by a person |

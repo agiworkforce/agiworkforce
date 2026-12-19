@@ -73,7 +73,7 @@ beforeEach(() => {
   mockLinkingAvailable.mockReturnValue(true);
   mockAppConfigured.mockReturnValue(true);
   mockKeyValueStore.mockReturnValue(null);
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockGetUserScopedDb.mockResolvedValue({
     userId: 'user-1',
     organizationId: null,

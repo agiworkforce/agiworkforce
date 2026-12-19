@@ -79,11 +79,11 @@ describe('cached plan tier revalidation', () => {
       'tierStatus.cachedTier': 'max',
       'tierStatus.cachedAtMs': Date.now() - TIER_CACHE_TTL_MS - 1,
     });
-    const loadTier = vi.fn().mockResolvedValue({ tier: 'pro' });
+    const loadTier = vi.fn().mockResolvedValue({ tier: 'premium' });
 
-    await expect(resolveTier(context, loadTier)).resolves.toBe('pro');
+    await expect(resolveTier(context, loadTier)).resolves.toBe('premium');
     expect(loadTier).toHaveBeenCalledTimes(1);
-    expect(context.globalState.get('tierStatus.cachedTier')).toBe('pro');
+    expect(context.globalState.get('tierStatus.cachedTier')).toBe('premium');
     expect(isAccountTierStale(context)).toBe(false);
   });
 
@@ -101,15 +101,15 @@ describe('cached plan tier revalidation', () => {
 
   it('collapses concurrent reads into one account call', async () => {
     const context = makeContext({ 'tierStatus.cachedTier': 'max' });
-    const loadTier = vi.fn().mockResolvedValue({ tier: 'pro' });
+    const loadTier = vi.fn().mockResolvedValue({ tier: 'premium' });
 
     const [first, second] = await Promise.all([
       resolveTier(context, loadTier),
       resolveTier(context, loadTier),
     ]);
 
-    expect(first).toBe('pro');
-    expect(second).toBe('pro');
+    expect(first).toBe('premium');
+    expect(second).toBe('premium');
     expect(loadTier).toHaveBeenCalledTimes(1);
   });
 
@@ -146,19 +146,19 @@ describe('cached plan tier revalidation', () => {
   it('records the tier a successful account identity read already reported', async () => {
     const context = makeContext({ 'tierStatus.cachedTier': 'free' });
 
-    await expect(recordAccountIdentityTier(context, 'Max_15x')).resolves.toBe('max_15x');
-    expect(context.globalState.get('tierStatus.cachedTier')).toBe('max_15x');
+    await expect(recordAccountIdentityTier(context, 'Max_15x')).resolves.toBe('ultra');
+    expect(context.globalState.get('tierStatus.cachedTier')).toBe('ultra');
     expect(isAccountTierStale(context)).toBe(false);
   });
 
   it('ignores an unrecognised tier from an account identity read', async () => {
     const context = makeContext({
-      'tierStatus.cachedTier': 'pro',
+      'tierStatus.cachedTier': 'premium',
       'tierStatus.cachedAtMs': Date.now(),
     });
 
     await expect(recordAccountIdentityTier(context, 'platinum')).resolves.toBeUndefined();
-    expect(context.globalState.get('tierStatus.cachedTier')).toBe('pro');
+    expect(context.globalState.get('tierStatus.cachedTier')).toBe('premium');
   });
 
   it('re-gates the model picker when the account reports a downgrade', async () => {

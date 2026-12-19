@@ -133,13 +133,13 @@ describe('readEconomicsSummary', () => {
       cost: [costRow()],
       subscriptions: [
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           subscriptions: '2',
           apple_subscriptions: '1',
           google_subscriptions: '0',
         },
       ],
-      topUps: [{ plan_tier: 'pro', amount_cents: '1000', apple_cents: '0', google_cents: '0' }],
+      topUps: [{ plan_tier: 'premium', amount_cents: '1000', apple_cents: '0', google_cents: '0' }],
       fees: [{ amount_cents: '200' }],
     });
 
@@ -185,7 +185,7 @@ describe('readEconomicsSummary', () => {
       cost: [costRow()],
       subscriptions: [
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           subscriptions: '2',
           apple_subscriptions: '1',
           google_subscriptions: '1',
@@ -207,13 +207,13 @@ describe('readEconomicsSummary', () => {
       cost: [costRow()],
       subscriptions: [
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           subscriptions: '2',
           apple_subscriptions: '1',
           google_subscriptions: '0',
         },
       ],
-      topUps: [{ plan_tier: 'pro', amount_cents: '1000', apple_cents: '0', google_cents: '0' }],
+      topUps: [{ plan_tier: 'premium', amount_cents: '1000', apple_cents: '0', google_cents: '0' }],
       fees: [{ amount_cents: '200' }],
     });
 
@@ -247,7 +247,7 @@ describe('readEconomicsSummary', () => {
       cost: [costRow({ group_key: 'openai' })],
       subscriptions: [
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           subscriptions: '1',
           apple_subscriptions: '0',
           google_subscriptions: '0',
@@ -265,10 +265,10 @@ describe('readEconomicsSummary', () => {
 
   it('attributes revenue to each plan when the breakdown is by plan', async () => {
     const { db } = harness({
-      cost: [costRow({ group_key: 'pro' }), costRow({ group_key: 'max' })],
+      cost: [costRow({ group_key: 'premium' }), costRow({ group_key: 'max' })],
       subscriptions: [
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           subscriptions: '1',
           apple_subscriptions: '0',
           google_subscriptions: '0',
@@ -285,7 +285,7 @@ describe('readEconomicsSummary', () => {
     const summary = await readEconomicsSummary({ from: FROM, to: TO, groupBy: 'plan', db });
     const byKey = new Map(summary.groups.map((group) => [group.key, group]));
 
-    expect(byKey.get('pro')?.revenue?.subscriptionMicrousd).toBe(20_000_000);
+    expect(byKey.get('premium')?.revenue?.subscriptionMicrousd).toBe(20_000_000);
     expect(byKey.get('max')?.revenue?.subscriptionMicrousd).toBe(100_000_000);
   });
 

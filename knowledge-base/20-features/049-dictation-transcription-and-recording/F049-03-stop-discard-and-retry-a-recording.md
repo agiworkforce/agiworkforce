@@ -6,7 +6,7 @@ aliases: ["Stop recording", "Discard recording", "Retry transcription", "Try aga
 area: "49 Dictation, transcription, and recording"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S49.06", "S49.07", "S49.18", "S49.19"]
 depends_on: ["F049-01", "F049-04", "surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:chrome", "surface:vscode", "SYS-voice-and-media", "SYS-subscriptions-entitlements-and-usage", "SYS-shared-ui-and-design"]
 basis: "code inspection"
@@ -30,7 +30,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.

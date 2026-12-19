@@ -6,7 +6,7 @@ aliases: ["Save a task as a routine or a skill", "Save as routine (S60.27)", "Sa
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S60.27", "S60.28"]
 depends_on: ["surface:web", "surface:mobile", "surface:cli", "surface:desktop", "mode:cloud", "mode:local", "file:apps/web/features/schedules/lib/schedule-form.ts", "file:apps/cli/src/skill_learner.rs", "store:agi-tasks-layout", "SYS-connectors-plugins-and-skills", "SYS-agents-tools-and-automation", "SYS-subscriptions-entitlements-and-usage", "F060-11", "F060-08"]
 basis: "code inspection"
@@ -26,8 +26,8 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
+| Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | not built | not built | n/a |

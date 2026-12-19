@@ -31,7 +31,7 @@ describe('Stripe price points', () => {
   });
 
   it('configures no price before the registry has read the account', () => {
-    expect(getConfiguredPriceId('pro', 'monthly')).toBeUndefined();
+    expect(getConfiguredPriceId('premium', 'monthly')).toBeUndefined();
   });
 
   it('configures the price carrying the catalog key when it matches the catalog', () => {

@@ -184,28 +184,6 @@ Code: `apps/extension/src/features/computer-use/agentLoop.ts:565-565`, `apps/ext
 | --- | --- | --- | --- |
 | web | missing | Not built on this surface. |  |
 
-## S65.21: Pause and takeover.
-
-- Done when: The user pauses the agent and takes control of the computer.
-- Wave: 3
-- Already works on: desktop
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
-## S65.22: Return control.
-
-- Done when: After taking over, the user hands control back and the agent continues.
-- Wave: 3
-- Already works on: desktop
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
 ## S65.23: Sensitive-action review.
 
 - Done when: Sensitive actions (payments, passwords, sending) require the user's review before the agent does them.

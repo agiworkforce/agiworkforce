@@ -11,9 +11,3 @@ nothing is left.
 - Done when: Where useful, users can see usage broken down by device or surface (web, desktop, mobile, CLI, IDE, extension).
 - Wave: 5
 - Build on: web, desktop, mobile, api
-
-## S82.28: Resume-after-reset preference.
-
-- Done when: Users can choose to have blocked work resume automatically (or be notified) once their limit resets.
-- Wave: 5
-- Build on: web, desktop, mobile

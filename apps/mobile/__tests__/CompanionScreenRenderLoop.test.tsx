@@ -278,7 +278,7 @@ describe('CompanionScreen, plan without remote control', () => {
   });
 
   it('keeps the pairing flow for a paid plan', () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
     stageRouteHandoff('companion-pairing-code', 'ABCD1234');
 
     const screen = render(<CompanionScreen />);
@@ -290,7 +290,7 @@ describe('CompanionScreen, plan without remote control', () => {
   });
 
   it('never pairs from a pairing code that arrives as a route param', () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
     mockSearchParams = { pairingCode: 'ABCD1234' };
 
     render(<CompanionScreen />);
@@ -299,7 +299,7 @@ describe('CompanionScreen, plan without remote control', () => {
   });
 
   it('pairs from a link that arrives while the screen is already open', () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
     render(<CompanionScreen />);
     expect(connect).not.toHaveBeenCalled();
 

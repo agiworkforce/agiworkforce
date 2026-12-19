@@ -198,7 +198,7 @@ export interface EvalHaystack {
 export type ChatTurnMemory = 'on' | 'off';
 
 /** The plan whose product capabilities the chat system prompt describes. */
-export type ChatTurnPlan = 'free' | 'pro';
+export type ChatTurnPlan = 'free' | 'premium';
 
 /** The project a chat sits in, as the chat system prompt's setup describes it. */
 export type ChatTurnProject = 'with_files';

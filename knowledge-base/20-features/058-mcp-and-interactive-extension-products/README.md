@@ -18,10 +18,10 @@ This area lets a person connect outside tools to the assistant using MCP (Model 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F058-01](F058-01-see-your-servers-and-their-tools.md) | See your servers and their tools | built | built | partly | partly | partly | n/a |
-| [F058-02](F058-02-add-a-server-remote-or-local.md) | Add a server (remote or local) | partly | partly | partly | built | built | no |
+| [F058-02](F058-02-add-a-server-remote-or-local.md) | Add a server (remote or local) | partly | partly | partly | built | partly | no |
 | [F058-03](F058-03-configure-a-server.md) | Configure a server | partly | partly | partly | built | partly | n/a |
 | [F058-04](F058-04-test-a-connection-and-read-health-and-logs.md) | Test a connection and read health and logs | built | built | built | built | built | n/a |
-| [F058-05](F058-05-turn-a-server-on-or-off.md) | Turn a server on or off | built | built | no | built | partly | n/a |
+| [F058-05](F058-05-turn-a-server-on-or-off.md) | Turn a server on or off | built | built | no | built | built | n/a |
 | [F058-06](F058-06-resources-and-prompts.md) | Resources and prompts | built | built | no | partly | partly | n/a |
 | [F058-07](F058-07-organization-approved-server-catalog.md) | Organization-approved server catalog | built | built | n/a | n/a | n/a | n/a |
 | [F058-08](F058-08-interactive-mcp-app-panels-in-chat.md) | Interactive MCP App panels in chat | built | built | no | n/a | no | no |

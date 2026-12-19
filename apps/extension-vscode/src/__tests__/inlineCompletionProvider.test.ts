@@ -433,7 +433,7 @@ describe('inline completions, real paywall suppression', () => {
   it('stops asking the model after the first paywall error and warns once', async () => {
     const instance = provider();
     vi.mocked(chatCompletion).mockRejectedValue(
-      new AgiWorkforcePaywallError('chat', 'pro', 'Token cap exceeded'),
+      new AgiWorkforcePaywallError('chat', 'premium', 'Token cap exceeded'),
     );
 
     expect(await ask(instance)).toEqual([]);
@@ -452,7 +452,7 @@ describe('inline completions, real paywall suppression', () => {
   it('suppresses only the instance that hit the paywall', async () => {
     const suppressed = provider();
     vi.mocked(chatCompletion).mockRejectedValueOnce(
-      new AgiWorkforcePaywallError('chat', 'pro', 'Token cap exceeded'),
+      new AgiWorkforcePaywallError('chat', 'premium', 'Token cap exceeded'),
     );
     await ask(suppressed);
 
@@ -476,7 +476,7 @@ describe('inline completions, real paywall suppression', () => {
 
   it('surfaces the paywall through the shared cloud-utility action sheet, not a bespoke prompt', async () => {
     const instance = provider();
-    const paywall = new AgiWorkforcePaywallError('chat', 'pro', 'Token cap exceeded');
+    const paywall = new AgiWorkforcePaywallError('chat', 'premium', 'Token cap exceeded');
     vi.mocked(chatCompletion).mockRejectedValue(paywall);
 
     await ask(instance);
@@ -510,7 +510,7 @@ describe('inline completions, plan usage limits', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     vi.mocked(fetchTierInfo).mockResolvedValue({
-      tier: 'pro',
+      tier: 'premium',
       usageBuckets: [
         { bucket: 'session', percentRemaining: 0, resetAt: SESSION_RESET_AT },
         { bucket: 'period', percentRemaining: 70, resetAt: '2026-09-01T00:00:00.000Z' },
@@ -566,7 +566,7 @@ describe('inline completions, plan usage limits', () => {
   it('tries again after an upgrade instead of staying paused until the window reloads', async () => {
     const instance = new AgiInlineCompletionProvider(SECRETS);
     vi.mocked(chatCompletion).mockRejectedValueOnce(
-      new AgiWorkforcePaywallError('chat', 'pro', 'Token cap exceeded'),
+      new AgiWorkforcePaywallError('chat', 'premium', 'Token cap exceeded'),
     );
     expect(await ask(instance)).toEqual([]);
 

@@ -18,7 +18,7 @@ function boot(postMessage: (message: unknown) => unknown = vi.fn()): void {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
   );
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   document.head.innerHTML = parsed.head.innerHTML;

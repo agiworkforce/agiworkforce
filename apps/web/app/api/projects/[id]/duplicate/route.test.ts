@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   authUser: vi.fn(async () => ({ userId: 'user-1' })),
   rateLimit: vi.fn(async (): Promise<Response | null> => null),
-  getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
+  getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
   resolveActiveOrganizationId: vi.fn(async (): Promise<string | null> => null),
   featureGate: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
 }));
@@ -74,7 +74,7 @@ describe('POST /api/projects/[id]/duplicate', () => {
     vi.clearAllMocks();
     mocks.authUser.mockResolvedValue({ userId: 'user-1' });
     mocks.rateLimit.mockResolvedValue(null);
-    mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mocks.resolveActiveOrganizationId.mockResolvedValue(null);
     mocks.featureGate.mockResolvedValue(null);
   });
@@ -239,7 +239,7 @@ describe('POST /api/projects/[id]/duplicate', () => {
 
     const [insertSql, insertParams] = mocks.query.mock.calls[1] as [string, unknown[]];
     expect(insertSql).toContain("assert_user_resource_limit('projects'");
-    expect(insertParams.at(-1)).toBe(getProjectLimit('pro'));
+    expect(insertParams.at(-1)).toBe(getProjectLimit('premium'));
   });
 
   // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.

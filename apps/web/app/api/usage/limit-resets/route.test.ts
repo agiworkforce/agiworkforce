@@ -69,7 +69,7 @@ beforeEach(() => {
   mocks.requireCsrfToken.mockResolvedValue(null);
   mocks.withRateLimit.mockResolvedValue(null);
   mocks.getNeonDb.mockReturnValue(SERVICE);
-  mocks.readAccountLimitCaps.mockResolvedValue({ planTier: 'pro', caps: CAPS });
+  mocks.readAccountLimitCaps.mockResolvedValue({ planTier: 'premium', caps: CAPS });
   mocks.applyUsageLimitReset.mockResolvedValue({
     status: 'applied',
     grantId: GRANT,
@@ -92,7 +92,7 @@ describe('POST /api/usage/limit-resets', () => {
     expect(mocks.readAccountLimitCaps).toHaveBeenCalledWith(SCOPED, USER_ID);
     expect(mocks.applyUsageLimitReset).toHaveBeenCalledWith(SERVICE, {
       userId: USER_ID,
-      planTier: 'pro',
+      planTier: 'premium',
       applyKey: 'agi.usage.reset.0001',
       grantId: GRANT,
       caps: CAPS,

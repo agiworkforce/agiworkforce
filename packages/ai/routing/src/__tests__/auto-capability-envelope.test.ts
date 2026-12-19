@@ -32,7 +32,7 @@ describe('getAutoCapabilityEnvelope', () => {
   });
 
   it('advertises a capability only when EVERY dispatchable route supports it', () => {
-    for (const tier of ['free', 'basic', 'pro', 'max', 'enterprise']) {
+    for (const tier of ['free', 'basic', 'premium', 'max', 'enterprise']) {
       const envelope = getAutoCapabilityEnvelope({
         ...WEB,
         selection: 'auto',
@@ -82,7 +82,7 @@ describe('getAutoCapabilityEnvelope', () => {
     const envelope = getAutoCapabilityEnvelope({
       ...WEB,
       selection: 'auto',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
     });
     expect(envelope).not.toBeNull();
     expect(envelope!.supportsTools).toBe(true);
@@ -90,7 +90,7 @@ describe('getAutoCapabilityEnvelope', () => {
     const imageDecision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'image_generation',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'web/cloud-chat',
       currentModelKey: null,

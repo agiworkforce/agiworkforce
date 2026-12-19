@@ -3,7 +3,8 @@ id: "COMP-tools-and-code-execution"
 type: "competitor-trace"
 title: "Tools and code execution"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,49 +14,54 @@ Tools and code execution: both leaders run sandboxed code, analyse data, make fi
 
 **How the products divide this topic.** Review date 2026-11-22 for all competitor evidence. Claude (chat) and ChatGPT (chat) are the main references: sandbox code, file creation, data analysis, visuals, connector tools and approval cards. Claude Code (code.claude.com) and Codex (learn.chatgpt.com Codex pages) are separate coding tools. They own shell, OS sandbox, permission modes, hooks and background tasks. They connect to the chat products only in places: Claude Code loads claude.ai connectors when the subscription is the active sign-in (cc07:26), and Codex pages share plugin and Work wording with ChatGPT. Claude Cowork (desktop) is part of the Claude app and adds a VM and computer use. Plan limits seen: Claude code execution and file creation is on for Free through Ultra (ch01:255) but default off on Enterprise (ch03:12). ChatGPT data analysis is in the Free tier (oh09:173). One ChatGPT pricing line limits interactive tables and charts to Plus and Pro (cl08-pr01:58), while a help page lists no plan (oh09:36). Web search, memory, scheduling and artifacts are covered by other topics; only their tool-call display is touched here. Competitor names for specific models are left out on purpose.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-tools-and-code-execution-01](#cap-tools-and-code-execution-01) | Sandboxed code execution in chat | yes | yes | partly built | seen failing by a person |
-| [CAP-tools-and-code-execution-02](#cap-tools-and-code-execution-02) | Code execution and file creation switch with admin control | yes | partly | partly built | not verified |
-| [CAP-tools-and-code-execution-03](#cap-tools-and-code-execution-03) | Network access control for the sandbox | yes | partly | partly built | not verified |
-| [CAP-tools-and-code-execution-04](#cap-tools-and-code-execution-04) | Data analysis on uploaded files | yes | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-05](#cap-tools-and-code-execution-05) | Interactive charts and tables from analysis | partly | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-06](#cap-tools-and-code-execution-06) | File creation: Word, Excel, PowerPoint, PDF, CSV | yes | partly | partly built | seen failing by a person |
-| [CAP-tools-and-code-execution-07](#cap-tools-and-code-execution-07) | Run code from a code block and Python in canvas | unknown | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-08](#cap-tools-and-code-execution-08) | Execution output, errors and generated files display | unknown | partly | partly built | seen failing by a person |
-| [CAP-tools-and-code-execution-09](#cap-tools-and-code-execution-09) | Code block presentation and actions | unknown | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-10](#cap-tools-and-code-execution-10) | Code block live preview (HTML, React, SVG, Mermaid, Vega) | partly | yes | partly built | seen failing by a person |
-| [CAP-tools-and-code-execution-11](#cap-tools-and-code-execution-11) | Inline interactive visuals written by the model | yes | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-12](#cap-tools-and-code-execution-12) | Tool approval card | yes | yes | partly built | seen working by a person |
-| [CAP-tools-and-code-execution-13](#cap-tools-and-code-execution-13) | Per-tool permission levels for connectors | yes | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-14](#cap-tools-and-code-execution-14) | Account-wide approval mode | yes | yes | partly built | seen working by a person |
-| [CAP-tools-and-code-execution-15](#cap-tools-and-code-execution-15) | Tool access mode and on-demand tool loading | yes | unknown | built | code inspected only |
-| [CAP-tools-and-code-execution-16](#cap-tools-and-code-execution-16) | Custom connectors and MCP tools | yes | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-17](#cap-tools-and-code-execution-17) | Interactive connector apps in chat | yes | partly | partly built | not verified |
-| [CAP-tools-and-code-execution-18](#cap-tools-and-code-execution-18) | Skills with scripts | yes | partly | partly built | not verified |
-| [CAP-tools-and-code-execution-19](#cap-tools-and-code-execution-19) | Agent browser and computer use | yes | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-20](#cap-tools-and-code-execution-20) | Site tools exposed by pages (WebMCP) | unknown | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-21](#cap-tools-and-code-execution-21) | OS sandbox for shell commands in coding tools | yes | yes | partly built | code inspected only |
-| [CAP-tools-and-code-execution-22](#cap-tools-and-code-execution-22) | Hooks that guard or change tool calls | yes | yes | partly built | not verified |
-| [CAP-tools-and-code-execution-23](#cap-tools-and-code-execution-23) | Tool call display in the transcript | partly | partly | partly built | seen failing by a person |
-| [CAP-tools-and-code-execution-24](#cap-tools-and-code-execution-24) | Tool errors, retry and large-result references | partly | unknown | partly built | seen failing by a person |
-| [CAP-tools-and-code-execution-25](#cap-tools-and-code-execution-25) | Tool action receipts and activity review | partly | partly | built | code inspected only |
-| [CAP-tools-and-code-execution-26](#cap-tools-and-code-execution-26) | Multi-step tool loop, parallel calls and background tasks | yes | yes | built | seen failing by a person |
-| [CAP-tools-and-code-execution-27](#cap-tools-and-code-execution-27) | Execution location and boundary labels | partly | partly | partly built | not verified |
-| [CAP-tools-and-code-execution-28](#cap-tools-and-code-execution-28) | Usage accounting for tool and code use | yes | yes | partly built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-tools-and-code-execution-01](#cap-tools-and-code-execution-01) | Sandboxed code execution in chat | yes | yes | partly | partly built | seen failing by a person |  |
+| [CAP-tools-and-code-execution-02](#cap-tools-and-code-execution-02) | Code execution and file creation switch with admin control | yes | partly | partly | partly built | not verified |  |
+| [CAP-tools-and-code-execution-03](#cap-tools-and-code-execution-03) | Network access control for the sandbox | yes | partly | unknown | partly built | not verified |  |
+| [CAP-tools-and-code-execution-04](#cap-tools-and-code-execution-04) | Data analysis on uploaded files | yes | yes | yes | built | not verified |  |
+| [CAP-tools-and-code-execution-05](#cap-tools-and-code-execution-05) | Interactive charts and tables from analysis | partly | yes | partly | partly built | not verified |  |
+| [CAP-tools-and-code-execution-06](#cap-tools-and-code-execution-06) | File creation: Word, Excel, PowerPoint, PDF, CSV | yes | partly | yes | partly built | seen failing by a person |  |
+| [CAP-tools-and-code-execution-07](#cap-tools-and-code-execution-07) | Run code from a code block and Python in canvas | unknown | yes | partly | partly built | not verified |  |
+| [CAP-tools-and-code-execution-08](#cap-tools-and-code-execution-08) | Execution output, errors and generated files display | unknown | partly | partly | partly built | seen failing by a person |  |
+| [CAP-tools-and-code-execution-09](#cap-tools-and-code-execution-09) | Code block presentation and actions | unknown | yes | partly | partly built | not verified |  |
+| [CAP-tools-and-code-execution-10](#cap-tools-and-code-execution-10) | Code block live preview (HTML, React, SVG, Mermaid, Vega) | partly | yes | partly | partly built | seen failing by a person |  |
+| [CAP-tools-and-code-execution-11](#cap-tools-and-code-execution-11) | Inline interactive visuals written by the model | yes | yes | partly | built | not verified |  |
+| [CAP-tools-and-code-execution-12](#cap-tools-and-code-execution-12) | Tool approval card | yes | yes | yes | built | seen working by a person |  |
+| [CAP-tools-and-code-execution-13](#cap-tools-and-code-execution-13) | Per-tool permission levels for connectors | yes | yes | partly | partly built | not verified |  |
+| [CAP-tools-and-code-execution-14](#cap-tools-and-code-execution-14) | Account-wide approval mode | yes | yes | partly | partly built | seen working by a person |  |
+| [CAP-tools-and-code-execution-15](#cap-tools-and-code-execution-15) | Tool access mode and on-demand tool loading | yes | unknown | unknown | built | code inspected only |  |
+| [CAP-tools-and-code-execution-16](#cap-tools-and-code-execution-16) | Custom connectors and MCP tools | yes | yes | yes | off by decision | not verified | All three leaders have this: owner decision needed |
+| [CAP-tools-and-code-execution-17](#cap-tools-and-code-execution-17) | Interactive connector apps in chat | yes | partly | partly | built | not verified |  |
+| [CAP-tools-and-code-execution-18](#cap-tools-and-code-execution-18) | Skills with scripts | yes | partly | yes | built | not verified |  |
+| [CAP-tools-and-code-execution-19](#cap-tools-and-code-execution-19) | Agent browser and computer use | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-tools-and-code-execution-20](#cap-tools-and-code-execution-20) | Site tools exposed by pages (WebMCP) | unknown | yes | unknown | partly built | not verified |  |
+| [CAP-tools-and-code-execution-21](#cap-tools-and-code-execution-21) | OS sandbox for shell commands in coding tools | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-tools-and-code-execution-22](#cap-tools-and-code-execution-22) | Hooks that guard or change tool calls | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-tools-and-code-execution-23](#cap-tools-and-code-execution-23) | Tool call display in the transcript | partly | partly | partly | partly built | seen failing by a person |  |
+| [CAP-tools-and-code-execution-24](#cap-tools-and-code-execution-24) | Tool errors, retry and large-result references | partly | unknown | unknown | partly built | seen failing by a person |  |
+| [CAP-tools-and-code-execution-25](#cap-tools-and-code-execution-25) | Tool action receipts and activity review | partly | partly | partly | built | code inspected only |  |
+| [CAP-tools-and-code-execution-26](#cap-tools-and-code-execution-26) | Multi-step tool loop, parallel calls and background tasks | yes | yes | yes | built | seen failing by a person |  |
+| [CAP-tools-and-code-execution-27](#cap-tools-and-code-execution-27) | Execution location and boundary labels | partly | partly | partly | partly built | not verified |  |
+| [CAP-tools-and-code-execution-28](#cap-tools-and-code-execution-28) | Usage accounting for tool and code use | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
 
 ## CAP-tools-and-code-execution-01 Sandboxed code execution in chat
 
 The assistant writes and runs code in an isolated environment and returns the output in the conversation.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude): Claude runs code in a sandbox to build files, charts and Python analysis; isolated per-user containers, task duration caps, injection classifier. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt): Writes and runs Python in a stateful Jupyter-style sandbox with no external web or API access; users can review code and outputs. Plans: not stated; Free tier includes data analysis (9275245). Apps: web, ios, android.
+- **Gemini app: Tasks mode; Canvas previews; older Python run (2024): partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Turning task mode off deletes remote-browser and code-execution data, showing tasks run code, and Gemini can create files and code. Plans: Free (Tasks), limits by plan.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2024-02-20 Gemini Advanced users could edit and run Python snippets in the interface; this entry is old and not re-confirmed. Plans: Gemini Advanced (2024).
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 7.1 (Local tools run on device, fail closed) and docs/product/definition.md line 285 (code execution is a Capability)). Any signed-in or Local user can have the assistant run code in a sandbox and see stdout, errors and files in the transcript. The app says where the code ran.
 
@@ -82,13 +88,17 @@ The assistant writes and runs code in an isolated environment and returns the ou
 
 A setting that turns code execution and file creation on or off, with organisation owners able to lock it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude): Settings > Capabilities switch, on by default for Free through Ultra. Plans: Free, Pro, Max, Ultra. Apps: web, desktop, mobile.
   - [https://support.claude.com/en/articles/13779868-migrate-your-organization-from-team-to-enterprise](https://support.claude.com/en/articles/13779868-migrate-your-organization-from-team-to-enterprise): Code execution and file creation is default-off on Enterprise. Plans: Enterprise. Apps: web.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Admin Canvas code execution toggle, off by default for Enterprise; GPT builders can toggle code interpreter and data analysis. Plans: Enterprise. Apps: web.
+- **Gemini app settings: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Users can turn task mode off in settings, which deletes remote-browser and code-execution data and pauses schedules; an organisation lock is not described. Plans: Personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 285). Capabilities settings include code execution, file creation, network egress and domain allow list, and an organisation can disable them.
 
@@ -115,12 +125,16 @@ A setting that turns code execution and file creation on or off, with organisati
 
 Controls over what the sandbox may reach: off, package managers only, allowed domains, or all.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude): Team and Enterprise owners pick off, package managers only (default), plus allowed domains, or all domains minus a blocklist; MCP bypasses this setting. Plans: Team, Enterprise. Apps: web.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt): The data analysis sandbox has no external web or API access (no setting described here). Plans: not stated. Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): Skill scripts cannot reach external sites, but a user or admin setting for sandbox network levels is not described.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md line 285 lists network egress and domain allow list). Show the network level the sandbox has, default to off for model-run code, and let owners set a domain allow list.
 
@@ -146,12 +160,29 @@ Controls over what the sandbox may reach: off, package managers only, allowed do
 
 Upload a spreadsheet, CSV or document and have the assistant analyse it with code, tables and charts.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude): Sandbox builds PNG charts, Python analysis and ML models and can extract PDF tables. Plans: All plans. Apps: web, desktop, mobile.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt): Analyses xls, xlsx, csv, PDFs, json, xml, yaml, txt, md; can attach from Drive, OneDrive, SharePoint. Plans: varies by model, plan and workspace. Apps: web, ios, android.
+- **Gemini app (web, Android, iOS): yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Users attach up to 10 files per prompt (100 MB each), can ask for a chart from spreadsheets, zoom and edit its type or labels; Pro and Ultra extend video and audio length and context. Plans: Free with limits; Pro and Ultra larger.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No interactive table viewer (CAP-029 is partial-unwired) and no Drive or OneDrive import while Google and Microsoft connectors are coming soon.
+
+Entry point: Attach a file and turn on Code execution in the composer Size of the work: medium.
+
+- web: Code execution toggle; sandbox notebook tool with attached files staged into the sandbox (attachment-staging.ts)
+- mobile: Code execution toggle in AddToChatSheet
+- desktop: shows hosted web
+- cli: CLI runs code locally
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/e2b/execution-tools.ts:98-145`; `apps/web/lib/e2b/attachment-staging.ts`; `apps/mobile/src/features/chat/components/AddToChatSheet.tsx:255-259`; `audit/registers/capability-gaps.csv:30`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/requirements.md line 183 names data analysis as a reference capability). A user can upload tabular data and get computed answers, tables and charts, with the code visible.
 
@@ -177,13 +208,17 @@ Upload a spreadsheet, CSV or document and have the assistant analyse it with cod
 
 Charts and tables the user can switch between static and interactive, expand, recolor and download.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): Claude builds HTML-based charts inline, interactive with buttons and sliders; not rendered in iOS or Android apps. Plans: all users. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9213685-extracting-insights-with-chatgpt-data-analysis](https://help.openai.com/en/articles/9213685-extracting-insights-with-chatgpt-data-analysis): Many chart types; only bar, pie, scatter, line are interactive; download PNG, expand, recolor by hex. Plans: not stated. Apps: web.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Interactive tables and charts are Plus and Pro only. Plans: Plus, Pro. Apps: web.
+- **Gemini app: partly**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Charts from attached spreadsheets can be zoomed and have their type or labels edited before updating; recolouring and download are not described. Plans: Free with limits.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Charts from analysis render inline, can be expanded, downloaded and, where simple, switched to interactive.
 
@@ -209,12 +244,17 @@ Charts and tables the user can switch between static and interactive, expand, re
 
 The assistant produces real downloadable files, including working formulas.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude): Builds Excel, PowerPoint, Word and PDF files; max 30MB; counts toward usage limits. Plans: All plans. Apps: web, desktop, mobile.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): Generated files expire quickly or fail above 512 MB; file downloads need Code Interpreter for custom GPTs. Plans: not stated. Apps: web.
+- **Gemini app: Tasks: yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks can create PDFs, Office files, spreadsheets, presentations, code, images, audio, video and archives, with Markdown and text opening in Canvas and exports to .txt, .md or Drive. Plans: Free to Ultra.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas exports to Docs and Slides and Slides can be saved as PDF. Plans: Not plan-stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/requirements.md section 6.3 lists generated artifacts). A request for an Office, PDF or CSV file returns a real file that opens, with working formulas in spreadsheets, or a clear reason it could not.
 
@@ -240,13 +280,17 @@ The assistant produces real downloadable files, including working formulas.
 
 Run a code block shown in a reply, or run Python inside an editable canvas document.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Canvas executes Python with bug-fix passes; admin toggle off by default for Enterprise. Plans: All; Enterprise toggle. Apps: web.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Run Python with bug-fix pass in canvas; later removed from a newer model. Plans: Free, Plus, Pro. Apps: web.
+- **Gemini app Canvas: partly**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas previews apps and code with a console, and Python code can be exported to Colab; running a Python block inline is not described. Plans: Not plan-stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). A Run action on a code block runs it in the sandbox and shows output beside it.
 
@@ -272,12 +316,16 @@ Run a code block shown in a reply, or run Python inside an editable canvas docum
 
 How a run is shown: output panel, separate errors, exit status, duration, files and plots.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt): Shows pandas DataFrames as interactive tables; users can review code and outputs. Plans: not stated. Apps: web, ios, android.
+- **Gemini app Canvas: partly**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Show console displays errors and logs from the app preview; exit status, duration and file lists are not described. Plans: Not plan-stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (proposed; source: ledger area 21 items S21.15-S21.20, S21.30). Each run shows stdout, errors apart, exit status, duration, files made and plots, and says when the runtime is unavailable.
 
@@ -303,13 +351,17 @@ How a run is shown: output panel, separate errors, exit status, duration, files 
 
 Language label, highlighting, copy, download, expand, edit and diffs on code blocks.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Code blocks have language label, copy, direct edit, ask-to-edit and full-screen view. Plans: varies. Apps: web, desktop, ios, android.
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Sticky copy button and horizontal scroll for code. Apps: desktop.
+- **Gemini app Canvas: partly**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas has a Code view, Select and ask edits, recent change review and copy; language labels and per-block download are not described. Plans: Not plan-stated.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (inferred; source: competitor parity). Code blocks show language, highlight, copy, download and open full screen on every app that shows code.
 
@@ -335,12 +387,16 @@ Language label, highlighting, copy, download, expand, edit and diffs on code blo
 
 Toggle a code block into a rendered, sandboxed preview.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude): HTML, React, markdown, mermaid and SVG artifacts still work with file creation on. Apps: web, desktop, mobile.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Preview toggle renders HTML, React, SVG, Mermaid, Vega in a sandbox that may ask permission for outside resources. Plans: varies. Apps: web, desktop, ios, android.
+- **Gemini app Canvas: partly**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Apps, web pages and custom visuals are previewed in Canvas; which languages such as React, SVG, Mermaid or Vega render is not stated. Plans: Not plan-stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 10.3). Untrusted generated HTML or app code renders only in a cross-origin sandbox without host credentials.
 
@@ -366,13 +422,18 @@ Toggle a code block into a rendered, sandboxed preview.
 
 The model builds diagrams, charts, calculators or forms inline that the user can interact with.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): Builds HTML diagrams and charts inline; keep as image, SVG, HTML or artifact; not on iOS or Android. Plans: all users. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt](https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt): Answers mix text, charts, forms and buttons; some components keep state after refresh. Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/visualizations.md](https://learn.chatgpt.com/docs/visualizations.md): @Visualize makes explorable snapshots, not live dashboards. Apps: web, desktop, ios, android.
+- **Gemini app Canvas; Deep Research reports (Ultra): partly**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Ultra reports can include charts, diagrams and interactive simulators. Plans: Google AI Ultra.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas can create custom visuals, infographics, quizzes and apps from a document. Plans: Not plan-stated.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (inferred; source: competitor parity). Allow inline interactive visuals, always sandboxed, with a way to keep, copy or save them.
 
@@ -398,12 +459,29 @@ The model builds diagrams, charts, calculators or forms inline that the user can
 
 Before a tool or app action runs, a card asks Deny, Allow once, Allow for this chat or Always allow.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): Tool requests ask approval with an Allow always option; a Search and tools menu disables tools. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001495-managing-app-permissions-in-chatgpt](https://help.openai.com/en/articles/20001495-managing-app-permissions-in-chatgpt): Card with Deny, Allow once, Allow low-risk, Always allow; Always allow withheld in managed workspaces; some actions denied. Apps: web, ios, android.
+- **Gemini app: Tasks: yes**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Gemini asks in the thread with Allow once, Allow for this chat or Always allow, or Don't allow. Plans: Free to Ultra.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A read-only action can show 'High risk' because an unreviewed tool defaults to high (UNREVIEWED_TOOL_APPROVAL); not re-seen in a running app.
+
+Entry point: Any tool call that needs approval in chat Size of the work: small.
+
+- web: ToolApprovalCard with risk tier, scope and approve route
+- mobile: CloudToolApprovalControls
+- desktop: shows hosted web
+- cli: approval prompts in the terminal
+- chrome: one gate for committing steps (PR 688)
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:117`; `apps/web/app/api/llm/v1/chat/completions/approve/route.ts:173`; `packages/contracts/cloud-contracts/src/tool-approval-presentation.ts:12-22`; `apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx`
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 9 and docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-01). Actions that write or leave the device ask first, the question names the effect, and the decision binds to the exact pending call.
 
@@ -430,13 +508,17 @@ Before a tool or app action runs, a card asks Deny, Allow once, Allow for this c
 
 Each connector tool can be Allow, Needs approval or Blocked.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/15183774-connect-to-microsoft-365](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365): Per-tool permissions and per-chat toggle; Always allow per tool. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web.
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Per-tool levels Always allow, Needs approval, Always ask. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jun 18, 2026: choose when ChatGPT asks before using connected apps in Settings > Apps. Apps: web, ios, android.
+- **Gemini app: Connected Apps settings: partly**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Per-action levels are Always allow and Always ask; there is no Block. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Users set a level per connector tool; admins can set a role default; blocked tools are not shown to the model.
 
@@ -462,7 +544,7 @@ Each connector tool can be Allow, Needs approval or Blocked.
 
 A default for how often tools ask: always ask, ask before changes, or auto.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://code.claude.com/docs/en/best-practices.md](https://code.claude.com/docs/en/best-practices.md): Permission modes Manual, auto (classifier), bypassPermissions, dontAsk. Apps: cli.
@@ -470,6 +552,10 @@ A default for how often tools ask: always ask, ask before changes, or auto.
 - **ChatGPT and Codex: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): App permission modes: always ask, ask before changes. Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/agent-approvals-security.md](https://learn.chatgpt.com/docs/agent-approvals-security.md): Codex has a sandbox mode and a separate approval policy. Apps: cli, desktop, ide.
+- **Gemini app settings: partly**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Browser and connected-app defaults are Always allow or Always ask, and sensitive actions can still prompt under Always allow. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-15-founder-decisions.md D-2026-09-15-01). One approval default per account, read-only actions run without asking, writes ask. Org owners may forbid autonomous approval.
 
@@ -495,13 +581,17 @@ A default for how often tools ask: always ask, ask before changes, or auto.
 
 Load connector tools only when needed so many tools do not fill the context.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/13730515-manage-claude-s-tool-access](https://support.claude.com/en/articles/13730515-manage-claude-s-tool-access): Auto, Always available, On demand modes per conversation under + > Connectors. Plans: all users. Apps: web, desktop, ios, android.
   - [https://code.claude.com/docs/en/costs.md](https://code.claude.com/docs/en/costs.md): MCP tool definitions deferred by default; only names enter context. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): On-demand loading of connector tools is not described.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section on tool search/deferred tool loading; docs/product/definition.md line 285). When many tools are connected, the model is told which exist and loads schemas on request.
 
@@ -527,13 +617,32 @@ Load connector tools only when needed so many tools do not fill the context.
 
 Add your own remote or local MCP server so the assistant can call its tools.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): Add a remote MCP server URL under Customize > Connectors; Free limited to one. Plans: All plans (Free: one). Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop): Desktop extensions run Node.js, Python or binary servers; secrets in OS keychain. Apps: desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps](https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps): Owners, admins and authorised members can add custom MCP apps; admins refresh a published app's tool list. Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini app (personal accounts): yes**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Custom apps are added by linking a Model Context Protocol server. Plans: Plan not stated.
+
+**All three leaders have this; AGI has it off by decision.** The owner decides whether the decision stands.
+
+**AGI status as of 2026-12-12: off by decision.** Basis: re-traced against main on 2026-12-12.
+
+Missing: On web a person cannot add a custom connector until the connector release switch is turned to released; CLI MCP works with some options missing.
+
+Entry point: Web: none until release. CLI: mcp commands Size of the work: small.
+
+- web: Add custom connector (POST /api/connectors/custom, OAuth client and token support) is built but hidden and refused while CONNECTOR_RELEASE_STATE is coming_soon
+- mobile: not checked
+- desktop: shows hosted web
+- cli: MCP servers work (consent.rs); several options missing (see CAP-connectors-apps-and-extensions-26)
+- chrome: not checked
+- vscode: MCP list and manage in capabilityManagement
+
+- Code (re-traced 2026-12-12): `packages/contracts/types/src/connector-release.ts:13`; `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1465`; `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316`; `apps/web/app/api/connectors/custom/route.ts:228`; `docs/product/definition.md:480`; `docs/product/requirements.md:1575`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/requirements.md lists MCP among provider/tool features). Users can add an MCP server and its tools appear with names, schemas and permission levels.
 
@@ -559,12 +668,16 @@ Add your own remote or local MCP server so the assistant can call its tools.
 
 Connector tools that draw live cards or full-screen views in the chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude): Sandboxed iframes with strict CSP; purchases not supported; org owners can disable interactive tool calls. Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt](https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt): Answers can include tappable buttons, forms, charts; no mention of connector-drawn views. Apps: web, ios, android.
+- **Gemini Live and Canvas: partly**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Gemini Live in chat shows maps and weather cards for connected apps (2026-05-19); live panels from third-party connectors are not described. Plans: Rolling out globally.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/experience-contract.md section 10.3). Connector views render in a sandboxed frame with no host credentials, and owners can switch them off.
 
@@ -590,12 +703,16 @@ Connector tools that draw live cards or full-screen views in the chat.
 
 Folders of instructions and scripts that run in the sandbox when relevant.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12512176-what-are-skills](https://support.claude.com/en/articles/12512176-what-are-skills): Skills load on demand and require code execution; can include scripts in Python or Node. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Workspace agents use tools, apps, skills and files. Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini app: yes**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): Skills may include scripts, which cannot make requests to external sites or the internet. Plans: 18+, signed in; Free.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md line 285 lists skills). Skills run in the same sandbox and need code execution on; skill scripts follow the same approval and network rules.
 
@@ -621,13 +738,33 @@ Folders of instructions and scripts that run in the sandbox when relevant.
 
 The assistant controls a browser or the screen to do tasks, asking before it acts.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork) and Claude Code: yes**
   - [https://support.claude.com/en/articles/13364135-use-claude-cowork-safely](https://support.claude.com/en/articles/13364135-use-claude-cowork-safely): Clicks and types after asking permission per application, no sandbox. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
   - [https://code.claude.com/docs/en/computer-use.md](https://code.claude.com/docs/en/computer-use.md): Computer use is a built-in MCP server, off by default; per-session app approval. Apps: cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11752874-chatgpt-agent](https://help.openai.com/en/articles/11752874-chatgpt-agent): Agent runs in a virtual browser, pausing for confirmation, interruptible. Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android, desktop.
+- **Gemini in Chrome auto browse (desktop); Tasks remote browser; Gemini app for Mac: yes**
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Auto browse acts in the user's desktop Chrome, shows a plan and asks again before sensitive steps. Plans: Plus, Pro or Ultra; US and India.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Mac computer use controls apps and sites and pauses for logins and payments (2026-11-19). Plans: Plus, Pro or Ultra; US, English.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A web or phone chat cannot drive a browser or computer; it works on the Desktop app and in the Chrome extension.
+
+Entry point: Desktop Settings > Computer use; Chrome extension side panel Size of the work: large.
+
+- web: No browser or computer agent in chat; cloud computer only for custom agents behind flag computer.agent_home
+- mobile: none found
+- desktop: Electron host has Computer use settings, browser pane and browser steps
+- cli: not checked
+- chrome: browser tasks run in the extension, finish tasks and ask once per commit (PR 688)
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/settings/components/WebSettingsModal.tsx:251-253`; `apps/web/features/desktop-host/components/ComputerUseSettings.tsx:47-59`; `apps/desktop/electron/runtime/dispatcher.ts:837`; `apps/desktop/electron/browser/browserSteps.ts:71`; `PR 688`; `apps/web/lib/feature-flags/cloud-computer.ts:6`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 2.5 (consent before sending computer-use screenshots to the provider)). Browser and computer tools run only with consent for each site or app, show screenshots as data sent, and are off in Local mode unless the device runs them.
 
@@ -653,12 +790,16 @@ The assistant controls a browser or the screen to do tasks, asking before it act
 
 Websites expose actions that the assistant can call in a built-in browser.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001423-using-site-tools-in-the-chatgpt-desktop-app](https://help.openai.com/en/articles/20001423-using-site-tools-in-the-chatgpt-desktop-app): Address-bar arrow shows site tools; ChatGPT picks them automatically; activity shows in conversation. Plans: Account dependent. Apps: desktop.
+- **Gemini in Chrome: unknown**
+  - [https://developer.chrome.com/docs/ai/webmcp](https://developer.chrome.com/docs/ai/webmcp) (checked 2026-12-07): WebMCP is a proposed standard in origin trial from Chrome 149 and the page does not say Gemini in Chrome calls site tools yet.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Page-exposed tools are listed to the user and ask before use.
 
@@ -683,13 +824,33 @@ Websites expose actions that the assistant can call in a built-in browser.
 
 Shell and file actions in the coding tools are confined by the operating system.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/best-practices.md](https://code.claude.com/docs/en/best-practices.md): /sandbox confines shell commands on macOS, Linux and WSL2. Apps: cli.
   - [https://code.claude.com/docs/en/interactive-mode.md](https://code.claude.com/docs/en/interactive-mode.md): Shell-mode commands run outside the sandbox. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/agent-approvals-security.md](https://learn.chatgpt.com/docs/agent-approvals-security.md): Sandbox modes and approval policy are two layers; Seatbelt, bwrap/seccomp, Windows MXC. Apps: cli, desktop, ide.
+- **Antigravity CLI and Gemini CLI (legacy), coding tools not the consumer chat: yes**
+  - [https://antigravity.google/docs/features?tab=cli](https://antigravity.google/docs/features?tab=cli) (checked 2026-12-07): The Antigravity terminal sandbox runs commands in isolation and is off by default in the CLI until enabled with enableTerminalSandbox or --sandbox. Plans: Not stated.
+  - [https://geminicli.com/docs/cli/sandbox/](https://geminicli.com/docs/cli/sandbox/) (checked 2026-12-07): Gemini CLI confines shell commands with macOS Seatbelt, Docker or Podman, a Windows low-integrity mode, gVisor or LXC, with writes limited to the project directory. Plans: Not stated; Gemini CLI retired for unpaid and Google One users 2026-06-18.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: On Windows the CLI runs commands with no OS sandbox, and open sandbox rows remain (CLI-SANDBOX-* in known-flaws).
+
+Entry point: CLI shell tool runs sandboxed on macOS and Linux Size of the work: large.
+
+- web: not applicable
+- mobile: not applicable
+- desktop: Seatbelt and Bubblewrap via SandboxManager (wire-or-cut decision)
+- cli: macOS Seatbelt and Linux bwrap; Windows has no sandbox and says so
+- chrome: not applicable
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/cli/src/sandbox.rs:223-256`; `apps/cli/src/sandbox.rs:1314`; `audit/registers/known-flaws.md:847`; `audit/registers/known-flaws.md:866`; `docs/decisions/wire-or-cut.md:92`
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 6 (fail closed) and docs/decisions/wire-or-cut.md section Sandbox Boundary). Shell tools run in an OS sandbox by default; if the sandbox cannot start, fail closed.
 
@@ -715,12 +876,31 @@ Shell and file actions in the coding tools are confined by the operating system.
 
 User or admin rules that deny, rewrite, ask about or log tool calls.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/plugins/mods/events.md](https://code.claude.com/docs/en/plugins/mods/events.md): A hook can deny a call, change arguments, retry, return its own result. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/agent-configuration/rules.md](https://learn.chatgpt.com/docs/agent-configuration/rules.md): Rules files decide which commands may run outside the sandbox (experimental). Apps: cli, desktop.
+- **Gemini CLI hooks (not the consumer app): yes**
+  - [https://geminicli.com/docs/hooks/](https://geminicli.com/docs/hooks/) (checked 2026-12-07): Hooks on BeforeTool and AfterTool can block a tool call with a deny decision or exit code 2, are set at project, user or system level, and the events table lists rewriting for BeforeTool. Plans: Not stated on the page.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Web and desktop users cannot add hooks; some events present in Claude Code are absent in the CLI.
+
+Entry point: CLI and VS Code hook settings Size of the work: medium.
+
+- web: allow/ask defaults and workspace policy only, no user hooks
+- mobile: none
+- desktop: no hook UI found
+- cli: HookEvent set with PreToolUse, PostToolUse, UserPromptSubmit, PreCompact, SubagentStop, Notification and more
+- chrome: none
+- vscode: hooks command in commandSetup
+
+- Code (re-traced 2026-12-12): `apps/cli/src/features/hooks/hooks.rs:149-196`; `apps/cli/src/features/hooks/hooks.rs:234-270`; `apps/extension-vscode/src/core/commandSetup.ts:2697`; `apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104`
 
 **AGI requirement** (inferred; source: competitor parity). Coding surfaces support hooks on tool use with deny, ask and log.
 
@@ -746,7 +926,7 @@ User or admin rules that deny, rewrite, ask about or log tool calls.
 
 Each call shows arguments, running state with time, result preview and expandable detail.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/interactive-mode.md](https://code.claude.com/docs/en/interactive-mode.md): Ctrl+O transcript viewer shows tool usage with timestamps and expands collapsed MCP calls. Apps: cli.
@@ -754,6 +934,10 @@ Each call shows arguments, running state with time, result preview and expandabl
   - [https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context](https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context): Chat search is shown as tool calls. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001423-using-site-tools-in-the-chatgpt-desktop-app](https://help.openai.com/en/articles/20001423-using-site-tools-in-the-chatgpt-desktop-app): Site tool activity shows in the conversation and Sources. Plans: Account dependent. Apps: desktop.
+- **Gemini app: Tasks: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): The work panel behind the progress chip lists steps, skills, connected apps and files read or updated; argument and result previews are not described. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 1 rule 6 and section 9.2). Tool calls, approvals, retries and failures are typed durable events shown as steps with arguments, state and result.
 
@@ -780,12 +964,16 @@ Each call shows arguments, running state with time, result preview and expandabl
 
 A failed call shows its error and is retried; oversized results are stored and referenced.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/mcp.md](https://code.claude.com/docs/en/mcp.md): Images in MCP results shown inline and original bytes saved in the session folder. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tool error display, retry and large-result storage are not described.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (proposed; source: ledger items S57.35, S57.36). Failed tool calls return to the model, can be retried by the user and are not hidden; large results are referenced by id.
 
@@ -811,12 +999,17 @@ A failed call shows its error and is retried; oversized results are stored and r
 
 A durable record of which tool ran, with what input and outcome.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/15167101-get-started-with-claude-compliance-api-integrations](https://support.claude.com/en/articles/15167101-get-started-with-claude-compliance-api-integrations): Compliance API exposes tool calls as text. Plans: Enterprise. Apps: web.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps](https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps): Compliance Platform shows app requests and responses. Plans: Enterprise, Edu. Apps: web.
+- **Gemini app: Tasks; Chrome: partly**
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Chrome marks pages visited by Gemini in history with an action icon and the chat stays in Gemini History. Plans: Plus, Pro or Ultra.
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): The work panel lists files read or updated. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: ledger S57.37, S92.17). Users can review a record of past tool actions, not only admins.
 
@@ -842,13 +1035,18 @@ A durable record of which tool ran, with what input and outcome.
 
 The assistant loops model-tool-result, runs safe calls in parallel and can run long commands in the background.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/interactive-mode.md](https://code.claude.com/docs/en/interactive-mode.md): Bash commands run in background with task IDs. Apps: cli.
   - [https://code.claude.com/docs/en/code-mode.md](https://code.claude.com/docs/en/code-mode.md): Code Mode: one JS program makes many tool calls (experimental). Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Scheduled tasks run unattended with default sandbox and approvals. Apps: desktop.
+- **Gemini app: Tasks: yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks run many steps, up to 15 at once, in the background in a work panel. Plans: Free to Ultra.
+  - [https://gemini.google/overview/agent/spark/](https://gemini.google/overview/agent/spark/) (checked 2026-12-07): The overview says tasks run in the background. Plans: Free.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 8 and docs/product/competitive-guidance.md line 604). Loops are bounded by step, time and spend; runs survive a dropped connection and can be stopped.
 
@@ -874,12 +1072,16 @@ The assistant loops model-tool-result, runs safe calls in parallel and can run l
 
 Telling the user whether a tool runs on the device, in a hosted sandbox, or at a provider or connector.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/17444462-set-up-and-manage-the-new-unified-claude-experience-for-your-enterprise-organization](https://support.claude.com/en/articles/17444462-set-up-and-manage-the-new-unified-claude-experience-for-your-enterprise-organization): Chats continue in a per-conversation Anthropic-managed VM for code and files. Plans: Enterprise. Apps: web, desktop, mobile.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt): Sandbox with no external web or API access. Apps: web, ios, android.
+- **Gemini app: Tasks settings: partly**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Settings choose between Chrome on the device and a remote browser; Mac files are limited to Connected folders. Plans: Remote browser choice needs a subscription.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md sections 2.5, 4.3 and 7.1; AGENTS.md section 6). Every tool call shows whether it ran on device, on AGI servers or at an outside service. Native provider tools are never used in Local mode.
 
@@ -905,13 +1107,33 @@ Telling the user whether a tool runs on the device, in a hosted sandbox, or at a
 
 Tool use, file creation and sandbox time draw from plan limits.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude): File creation draws from plan limits and uses more than ordinary chat. Apps: web, desktop, mobile.
   - [https://support.claude.com/en/articles/9797557-usage-limit-best-practices](https://support.claude.com/en/articles/9797557-usage-limit-best-practices): Tool use affects usage limits. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, mobile.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers): Allowance depends on model, tools, retrieval and speed mode. Plans: Pro.
+- **Gemini app: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Usage limits are shared across features and refresh every 5 hours up to a weekly limit, and Pro and Ultra buy AI credits. Plans: Free standard; Plus 2x; Pro 4x; Ultra more.
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): Code execution in Colab is listed as 200 compute units on Pro and 2,000 on Ultra. Plans: Pro, Ultra.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Sandbox compute is metered only when the rate card declares a rate, and the Usage pane shows no percent on Enterprise; production switch-on is unverified.
+
+Entry point: Settings > Usage Size of the work: medium.
+
+- web: Per-run budgets, sandbox compute metering code with a priced rate check, usage pane; open row WEB-USAGE-PANE-NO-PERCENT-01 (no percent on Enterprise); whether metering is switched on in production is unverified
+- mobile: not checked
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/e2b/compute-metering.ts:80-100`; `apps/web/lib/e2b/compute-metering.ts:626`; `apps/web/lib/services/cloud-agent-budget.ts:275`; `packages/contracts/types/src/rate-card.ts:514`; `audit/registers/known-flaws.md:1311`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 287 (usage display) and the one-subscription requirement). All tool and sandbox use is metered by the one AGI Subscription system on every app; public clients see only percentages, never provider cost.
 

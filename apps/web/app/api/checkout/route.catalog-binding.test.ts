@@ -202,7 +202,9 @@ describe('checkout binds price, plan and customer on the server', () => {
     ['coupon', { coupon: 'FREEFOREVER' }],
     ['trial_period_days', { trial_period_days: 3650 }],
   ])('refuses a request that tries to set %s itself', async (_key, injected) => {
-    const response = await POST(request({ plan: 'pro', billingInterval: 'monthly', ...injected }));
+    const response = await POST(
+      request({ plan: 'premium', billingInterval: 'monthly', ...injected }),
+    );
     expect(response.status).toBe(400);
     expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
   });
@@ -239,7 +241,7 @@ describe('checkout binds price, plan and customer on the server', () => {
   ])(
     'keeps the return URLs on this origin when the request claims to come from %s',
     async (origin) => {
-      await POST(request({ plan: 'pro', billingInterval: 'monthly' }, { origin }));
+      await POST(request({ plan: 'premium', billingInterval: 'monthly' }, { origin }));
       const session = createdSession();
       for (const url of [session.success_url, session.cancel_url]) {
         expect(new URL(String(url)).origin).toBe(SITE_URL);
@@ -254,7 +256,7 @@ describe('checkout binds price, plan and customer on the server', () => {
       if (sql.includes('from profiles')) return [{ stripe_customer_id: null }];
       return [];
     });
-    await POST(request({ plan: 'pro', billingInterval: 'monthly' }));
+    await POST(request({ plan: 'premium', billingInterval: 'monthly' }));
     expect(stripeMocks.createCustomer).toHaveBeenCalledWith(
       expect.objectContaining({ metadata: { user_id: AUTHENTICATED_USER } }),
       expect.objectContaining({ idempotencyKey: expect.stringContaining(AUTHENTICATED_USER) }),

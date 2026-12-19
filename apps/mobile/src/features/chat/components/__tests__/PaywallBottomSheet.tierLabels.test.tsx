@@ -54,11 +54,11 @@ describe('PaywallBottomSheet tier labels', () => {
   beforeEach(() => mockPush.mockClear());
 
   it('names the top Max tier when the server gates a feature to it', () => {
-    const { getByText } = renderSheet('max_15x');
+    const { getByText } = renderSheet('ultra');
 
-    expect(getByText(`Upgrade to ${getBillingPlanPricing('max_15x').label}`)).toBeTruthy();
+    expect(getByText(`Upgrade to ${getBillingPlanPricing('ultra').label}`)).toBeTruthy();
     expect(
-      getByText(`Video generation requires the ${getBillingPlanPricing('max_15x').label} plan.`),
+      getByText(`Video generation requires the ${getBillingPlanPricing('ultra').label} plan.`),
     ).toBeTruthy();
   });
 
@@ -76,7 +76,7 @@ describe('PaywallBottomSheet tier labels', () => {
 
   it('renders billing recovery without falsely telling an inactive subscriber to upgrade', () => {
     const { getByText, queryByText } = renderSheet(
-      'pro',
+      'premium',
       'image_generation',
       'manage_billing',
       'Your subscription is past_due. Please update your payment method.',
@@ -87,9 +87,11 @@ describe('PaywallBottomSheet tier labels', () => {
       getByText('AI image generation is unavailable until your subscription is active.'),
     ).toBeTruthy();
     expect(getByText('Manage billing')).toBeTruthy();
-    expect(queryByText(`Upgrade to ${getBillingPlanPricing('pro').label}`)).toBeNull();
+    expect(queryByText(`Upgrade to ${getBillingPlanPricing('premium').label}`)).toBeNull();
     expect(
-      queryByText(`AI image generation requires the ${getBillingPlanPricing('pro').label} plan.`),
+      queryByText(
+        `AI image generation requires the ${getBillingPlanPricing('premium').label} plan.`,
+      ),
     ).toBeNull();
 
     fireEvent.press(getByText('Manage billing'));
@@ -98,7 +100,7 @@ describe('PaywallBottomSheet tier labels', () => {
 
   it('asks a user without a subscription to choose a plan instead of update billing', () => {
     const { getByText, queryByText } = renderSheet(
-      'pro',
+      'premium',
       'image_generation',
       'subscribe',
       'No active subscription found.',

@@ -1,5 +1,7 @@
 # Retained Tauri Cloud: visual defects and migration gaps
 
+> Historical as of 2026-10-17, checked 2026-12-12. This is a dated evidence inventory for the retained internal Tauri renderer (the public Desktop is Electron showing the hosted web app), not a list of open work. It was taken against bundled Cloud adapters; the hosted-Cloud window it mentions (`HostedCloudController`, `window_open_cloud`) is not on origin/main. The `TAURI-CLOUD-VIS-*` and `TAURI-CLOUD-REVIEW-*` ids are not rows in `audit/registers/known-flaws.md`; the only Tauri Cloud row there is `TAURI-CLOUD-MEMORY-TAB-01`. Retained-Tauri validation work is tracked in `audit/codex-reaudit/open-work.md` under "Retained Tauri validation". Re-verify any defect against current source before acting on it.
+
 Status: Open. Evidence inventory; fixes and acceptance are tracked per item.
 Owner: Desktop surface maintainers / Codex implementation task.
 Date: 2026-10-17, America/Chicago.

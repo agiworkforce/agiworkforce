@@ -6,7 +6,7 @@ aliases: ["Draft autosave", "Draft recovery", "Draft isolation", "Unsent text", 
 area: "13 Composer text interaction"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
-verification: {web: "seen failing", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
+verification: {web: "seen failing", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S13.16", "S13.17", "S13.18"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "surface:vscode", "surface:cli", "mode:cloud", "mode:local", "SYS-sync-and-continuity", "SYS-chat-turn-pipeline", "SYS-data-model-and-migrations", "SYS-authentication-and-identity", "table:web_conversations", "api:PUT /api/chat/conversations/{id}"]
 basis: "code inspection"
@@ -29,12 +29,11 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | built | built | seen failing |
 | Desktop | built | built | not seen by a person |
 | Mobile | built | built | not seen by a person |
-| CLI | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| CLI | partly built | partly built | not seen by a person |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

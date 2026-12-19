@@ -7,7 +7,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -74,7 +74,7 @@ const DISABLED_POLICY = {
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -135,7 +135,7 @@ function requestDeclaring(key: string): NextRequest {
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'Remind me every morning to stretch.' }],
       stream: true,
       tools: [
@@ -203,7 +203,7 @@ describe('the operator kill-switch subject a turn carries to its tool loop (S-F5
     expect(result.killSwitchSubject).toMatchObject({
       userId: 'user-pro',
       workspaceId: null,
-      plan: 'pro',
+      plan: 'premium',
       surface: 'web',
     });
   });

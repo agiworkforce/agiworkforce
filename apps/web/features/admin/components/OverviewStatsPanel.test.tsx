@@ -77,7 +77,7 @@ describe('OverviewStatsPanel', () => {
           state: 'value',
           value: [
             {
-              plan: 'pro',
+              plan: 'premium',
               d1: { cohort: 0, returned: 0, rate: null },
               d7: { cohort: 2, returned: 1, rate: 0.5 },
               d30: { cohort: 0, returned: 0, rate: null },

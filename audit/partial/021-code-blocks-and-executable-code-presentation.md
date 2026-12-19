@@ -10,33 +10,21 @@ nothing is left.
 
 - Done when: Each code block shows its language name in a header.
 - Wave: 3
-- Already works on: web, desktop, mobile, cli
+- Already works on: web, desktop, mobile, cli, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S21.02: Syntax highlighting.
 
 - Done when: Code is syntax-highlighted according to its language.
 - Wave: 3
-- Already works on: web, desktop, mobile, cli
+- Already works on: web, desktop, mobile, cli, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
-## S21.03: Copy code.
-
-- Done when: Each code block has a copy control that copies exactly its code.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
 
 ## S21.04: Download source file.
 
@@ -49,6 +37,52 @@ nothing is left.
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S21.05: Line numbers.
+
+- Done when: Code blocks can show line numbers.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | only in the artifact code editor; chat code blocks have none | only in the artifact code editor; chat code blocks have none |
+| desktop | partial | only in the artifact code editor; chat code blocks have none | only in the artifact code editor; chat code blocks have none |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/artifacts/ArtifactCodeEditor.tsx:131-131`
+
+## S21.06: Line wrapping.
+
+- Done when: The reader can toggle long code lines between wrapping and horizontal scroll.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S21.07: Expand/collapse.
+
+- Done when: Long code blocks are collapsed with a control to expand/collapse them.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | expands into a dialog; blocks are not collapsed inline with an expand/collapse control | expands into a dialog; blocks are not collapsed inline with an expand/collapse control |
+| desktop | partial | expands into a dialog; blocks are not collapsed inline with an expand/collapse control | expands into a dialog; blocks are not collapsed inline with an expand/collapse control |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx:214-217`, `packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx:249-249`
 
 ## S21.08: Full-screen code view.
 
@@ -105,26 +139,6 @@ nothing is left.
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
-## S21.15: Output panel.
-
-- Done when: Execution stdout is shown in a dedicated output panel under the code.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
-
-## S21.16: Standard-error panel.
-
-- Done when: Standard error is shown separately (and visibly distinguished) from stdout.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
-
 ## S21.17: Execution-duration display.
 
 - Done when: Each execution shows how long it took.
@@ -136,16 +150,6 @@ nothing is left.
 | web | missing | Not built on this surface. |  |
 | desktop | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
-## S21.18: Exit-status display.
-
-- Done when: Each execution shows its outcome/exit status (success, failure with code).
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
 | chrome | missing | Not built on this surface. |  |
 
 ## S21.20: Plot output.
@@ -223,11 +227,10 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 
 - Done when: A code block can be opened in an editable canvas/editor next to the chat.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

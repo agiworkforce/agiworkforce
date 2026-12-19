@@ -95,7 +95,7 @@ function request(body?: Record<string, unknown>) {
 function activeSubscription() {
   return [
     {
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       stripe_customer_id: 'cus_123',
       stripe_subscription_id: 'sub_123',
       status: 'active',
@@ -128,7 +128,7 @@ describe('POST /api/portal', () => {
   it('opens the portal for a verified linked customer', async () => {
     mocks.query.mockResolvedValueOnce([
       {
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         stripe_customer_id: 'cus_123',
         stripe_subscription_id: 'sub_123',
         status: 'active',
@@ -155,7 +155,7 @@ describe('POST /api/portal', () => {
   ])('refuses the Stripe portal for an active %s-owned subscription', async (_source, ids) => {
     mocks.query.mockResolvedValueOnce([
       {
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         stripe_customer_id: 'cus_123',
         stripe_subscription_id: null,
         status: 'active',
@@ -173,7 +173,7 @@ describe('POST /api/portal', () => {
     const { logger } = await import('@/lib/logger');
     mocks.query.mockResolvedValueOnce([
       {
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         stripe_customer_id: null,
         stripe_subscription_id: 'sub_123',
         status: 'active',
@@ -201,7 +201,7 @@ describe('POST /api/portal', () => {
   it('does not send an ended store subscription to a Stripe portal', async () => {
     mocks.query.mockResolvedValueOnce([
       {
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         stripe_customer_id: 'cus_old',
         stripe_subscription_id: null,
         apple_original_transaction_id: 'apple-tx-ended',
@@ -293,7 +293,7 @@ describe('POST /api/portal, upgrade access', () => {
     async (_label, status) => {
       mocks.query.mockResolvedValueOnce([
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           stripe_customer_id: 'cus_123',
           stripe_subscription_id: 'sub_123',
           current_period_end: new Date(Date.now() + 86_400_000).toISOString(),

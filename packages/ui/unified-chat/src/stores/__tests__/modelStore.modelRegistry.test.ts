@@ -5,7 +5,7 @@ import { CLOUD_FALLBACK_MODELS } from '../modelStore';
 
 const PROFILE_TIER = {
   economy: 'free',
-  balanced: 'pro',
+  balanced: 'premium',
   premium: 'max',
 } as const;
 

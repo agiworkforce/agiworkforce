@@ -6,12 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S94.14: Agent-specific Memory store.
-
-- Done when: A store keeps memory per agent, separate from personal memory.
-- Wave: 5
-- Build on: platform
-
 ## S94.16: Writing-style profile generator.
 
 - Done when: A component builds a profile of the user's writing style from their text.

@@ -1,8 +1,8 @@
 # Neon Free plan readiness
 
-Status: Web optimizations deployed; Fly services stopped by the owner; Free allowance acceptance remains open
+Status: Web optimizations deployed; Fly services stopped by the owner; production hit the Free allowance on 2026-11-30; acceptance remains open
 Owner: Web + mobile + signaling maintainers
-Last verified: 2026-10-31
+Last verified: 2026-12-12 (reviewed against origin/main; no live measurement since 2026-11-30)
 Purpose: Track measured transfer/compute causes and the remaining live checks for Free allowances.
 Retention: Delete this tracker when the production acceptance checks pass; the original chat retains the dated diagnostic bundle.
 
@@ -141,16 +141,16 @@ untracked work is not included or used as verification evidence.
 
 Remaining production checks:
 
-1. Deploy the committed code and verify the serving release and actual
-   low-power setting. A source commit alone does not change production.
+1. Recheck the actual low-power setting in Production (needs the running product).
+   The code is deployed: 28260a8d5e on 2026-10-31, main 7fd55ff11a on 2026-12-06.
 2. Observe a quiet interval longer than five minutes using the management
    endpoint, without a SQL probe waking the compute being measured.
 3. Check cache-byte metrics and actual quota readings over a representative
    day/week. Targets are 2.58 CU-hours/day and 129 MB/day, then 80 CU-hours and
-   4 GB/month. Do not claim those savings without a live measurement.
-4. Verify downgrade-time quotas, the 2-CU limit, storage, branches and snapshots
-   in the console. Paid consumption history is unavailable after downgrade;
-   do not replace it with SQL keepalives.
+   4 GB/month. The 2026-11-30 stop shows the run rate was still too high then.
+4. Verify the 2-CU limit, storage, branches and snapshots in the console
+   (needs the console; the downgrade itself is done).
+   Do not use SQL keepalives.
 
 The screenshot's CSP-blocked external font and unused stylesheet preloads are
 browser asset warnings. They do not prove Neon request volume, and weakening

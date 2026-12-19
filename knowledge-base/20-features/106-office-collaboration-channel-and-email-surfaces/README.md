@@ -23,8 +23,8 @@ This area lets a person reach the AI assistant from outside the AGI apps: in Sla
 | [F106-04](F106-04-handoff-between-host-apps-and-the-standalone-app.md) | Handoff between host apps and the standalone app | no | no | n/a | n/a | n/a | no |
 | [F106-05](F106-05-slack-direct-message-assistant.md) | Slack direct-message assistant | partly | no | n/a | n/a | n/a | n/a |
 | [F106-06](F106-06-slack-channel-agent-and-mention-to-task.md) | Slack channel agent and mention-to-task | partly | no | n/a | n/a | n/a | n/a |
-| [F106-07](F106-07-per-channel-controls-and-approvals-in-slack.md) | Per-channel controls and approvals in Slack | partly | partly | n/a | n/a | n/a | n/a |
-| [F106-08](F106-08-thread-continuity.md) | Thread continuity | partly | partly | n/a | n/a | n/a | n/a |
+| [F106-07](F106-07-per-channel-controls-and-approvals-in-slack.md) | Per-channel controls and approvals in Slack | built | built | n/a | n/a | n/a | n/a |
+| [F106-08](F106-08-thread-continuity.md) | Thread continuity | built | built | n/a | n/a | n/a | n/a |
 | [F106-09](F106-09-microsoft-teams-assistant.md) | Microsoft Teams assistant | no | no | n/a | n/a | n/a | n/a |
 | [F106-10](F106-10-email-to-agent.md) | Email-to-agent | no | no | n/a | n/a | n/a | n/a |
 | [F106-11](F106-11-results-in-the-main-app.md) | Results in the main app | built | built | n/a | n/a | n/a | n/a |

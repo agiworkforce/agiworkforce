@@ -58,8 +58,8 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 vi.mock('@/lib/server/claimed-user-scope-db', () => ({ createClaimedUserScopedDb: () => ({}) }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule5>()),
-  resolveEntitledPlanTier: async () => 'pro',
-  resolveEntitlementBundle: async () => ({ plan: 'pro', subscription: null }),
+  resolveEntitledPlanTier: async () => 'premium',
+  resolveEntitlementBundle: async () => ({ plan: 'premium', subscription: null }),
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<ManagedComputeAccessModule>()),

@@ -946,12 +946,12 @@ describe('AddToChatSheet', () => {
 
     it('shows the Image row in Cloud mode only', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] });
+      useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
       const { getByText } = renderSheet();
       expect(getByText('Create image')).toBeTruthy();
     });
 
-    it('hides Image below Pro so the option cannot promise a denied request', () => {
+    it('hides Image below Premium so the option cannot promise a denied request', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({ tier: 'basic' });
 
@@ -962,16 +962,16 @@ describe('AddToChatSheet', () => {
 
     it('hides Image when the server capability handshake denies it', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'pro', grantedCapabilities: [] });
+      useTierStore.setState({ tier: 'premium', grantedCapabilities: [] });
 
       const { queryByText } = renderSheet();
 
       expect(queryByText('Create image')).toBeNull();
     });
 
-    it('hides Video below Max 20x', () => {
+    it('hides Video below Ultra', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] });
+      useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
 
       const { queryByText } = renderSheet();
 
@@ -1045,7 +1045,7 @@ describe('AddToChatSheet', () => {
       features.videoGen = true;
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({
-        tier: 'max_15x',
+        tier: 'ultra',
         grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
       });
 
@@ -1070,7 +1070,7 @@ describe('AddToChatSheet', () => {
         features.videoGen = true;
         useChatAppModeStore.setState({ appMode: 'cloud' });
         useTierStore.setState({
-          tier: 'max_15x',
+          tier: 'ultra',
           grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
         });
         useChatViewStore.setState({ mediaMode: 'video' });
@@ -1096,7 +1096,7 @@ describe('AddToChatSheet', () => {
       (nativePurchases) => {
         mockNativePurchases.value = nativePurchases;
         useChatAppModeStore.setState({ appMode: 'cloud' });
-        useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] });
+        useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
         useChatViewStore.setState({ mediaMode: 'image' });
 
         try {
@@ -1121,7 +1121,7 @@ describe('AddToChatSheet', () => {
       mockVideoSlot.modelId = SYNTHETIC_RETIRED_VIDEO_MODEL_ID;
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({
-        tier: 'max_15x',
+        tier: 'ultra',
         grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
       });
 
@@ -1143,7 +1143,7 @@ describe('AddToChatSheet', () => {
       });
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({
-        tier: 'max_15x',
+        tier: 'ultra',
         grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
       });
 
@@ -1158,7 +1158,7 @@ describe('AddToChatSheet', () => {
     it('hides the Video row in the store build even on an entitled plan', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({
-        tier: 'max_15x',
+        tier: 'ultra',
         grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
       });
 
@@ -1169,7 +1169,7 @@ describe('AddToChatSheet', () => {
 
     it('hides the Video row when only the image capability is granted', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'max_15x', grantedCapabilities: ['canUseImages'] });
+      useTierStore.setState({ tier: 'ultra', grantedCapabilities: ['canUseImages'] });
 
       const { queryByText } = renderSheet();
 
@@ -1179,7 +1179,7 @@ describe('AddToChatSheet', () => {
     it('updates the selected video-model row immediately after the user picks another model', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({
-        tier: 'max_15x',
+        tier: 'ultra',
         grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
       });
       useChatViewStore.setState({ mediaMode: 'video', selectedMediaModel: {} });
@@ -1285,10 +1285,10 @@ describe('AddToChatSheet', () => {
       expect(queryByText('Deep research')).toBeNull();
     });
 
-    it('hides Deep research when the server handshake denies it even on Pro', () => {
+    it('hides Deep research when the server handshake denies it even on Premium', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useModelStore.setState({ selectedModel: RESEARCH_CAPABLE_MODEL_ID });
-      useTierStore.setState({ tier: 'pro', grantedCapabilities: [] } as never);
+      useTierStore.setState({ tier: 'premium', grantedCapabilities: [] } as never);
 
       const { queryByText } = renderSheet();
 

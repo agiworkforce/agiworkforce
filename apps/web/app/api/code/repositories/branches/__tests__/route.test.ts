@@ -145,7 +145,7 @@ beforeEach(() => {
   mocks.withRateLimit.mockResolvedValue(null);
   mocks.getUserScopedDb.mockResolvedValue({ db: mocks.db, userId: 'user-1' });
   mocks.e2bProvisioningReady.mockReturnValue(true);
-  mocks.resolveEntitledPlanTier.mockResolvedValue('pro');
+  mocks.resolveEntitledPlanTier.mockResolvedValue('premium');
   mocks.getUserGithubInstallations.mockResolvedValue([INSTALLATION]);
   mocks.assertRepositoryIsVerified.mockReturnValue(undefined);
   mocks.getInstallationAccessToken.mockResolvedValue('ghs_token');
@@ -326,7 +326,7 @@ describe('GET /api/code/repositories/branches', () => {
   });
 
   it('lists branches with a contents-read token scoped to the one repository', async () => {
-    expect(getPlanMaxSandboxes('pro')).toBeGreaterThan(0);
+    expect(getPlanMaxSandboxes('premium')).toBeGreaterThan(0);
 
     const response = await GET(request(VALID));
 

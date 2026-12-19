@@ -6,36 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S49.01: Composer dictation.
-
-- Done when: A microphone control in the composer turns speech into text in the message field.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, chrome
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
-
-## S49.02: Editable transcription before send.
-
-- Done when: The dictated transcript lands in the message field where the user can edit it before sending.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, chrome
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
-
-## S49.03: Dictation language selection.
-
-- Done when: The user can choose the dictation language, and recognition uses it.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, chrome, api
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
-
 ## S49.05: Final transcript.
 
 - Done when: When dictation ends, the final transcript is produced and delivered.
@@ -60,11 +30,10 @@ nothing is left.
 
 - Done when: The user can discard a recording without inserting or sending anything.
 - Wave: 3
-- Already works on: web, desktop, mobile, cli
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S49.08: Audio-file upload.
@@ -80,16 +49,6 @@ nothing is left.
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
-
-## S49.09: Batch transcription.
-
-- Done when: A whole recording or file can be transcribed in one non-streaming (batch) request.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, api
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
 
 ## S49.10: Streaming transcription.
 
@@ -108,12 +67,13 @@ nothing is left.
 
 - Done when: Before audio is captured, the user sees a notice of what is recorded and where it goes, and must agree.
 - Wave: 3
-- Already works on: mobile, cli
+- Already works on: mobile, cli, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
+| vscode | partial | Notice is shown before recording but there is no explicit agree or decline control, and it is not remembered as consent | Notice is shown before recording but there is no explicit agree or decline control, and it is not remembered as consent |
+
+Code: `apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts:23-23`, `apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts:29-29`
 
 ## S49.19: Recording-duration display.
 
@@ -136,8 +96,21 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| cli | partial | Exports the whole conversation, not a recording transcript as its own file | Exports the whole conversation, not a recording transcript as its own file |
+| vscode | partial | Exports the whole conversation, not a recording transcript as its own file | Exports the whole conversation, not a recording transcript as its own file |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/repl/slash_commands.rs:245-245`, `apps/extension-vscode/package.json:234-234`
+
+## S49.28: Desktop dictation into another application.
+
+- Done when: A global desktop shortcut dictates into whatever application is focused, not only the product window.
+- Wave: 3
+- Already works on: desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S49.30: Undo inserted text.

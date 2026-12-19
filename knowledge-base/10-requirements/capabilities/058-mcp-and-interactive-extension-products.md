@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Add local server.** The user can register a local (stdio) MCP server that the product starts on their machine.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): CLI done, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): CLI done, VS Code done
 - Feature: [F058-02 Add a server (remote or local)](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-17, CAP-connectors-apps-and-extensions-26
 
@@ -31,7 +31,7 @@ revision: "f51d16e747"
 
 **Add remote server.** The user can add a remote MCP server by URL (with optional credentials) and it becomes available to the assistant.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop done, Mobile done, CLI done, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop done, Mobile done, CLI done, VS Code done
 - Feature: [F058-02 Add a server (remote or local)](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-07
 
@@ -79,14 +79,14 @@ revision: "f51d16e747"
 
 **Resource discovery.** The product discovers an MCP server's resources and lets the user browse or attach them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code partial
 - Feature: [F058-06 Resources and prompts](../../20-features/058-mcp-and-interactive-extension-products/F058-06-resources-and-prompts.md)
 
 ## S58.10
 
 **Prompt discovery where supported.** Where a server offers prompts, the product lists them and lets the user run one.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code partial
 - Feature: [F058-06 Resources and prompts](../../20-features/058-mcp-and-interactive-extension-products/F058-06-resources-and-prompts.md)
 
 ## S58.11
@@ -108,7 +108,7 @@ revision: "f51d16e747"
 
 **Enable/disable server.** The user can disable a configured server without removing it, and re-enable it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done
 - Feature: [F058-05 Turn a server on or off](../../20-features/058-mcp-and-interactive-extension-products/F058-05-turn-a-server-on-or-off.md)
 
 ## S58.14
@@ -217,7 +217,7 @@ revision: "f51d16e747"
 
 **Developer-mode connection flow.** A developer can connect an in-development server (e.g. localhost) through a developer-mode flow.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code partial, Chrome missing
 - Feature: [F058-02 Add a server (remote or local)](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-33
 

@@ -33,7 +33,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('readPlanWeeklyBudgetMicrousd', () => {
   it('gives a paid plan a weekly window to state shares against', async () => {
-    mocks.bundle.mockResolvedValue(bundle('pro'));
+    mocks.bundle.mockResolvedValue(bundle('premium'));
     expect(await readPlanWeeklyBudgetMicrousd(DB, 'user_1')).toBeGreaterThan(0);
   });
 

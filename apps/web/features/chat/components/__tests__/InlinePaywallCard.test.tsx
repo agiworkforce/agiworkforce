@@ -11,8 +11,8 @@ import { MANAGED_USAGE_LIMITS, getBillingPlanPricing } from '@agiworkforce/types
 
 const PLAN_LABEL = {
   max: getBillingPlanPricing('max').label,
-  max_15x: getBillingPlanPricing('max_15x').label,
-  pro: getBillingPlanPricing('pro').label,
+  ultra: getBillingPlanPricing('ultra').label,
+  premium: getBillingPlanPricing('premium').label,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -60,15 +60,15 @@ describe('InlinePaywallCard', () => {
     // call the component already made for the tier label.
     const cases: Array<[PaywallFeature, RequiredTier, string]> = [
       ['web_search', 'basic', 'Upgrade to Basic, $8/mo for web search'],
-      [
-        'video_generation',
-        'max_15x',
-        `Upgrade to ${PLAN_LABEL.max_15x}, $200/mo for video generation`,
-      ],
+      ['video_generation', 'ultra', `Upgrade to ${PLAN_LABEL.ultra}, $200/mo for video generation`],
       ['opus_5', 'max', `Upgrade to ${PLAN_LABEL.max}, $100/mo for Opus access`],
-      ['computer_use', 'pro', `Upgrade to ${PLAN_LABEL.pro}, $20/mo for computer use`],
+      ['computer_use', 'premium', `Upgrade to ${PLAN_LABEL.premium}, $20/mo for computer use`],
       ['deep_research', 'max', `Upgrade to ${PLAN_LABEL.max}, $100/mo for deep research`],
-      ['image_quota', 'pro', `Upgrade to ${PLAN_LABEL.pro}, $20/mo for more image generation`],
+      [
+        'image_quota',
+        'premium',
+        `Upgrade to ${PLAN_LABEL.premium}, $20/mo for more image generation`,
+      ],
       // Models and features, not more usage: Free is more generous than the
       // entry plan until the plan numbers are revised (D-2026-12-02-05).
       // Both cards read PAYWALL_FEATURE_COPY.
@@ -87,12 +87,12 @@ describe('InlinePaywallCard', () => {
 
   describe('plan usage', () => {
     it('states how much more the plan it sells gives, not its credit counts', () => {
-      render(<InlinePaywallCard {...makeProps({ requiredTier: 'max_15x' })} />);
+      render(<InlinePaywallCard {...makeProps({ requiredTier: 'ultra' })} />);
       const weeklyMultiple =
-        MANAGED_USAGE_LIMITS.max_15x.weeklyCredits / MANAGED_USAGE_LIMITS.pro.weeklyCredits;
-      expect(MANAGED_USAGE_LIMITS.max_15x.fiveHourCredits).toBeNull();
+        MANAGED_USAGE_LIMITS.ultra.weeklyCredits / MANAGED_USAGE_LIMITS.premium.weeklyCredits;
+      expect(MANAGED_USAGE_LIMITS.ultra.fiveHourCredits).toBeNull();
       expect(
-        screen.getByText(`${weeklyMultiple}x more weekly usage than ${PLAN_LABEL.pro}.`),
+        screen.getByText(`${weeklyMultiple}x more weekly usage than ${PLAN_LABEL.premium}.`),
       ).toBeInTheDocument();
       expect(screen.queryByText(/more usage per session/)).toBeNull();
       expect(screen.queryByText(/credits per 5 hours/)).toBeNull();
@@ -107,7 +107,7 @@ describe('InlinePaywallCard', () => {
     it('states no plan usage when the way out is not a plan', () => {
       render(
         <InlinePaywallCard
-          {...makeProps({ requiredTier: 'max_15x', recoveryAction: 'manage_billing' })}
+          {...makeProps({ requiredTier: 'ultra', recoveryAction: 'manage_billing' })}
         />,
       );
       expect(screen.queryByText(/more usage/)).toBeNull();
@@ -129,9 +129,9 @@ describe('InlinePaywallCard', () => {
       expect(screen.getByText(`${PLAN_LABEL.max}`)).toBeInTheDocument();
     });
 
-    it(`shows "${PLAN_LABEL.max_15x}" badge for max_15x tier`, () => {
-      render(<InlinePaywallCard {...makeProps({ requiredTier: 'max_15x' })} />);
-      expect(screen.getByText(`${PLAN_LABEL.max_15x}`)).toBeInTheDocument();
+    it(`shows "${PLAN_LABEL.ultra}" badge for ultra tier`, () => {
+      render(<InlinePaywallCard {...makeProps({ requiredTier: 'ultra' })} />);
+      expect(screen.getByText(`${PLAN_LABEL.ultra}`)).toBeInTheDocument();
     });
   });
 
@@ -176,19 +176,19 @@ describe('InlinePaywallCard', () => {
         <InlinePaywallCard
           {...makeProps({
             feature: 'video_generation',
-            requiredTier: 'max_15x',
+            requiredTier: 'ultra',
             recoveryAction: 'subscribe',
           })}
         />,
       );
 
       expect(
-        screen.getByText(`Subscribe to ${PLAN_LABEL.max_15x}, $200/mo for video generation`, {
+        screen.getByText(`Subscribe to ${PLAN_LABEL.ultra}, $200/mo for video generation`, {
           exact: false,
         }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: `Subscribe to ${PLAN_LABEL.max_15x}, $200/mo` }),
+        screen.getByRole('button', { name: `Subscribe to ${PLAN_LABEL.ultra}, $200/mo` }),
       ).toBeInTheDocument();
     });
 
@@ -198,7 +198,7 @@ describe('InlinePaywallCard', () => {
         <InlinePaywallCard
           {...makeProps({
             feature: 'video_generation',
-            requiredTier: 'max_15x',
+            requiredTier: 'ultra',
             recoveryAction: 'manage_billing',
             reason: 'Your subscription is past_due. Please update your payment method.',
             onUpgrade,
@@ -207,7 +207,7 @@ describe('InlinePaywallCard', () => {
       );
 
       expect(screen.getByText('Update billing to continue video generation')).toBeInTheDocument();
-      expect(screen.queryByText(`Upgrade to ${PLAN_LABEL.max_15x}`, { exact: false })).toBeNull();
+      expect(screen.queryByText(`Upgrade to ${PLAN_LABEL.ultra}`, { exact: false })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Manage billing' }));
       expect(onUpgrade).toHaveBeenCalledTimes(1);
     });
@@ -217,19 +217,19 @@ describe('InlinePaywallCard', () => {
         <InlinePaywallCard
           {...makeProps({
             feature: 'token_cap',
-            currentTier: 'max_15x',
-            requiredTier: 'max_15x',
+            currentTier: 'ultra',
+            requiredTier: 'ultra',
             recoveryAction: 'view_usage',
-            reason: `Your ${PLAN_LABEL.max_15x} usage for this billing period is used up.`,
+            reason: `Your ${PLAN_LABEL.ultra} usage for this billing period is used up.`,
           })}
         />,
       );
 
       expect(screen.getByRole('button', { name: 'View usage' })).toBeInTheDocument();
-      expect(screen.queryByText(`Upgrade to ${PLAN_LABEL.max_15x}`, { exact: false })).toBeNull();
+      expect(screen.queryByText(`Upgrade to ${PLAN_LABEL.ultra}`, { exact: false })).toBeNull();
     });
 
-    // QA-037: a Max 20x subscriber whose credit account had no allocation read
+    // QA-037: an Ultra subscriber whose credit account had no allocation read
     // as "budget exhausted", and the card answered with "Upgrade to Basic.
     // $7/mo". The card is handed the current tier; it must use it.
     it('never offers a tier the subscriber already holds', () => {
@@ -237,7 +237,7 @@ describe('InlinePaywallCard', () => {
         <InlinePaywallCard
           {...makeProps({
             feature: 'token_cap',
-            currentTier: 'max_15x',
+            currentTier: 'ultra',
             requiredTier: 'basic',
             recoveryAction: 'upgrade',
           })}
@@ -254,7 +254,7 @@ describe('InlinePaywallCard', () => {
           {...makeProps({
             feature: 'web_search',
             currentTier: 'max',
-            requiredTier: 'pro',
+            requiredTier: 'premium',
             recoveryAction: 'subscribe',
           })}
         />,
@@ -270,14 +270,14 @@ describe('InlinePaywallCard', () => {
           {...makeProps({
             feature: 'web_search',
             currentTier: 'free',
-            requiredTier: 'pro',
+            requiredTier: 'premium',
             recoveryAction: 'upgrade',
           })}
         />,
       );
 
       expect(
-        screen.getByRole('button', { name: new RegExp(`Upgrade to ${PLAN_LABEL.pro}`) }),
+        screen.getByRole('button', { name: new RegExp(`Upgrade to ${PLAN_LABEL.premium}`) }),
       ).toBeInTheDocument();
     });
 
@@ -294,7 +294,7 @@ describe('InlinePaywallCard', () => {
     it('normalizes legacy and invalid required tiers to the shared Basic plan', () => {
       expect(normalizeRequiredTier('hobby')).toBe('basic');
       expect(normalizeRequiredTier('not-a-plan')).toBe('basic');
-      expect(normalizeRequiredTier('max_15x')).toBe('max_15x');
+      expect(normalizeRequiredTier('ultra')).toBe('ultra');
     });
 
     it('normalizes unknown feature identifiers to a safe generic capability', () => {

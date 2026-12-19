@@ -71,7 +71,7 @@ describe('/slack/link page', () => {
       expiresAt: '2026-09-28T01:00:00.000Z',
       workspaces: [{ id: null, name: 'Personal', planAllowed: true }],
       selectedWorkspaceId: null,
-      requiredPlans: 'Pro, Max',
+      requiredPlans: 'Premium, Max',
     };
     const posts: unknown[] = [];
     const AUTHORIZE_URL = 'https://slack.com/openid/connect/authorize?state=s';
