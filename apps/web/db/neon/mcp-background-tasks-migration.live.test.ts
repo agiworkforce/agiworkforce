@@ -6,6 +6,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 vi.mock('server-only', () => ({}));
 
 import {
+  confirmMcpBackgroundTaskDelivery,
   pollMcpBackgroundTask,
   recordMcpBackgroundTask,
   requestMcpBackgroundTaskCancellation,
@@ -96,6 +97,7 @@ function recordInput(userId: string, conversationId: string | null, turnId = 'tu
     toolName: 'research_account',
     googleUserData: false,
     task: task(),
+    policedStatusMessage: null,
   };
 }
 
@@ -124,6 +126,7 @@ describe.skipIf(!connectionString)('MCP background tasks under row-level securit
             }),
           }),
           resultText: async () => 'done',
+          serverText: async (_row, text) => text,
         },
       );
       expect(outcome.kind).toBe('finished');
@@ -136,6 +139,11 @@ describe.skipIf(!connectionString)('MCP background tasks under row-level securit
       const taken = await takeFinishedMcpBackgroundTasks(tx, input);
       expect(taken.map((row) => row.result_text)).toEqual(['done']);
       await expect(takeFinishedMcpBackgroundTasks(tx, input)).resolves.toEqual([]);
+      await confirmMcpBackgroundTaskDelivery(
+        tx,
+        ALICE,
+        taken.map((row) => row.id),
+      );
       const [stored] = await tx.query<{ result_text: string | null }>(
         `select result_text from public.mcp_background_tasks where id = $1`,
         [recorded.row.id],

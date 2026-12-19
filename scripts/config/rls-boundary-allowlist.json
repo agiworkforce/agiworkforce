@@ -178,8 +178,8 @@
       "reason": "getCustomConnectorOAuthClient serves token refresh, discovery and the authorization callback, none of which carries the request connection, so it wraps the schema-owner pool in createClaimedUserScopedDb bound to the connector's owner in the personal workspace and the read runs under RLS as that user; every other statement in the module runs on the caller's scoped db"
     },
     {
-      "path": "apps/web/lib/connectors/mcp-background-task-jobs.ts",
-      "reason": "the MCP background task runtime: every per-task statement runs under createClaimedUserScopedDb bound to the task's owner and workspace; the unscoped pool is used only by the queue-drain recovery sweep, which reads ids and schedule columns of overdue tasks and deletes finished ones past retention, and by a disconnect that lists the workspaces holding the person's tasks for that connector before cancelling each in its own scope"
+      "path": "apps/web/lib/connectors/mcp-background-task-recovery.ts",
+      "reason": "the queue-drain recovery sweep for MCP background tasks and the disconnect lookup of which workspaces hold a person's tasks for one connector: each statement reads ids, owners, workspaces and schedule columns, or deletes rows past the published retention; every poll or cancel it starts runs under createClaimedUserScopedDb bound to the task's owner and workspace, and no request path reaches it"
     },
     {
       "path": "apps/web/lib/connectors/mcp-state-store.ts",

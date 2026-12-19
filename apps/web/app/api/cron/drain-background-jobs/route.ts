@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { logger } from '@/lib/logger';
 import { drainBackgroundJobs } from '@/lib/jobs/job-drain';
-import { recoverMcpBackgroundTasks } from '@/lib/connectors/mcp-background-task-jobs';
+import { recoverMcpBackgroundTasks } from '@/lib/connectors/mcp-background-task-recovery';
 import { BACKGROUND_JOB_HANDLERS } from '@/lib/jobs/job-handlers';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { lowPowerCronSkip } from '@/lib/server/cron-low-power';
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       logger.warn({ error }, 'MCP background task recovery did not run');
       return null;
     });
-    if (mcpTasks && (mcpTasks.refiled > 0 || mcpTasks.pruned > 0)) {
+    if (mcpTasks && (mcpTasks.refiled > 0 || mcpTasks.released > 0 || mcpTasks.pruned > 0)) {
       logger.info(mcpTasks, 'MCP background tasks recovered and pruned');
     }
     const summary = await drainBackgroundJobs({

@@ -27,7 +27,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
 import { isConfiguredManagedModelRoute } from '@/lib/server/model-catalogue';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
-import { cancelMcpBackgroundTasksQuietly } from '@/lib/connectors/mcp-background-task-jobs';
+import { endMcpBackgroundTasksForConversation } from '@/lib/connectors/mcp-background-task-jobs';
 import { TEMPORARY_CHAT_PROJECT_REFUSAL } from '@/lib/temporary-chat-policy';
 import { selectChatProject } from '@/lib/server/project-read-access';
 import {
@@ -590,9 +590,9 @@ async function handleDeleteConversation(request: NextRequest, context: RouteCont
   } catch (error) {
     logger.warn({ error, conversationId: id }, '[e2b] failed to release sandbox on delete');
   }
-  await cancelMcpBackgroundTasksQuietly(
+  await endMcpBackgroundTasksForConversation(
     { userId, organizationId: organizationId ?? null },
-    { conversationId: id },
+    id,
     { immediate: true },
   );
 

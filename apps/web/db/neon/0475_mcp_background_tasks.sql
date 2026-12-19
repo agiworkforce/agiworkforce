@@ -35,7 +35,11 @@ create table public.mcp_background_tasks (
   result_is_error boolean not null default false,
   error_text text check (error_text is null or char_length(error_text) <= 2000),
   cancel_requested_at timestamptz,
+  -- Claimed by a model turn; the claim is confirmed once that turn commits,
+  -- and released (delivered_at back to null) if it fails, so a result is never
+  -- lost to a turn that did not finish.
   delivered_at timestamptz,
+  delivery_confirmed_at timestamptz,
   server_created_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -54,9 +58,8 @@ create index mcp_background_tasks_run
   on public.mcp_background_tasks (user_id, run_id)
   where run_id is not null;
 
-create index mcp_background_tasks_finished
-  on public.mcp_background_tasks (updated_at)
-  where status in ('completed', 'failed', 'cancelled', 'expired', 'lost');
+create index mcp_background_tasks_created
+  on public.mcp_background_tasks (created_at);
 
 revoke all on public.mcp_background_tasks from public, app_rls;
 grant select, insert, update on public.mcp_background_tasks to app_rls;
