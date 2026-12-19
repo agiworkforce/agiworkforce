@@ -1059,33 +1059,88 @@ describe('MessageBubble', () => {
       expect(onReadAloud).toHaveBeenCalledWith(msg.id, msg.content);
     });
 
-    it('shares an answer through the system share sheet when the browser has one', async () => {
+    it('hands the answer text to the system share sheet under a label that says so', async () => {
       const user = userEvent.setup();
       const share = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, 'share', { value: share, configurable: true });
       try {
         render(<MessageBubble message={assistantMsg()} />);
         await user.click(screen.getByLabelText('More message actions'));
-        await user.click(screen.getByRole('menuitem', { name: 'Share answer' }));
+        await user.click(screen.getByRole('menuitem', { name: 'Share answer text' }));
         expect(share).toHaveBeenCalledWith({ text: assistantMsg().content });
       } finally {
         Reflect.deleteProperty(navigator, 'share');
       }
     });
 
-    it('copies the answer when the browser has no share sheet, and omits share for user messages', async () => {
+    // WEB-SHARE-ANSWER-LINK-COPY-01: without a share sheet the item could only copy,
+    // which Copy already does, so it is not offered rather than silently acting as Copy.
+    it('offers no share item without a share sheet, and none for user messages', async () => {
       const user = userEvent.setup();
       const writeText = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
       const { rerender } = render(<MessageBubble message={assistantMsg()} />);
       await user.click(screen.getByLabelText('More message actions'));
-      await user.click(screen.getByRole('menuitem', { name: 'Share answer' }));
-      expect(writeText).toHaveBeenCalledWith(assistantMsg().content);
+      expect(screen.queryByTestId('message-share')).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: /share answer/i })).toBeNull();
+      expect(writeText).not.toHaveBeenCalled();
       await user.keyboard('{Escape}');
 
-      rerender(<MessageBubble message={makeMessage({ role: 'user' })} />);
-      await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitem', { name: 'Share answer' })).toBeNull();
+      Object.defineProperty(navigator, 'share', { value: vi.fn(), configurable: true });
+      try {
+        rerender(<MessageBubble message={makeMessage({ role: 'user' })} />);
+        await user.click(screen.getByLabelText('More message actions'));
+        expect(screen.queryByTestId('message-share')).toBeNull();
+      } finally {
+        Reflect.deleteProperty(navigator, 'share');
+      }
+    });
+
+    // WEB-REPORT-RESPONSE-CATEGORY-01: the menu item opens the reason picker and
+    // files nothing until the person submits a chosen reason.
+    it('opens the report dialog without filing, then files the chosen reason and note', async () => {
+      const user = userEvent.setup();
+      const fetchMock = vi.fn().mockResolvedValue(Response.json({ success: true }));
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        render(<MessageBubble message={assistantMsg()} />);
+        await user.click(screen.getByLabelText('More message actions'));
+        await user.click(screen.getByRole('menuitem', { name: 'Report this response' }));
+        const dialog = await screen.findByTestId('report-response-dialog');
+        expect(fetchMock).not.toHaveBeenCalledWith('/api/content-report', expect.anything());
+        await user.click(screen.getByRole('radio', { name: 'Inaccurate or misleading' }));
+        await user.type(screen.getByLabelText('Details (optional)'), 'Wrong year');
+        await user.click(screen.getByRole('button', { name: 'Submit report' }));
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        const reportCall = fetchMock.mock.calls.find(([url]) => url === '/api/content-report');
+        expect(JSON.parse(String(reportCall?.[1]?.body))).toMatchObject({
+          messageId: assistantMsg().id,
+          category: 'inaccurate',
+          userNote: 'Wrong year',
+        });
+        await user.click(screen.getByLabelText('More message actions'));
+        expect(screen.getByRole('menuitem', { name: 'Reported' })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('hands focus from the menu to the report dialog and back to the menu trigger', async () => {
+      const user = userEvent.setup();
+      render(<MessageBubble message={assistantMsg()} />);
+      const trigger = screen.getByLabelText('More message actions');
+      await user.click(trigger);
+      await user.click(screen.getByRole('menuitem', { name: 'Report this response' }));
+      const dialog = await screen.findByTestId('report-response-dialog');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(document.body.style.pointerEvents).not.toBe('none');
     });
 
     it('does not offer read aloud to user messages or unsupported browsers', async () => {

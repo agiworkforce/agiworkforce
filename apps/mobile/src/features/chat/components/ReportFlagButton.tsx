@@ -38,15 +38,23 @@ import {
   type ReportSubject,
   type SharedReportItem,
 } from '@/services/contentReport';
+import {
+  CONTENT_REPORT_CATEGORIES,
+  CONTENT_REPORT_NOTE_MAX_CHARS,
+  type ContentReportCategory,
+} from '@agiworkforce/cloud-contracts';
 
-const CATEGORIES: Array<{ id: ReportCategory; label: string }> = [
-  { id: 'harmful', label: 'Harmful or dangerous' },
-  { id: 'inaccurate', label: 'Inaccurate or misleading' },
-  { id: 'offensive', label: 'Offensive or hateful' },
-  { id: 'misinformation', label: 'Misinformation' },
-  { id: 'privacy', label: 'Privacy concern' },
-  { id: 'other', label: 'Other' },
-];
+const CATEGORY_LABELS: Readonly<Record<ContentReportCategory, string>> = {
+  harmful: 'Harmful or dangerous',
+  inaccurate: 'Inaccurate or misleading',
+  offensive: 'Offensive or hateful',
+  misinformation: 'Misinformation',
+  privacy: 'Privacy concern',
+  other: 'Other',
+};
+
+const CATEGORIES: ReadonlyArray<{ id: ReportCategory; label: string }> =
+  CONTENT_REPORT_CATEGORIES.map((id) => ({ id, label: CATEGORY_LABELS[id] }));
 
 type ShownDelivery = Exclude<ReportDelivery['kind'], 'email-unavailable'>;
 
@@ -407,7 +415,7 @@ export function ReportSheet({
                   placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={3}
-                  maxLength={500}
+                  maxLength={CONTENT_REPORT_NOTE_MAX_CHARS}
                   style={[
                     styles.noteInput,
                     {
