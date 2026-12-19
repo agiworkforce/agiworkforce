@@ -108,7 +108,7 @@ async function measureComposerContrast(page, signedOut = false) {
 async function openCloudComposerFixture(
   context,
   extensionId,
-  { unavailable = false, allowedAutoModes = [] } = {},
+  { unavailable = false, signedOut = false, allowedAutoModes = [] } = {},
 ) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -166,13 +166,15 @@ async function openCloudComposerFixture(
     return route.fulfill({ status: 404, json: {} });
   });
   await page.addInitScript(
-    ({ origin, token, owner }) => {
+    ({ origin, token, owner, signedOut }) => {
       if (location.origin !== origin || location.pathname !== '/src/side_panel.html') return;
       const runtime = chrome.runtime;
       const original = runtime.sendMessage.bind(runtime);
       runtime.sendMessage = (message, ...rest) => {
+        // The worker answers success with no token when nobody is signed in, and success false
+        // when the sign-in could not be read at all.
         if (message?.type === 'GET_CLOUD_AUTH_TOKEN')
-          return Promise.resolve({ success: true, token, owner });
+          return Promise.resolve(signedOut ? { success: true } : { success: true, token, owner });
         if (message?.type === 'CHAT_MESSAGE') {
           globalThis.__agiSmokeUnexpectedChat = true;
           const callback = rest.find((argument) => typeof argument === 'function');
@@ -183,7 +185,7 @@ async function openCloudComposerFixture(
         return original(message, ...rest);
       };
     },
-    { origin, token, owner },
+    { origin, token, owner, signedOut },
   );
   await page.goto(`${origin}/src/side_panel.html`, { waitUntil: 'domcontentloaded' });
   return page;
@@ -1046,12 +1048,34 @@ try {
         `chat surface: secondary controls should stay behind menus, but these are visible: ${visibleSecondaryChrome.join(', ')}`,
       );
     }
-    const composerPlaceholder = await page.getAttribute('#sp-input', 'placeholder');
+    // What the unstubbed package shows before anyone signs in depends on whether its sign-in host
+    // answers. CI builds against a host that never resolves, so the worker cannot read the sign-in
+    // and the panel must say so and offer Retry: a failed read is never shown as signed out. The
+    // signed-out screen is then checked on a panel whose worker answers that nobody is signed in.
+    let signedOutPage = page;
+    if (usesNonRoutableAuthFixture) {
+      await checkCompactCloudGate(page, 'Retry');
+      const unreadPlaceholder = await page.getAttribute('#sp-input', 'placeholder');
+      if (unreadPlaceholder === 'Sign in to chat') {
+        fail('chat surface: a sign-in that could not be read was shown as signed out');
+      }
+      signedOutPage = await openCloudComposerFixture(context, extId, { signedOut: true });
+      signedOutPage.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+      await signedOutPage
+        .waitForFunction(
+          () =>
+            document.getElementById('sp-cloud-gate-message')?.textContent !==
+            'Checking your AGI Cloud account…',
+          { timeout: 15000 },
+        )
+        .catch(() => fail('chat surface: signed-out account gate never left the checking state'));
+    }
+    const composerPlaceholder = await signedOutPage.getAttribute('#sp-input', 'placeholder');
     if (composerPlaceholder !== 'Sign in to chat') {
       fail(`chat surface: signed-out composer placeholder was "${composerPlaceholder}"`);
     }
 
-    const signedOutGate = await page.evaluate(() => {
+    const signedOutGate = await signedOutPage.evaluate(() => {
       const gate = document.getElementById('sp-cloud-gate');
       const input = document.getElementById('sp-input');
       return {
@@ -1078,8 +1102,8 @@ try {
     }
 
     for (const colorScheme of ['dark', 'light']) {
-      await page.emulateMedia({ colorScheme });
-      const contrast = await measureComposerContrast(page, true);
+      await signedOutPage.emulateMedia({ colorScheme });
+      const contrast = await measureComposerContrast(signedOutPage, true);
       for (const item of contrast) {
         if (item.contrast < item.minimum) {
           fail(
@@ -1089,18 +1113,18 @@ try {
       }
       console.log(`[contrast ${colorScheme}] ${JSON.stringify(contrast)}`);
       for (const width of [320, 360, 390, 500]) {
-        await page.setViewportSize({ width, height: 800 });
-        await checkCompactCloudGate(page, 'Sign in');
+        await signedOutPage.setViewportSize({ width, height: 800 });
+        await checkCompactCloudGate(signedOutPage, 'Sign in');
         await captureScreenshot(
-          page,
+          signedOutPage,
           `agi-chrome-side-panel-${colorScheme}-${width}-signed-out.png`,
         );
       }
     }
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.setViewportSize({ width: 400, height: 800 });
+    await signedOutPage.emulateMedia({ colorScheme: 'dark' });
+    await signedOutPage.setViewportSize({ width: 400, height: 800 });
     if (screenshotDirectory) {
-      await page.waitForFunction(
+      await signedOutPage.waitForFunction(
         () => {
           const heading = document.getElementById('sp-cloud-gate-title')?.textContent ?? '';
           const action = document.getElementById('sp-cloud-gate-action');
@@ -1139,7 +1163,7 @@ try {
       fail(`auth bridge: extension-owned side panel was rejected by policy`);
     }
 
-    await captureScreenshot(page, 'agi-chrome-exact-side-panel-signed-out-local.png');
+    await captureScreenshot(signedOutPage, 'agi-chrome-exact-side-panel-signed-out-local.png');
     const unavailablePage = await openCloudComposerFixture(context, extId, { unavailable: true });
     for (const width of [320, 360, 500]) {
       await unavailablePage.setViewportSize({ width, height: 800 });
@@ -1295,10 +1319,13 @@ try {
     if (typed !== 'hello from the smoke')
       fail(`composer: input did not accept text (got "${typed}")`);
 
-    // The CI fixture can never sign in, so by now the panel has settled as signed out. Signed out,
-    // the header offers only the way in: Recent chats, New chat and the model choice need an account.
-    await page.waitForSelector('#sp-history-btn[hidden]', { state: 'attached', timeout: 8000 });
-    const signedOutHeader = await page.evaluate(() => ({
+    // Signed out, the header offers only the way in: Recent chats, New chat and the model choice
+    // need an account.
+    await signedOutPage.waitForSelector('#sp-history-btn[hidden]', {
+      state: 'attached',
+      timeout: 8000,
+    });
+    const signedOutHeader = await signedOutPage.evaluate(() => ({
       historyHidden: document.getElementById('sp-history-btn')?.hidden === true,
       newChatHidden: document.getElementById('sp-new-chat-btn')?.hidden === true,
       modelHidden: [...document.querySelectorAll('.sp-model-selector-wrap')].every(
@@ -1322,8 +1349,8 @@ try {
       console.log('[signed-out header] recent chats, new chat and model choice hidden');
     }
 
-    await page.click('#sp-menu-btn');
-    const moreState = await page.evaluate(() => {
+    await signedOutPage.click('#sp-menu-btn');
+    const moreState = await signedOutPage.evaluate(() => {
       const menu = document.getElementById('sp-more-menu');
       return {
         open: menu?.hidden === false,
@@ -1348,23 +1375,25 @@ try {
     ) {
       fail(`more menu: unexpected popover ${JSON.stringify(moreState)}`);
     }
-    await page.keyboard.press('ArrowDown');
-    const movedFocus = await page.evaluate(
+    await signedOutPage.keyboard.press('ArrowDown');
+    const movedFocus = await signedOutPage.evaluate(
       () =>
         document.activeElement === document.querySelectorAll('#sp-more-menu [role="menuitem"]')[1],
     );
     if (!movedFocus) fail('more menu: ArrowDown did not move focus to the second row');
-    await page.keyboard.press('Escape');
-    const moreDismissed = await page.evaluate(() => ({
+    await signedOutPage.keyboard.press('Escape');
+    const moreDismissed = await signedOutPage.evaluate(() => ({
       hidden: document.getElementById('sp-more-menu')?.hidden,
       focusReturned: document.activeElement?.id === 'sp-menu-btn',
     }));
     if (!moreDismissed.hidden || !moreDismissed.focusReturned) {
       fail(`more menu: escape did not dismiss and restore focus ${JSON.stringify(moreDismissed)}`);
     }
-    await page.click('#sp-menu-btn');
-    await page.mouse.click(8, 300);
-    const moreOutside = await page.evaluate(() => document.getElementById('sp-more-menu')?.hidden);
+    await signedOutPage.click('#sp-menu-btn');
+    await signedOutPage.mouse.click(8, 300);
+    const moreOutside = await signedOutPage.evaluate(
+      () => document.getElementById('sp-more-menu')?.hidden,
+    );
     if (!moreOutside) fail('more menu: an outside click did not dismiss it');
 
     await composerPage.click('#sp-model-selector-btn');
@@ -1558,6 +1587,7 @@ try {
     console.log(
       `\n[interactions] composer=ok moreMenu=${moreState.open} modelPicker=${modelOpen} quickChip=${admittedQuick.quickPressed === 'true' ? 'admitted-only' : 'wrong'} authBridge=${usesNonRoutableAuthFixture ? 'fixture-failed-closed' : authBridge.success === true}`,
     );
+    if (signedOutPage !== page) await signedOutPage.close();
     await page.close();
   }
 
