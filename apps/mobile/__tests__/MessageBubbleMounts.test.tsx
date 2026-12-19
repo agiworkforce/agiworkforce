@@ -1279,15 +1279,39 @@ describe('what MessageBubble passes for a turn in progress and its media', () =>
     expect(mockResearchRunCard.mock.calls.at(-1)?.[0]).toMatchObject({ messageId: 'answer-7' });
   });
 
-  it('says the shared waiting word, never Preparing, while a turn has produced nothing', () => {
+  it('waits with a skeleton, never a word, while a turn with no reasoning has produced nothing', () => {
     render(<MessageBubble message={answer({ content: '', isStreaming: true })} />);
 
     const props = mockStreamingIndicator.mock.calls.at(-1)?.[0];
-    expect(props).toMatchObject({
-      waiting: true,
-      waitingSinceMs: Date.parse('2026-11-14T10:00:00.000Z'),
-    });
+    expect(props).toMatchObject({ waiting: true });
     expect(props?.label).toBeUndefined();
+  });
+
+  it('stops waiting once the turn reasons, so the live thinking speaks instead of a skeleton', () => {
+    render(
+      <MessageBubble
+        message={answer({
+          content: '',
+          isStreaming: true,
+          metadata: { thinkingContent: 'Weighing the options' },
+        })}
+      />,
+    );
+    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({ waiting: false });
+    expect(mockThinkingChip.mock.calls.at(-1)?.[0].thinkingText).toBe('Weighing the options');
+  });
+
+  it('stops waiting once the turn runs a tool, so its action speaks instead of a skeleton', () => {
+    render(
+      <MessageBubble
+        message={answer({
+          content: '',
+          isStreaming: true,
+          toolCalls: [{ id: 'tool-1', name: 'web_search', status: 'running', arguments: '{}' }],
+        } as never)}
+      />,
+    );
+    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({ waiting: false });
   });
 
   it('lets the waiting line speak for a run that only has its start placeholder, as the web does', () => {
@@ -1308,10 +1332,7 @@ describe('what MessageBubble passes for a turn in progress and its media', () =>
     );
 
     expect(mockActivity).not.toHaveBeenCalled();
-    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({
-      waiting: true,
-      waitingSinceMs: 1_000,
-    });
+    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({ waiting: true });
   });
 
   it('shows no activity row once the answer’s own progress is all the run has, as the web does', () => {

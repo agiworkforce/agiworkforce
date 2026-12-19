@@ -1564,6 +1564,17 @@ impl DeveloperSessionHostError {
         Self::new(-32602, message)
     }
 
+    /// A thread or turn refused before any provider call because of the model
+    /// it would run (which model, why, what to pick instead). `data` carries
+    /// the typed failure, so a client renders it as it renders a failed turn
+    /// rather than as a generic request error.
+    pub fn turn_refused(failure: agiworkforce_protocol::developer_session::TurnFailure) -> Self {
+        Self {
+            data: serde_json::to_value(&failure).ok(),
+            ..Self::invalid_request(failure.message)
+        }
+    }
+
     pub fn not_found(message: impl Into<String>) -> Self {
         Self::new(-32004, message)
     }

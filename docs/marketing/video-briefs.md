@@ -4,7 +4,7 @@ Status: Current
 Owner: Product marketing
 Last updated: 2026-12-05
 
-Eight candidate briefs for the strongest features with evidence, and the formats they feed. None
+Nine candidate briefs for the strongest features with evidence, and the formats they feed. None
 passes the claims gate in [README.md](README.md) today: the Free briefs wait on the Free entry gate
 and the paid briefs on fresh records ([demo-readiness.md](demo-readiness.md), Stale records); each
 brief names its own gate. Readiness and environment are in [demo-readiness.md](demo-readiness.md);
@@ -175,8 +175,122 @@ Common to every brief:
 - **Hook:** "It remembered."
 - **Call to action:** paid plans with the waitlist until a Free memory take exists.
 
+## V9 AGI in Chrome, the website page loops (Screen Studio)
+
+Six silent loops for `/chrome-extension`, one per section, in the pattern of the Gemini in Chrome
+overview page: one wide hero demo, then one square loop beside each feature row. Each loop replaces
+the still the page shows today (`apps/web/app/chrome-extension/assets/`). Frames of the reference
+videos, sampled 2026-12-12: `~/agi-qa/evidence/competitor-videos/index.html` (outside the
+repository).
+
+- **Objective:** show the side panel doing each job on a real page, in real time, so a visitor sees
+  the product instead of a description of it.
+- **Audience:** someone deciding whether to add the extension.
+- **Gate:** recorded now; published only when blocker 35 is deleted and a Store-build record for
+  each loop's feature passes (the held list below). Until then the page keeps its stills.
+- **Build and account:** the Store build of the extension (or the exact tagged ZIP), signed in to
+  the `ultra` seeded account against the compiled local web server ([demo-readiness.md](demo-readiness.md),
+  Demo environment), or a production account the founder names. Sign in before recording; the
+  sign-in screen is not filmed. Pick an Anthropic model in the panel's model picker before each take
+  (brief rule above); the label stays visible but is never spoken or typed.
+- **Browser:** a clean Chrome profile with only AGI pinned, bookmarks bar hidden, one window sized
+  1440 by 900, light theme, 100 percent zoom, the side panel at its default width. Close every
+  other tab unless the loop needs it.
+- **Do not click during a take:** Submit on a real form, Upgrade, any share link, account settings
+  (demo-readiness.md, Demo environment).
+
+### Screen Studio settings, every loop
+
+- Record the Chrome window, not the full screen, at 60 fps; record the cursor; no microphone.
+- Automatic zoom on clicks: on, at a gentle level; add a manual zoom on the side panel while an
+  answer streams so its text is legible in the square crop.
+- Cursor: smoothed, slightly enlarged; hide it while it rests over the answer.
+- Background: plain, from the site's own palette (white for the light page, black for dark); no
+  wallpaper, gradient or glow. Rounded window corners and a soft neutral shadow are fine.
+- Export MP4 (H.264): the hero at 1920 by 1080, each row loop at 1200 by 1200 (1:1). Keep the
+  project file so a loop can be re-cropped to 9:16 for Shorts later.
+- Each loop starts and ends on the same calm frame (the page with the panel at rest) so it can
+  repeat without a jump. Cut dead time between steps; never speed up the answer itself
+  (`demo-journeys.md` forbids edited timings).
+
+### Clip 1, hero: "Ask about the page you are on" (about 30 s, 16:9)
+
+Replaces the hero still (`chrome-side-panel.webp`). File: `chrome-hero.mp4`.
+
+1. Open on a long, plainly written public article (for example an MDN reference page). Hold 2 s.
+2. Click the AGI icon in the toolbar. The side panel opens. Hold 1 s.
+3. Click the page chip in the composer so the tab is attached.
+4. Type: `What are the three things I need to know from this page?` and press Enter.
+5. The answer streams. Zoom to the panel; hold 3 s on the finished answer.
+6. Type: `Turn that into a checklist I can paste into my notes.` and press Enter. Hold on the result.
+7. Zoom out to the full window; hold 2 s (loop point).
+
+Expected: an answer grounded in the page, then the checklist. Hook (if used as a standalone cut):
+"Help with the page you are already reading."
+
+### Clip 2, "Get the gist of any page" (about 15 s, 1:1)
+
+Replaces `page-summary.png`. File: `chrome-summary.mp4`.
+
+1. A long article is open, panel open and empty. Hold 1 s.
+2. Type `/summarize` and choose the summarize command, or type `Summarize this page`.
+3. The summary streams; zoom to the panel; hold 3 s on the finished bullets.
+4. Zoom out (loop point).
+
+### Clip 3, "Ask about what you are reading" (about 15 s, 1:1)
+
+Replaces `chat-answer.png`. File: `chrome-question.mp4`.
+
+1. The same article, with the page attached. Open the model picker, show the list for 1 s, pick
+   the model already chosen, close it.
+2. Type a detail question whose answer is on the page, for example `Which browsers does this
+support, and since when?`, press Enter.
+3. The answer streams with its facts from the page; hold 3 s.
+
+### Clip 4, "Hand it a task, and approve it first" (about 25 s, 1:1)
+
+Replaces `approval.png`. File: `chrome-task.mp4`. Use a public practice form that accepts made-up
+input and stores nothing that matters, for example `https://httpbin.org/forms/post`; approve that
+site for browser control before the take.
+
+1. The form is open, panel open. Type: `Fill in this order form for a medium pizza with mushrooms,
+for Sam Lee, sam@example.com, delivery at 7 pm. Do not submit it.` Press Enter.
+2. The panel names the task and shows Start task and Decline. Hold 2 s on the card (this is the
+   point of the clip).
+3. Click Start task. The tab is filled in step by step; let the steps play at real speed.
+4. AGI reports it stopped before submitting. Hold 2 s on the filled form and the panel.
+5. Do not press Submit. Reset the form before a second take.
+
+Narration line, if any: "It says what it will do, and waits for you."
+
+### Clip 5, "Check on work from every device" (about 12 s, 1:1)
+
+Replaces `tasks.png`. File: `chrome-tasks.mp4`. Before the take, start one short task on the web
+app with the same account so the Tasks sheet has a running item and a finished one.
+
+1. Panel open on any page. Open the Tasks sheet from the panel's header.
+2. Hover the running task, then open the finished one. Hold 2 s.
+3. Close the sheet (loop point).
+
+### Clip 6, "Block any site" (about 12 s, 1:1)
+
+Replaces `site-permissions.png`. File: `chrome-sites.mp4`.
+
+1. Open the extension's settings, Permissions.
+2. Type `example.com` in Blocked sites and press Block. The site appears in the list.
+3. Scroll to the approval history; hold 2 s.
+4. Remove the blocked site again so the next take starts clean (cut this step from the export).
+
+### Hand-off
+
+Send the six MP4 files and their Screen Studio projects. The page swaps each still for its loop,
+muted, looping, with the still as the poster frame and no autoplay when the visitor prefers reduced
+motion. Where the files are hosted is open (see the founder question below): they are too large for
+the repository.
+
 Held, not briefed: workbook, deck and Word file (J2) until the blank inputs and double approval are
-fixed; Chrome side panel until a Store-build record passes; the CLI until blocker 14 closes (its
+fixed; Chrome side panel publication until a Store-build record passes (V9 is recorded, not
+published, until then); the CLI until blocker 14 closes (its
 own-key turn, S15.28, ran on an unreleased local build, and no local-model turn has run); desktop and
 mobile until released with evidence; VS Code until blocker 14 closes and its partial records (S15.28,
 S78.19) pass.
@@ -213,7 +327,11 @@ or more (V3 long cut, the J2 deck) stay in long form.
 | Outcome              | The settled result, held                                            | Settled result and reload                 | The result                       | The finished result                                                  | What a viewer can do today                 | What the team gets                           |
 | Call to action       | Per brief                                                           | Per brief                                 | Per brief                        | Per brief                                                            | Per brief                                  | Contact route set by the founder             |
 
-## Open question for the founder
+## Open questions for the founder
+
+Where should the Chrome page loops (V9) be hosted? They are 1 to 10 MB each after export and do
+not belong in the repository; the options are the existing object storage behind the site or the
+hosting platform's blob store, with a long cache lifetime either way.
 
 May a short cut use a labelled time skip ("1 minute later") over a long step? `demo-journeys.md`
 forbids edited timings; a visible label may or may not count. Until decided, no time skips.

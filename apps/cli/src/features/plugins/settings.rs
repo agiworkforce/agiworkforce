@@ -334,11 +334,7 @@ pub fn prompt_all(plugin: &str, settings: &PluginSettings) -> Result<()> {
             let start = current
                 .and_then(|value| setting.options.iter().position(|option| option == value))
                 .unwrap_or(0);
-            let index = dialoguer::Select::with_theme(&theme)
-                .with_prompt(key)
-                .items(&setting.options)
-                .default(start)
-                .interact()?;
+            let index = crate::output::choose_required(key, &setting.options, start)?;
             setting.options[index].clone()
         } else {
             dialoguer::Input::<String>::with_theme(&theme)

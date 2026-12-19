@@ -14,6 +14,10 @@ pub struct DiscoveredLocalModel {
     pub provider: String,
     pub base_url: String,
     pub source: String,
+    /// The server reports the model as loaded in memory right now, so a turn
+    /// on it starts without a load that may fail or take minutes.
+    #[serde(default)]
+    pub loaded: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,9 +35,94 @@ pub struct LocalProviderProbe {
     pub base_url: String,
     pub running: bool,
     pub health: LocalProbeHealth,
+    /// Models that can hold a chat turn, or whose kind the server does not
+    /// state. Every listing a person picks a chat model from reads this.
     pub models: Vec<DiscoveredLocalModel>,
+    /// Models the server itself reports as unable to chat (embedding models).
+    /// They are never offered as a chat model; they are kept so a refusal can
+    /// say why a server with models installed has none to chat with.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub non_chat_models: Vec<String>,
     pub error: Option<String>,
 }
+
+/// Why a local server cannot run the model a thread or turn asked for. A
+/// client renders it as a typed turn failure naming the provider, so the
+/// remedy (start the server, choose a model that can chat) reaches the person
+/// instead of a generic sentence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalModelRefusal {
+    pub provider: String,
+    pub kind: LocalModelRefusalKind,
+    /// A model on the same server that can chat, when one is known.
+    pub alternative_model: Option<String>,
+    message: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LocalModelRefusalKind {
+    /// The server did not answer, or answered wrongly.
+    ServerUnavailable,
+    /// The server answered and does not serve the model.
+    ModelNotInstalled,
+    /// The server reports the model as one that cannot chat.
+    NotAChatModel,
+    /// The server serves no model that can be confirmed to chat.
+    NoChatModel,
+    /// Auto was asked of a local provider. Auto routes within Managed Cloud
+    /// and does not choose among the models installed on this machine.
+    AutoNotLocal,
+}
+
+impl LocalModelRefusal {
+    pub fn new(
+        provider: impl Into<String>,
+        kind: LocalModelRefusalKind,
+        message: impl Into<String>,
+    ) -> Self {
+        Self {
+            provider: provider.into(),
+            kind,
+            alternative_model: None,
+            message: message.into(),
+        }
+    }
+
+    pub fn with_alternative_model(mut self, model: Option<String>) -> Self {
+        self.alternative_model = model;
+        self
+    }
+
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// The refusal as the wire's turn failure. A server that is down is a
+    /// provider that could not be reached and may answer once it is started;
+    /// every other refusal is a model choice the person has to change.
+    pub fn turn_failure(&self) -> agiworkforce_protocol::developer_session::TurnFailure {
+        use agiworkforce_protocol::developer_session::{TurnFailure, TurnFailureCode};
+        let code = match self.kind {
+            LocalModelRefusalKind::ServerUnavailable => TurnFailureCode::ProviderUnavailable,
+            LocalModelRefusalKind::ModelNotInstalled
+            | LocalModelRefusalKind::NotAChatModel
+            | LocalModelRefusalKind::NoChatModel
+            | LocalModelRefusalKind::AutoNotLocal => TurnFailureCode::InvalidRequest,
+        };
+        let mut failure =
+            TurnFailure::new(code, self.message.clone()).with_provider(self.provider.clone());
+        failure.alternative_model = self.alternative_model.clone();
+        failure
+    }
+}
+
+impl std::fmt::Display for LocalModelRefusal {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for LocalModelRefusal {}
 
 #[derive(Debug, Deserialize)]
 struct OllamaTagsResponse {
@@ -115,11 +204,154 @@ async fn discover_all_with_client(
                 .collect();
         }
     };
-    let (ollama_probe, lmstudio_probe) = tokio::join!(
+    let (mut ollama_probe, mut lmstudio_probe) = tokio::join!(
         probe_ollama(&client, &ollama),
         probe_openai_compatible_local(&client, "lmstudio", &lmstudio)
     );
+    tokio::join!(
+        classify_ollama_models(&client, &mut ollama_probe),
+        classify_lmstudio_models(&client, &mut lmstudio_probe)
+    );
     vec![ollama_probe, lmstudio_probe]
+}
+
+/// Sort a probe's models by what its server says they are: a model the
+/// server reports as unable to chat leaves the chat list, and a model it
+/// reports as loaded is marked so. A server that states nothing leaves the
+/// list as it was.
+fn apply_model_kinds(
+    probe: &mut LocalProviderProbe,
+    chats: impl Fn(&str) -> Option<bool>,
+    loaded: impl Fn(&str) -> bool,
+) {
+    let (chat, non_chat): (Vec<_>, Vec<_>) = std::mem::take(&mut probe.models)
+        .into_iter()
+        .partition(|model| chats(&model.id) != Some(false));
+    probe.models = chat
+        .into_iter()
+        .map(|model| DiscoveredLocalModel {
+            loaded: loaded(&model.id),
+            ..model
+        })
+        .collect();
+    probe.non_chat_models = non_chat.into_iter().map(|model| model.id).collect();
+}
+
+async fn classify_lmstudio_models(client: &reqwest::Client, probe: &mut LocalProviderProbe) {
+    if !probe.running || probe.models.is_empty() {
+        return;
+    }
+    let Some(details) = lmstudio_model_details(client, &probe.base_url).await else {
+        return;
+    };
+    apply_model_kinds(
+        probe,
+        |id| {
+            details
+                .get(id)
+                .and_then(|model| model.kind.as_deref())
+                .map(|kind| !is_embedding_type(kind))
+        },
+        |id| {
+            details
+                .get(id)
+                .and_then(|model| model.state.as_deref())
+                .is_some_and(|state| state.eq_ignore_ascii_case("loaded"))
+        },
+    );
+}
+
+async fn classify_ollama_models(client: &reqwest::Client, probe: &mut LocalProviderProbe) {
+    if !probe.running || probe.models.is_empty() {
+        return;
+    }
+    let base_url = probe.base_url.clone();
+    let shows = futures_util::future::join_all(
+        probe
+            .models
+            .iter()
+            .map(|model| ollama_show(client, &base_url, &model.id)),
+    );
+    let (shows, running) = tokio::join!(shows, ollama_running_models(client, &base_url));
+    let capabilities: std::collections::HashMap<String, Vec<String>> = probe
+        .models
+        .iter()
+        .zip(shows)
+        .filter_map(|(model, show)| Some((model.id.clone(), show?.capabilities)))
+        .collect();
+    apply_model_kinds(
+        probe,
+        |id| {
+            capabilities
+                .get(id)
+                .and_then(|found| chat_capability(found))
+        },
+        |id| running.contains(id),
+    );
+}
+
+/// Whether a model's stated capabilities let it complete text: `None` when
+/// the server states none, as older Ollama servers do.
+fn chat_capability(capabilities: &[String]) -> Option<bool> {
+    (!capabilities.is_empty()).then(|| {
+        capabilities
+            .iter()
+            .any(|capability| capability.eq_ignore_ascii_case("completion"))
+    })
+}
+
+/// The models Ollama holds in memory now, from `/api/ps`. Empty when the
+/// server does not answer it.
+async fn ollama_running_models(
+    client: &reqwest::Client,
+    base_url: &str,
+) -> std::collections::HashSet<String> {
+    let safe_base = normalize_ollama_host_root(base_url);
+    if !is_safe_local_base_url(&safe_base) {
+        return std::collections::HashSet::new();
+    }
+    let Some(response) = client
+        .get(format!("{}/api/ps", safe_base.trim_end_matches('/')))
+        .send()
+        .await
+        .ok()
+        .filter(|response| response.status().is_success())
+    else {
+        return std::collections::HashSet::new();
+    };
+    response
+        .json::<OllamaTagsResponse>()
+        .await
+        .map(|body| {
+            body.models
+                .into_iter()
+                .filter_map(|model| model.name.or(model.model))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The models a person is offered first, in order: those the server holds in
+/// memory now, then the rest, each group keeping the listing's own order. A
+/// loaded model is the one the person last ran, and a turn on it does not
+/// wait on (or fail in) a load.
+pub fn preferred_order(models: &[DiscoveredLocalModel]) -> Vec<&DiscoveredLocalModel> {
+    let mut ordered: Vec<&DiscoveredLocalModel> = models.iter().collect();
+    ordered.sort_by_key(|model| !model.loaded);
+    ordered
+}
+
+/// Which of `models` a picker starts on: the configured model when it is
+/// listed, otherwise the first model in [`preferred_order`].
+pub fn default_model_index(models: &[DiscoveredLocalModel], configured: Option<&str>) -> usize {
+    configured
+        .and_then(|configured| models.iter().position(|model| model.id == configured))
+        .or_else(|| {
+            preferred_order(models)
+                .first()
+                .and_then(|first| models.iter().position(|model| std::ptr::eq(model, *first)))
+        })
+        .unwrap_or(0)
 }
 
 pub fn discovered_models(probes: &[LocalProviderProbe]) -> Vec<DiscoveredLocalModel> {
@@ -179,75 +411,151 @@ pub fn select_discovered_model<'a>(
 /// `agi models scan` and the first-run local picker list them. No cloud model
 /// ever stands in for them.
 pub fn installed_models(probes: &[LocalProviderProbe], provider: &str) -> Result<Vec<String>> {
+    Ok(chat_models_of(probes, provider)?
+        .into_iter()
+        .map(|model| model.id)
+        .collect())
+}
+
+/// The chat models a running `provider` serves, sorted, or the refusal that
+/// says why there are none.
+fn chat_models_of(
+    probes: &[LocalProviderProbe],
+    provider: &str,
+) -> Result<Vec<DiscoveredLocalModel>> {
     let Some(probe) = probes.iter().find(|probe| probe.provider == provider) else {
         bail!("{provider} is not a local model server this CLI can scan");
     };
     if !probe.running {
         // An unreachable probe's error already says how to start the server.
-        bail!(
-            "{} at {} is not available: {}",
-            probe.provider,
-            probe.base_url,
-            probe
-                .error
-                .as_deref()
-                .unwrap_or("server did not respond. Start it, then try again.")
-        );
+        return Err(LocalModelRefusal::new(
+            &probe.provider,
+            LocalModelRefusalKind::ServerUnavailable,
+            format!(
+                "{} at {} is not available: {}",
+                probe.provider,
+                probe.base_url,
+                probe
+                    .error
+                    .as_deref()
+                    .unwrap_or("server did not respond. Start it, then try again.")
+            ),
+        )
+        .into());
     }
-    let ids: Vec<String> = discovered_models(std::slice::from_ref(probe))
-        .into_iter()
-        .map(|model| model.id)
-        .collect();
-    if ids.is_empty() {
-        bail!(
-            "{} at {} has no installed models. Pull or load one, then run `agi models scan`, or choose a model with `--model`.",
-            probe.provider,
-            probe.base_url
-        );
+    let models = discovered_models(std::slice::from_ref(probe));
+    if models.is_empty() && !probe.non_chat_models.is_empty() {
+        return Err(no_chat_model(probe, &probe.non_chat_models).into());
     }
-    Ok(ids)
+    if models.is_empty() {
+        return Err(LocalModelRefusal::new(
+            &probe.provider,
+            LocalModelRefusalKind::NoChatModel,
+            format!(
+                "{} at {} has no installed models. Pull or load one, then run `agi models scan`, or choose a model with `--model`.",
+                probe.provider, probe.base_url
+            ),
+        )
+        .into());
+    }
+    Ok(models)
 }
 
-/// The first installed model that can hold a chat turn on this machine. A
-/// model the server reports as unable to (an embedding model) or as served
-/// from another host (an Ollama cloud model, which would take a Local run off
-/// the machine unasked) is passed over, and so is an Ollama model whose
-/// details cannot be read, since nothing then shows it stays on the machine.
-/// One whose details name no capabilities is taken, since older servers do
-/// not report them.
+fn no_chat_model(probe: &LocalProviderProbe, passed_over: &[String]) -> LocalModelRefusal {
+    LocalModelRefusal::new(
+        &probe.provider,
+        LocalModelRefusalKind::NoChatModel,
+        format!(
+            "{} at {} has no model that can be confirmed to chat on this machine ({}). Pull or load a chat model, or choose one with `--model`.",
+            probe.provider,
+            probe.base_url,
+            passed_over.join(", ")
+        ),
+    )
+}
+
+/// The installed model a run takes when none was named: the first, in
+/// [`preferred_order`], that can hold a chat turn on this machine. A model the
+/// server reports as unable to (an embedding model) never reaches the list; a
+/// model served from another host (an Ollama cloud model, which would take a
+/// Local run off the machine unasked) is passed over, and so is an Ollama
+/// model whose details cannot be read, since nothing then shows it stays on
+/// the machine. One whose details name no capabilities is taken, since older
+/// servers do not report them.
 pub async fn first_chat_model(
     client: &reqwest::Client,
     probes: &[LocalProviderProbe],
     provider: &str,
 ) -> Result<String> {
-    let candidates = installed_models(probes, provider)?;
-    let base_url = probes
-        .iter()
-        .find(|probe| probe.provider == provider)
-        .map(|probe| probe.base_url.as_str())
-        .unwrap_or_default();
-    let lmstudio_types = if provider == "lmstudio" {
-        lmstudio_model_types(client, base_url).await
-    } else {
-        None
+    let candidates = chat_models_of(probes, provider)?;
+    let Some(probe) = probes.iter().find(|probe| probe.provider == provider) else {
+        bail!("{provider} is not a local model server this CLI can scan");
     };
-    for id in &candidates {
+    for model in preferred_order(&candidates) {
         let chats = match provider {
-            "ollama" => ollama_model_chats(client, base_url, id).await,
-            "lmstudio" => lmstudio_types
-                .as_ref()
-                .and_then(|types| types.get(id))
-                .map(|kind| !is_embedding_type(kind)),
+            "ollama" => ollama_model_chats(client, &probe.base_url, &model.id).await,
             _ => None,
         };
         if chats != Some(false) {
-            return Ok(id.clone());
+            return Ok(model.id.clone());
         }
     }
-    bail!(
-        "{provider} at {base_url} has no model that can be confirmed to chat on this machine ({}). Pull or load a chat model, or choose one with `--model`.",
-        candidates.join(", ")
-    )
+    let passed_over: Vec<String> = candidates
+        .into_iter()
+        .map(|model| model.id)
+        .chain(probe.non_chat_models.iter().cloned())
+        .collect();
+    Err(no_chat_model(probe, &passed_over).into())
+}
+
+/// The chat model a run on this machine takes when nothing names a provider,
+/// as (provider, model): the first running server whose chosen chat model
+/// (see [`first_chat_model`]) is loaded, otherwise the first running server
+/// that has a chat model at all. `None` when no local server can chat.
+pub async fn preferred_local_chat_model(config: &CliConfig) -> Option<(String, String)> {
+    let client = local_client_builder()
+        .timeout(LOCAL_MODEL_TIMEOUT)
+        .build()
+        .ok()?;
+    let probes = discover_all_with_client(config, Ok(client.clone())).await;
+    let mut first_unloaded = None;
+    for probe in probes.iter().filter(|probe| probe.running) {
+        let Ok(model) = first_chat_model(&client, &probes, &probe.provider).await else {
+            continue;
+        };
+        if probe
+            .models
+            .iter()
+            .any(|candidate| candidate.id == model && candidate.loaded)
+        {
+            return Some((probe.provider.clone(), model));
+        }
+        first_unloaded.get_or_insert((probe.provider.clone(), model));
+    }
+    first_unloaded
+}
+
+/// Ollama's details for `model`, or `None` when they cannot be read.
+async fn ollama_show(
+    client: &reqwest::Client,
+    base_url: &str,
+    model: &str,
+) -> Option<OllamaShowResponse> {
+    let safe_base = normalize_ollama_host_root(base_url);
+    if !is_safe_local_base_url(&safe_base) {
+        return None;
+    }
+    let url = format!("{}/api/show", safe_base.trim_end_matches('/'));
+    client
+        .post(url)
+        .json(&serde_json::json!({ "model": model }))
+        .send()
+        .await
+        .ok()
+        .filter(|response| response.status().is_success())?
+        .json::<OllamaShowResponse>()
+        .await
+        .ok()
 }
 
 /// Whether Ollama says `model` completes text on this machine: `false` for a
@@ -255,22 +563,7 @@ pub async fn first_chat_model(
 /// `/api/show` cannot be read (a cloud model is told apart only there);
 /// `None` when the details name no capabilities.
 async fn ollama_model_chats(client: &reqwest::Client, base_url: &str, model: &str) -> Option<bool> {
-    let safe_base = normalize_ollama_host_root(base_url);
-    if !is_safe_local_base_url(&safe_base) {
-        return Some(false);
-    }
-    let url = format!("{}/api/show", safe_base.trim_end_matches('/'));
-    let Some(response) = client
-        .post(url)
-        .json(&serde_json::json!({ "model": model }))
-        .send()
-        .await
-        .ok()
-        .filter(|response| response.status().is_success())
-    else {
-        return Some(false);
-    };
-    let Ok(body) = response.json::<OllamaShowResponse>().await else {
+    let Some(body) = ollama_show(client, base_url, model).await else {
         return Some(false);
     };
     if body
@@ -280,11 +573,7 @@ async fn ollama_model_chats(client: &reqwest::Client, base_url: &str, model: &st
     {
         return Some(false);
     }
-    (!body.capabilities.is_empty()).then(|| {
-        body.capabilities
-            .iter()
-            .any(|capability| capability.eq_ignore_ascii_case("completion"))
-    })
+    chat_capability(&body.capabilities)
 }
 
 #[derive(Debug, Deserialize)]
@@ -298,15 +587,18 @@ struct LmStudioModel {
     id: String,
     #[serde(rename = "type")]
     kind: Option<String>,
+    /// `loaded` or `not-loaded`.
+    #[serde(default)]
+    state: Option<String>,
 }
 
 /// LM Studio's own model list, which states each model's type (`llm`, `vlm`,
-/// `embeddings`); its OpenAI-compatible list does not. `None` when the server
-/// does not answer it.
-async fn lmstudio_model_types(
+/// `embeddings`) and whether it is loaded; its OpenAI-compatible list states
+/// neither. `None` when the server does not answer it.
+async fn lmstudio_model_details(
     client: &reqwest::Client,
     base_url: &str,
-) -> Option<std::collections::HashMap<String, String>> {
+) -> Option<std::collections::HashMap<String, LmStudioModel>> {
     let safe_base = validated_openai_local_base_url(base_url).ok()?;
     let root = safe_base.trim_end_matches('/');
     let root = root.strip_suffix("/v1").unwrap_or(root);
@@ -320,7 +612,7 @@ async fn lmstudio_model_types(
     Some(
         body.data
             .into_iter()
-            .filter_map(|model| Some((model.id, model.kind?)))
+            .map(|model| (model.id.clone(), model))
             .collect(),
     )
 }
@@ -396,6 +688,7 @@ pub async fn probe_ollama(client: &reqwest::Client, base_url: &str) -> LocalProv
                         provider: "ollama".to_string(),
                         base_url: safe_base.clone(),
                         source: "ollama:/api/tags".to_string(),
+                        loaded: false,
                     })
                     .collect::<Vec<_>>();
                 models.sort_by(|a, b| a.id.cmp(&b.id));
@@ -406,6 +699,7 @@ pub async fn probe_ollama(client: &reqwest::Client, base_url: &str) -> LocalProv
                     running: true,
                     health: LocalProbeHealth::Running,
                     models,
+                    non_chat_models: Vec::new(),
                     error: None,
                 }
             }
@@ -461,6 +755,7 @@ pub async fn probe_openai_compatible_local(
                         provider: provider.to_string(),
                         base_url: safe_base.clone(),
                         source: format!("{provider}:/v1/models"),
+                        loaded: false,
                     })
                     .collect::<Vec<_>>();
                 models.sort_by(|a, b| a.id.cmp(&b.id));
@@ -471,6 +766,7 @@ pub async fn probe_openai_compatible_local(
                     running: true,
                     health: LocalProbeHealth::Running,
                     models,
+                    non_chat_models: Vec::new(),
                     error: None,
                 }
             }
@@ -505,33 +801,56 @@ pub async fn ensure_local_model_available(
     base_url: &str,
     model: &str,
 ) -> Result<String> {
-    let probe = match provider {
+    let mut probe = match provider {
         "ollama" => probe_ollama(client, base_url).await,
         "lmstudio" => probe_openai_compatible_local(client, provider, base_url).await,
         _ => bail!("unsupported local model provider: {provider}"),
     };
 
     if !probe.running {
-        bail!(
-            "{} at {} is not available: {}",
-            probe.provider,
-            probe.base_url,
-            probe
-                .error
-                .unwrap_or_else(|| "server did not respond".to_string())
-        );
+        return Err(LocalModelRefusal::new(
+            &probe.provider,
+            LocalModelRefusalKind::ServerUnavailable,
+            format!(
+                "{} at {} is not available: {}",
+                probe.provider,
+                probe.base_url,
+                probe.error.as_deref().unwrap_or("server did not respond")
+            ),
+        )
+        .into());
     }
 
     let ollama_default_tag =
         (provider == "ollama" && !model.contains(':')).then(|| format!("{model}:latest"));
-    if probe.models.iter().any(|candidate| {
-        candidate.id == model || ollama_default_tag.as_deref() == Some(candidate.id.as_str())
-    }) {
+    let served = probe
+        .models
+        .iter()
+        .find(|candidate| {
+            candidate.id == model || ollama_default_tag.as_deref() == Some(candidate.id.as_str())
+        })
+        .map(|candidate| candidate.id.clone());
+    if let Some(served) = served {
+        if model_states_it_cannot_chat(client, &probe, &served).await {
+            classify_probe(client, &mut probe).await;
+            return Err(LocalModelRefusal::new(
+                &probe.provider,
+                LocalModelRefusalKind::NotAChatModel,
+                format!(
+                    "{} reports '{served}' as a model that cannot chat (an embedding model). Choose a chat model{}.",
+                    probe.provider,
+                    chat_model_suggestion(&probe)
+                ),
+            )
+            .with_alternative_model(preferred_order(&probe.models).first().map(|m| m.id.clone()))
+            .into());
+        }
         return Ok(probe.base_url);
     }
 
+    classify_probe(client, &mut probe).await;
     let installed = if probe.models.is_empty() {
-        "no installed models reported".to_string()
+        "no installed chat models reported".to_string()
     } else {
         probe
             .models
@@ -540,12 +859,54 @@ pub async fn ensure_local_model_available(
             .collect::<Vec<_>>()
             .join(", ")
     };
-    bail!(
-        "{} model '{}' is not installed at {} ({installed}). Select an installed model with `agi models scan`, or pull/load the model first.",
-        probe.provider,
-        model,
-        probe.base_url
+    Err(LocalModelRefusal::new(
+        &probe.provider,
+        LocalModelRefusalKind::ModelNotInstalled,
+        format!(
+            "{} model '{}' is not installed at {} ({installed}). Select an installed model with `agi models scan`, or pull/load the model first.",
+            probe.provider, model, probe.base_url
+        ),
     )
+    .with_alternative_model(preferred_order(&probe.models).first().map(|m| m.id.clone()))
+    .into())
+}
+
+async fn classify_probe(client: &reqwest::Client, probe: &mut LocalProviderProbe) {
+    match probe.provider.as_str() {
+        "ollama" => classify_ollama_models(client, probe).await,
+        "lmstudio" => classify_lmstudio_models(client, probe).await,
+        _ => {}
+    }
+}
+
+/// Whether the server states that `model` cannot hold a chat turn. A server
+/// that states nothing, or cannot be read, is not taken as a refusal: the
+/// person named this model, and the turn's own error is then the answer.
+async fn model_states_it_cannot_chat(
+    client: &reqwest::Client,
+    probe: &LocalProviderProbe,
+    model: &str,
+) -> bool {
+    match probe.provider.as_str() {
+        "lmstudio" => lmstudio_model_details(client, &probe.base_url)
+            .await
+            .and_then(|details| details.get(model)?.kind.clone())
+            .is_some_and(|kind| is_embedding_type(&kind)),
+        "ollama" => {
+            ollama_show(client, &probe.base_url, model)
+                .await
+                .and_then(|show| chat_capability(&show.capabilities))
+                == Some(false)
+        }
+        _ => false,
+    }
+}
+
+fn chat_model_suggestion(probe: &LocalProviderProbe) -> String {
+    preferred_order(&probe.models)
+        .first()
+        .map(|model| format!(", such as {}", model.id))
+        .unwrap_or_else(|| " after pulling or loading one".to_string())
 }
 
 pub async fn ollama_model_supports_tools(
@@ -619,6 +980,12 @@ pub fn format_probe_report(probes: &[LocalProviderProbe]) -> String {
             for model in &probe.models {
                 out.push_str(&format!("    - {}\n", model.id));
             }
+        }
+        if !probe.non_chat_models.is_empty() {
+            out.push_str(&format!(
+                "  not offered for chat (embedding models): {}\n",
+                probe.non_chat_models.join(", ")
+            ));
         }
     }
     out
@@ -739,6 +1106,7 @@ fn failed_probe(
         running: false,
         health,
         models: Vec::new(),
+        non_chat_models: Vec::new(),
         error: Some(error),
     }
 }
@@ -753,6 +1121,7 @@ pub(crate) mod tests {
             provider: provider.to_string(),
             base_url: "http://localhost:1".to_string(),
             source: format!("{provider}:fixture"),
+            loaded: false,
         }
     }
 
@@ -763,6 +1132,7 @@ pub(crate) mod tests {
             running: true,
             health: LocalProbeHealth::Running,
             models: ids.iter().map(|id| installed(provider, id)).collect(),
+            non_chat_models: Vec::new(),
             error: None,
         }
     }
@@ -1194,6 +1564,205 @@ pub(crate) mod tests {
         server.abort();
 
         assert_eq!(chosen.expect("a chat model is loaded"), "b-chat-fixture");
+    }
+
+    /// An LM Studio server stating each model's (id, type, state) on its own
+    /// list, as `/api/v0/models` does; its OpenAI list names only the ids.
+    pub(crate) fn lmstudio_fixture(
+        models: &'static [(&'static str, &'static str, &'static str)],
+    ) -> axum::Router {
+        use axum::{routing::get, Json, Router};
+        Router::new()
+            .route(
+                "/v1/models",
+                get(move || async move {
+                    Json(serde_json::json!({
+                        "object": "list",
+                        "data": models
+                            .iter()
+                            .map(|(id, _, _)| serde_json::json!({ "id": id }))
+                            .collect::<Vec<_>>()
+                    }))
+                }),
+            )
+            .route(
+                "/api/v0/models",
+                get(move || async move {
+                    Json(serde_json::json!({
+                        "object": "list",
+                        "data": models
+                            .iter()
+                            .map(|(id, kind, state)| {
+                                serde_json::json!({ "id": id, "type": kind, "state": state })
+                            })
+                            .collect::<Vec<_>>()
+                    }))
+                }),
+            )
+    }
+
+    /// The models LM Studio reports on a machine with an embedding model, an
+    /// unloaded chat model that sorts first, and a loaded one.
+    pub(crate) const LMSTUDIO_MIXED: &[(&str, &str, &str)] = &[
+        ("a-chat-unloaded-fixture", "llm", "not-loaded"),
+        ("b-chat-loaded-fixture", "vlm", "loaded"),
+        ("text-embedding-fixture", "embeddings", "not-loaded"),
+    ];
+
+    /// Both local servers pointed at fixtures or at a closed port, so a test
+    /// never reads a real server on the machine running it.
+    pub(crate) fn local_config(ollama: &str, lmstudio: &str) -> CliConfig {
+        let mut config = CliConfig::default();
+        for (provider, base_url) in [("ollama", ollama), ("lmstudio", lmstudio)] {
+            config.providers.insert(
+                provider.to_string(),
+                crate::config::ProviderConfig {
+                    api_key_env: None,
+                    base_url: Some(base_url.to_string()),
+                },
+            );
+        }
+        config
+    }
+
+    const CLOSED_PORT: &str = "http://127.0.0.1:1";
+
+    #[tokio::test]
+    async fn discovery_never_offers_an_lmstudio_embedding_model_for_chat() {
+        let (base, server) = serve_local_fixture(lmstudio_fixture(LMSTUDIO_MIXED)).await;
+        let config = local_config(CLOSED_PORT, &format!("{base}/v1"));
+
+        let probes = discover_all(&config).await;
+        server.abort();
+
+        let listed: Vec<String> = discovered_models(&probes)
+            .into_iter()
+            .map(|model| model.id)
+            .collect();
+        assert_eq!(
+            listed,
+            ["a-chat-unloaded-fixture", "b-chat-loaded-fixture"],
+            "the embedding model must not be listed for chat"
+        );
+        let lmstudio = probes
+            .iter()
+            .find(|probe| probe.provider == "lmstudio")
+            .expect("lmstudio probe");
+        assert_eq!(lmstudio.non_chat_models, ["text-embedding-fixture"]);
+        assert!(format_probe_report(&probes).contains("text-embedding-fixture"));
+    }
+
+    #[tokio::test]
+    async fn discovery_never_offers_an_ollama_embedding_model_for_chat() {
+        let (base, server) = serve_local_fixture(ollama_fixture(&[
+            ("bge-fixture:latest", &["embedding"]),
+            ("chat-fixture:latest", &["completion", "tools"]),
+            ("old-server-fixture:latest", &[]),
+        ]))
+        .await;
+        let config = local_config(&base, CLOSED_PORT);
+
+        let probes = discover_all(&config).await;
+        server.abort();
+
+        let listed: Vec<String> = discovered_models(&probes)
+            .into_iter()
+            .map(|model| model.id)
+            .collect();
+        assert_eq!(
+            listed,
+            ["chat-fixture:latest", "old-server-fixture:latest"],
+            "a model whose server states no capabilities stays listed"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_run_without_a_named_model_takes_the_model_lmstudio_has_loaded() {
+        let (base, server) = serve_local_fixture(lmstudio_fixture(LMSTUDIO_MIXED)).await;
+        let config = local_config(CLOSED_PORT, &format!("{base}/v1"));
+
+        let chosen =
+            model_for_named_local_provider(&config, cloud_default(), false, Some("lmstudio")).await;
+        server.abort();
+
+        assert_eq!(
+            chosen.expect("a loaded chat model"),
+            "b-chat-loaded-fixture",
+            "the loaded model wins over the first one alphabetically"
+        );
+    }
+
+    #[test]
+    fn a_picker_starts_on_the_configured_model_then_on_a_loaded_one() {
+        let mut models = vec![
+            installed("lmstudio", "a-unloaded"),
+            installed("lmstudio", "b-loaded"),
+            installed("lmstudio", "c-unloaded"),
+        ];
+        models[1].loaded = true;
+
+        assert_eq!(default_model_index(&models, Some("c-unloaded")), 2);
+        assert_eq!(default_model_index(&models, Some("not-listed")), 1);
+        assert_eq!(default_model_index(&models, None), 1);
+        models[1].loaded = false;
+        assert_eq!(default_model_index(&models, None), 0);
+        assert_eq!(default_model_index(&[], None), 0);
+    }
+
+    #[tokio::test]
+    async fn a_turn_on_an_embedding_model_is_refused_as_one_that_cannot_chat() {
+        let (base, server) = serve_local_fixture(lmstudio_fixture(LMSTUDIO_MIXED)).await;
+        let client = local_client_builder().build().expect("client");
+
+        let refused = ensure_local_model_available(
+            &client,
+            "lmstudio",
+            &format!("{base}/v1"),
+            "text-embedding-fixture",
+        )
+        .await
+        .expect_err("an embedding model cannot hold a chat turn");
+        server.abort();
+
+        let refusal = refused
+            .downcast_ref::<LocalModelRefusal>()
+            .expect("a typed local refusal");
+        assert_eq!(refusal.kind, LocalModelRefusalKind::NotAChatModel);
+        let failure = refusal.turn_failure();
+        assert_eq!(
+            failure.code,
+            agiworkforce_protocol::developer_session::TurnFailureCode::InvalidRequest
+        );
+        assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+        assert_eq!(
+            failure.alternative_model.as_deref(),
+            Some("b-chat-loaded-fixture")
+        );
+        assert!(failure.message.contains("text-embedding-fixture"));
+    }
+
+    #[tokio::test]
+    async fn a_turn_on_a_local_server_that_is_down_is_typed_as_unreachable() {
+        let client = local_client_builder()
+            .timeout(LOCAL_MODEL_TIMEOUT)
+            .build()
+            .expect("client");
+
+        let refused =
+            ensure_local_model_available(&client, "lmstudio", "http://127.0.0.1:1/v1", "any")
+                .await
+                .expect_err("nothing listens there");
+
+        let failure = refused
+            .downcast_ref::<LocalModelRefusal>()
+            .expect("a typed local refusal")
+            .turn_failure();
+        assert_eq!(
+            failure.code,
+            agiworkforce_protocol::developer_session::TurnFailureCode::ProviderUnavailable
+        );
+        assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+        assert!(failure.retryable);
     }
 
     #[test]

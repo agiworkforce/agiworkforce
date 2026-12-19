@@ -251,6 +251,33 @@ fn tool_event_output(output: &str) -> String {
 
 /// Fire a tool lifecycle event to the active surface adapter, if installed.
 /// Terminal-only modes retain their existing status/output channels.
+/// The refusal for a prompt that alone is larger than the input the model's
+/// catalog context window leaves once the reply is reserved. Said before the
+/// request is sent: a 100 KB prompt to a model that cannot hold it otherwise
+/// waited silently on the provider. `None` when it fits, or when the catalog
+/// does not know the model's window (a local model reports its own).
+pub(crate) fn prompt_size_refusal(
+    model: &str,
+    prompt: &str,
+    reserved_output_tokens: usize,
+) -> Option<anyhow::Error> {
+    // Only the catalog's own figure refuses: `model_catalog::context_window`
+    // falls back to a default guess for a model the catalog does not list.
+    let window = crate::model_catalog::find(model)
+        .map(|entry| entry.context_window)
+        .filter(|window| *window > 0)?;
+    let usable = window.saturating_sub(reserved_output_tokens);
+    let tokens = crate::compaction::estimate_tokens(prompt);
+    (tokens > usable).then(|| {
+        anyhow::Error::new(CliError::context_overflow(model, tokens, usable)).context(format!(
+            "This prompt is about {tokens} tokens, more than {model} can read in one request \
+             ({window}-token context window, {reserved_output_tokens} kept for the reply). \
+             Shorten it, point the agent at the files with @path so it reads only what it \
+             needs, or choose a model with a larger window"
+        ))
+    })
+}
+
 fn emit_tool_event(sink: Option<&super::ToolEventSink>, ev: crate::tui::app_event::TuiAppEvent) {
     if let Some(sink) = sink {
         (sink.0)(ev);
@@ -1236,6 +1263,12 @@ impl AgentSession {
         if let Some(refusal) = search_turn.then(|| self.search_refusal()).flatten() {
             self.pending_image_blocks.clear();
             anyhow::bail!(refusal);
+        }
+        if let Some(refusal) =
+            prompt_size_refusal(&self.model, user_input, config.default.max_tokens as usize)
+        {
+            self.pending_image_blocks.clear();
+            return Err(refusal);
         }
 
         self.fire_turn_hook(hooks::HookEvent::TurnStart, Some(user_input.to_string()))
@@ -3928,6 +3961,36 @@ async fn settle_document(
 mod tests {
     use super::*;
     use std::collections::HashMap;
+
+    fn catalog_model_with_a_window() -> (String, usize) {
+        let model = crate::model_catalog::default_model().to_string();
+        let window = crate::model_catalog::context_window(&model);
+        assert!(window > 0, "the default catalog model has a context window");
+        (model, window)
+    }
+
+    #[test]
+    fn a_prompt_larger_than_the_catalog_window_is_refused_before_it_is_sent() {
+        let (model, window) = catalog_model_with_a_window();
+        let prompt = "word ".repeat(window * 2);
+        let refusal = prompt_size_refusal(&model, &prompt, 4_096).expect("too large");
+        let text = format!("{refusal:#}");
+        assert!(text.contains("This prompt is about"), "{text}");
+        assert!(text.contains(&model), "{text}");
+        assert!(crate::errors::cli_cause(&refusal).is_some_and(CliError::is_context_overflow));
+    }
+
+    #[test]
+    fn a_prompt_that_fits_or_a_model_without_a_known_window_is_sent() {
+        let (model, _) = catalog_model_with_a_window();
+        assert!(prompt_size_refusal(&model, &"word ".repeat(2_000), 4_096).is_none());
+        assert!(prompt_size_refusal(
+            "fixture-local-model-not-in-catalog",
+            &"word ".repeat(500_000),
+            0
+        )
+        .is_none());
+    }
 
     #[test]
     fn a_spent_provider_quota_rotates_to_the_next_model_but_a_plain_refusal_does_not() {

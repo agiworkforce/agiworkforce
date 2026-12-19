@@ -61,6 +61,7 @@ async fn thread_start_does_not_wait_for_a_stalled_mcp_server() {
         "agi init failed: {}",
         String::from_utf8_lossy(&initialized_project.stderr)
     );
+    point_local_servers_at_a_closed_port(&home.path().join(".agiworkforce"));
     std::fs::write(
         workspace.path().join(".mcp.json"),
         serde_json::to_vec(&json!({
@@ -158,6 +159,8 @@ async fn thread_start_does_not_wait_for_a_stalled_mcp_server() {
             "method": "thread/start",
             "params": {
                 "cwd": workspace.path(),
+                "provider": "lmstudio",
+                "model": LOCAL_FIXTURE_MODEL,
                 "title": "Non-blocking startup"
             }
         }),
@@ -252,6 +255,7 @@ async fn every_line_the_stdio_transport_writes_is_json() {
         "agi init failed: {}",
         String::from_utf8_lossy(&initialized_project.stderr)
     );
+    point_local_servers_at_a_closed_port(&home.path().join(".agiworkforce"));
     std::fs::write(workspace.path().join("README.md"), "# QA project\n").expect("write README");
     init_git_repository(workspace.path());
 
@@ -296,12 +300,36 @@ async fn every_line_the_stdio_transport_writes_is_json() {
         DEVELOPER_SESSION_PROTOCOL_VERSION
     );
 
+    // Signed out, no provider key, nothing chosen and no local server: no
+    // route can run the default, so thread/start refuses it typed, at once,
+    // rather than starting a thread whose first send fails.
+    send(
+        &mut stdin,
+        json!({
+            "id": 20,
+            "method": "thread/start",
+            "params": { "cwd": workspace.path(), "title": "Nothing can run" }
+        }),
+    )
+    .await;
+    let refused = next_response(&mut lines).await;
+    let failure = &refused["error"]["data"];
+    assert_eq!(failure["code"], "account_signed_out", "{refused}");
+    assert_eq!(failure["action"], "sign_in_account", "{refused}");
+    assert_eq!(failure["retryable"], false, "{refused}");
+    assert_eq!(failure["message"], refused["error"]["message"], "{refused}");
+
     send(
         &mut stdin,
         json!({
             "id": 2,
             "method": "thread/start",
-            "params": { "cwd": workspace.path(), "title": "Tool turn framing" }
+            "params": {
+                "cwd": workspace.path(),
+                "provider": "lmstudio",
+                "model": LOCAL_FIXTURE_MODEL,
+                "title": "Tool turn framing"
+            }
         }),
     )
     .await;
@@ -441,25 +469,32 @@ async fn every_line_the_stdio_transport_writes_is_json() {
     }
 
     if let Some(params) = failed {
-        // A turn can only fail here for want of a credential: this process is
-        // given none. The typed object is what lets a client offer a sign-in
-        // instead of printing the provider's prose at the user.
+        // A turn can only fail here because its local server is not running:
+        // the thread names LM Studio at a closed port. The typed object is
+        // what lets a client say which server to start instead of printing
+        // the transport's prose at the user.
         assert!(
             params["error"].is_string(),
             "a failed turn keeps its human-readable error: {params}"
         );
         let failure = &params["failure"];
         assert_eq!(
-            failure["code"], "account_signed_out",
-            "an unauthenticated turn must classify as a signed-out account: {params}"
+            failure["code"], "provider_unavailable",
+            "a turn on a local server that is down must say so: {params}"
         );
-        assert_eq!(failure["action"], "sign_in_account");
-        assert_eq!(failure["retryable"], false);
+        assert_eq!(failure["action"], "retry");
+        assert_eq!(failure["retryable"], true);
+        assert_eq!(failure["provider"], "lmstudio", "{params}");
+        // `error` keeps the terminal rendering, the refusal with any context
+        // around it; `message` is the refusal's own sentence.
+        let sentence = failure["message"].as_str().unwrap_or_default();
+        assert!(!sentence.is_empty(), "{params}");
         assert!(
-            failure["provider"].is_null(),
-            "a signed-out account names no vendor route: {params}"
+            params["error"]
+                .as_str()
+                .is_some_and(|error| error.contains(sentence)),
+            "{params}"
         );
-        assert_eq!(failure["message"], params["error"]);
     } else if let Some(params) = completed {
         let response = params["response"].as_str().unwrap_or_default();
         assert!(!response.is_empty(), "a completed turn carries a response");
@@ -484,6 +519,20 @@ async fn every_line_the_stdio_transport_writes_is_json() {
 
 /// A workspace with no repository has no branch to persist, so the assertions
 /// below would pass over an empty case. Give it one.
+/// A model name no catalog holds, for a thread that names LM Studio.
+const LOCAL_FIXTURE_MODEL: &str = "stdio-fixture-model";
+
+/// Point both local model servers at a port nothing listens on, so a run
+/// never reaches a real Ollama or LM Studio on the machine running it.
+fn point_local_servers_at_a_closed_port(config_dir: &std::path::Path) {
+    let path = config_dir.join("config.toml");
+    let mut contents = std::fs::read_to_string(&path).unwrap_or_default();
+    contents.push_str(
+        "\n[providers.ollama]\nbase_url = \"http://127.0.0.1:1\"\n\n[providers.lmstudio]\nbase_url = \"http://127.0.0.1:1/v1\"\n",
+    );
+    std::fs::write(&path, contents).expect("write local server config");
+}
+
 fn init_git_repository(workspace: &std::path::Path) {
     let run = |args: &[&str]| {
         let output = std::process::Command::new("git")

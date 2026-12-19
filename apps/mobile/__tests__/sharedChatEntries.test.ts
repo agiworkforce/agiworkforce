@@ -263,6 +263,7 @@ describe('shared chat entries in the mobile runtime', () => {
         webSearchAskedInText: false,
         producedNoVisibleOutput: false,
         rendersResearchPlan: false,
+        rendersWorkPlan: false,
         hasStreamError: false,
         webSearchUnavailable: false,
         toolAwaitingApproval: false,

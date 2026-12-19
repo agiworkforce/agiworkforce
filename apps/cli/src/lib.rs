@@ -805,6 +805,10 @@ enum Command {
         /// Print the result as JSON.
         #[arg(long)]
         json: bool,
+        /// Emit machine-readable JSONL agent events on stdout, one per line;
+        /// the same stream as `agi --json-events "<prompt>"`.
+        #[arg(long = "json-events", conflicts_with = "json")]
+        json_events: bool,
     },
     /// Non-interactive code review.
     Review {
@@ -6109,7 +6113,10 @@ pub async fn run_main() -> Result<()> {
             None | Some(Command::Resume { .. } | Command::Fork { .. })
         )
         && !cli.stdin;
-    output::set_screen_reader(screen_reader && interactive);
+    // `agi onboarding` asks the same setup questions as a first launch, so it
+    // numbers its menus too.
+    let asks_setup_questions = interactive || matches!(cli.command, Some(Command::Onboarding));
+    output::set_screen_reader(screen_reader && asks_setup_questions);
     crate::platform::runtime::git::use_git_state_dir();
     let session_worktree = match cli.worktree.as_deref() {
         Some(requested) => Some(enter_session_worktree(requested).await?),
@@ -6374,6 +6381,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 provider,
                 full_auto,
                 json,
+                json_events: exec_json_events,
             } => {
                 crate::tools::forbid_terminal_questions();
                 let exec_stdin = read_piped_stdin(cli.stdin || prompt.as_str() == "-")?;
@@ -6490,66 +6498,26 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     session.pending_image_blocks = exec_files.images;
                 }
                 let is_json = *json;
-                let json_events = cli.json_events;
-                let session_id = session
-                    .managed_session_id()
-                    .map(|s| s.to_string())
-                    .unwrap_or_else(|| "exec".to_string());
-                if cli.json_events {
-                    // Thread json_events mode so continuation/retry/fallback turns
-                    // emit MessageDelta events instead of raw print!.
-                    session.json_events = true;
-                    session.json_session_id = session_id.clone();
-                    let sid = session_id.clone();
-                    session.on_fallback =
-                        Some(agent::FallbackSink(Box::new(move |from, to, kind| {
-                            agent_events::AgentEvent::FallbackTriggered {
-                                session_id: sid.clone(),
-                                from: from.to_string(),
-                                to: to.to_string(),
-                                reason: match kind {
-                                    "api_rate_limit" => "api_rate_limit",
-                                    "network" => "network",
-                                    "stream_disconnect" => "stream_disconnect",
-                                    "api_server_error" => "api_server_error",
-                                    _ => "transient",
-                                },
-                            }
-                            .emit_stdout();
-                        })));
-                }
-                if json_events && session.max_budget_usd.is_some() {
-                    session.on_budget_exhausted = Some(budget_exhausted_events(session_id.clone()));
-                }
-                let provider_label = format!("{:?}", session.provider).to_lowercase();
-
-                if json_events {
-                    agent_events::claim_machine_stream(session_id.clone());
-                    agent_events::AgentEvent::Spawning {
-                        session_id: session_id.clone(),
-                        model: m.clone(),
-                        provider: provider_label.clone(),
-                    }
-                    .emit_stdout();
-                    agent_events::AgentEvent::ReadyForPrompt {
-                        session_id: session_id.clone(),
-                    }
-                    .emit_stdout();
+                if cli.json_events || *exec_json_events {
+                    let session_id = session
+                        .managed_session_id()
+                        .map(|s| s.to_string())
+                        .unwrap_or_else(|| "exec".to_string());
+                    return run_json_events_turn(
+                        &mut session,
+                        &app_config,
+                        &exec_prompt,
+                        session_id,
+                    )
+                    .await;
                 }
 
-                let session_id_for_chunks = session_id.clone();
                 let turn = send_until_interrupted(
                     &mut session,
                     &app_config,
                     &exec_prompt,
                     Box::new(move |chunk| {
-                        if json_events {
-                            agent_events::AgentEvent::MessageDelta {
-                                session_id: session_id_for_chunks.clone(),
-                                text: chunk.to_string(),
-                            }
-                            .emit_stdout();
-                        } else if !is_json {
+                        if !is_json {
                             output::print_assistant_chunk(chunk);
                         }
                     }),
@@ -6559,39 +6527,14 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     OneShotTurn::Finished(result) => result,
                     OneShotTurn::Interrupted(partial) => {
                         cancel_interrupted_turn(&mut session, &partial).await;
-                        if json_events {
-                            agent_events::AgentEvent::Finished {
-                                session_id: session_id.clone(),
-                                reason: "interrupted",
-                            }
-                            .emit_stdout();
-                        } else {
-                            eprintln!();
-                            eprintln!("Interrupted, turn cancelled before completion.");
-                        }
+                        eprintln!();
+                        eprintln!("Interrupted, turn cancelled before completion.");
                         exit_interrupted()
                     }
                 };
                 match result {
                     Ok(turn) => {
-                        if json_events {
-                            agent_events::AgentEvent::TurnUsage {
-                                session_id: session_id.clone(),
-                                in_tokens: turn.input_tokens,
-                                out_tokens: turn.output_tokens,
-                                cache_read: turn.cache_read_tokens,
-                                cache_creation: turn.cache_creation_tokens,
-                                // Read accumulated cost from the session ledger instead of
-                                // hardcoding 0.0, the ledger is updated by send() internally.
-                                cumulative_dollars: session.cost_ledger.total_usd,
-                            }
-                            .emit_stdout();
-                            agent_events::AgentEvent::Finished {
-                                session_id,
-                                reason: "completed",
-                            }
-                            .emit_stdout();
-                        } else if *json {
+                        if *json {
                             println!(
                                 "{}",
                                 serde_json::to_string_pretty(&serde_json::json!({
@@ -6615,24 +6558,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                         Ok(())
                     }
                     Err(e) => {
-                        if json_events {
-                            // The typed error in the chain keeps its own kind; only an
-                            // error with none becomes a generic stream_disconnect.
-                            let unclassified;
-                            let cli_err = match errors::cli_cause(&e) {
-                                Some(classified) => classified,
-                                None => {
-                                    unclassified = errors::CliError::stream_error(
-                                        provider_label.clone(),
-                                        e.to_string(),
-                                        false,
-                                    );
-                                    &unclassified
-                                }
-                            };
-                            agent_events::AgentEvent::from_error(session_id.clone(), cli_err)
-                                .emit_stdout();
-                        } else if *json {
+                        if *json {
                             eprintln!(
                                 "{}",
                                 serde_json::to_string_pretty(&errors::result_error_json(&e))?
@@ -8761,36 +8687,238 @@ async fn interrupt_or_terminate() {
 /// Race a non-interactive turn against Ctrl-C. Losing the race drops the
 /// `send` future, which stops the provider stream and the tool loop; the text
 /// streamed so far comes back so the cancelled turn can be repaired.
+/// One turn on the `--json-events` stream: JSONL agent events on stdout and
+/// nothing else, for `agi --json-events "<prompt>"` and `agi exec
+/// --json-events` alike. Ends the process with the turn's exit status.
+async fn run_json_events_turn(
+    session: &mut agent::AgentSession,
+    config: &config::CliConfig,
+    prompt: &str,
+    session_id: String,
+) -> Result<()> {
+    let model = session.model.clone();
+    let provider_label = format!("{:?}", session.provider).to_lowercase();
+    // Continuation, retry and fallback turns emit MessageDelta events instead
+    // of printing text.
+    session.json_events = true;
+    session.json_session_id = session_id.clone();
+    let fallback_session_id = session_id.clone();
+    session.on_fallback = Some(agent::FallbackSink(Box::new(move |from, to, kind| {
+        agent_events::AgentEvent::FallbackTriggered {
+            session_id: fallback_session_id.clone(),
+            from: from.to_string(),
+            to: to.to_string(),
+            reason: match kind {
+                "api_rate_limit" => "api_rate_limit",
+                "network" => "network",
+                "stream_disconnect" => "stream_disconnect",
+                "api_server_error" => "api_server_error",
+                _ => "transient",
+            },
+        }
+        .emit_stdout();
+    })));
+    if session.max_budget_usd.is_some() {
+        session.on_budget_exhausted = Some(budget_exhausted_events(session_id.clone()));
+    }
+
+    agent_events::claim_machine_stream(session_id.clone());
+    agent_events::AgentEvent::Spawning {
+        session_id: session_id.clone(),
+        model,
+        provider: provider_label.clone(),
+    }
+    .emit_stdout();
+    agent_events::AgentEvent::ReadyForPrompt {
+        session_id: session_id.clone(),
+    }
+    .emit_stdout();
+
+    let session_id_for_chunks = session_id.clone();
+    let turn = send_until_interrupted(
+        session,
+        config,
+        prompt,
+        Box::new(move |chunk| {
+            agent_events::AgentEvent::MessageDelta {
+                session_id: session_id_for_chunks.clone(),
+                text: chunk.to_string(),
+            }
+            .emit_stdout();
+        }),
+    )
+    .await;
+    let result = match turn {
+        OneShotTurn::Finished(result) => result,
+        OneShotTurn::Interrupted(partial) => {
+            cancel_interrupted_turn(session, &partial).await;
+            agent_events::AgentEvent::Finished {
+                session_id,
+                reason: "interrupted",
+            }
+            .emit_stdout();
+            exit_interrupted()
+        }
+    };
+    match result {
+        Ok(turn) => {
+            agent_events::AgentEvent::TurnUsage {
+                session_id: session_id.clone(),
+                in_tokens: turn.input_tokens,
+                out_tokens: turn.output_tokens,
+                cache_read: turn.cache_read_tokens,
+                cache_creation: turn.cache_creation_tokens,
+                cumulative_dollars: session.cost_ledger.total_usd,
+            }
+            .emit_stdout();
+            agent_events::AgentEvent::Finished {
+                session_id,
+                reason: "completed",
+            }
+            .emit_stdout();
+            Ok(())
+        }
+        Err(e) => {
+            // The typed error in the chain keeps its own kind; only an error
+            // with none becomes a generic stream_disconnect.
+            let unclassified;
+            let cli_err = match errors::cli_cause(&e) {
+                Some(classified) => classified,
+                None => {
+                    unclassified =
+                        errors::CliError::stream_error(provider_label, e.to_string(), false);
+                    &unclassified
+                }
+            };
+            agent_events::AgentEvent::from_error(session_id, cli_err).emit_stdout();
+            exit_with_error(&e);
+        }
+    }
+}
+
+/// When a one-shot turn first says it is still waiting for the model, and how
+/// often after that. A run with no spinner (`agi exec`, a pipe) otherwise
+/// showed nothing while a large prompt was read.
+const FIRST_RESPONSE_NOTICE_AFTER: std::time::Duration = std::time::Duration::from_secs(15);
+const FIRST_RESPONSE_NOTICE_EVERY: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// The line a one-shot turn prints while the model has produced nothing yet.
+fn waiting_for_first_response_notice(
+    model: &str,
+    waited: std::time::Duration,
+    limit: std::time::Duration,
+) -> String {
+    format!(
+        "Still waiting for {model} to start answering ({} so far; stops at {}). A long prompt \
+         or a large local model takes a while to read; Ctrl+C stops.",
+        output::format_duration_ms(waited.as_millis() as u64),
+        output::format_duration_ms(limit.as_millis() as u64)
+    )
+}
+
+/// Resolves only when the model has produced nothing (no text, no tool call)
+/// for `limit`, printing a notice to stderr on the way. Once anything arrives
+/// it never resolves, so a long answer or a long tool run is not cut short.
+async fn first_response_deadline(
+    activity: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    model: String,
+    limit: std::time::Duration,
+) {
+    use std::sync::atomic::Ordering;
+    let started = std::time::Instant::now();
+    let mut next_notice = FIRST_RESPONSE_NOTICE_AFTER;
+    loop {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        if activity.load(Ordering::Relaxed) {
+            return std::future::pending().await;
+        }
+        let waited = started.elapsed();
+        if waited >= limit {
+            return;
+        }
+        if waited >= next_notice {
+            output::print_info(&waiting_for_first_response_notice(&model, waited, limit));
+            next_notice += FIRST_RESPONSE_NOTICE_EVERY;
+        }
+    }
+}
+
 async fn send_until_interrupted(
     session: &mut agent::AgentSession,
     config: &config::CliConfig,
     prompt: &str,
     mut on_chunk: models::StreamCallback,
 ) -> OneShotTurn {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    enum Outcome {
+        Finished(Result<agent::TurnResult>),
+        Interrupted,
+        NoResponse,
+    }
     let streamed = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
     let sink = std::sync::Arc::clone(&streamed);
-    let finished = tokio::select! {
+    // Anything the model produces, text or a tool call, counts as a response.
+    let activity = std::sync::Arc::new(AtomicBool::new(false));
+    let chunk_activity = std::sync::Arc::clone(&activity);
+    let tool_activity = std::sync::Arc::clone(&activity);
+    let installed_tool_sink = session.on_tool_event.as_ref().map(|sink| sink.0.clone());
+    let forward = installed_tool_sink.clone();
+    session.on_tool_event = Some(agent::ToolEventSink(std::sync::Arc::new(move |event| {
+        if !matches!(event, crate::tui::app_event::TuiAppEvent::ModelRequested) {
+            tool_activity.store(true, Ordering::Relaxed);
+        }
+        if let Some(forward) = &forward {
+            forward(event);
+        }
+    })));
+    let model = session.model.clone();
+    let limit = crate::models::STREAM_IDLE_TIMEOUT;
+    let outcome = tokio::select! {
         result = session.send(
             config,
             prompt,
             Box::new(move |chunk| {
+                chunk_activity.store(true, Ordering::Relaxed);
                 if let Ok(mut buffer) = sink.lock() {
                     buffer.push_str(chunk);
                 }
                 on_chunk(chunk);
             }),
-        ) => Some(result),
-        () = interrupt_or_terminate() => None,
+        ) => Outcome::Finished(result),
+        () = interrupt_or_terminate() => Outcome::Interrupted,
+        () = first_response_deadline(activity, model.clone(), limit) => Outcome::NoResponse,
     };
-    match finished {
-        Some(result) => OneShotTurn::Finished(result),
-        None => OneShotTurn::Interrupted(
-            streamed
-                .lock()
-                .map(|buffer| buffer.clone())
-                .unwrap_or_default(),
-        ),
+    session.on_tool_event = installed_tool_sink.map(agent::ToolEventSink);
+    let partial = || {
+        streamed
+            .lock()
+            .map(|buffer| buffer.clone())
+            .unwrap_or_default()
+    };
+    match outcome {
+        Outcome::Finished(result) => OneShotTurn::Finished(result),
+        Outcome::Interrupted => OneShotTurn::Interrupted(partial()),
+        Outcome::NoResponse => {
+            session.cancel_turn(&partial()).await;
+            OneShotTurn::Finished(Err(first_response_timeout_error(&model, limit)))
+        }
     }
+}
+
+/// The error a one-shot turn ends with when the model produced nothing in
+/// `limit`. Not retryable: the turn is stopped, so its hint must not say it
+/// is retrying.
+fn first_response_timeout_error(model: &str, limit: std::time::Duration) -> anyhow::Error {
+    anyhow::Error::new(errors::CliError::stream_error(
+        model,
+        format!(
+            "{model} produced nothing in {}, so the turn was stopped. The model may still be \
+             reading a very long prompt (a local model can take minutes) or the provider is \
+             not answering; try a shorter prompt or another model",
+            output::format_duration_ms(limit.as_millis() as u64)
+        ),
+        false,
+    ))
 }
 
 /// The turn-end save never runs for a cancelled turn, so without this write
@@ -9415,22 +9543,6 @@ pub async fn run_oneshot(
         resuming,
         session.managed_session_id(),
     );
-    // Thread json_events mode into the session so ALL turns (continuation,
-    // retry, fallback) emit MessageDelta events instead of raw print!.
-    if json_events && output_mode != OneShotOutputMode::JsonLine {
-        session.json_events = true;
-        session.json_session_id = event_session_id
-            .clone()
-            .unwrap_or_else(|| "exec".to_string());
-    }
-    // Wire --max-budget-usd: emit BudgetExhausted only when --json-events is
-    // active so stdout is not polluted in text/json-pretty output modes.
-    if max_budget_usd.is_some() && json_events && output_mode != OneShotOutputMode::JsonLine {
-        let managed_id = event_session_id
-            .clone()
-            .unwrap_or_else(|| "(no session)".to_string());
-        session.on_budget_exhausted = Some(budget_exhausted_events(managed_id));
-    }
     attach_mcp_manager_for_session(&mut session, &mcp_config_options, false, false).await?;
 
     // If the user attached image files via --file, queue them as pending image
@@ -9438,6 +9550,13 @@ pub async fn run_oneshot(
     // to the user message so text + images arrive in a single multipart turn.
     if !image_attachments.is_empty() {
         session.pending_image_blocks = image_attachments;
+    }
+
+    // `--json-events` is the advertised CI stream: it replaces every other
+    // output mode, whether stdout is a terminal or a pipe.
+    if json_events {
+        let session_id = event_session_id.unwrap_or_else(|| "exec".to_string());
+        return run_json_events_turn(&mut session, config, prompt, session_id).await;
     }
 
     let sdk_stream_context = if output_mode == OneShotOutputMode::JsonLine {
@@ -9715,17 +9834,11 @@ pub async fn run_oneshot(
         match result {
             Ok(turn) => {
                 output::print_assistant_end();
-                if turn.via_subscription {
-                    output::print_subscription_cost(turn.input_tokens, turn.output_tokens);
-                } else {
-                    output::print_recorded_cost(
-                        turn.input_tokens,
-                        turn.output_tokens,
-                        turn.cost_usd,
-                        crate::design_system::AccessMode::for_provider(&session.provider),
-                    );
-                }
-                output::print_billed_turn(&turn.managed_request_ids).await;
+                output::print_turn_receipt(
+                    &turn,
+                    crate::design_system::AccessMode::for_provider(&session.provider),
+                )
+                .await;
             }
             Err(e) => {
                 output::print_error(&errors::terminal_text(&e));
@@ -9739,6 +9852,62 @@ pub async fn run_oneshot(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_slow_first_response_is_announced_with_the_time_waited_and_the_limit() {
+        let notice = super::waiting_for_first_response_notice(
+            "fixture-model",
+            std::time::Duration::from_secs(45),
+            std::time::Duration::from_secs(300),
+        );
+        assert!(notice.contains("fixture-model"), "{notice}");
+        assert!(notice.contains("Ctrl+C"), "{notice}");
+        assert!(
+            notice.contains(&crate::output::format_duration_ms(45_000))
+                && notice.contains(&crate::output::format_duration_ms(300_000)),
+            "{notice}"
+        );
+    }
+
+    #[test]
+    fn a_stopped_silent_turn_does_not_claim_it_is_retrying() {
+        let error = super::first_response_timeout_error(
+            "fixture-model",
+            std::time::Duration::from_secs(300),
+        );
+        let text = crate::errors::terminal_text(&error);
+        assert!(text.contains("produced nothing in"), "{text}");
+        assert!(!text.contains("Retrying automatically"), "{text}");
+        assert!(
+            !crate::errors::cli_cause(&error).is_some_and(|cause| cause.is_retryable()),
+            "{text}"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_first_response_deadline_waits_forever_once_the_model_answers() {
+        use std::sync::atomic::AtomicBool;
+        use std::sync::Arc;
+        let limit = std::time::Duration::from_secs(2);
+        let silent = Arc::new(AtomicBool::new(false));
+        tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            super::first_response_deadline(Arc::clone(&silent), "fixture-model".into(), limit),
+        )
+        .await
+        .expect("a model that says nothing reaches the deadline");
+
+        let answered = Arc::new(AtomicBool::new(true));
+        let still_running = tokio::time::timeout(
+            std::time::Duration::from_secs(4),
+            super::first_response_deadline(answered, "fixture-model".into(), limit),
+        )
+        .await;
+        assert!(
+            still_running.is_err(),
+            "a turn that has answered is never cut short"
+        );
+    }
 
     #[test]
     fn a_cloud_session_title_or_branch_cannot_write_escape_sequences_to_the_terminal() {

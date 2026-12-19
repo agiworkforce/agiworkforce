@@ -79,7 +79,15 @@ export function useScopedEffort(
   return [effort, select];
 }
 
-export function EffortLevelName({ effort, testID }: { effort: Effort; testID?: string }) {
+export function EffortLevelName({
+  effort,
+  testID,
+  capitalized = false,
+}: {
+  effort: Effort;
+  testID?: string;
+  capitalized?: boolean;
+}) {
   const colors = useThemeColors();
   return (
     <Text
@@ -91,6 +99,7 @@ export function EffortLevelName({ effort, testID }: { effort: Effort; testID?: s
         color: colors.textPrimary,
         textAlign: 'center',
         marginBottom: 12,
+        ...(capitalized ? { textTransform: 'capitalize' as const } : null),
       }}
     >
       {EFFORT_LABEL[effort]}

@@ -2154,44 +2154,96 @@ impl CliDeveloperSessionHost {
     fn configured_auto_trust_mode(
         &self,
     ) -> Result<agiworkforce_model_registry::TrustMode, DeveloperSessionHostError> {
-        let configured = self.config.default.provider.as_str();
-        if configured == crate::model_catalog::default_provider()
-            && models::AccountRoute::load().signed_in()
-        {
-            return Ok(agiworkforce_model_registry::TrustMode::ManagedCloud);
+        match new_thread_auto_route(&self.config, &models::AccountRoute::load())? {
+            NewThreadAutoRoute::Routed(trust_mode) => Ok(trust_mode),
+            NewThreadAutoRoute::Local(provider) => Err(auto_not_local(&provider, None)),
         }
-        let configured_provider = models::provider_from_name(configured).ok_or_else(|| {
-            DeveloperSessionHostError::invalid_request(format!(
-                "Unknown configured provider '{}' for Auto routing",
-                self.config.default.provider
-            ))
-        })?;
-        let trust_mode = match configured_provider {
-            Provider::ManagedCloud => agiworkforce_model_registry::TrustMode::ManagedCloud,
-            Provider::Ollama(OllamaMode::Local)
-            | Provider::OpenAICompatible {
-                api_key_env: None, ..
+    }
+
+    /// The model a new thread asks for and the local provider it is pinned
+    /// to, if any. Auto that may not leave this machine becomes the configured
+    /// local provider's own model here, so it never reaches the cloud router.
+    async fn thread_start_route(
+        &self,
+        account: &models::AccountRoute,
+        requested_model: Option<&str>,
+        requested_provider: Option<&str>,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        self.thread_start_route_with(account, requested_model, requested_provider, |provider| {
+            provider_has_key(&self.config, provider)
+        })
+        .await
+    }
+
+    async fn thread_start_route_with(
+        &self,
+        account: &models::AccountRoute,
+        requested_model: Option<&str>,
+        requested_provider: Option<&str>,
+        has_key: impl Fn(&Provider) -> bool,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        let model =
+            thread_start_model(&self.config, account, requested_model, requested_provider).await?;
+        if requested_provider.is_some() {
+            return Ok((model, requested_provider.map(str::to_string)));
+        }
+        if !agiworkforce_model_registry::is_auto_routing_selection(&model) {
+            let names_no_model = requested_model.is_none_or(|named| named.trim().is_empty());
+            if names_no_model && !account.signed_in() && !self.config.default.model_chosen {
+                return self.signed_out_default_route(model, &has_key).await;
             }
-            | Provider::Custom {
-                api_key_env: None, ..
-            } => {
-                return Err(DeveloperSessionHostError::invalid_request(
-                    "Auto routing cannot choose among installed local models yet; configure a concrete local model",
-                ));
-            }
-            Provider::Ollama(OllamaMode::Cloud)
-            | Provider::Anthropic
-            | Provider::Google
-            | Provider::OpenAICompatible {
-                api_key_env: Some(_),
-                ..
-            }
-            | Provider::Custom {
-                api_key_env: Some(_),
-                ..
-            } => agiworkforce_model_registry::TrustMode::Byok,
+            return Ok((model, None));
+        }
+        let configured_key = || {
+            models::provider_from_name(&self.config.default.provider)
+                .is_some_and(|provider| has_key(&provider))
         };
-        Ok(trust_mode)
+        match new_thread_auto_route(&self.config, account)? {
+            NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::Byok)
+                if !account.signed_in() && !configured_key() =>
+            {
+                // Signed out with no provider key, Auto has no cloud route it
+                // could run on. A local server that can chat keeps the thread
+                // on this device instead of stopping at a sign-in wall; the
+                // thread then reports its local provider and model.
+                match crate::local_models::preferred_local_chat_model(&self.config).await {
+                    Some((provider, local_model)) => Ok((local_model, Some(provider))),
+                    None => Ok((model, None)),
+                }
+            }
+            NewThreadAutoRoute::Routed(_) => Ok((model, None)),
+            NewThreadAutoRoute::Local(provider) => {
+                let model =
+                    thread_start_model(&self.config, account, None, Some(&provider)).await?;
+                Ok((model, Some(provider)))
+            }
+        }
+    }
+
+    /// A signed-out thread that named no model and has no saved choice starts
+    /// on the catalog default. When that default needs a provider key this
+    /// machine does not hold, it could never run: a local server that can
+    /// chat takes the thread instead, on this device, and with none the
+    /// thread is refused now as signed out rather than at its first send.
+    async fn signed_out_default_route(
+        &self,
+        model: String,
+        has_key: &impl Fn(&Provider) -> bool,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        let Ok(provider) = models::resolve_selected_provider(&model, None) else {
+            return Ok((model, None));
+        };
+        if !needs_provider_key(&provider) || has_key(&provider) {
+            return Ok((model, None));
+        }
+        if let Some((local_provider, local_model)) =
+            crate::local_models::preferred_local_chat_model(&self.config).await
+        {
+            return Ok((local_model, Some(local_provider)));
+        }
+        Err(DeveloperSessionHostError::turn_refused(
+            crate::errors::CliError::AccountSignedOut { model }.turn_failure(),
+        ))
     }
 
     fn apply_auto_thread_model(
@@ -2768,16 +2820,16 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 "This worktree already belongs to session {owner}. Continue that session, or start a new worktree."
             )));
         }
-        let requested_provider = params.provider.map(LocalModelProvider::as_str);
         crate::tier_cache::ensure_plan_models_cached().await;
         let account = models::AccountRoute::load();
-        let requested_model = thread_start_model(
-            &self.config,
-            &account,
-            params.model.as_deref(),
-            requested_provider,
-        )
-        .await?;
+        let (requested_model, local_provider) = self
+            .thread_start_route(
+                &account,
+                params.model.as_deref(),
+                params.provider.map(LocalModelProvider::as_str),
+            )
+            .await?;
+        let requested_provider = local_provider.as_deref();
         let resolved_model = self.resolve_thread_model(&requested_model).await?;
         let model = resolved_model.provider_model_id.clone();
         let title = clean_title(params.title);
@@ -2813,7 +2865,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         };
         refresh_account_memory_setting(self.config.account_privacy_mode()).await;
         let mut agent = AgentSession::new_checked(&model, &system_context, None, provider_override)
-            .map_err(invalid_request)?;
+            .map_err(model_choice_error)?;
         agent.install_workspace_file_authority(self.workspace_file_authority.clone());
         agent.apply_ui_config(&self.config);
         agent.bypass_permissions_available = self.bypass_permissions_available;
@@ -4224,12 +4276,17 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                                     .is_some_and(|state| state.speed_first)
                         }
                     };
-                    let resolved = self.resolve_auto_thread_model_with_speed(
+                    let trust_mode = match previous_auto.as_ref() {
+                        Some(previous) => previous.trust_mode,
+                        None => auto_trust_for_session(&agent)?,
+                    };
+                    let resolved = resolve_auto_with_trust(
                         &selection,
                         task_type,
                         previous_auto.as_ref(),
                         account_tier,
                         speed_first,
+                        trust_mode,
                     )?;
                     Self::apply_auto_thread_model(&mut agent, resolved)?;
                 } else if let Some(model) = params.model.as_deref() {
@@ -6623,9 +6680,15 @@ async fn thread_start_model(
     };
     if let Some(model) = named {
         if agiworkforce_model_registry::is_auto_routing_selection(model) {
-            return Err(DeveloperSessionHostError::invalid_request(format!(
-                "Auto routing cannot choose among installed local models yet; choose one of {provider}'s models"
-            )));
+            let suggestion = crate::local_models::installed_model_for_named_local_provider(
+                config,
+                model,
+                Some(provider),
+            )
+            .await
+            .ok()
+            .flatten();
+            return Err(auto_not_local(provider, suggestion));
         }
         return Ok(model.to_string());
     }
@@ -6636,7 +6699,144 @@ async fn thread_start_model(
     )
     .await
     .map(|installed| installed.unwrap_or_else(|| config.default.model.clone()))
-    .map_err(invalid_request)
+    .map_err(model_choice_error)
+}
+
+/// How Auto routes a thread that holds no routing state yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum NewThreadAutoRoute {
+    /// The registry chooses within this trust mode.
+    Routed(agiworkforce_model_registry::TrustMode),
+    /// Auto may not leave this machine, so the thread runs this configured
+    /// local provider's own model.
+    Local(String),
+}
+
+/// Auto is the plan's router: every client labels it as routing within the
+/// Managed Cloud plan. A signed-in account whose plan includes Cloud in the
+/// CLI therefore gets Managed Auto even when the configured default is a local
+/// model; the local model stays the default for a thread that names no model,
+/// and a thread that names a local provider stays local. Without such an
+/// account (signed out, a plan without Cloud in the CLI, or a Local or BYOK
+/// privacy mode) a configured local default keeps Auto on this machine.
+fn new_thread_auto_route(
+    config: &CliConfig,
+    account: &models::AccountRoute,
+) -> Result<NewThreadAutoRoute, DeveloperSessionHostError> {
+    let configured = config.default.provider.as_str();
+    if configured == crate::model_catalog::default_provider() && account.signed_in() {
+        return Ok(NewThreadAutoRoute::Routed(
+            agiworkforce_model_registry::TrustMode::ManagedCloud,
+        ));
+    }
+    let configured_provider = models::provider_from_name(configured).ok_or_else(|| {
+        DeveloperSessionHostError::invalid_request(format!(
+            "Unknown configured provider '{configured}' for Auto routing"
+        ))
+    })?;
+    let managed_plan = account.signed_in()
+        && config.account_privacy_mode() == crate::agent::PrivacyMode::Managed
+        && !account.plan_refuses_cloud_in_cli();
+    Ok(match configured_provider {
+        Provider::ManagedCloud => {
+            NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::ManagedCloud)
+        }
+        Provider::Ollama(OllamaMode::Local)
+        | Provider::OpenAICompatible {
+            api_key_env: None, ..
+        }
+        | Provider::Custom {
+            api_key_env: None, ..
+        } => {
+            if managed_plan {
+                NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::ManagedCloud)
+            } else {
+                NewThreadAutoRoute::Local(configured.to_string())
+            }
+        }
+        Provider::Ollama(OllamaMode::Cloud)
+        | Provider::Anthropic
+        | Provider::Google
+        | Provider::OpenAICompatible {
+            api_key_env: Some(_),
+            ..
+        }
+        | Provider::Custom {
+            api_key_env: Some(_),
+            ..
+        } => NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::Byok),
+    })
+}
+
+/// Whether this machine holds the key `provider` needs for a BYOK route.
+fn provider_has_key(config: &CliConfig, provider: &Provider) -> bool {
+    models::provider_dispatch::resolve_key(config, provider).is_ok_and(|key| key.is_some())
+}
+
+/// Whether a route on `provider` runs only with the person's own key: not the
+/// account's gateway and not a keyless server on this machine.
+fn needs_provider_key(provider: &Provider) -> bool {
+    match provider {
+        Provider::ManagedCloud
+        | Provider::Ollama(OllamaMode::Local)
+        | Provider::OpenAICompatible {
+            api_key_env: None, ..
+        }
+        | Provider::Custom {
+            api_key_env: None, ..
+        } => false,
+        Provider::Ollama(OllamaMode::Cloud)
+        | Provider::Anthropic
+        | Provider::Google
+        | Provider::OpenAICompatible {
+            api_key_env: Some(_),
+            ..
+        }
+        | Provider::Custom {
+            api_key_env: Some(_),
+            ..
+        } => true,
+    }
+}
+
+/// Auto asked of a session or provider that runs on this machine. Auto routes
+/// within the Managed Cloud plan and does not choose among installed models,
+/// so the person is told which local model to pick instead.
+fn auto_not_local(provider: &str, suggestion: Option<String>) -> DeveloperSessionHostError {
+    let label = models::provider_from_name(provider)
+        .map(|resolved| crate::design_system::provider_label(&resolved))
+        .unwrap_or_else(|| provider.to_string());
+    let pick = match &suggestion {
+        Some(model) => format!("Choose one of {label}'s models, such as {model}"),
+        None => format!("Choose one of {label}'s models"),
+    };
+    let refusal = crate::local_models::LocalModelRefusal::new(
+        provider,
+        crate::local_models::LocalModelRefusalKind::AutoNotLocal,
+        format!(
+            "Auto routes within your Managed Cloud plan and does not choose among the local models on this device. {pick}, or start a Managed session to use Auto."
+        ),
+    )
+    .with_alternative_model(suggestion);
+    DeveloperSessionHostError::turn_refused(refusal.turn_failure())
+}
+
+/// The trust mode Auto takes in an existing session that has no routing state
+/// yet: the session's own boundary, never the process configuration, so
+/// choosing Auto mid-thread cannot move the thread across a boundary.
+fn auto_trust_for_session(
+    agent: &AgentSession,
+) -> Result<agiworkforce_model_registry::TrustMode, DeveloperSessionHostError> {
+    match agent.privacy_mode {
+        crate::agent::PrivacyMode::Managed => {
+            Ok(agiworkforce_model_registry::TrustMode::ManagedCloud)
+        }
+        crate::agent::PrivacyMode::Byok => Ok(agiworkforce_model_registry::TrustMode::Byok),
+        crate::agent::PrivacyMode::Local => Err(auto_not_local(
+            &agent.current_routing_authority().provider,
+            None,
+        )),
+    }
 }
 
 /// The catalog default is one provider's model and would ask a signed-in user
@@ -6968,7 +7168,7 @@ fn approval_callback(
                 summary: request.summary.clone(),
                 detail: request.shown_detail().join("\n"),
                 risk_level: Some(risk.level),
-                reversible: Some(risk.reversible),
+                reversible: risk.reversible,
                 proposed_content: request
                     .proposal
                     .clone()
@@ -7868,6 +8068,9 @@ fn classify_turn_failure(error: &anyhow::Error) -> TurnFailure {
         if let Some(cli) = cause.downcast_ref::<crate::errors::CliError>() {
             return cli.turn_failure();
         }
+        if let Some(refusal) = cause.downcast_ref::<crate::local_models::LocalModelRefusal>() {
+            return refusal.turn_failure();
+        }
         if let Some(engine) = cause.downcast_ref::<agiworkforce_protocol::error::AgiworkforceErr>()
         {
             return TurnFailure::from_agiworkforce_err(engine);
@@ -8042,6 +8245,22 @@ fn review_to_approval_decision(decision: ReviewDecision) -> ApprovalDecision {
 
 fn invalid_request(error: impl std::fmt::Display) -> DeveloperSessionHostError {
     DeveloperSessionHostError::invalid_request(error.to_string())
+}
+
+/// A model choice the host could not run, typed when the cause says why (a
+/// local server that is down or does not serve the model, a model that cannot
+/// chat, an account or plan that cannot run it) so the client names the model
+/// and the remedy; any other cause keeps its sentence.
+fn model_choice_error(error: anyhow::Error) -> DeveloperSessionHostError {
+    for cause in error.chain() {
+        if let Some(refusal) = cause.downcast_ref::<crate::local_models::LocalModelRefusal>() {
+            return DeveloperSessionHostError::turn_refused(refusal.turn_failure());
+        }
+        if let Some(cli) = cause.downcast_ref::<crate::errors::CliError>() {
+            return DeveloperSessionHostError::turn_refused(cli.turn_failure());
+        }
+    }
+    invalid_request(error)
 }
 
 fn not_found_error(error: impl std::fmt::Display) -> DeveloperSessionHostError {
@@ -8356,6 +8575,374 @@ mod tests {
             default_thread_model(&chose_the_default, &signed_in),
             crate::model_catalog::default_model()
         );
+    }
+
+    /// A configuration whose default is a model on LM Studio, as onboarding
+    /// writes it after a person picks a local model.
+    fn lmstudio_default_config(lmstudio_base: &str) -> CliConfig {
+        let mut config =
+            crate::local_models::tests::local_config("http://127.0.0.1:1", lmstudio_base);
+        config.default.provider = "lmstudio".to_string();
+        config.default.model = "b-chat-loaded-fixture".to_string();
+        config.default.model_chosen = true;
+        config
+    }
+
+    fn failure_of(error: &DeveloperSessionHostError) -> TurnFailure {
+        serde_json::from_value(error.data().cloned().expect("typed failure data"))
+            .expect("the data is a TurnFailure")
+    }
+
+    #[test]
+    fn auto_routes_within_a_signed_in_managed_plan_even_when_the_default_is_a_local_model() {
+        let config = lmstudio_default_config("http://127.0.0.1:1/v1");
+        let enterprise =
+            models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise));
+        let unknown_plan = models::AccountRoute::with(true, None);
+
+        let nothing_chosen = CliConfig::default();
+        for (config, account) in [
+            (&config, &enterprise),
+            (&config, &unknown_plan),
+            (&nothing_chosen, &enterprise),
+        ] {
+            assert_eq!(
+                new_thread_auto_route(config, account).expect("a route"),
+                NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::ManagedCloud)
+            );
+        }
+        // A thread that names no model on an unchosen configuration asks for
+        // Auto, which the route above sends to the plan.
+        assert!(agiworkforce_model_registry::is_auto_routing_selection(
+            &default_thread_model(&nothing_chosen, &enterprise)
+        ));
+    }
+
+    #[test]
+    fn auto_stays_on_the_configured_local_provider_without_a_managed_plan() {
+        let config = lmstudio_default_config("http://127.0.0.1:1/v1");
+        let signed_out = models::AccountRoute::with(false, None);
+        let free = models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Free));
+        assert!(
+            free.plan_refuses_cloud_in_cli(),
+            "Free has no Cloud in the CLI"
+        );
+        let mut local_privacy = config.clone();
+        local_privacy.ui.privacy_mode = Some("local".to_string());
+        let enterprise =
+            models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise));
+
+        for (config, account) in [
+            (&config, &signed_out),
+            (&config, &free),
+            (&local_privacy, &enterprise),
+        ] {
+            assert_eq!(
+                new_thread_auto_route(config, account).expect("a route"),
+                NewThreadAutoRoute::Local("lmstudio".to_string())
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_auto_thread_runs_a_local_chat_model_instead_of_failing() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let mut config = lmstudio_default_config(&format!("{base}/v1"));
+        // Nothing chosen: the provider's own loaded chat model is taken.
+        config.default.model = crate::model_catalog::default_model().to_string();
+        config.default.model_chosen = false;
+        let workspace = tempdir().expect("workspace");
+        let store_dir = tempdir().expect("store");
+        let host = CliDeveloperSessionHost::new_with_store(
+            config,
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store_dir.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route(&models::AccountRoute::with(false, None), Some(auto), None)
+            .await;
+        server.abort();
+
+        assert_eq!(
+            route.expect("a local route"),
+            (
+                "b-chat-loaded-fixture".to_string(),
+                Some("lmstudio".to_string())
+            )
+        );
+    }
+
+    /// A configuration whose default model is the person's saved choice. A
+    /// signed-out thread naming no model then starts on it as before, instead
+    /// of depending on whether the machine running the test serves a local
+    /// chat model.
+    fn saved_default_config() -> CliConfig {
+        let mut config = CliConfig::default();
+        config.default.model_chosen = true;
+        config
+    }
+
+    fn unconfigured_host(
+        ollama: &str,
+        lmstudio: &str,
+    ) -> (
+        CliDeveloperSessionHost,
+        tempfile::TempDir,
+        tempfile::TempDir,
+    ) {
+        let workspace = tempdir().expect("workspace");
+        let store_dir = tempdir().expect("store");
+        let host = CliDeveloperSessionHost::new_with_store(
+            crate::local_models::tests::local_config(ollama, lmstudio),
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store_dir.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+        (host, workspace, store_dir)
+    }
+
+    #[tokio::test]
+    async fn signed_out_auto_without_a_key_runs_the_loaded_local_chat_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let signed_out = models::AccountRoute::with(false, None);
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let without_key = host
+            .thread_start_route_with(&signed_out, Some(auto), None, |_| false)
+            .await;
+        let with_key = host
+            .thread_start_route_with(&signed_out, Some(auto), None, |_| true)
+            .await;
+        server.abort();
+
+        assert_eq!(
+            without_key.expect("a local route"),
+            (
+                "b-chat-loaded-fixture".to_string(),
+                Some("lmstudio".to_string())
+            ),
+            "no cloud route can run, so Auto stays on this device"
+        );
+        assert_eq!(
+            with_key.expect("a BYOK route"),
+            (auto.to_string(), None),
+            "a provider key keeps BYOK Auto"
+        );
+    }
+
+    #[tokio::test]
+    async fn signed_out_auto_without_a_key_or_a_local_server_keeps_its_cloud_route() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route_with(
+                &models::AccountRoute::with(false, None),
+                Some(auto),
+                None,
+                |_| false,
+            )
+            .await;
+
+        assert_eq!(route.expect("a route"), (auto.to_string(), None));
+    }
+
+    #[tokio::test]
+    async fn signed_in_auto_never_falls_back_to_a_local_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route_with(
+                &models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise)),
+                Some(auto),
+                None,
+                |_| false,
+            )
+            .await;
+        server.abort();
+
+        assert_eq!(route.expect("the plan's route"), (auto.to_string(), None));
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_naming_no_model_runs_the_loaded_local_chat_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let signed_out = models::AccountRoute::with(false, None);
+        assert!(needs_provider_key(
+            &models::resolve_selected_provider(crate::model_catalog::default_model(), None)
+                .expect("the catalog default has a provider")
+        ));
+
+        let without_key = host
+            .thread_start_route_with(&signed_out, None, None, |_| false)
+            .await;
+        let blank = host
+            .thread_start_route_with(&signed_out, Some("  "), None, |_| false)
+            .await;
+        let with_key = host
+            .thread_start_route_with(&signed_out, None, None, |_| true)
+            .await;
+        server.abort();
+
+        let local = (
+            "b-chat-loaded-fixture".to_string(),
+            Some("lmstudio".to_string()),
+        );
+        assert_eq!(without_key.expect("a local route"), local);
+        assert_eq!(blank.expect("a local route"), local);
+        assert_eq!(
+            with_key.expect("the default on its key"),
+            (crate::model_catalog::default_model().to_string(), None)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_naming_no_model_without_a_local_server_is_refused_as_signed_out() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+
+        let refused = host
+            .thread_start_route_with(&models::AccountRoute::with(false, None), None, None, |_| {
+                false
+            })
+            .await
+            .expect_err("nothing can run the default");
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::AccountSignedOut);
+        assert_eq!(failure.action, TurnFailureAction::SignInAccount);
+        assert_eq!(refused.message(), failure.message);
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_with_a_saved_or_named_model_keeps_it() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+        let signed_out = models::AccountRoute::with(false, None);
+        let named = crate::model_catalog::default_model();
+
+        let route = host
+            .thread_start_route_with(&signed_out, Some(named), None, |_| false)
+            .await;
+
+        assert_eq!(
+            route.expect("a named model is the person's choice"),
+            (named.to_string(), None)
+        );
+    }
+
+    #[tokio::test]
+    async fn auto_named_with_a_local_provider_is_refused_with_a_typed_failure_naming_a_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let config = lmstudio_default_config(&format!("{base}/v1"));
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let refused = thread_start_model(
+            &config,
+            &models::AccountRoute::with(true, None),
+            Some(auto),
+            Some("lmstudio"),
+        )
+        .await
+        .expect_err("Auto does not choose among local models");
+        server.abort();
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::InvalidRequest);
+        assert_eq!(failure.action, TurnFailureAction::OpenSettings);
+        assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+        assert_eq!(
+            failure.alternative_model.as_deref(),
+            Some("b-chat-loaded-fixture")
+        );
+        assert!(failure.message.contains("LM Studio"), "{}", failure.message);
+        assert_eq!(refused.message(), failure.message);
+    }
+
+    #[tokio::test]
+    async fn a_thread_on_a_local_server_that_is_down_is_refused_as_unreachable() {
+        // A cloud default cannot run on LM Studio, so the server is asked.
+        let mut config = lmstudio_default_config("http://127.0.0.1:1/v1");
+        config.default.model = crate::model_catalog::default_model().to_string();
+
+        let refused = thread_start_model(
+            &config,
+            &models::AccountRoute::with(false, None),
+            None,
+            Some("lmstudio"),
+        )
+        .await
+        .expect_err("no server answers");
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::ProviderUnavailable);
+        assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+    }
+
+    #[tokio::test]
+    async fn auto_chosen_mid_thread_keeps_a_local_session_local_with_a_typed_refusal() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, _store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        let agent = session.lock().await;
+
+        let refused = auto_trust_for_session(&agent).expect_err("Local has no Auto");
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::InvalidRequest);
+        assert_eq!(failure.provider.as_deref(), Some("ollama"));
     }
     use crate::runtime::session::{ManagedSessionRoutingAuthority, PrivacyMode};
     use agiworkforce_protocol::agent_events::AgentEventApprovalRiskLevel;
@@ -10573,7 +11160,13 @@ mod tests {
         // fields alone left an editor's approval card asking the user to judge
         // `rm -rf build` and `ls` by eye.
         assert_eq!(notification.params["riskLevel"], "medium");
-        assert_eq!(notification.params["reversible"], false);
+        // `cargo test` writes build output the CLI does not model, so it makes
+        // no reversibility claim rather than "cannot be undone".
+        assert!(
+            notification.params["reversible"].is_null(),
+            "{}",
+            notification.params["reversible"]
+        );
         assert_eq!(
             notification.params["proposedExecpolicyAmendment"],
             serde_json::json!(["cargo", "test"]),
@@ -11002,7 +11595,7 @@ mod tests {
         let workspace = std::env::current_dir().expect("workspace");
         let store = ManagedSessionStore::new(session_store.path().to_path_buf());
         let host = CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.clone(),
             store.clone(),
             false,
@@ -11599,7 +12192,7 @@ mod tests {
 
         let host = Arc::new(
             CliDeveloperSessionHost::new_with_store(
-                CliConfig::default(),
+                saved_default_config(),
                 workspace.clone(),
                 ManagedSessionStore::new(session_store.path().to_path_buf()),
                 false,
@@ -11737,7 +12330,7 @@ mod tests {
             .expect("write invalid utf-8 context");
 
         let host = CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.clone(),
             ManagedSessionStore::new(session_store.path().to_path_buf()),
             false,
@@ -12009,7 +12602,7 @@ mod tests {
 
     fn boundary_host(workspace: &Path, store: &Path) -> CliDeveloperSessionHost {
         CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.to_path_buf(),
             ManagedSessionStore::new(store.to_path_buf()),
             false,

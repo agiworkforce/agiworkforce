@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F013-08 Prompt history and prompt suggestions
 
-CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.
+CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 60 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.
 
 Area: [13. Composer text interaction](README.md). Requirement items: [S13.19](../../10-requirements/capabilities/013-composer-text-interaction.md#s1319), [S13.20](../../10-requirements/capabilities/013-composer-text-interaction.md#s1320).
 
@@ -82,7 +82,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. CLI: type a prompt, send; it is appended to history.txt (prompt_history.rs:46).
 2. Press Up on an empty or first line; the newest prompt appears, the current text is saved as the draft (prompt_history.rs:66-78).
 3. Press Up again for older ones; Down for newer; Down past the newest restores the saved text (prompt_history.rs:80-90).
-4. Web: after an answer finishes and the reader stays idle for 30 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.
+4. Web: after an answer finishes and the reader stays idle for 60 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.
 5. Click Hide to dismiss until the next answer.
 
 **What the person sees and gets**

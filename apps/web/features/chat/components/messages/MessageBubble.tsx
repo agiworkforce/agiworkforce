@@ -2856,6 +2856,7 @@ const MessageBubbleComponent = function MessageBubble({
         webSearchAskedInText: message.metadata?.webSearchAskedInText === true,
         producedNoVisibleOutput,
         rendersResearchPlan: rendersResearchPlan(message.metadata?.research),
+        rendersWorkPlan: (message.metadata?.agiWorkPlan?.length ?? 0) > 0,
         hasStreamError: hasStreamError({ metadata: message.metadata }),
         // A send that failed, live or after a reload (isFailedSend). A failed
         // run alone is not one: a turn whose fetch failed still answered, and

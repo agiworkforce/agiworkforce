@@ -21,6 +21,34 @@ fn isolated_home() {
     });
 }
 
+/// Both local model servers at a port nothing listens on, so a run never
+/// reaches a real Ollama or LM Studio on the machine running it: a signed-out
+/// thread with no key would otherwise start on whatever that server serves.
+fn hermetic_config() -> CliConfig {
+    let mut config = CliConfig::default();
+    for (provider, base_url) in [
+        ("ollama", "http://127.0.0.1:1"),
+        ("lmstudio", "http://127.0.0.1:1/v1"),
+    ] {
+        config.providers.insert(
+            provider.to_string(),
+            agiworkforce_cli::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(base_url.to_string()),
+            },
+        );
+    }
+    config
+}
+
+/// A hermetic configuration whose default model is the person's saved choice,
+/// so a signed-out thread naming no model starts on it.
+fn saved_default_config() -> CliConfig {
+    let mut config = hermetic_config();
+    config.default.model_chosen = true;
+    config
+}
+
 #[tokio::test]
 async fn cli_and_vscode_share_one_persisted_thread_store() {
     isolated_home();
@@ -28,7 +56,7 @@ async fn cli_and_vscode_share_one_persisted_thread_store() {
     let workspace = std::env::current_dir().expect("workspace");
     let store = ManagedSessionStore::new(temp.path().to_path_buf());
     let host = CliDeveloperSessionHost::new_with_store(
-        CliConfig::default(),
+        saved_default_config(),
         workspace.clone(),
         store,
         false,
@@ -142,7 +170,7 @@ async fn auto_model_selection_is_resolved_before_a_thread_is_persisted() {
     let temp = tempdir().expect("temp store");
     let workspace = std::env::current_dir().expect("workspace");
     let store = ManagedSessionStore::new(temp.path().to_path_buf());
-    let mut config = CliConfig::default();
+    let mut config = hermetic_config();
     config.default.provider = "anthropic".to_string();
     let host =
         CliDeveloperSessionHost::new_with_store(config, workspace.clone(), store.clone(), false)
@@ -198,14 +226,14 @@ async fn a_workspace_scoped_host_cannot_fork_or_archive_another_workspace_thread
     let workspace_b = tempdir().expect("workspace B");
     let store = ManagedSessionStore::new(temp.path().to_path_buf());
     let host_a = CliDeveloperSessionHost::new_with_store(
-        CliConfig::default(),
+        saved_default_config(),
         workspace_a.path().to_path_buf(),
         store.clone(),
         false,
     )
     .expect("host A");
     let host_b = CliDeveloperSessionHost::new_with_store(
-        CliConfig::default(),
+        saved_default_config(),
         workspace_b.path().to_path_buf(),
         store,
         false,
@@ -287,14 +315,14 @@ async fn a_workspace_scoped_host_reads_only_from_its_own_folder() {
     let other_workspace = tempdir().expect("other workspace");
     let store = ManagedSessionStore::new(session_store.path().to_path_buf());
     let host = CliDeveloperSessionHost::new_with_store(
-        CliConfig::default(),
+        saved_default_config(),
         workspace.path().to_path_buf(),
         store.clone(),
         false,
     )
     .expect("host");
     let other_host = CliDeveloperSessionHost::new_with_store(
-        CliConfig::default(),
+        saved_default_config(),
         other_workspace.path().to_path_buf(),
         store,
         false,
@@ -406,7 +434,7 @@ async fn a_turn_rejects_context_files_outside_its_workspace() {
     let workspace = tempdir().expect("workspace");
     let outside = tempfile::NamedTempFile::new().expect("outside context file");
     let host = CliDeveloperSessionHost::new_with_store(
-        CliConfig::default(),
+        saved_default_config(),
         workspace.path().to_path_buf(),
         ManagedSessionStore::new(session_store.path().to_path_buf()),
         false,

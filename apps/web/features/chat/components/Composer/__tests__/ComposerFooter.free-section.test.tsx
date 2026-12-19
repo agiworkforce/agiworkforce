@@ -266,6 +266,17 @@ describe('ComposerFooter · free section', () => {
     expect(within(dialog).queryByRole('button', { name: READY_NAME })).not.toBeInTheDocument();
   });
 
+  it('lists no Free models row for a plan the server offers no free models to', async () => {
+    billing.tier = 'enterprise';
+    stubFreeCatalogue(Promise.resolve(new Response('{}', { status: 403 })));
+    const dialog = openPicker();
+
+    await waitFor(() =>
+      expect(within(dialog).queryByRole('button', { name: 'Free models' })).toBeNull(),
+    );
+    expect(within(dialog).getByRole('button', { name: /All models/ })).toBeInTheDocument();
+  });
+
   it('draws the free models focus ring on the free default model row too', async () => {
     const dialog = openPicker();
     const freeModel = await within(dialog).findByRole('button', { name: READY_NAME });

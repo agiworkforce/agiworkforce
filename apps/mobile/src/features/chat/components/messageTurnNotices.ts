@@ -66,6 +66,7 @@ export interface WebSearchNoticeInput {
   awaitingApproval: boolean;
   producedNoVisibleOutput: boolean;
   rendersResearchPlan: boolean;
+  rendersWorkPlan: boolean;
   hasStreamError: boolean;
   declinedSearch: boolean;
   memoryCitationCount: number;
@@ -84,6 +85,7 @@ export function webSearchNoticeForMessage(input: WebSearchNoticeInput): WebSearc
     webSearchAskedInText: message.metadata?.['webSearchAskedInText'] === true,
     producedNoVisibleOutput: input.producedNoVisibleOutput,
     rendersResearchPlan: input.rendersResearchPlan,
+    rendersWorkPlan: input.rendersWorkPlan,
     hasStreamError: input.hasStreamError,
     declinedSearch: input.declinedSearch,
     webSearchUnavailable: hasUnavailableWebSearch(activity),

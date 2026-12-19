@@ -831,17 +831,11 @@ async fn run_prompt_turn(session: &mut AgentSession, config: &CliConfig, full_in
             if let Some(footer) = crate::sources::render_footer(&turn.sources) {
                 output::print_block(&footer);
             }
-            if turn.via_subscription {
-                output::print_subscription_cost(turn.input_tokens, turn.output_tokens);
-            } else {
-                output::print_recorded_cost(
-                    turn.input_tokens,
-                    turn.output_tokens,
-                    turn.cost_usd,
-                    crate::design_system::AccessMode::for_provider(&session.provider),
-                );
-            }
-            output::print_billed_turn(&turn.managed_request_ids).await;
+            output::print_turn_receipt(
+                &turn,
+                crate::design_system::AccessMode::for_provider(&session.provider),
+            )
+            .await;
         }
         Err(e) => {
             output::print_error(&crate::errors::terminal_text(&e));

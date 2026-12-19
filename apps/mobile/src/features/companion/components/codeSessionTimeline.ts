@@ -1,3 +1,4 @@
+import { TOOL_APPROVAL_RISK_LABELS } from '@agiworkforce/cloud-contracts';
 import type {
   RemoteCodeDiff,
   RemoteCodeToolRecord,
@@ -29,7 +30,11 @@ export const CODE_SESSION_COPY = Object.freeze({
   loadEarlier: 'Load earlier messages',
   jumpToLatest: 'Jump to latest',
   commandApproval: 'Command',
-  approvalRisk: { low: 'Low risk', medium: 'Moderate risk', high: 'High risk' },
+  approvalRisk: {
+    low: TOOL_APPROVAL_RISK_LABELS.low,
+    medium: TOOL_APPROVAL_RISK_LABELS.medium,
+    high: TOOL_APPROVAL_RISK_LABELS.high,
+  },
   irreversibleApproval: 'Cannot be undone',
   approvalPreviewIncomplete: 'The full request is unavailable on this phone.',
   question: 'Question',

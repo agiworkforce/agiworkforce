@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { deriveFollowUps, followUpAsksForWebSearch } from './follow-ups';
+import {
+  FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS,
+  deriveFollowUps,
+  followUpAsksForWebSearch,
+} from './follow-ups';
 
 const RESEARCHED_DEALS = [
   '# Mac Studio Cyber Monday deals, November 30, 2026',
@@ -15,6 +19,10 @@ const RESEARCHED_DEALS = [
 ].join('\n');
 
 describe('follow-ups', () => {
+  it('waits a full minute of idle reading before suggestions are asked for', () => {
+    expect(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS).toBe(60_000);
+  });
+
   it('offers nothing generic when nothing in the answer earns a suggestion', () => {
     expect(deriveFollowUps('xxxxxxxxxxxxxxxxxxxxxxxxx', 0)).toEqual([]);
   });

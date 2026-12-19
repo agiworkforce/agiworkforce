@@ -18,6 +18,7 @@ import {
   LOCAL_CODE_COPY,
   LOCAL_FAILURE_ACTION_LABELS,
   LOCAL_MODEL_EVIDENCE_LABELS,
+  LOCAL_MODEL_NOT_OFFERED_HEADING,
   LOCAL_MODEL_SETUP_HEADING,
   LOCAL_MODEL_UPGRADE_HEADING,
   localModelLabel,
@@ -130,12 +131,22 @@ export function LocalModelChip({
 }: LocalModelChipProps) {
   const groupsByEvidence = [...new Set(choices.map((choice) => choice.evidence))];
   const planSetups = setups.filter((setup) => setup.offer?.kind === 'upgrade');
-  const machineSetups = setups.filter((setup) => setup.offer?.kind !== 'upgrade');
+  const notOffered = setups.filter(
+    (setup) => setup.reason === 'plan' && setup.offer?.kind !== 'upgrade',
+  );
+  const machineSetups = setups.filter(
+    (setup) => setup.reason === 'setup' && setup.offer?.kind !== 'upgrade',
+  );
   const newSessions = onNewSession === undefined ? [] : elsewhere;
   const above = {
     newSessions: choices.length > 0,
     machineSetups: choices.length > 0 || newSessions.length > 0,
     planSetups: choices.length > 0 || newSessions.length > 0 || machineSetups.length > 0,
+    notOffered:
+      choices.length > 0 ||
+      newSessions.length > 0 ||
+      machineSetups.length > 0 ||
+      planSetups.length > 0,
   };
   const triggerClass = `${styles['controlButton']} ${styles['localModelTrigger']}${
     unreachable ? ` ${styles['controlButtonWarning']}` : ''
@@ -195,6 +206,15 @@ export function LocalModelChip({
             {above.planSetups && <DropdownMenuSeparator />}
             <DropdownMenuLabel>{LOCAL_MODEL_UPGRADE_HEADING}</DropdownMenuLabel>
             {planSetups.map((setup) => (
+              <ProviderSetupRow key={setup.provider} setup={setup} />
+            ))}
+          </div>
+        )}
+        {notOffered.length > 0 && (
+          <div>
+            {above.notOffered && <DropdownMenuSeparator />}
+            <DropdownMenuLabel>{LOCAL_MODEL_NOT_OFFERED_HEADING}</DropdownMenuLabel>
+            {notOffered.map((setup) => (
               <ProviderSetupRow key={setup.provider} setup={setup} />
             ))}
           </div>

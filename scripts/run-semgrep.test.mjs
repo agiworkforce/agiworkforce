@@ -213,12 +213,7 @@ test('user-site installation cannot satisfy the isolated scanner ownership contr
     const environment = { ...process.env, PYTHONUSERBASE: userbase };
     const location = spawnSync(
       'python3',
-      [
-        '-S',
-        '-B',
-        '-c',
-        'import sysconfig; print(sysconfig.get_path("purelib", scheme=sysconfig.get_preferred_scheme("user")))',
-      ],
+      ['-S', '-B', '-c', 'import site; print(site.getusersitepackages())'],
       { encoding: 'utf8', env: environment },
     );
     assert.equal(location.status, 0, location.stdout + location.stderr);

@@ -1217,7 +1217,7 @@ describe('ChatInput', () => {
       expect(local.queryByTestId('chat.composer.effort')).toBeNull();
     });
 
-    it('turns into the effort slider in place and back to the message on Done', () => {
+    it('opens the effort slider centered over the message and closes it on Done or the backdrop', () => {
       mockSelectedModel = effortModelId;
       mockAppMode = 'cloud';
       const { getByTestId, queryByTestId, queryByLabelText } = renderInput();
@@ -1225,13 +1225,14 @@ describe('ChatInput', () => {
       fireEvent.press(getByTestId('chat.composer.effort'));
 
       expect(getByTestId('chat.composer.effort-panel')).toBeTruthy();
-      expect(queryByLabelText('Message input')).toBeNull();
-      expect(queryByTestId('chat.composer.model')).toBeNull();
+      expect(queryByLabelText('Message input')).toBeTruthy();
 
       fireEvent.press(getByTestId('chat.composer.effort-done'));
-
       expect(queryByTestId('chat.composer.effort-panel')).toBeNull();
-      expect(queryByLabelText('Message input')).toBeTruthy();
+
+      fireEvent.press(getByTestId('chat.composer.effort'));
+      fireEvent.press(getByTestId('chat.composer.effort-backdrop', { includeHiddenElements: true }));
+      expect(queryByTestId('chat.composer.effort-panel')).toBeNull();
       expect(getByTestId('chat.composer.model')).toBeTruthy();
     });
   });
@@ -1267,6 +1268,64 @@ describe('ChatInput', () => {
   });
 
   describe('sending messages', () => {
+    it('keeps every word of a fast burst of keystrokes typed while an attachment is added and prepared', async () => {
+      const clock = jest.spyOn(Date, 'now');
+      let now = 1_000_000;
+      clock.mockImplementation(() => now);
+      try {
+        const onSend = jest.fn(async () => true);
+        const attachRef = React.createRef<ChatInputHandle>();
+        const view = renderInput({
+          onSend,
+          attachRef,
+          draftKey: 'conversation-burst',
+          conversationId: 'conversation-burst',
+          draftProvenance: { scope: 'local' },
+        });
+        const field = () => view.getByLabelText('Message input');
+
+        fireEvent.changeText(field(), 'is? One sentence.');
+        await act(async () => {
+          fireEvent.press(view.getByTestId('send-button'));
+        });
+        expect(onSend).toHaveBeenLastCalledWith('is? One sentence.', undefined);
+        now += 6_000;
+
+        const typed = 'What is in this picture? One sentence.';
+        let shown = '';
+        for (const [index, char] of [...typed].entries()) {
+          shown += char;
+          now += 8;
+          fireEvent.changeText(field(), shown);
+          if (index === 4) {
+            const operation = attachRef.current?.captureAttachmentOperation?.('local');
+            const preparing = operation?.beginPreparing();
+            await act(async () => {
+              operation?.addAttachments([
+                {
+                  id: 'truck',
+                  uri: 'file:///truck.jpg',
+                  mimeType: 'image/jpeg',
+                  fileName: 'truck.jpg',
+                  fileSize: 2048,
+                },
+              ]);
+              preparing?.settle();
+            });
+          }
+          expect(field().props.value).toBe(shown);
+          expect(field().props.selection).toBeUndefined();
+        }
+
+        await act(async () => {
+          fireEvent.press(view.getByTestId('send-button'));
+        });
+        expect(onSend).toHaveBeenLastCalledWith(typed, [expect.objectContaining({ id: 'truck' })]);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
     it('send button triggers onSend with text', async () => {
       const onSend = jest.fn();
       const { getByLabelText, getByTestId } = renderInput({ onSend });

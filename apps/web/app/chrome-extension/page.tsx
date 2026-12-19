@@ -6,6 +6,13 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import { Reveal } from '@/features/marketing/components/Reveal';
 import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { ChromeSidePanelPreview } from './ChromeSidePanelPreview';
+import { FeatureRow } from './FeatureRow';
+import styles from './chrome-extension.module.css';
+import approvalShot from './assets/approval.png';
+import chatAnswerShot from './assets/chat-answer.png';
+import pageSummaryShot from './assets/page-summary.png';
+import sitePermissionsShot from './assets/site-permissions.png';
+import tasksShot from './assets/tasks.png';
 
 const chromeCta = surfaceCta('chrome');
 const extensionName = PRODUCT_NAMES.extension;
@@ -79,34 +86,54 @@ const ARCHITECTURE_STEPS = [
 
 const CAPABILITIES = [
   {
-    meta: 'Panel',
-    title: 'Side panel on any page',
-    body: 'AGI opens beside the tab you are reading, so you do not have to copy and paste.',
+    meta: 'Summaries',
+    title: 'Get the gist of any page',
+    body: 'AGI opens beside the tab you are reading and summarizes it when you ask, so you do not have to copy and paste. It reads a page when you ask about it or attach it, not in the background.',
+    image: {
+      src: pageSummaryShot,
+      alt: 'A travel and expense policy page on the left, and the AGI side panel on the right summarizing its booking, hotel, meal and claim rules.',
+    },
   },
   {
-    meta: 'Context',
-    title: 'Page context when you ask',
-    body: 'AGI reads a page when you ask about it or attach it, not in the background.',
+    meta: 'Questions',
+    title: 'Ask about what you are reading',
+    body: 'Ask a follow-up or check a detail with the model you choose, or leave it on Auto. Press send and the conversation goes to Cloud under your account. The panel holds no provider key and offers no second chat route.',
+    image: {
+      src: chatAnswerShot,
+      alt: 'The AGI side panel answering a question about the page open beside it.',
+    },
   },
   {
-    meta: 'Chat',
-    title: 'Answers from Cloud',
-    body: 'Press send and the conversation goes to Cloud under your account. The panel holds no provider key and offers no second chat route.',
+    meta: 'Computer use',
+    title: 'Hand it a task, and approve it first',
+    body: 'Ask AGI to fill in a form or work through a page. It names the task in plain words and waits for Start task. Driving a tab needs Cloud sign-in. Each step sends the conversation and the screenshots of your tab to the Cloud gateway, so a secret shown on the page travels with its picture.',
+    image: {
+      src: approvalShot,
+      alt: 'An expense claim form on the left. In the side panel, AGI names the task, fill in the expense claim for the March customer visit, with Start task and Decline buttons.',
+    },
+  },
+  {
+    meta: 'Tasks',
+    title: 'Check on work from every device',
+    body: 'The Tasks sheet lists work you started on the web, desktop and mobile apps, so you can follow it from the tab you are in.',
+    image: {
+      src: tasksShot,
+      alt: 'The Tasks sheet in the AGI side panel listing work started on the web, desktop and mobile apps.',
+    },
+  },
+  {
+    meta: 'Site controls',
+    title: 'Block any site',
+    body: 'Banks, health sites, identity and password sites and local addresses ask first. A site you block stops a task and says why, and settings list the sites you approved and what you allowed.',
+    image: {
+      src: sitePermissionsShot,
+      alt: 'The extension settings listing approved sites you can remove, and the approval history.',
+    },
   },
   {
     meta: 'Desktop',
     title: 'Optional handoff to Desktop',
     body: 'If you pair the AGI Desktop app, the extension can pass it a selection, a page or a message. Answers in the panel still come from Cloud.',
-  },
-  {
-    meta: 'Computer use',
-    title: 'Browser control through Cloud',
-    body: 'Driving a tab needs Cloud sign-in. Each step sends the conversation and the screenshots of your tab to the Cloud gateway, so a secret shown on the page travels with its picture.',
-  },
-  {
-    meta: 'Site controls',
-    title: 'Block any site',
-    body: 'Banks, health sites, identity and password sites and local addresses ask first. A site you block stops a task and says why.',
   },
   {
     meta: 'Automation',
@@ -119,6 +146,9 @@ const CAPABILITIES = [
     body: 'Put recurring browser work on a schedule. Tasks are kept in the extension and start from Chrome’s own timer.',
   },
 ];
+
+const SHOWN = CAPABILITIES.flatMap((item) => (item.image ? [{ ...item, image: item.image }] : []));
+const ALSO = CAPABILITIES.filter((item) => !item.image);
 
 const BOUNDARY_LEDGER = [
   {
@@ -157,24 +187,50 @@ export default function ChromeExtensionPage() {
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
         <section className="agi-fl-hero" aria-labelledby="agi-fl-chrome-hero-title">
-          <div className="grid gap-[var(--space-6)] pb-[var(--space-6)]">
-            <div className="agi-fl-hero-copy">
-              <div>
-                <h1 id="agi-fl-chrome-hero-title" className="agi-fl-h1">
-                  {PRODUCT_COPYRIGHT_NAME} for Chrome
-                </h1>
-                <p className="agi-fl-lede">
-                  Ask about the tab you’re on from Chrome’s side panel. It reads a page only when
-                  you ask, and you can block any site.
-                </p>
-              </div>
-              <div className="agi-fl-cta-row">
-                <Link href={chromeCta.href} className="agi-fl-cta agi-fl-cta--primary">
-                  {chromeCta.label}
-                </Link>
-              </div>
+          <div className={styles['hero']}>
+            <h1 id="agi-fl-chrome-hero-title" className={`agi-fl-h1 ${styles['heroTitle']}`}>
+              {PRODUCT_COPYRIGHT_NAME} for Chrome
+            </h1>
+            <p className={`agi-fl-lede ${styles['heroLede']}`}>
+              Ask about the tab you’re on from Chrome’s side panel, with the model you choose. It
+              reads a page only when you ask, and you can block any site.
+            </p>
+            <div className={`agi-fl-cta-row ${styles['heroCtas']}`}>
+              <Link href={chromeCta.href} className="agi-fl-cta agi-fl-cta--primary">
+                {chromeCta.label}
+              </Link>
+              <Link href="#agi-fl-chrome-boundary-title" className="agi-fl-cta agi-fl-cta--ghost">
+                Where your data goes
+              </Link>
             </div>
             <ChromeSidePanelPreview />
+          </div>
+        </section>
+
+        <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-caps-title">
+          <div className={styles['sectionHead']}>
+            <h2 id="agi-fl-chrome-caps-title" className="agi-fl-h2">
+              Help on the page you’re reading
+            </h2>
+            <p className="agi-fl-section-lede">
+              Every screen below is the extension itself, at Chrome’s standard window size.
+            </p>
+          </div>
+          <div className={styles['rows']}>
+            {SHOWN.map((item, index) => (
+              <FeatureRow key={item.title} item={item} flipped={index % 2 === 1} />
+            ))}
+          </div>
+          <div className={styles['also']}>
+            <h3 className={styles['alsoTitle']}>Also in the extension</h3>
+            <ul className={styles['alsoList']}>
+              {ALSO.map((item) => (
+                <li key={item.title} className={styles['alsoItem']}>
+                  <p className={styles['alsoName']}>{item.title}</p>
+                  <p className={styles['alsoBody']}>{item.body}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -209,20 +265,15 @@ export default function ChromeExtensionPage() {
             on all websites. AGI asks for that so the side panel can work on any page you open.
             Having the access is not the same as using it.
           </p>
-          <div className="agi-signal-grid">
+          <ul className={styles['notes']}>
             {ACCESS_NOTES.map((item, i) => (
-              <Reveal
-                as="article"
-                key={item.title}
-                delay={(i % 3) * 60}
-                className="agi-signal-card"
-              >
-                <p className="agi-signal-meta">{item.meta}</p>
-                <h3 className="agi-signal-title">{item.title}</h3>
-                <p className="agi-signal-body">{item.body}</p>
+              <Reveal as="li" key={item.title} delay={(i % 3) * 60} className={styles['note']}>
+                <p className={styles['noteMeta']}>{item.meta}</p>
+                <h3 className={styles['noteTitle']}>{item.title}</h3>
+                <p className={styles['noteBody']}>{item.body}</p>
               </Reveal>
             ))}
-          </div>
+          </ul>
         </section>
 
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-arch-title">
@@ -246,27 +297,6 @@ export default function ChromeExtensionPage() {
               </Reveal>
             ))}
           </ol>
-        </section>
-
-        <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-caps-title">
-          <h2 id="agi-fl-chrome-caps-title" className="agi-fl-h2">
-            What you can do in Chrome
-          </h2>
-          <p className="agi-fl-section-lede">Everything below is built into the extension.</p>
-          <div className="agi-signal-grid">
-            {CAPABILITIES.map((item, i) => (
-              <Reveal
-                as="article"
-                key={item.title}
-                delay={(i % 3) * 60}
-                className="agi-signal-card"
-              >
-                <p className="agi-signal-meta">{item.meta}</p>
-                <h3 className="agi-signal-title">{item.title}</h3>
-                <p className="agi-signal-body">{item.body}</p>
-              </Reveal>
-            ))}
-          </div>
         </section>
 
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-boundary-title">

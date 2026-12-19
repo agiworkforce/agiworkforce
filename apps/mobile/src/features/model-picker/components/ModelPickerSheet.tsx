@@ -38,6 +38,7 @@ import {
   useScopedEffort,
 } from './EffortSlider';
 import { ModelFilterChips } from './ModelFilterChips';
+import { withoutTurnedOffProviders } from '@/src/features/model-picker/providerConsentVisibility';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useFreeQuotaCatalogueStore } from '@/src/features/model-picker/freeQuotaCatalogue';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
@@ -324,9 +325,14 @@ export function ModelPickerSheet({
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const [activeFilters, setActiveFilters] = useState<ModelFilterId[]>([]);
   const [selectedEffort, handleSelectEffort] = useScopedEffort(conversationId);
+  // Provider consent lives outside React, so the list is read again on every opening.
   const completeModelList = useMemo(
-    () => getModelListForCloudAccess(cloudUnlocked, subscriptionTier, freeQuotaCatalogue),
-    [cloudUnlocked, subscriptionTier, freeQuotaCatalogue],
+    () =>
+      withoutTurnedOffProviders(
+        getModelListForCloudAccess(cloudUnlocked, subscriptionTier, freeQuotaCatalogue),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openSignal re-reads consent
+    [cloudUnlocked, subscriptionTier, freeQuotaCatalogue, openSignal],
   );
   // Auto's plan floor is a managed cloud rule: on-device routing costs nothing,
   // so the local picker offers Auto on every plan.

@@ -101,8 +101,10 @@ pub struct ApprovalRisk {
     /// Whether allowing this leaves the user able to put things back with what
     /// is on this machine. A command that only reads is reversible because it
     /// changed nothing; anything that leaves the machine is not, because
-    /// nothing here can recall it.
-    pub reversible: bool,
+    /// nothing here can recall it. `None` when it is not known: a command whose
+    /// filesystem effect is not modelled is neither promised reversible nor
+    /// called "cannot be undone", which every surface would show.
+    pub reversible: Option<bool>,
 }
 
 impl ApprovalRequestKind {
@@ -115,21 +117,24 @@ impl ApprovalRequestKind {
                     CommandSafety::Unknown => Level::Medium,
                     CommandSafety::Dangerous => Level::High,
                 };
-                let effect = crate::safety::classify_filesystem_effect(command);
-                (
-                    level,
-                    matches!(effect, FilesystemEffect::None | FilesystemEffect::Read),
-                )
+                let reversible = match crate::safety::classify_filesystem_effect(command) {
+                    FilesystemEffect::None | FilesystemEffect::Read => Some(true),
+                    FilesystemEffect::Unknown => None,
+                    FilesystemEffect::Metadata
+                    | FilesystemEffect::Write
+                    | FilesystemEffect::Delete => Some(false),
+                };
+                (level, reversible)
             }
             // Nothing outside the conversation moves, so there is nothing to
             // put back.
             Self::LoopDetection { .. }
             | Self::AskUser { .. }
             | Self::Question { .. }
-            | Self::McpElicitation { .. } => (Level::Low, true),
+            | Self::McpElicitation { .. } => (Level::Low, Some(true)),
             // A trust grant widens what may run without asking again, and the
             // user withdraws it the same way they gave it.
-            Self::TrustDirectory { .. } => (Level::Medium, true),
+            Self::TrustDirectory { .. } => (Level::Medium, Some(true)),
             // AGI keeps no copy of what a file held before it wrote to it, so
             // it cannot offer to put the file back. A file that chooses what
             // runs on this machine is the most a write can reach.
@@ -139,7 +144,7 @@ impl ApprovalRequestKind {
                 } else {
                     Level::Medium
                 },
-                false,
+                Some(false),
             ),
             Self::Patch { files } => (
                 if files
@@ -150,7 +155,7 @@ impl ApprovalRequestKind {
                 } else {
                     Level::Medium
                 },
-                false,
+                Some(false),
             ),
             // Whatever these reach is outside this machine's control: a remote
             // tool, a hook's own side effects, a branch someone else may
@@ -159,7 +164,7 @@ impl ApprovalRequestKind {
             | Self::Hook { .. }
             | Self::Subagent { .. }
             | Self::WorkspacePolicy { .. }
-            | Self::Network { .. } => (Level::Medium, false),
+            | Self::Network { .. } => (Level::Medium, Some(false)),
             // A typed git tool that throws work away (`git_reset`, `git_clean`,
             // `git_branch_delete`, `git_stash_drop`) is rated by the permission
             // class its own spec declares, so a grant for the rest of the turn
@@ -173,12 +178,13 @@ impl ApprovalRequestKind {
                 } else {
                     Level::Medium
                 },
-                false,
+                Some(false),
             ),
-            Self::ComputerUse { .. } => (Level::High, false),
-            Self::GitPush { force, .. } => {
-                (if *force { Level::High } else { Level::Medium }, false)
-            }
+            Self::ComputerUse { .. } => (Level::High, Some(false)),
+            Self::GitPush { force, .. } => (
+                if *force { Level::High } else { Level::Medium },
+                Some(false),
+            ),
         };
         ApprovalRisk { level, reversible }
     }
@@ -734,10 +740,13 @@ mod tests {
     /// to undo, and AGI keeps no copy of a file it overwrote.
     #[test]
     fn reversibility_follows_what_the_command_touches() {
-        assert!(exec("cat README.md").reversible);
-        assert!(exec("echo hello").reversible);
-        assert!(!exec("tee out.txt").reversible);
-        assert!(!exec("rm build/app").reversible);
+        assert_eq!(exec("cat README.md").reversible, Some(true));
+        assert_eq!(exec("echo hello").reversible, Some(true));
+        assert_eq!(exec("tee out.txt").reversible, Some(false));
+        assert_eq!(exec("rm build/app").reversible, Some(false));
+        // A command whose filesystem effect is not modelled makes no claim:
+        // the card said "Cannot be undone" for `python3 tests/test_calc.py`.
+        assert_eq!(exec("python3 tests/test_calc.py").reversible, None);
     }
 
     /// A push is the one operation that can put work somewhere the user
@@ -751,7 +760,7 @@ mod tests {
         }
         .risk();
         assert_eq!(push.level, AgentEventApprovalRiskLevel::Medium);
-        assert!(!push.reversible);
+        assert_eq!(push.reversible, Some(false));
 
         let forced = ApprovalRequestKind::GitPush {
             remote: "origin".to_string(),
@@ -760,14 +769,14 @@ mod tests {
         }
         .risk();
         assert_eq!(forced.level, AgentEventApprovalRiskLevel::High);
-        assert!(!forced.reversible);
+        assert_eq!(forced.reversible, Some(false));
 
         let remote_tool = ApprovalRequestKind::McpTool {
             server_name: "issues".to_string(),
             tool_name: "close_issue".to_string(),
         }
         .risk();
-        assert!(!remote_tool.reversible);
+        assert_eq!(remote_tool.reversible, Some(false));
 
         let driving = ApprovalRequestKind::ComputerUse {
             action: "click".to_string(),
@@ -775,7 +784,7 @@ mod tests {
         }
         .risk();
         assert_eq!(driving.level, AgentEventApprovalRiskLevel::High);
-        assert!(!driving.reversible);
+        assert_eq!(driving.reversible, Some(false));
     }
 
     /// A prompt that only asks the user something moves nothing, so it is the
@@ -787,7 +796,7 @@ mod tests {
         }
         .risk();
         assert_eq!(question.level, AgentEventApprovalRiskLevel::Low);
-        assert!(question.reversible);
+        assert_eq!(question.reversible, Some(true));
     }
 
     fn git_request(tool_name: &str, target: &str) -> ApprovalRequest {
@@ -819,7 +828,7 @@ mod tests {
                 AgentEventApprovalRiskLevel::Medium
             };
             assert_eq!(risk.level, expected, "{}", spec.name);
-            assert!(!risk.reversible, "{}", spec.name);
+            assert_eq!(risk.reversible, Some(false), "{}", spec.name);
         }
         for tool in [
             "git_reset",

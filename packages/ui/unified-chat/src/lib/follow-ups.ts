@@ -5,7 +5,7 @@ export type FollowUpType = 'deeper' | 'alternative' | 'apply' | 'discover';
  * questions are asked for and shown, on every surface. Typing in the composer
  * first drops them for that answer.
  */
-export const FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS = 30_000;
+export const FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS = 60_000;
 
 export interface FollowUp {
   id: string;

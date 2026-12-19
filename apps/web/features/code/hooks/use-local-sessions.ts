@@ -39,6 +39,7 @@ import {
   localFolderGroups,
   localMcpServerKey,
   localPlacementRequest,
+  localRuntimeFailureMessage,
   nextSessionMarker,
   planStartingModelId,
   sharedUnavailableLine,
@@ -401,12 +402,12 @@ export function useLocalSessions(planTier: string | null = null): LocalSessionsS
         onFailure(
           cause instanceof DesktopRuntimeError && cause.code === 'permission-denied'
             ? LOCAL_CODE_COPY.startCommandAccessDenied
-            : toUserMessage(cause, LOCAL_CODE_COPY.startFailed),
+            : localRuntimeFailureMessage(cause, LOCAL_CODE_COPY.startFailed, cliProgram),
         );
         return null;
       }
     },
-    [refresh, groups, modelsFor, planTier, worktrees],
+    [refresh, groups, modelsFor, planTier, worktrees, cliProgram],
   );
 
   const act = useCallback(

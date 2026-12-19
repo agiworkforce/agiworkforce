@@ -12000,7 +12000,7 @@
 {"id": "F078-03", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/mobile/src/lib/capabilities.tsx", "type": "file", "title": "apps/mobile/src/lib/capabilities.tsx", "path": "apps/mobile/src/lib/capabilities.tsx"}
 {"id": "file:packages/contracts/types/src/reason-codes.ts", "type": "file", "title": "packages/contracts/types/src/reason-codes.ts", "path": "packages/contracts/types/src/reason-codes.ts"}
-{"id": "test:apps/mobile/__tests__/ModelRowProviderTurnedOff.test.tsx", "type": "test", "title": "apps/mobile/__tests__/ModelRowProviderTurnedOff.test.tsx", "path": "apps/mobile/__tests__/ModelRowProviderTurnedOff.test.tsx"}
+{"id": "test:apps/mobile/__tests__/ModelPickerProviderConsentVisibility.test.ts", "type": "test", "title": "apps/mobile/__tests__/ModelPickerProviderConsentVisibility.test.ts", "path": "apps/mobile/__tests__/ModelPickerProviderConsentVisibility.test.ts"}
 {"id": "test:apps/mobile/__tests__/SettingsModelRowOwnership.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SettingsModelRowOwnership.test.tsx", "path": "apps/mobile/__tests__/SettingsModelRowOwnership.test.tsx"}
 {"id": "F078-05", "type": "feature", "title": "", "path": ""}
 {"id": "store:model favourites", "type": "store", "title": "", "path": ""}

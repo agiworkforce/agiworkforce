@@ -1,6 +1,7 @@
 import type { RemoteCodeToolRecord } from '@agiworkforce/types';
 import type { RemoteCodeThread } from '../../remote-code/store';
 import {
+  CODE_SESSION_COPY,
   buildCodeSessionTimeline,
   codeChangedFileCount,
   codeWorkLabel,
@@ -219,5 +220,13 @@ describe('labels and counts', () => {
         }),
       ),
     ).toBe(2);
+  });
+
+  it('names approval risk the way every other surface does', () => {
+    expect(CODE_SESSION_COPY.approvalRisk).toEqual({
+      low: 'Low risk',
+      medium: 'Medium risk',
+      high: 'High risk',
+    });
   });
 });

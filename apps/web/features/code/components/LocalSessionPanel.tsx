@@ -265,10 +265,12 @@ export interface LocalSessionPanelProps {
 
 function QuestionPrompt({
   question,
+  error,
   onAnswer,
   onSkip,
 }: {
   question: { question: string; options: string[] };
+  error: string | null;
   onAnswer: (option: string) => void;
   onSkip: () => void;
 }) {
@@ -294,6 +296,11 @@ function QuestionPrompt({
           {LOCAL_CODE_COPY.skipChoice}
         </button>
       </div>
+      {error && (
+        <p className={styles['hintText']} role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -1463,6 +1470,11 @@ function LocalSessionView({
                   <QuestionPrompt
                     key={firstApproval.requestId}
                     question={firstApproval.question}
+                    error={
+                      state.approvalError?.requestId === firstApproval.requestId
+                        ? state.approvalError.message
+                        : null
+                    }
                     onAnswer={(option) =>
                       void state.decideApproval(firstApproval, 'approve_once', option)
                     }
@@ -1475,6 +1487,11 @@ function LocalSessionView({
                     folder={session.cwd || group.name}
                     waiting={state.approvals.length - 1}
                     allDecisions={canChooseDecision}
+                    error={
+                      state.approvalError?.requestId === firstApproval.requestId
+                        ? state.approvalError.message
+                        : null
+                    }
                     onDecide={state.decideApproval}
                   />
                 ))}
@@ -1511,10 +1528,14 @@ function LocalSessionView({
                           localModelLabel(activeModelId) ?? activeSetup.label,
                           planTier,
                         )
-                      : LOCAL_CODE_COPY.modelNeedsSetup(
-                          localModelLabel(activeModelId) ?? activeSetup.label,
-                          activeSetup.label,
-                        )}
+                      : activeSetup.reason === 'plan'
+                        ? LOCAL_CODE_COPY.modelNotOffered(
+                            localModelLabel(activeModelId) ?? activeSetup.label,
+                          )
+                        : LOCAL_CODE_COPY.modelNeedsSetup(
+                            localModelLabel(activeModelId) ?? activeSetup.label,
+                            activeSetup.label,
+                          )}
                   </span>
                   {activeSetup.offer !== null && <CopyOffer offer={activeSetup.offer} />}
                   {readyModel !== undefined ? (

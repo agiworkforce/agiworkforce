@@ -20,11 +20,95 @@ pub fn forget_setup() {
     if let Ok(dir) = crate::config::CliConfig::config_dir() {
         let _ = std::fs::remove_file(dir.join(".setup_complete"));
     }
+    clear_setup_progress();
+}
+
+/// Answers given during a setup that has not finished yet, so a setup stopped
+/// part way resumes at the first unanswered question instead of asking again
+/// (and a stray Enter on a repeated menu cannot replace an earlier answer).
+const SETUP_PROGRESS_FILE: &str = ".setup_progress.json";
+
+#[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+struct SetupProgress {
+    #[serde(default)]
+    connection: Option<ConnectionStep>,
+    #[serde(default)]
+    model_chosen: bool,
+    #[serde(default)]
+    permission_chosen: bool,
+    #[serde(default)]
+    bell_chosen: bool,
+}
+
+/// The answer to "Choose how to connect", and what the model question that
+/// follows it needs to know.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+struct ConnectionStep {
+    /// The choice in the words setup says it back with on a resumed run.
+    summary: String,
+    /// A local model was chosen, so the model question lists installed ones.
+    #[serde(default)]
+    local: bool,
+    #[serde(default)]
+    local_provider: Option<String>,
+    /// The providers whose models the model question lists.
+    #[serde(default)]
+    model_providers: Vec<String>,
+    /// The plan has no model to choose here.
+    #[serde(default)]
+    no_model_step: bool,
+}
+
+fn setup_dir() -> Option<std::path::PathBuf> {
+    crate::config::CliConfig::config_dir().ok()
+}
+
+fn load_setup_progress_in(dir: &std::path::Path) -> SetupProgress {
+    std::fs::read_to_string(dir.join(SETUP_PROGRESS_FILE))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+fn save_setup_progress_in(dir: &std::path::Path, progress: &SetupProgress) {
+    let saved = std::fs::create_dir_all(dir).and_then(|()| {
+        let text = serde_json::to_string_pretty(progress).map_err(std::io::Error::other)?;
+        std::fs::write(dir.join(SETUP_PROGRESS_FILE), text)
+    });
+    if let Err(error) = saved {
+        tracing::debug!(%error, "could not save setup progress");
+    }
+}
+
+fn clear_setup_progress_in(dir: &std::path::Path) {
+    let _ = std::fs::remove_file(dir.join(SETUP_PROGRESS_FILE));
+}
+
+fn load_setup_progress() -> SetupProgress {
+    setup_dir()
+        .map(|dir| load_setup_progress_in(&dir))
+        .unwrap_or_default()
+}
+
+fn save_setup_progress(progress: &SetupProgress) {
+    if let Some(dir) = setup_dir() {
+        save_setup_progress_in(&dir, progress);
+    }
+}
+
+fn clear_setup_progress() {
+    if let Some(dir) = setup_dir() {
+        clear_setup_progress_in(&dir);
+    }
 }
 
 /// Write the .setup_complete marker after onboarding finishes.
 fn mark_setup_complete() -> Result<()> {
-    let dir = crate::config::CliConfig::config_dir()?;
+    mark_setup_complete_in(&crate::config::CliConfig::config_dir()?)
+}
+
+fn mark_setup_complete_in(dir: &std::path::Path) -> Result<()> {
+    clear_setup_progress_in(dir);
     let marker = dir.join(".setup_complete");
     std::fs::write(
         &marker,
@@ -79,9 +163,13 @@ fn indent_lines(text: &str, prefix: &str) -> String {
 /// spare so a row never touches the last column.
 const MENU_ROW_MARGIN: usize = 4;
 
+/// The terminal width, or 80 where the terminal reports none: a pty with no
+/// size set reports 0 columns, which clipped every menu row to nothing.
 fn terminal_columns() -> usize {
     crossterm::terminal::size()
+        .ok()
         .map(|(columns, _)| usize::from(columns))
+        .filter(|columns| *columns > 0)
         .unwrap_or(80)
 }
 
@@ -97,6 +185,16 @@ fn fit_menu_rows_to<S: AsRef<str>>(rows: &[S], columns: usize) -> Vec<String> {
     rows.iter()
         .map(|row| crate::tui::truncate_cols(row.as_ref(), widest))
         .collect()
+}
+
+/// One setup question. Screen reader mode asks it as numbered lines answered by
+/// typing the number, with every row whole; the arrow-key menu clips each row
+/// to one terminal row.
+fn menu<S: AsRef<str>>(prompt: &str, rows: &[S], default: usize) -> Result<usize> {
+    if crate::output::screen_reader() {
+        return crate::output::choose_required(prompt, rows, default);
+    }
+    crate::output::choose_required(prompt, &fit_menu_rows(rows), default)
 }
 
 fn local_pull_hint() -> String {
@@ -248,12 +346,12 @@ pub fn ensure_current_directory_trusted() -> Result<bool> {
     eprintln!();
 
     let choices = trust_prompt_choices(grants_allowed);
-    let selection = dialoguer::Select::new()
-        .with_prompt("  Do you trust the contents of this directory?")
-        .items(fit_menu_rows(&choices))
-        .default(0)
-        .interact()
-        .context("Failed to display trust prompt")?;
+    let selection = menu(
+        "  Do you trust the contents of this directory?",
+        &choices,
+        0,
+    )
+    .context("Failed to display trust prompt")?;
 
     match trust_choice_for(grants_allowed, selection) {
         TrustChoice::Quit => {
@@ -323,12 +421,8 @@ const CONNECT_ROWS: [&str; 5] = [
 fn select_auth_provider() -> Result<AuthChoice> {
     let choices = &CONNECT_ROWS;
 
-    let selection = dialoguer::Select::new()
-        .with_prompt("  Choose how to connect")
-        .items(fit_menu_rows(choices))
-        .default(0)
-        .interact()
-        .context("Failed to display auth menu")?;
+    let selection =
+        menu("  Choose how to connect", choices, 0).context("Failed to display auth menu")?;
 
     Ok(auth_choice_for_index(selection))
 }
@@ -342,19 +436,28 @@ fn select_other_provider() -> Result<AuthChoice> {
         "Back",
     ];
 
-    let selection = dialoguer::Select::new()
-        .with_prompt("  Select provider")
-        .items(fit_menu_rows(choices))
-        .default(0)
-        .interact()
-        .context("Failed to display provider menu")?;
+    let selection =
+        menu("  Select provider", choices, 0).context("Failed to display provider menu")?;
 
     Ok(other_provider_choice_for_index(selection))
+}
+
+/// One row of the local model picker. A model the server holds in memory says
+/// so, because it is the one the picker starts on and the one that answers
+/// without a load.
+fn local_model_row(model: &crate::local_models::DiscoveredLocalModel) -> String {
+    let loaded = if model.loaded { ", loaded" } else { "" };
+    format!(
+        "{}  ({}{loaded}, {})",
+        model.id, model.provider, model.base_url
+    )
 }
 
 /// Choose a local model for the local-only path. Returns
 /// `(model_id, provider, has_reasoning)` to match `select_model`, so a
 /// local-only first run never lands on a cloud default it cannot run offline.
+/// The picker starts where [`crate::local_models::default_model_index`] says,
+/// never on whichever model sorts first.
 async fn select_local_model(preferred_provider: Option<&str>) -> Result<(String, String, bool)> {
     let config = crate::config::CliConfig::load_merged().unwrap_or_default();
     let probes = crate::local_models::discover_all(&config).await;
@@ -368,16 +471,17 @@ async fn select_local_model(preferred_provider: Option<&str>) -> Result<(String,
         None => all_discovered.clone(),
     };
     if !discovered.is_empty() {
-        let labels: Vec<String> = discovered
-            .iter()
-            .map(|m| format!("{}  ({}, {})", m.id, m.provider, m.base_url))
-            .collect();
-        let selection = dialoguer::Select::new()
-            .with_prompt("  Choose an installed local model")
-            .items(fit_menu_rows(&labels))
-            .default(0)
-            .interact()
-            .context("Failed to display local model menu")?;
+        let labels: Vec<String> = discovered.iter().map(local_model_row).collect();
+        let configured = config
+            .default
+            .model_chosen
+            .then_some(config.default.model.as_str());
+        let selection = menu(
+            "  Choose an installed local model",
+            &labels,
+            crate::local_models::default_model_index(&discovered, configured),
+        )
+        .context("Failed to display local model menu")?;
         let chosen = &discovered[selection];
         return Ok((chosen.id.clone(), chosen.provider.clone(), false));
     }
@@ -482,12 +586,8 @@ fn connect_rows_without_cloud() -> [&'static str; 4] {
 
 fn select_auth_provider_without_cloud() -> Result<AuthChoice> {
     let choices = &connect_rows_without_cloud();
-    let selection = dialoguer::Select::new()
-        .with_prompt("  Choose how to connect")
-        .items(fit_menu_rows(choices))
-        .default(0)
-        .interact()
-        .context("Failed to display auth menu")?;
+    let selection =
+        menu("  Choose how to connect", choices, 0).context("Failed to display auth menu")?;
     Ok(auth_choice_without_cloud_for_index(selection))
 }
 
@@ -512,6 +612,15 @@ async fn agi_cloud_sign_in(provider: &'static str) -> (AuthChoice, bool) {
 /// Cloud: the plan may not include Cloud in the CLI, or may not have been read
 /// yet, and the line must not say otherwise above the plan notice.
 const SIGNED_IN_TO_ACCOUNT: &str = "Signed in to your account.";
+
+/// What setup says for an account that was already signed in when setup
+/// started: the account and, once read, its plan.
+fn already_signed_in_line(plan: Option<&str>) -> String {
+    match plan {
+        Some(plan) => format!("Signed in to your account · {plan} plan"),
+        None => SIGNED_IN_TO_ACCOUNT.to_string(),
+    }
+}
 
 /// The sign-in line and the plan rows under it, as setup prints them for a plan
 /// without Cloud in the CLI.
@@ -748,11 +857,7 @@ fn select_model_for_providers(providers: &[&str]) -> Result<(String, String, boo
     let default_idx = index_to_model.iter().position(|x| x.is_some()).unwrap_or(0);
 
     loop {
-        let selection = dialoguer::Select::new()
-            .with_prompt("  Choose your default model")
-            .items(fit_menu_rows(&items))
-            .default(default_idx)
-            .interact()
+        let selection = menu("  Choose your default model", &items, default_idx)
             .context("Failed to display model menu")?;
 
         if let Some(Some(midx)) = index_to_model.get(selection) {
@@ -788,12 +893,8 @@ fn select_reasoning_effort(model_label: &str) -> Result<String> {
         "Extra high       Extra high reasoning depth for complex problems",
     ];
 
-    let selection = dialoguer::Select::new()
-        .with_prompt("  Reasoning effort")
-        .items(fit_menu_rows(choices))
-        .default(2)
-        .interact()
-        .context("Failed to display reasoning menu")?;
+    let selection =
+        menu("  Reasoning effort", choices, 2).context("Failed to display reasoning menu")?;
 
     Ok(match selection {
         0 => "low".to_string(),
@@ -922,12 +1023,8 @@ fn select_permission_mode() -> Result<PermissionMode> {
         ts::muted("Decide how much autonomy you want to grant:")
     );
 
-    let selection = dialoguer::Select::new()
-        .with_prompt("  Default permission mode")
-        .items(fit_menu_rows(&choices))
-        .default(0)
-        .interact()
-        .context("Failed to display mode menu")?;
+    let selection =
+        menu("  Default permission mode", &choices, 0).context("Failed to display mode menu")?;
 
     Ok(match selection {
         1 => PermissionMode::AcceptEdits,
@@ -955,48 +1052,21 @@ fn wait_for_enter() {
 // Main onboarding entry point
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Run the interactive first-run onboarding wizard.
-/// Returns `Ok(true)` if completed, `Ok(false)` if skipped/interrupted.
-pub async fn run_onboarding() -> Result<bool> {
-    // Step 1: Welcome banner
-    print_welcome_banner();
-
-    // Step 2: Trust current directory
-    match ensure_current_directory_trusted() {
-        Ok(true) => {}
-        Ok(false) => return Ok(false),
-        Err(_) => {
-            eprintln!(
-                "\n  {}",
-                ts::muted("Setup interrupted. Run again to continue.")
-            );
-            return Ok(false);
-        }
-    }
-
-    // Step 3: Auth selection. A config root that already holds an AGI Cloud
-    // session (an earlier `agi login`) is not asked to connect again.
+/// Ask "Choose how to connect" and carry out the choice. `None` when the
+/// question was interrupted. The step comes back unanswered (`persist` false)
+/// when a sign-in failed, so a later setup asks again.
+async fn connection_step() -> Option<(ConnectionStep, bool)> {
+    // A config root that already holds an AGI Cloud session (an earlier
+    // `agi login`) is not asked to connect again.
     let signed_in = crate::auth::auth_status()
         .ok()
         .is_some_and(|entries| already_signed_in_to_agi(&entries));
     let auth_choice = if signed_in {
-        Ok(AuthChoice::SignedIn)
+        AuthChoice::SignedIn
     } else {
-        select_auth_provider()
-    };
-    let auth_choice = match auth_choice {
-        Ok(choice) => choice,
-        Err(_) => {
-            // Ctrl+C or error, don't write marker, re-run next time
-            eprintln!(
-                "\n  {}",
-                ts::muted("Setup interrupted. Run again to continue.")
-            );
-            return Ok(false);
-        }
+        select_auth_provider().ok()?
     };
 
-    // Step 4: Execute auth flow
     let (auth_choice, plan_ended_cloud) = match auth_choice {
         AuthChoice::Provider(provider)
             if crate::auth::is_agiworkforce_login_provider(Some(provider)) =>
@@ -1010,19 +1080,13 @@ pub async fn run_onboarding() -> Result<bool> {
         other => (other, false),
     };
     let auth_choice = match auth_choice {
-        AuthChoice::OtherProviders => match select_other_provider() {
-            Ok(choice) => choice,
-            Err(_) => AuthChoice::Skip,
-        },
+        AuthChoice::OtherProviders => select_other_provider().unwrap_or(AuthChoice::Skip),
         other => other,
     };
 
-    let chose_local = matches!(&auth_choice, AuthChoice::Local(_));
-    let preferred_local_provider = local_provider_preference(&auth_choice);
-    let mut model_picker_providers = model_picker_providers_for_auth_choice(&auth_choice);
-
-    match auth_choice {
-        AuthChoice::Local(_provider) => {
+    let mut model_providers = model_picker_providers_for_auth_choice(&auth_choice);
+    let summary = match auth_choice {
+        AuthChoice::Local(_) => {
             // Local-only path: no account, no cloud login. The cloud login menu
             // must never appear here (the v1 local-only first-run bug).
             eprintln!(
@@ -1036,6 +1100,7 @@ pub async fn run_onboarding() -> Result<bool> {
                     local_pull_hint()
                 ))
             );
+            "Local model, no account needed".to_string()
         }
         AuthChoice::Provider(provider) => {
             if let Err(e) = crate::auth::interactive_login_for_provider(Some(provider)).await {
@@ -1045,6 +1110,7 @@ pub async fn run_onboarding() -> Result<bool> {
                     ts::muted("You can try again later with /login or `agi login`.")
                 );
             }
+            format!("Connected {provider}")
         }
         AuthChoice::ApiKeyProvider(provider) => {
             if let Err(e) = crate::auth::interactive_api_key_login_for_provider(provider).await {
@@ -1054,55 +1120,75 @@ pub async fn run_onboarding() -> Result<bool> {
                     ts::muted("You can try again later with /login or `agi login`.")
                 );
             }
+            format!("{provider} API key")
         }
-        AuthChoice::ApiKey => match run_api_key_flow().await {
-            Ok(saved) => {
-                model_picker_providers = model_picker_providers_after_key(
-                    saved,
-                    std::mem::take(&mut model_picker_providers),
-                );
+        AuthChoice::ApiKey => {
+            match run_api_key_flow().await {
+                Ok(saved) => {
+                    model_providers = model_picker_providers_after_key(
+                        saved,
+                        std::mem::take(&mut model_providers),
+                    );
+                }
+                Err(e) => {
+                    eprintln!("{}", setup_failure_line("API key setup failed", &e));
+                    eprintln!(
+                        "  {}",
+                        ts::muted("You can try again later with /login or `agi login`.")
+                    );
+                }
             }
-            Err(e) => {
-                eprintln!("{}", setup_failure_line("API key setup failed", &e));
-                eprintln!(
-                    "  {}",
-                    ts::muted("You can try again later with /login or `agi login`.")
-                );
-            }
-        },
+            "Your own API key".to_string()
+        }
         AuthChoice::SignedIn => {
-            eprintln!("\n  {} {SIGNED_IN_TO_ACCOUNT}", ts::success_header("✓"));
+            let plan = crate::tier_cache::read_tier_cache().map(|cached| cached.status_label());
+            let line = already_signed_in_line(plan.as_deref());
+            eprintln!("\n  {} {line}", ts::success_header("✓"));
             eprintln!(
                 "  {}",
                 ts::muted("`agi logout` signs out; /login connects another provider.")
             );
+            line
         }
-        AuthChoice::SignInFailed => {}
+        AuthChoice::SignInFailed => "AGI cloud sign-in did not finish".to_string(),
         AuthChoice::OtherProviders | AuthChoice::Skip => {
             eprintln!("\n  {} Skipped authentication.", ts::muted("→"));
             eprintln!(
                 "  {}",
                 ts::muted("Use /login or `agi login` to authenticate later.")
             );
+            "Skipped connecting; /login connects later".to_string()
         }
-    }
+    };
+    let step = ConnectionStep {
+        summary,
+        local: matches!(auth_choice, AuthChoice::Local(_)),
+        local_provider: local_provider_preference(&auth_choice).map(str::to_string),
+        model_providers: model_providers.iter().map(|p| p.to_string()).collect(),
+        // A plan that does not include Cloud in the CLI, with nothing else
+        // chosen, has no model to pick here: every one listed would be saved
+        // with a vendor it holds no key for.
+        no_model_step: plan_ended_cloud && matches!(auth_choice, AuthChoice::Skip),
+    };
+    Some((step, !matches!(auth_choice, AuthChoice::SignInFailed)))
+}
 
-    // Step 5: Model selection, local choice picks a local model so a local-only
-    // user never ends up with a cloud default they cannot run offline.
-    // A plan that does not include Cloud in the CLI, with nothing else chosen,
-    // has no model to pick here: every one listed would be saved with a vendor
-    // it holds no key for.
-    let skip_model_step = plan_ended_cloud && matches!(auth_choice, AuthChoice::Skip);
-    let model_selection = if skip_model_step {
+/// Choose the default model for the connection chosen before it.
+async fn model_step(connection: &ConnectionStep) {
+    let model_selection = if connection.no_model_step {
         Err(anyhow::anyhow!("no model is chosen for this plan here"))
-    } else if chose_local {
-        select_local_model(preferred_local_provider).await
+    } else if connection.local {
+        select_local_model(connection.local_provider.as_deref()).await
     } else {
-        select_model_for_providers(&model_picker_providers)
+        let providers: Vec<&str> = connection
+            .model_providers
+            .iter()
+            .map(String::as_str)
+            .collect();
+        select_model_for_providers(&providers)
     };
     match model_selection {
         Ok((model_id, provider, has_reasoning)) => {
-            // Step 5b: Reasoning effort (if model supports it)
             let reasoning = if has_reasoning {
                 select_reasoning_effort(&model_id).ok()
             } else {
@@ -1129,14 +1215,14 @@ pub async fn run_onboarding() -> Result<bool> {
                 );
             }
         }
-        Err(_) if skip_model_step => {
+        Err(_) if connection.no_model_step => {
             eprintln!("\n  {} No model chosen.", ts::muted("→"));
             eprintln!(
                 "  {}",
                 ts::muted("Run /model once a local model or your own key is set up.")
             );
         }
-        Err(_) if chose_local => {
+        Err(_) if connection.local => {
             eprintln!("\n  {} No local model selected.", ts::muted("→"));
             eprintln!(
                 "  {}",
@@ -1151,6 +1237,88 @@ pub async fn run_onboarding() -> Result<bool> {
             );
         }
     }
+}
+
+/// The line a resumed setup prints for a question answered on an earlier run.
+fn answered_earlier(what: &str) -> String {
+    format!("{what} (answered earlier)")
+}
+
+fn setup_interrupted() -> Result<bool> {
+    eprintln!(
+        "\n  {}",
+        ts::muted("Setup interrupted. Run agi again to pick up where you left off.")
+    );
+    Ok(false)
+}
+
+/// Run the interactive first-run onboarding wizard.
+/// Returns `Ok(true)` if completed, `Ok(false)` if skipped/interrupted.
+///
+/// Each answer is saved as it is given, so a setup stopped part way resumes at
+/// the first question still unanswered. A setup that already finished (an
+/// explicit `agi onboarding` or `/onboarding`) asks everything again.
+pub async fn run_onboarding() -> Result<bool> {
+    // Step 1: Welcome banner
+    print_welcome_banner();
+
+    // Step 2: Trust current directory (the trust registry keeps this answer).
+    match ensure_current_directory_trusted() {
+        Ok(true) => {}
+        Ok(false) => return Ok(false),
+        Err(_) => return setup_interrupted(),
+    }
+
+    let mut progress = if is_setup_complete() {
+        clear_setup_progress();
+        SetupProgress::default()
+    } else {
+        load_setup_progress()
+    };
+    if progress != SetupProgress::default() {
+        eprintln!("\n  {}", ts::muted("Picking up setup where you left off."));
+    }
+
+    // Steps 3 and 4: how to connect, and the sign-in or key it needs.
+    let connection = match progress.connection.clone() {
+        Some(connection) => {
+            eprintln!(
+                "  {} {}",
+                ts::success_header("✓"),
+                answered_earlier(&connection.summary)
+            );
+            connection
+        }
+        None => {
+            let Some((connection, persist)) = connection_step().await else {
+                return setup_interrupted();
+            };
+            if persist {
+                progress.connection = Some(connection.clone());
+                save_setup_progress(&progress);
+            }
+            connection
+        }
+    };
+
+    // Step 5: Model selection, local choice picks a local model so a local-only
+    // user never ends up with a cloud default they cannot run offline.
+    if progress.model_chosen {
+        let model = crate::config::CliConfig::load()
+            .map(|config| config.default.model)
+            .unwrap_or_default();
+        if !model.is_empty() {
+            eprintln!(
+                "  {} {}",
+                ts::success_header("✓"),
+                answered_earlier(&format!("Model {model}"))
+            );
+        }
+    } else {
+        model_step(&connection).await;
+        progress.model_chosen = true;
+        save_setup_progress(&progress);
+    }
 
     // Step 6: Safety notes + permission mode
     print_safety_notes();
@@ -1163,16 +1331,15 @@ pub async fn run_onboarding() -> Result<bool> {
                 pinned.name()
             ))
         );
+    } else if progress.permission_chosen {
+        eprintln!(
+            "  {} {}",
+            ts::success_header("✓"),
+            answered_earlier("Permission mode")
+        );
     } else {
-        let permission_mode = match select_permission_mode() {
-            Ok(mode) => mode,
-            Err(_) => {
-                eprintln!(
-                    "\n  {}",
-                    ts::muted("Setup interrupted. Run again to continue.")
-                );
-                return Ok(false);
-            }
+        let Ok(permission_mode) = select_permission_mode() else {
+            return setup_interrupted();
         };
 
         if let Err(e) = update_config_permission_mode(permission_mode) {
@@ -1182,6 +1349,8 @@ pub async fn run_onboarding() -> Result<bool> {
                 e
             );
         }
+        progress.permission_chosen = true;
+        save_setup_progress(&progress);
     }
 
     eprintln!(
@@ -1192,28 +1361,34 @@ pub async fn run_onboarding() -> Result<bool> {
             config_folder_label()
         ))
     );
-    let bell = crate::output::confirm("  Ring the terminal bell when a long turn finishes?", false);
-    let saved = crate::config::CliConfig::save_user_value("bell", &bell.to_string());
-    if let Err(e) = saved {
-        eprintln!(
-            "  {} Failed to save the notification choice: {}",
-            ts::warning_header("⚠"),
-            e
-        );
-    } else if bell {
-        eprintln!(
-            "  {}",
-            ts::muted("Turn it off with /config set bell false.")
-        );
+    if !progress.bell_chosen {
+        let bell =
+            crate::output::confirm("  Ring the terminal bell when a long turn finishes?", false);
+        let saved = crate::config::CliConfig::save_user_value("bell", &bell.to_string());
+        if let Err(e) = saved {
+            eprintln!(
+                "  {} Failed to save the notification choice: {}",
+                ts::warning_header("⚠"),
+                e
+            );
+        } else if bell {
+            eprintln!(
+                "  {}",
+                ts::muted("Turn it off with /config set bell false.")
+            );
+        }
+        progress.bell_chosen = true;
+        save_setup_progress(&progress);
     }
 
-    // Step 7: Wait for Enter
-    wait_for_enter();
-
-    // Step 8: Mark setup complete
+    // Step 7: every question is answered, so setup is complete whether or not
+    // the person presses Enter below; a Ctrl+C there quits without undoing it.
     if let Err(e) = mark_setup_complete() {
         eprintln!("  Warning: could not write setup marker: {}", e);
     }
+
+    // Step 8: Wait for Enter
+    wait_for_enter();
 
     let hcfg = crate::hooks::load_hooks_or_default();
     crate::hooks::run_hooks(
@@ -1234,6 +1409,80 @@ pub async fn run_onboarding() -> Result<bool> {
 
     eprintln!();
     Ok(true)
+}
+
+#[cfg(test)]
+mod setup_progress_tests {
+    use super::*;
+
+    fn local_connection() -> ConnectionStep {
+        ConnectionStep {
+            summary: "Local model, no account needed".to_string(),
+            local: true,
+            local_provider: Some("lmstudio".to_string()),
+            model_providers: Vec::new(),
+            no_model_step: false,
+        }
+    }
+
+    #[test]
+    fn an_interrupted_setup_keeps_each_answer_for_the_next_launch() {
+        let home = tempfile::tempdir().expect("home");
+        assert_eq!(
+            load_setup_progress_in(home.path()),
+            SetupProgress::default()
+        );
+        let progress = SetupProgress {
+            connection: Some(local_connection()),
+            model_chosen: true,
+            ..SetupProgress::default()
+        };
+        save_setup_progress_in(home.path(), &progress);
+        let resumed = load_setup_progress_in(home.path());
+        assert_eq!(resumed, progress);
+        assert!(
+            !resumed.permission_chosen,
+            "the first unanswered question is the one asked next"
+        );
+        assert!(!home.path().join(".setup_complete").exists());
+    }
+
+    #[test]
+    fn finishing_setup_starts_the_next_one_from_the_top() {
+        let home = tempfile::tempdir().expect("home");
+        save_setup_progress_in(
+            home.path(),
+            &SetupProgress {
+                connection: Some(local_connection()),
+                ..SetupProgress::default()
+            },
+        );
+        mark_setup_complete_in(home.path()).expect("marker");
+        assert!(home.path().join(".setup_complete").exists());
+        assert_eq!(
+            load_setup_progress_in(home.path()),
+            SetupProgress::default()
+        );
+    }
+
+    #[test]
+    fn a_damaged_progress_file_asks_every_question_again() {
+        let home = tempfile::tempdir().expect("home");
+        std::fs::write(home.path().join(SETUP_PROGRESS_FILE), "{not json").expect("write");
+        assert_eq!(
+            load_setup_progress_in(home.path()),
+            SetupProgress::default()
+        );
+    }
+
+    #[test]
+    fn an_account_already_signed_in_is_named_with_its_plan() {
+        assert_eq!(
+            already_signed_in_line(Some("Enterprise")),
+            "Signed in to your account · Enterprise plan"
+        );
+        assert_eq!(already_signed_in_line(None), SIGNED_IN_TO_ACCOUNT);
+    }
 }
 
 #[cfg(test)]

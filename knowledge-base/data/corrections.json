@@ -1063,6 +1063,48 @@
      ]
     }
    ]
+  },
+  "20-features/013-composer-text-interaction/F013-08-prompt-history-and-prompt-suggestions.md": {
+   "why": "Follow-up questions wait 60 seconds of idle reading since 1dee6d8f79 (FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS in packages/ui/unified-chat/src/lib/follow-ups.ts:8)",
+   "hunks": [
+    {
+     "from": [
+      "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel."
+     ],
+     "to": [
+      "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 60 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel."
+     ]
+    },
+    {
+     "from": [
+      "4. Web: after an answer finishes and the reader stays idle for 30 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it."
+     ],
+     "to": [
+      "4. Web: after an answer finishes and the reader stays idle for 60 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it."
+     ]
+    }
+   ]
+  },
+  "20-features/078-ui-gating-and-adaptation-components/F078-03-hidden-and-disabled-controls.md": {
+   "why": "Mobile leaves a model whose provider is turned off out of the picker since 5af67b50f4, so the two lines that described a turned-off row follow providerConsentVisibility.ts",
+   "hunks": [
+    {
+     "from": [
+      "**Models and providers.** Locks come from registry minimum tier per model and provider switches on the server. A provider the person turned off on mobile shows a note (ModelRow.tsx:82-84)."
+     ],
+     "to": [
+      "**Models and providers.** Locks come from registry minimum tier per model and provider switches on the server. A model whose provider the person turned off on mobile is left out of the picker, and a selection of it moves to the default model with a notice (providerConsentVisibility.ts:19-36)."
+     ]
+    },
+    {
+     "from": [
+      "| Provider restrictions | Mobile provider outage and provider-turned-off states disable a row (ModelRow.tsx:79-84). |"
+     ],
+     "to": [
+      "| Provider restrictions | A mobile provider outage disables a row (ModelRow.tsx:76-77); a model whose provider is turned off is not listed (providerConsentVisibility.ts:19-24). |"
+     ]
+    }
+   ]
   }
  }
 }

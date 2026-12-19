@@ -69,6 +69,12 @@ fn anthropic_models_arg() -> String {
 
 /// Helper: run the binary and collect stdout lines (non-empty, trimmed).
 fn run_json_events(models_arg: &str, prompt: &str) -> (Vec<String>, String, String) {
+    run_agi_jsonl(&["--demo", "--json-events", "exec", "-m", models_arg, prompt])
+}
+
+/// Run the binary with `args` in a fresh trusted workspace and home, and
+/// collect its non-empty stdout lines.
+fn run_agi_jsonl(args: &[&str]) -> (Vec<String>, String, String) {
     let workspace = tempdir().expect("trusted JSON-events workspace");
     let home = tempdir().expect("isolated JSON-events home");
     let initialized = agiworkforce_cmd()
@@ -88,7 +94,7 @@ fn run_json_events(models_arg: &str, prompt: &str) -> (Vec<String>, String, Stri
         String::from_utf8_lossy(&initialized.stderr)
     );
     let output = agiworkforce_cmd()
-        .args(["--demo", "--json-events", "exec", "-m", models_arg, prompt])
+        .args(args)
         .current_dir(workspace.path())
         .env("HOME", home.path())
         .env(
@@ -217,4 +223,62 @@ fn json_events_message_delta_session_id_matches_spawning_session_id() {
     // If there's no spawning event (e.g. the session path differs), the
     // !delta_sids.is_empty() assertion above still guarantees the message_delta
     // events were threaded with a session_id; the strict-JSONL test covers purity.
+}
+
+fn events(lines: &[String], stdout: &str, stderr: &str) -> Vec<String> {
+    lines
+        .iter()
+        .map(|line| {
+            let value: serde_json::Value = serde_json::from_str(line).unwrap_or_else(|_| {
+                panic!("stdout contained a non-JSON line: {line:?}\nstdout:\n{stdout}\nstderr:\n{stderr}")
+            });
+            value
+                .get("event")
+                .and_then(|event| event.as_str())
+                .unwrap_or_default()
+                .to_string()
+        })
+        .collect()
+}
+
+/// `agi exec --json-events` is the spelling the CI docs show; it was rejected
+/// as an unknown argument while only `agi --json-events exec` worked.
+#[test]
+fn exec_accepts_json_events_after_the_subcommand() {
+    let models = anthropic_models_arg();
+    let (lines, stdout, stderr) =
+        run_agi_jsonl(&["--demo", "exec", "--json-events", "-m", &models, "hello"]);
+    let events = events(&lines, &stdout, &stderr);
+    assert_eq!(
+        events.first().map(String::as_str),
+        Some("spawning"),
+        "stdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+    assert!(
+        events.iter().any(|event| event == "message_delta"),
+        "stdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+}
+
+/// A one-shot prompt with `--json-events` printed the answer as plain text
+/// when stdout was a pipe. Every stdout line is now an event, ending in a
+/// terminal one, whether the turn answers or fails (this home has no
+/// credential, so it fails).
+#[test]
+fn a_one_shot_prompt_with_json_events_prints_only_events() {
+    let models = anthropic_models_arg();
+    let model = models.split(',').next().expect("a model");
+    let (lines, stdout, stderr) = run_agi_jsonl(&["--json-events", "-m", model, "hello"]);
+    let events = events(&lines, &stdout, &stderr);
+    assert_eq!(
+        events.first().map(String::as_str),
+        Some("spawning"),
+        "stdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+    assert!(
+        events
+            .last()
+            .is_some_and(|event| event == "finished" || event == "error"),
+        "the stream must end in a terminal event: {events:?}\nstderr:\n{stderr}"
+    );
 }

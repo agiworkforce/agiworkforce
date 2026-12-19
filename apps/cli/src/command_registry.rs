@@ -62,7 +62,10 @@ pub(crate) fn registry_from_builtins_and_skills(
     registry.extend(builtin_slash_registry_commands());
     for skill in skills {
         if registry.find(&skill.name).is_some() {
-            tracing::warn!(skill = %skill.name, "a skill shares its name with a command already listed, so the slash command keeps running that command");
+            // Expected and already resolved (the built-in keeps the name), so it
+            // belongs in the debug log rather than on the user's screen: account
+            // skills such as `onboarding` share names with built-ins on every launch.
+            tracing::debug!(skill = %skill.name, "a skill shares its name with a command already listed, so the slash command keeps running that command");
             continue;
         }
         registry.push(registry_command_from_skill(skill, CommandSource::Project));

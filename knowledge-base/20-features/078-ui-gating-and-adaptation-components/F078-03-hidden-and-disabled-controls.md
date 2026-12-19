@@ -184,7 +184,7 @@ From reading the code. Not a test result.
 | Favourites and recent models | Web favourites store | unknown | unknown |
 | Lock state | Computed in memory, not stored | No | Recomputed on plan change |
 
-**Models and providers.** Locks come from registry minimum tier per model and provider switches on the server. A provider the person turned off on mobile shows a note (ModelRow.tsx:82-84).
+**Models and providers.** Locks come from registry minimum tier per model and provider switches on the server. A model whose provider the person turned off on mobile is left out of the picker, and a selection of it moves to the default model with a notice (providerConsentVisibility.ts:19-36).
 
 ## 7. Access and usage rules
 
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 | Limits and metering | none found in the code. |
 | Feature flags | Operator kill switches can mark a model temporarily unavailable (apps/web/app/api/llm/v1/models/route.ts:119-123). |
 | Model compatibility | Tags such as Coming soon follow model availability (model-plan-admission.ts:40-42). |
-| Provider restrictions | Mobile provider outage and provider-turned-off states disable a row (ModelRow.tsx:79-84). |
+| Provider restrictions | A mobile provider outage disables a row (ModelRow.tsx:76-77); a model whose provider is turned off is not listed (providerConsentVisibility.ts:19-24). |
 | Local mode | Local models on mobile are listed under on-device rows and are not plan-locked in the code opened (service.ts:227). On web the 'On this device' section needs a grant to list local models (ComposerFooter.tsx:51-53). |
 
 ## 8. States and edge cases
@@ -221,7 +221,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/chat/components/Composer/__tests__/ComposerFooter.env-gating.test.tsx`: Environment-gated rows in the footer.
 - `apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx`: Picker parity.
 - `apps/web/features/chat/components/Composer/__tests__/ModelCatalogue.dead-control.test.tsx`: No dead controls in the catalogue.
-- `apps/mobile/__tests__/ModelRowProviderTurnedOff.test.tsx`: Provider turned-off row.
+- `apps/mobile/__tests__/ModelPickerProviderConsentVisibility.test.ts`: Models of a turned-off provider are left out of the picker.
 - `apps/mobile/__tests__/ModelRowCancelDownload.test.tsx`: Row during download.
 - `apps/mobile/__tests__/SettingsModelRowOwnership.test.tsx`: Settings model row ownership.
 - `apps/mobile/__tests__/CapabilitiesSettings.test.tsx`: Capability settings on mobile.

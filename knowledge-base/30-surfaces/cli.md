@@ -147,7 +147,9 @@ Commands come from `docs/agent-context/commands.json` (cli block). Heavy jobs go
 | Notices | `node apps/cli/scripts/generate-third-party-notices.mjs --check` |
 | Clippy | `cargo clippy -p agiworkforce-desktop -p agiworkforce-cli --lib -- -D warnings -D unsafe-code` |
 
-CI runs `cargo test --locked -p agiworkforce-cli` under `xvfb-run` (.github/workflows/ci.yml:976). The release workflow's validate job runs formatting, clippy, the CLI suite and the notices check. The full library run can fail two timing-sensitive tests under machine load (CLI-LIB-TIMING-FLAKES-01). Run `agi doctor` to check a setup; `agi --json-events exec ...` writes one JSON object per event.
+CI runs `cargo test --locked -p agiworkforce-cli` under `xvfb-run` (.github/workflows/ci.yml:976). The release workflow's validate job runs formatting, clippy, the CLI suite and the notices check. The full library run can fail two timing-sensitive tests under machine load (CLI-LIB-TIMING-FLAKES-01). Run `agi doctor` to check a setup; `agi --json-events exec ...`, `agi exec --json-events ...` and `agi --json-events "<prompt>"` write one JSON object per event and nothing else on stdout.
+
+First-run setup saves each answer as it is given (`.setup_progress.json` in the config root) and resumes at the first unanswered question; a config root already signed in to an AGI account skips the connect question and names the plan. A Managed turn closes with the plan's usage in percent and no token or credit receipt (E52); a Local or own-key turn closes with its tokens, the cached tokens it priced and its cost. A one-shot turn that has produced nothing says so every 30 seconds and stops after the stream idle limit, and a prompt larger than the model's catalog context window is refused before it is sent. `--screen-reader` numbers every setup menu. [implemented, unit tests; apps/cli/src/onboarding.rs, apps/cli/src/output.rs, apps/cli/src/lib.rs, apps/cli/src/agent/chat.rs]
 
 ## Differences from the unified experience
 

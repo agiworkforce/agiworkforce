@@ -174,6 +174,22 @@ export class DeveloperRuntimeUnavailableError extends Error {
   }
 }
 
+/**
+ * The CLI answered a request with a refusal, or did not answer in time. Its
+ * message is written for the person using the session and is shown as it is;
+ * `failure` is set when the CLI also said what kind of failure it is and what
+ * would fix it, in the same terms a failed turn uses.
+ */
+export class DeveloperCliRequestError extends Error {
+  readonly failure: DeveloperTurnFailure | null;
+
+  constructor(message: string, failure: DeveloperTurnFailure | null) {
+    super(message);
+    this.name = 'DeveloperCliRequestError';
+    this.failure = failure;
+  }
+}
+
 /** The user has not allowed the agent to run in this folder, so no CLI was started there. */
 export class DeveloperAgentNotAllowedError extends Error {
   constructor(message: string) {
@@ -814,7 +830,7 @@ function acceptLine(server: RunningServer, line: string): void {
           ? new DeveloperThreadHeldError(writerHolder(failure['data']))
           : failure['code'] === MCP_APPROVAL_STALE_ERROR_CODE
             ? new StaleMcpApproval(message, failure['data'])
-            : new Error(message),
+            : new DeveloperCliRequestError(message, toTurnFailure(failure['data'])),
       );
       return;
     }
@@ -1095,6 +1111,19 @@ function handleNotification(server: RunningServer, method: string, rawParams: un
   });
 }
 
+function toTurnFailure(raw: unknown): DeveloperTurnFailure | null {
+  if (!isRecord(raw)) return null;
+  const message = readString(raw, 'message');
+  if (!message) return null;
+  return {
+    code: (readString(raw, 'code') ?? 'unknown') as TurnFailureCode,
+    message,
+    provider: readString(raw, 'provider'),
+    action: (readString(raw, 'action') ?? 'none') as TurnFailureAction,
+    retryable: raw['retryable'] === true,
+  };
+}
+
 /**
  * The structured failure, or one built from the legacy string.
  *
@@ -1103,19 +1132,8 @@ function handleNotification(server: RunningServer, method: string, rawParams: un
  * exactly what the surface knows about it.
  */
 function readFailure(params: Record<string, unknown>): DeveloperTurnFailure | null {
-  const raw = params['failure'];
-  if (isRecord(raw)) {
-    const message = readString(raw, 'message');
-    if (message) {
-      return {
-        code: (readString(raw, 'code') ?? 'unknown') as TurnFailureCode,
-        message,
-        provider: readString(raw, 'provider'),
-        action: (readString(raw, 'action') ?? 'none') as TurnFailureAction,
-        retryable: raw['retryable'] === true,
-      };
-    }
-  }
+  const structured = toTurnFailure(params['failure']);
+  if (structured) return structured;
   const legacy = readString(params, 'error');
   if (!legacy) return null;
   return { code: 'unknown', message: legacy, provider: null, action: 'none', retryable: false };
@@ -1138,7 +1156,7 @@ function request(
   return new Promise<unknown>((resolve, reject) => {
     const timer = setTimeout(() => {
       settle(server, () => server.pending.delete(id));
-      reject(new Error(`The AGI CLI did not answer ${method} in time.`));
+      reject(new DeveloperCliRequestError(`The AGI CLI did not answer ${method} in time.`, null));
     }, timeoutMs);
     server.pending.set(id, { resolve, reject, timer });
     server.child.stdin.write(
