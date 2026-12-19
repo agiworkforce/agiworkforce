@@ -167,7 +167,7 @@ describe('/features/tools, the approval card', () => {
   });
 
   it('says a high-risk approval drops the chat-wide answer because the card and the chat do', () => {
-    expect(loop).toContain("const egressEscalation = gate.reason === 'lethal_trifecta';");
+    expect(loop).toContain('const egressEscalation = gateHeldForInjection(gate);');
     expect(loop).toContain("...(egressEscalation ? { riskLevel: 'high' as const } : {})");
     expect(card).toContain('{onApproveForChat && !highRiskApproval && (');
     expect(card).toContain('TOOL_APPROVAL_HIGH_RISK_NOTICE');

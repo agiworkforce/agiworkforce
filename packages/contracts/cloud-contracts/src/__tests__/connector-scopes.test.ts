@@ -23,7 +23,7 @@ describe('connector scope tables from the package root', () => {
     expect(gmail.status).toBe('known');
     if (gmail.status === 'known') {
       expect(gmail.entries.map((entry) => entry.sentence)).toContain(
-        'Sends email from your Gmail account.',
+        'Creates and edits drafts in your Gmail account and can send them.',
       );
     }
     expect(getConnectorScopeDescriptions('airtable')).toEqual({ status: 'pending' });

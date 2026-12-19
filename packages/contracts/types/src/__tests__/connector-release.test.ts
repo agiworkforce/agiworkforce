@@ -13,8 +13,8 @@ describe('selective connector release', () => {
     expect(CONNECTOR_RELEASE_STATE).toBe('coming_soon');
     expect(connectorsReleased()).toBe(false);
     expect(hasReleasedConnectors()).toBe(true);
-    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(17);
-    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(17);
+    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(30);
+    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(30);
     expect(Object.isFrozen(SELECTIVELY_RELEASED_CONNECTOR_IDS)).toBe(true);
   });
 
@@ -32,14 +32,15 @@ describe('selective connector release', () => {
     'drive',
     'calendar',
     'contacts',
-    'outlook',
-    'github',
+    'box',
+    'figma',
     'huggingface',
+    'intercom',
     'paypal',
     'plaid',
-    'stripe',
+    'salesforce',
     'bank-accounts',
-    'slack',
+    'square',
     'vercel',
     'io.notion/mcp',
     'org-notion',

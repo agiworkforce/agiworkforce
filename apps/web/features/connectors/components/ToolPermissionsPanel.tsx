@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Ban, HelpCircle, RotateCcw } from 'lucide-react';
 import {
   Button,
@@ -15,18 +15,18 @@ import {
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import {
+  ConnectorToolUnsavedLevelsResponseSchema,
   connectorCategoryToolName,
+  connectorToolUnsavedLevelsPath,
+  unsavedConnectorToolLevel,
   type ConnectorToolCategory,
+  type ConnectorToolUnsavedLevelsResponse,
 } from '@agiworkforce/cloud-contracts';
 import { getDeclaredConnectorActions } from '@/lib/connectors/catalog';
 import { describeConnectorActions } from '../data/connectors';
 import { ConnectorCallLog } from './ConnectorCallLog';
 import { OfficialConnectorLogo } from './OfficialConnectorLogo';
-import {
-  useToolPermissionsStore,
-  DEFAULT_PERMISSION_LEVEL,
-  type PermissionLevel,
-} from '../stores/tool-permissions-store';
+import { useToolPermissionsStore, type PermissionLevel } from '../stores/tool-permissions-store';
 import { useConnectorCapabilities } from '../hooks/use-connector-capabilities';
 
 interface ConnectorInfo {
@@ -102,20 +102,54 @@ function shownLevel(level: PermissionLevel, critical: boolean): PermissionLevel 
   return critical && level === 'allow' ? 'ask' : level;
 }
 
+/**
+ * What each tool with no saved verdict does: the workspace's rule or the
+ * account's approval level, as the gate applies them. Until it loads, or if it
+ * cannot, every such tool reads as Ask, which never overstates what runs.
+ */
+function useUnsavedLevels(
+  connectorId: string,
+  toolNames: readonly string[],
+  enabled: boolean,
+): ConnectorToolUnsavedLevelsResponse | null {
+  const [levels, setLevels] = useState<ConnectorToolUnsavedLevelsResponse | null>(null);
+  const path =
+    enabled && toolNames.length > 0 ? connectorToolUnsavedLevelsPath(connectorId, toolNames) : null;
+  useEffect(() => {
+    if (!path) return;
+    let cancelled = false;
+    fetch(path, { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) =>
+        response.ok
+          ? ConnectorToolUnsavedLevelsResponseSchema.safeParse(await response.json())
+          : null,
+      )
+      .then((parsed) => {
+        if (!cancelled && parsed?.success) setLevels(parsed.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [path]);
+  return levels;
+}
+
 interface ToolRowProps {
   connectorId: string;
   toolName: string;
   critical: boolean;
+  unsaved: PermissionLevel;
   category?: ConnectorToolCategory;
 }
 
-function ToolRow({ connectorId, toolName, critical, category }: ToolRowProps) {
+function ToolRow({ connectorId, toolName, critical, unsaved, category }: ToolRowProps) {
   const setToolPermission = useToolPermissionsStore((s) => s.setToolPermission);
   const current = useToolPermissionsStore(
     (s) =>
       s.permissions[connectorId]?.[toolName] ??
       (category ? s.permissions[connectorId]?.[connectorCategoryToolName(category)] : undefined) ??
-      DEFAULT_PERMISSION_LEVEL,
+      unsaved,
   );
   const saving = useToolPermissionsStore((s) => s.saving[connectorId]?.includes(toolName) ?? false);
   const shown = shownLevel(current, critical);
@@ -170,19 +204,18 @@ function CategoryRow({
   connectorId,
   category,
   criticalTools,
+  unsavedFor,
 }: {
   connectorId: string;
   category: ToolCategory;
   criticalTools: ReadonlySet<string>;
+  unsavedFor: (toolName: string) => PermissionLevel;
 }) {
   const setToolsPermission = useToolPermissionsStore((s) => s.setToolsPermission);
   const permissions = useToolPermissionsStore((s) => s.permissions[connectorId]);
   const groupLevel = permissions?.[connectorCategoryToolName(category.id)];
   const levels = category.tools.map((name) =>
-    shownLevel(
-      permissions?.[name] ?? groupLevel ?? DEFAULT_PERMISSION_LEVEL,
-      criticalTools.has(name),
-    ),
+    shownLevel(permissions?.[name] ?? groupLevel ?? unsavedFor(name), criticalTools.has(name)),
   );
   const shared = levels.every((level) => level === levels[0]) ? levels[0] : null;
   const toolsFor = (level: PermissionLevel) =>
@@ -304,11 +337,19 @@ export function ToolPermissionsPanel({
   );
   const permissionConnectorId = catalog?.connectorId ?? connector?.id ?? '';
   const saveError = useToolPermissionsStore((s) => s.saveError[permissionConnectorId] ?? null);
+  const tools: readonly string[] = connector
+    ? (catalog?.tools.map((tool) => tool.name) ?? getDeclaredConnectorActions(connector.id))
+    : [];
+  const unsavedLevels = useUnsavedLevels(
+    permissionConnectorId,
+    tools,
+    open && connector !== null && !loading,
+  );
+  const unsavedFor = (toolName: string): PermissionLevel =>
+    unsavedConnectorToolLevel(unsavedLevels, permissionConnectorId, toolName);
 
   if (!connector) return null;
 
-  const tools: readonly string[] =
-    catalog?.tools.map((tool) => tool.name) ?? getDeclaredConnectorActions(connector.id);
   const criticalTools: ReadonlySet<string> = new Set(
     catalog?.tools.filter((tool) => tool.riskTier === 'critical').map((tool) => tool.name) ?? [],
   );
@@ -382,6 +423,7 @@ export function ToolPermissionsPanel({
                           connectorId={permissionConnectorId}
                           category={category}
                           criticalTools={criticalTools}
+                          unsavedFor={unsavedFor}
                         />
                         {category.tools.map((toolName) => (
                           <ToolRow
@@ -389,6 +431,7 @@ export function ToolPermissionsPanel({
                             connectorId={permissionConnectorId}
                             toolName={toolName}
                             critical={criticalTools.has(toolName)}
+                            unsaved={unsavedFor(toolName)}
                             category={category.id}
                           />
                         ))}
@@ -400,6 +443,7 @@ export function ToolPermissionsPanel({
                         connectorId={permissionConnectorId}
                         toolName={toolName}
                         critical={criticalTools.has(toolName)}
+                        unsaved={unsavedFor(toolName)}
                       />
                     ))}
               </div>

@@ -15,6 +15,9 @@ describe('ConnectorScopeList', () => {
 
     expect(screen.getByText('Permissions requested')).toBeVisible();
     expect(screen.getByText('Reads your Gmail messages and attachments.')).toBeVisible();
+    expect(
+      screen.getByText('Creates and edits drafts in your Gmail account and can send them.'),
+    ).toBeVisible();
     expect(screen.queryByText('Sends email from your Gmail account.')).toBeNull();
     expect(screen.queryByText(/email address/i)).toBeNull();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);

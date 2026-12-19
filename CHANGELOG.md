@@ -15,6 +15,21 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The settings window is wider on larger screens, and its content uses the full width beside the list.
 - The settings list is shorter: three groups divided by a line. Voice and Keyboard are in General, Security in Account, Referrals in Billing and Reflect in Time and focus. Old links open the section that now holds them.
 
+## [Unreleased, Slack, GitHub, Microsoft and more connectors], 2026-12-19
+
+### Changed
+
+- Slack, GitHub, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana, HubSpot, Dropbox and Docusign can be connected wherever the deployment has set up that vendor's app. Elsewhere they read "Needs setup".
+- Stripe can be connected. Stripe still asks for confirmation in its Dashboard before a refund or a transfer.
+- Microsoft 365 now uses Microsoft's IT admin server, which replaced the retired one and can also make directory changes after you confirm each one.
+
+### Fixed
+
+- Connecting Slack no longer fails silently when Slack refuses the sign-in, and a revoked Slack connection now asks you to reconnect.
+- Asana and HubSpot sign-in no longer asks for permissions their servers refuse, and Slack's sign-in asks for the permissions its search and reading tools need.
+- Docusign sign-in, set up as documented, is no longer refused as coming from a different server.
+- Asking to search your own mail, calendar, files or contacts, for example "search Gmail for the invoice", no longer also runs a web search with the same words.
+
 ## [Unreleased, Google connectors and plugin connector status], 2026-12-19
 
 ### Changed
@@ -28,6 +43,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A connector's permission summary no longer counts one permission twice when the provider lists it under two names.
 - An email draft card's Send stays disabled until To has a recipient, and says so on hover.
 - The "Send this email?" question no longer names the connector twice when the sending address is not known.
+- A connector's tool permissions show Allow for the reads that run without asking when nothing is saved, and an action held because outside content is in the chat says so on its approval card, without offering an allow for the chat or the task that would not apply.
 
 ## [Unreleased, plan names and pricing page], 2026-12-12
 
