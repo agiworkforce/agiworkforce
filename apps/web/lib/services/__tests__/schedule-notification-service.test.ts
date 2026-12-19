@@ -516,7 +516,9 @@ describe('notifyScheduleCompleted, a paused schedule or a skipped run', () => {
       callerDb,
       expect.objectContaining({
         title: 'Scheduled task skipped',
-        message: expect.stringMatching(/more scheduled tasks than your plan allows.*paused/),
+        message: expect.stringMatching(
+          /more active scheduled tasks than your plan allows.*paused.*Pause or delete another schedule/,
+        ),
         dedupeKey: 'schedule-run:run-9',
       }),
     );

@@ -79,6 +79,7 @@ import { enqueueJob } from '@/lib/jobs/job-service';
 import { buildPage, keysetSql, type KeysetCursor } from '@/lib/identity/pagination';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { executeScheduledAgent } from './scheduled-agent-executor';
+import { scheduleHoldsPlanPlaceSql } from './schedule-service-plan-allowance';
 import { loadAgentTurnConfig } from '@/lib/agents/agent-turn-config';
 import { postAgentThreadCard } from '@/lib/agents/agent-thread-cards';
 import { runWithinScheduleRun } from '@/lib/schedules/schedule-run-scope';
@@ -962,10 +963,8 @@ export async function lockScheduleAllowance(db: DatabaseAdapter, userId: string)
 }
 
 /**
- * `active` counts the schedules that hold a place in the plan: the ones that
- * will run. A run that stopped to wait for approval keeps its place, because
- * approving it turns the schedule back on without asking the plan. Completed,
- * expired and paused schedules hold none
+ * `active` counts the schedules that hold a place in the plan, by
+ * `scheduleHoldsPlanPlaceSql`, the predicate the run-time check shares
  * (WEB-INACTIVE-SCHEDULES-COUNT-TOWARD-CAP-01). `stored` counts every schedule
  * that is not finished, for MAX_STORED_SCHEDULES_PER_USER.
  */
@@ -975,10 +974,7 @@ async function scheduleCounts(
   exceptTaskId: string | null,
 ): Promise<{ active: number; stored: number }> {
   const [row] = await db.query<{ count: string; stored: string }>(
-    `select count(*) filter (
-              where status = 'active'
-                 or (status = 'paused' and paused_reason = 'approval_required')
-            )::text as count,
+    `select count(*) filter (where ${scheduleHoldsPlanPlaceSql()})::text as count,
             count(*) filter (where status not in ('completed', 'expired'))::text as stored
        from scheduled_tasks
       where user_id = $1

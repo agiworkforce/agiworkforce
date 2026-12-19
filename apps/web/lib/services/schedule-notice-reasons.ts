@@ -22,7 +22,7 @@ export const SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT =
 
 export function scheduleSkipReasonText(reason: ScheduleNoticeReason | undefined): string {
   if (reason === 'plan_schedule_limit') {
-    return 'You have more scheduled tasks than your plan allows, so this one is paused. Turn another schedule off, then turn this one back on.';
+    return 'You have more active scheduled tasks than your plan allows, so this one is paused. Pause or delete another schedule, then turn this one back on.';
   }
   if (reason === 'secret_handling_blocked') {
     return 'Its prompt seems to contain a secret, and your workspace blocks secrets. Remove it to run the task again.';
