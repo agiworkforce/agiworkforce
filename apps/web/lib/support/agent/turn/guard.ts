@@ -362,10 +362,36 @@ export function stateValues(findings: readonly SupportToolFindings[]): ReadonlyS
   return values;
 }
 
+/** Verbs that, said of a plan, state its status rather than a change made to it. */
+const PLAN_STATUS_VERBS: ReadonlySet<string> = new Set(['applied', 'activated']);
+
+/**
+ * "Your Basic plan is applied" or "is activated" restates a subscription the
+ * checks show as active; an upgrade, downgrade or switch is never the fact of a
+ * status. A plan the sentence names must be the plan a check shows.
+ */
+function restatesAnActivePlan(
+  claim: DoneClaim,
+  states: ReadonlySet<string>,
+  planLabels: readonly string[],
+): boolean {
+  const verb = claim.text.split(' ').at(-1) ?? '';
+  if (claim.family !== 'plan_change' || !PLAN_STATUS_VERBS.has(verb) || !states.has('active')) {
+    return false;
+  }
+  return planLabels
+    .map((label) => label.toLowerCase())
+    .filter((label) =>
+      new RegExp(`\\b${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(claim.text),
+    )
+    .every((label) => states.has(label) || states.has(label.replace(/\s+/g, '_')));
+}
+
 export function unprovenDoneClaims(
   answer: string,
   events: readonly StoredEvent[],
   states: ReadonlySet<string> = new Set(),
+  planLabels: readonly string[] = [],
 ): DoneClaim[] {
   const families = new Map(DONE_CLAIM_FAMILIES.map((family) => [family.family, family]));
   return doneClaims(answer).filter((claim) => {
@@ -376,6 +402,7 @@ export function unprovenDoneClaims(
     // "Your connector was disconnected" restates a check whose state is disconnected.
     const verb = claim.text.split(' ').at(-1) ?? '';
     if (verb && states.has(verb)) return false;
+    if (restatesAnActivePlan(claim, states, planLabels)) return false;
     const stated =
       claim.family === 'generic'
         ? Object.entries(GENERIC_FACT_STATES).flatMap(([genericVerb, accepted]) =>
