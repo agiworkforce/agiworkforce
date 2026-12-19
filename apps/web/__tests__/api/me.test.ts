@@ -108,7 +108,7 @@ describe('Me API', () => {
     mockMeGetSubscription.mockResolvedValue({
       id: 'sub-test',
       user_id: 'user-123',
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_start: new Date('2024-12-01T00:00:00Z'),
       current_period_end: new Date('2024-12-31T00:00:00Z'),
@@ -169,9 +169,9 @@ describe('Me API', () => {
         const data = await response.json();
 
         expect(data.plan).toBeDefined();
-        expect(data.plan.tier).toBe('pro');
+        expect(data.plan.tier).toBe('premium');
         expect(data.plan.status).toBe('active');
-        expect(data.plan.display_name).toBe(getBillingPlanPricing('pro').label);
+        expect(data.plan.display_name).toBe(getBillingPlanPricing('premium').label);
       });
 
       it('should default to free tier when subscription is missing', async () => {

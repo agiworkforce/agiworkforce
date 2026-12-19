@@ -123,7 +123,7 @@ function dependencies(chunks: FreeTrialChunk[]): ChromeManagedChatDependencies {
   return {
     getAuthToken: vi.fn(async () => 'token'),
     getModelAccess: vi.fn(async () => ({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: getPickerModels().map((model) => model.id),
       allowedAutoModes: ['auto'],
     })) as unknown as ChromeManagedChatDependencies['getModelAccess'],
@@ -442,6 +442,8 @@ describe('a reply that failed before streaming keeps the answered model', () => 
       classifyManagedQuotaErrorCode: () => null,
       quotaResetLabel: () => null,
       classifyStreamFailure: () => undefined,
+      isBlockedSiteRefusal: () => false,
+      t: (key: string) => key,
       streamFailureText: (text: string) => text,
       stopManagedChatKeepalive: vi.fn(),
       removeThinking: vi.fn(),

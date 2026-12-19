@@ -964,7 +964,7 @@ pub fn print_session_launch(model: &str, provider: &crate::models::Provider) {
 /// This is a best-effort display, it is silently skipped when no cache entry
 /// exists (e.g. first-run, BYOK, or local mode).
 ///
-/// Example output: `  Pro`
+/// Example output: `  Premium`
 pub fn print_tier_status() {
     if let Some(cached) = crate::tier_cache::read_tier_cache() {
         eprintln!("{}", ts::muted(format!("  {}", cached.status_label())));

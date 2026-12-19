@@ -20,7 +20,7 @@ const byokPrompt = 'Explain this provider function';
 const searchTaskType = classifyTaskLocally(searchPrompt, []).type;
 const managedRoute = {
   taskType: searchTaskType,
-  subscriptionTier: 'pro',
+  subscriptionTier: 'premium',
   trustMode: 'managed_cloud' as const,
   runtimeProfileId: 'web/cloud-chat',
 };
@@ -108,7 +108,7 @@ function seedManagedConversation(model: ModelInfo) {
     recentModelIds: [],
     lastRoutingDecision: null,
   });
-  useTierStore.setState({ tier: 'pro', currentConversationProvider: null });
+  useTierStore.setState({ tier: 'premium', currentConversationProvider: null });
 }
 
 function makeManagedRuntime(sendMessage: ChatRuntime['sendMessage']): ChatRuntime {

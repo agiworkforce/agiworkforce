@@ -6,7 +6,7 @@ aliases: ["Library, projects, copies, and handoff to another chat", "Duplicate (
 area: "26 Artifact container and panel"
 available_on: ["web", "desktop", "mobile", "cli", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "not seen by a person"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S26.24", "S26.25", "S26.26", "S26.27", "S26.28", "S26.38"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:chrome", "mode:cloud", "SYS-files-artifacts-and-storage", "SYS-memory-projects-and-context", "SYS-sync-and-continuity", "SYS-chat-turn-pipeline", "F026-07"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

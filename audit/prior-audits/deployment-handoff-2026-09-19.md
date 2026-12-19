@@ -1,5 +1,7 @@
 # Production deployment handoff, 2026-09-19
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical record as of 2026-10-01, not a list of open work. Its release ledger, CI findings and migration log are dated evidence; the production version and migration state must be read from the deployment platform and the applied-migration record, not from this file. Open owner actions live in `audit/decisions/founder-actions.md`, open defects in `audit/registers/known-flaws.md`, and open launch gates in `audit/blockers/`.
+
 Status: BLOCKED
 Owner: Release engineering
 Last updated: 2026-10-01

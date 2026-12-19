@@ -1,4 +1,5 @@
 /** @vitest-environment node */
+import { approvalWording, labelFromSignature } from '../src/features/computer-use/approvalWording';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,9 @@ function harness() {
       sent.push(message as (typeof sent)[number]),
     describeComputerUseAction: () => 'Upload selected user files.',
     describeApprovalReason: () => 'Always requires approval.',
+    approvalWording,
+    labelFromSignature,
+    getFocusedFieldSignature: async () => null,
     notifyBrowserTask,
     notificationTarget: { conversationId: 'conversation-a', owner },
   };

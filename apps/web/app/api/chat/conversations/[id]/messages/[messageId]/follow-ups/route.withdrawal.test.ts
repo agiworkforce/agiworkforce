@@ -10,7 +10,7 @@ const ORGANIZATION_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 const mocks = vi.hoisted(() => ({
   db: null as unknown,
-  generate: vi.fn(async () => ['a follow-up']),
+  generate: vi.fn(async () => ({ suggestions: ['a follow-up'], declined: false })),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -31,10 +31,11 @@ vi.mock('@/lib/cors', () => ({
   handleCorsPreflightRequest: vi.fn(() => null),
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'pro' })) },
+  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'premium' })) },
 }));
 vi.mock('../../lib/generate-follow-ups', () => ({
   FOLLOW_UP_SUGGESTIONS_METADATA_KEY: 'followUpSuggestions',
+  FOLLOW_UP_DECLINED_METADATA_KEY: 'followUpSuggestionsDeclined',
   generateFollowUpSuggestions: mocks.generate,
 }));
 

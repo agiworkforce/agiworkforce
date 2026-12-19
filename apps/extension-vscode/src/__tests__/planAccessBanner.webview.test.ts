@@ -203,12 +203,12 @@ describe('plan access banner in the VS Code meter', () => {
   });
 
   it('sends a paused $200 subscription to billing under its catalog name', async () => {
-    const payload = await payloadFor('max_15x', 'past_due');
+    const payload = await payloadFor('ultra', 'past_due');
 
     expect(payload).toMatchObject({
       managedDeveloperEligible: false,
-      accountPlanTier: 'max_15x',
-      accountPlanLabel: BILLING_PLAN_PRICING.max_15x.label,
+      accountPlanTier: 'ultra',
+      accountPlanLabel: BILLING_PLAN_PRICING.ultra.label,
       accountPlanNeedsBilling: true,
     });
 
@@ -216,17 +216,17 @@ describe('plan access banner in the VS Code meter', () => {
     postUsageMeter(payload);
 
     expect(banner()).toEqual({
-      text: `${BILLING_PLAN_PRICING.max_15x.label} subscription needs attention`,
+      text: `${BILLING_PLAN_PRICING.ultra.label} subscription needs attention`,
       action: 'billing',
       button: 'Manage billing',
       collapsed: 'Billing needs attention',
     });
-    expect(banner().text).not.toContain('max_15x');
+    expect(banner().text).not.toContain('ultra');
     expect(banner().text).not.toContain('Max 15x');
   });
 
   it('shows no plan banner while the plan includes the editor', async () => {
-    const payload = await payloadFor('max_15x', 'active');
+    const payload = await payloadFor('ultra', 'active');
 
     expect(payload.managedDeveloperEligible).toBe(true);
 

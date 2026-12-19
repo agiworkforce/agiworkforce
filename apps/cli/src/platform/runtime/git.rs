@@ -2427,13 +2427,16 @@ impl GitApi {
     }
 
     pub async fn clean(&self, directories: bool, ignored: bool) -> Result<Vec<PathBuf>> {
+        // The list is what the result reports as removed, so a preview git
+        // could not answer stops the clean: an empty list would say nothing
+        // was removed while files went.
         let removing = self
             .discarded_by(&GitOperation::Clean {
                 directories,
                 ignored,
             })
             .await
-            .unwrap_or_default();
+            .context("could not read which files git clean would remove, so nothing was removed")?;
         self.run_checked(GitOperation::Clean {
             directories,
             ignored,
@@ -3773,6 +3776,25 @@ mod tests {
             .unwrap(),
             vec![PathBuf::from("scratch.txt")]
         );
+    }
+
+    /// CLI-GIT-CLEAN-PREVIEW-SWALLOWED-01: the list a clean reports as removed
+    /// is the preview, so a preview git could not answer stops the clean.
+    #[tokio::test]
+    async fn a_clean_whose_preview_cannot_be_read_names_that_and_removes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        init_repo(dir.path());
+        let git = GitApi::at(dir.path());
+        std::fs::write(dir.path().join("scratch.txt"), "untracked\n").unwrap();
+        std::fs::write(dir.path().join(".git/index"), "not an index").unwrap();
+
+        let error = git.clean(true, false).await.expect_err("clean");
+
+        assert!(
+            format!("{error:#}").contains("could not read which files git clean would remove"),
+            "{error:#}"
+        );
+        assert!(dir.path().join("scratch.txt").exists());
     }
 
     #[test]

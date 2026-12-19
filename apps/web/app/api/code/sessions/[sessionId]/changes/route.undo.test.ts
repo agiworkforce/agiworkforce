@@ -78,7 +78,7 @@ beforeEach(() => {
   mockCsrf.mockResolvedValue(null);
   mockE2bReady.mockReturnValue(true);
   mockBetaEnabled.mockReturnValue(true);
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockEvaluateAccess.mockResolvedValue({ allowed: true });
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
   mockUndo.mockResolvedValue({ session: { id: SESSION_ID }, restored: ['hello.py'] });
@@ -94,7 +94,7 @@ describe('POST /api/code/sessions/[sessionId]/changes with an undo', () => {
       expect.anything(),
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
-      'pro',
+      'premium',
       TURN_ID,
       ['hello.py'],
     );

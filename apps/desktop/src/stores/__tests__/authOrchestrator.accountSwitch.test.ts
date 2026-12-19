@@ -122,7 +122,7 @@ function deferred<T>(): {
 }
 
 const accountASubscription = {
-  plan_tier: 'max_15x',
+  plan_tier: 'ultra',
   status: 'active',
   stripe_customer_id: 'cus_account_a',
   stripe_subscription_id: 'sub_account_a',
@@ -153,7 +153,7 @@ async function loadAccountA(): Promise<void> {
   );
   await waitFor(() => {
     const state = useUnifiedAuthStore.getState();
-    return state.plan === 'max_15x' && state.credits?.remaining_cents === 9_900;
+    return state.plan === 'ultra' && state.credits?.remaining_cents === 9_900;
   });
 }
 
@@ -215,7 +215,7 @@ describe('Managed Cloud auth account transitions', () => {
     expect(duringAccountRefresh.accessToken).toBe('token-b');
     expect(duringAccountRefresh.cloudSessionEpoch).toBeGreaterThan(accountAEpoch);
     expect(duringAccountRefresh.plan).toBeNull();
-    expect(duringAccountRefresh.isPro).toBe(false);
+    expect(duringAccountRefresh.isPaid).toBe(false);
     expect(duringAccountRefresh.isEnterprise).toBe(false);
     expect(duringAccountRefresh.featureFlags).toEqual({});
     expect(duringAccountRefresh.credits).toBeNull();
@@ -298,7 +298,7 @@ describe('Managed Cloud auth account transitions', () => {
 
     emit(
       authState('account-a', 'token-a-refreshing', {
-        subscription: { plan_tier: 'max_15x', status: 'active' },
+        subscription: { plan_tier: 'ultra', status: 'active' },
         featureFlags: { account_a_only: true },
       }),
     );

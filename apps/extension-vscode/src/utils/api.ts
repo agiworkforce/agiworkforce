@@ -1061,7 +1061,7 @@ export function parseCloudCompletionError(
     notifyAccountTierMayHaveChanged();
     return new AgiWorkforcePaywallError(
       planGateCode.replace(/_(?:plan_)?required$/u, '') || 'managed_cloud',
-      requiredTier ?? 'pro',
+      requiredTier ?? 'premium',
       message ??
         (planGateCode === 'subscription_inactive'
           ? 'Your AGI Cloud subscription needs billing attention.'

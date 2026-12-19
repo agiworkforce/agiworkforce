@@ -827,7 +827,7 @@ describe('LibraryView storage line by plan', () => {
 
   it('shows the percent of storage used for a paid account', async () => {
     respondWithStorage();
-    setSubscription('pro');
+    setSubscription('premium');
     render(<LibraryView />);
     expect(await screen.findByTestId(STORAGE_LINE)).toHaveTextContent('25% of file storage used');
   });

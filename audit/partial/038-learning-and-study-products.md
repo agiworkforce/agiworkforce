@@ -10,23 +10,23 @@ nothing is left.
 
 - Done when: A Study entry point starts a tutoring session that changes how the model teaches.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | Only a selectable Study output style; no study-session entry or setup. | Only a selectable Study output style; no study-session entry or setup. |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts:21-21`
 
 ## S38.02: Learning-goal setup.
 
 - Done when: The user states what they want to learn before a session starts.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
@@ -35,6 +35,46 @@ nothing is left.
 
 - Done when: The user picks the subject to study.
 - Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.04: Level or background selection.
+
+- Done when: The user sets their level or background and the tutor adapts to it.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.05: Course-material intake.
+
+- Done when: The user can give course material (notes, syllabus, slides) for the tutor to teach from.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | No dedicated course-material intake in the study flow; relies on generic chat attachments or a project and a prompt instruction. | No dedicated course-material intake in the study flow; relies on generic chat attachments or a project and a prompt instruction. |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/study/lib/study-session.ts:54-54`
+
+## S38.07: Personalized study plan.
+
+- Done when: The product builds a personalised study plan.
+- Wave: 3
 - Already works on: web, desktop
 
 | Surface | Status | What is left | Gap |
@@ -44,15 +84,293 @@ nothing is left.
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
-## S38.04: Level or background selection.
+## S38.08: Lesson sequence.
 
-- Done when: The user sets their level or background and the tutor adapts to it.
+- Done when: Learning proceeds through a sequence of lessons or steps.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. | handler |
+| desktop | missing | Not built on this surface. | handler |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.09: Socratic question flow.
+
+- Done when: The tutor guides with questions instead of giving the answer.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. | handler |
+| desktop | missing | Not built on this surface. | handler |
+| cli | partial | Style text only; no tutoring session flow. | Style text only; no tutoring session flow. |
+| vscode | partial | Style text only; no tutoring session flow. | Style text only; no tutoring session flow. |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/output_styles.rs:55-55`, `crates/agiworkforce-agent-core/assets/output_styles/study.md:6-6`, `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts:21-21`
+
+## S38.10: Hint progression.
+
+- Done when: Hints are revealed progressively when the learner is stuck.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| cli | partial | Style text only; no progressive hint mechanism. | Style text only; no progressive hint mechanism. |
+| vscode | partial | Style text only; no progressive hint mechanism. | Style text only; no progressive hint mechanism. |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/output_styles.rs:55-55`, `crates/agiworkforce-agent-core/assets/output_styles/study.md:7-7`, `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts:21-21`
+
+## S38.11: Worked examples.
+
+- Done when: The tutor shows worked examples.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| cli | partial | Style text only. | Style text only. |
+| vscode | partial | Style text only. | Style text only. |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/output_styles.rs:55-55`, `crates/agiworkforce-agent-core/assets/output_styles/study.md:8-8`, `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts:21-21`
+
+## S38.12: Interactive explanations.
+
+- Done when: Explanations are interactive (the learner manipulates or explores them).
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| mobile | partial | Teaching instruction asks for diagrams or HTML artifacts; mobile rendering of interactive HTML artifacts not shown in the study viewers. | Teaching instruction asks for diagrams or HTML artifacts; mobile rendering of interactive HTML artifacts not shown in the study viewers. |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/study/lib/study-session.ts:51-51`, `apps/mobile/src/features/study/StudyScreen.tsx:161-161`
+
+## S38.13: Visual demonstrations.
+
+- Done when: Concepts are shown with visual demonstrations.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| mobile | partial | Teaching instruction asks for diagrams or HTML artifacts; mobile rendering of interactive HTML artifacts not shown in the study viewers. | Teaching instruction asks for diagrams or HTML artifacts; mobile rendering of interactive HTML artifacts not shown in the study viewers. |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/study/lib/study-session.ts:51-51`, `apps/mobile/src/features/study/StudyScreen.tsx:161-161`
+
+## S38.14: Practice questions.
+
+- Done when: The learner gets practice questions on the topic.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. | handler |
+| desktop | missing | Not built on this surface. | handler |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.15: Multiple-choice questions.
+
+- Done when: Multiple-choice questions can be answered by choosing an option.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.17: Short-answer questions.
+
+- Done when: Short-answer questions accept typed answers and are graded.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.19: Answer explanations.
+
+- Done when: Each answer comes with an explanation.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. | handler |
+| desktop | missing | Not built on this surface. | handler |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.20: Per-question feedback.
+
+- Done when: Each question gets feedback on whether and why the answer was right.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. | handler |
+| desktop | missing | Not built on this surface. | handler |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.21: Quiz editing.
+
+- Done when: The user can edit a generated quiz.
 - Wave: 3
 - Already works on: web, desktop
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.22: Flashcard generation.
+
+- Done when: The product generates flashcards on a topic or from material.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.23: Flashcard editing.
+
+- Done when: The user can edit flashcards.
+- Wave: 3
+- Already works on: web, desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.24: Flip-card interaction.
+
+- Done when: Flashcards flip between front and back.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.25: Known/practice classification.
+
+- Done when: The learner marks cards as known or needing practice.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.26: Shuffle.
+
+- Done when: Cards or questions can be shuffled.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.29: Spoken-explanation feedback.
+
+- Done when: The learner explains a concept aloud and gets feedback.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. | Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. |
+| desktop | partial | Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. | Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. |
+| mobile | partial | Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. | Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/study/lib/study-session.ts:55-55`
+
+## S38.30: Language-learning exercises.
+
+- Done when: Language-learning exercises are offered.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only a tutoring instruction for language exercises; no dedicated exercise UI. | Only a tutoring instruction for language exercises; no dedicated exercise UI. |
+| desktop | partial | Only a tutoring instruction for language exercises; no dedicated exercise UI. | Only a tutoring instruction for language exercises; no dedicated exercise UI. |
+| mobile | partial | Only a tutoring instruction for language exercises; no dedicated exercise UI. | Only a tutoring instruction for language exercises; no dedicated exercise UI. |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/study/lib/study-session.ts:56-56`
+
+## S38.34: Print and share study materials.
+
+- Done when: Study materials (quizzes, cards, guides) can be printed or shared.
+- Wave: 3
+- Already works on: web, desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S38.35: Source-based follow-up after completing a quiz.
+
+- Done when: After a quiz, the learner can follow up with questions grounded in the source material.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

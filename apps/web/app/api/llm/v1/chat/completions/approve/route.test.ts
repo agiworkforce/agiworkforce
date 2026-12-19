@@ -241,7 +241,7 @@ function processedRequest() {
     conversationId: CONVERSATION_ID,
     provider: 'anthropic',
     requestedModel: 'claude-test',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     chatRequest: {
       model: 'claude-test',
       messages: suspendedMessages.map(({ __canonicalThinking: _private, ...message }) => message),
@@ -282,7 +282,7 @@ describe('POST /api/llm/v1/chat/completions/approve, durable checkpoint boundary
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     checkpointMocks.claim.mockResolvedValue(claimedCheckpoint);
     mockProcessRequest.mockResolvedValue(processedRequest());
@@ -476,7 +476,7 @@ describe('POST /api/llm/v1/chat/completions/approve, durable checkpoint boundary
     );
     expect(toolMocks.loadConnectorTools).toHaveBeenCalledWith('user-1', {
       customConnectorLimit: 25,
-      planTier: 'pro',
+      planTier: 'premium',
       organizationId: undefined,
       allowSelective: true,
       isToolDenied: expect.any(Function),
@@ -1004,7 +1004,7 @@ describe('POST /api/llm/v1/chat/completions/approve, approval scopes', () => {
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     mockProcessRequest.mockResolvedValue(processedRequest());
     workflowMocks.start.mockResolvedValue({

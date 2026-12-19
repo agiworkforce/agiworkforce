@@ -77,7 +77,7 @@ function allActions(): Required<Omit<ChatSlashActions, 'model'>> {
         kind: 'status' as const,
         lines: [
           { label: 'Model', value: 'Model A' },
-          { label: 'Plan', value: 'Pro' },
+          { label: 'Plan', value: 'Premium' },
         ],
       })),
     },
@@ -198,7 +198,7 @@ describe('running chat slash commands', () => {
 
     const panel = screen.getByTestId('composer-status-panel');
     expect(within(panel).getByText('Model A')).toBeInTheDocument();
-    expect(within(panel).getByText('Pro')).toBeInTheDocument();
+    expect(within(panel).getByText('Premium')).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'Usage details' }));
     expect(openSettings).toHaveBeenCalledWith('usage');
     expect(screen.queryByTestId('composer-status-panel')).toBeNull();

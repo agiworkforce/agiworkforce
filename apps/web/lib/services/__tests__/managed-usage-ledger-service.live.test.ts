@@ -104,7 +104,7 @@ function turnOn(tx: DatabaseAdapter, key: string, extra: Record<string, unknown>
     model: 'fixture-model',
     estimatedCostMicrousd: 91_404,
     leaseSeconds: 86_400,
-    planTier: 'pro',
+    planTier: 'premium',
     isFlagship: false,
     ...extra,
   });
@@ -228,7 +228,7 @@ describe.skipIf(!productionShapeUrl)('the same code on the 0425 schema', () => {
           reservation: parent,
           operationKey: `provider:${n}`,
           estimatedCostMicrousd: 91_404,
-          planTier: 'pro',
+          planTier: 'premium',
           isFlagship: false,
           observedCostMicrousd,
         });

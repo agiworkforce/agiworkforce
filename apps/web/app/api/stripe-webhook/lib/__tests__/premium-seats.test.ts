@@ -121,7 +121,8 @@ describe('seat counts on a subscription that bills both seat types', () => {
         .premiumSeats,
     ).toBe(0);
     expect(
-      buildPurchasedSeatRecord('pro', { items: { data: [line(PREMIUM_PRICE, 4)] } }).premiumSeats,
+      buildPurchasedSeatRecord('premium', { items: { data: [line(PREMIUM_PRICE, 4)] } })
+        .premiumSeats,
     ).toBe(0);
   });
 

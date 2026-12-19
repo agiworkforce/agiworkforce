@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockRateLimit.mockResolvedValue(null);
   mockCsrf.mockResolvedValue(null);
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
   mockClose.mockResolvedValue({ id: SESSION_ID, state: 'closed' });
 });
@@ -57,7 +57,7 @@ describe('POST /api/code/sessions/[sessionId]/close', () => {
       {},
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
-      'pro',
+      'premium',
     );
   });
 

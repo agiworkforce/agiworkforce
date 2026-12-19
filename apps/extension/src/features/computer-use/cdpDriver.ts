@@ -8,9 +8,29 @@ import {
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_COUNT,
 } from '@agiworkforce/cloud-contracts';
-import type { ActionActivation } from './approvalPolicy';
+import { detectPaymentSignals } from './paymentSignal';
+import {
+  BLOCKED_FRAME_MESSAGE,
+  FRAMES_UNCHECKED_MESSAGE,
+  VISIBLE_FRAME_SOURCES_EXPRESSION,
+  anySiteBlocked,
+  blockedFrameAmong,
+  everyFrameAddress,
+  frameSourcesAtPointExpression,
+  frameUrlsFromTree,
+  parseFrameSources,
+} from './blockedFrames';
+import { noteAgentNavigation, noteNavigationEvent } from './navigationEvidence';
+import { PROTECTED_FIELD_REFUSAL, type ActionActivation } from './approvalPolicy';
 import type { ResolvedBrowserUserFile } from './userFileUpload';
 import { toScriptLiteral } from './scriptLiteral';
+import { sameDocument, StalePageError, type DocumentIdentity } from './taskNavigation';
+import {
+  noteMainFrame,
+  recordNetworkEvent,
+  type ServedAddress,
+  servedAddressFor,
+} from './remoteAddress';
 import {
   fitScreenshotToViewport,
   SCREENSHOT_JPEG_QUALITY,
@@ -30,12 +50,14 @@ import {
   hasBrowserControlConsent,
 } from './browserControlConsent';
 import {
+  acquireDebugger,
   awaitCdpOperation,
   debuggerSessionIdentity,
   ensureDebuggerSessionListeners,
   onDebuggerEvent,
   onDebuggerSessionEnded,
   onDebuggerUserDetach,
+  releaseDebugger,
   sendDebuggerCommand,
   sendNeutralizingDebuggerCommand,
   throwIfCdpCancelled,
@@ -72,8 +94,150 @@ export function getElementIndexMap(tabId: number): ReadonlyMap<number, string> {
   return new Map([...indexed].map(([index, entry]) => [index, entry.selector]));
 }
 
-function setElementIndexMap(tabId: number, map: Map<number, IndexedElement>): void {
+// The document each element map was read from. Element numbers mean something only on that
+// document: a new loader in the same frame, or another frame, is a different page.
+const elementIndexDocuments = new Map<number, DocumentIdentity>();
+
+function setElementIndexMap(
+  tabId: number,
+  map: Map<number, IndexedElement>,
+  document?: DocumentIdentity,
+): void {
   elementIndexMaps.set(tabId, map);
+  if (document) elementIndexDocuments.set(tabId, document);
+  else elementIndexDocuments.delete(tabId);
+}
+
+const networkObservedSession = new Map<number, symbol>();
+
+/**
+ * Turns on the network events once per debugger session, before anything navigates. They carry the
+ * address each document was served from, which decides whether a public name is really a local page.
+ */
+async function ensureNetworkObservation(tabId: number, signal?: AbortSignal): Promise<void> {
+  const session = debuggerSessionIdentity(tabId);
+  if (!session || networkObservedSession.get(tabId) === session) return;
+  await sendCommand(tabId, 'Network.enable', {}, signal).catch(() => undefined);
+  // Page events say when the page itself asked to navigate (a link, a form, a script), which is how
+  // the agent's click is told from the person's move.
+  await sendCommand(tabId, 'Page.enable', {}, signal).catch(() => undefined);
+  networkObservedSession.set(tabId, session);
+}
+
+const NAVIGATION_SETTLE_CAP_MS = 10_000;
+const NAVIGATION_SETTLE_STEP_MS = 150;
+
+async function currentTabUrl(tabId: number): Promise<string | undefined> {
+  try {
+    return (await chrome.tabs.get(tabId))?.url;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A click or an address change starts a navigation that can still be loading when the action ends,
+ * and the debugger is released then. The network event that says where the new document came from
+ * arrives with its response, so a debugger gone by then would miss it, and an ordinary site would
+ * read as "address never seen". The attachment is kept, as one more holder of the session, until
+ * the tab has settled and the main document's address is on record (or a cap), then released.
+ * It is a no-op when nothing is moving.
+ */
+async function retainWhileNavigating(tabId: number, urlBefore: string | undefined): Promise<void> {
+  let tab: chrome.tabs.Tab | undefined;
+  try {
+    tab = await chrome.tabs.get(tabId);
+  } catch {
+    return;
+  }
+  if (!tab) return;
+  const moving = tab.status === 'loading' || (urlBefore !== undefined && tab.url !== urlBefore);
+  if (!moving || !debuggerSessionIdentity(tabId)) return;
+  let hold: symbol;
+  try {
+    hold = await acquireDebugger(tabId);
+  } catch {
+    return;
+  }
+  void (async () => {
+    try {
+      const end = Date.now() + NAVIGATION_SETTLE_CAP_MS;
+      while (Date.now() < end) {
+        await new Promise((resolve) => setTimeout(resolve, NAVIGATION_SETTLE_STEP_MS));
+        const now = await chrome.tabs.get(tabId).catch(() => undefined);
+        if (!now) break;
+        if (now.status === 'loading') continue;
+        const served = await servedAddressOfMainDocument(tabId, now.url ?? '');
+        if (served !== 'unseen') break;
+      }
+    } finally {
+      await releaseDebugger(tabId, hold).catch(() => undefined);
+    }
+  })();
+}
+
+/**
+ * Where the main document at `url` was served from, read without the run's ownership guard because
+ * the guard itself asks. A tab with no debugger session has only the last main frame it was seen
+ * with, which is enough to say the address was never recorded.
+ */
+export async function servedAddressOfMainDocument(
+  tabId: number,
+  url: string,
+): Promise<ServedAddress> {
+  if (debuggerSessionIdentity(tabId)) {
+    try {
+      const tree = await sendDebuggerCommand<RootFrameResult>(tabId, 'Page.getFrameTree', {});
+      const frame = tree.frameTree?.frame;
+      if (frame && typeof frame.id === 'string' && frame.id) {
+        noteMainFrame(tabId, frame.id);
+        return servedAddressFor(tabId, url, frame.id);
+      }
+    } catch {
+      // Fall through to the frame last seen.
+    }
+  }
+  return servedAddressFor(tabId, url);
+}
+
+interface MainDocument {
+  readonly identity: DocumentIdentity;
+  readonly url: string;
+}
+
+async function readMainDocument(tabId: number, signal?: AbortSignal): Promise<MainDocument | null> {
+  const frame = (await sendCommand<RootFrameResult>(tabId, 'Page.getFrameTree', {}, signal))
+    .frameTree?.frame;
+  if (
+    !frame ||
+    typeof frame.id !== 'string' ||
+    !frame.id ||
+    typeof frame.loaderId !== 'string' ||
+    !frame.loaderId
+  )
+    return null;
+  noteMainFrame(tabId, frame.id);
+  return {
+    identity: { frameId: frame.id, loaderId: frame.loaderId },
+    url: typeof frame.url === 'string' ? frame.url : '',
+  };
+}
+
+/**
+ * Whether the element numbers the model holds still belong to the page that is open. Only the
+ * document identity decides: the address is not part of it, because a single-page site moves
+ * its address while the page stays the same, and the element's own signature already catches
+ * a control that changed under the same number. A replaced page throws {@link StalePageError}
+ * carrying where the tab is now; the stale map is dropped so nothing can reuse it.
+ */
+export async function assertIndexedPageFresh(tabId: number, signal?: AbortSignal): Promise<void> {
+  const stamped = elementIndexDocuments.get(tabId);
+  if (!stamped) return;
+  const current = await withDebugger(tabId, () => readMainDocument(tabId, signal), signal);
+  if (current && sameDocument(stamped, current.identity)) return;
+  elementIndexMaps.delete(tabId);
+  elementIndexDocuments.delete(tabId);
+  throw new StalePageError(current?.url || null);
 }
 
 export function resolveIndexedElement(tabId: number, index: number): IndexedElement | null {
@@ -161,6 +325,8 @@ function ensureIsolatedWorldListeners(): void {
     if (isolatedWorlds.get(tabId)?.session === session) isolatedWorlds.delete(tabId);
   });
   onDebuggerEvent((tabId, method, params) => {
+    recordNetworkEvent(tabId, method, params);
+    noteNavigationEvent(tabId, method, params);
     const world = isolatedWorlds.get(tabId);
     if (!world) return;
     if (method === 'Runtime.executionContextCreated') {
@@ -215,6 +381,7 @@ async function isolatedWorldContext(tabId: number, signal?: AbortSignal): Promis
     !/^https?:\/\//u.test(frame.url)
   )
     throw new Error('The current browser document could not be verified.');
+  noteMainFrame(tabId, frame.id);
   if (debuggerSessionIdentity(tabId) !== session)
     throw new Error('The original browser debugger session changed.');
   let world = isolatedWorlds.get(tabId);
@@ -356,6 +523,8 @@ export function unregisterActiveTab(tabId: number, registration?: ActiveTabRegis
   commandGuards.delete(tabId);
   inputCleanupAuthorities.delete(tabId);
   elementIndexMaps.delete(tabId);
+  elementIndexDocuments.delete(tabId);
+  networkObservedSession.delete(tabId);
   isolatedWorlds.delete(tabId);
 }
 
@@ -653,7 +822,12 @@ function validatePoint(point: { x: number; y: number }): { x: number; y: number 
   return point;
 }
 
-function indexedTarget(tabId: number, target: BrowserTarget, tool: string): IndexedElement | null {
+async function indexedTarget(
+  tabId: number,
+  target: BrowserTarget,
+  tool: string,
+  signal?: AbortSignal,
+): Promise<IndexedElement | null> {
   if (typeof target === 'string') return { selector: target, signature: '' };
   if (!('index' in target)) return null;
   if (!Number.isSafeInteger(target.index) || target.index < 0) {
@@ -661,6 +835,7 @@ function indexedTarget(tabId: number, target: BrowserTarget, tool: string): Inde
   }
   const indexed = resolveIndexedElement(tabId, target.index);
   if (!indexed) throw new Error(staleIndexMessage(tool, target.index));
+  await assertIndexedPageFresh(tabId, signal);
   return indexed;
 }
 
@@ -671,7 +846,7 @@ async function targetToCoords(
   tool = 'pointer',
   reveal = true,
 ): Promise<{ x: number; y: number }> {
-  const indexed = indexedTarget(tabId, target, tool);
+  const indexed = await indexedTarget(tabId, target, tool, signal);
   if (indexed) {
     return validatePoint(
       await selectorToCoords(
@@ -686,6 +861,81 @@ async function targetToCoords(
   }
   return validateViewportPoint(tabId, validatePoint(target as { x: number; y: number }), signal);
 }
+
+/**
+ * Whether any frame of the tab is on a site the person blocked. Every frame is asked where it is now
+ * (`everyFrameAddress`: cross-site frames, `<object>` and `<embed>` documents, frames behind a redirect
+ * or a script and frames in closed shadow roots), and the page's own frame tree is read besides. When
+ * a frame could not be asked and the person has blocked anything, it counts as blocked.
+ */
+async function blockedFrameInTab(tabId: number, signal?: AbortSignal): Promise<string | null> {
+  const tree = await sendCommand<unknown>(tabId, 'Page.getFrameTree', {}, signal).catch(() => null);
+  const treeFrames = frameUrlsFromTree(tree);
+  const live = await everyFrameAddress(tabId, { signal, knownFrames: treeFrames.length });
+  const addresses = [...treeFrames.map((frame) => frame.url), ...live.addresses];
+  if (await blockedFrameAmong(addresses)) return BLOCKED_FRAME_MESSAGE;
+  // A frame that could not be asked is not known to be clear: it stops the step only when the person
+  // has blocked something, and says so in its own words, not as a blocked site.
+  if (!live.complete && (await anySiteBlocked())) return FRAMES_UNCHECKED_MESSAGE;
+  return null;
+}
+
+/** The addresses the live frame tree gives the frames with these ids. */
+async function frameUrlsById(
+  tabId: number,
+  ids: readonly string[],
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const tree = await sendCommand<unknown>(tabId, 'Page.getFrameTree', {}, signal).catch(() => null);
+  return frameUrlsFromTree(tree)
+    .filter((entry) => ids.includes(entry.id))
+    .map((entry) => entry.url);
+}
+
+/**
+ * The addresses of the frame a node owns, when it is a frame owner (an iframe, a frame): the frame id
+ * the browser reports for the node, looked up in the live frame tree, and the address of its
+ * document when the browser describes it. A node that owns no frame has none.
+ */
+async function ownedFrameUrls(
+  tabId: number,
+  node: { backendNodeId: number } | { objectId: string },
+  signal?: AbortSignal,
+): Promise<{ urls: string[]; owner: boolean }> {
+  const described = await sendCommand<{
+    node?: {
+      nodeName?: unknown;
+      frameId?: unknown;
+      shadowRoots?: unknown;
+      contentDocument?: { documentURL?: unknown; frameId?: unknown };
+    };
+  }>(tabId, 'DOM.describeNode', { ...node, depth: 1 }, signal).catch(() => null);
+  const urls: string[] = [];
+  const document = described?.node?.contentDocument;
+  if (typeof document?.documentURL === 'string') urls.push(document.documentURL);
+  const ids = [described?.node?.frameId, document?.frameId].filter(
+    (id): id is string => typeof id === 'string',
+  );
+  if (ids.length > 0) urls.push(...(await frameUrlsById(tabId, ids, signal)));
+  const name = typeof described?.node?.nodeName === 'string' ? described.node.nodeName : '';
+  // A frame owner, or a custom element (a shadow host whose root may be closed): either may hold a
+  // frame this process cannot see.
+  const owner =
+    ids.length > 0 || /^(?:IFRAME|FRAME|OBJECT|EMBED)$/i.test(name) || name.includes('-');
+  return { urls, owner };
+}
+
+/**
+ * What the control the pointer or the keyboard meets is, for the decision: a `<label>` stands for the
+ * control it labels, and any other element inside a label is the label's control unless it is
+ * itself a link, a button or a field.
+ */
+const CONTROL_OF_ELEMENT_JS = `((el) => {
+  if (!el || !el.closest) return el;
+  if (el.matches && el.matches('a[href], button, input, select, textarea, summary')) return el;
+  const label = el.closest('label');
+  return (label && label.control) || el;
+})`;
 
 async function validateViewportPoint(
   tabId: number,
@@ -711,11 +961,127 @@ async function validateViewportPoint(
     point.y >= size.height
   )
     throw new Error('The pointer position is outside the current page viewport.');
+  // The frame the browser puts at this point. The hit node of a cross-site frame is the frame's
+  // owner in the parent (an iframe, a frame, an object, an embed), and a closed shadow root hides
+  // what is inside a custom element; so the owner's own frame is looked up in the live frame tree, and
+  // when the node is a frame owner or a custom element, every frame of the tab is asked where it is.
+  const located = await sendCommand<{ frameId?: unknown; backendNodeId?: unknown }>(
+    tabId,
+    'DOM.getNodeForLocation',
+    { x: Math.round(point.x), y: Math.round(point.y), includeUserAgentShadowDOM: false },
+    signal,
+  ).catch(() => null);
+  const hitFrames: string[] = [];
+  let mayHoldFrame = false;
+  if (typeof located?.frameId === 'string')
+    hitFrames.push(...(await frameUrlsById(tabId, [located.frameId], signal)));
+  if (typeof located?.backendNodeId === 'number') {
+    const owned = await ownedFrameUrls(tabId, { backendNodeId: located.backendNodeId }, signal);
+    hitFrames.push(...owned.urls);
+    mayHoldFrame = owned.owner;
+  }
+  if (hitFrames.length > 0 && (await blockedFrameAmong(hitFrames)))
+    throw new Error(BLOCKED_FRAME_MESSAGE);
+  if (mayHoldFrame) {
+    const refusal = await blockedFrameInTab(tabId, signal);
+    if (refusal) throw new Error(refusal);
+  }
+  const frameAtPoint = await sendCommand<CdpObjectResult>(
+    tabId,
+    'Runtime.evaluate',
+    { expression: frameSourcesAtPointExpression(point.x, point.y), returnByValue: true },
+    signal,
+  ).catch(() => null);
+  if (
+    typeof frameAtPoint?.result?.value === 'string' &&
+    (await blockedFrameAmong([frameAtPoint.result.value]))
+  )
+    throw new Error(BLOCKED_FRAME_MESSAGE);
   if ((await getTargetSignature(tabId, point, signal)) === null)
     throw new Error(
       'The pointer target is in an inaccessible or unapproved scope. Use manual interaction.',
     );
   return point;
+}
+
+/** What sits near a control and is not its name, each part read and capped on its own. */
+export interface TargetNearby {
+  label?: string;
+  described?: string;
+  container?: string;
+  checked?: boolean;
+  choice?: boolean;
+}
+
+/**
+ * The text near a control that is not its name, and the control's real checked state. Three texts,
+ * each capped on its own so a long one cannot push a price out of another: the control's own label
+ * (`<label>`), what `aria-describedby` points at, and the nearest form, card, row or list item. The
+ * state is the element's `checked`, `aria-checked` or `selected`, never a mark in any text. `focused`
+ * reads the element that holds focus, for a key that will press it.
+ */
+export async function getTargetNearby(
+  tabId: number,
+  target: BrowserTarget | 'focused',
+  signal?: AbortSignal,
+): Promise<TargetNearby | null> {
+  return withDebugger(
+    tabId,
+    async () => {
+      let element: string;
+      if (target === 'focused') {
+        element = `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
+      } else {
+        const indexed = await indexedTarget(tabId, target, 'target', signal);
+        const point = indexed ? null : validatePoint(target as { x: number; y: number });
+        element = indexed
+          ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
+          : `${POINT_ELEMENT_JS}(${point!.x}, ${point!.y})`;
+      }
+      const result = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        {
+          expression: `(() => {
+            const el = ${CONTROL_OF_ELEMENT_JS}(${element});
+            if (!el) return null;
+            const clean = (text) => String(text || '').replace(/\\s+/g, ' ').trim().slice(0, 300);
+            const labels = Array.from(el.labels || []).map((label) => label.textContent || '').join(' ');
+            const ids = (el.getAttribute('aria-describedby') || '').split(/\\s+/).slice(0, 8);
+            const described = ids.map((id) => { const note = id ? el.ownerDocument.getElementById(id) : null; return note ? note.textContent || '' : ''; }).join(' ');
+            const isValue = el.localName === 'option' || (el.localName === 'input' && /^(checkbox|radio)$/i.test(el.type)) || /^(checkbox|radio|switch|option|menuitemcheckbox|menuitemradio)$/.test(el.getAttribute('role') || '');
+            const box = isValue
+              ? el.closest('label, li, [role="listitem"], tr, [class*="addon"], [class*="option"]') || el.parentElement
+              : el.closest('form, li, [role="listitem"], article, tr, [class*="card"], [class*="plan"], [class*="offer"]');
+            const roleOf = el.getAttribute('role') || '';
+            const group = el.closest('[role="radiogroup"], [role="listbox"], [role="tablist"], [role="menu"]');
+            const fieldset = el.closest('fieldset');
+            const choice = el.hasAttribute('aria-pressed') || el.hasAttribute('aria-selected') || el.hasAttribute('aria-checked') || /^(radio|option|tab|menuitemradio)$/.test(roleOf) || el.localName === 'option' || (el.localName === 'input' && el.type === 'radio') || Boolean(group) || Boolean(fieldset && fieldset.querySelectorAll('input[type="radio"], [aria-pressed], [role="radio"]').length >= 2);
+            const checked = (el.localName === 'input' && /^(checkbox|radio)$/i.test(el.type) && el.checked) || el.getAttribute('aria-checked') === 'true' || (el.localName === 'option' && el.selected);
+            return JSON.stringify({ label: clean(labels), described: clean(described), container: clean(box ? box.textContent : ''), checked: Boolean(checked), choice: Boolean(choice) });
+          })()`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      if (result.exceptionDetails || typeof result.result.value !== 'string') return null;
+      try {
+        const parsed = JSON.parse(result.result.value) as Record<string, unknown>;
+        const text = (value: unknown): string | undefined =>
+          typeof value === 'string' && value.length > 0 ? value : undefined;
+        return {
+          ...(text(parsed['label']) ? { label: text(parsed['label'])! } : {}),
+          ...(text(parsed['described']) ? { described: text(parsed['described'])! } : {}),
+          ...(text(parsed['container']) ? { container: text(parsed['container'])! } : {}),
+          checked: parsed['checked'] === true,
+          choice: parsed['choice'] === true,
+        };
+      } catch {
+        return null;
+      }
+    },
+    signal,
+  );
 }
 
 export async function getTargetSignature(
@@ -726,7 +1092,7 @@ export async function getTargetSignature(
   return withDebugger(
     tabId,
     async () => {
-      const indexed = indexedTarget(tabId, target, 'target');
+      const indexed = await indexedTarget(tabId, target, 'target', signal);
       const point = indexed ? null : validatePoint(target as { x: number; y: number });
       const element = indexed
         ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
@@ -735,7 +1101,7 @@ export async function getTargetSignature(
         tabId,
         'Runtime.evaluate',
         {
-          expression: `(() => { const el = ${element}; return el ? ${ELEMENT_SIGNATURE_JS}(el) : null; })()`,
+          expression: `(() => { const el = ${CONTROL_OF_ELEMENT_JS}(${element}); return el ? ${ELEMENT_SIGNATURE_JS}(el) : null; })()`,
           returnByValue: true,
         },
         signal,
@@ -761,7 +1127,7 @@ export async function isProtectedFieldTarget(
         tabId,
         'Runtime.evaluate',
         {
-          expression: `(() => { const el = ${buildIndexedElementExpression(selector, expectedSignature)}; return el ? ${DOM_ELEMENT_READER_JS}.isSensitiveField(el) : true; })()`,
+          expression: `(() => { const el = ${buildIndexedElementExpression(selector, expectedSignature)}; return el ? ${DOM_ELEMENT_READER_JS}.isProtectedToType(el) : true; })()`,
           returnByValue: true,
         },
         signal,
@@ -793,7 +1159,14 @@ export async function getTargetControlState(
         !resolveIndexedElement(tabId, target.index)
       )
         return null;
-      const indexed = indexedTarget(tabId, target, 'control observation');
+      let indexed: IndexedElement | null;
+      try {
+        indexed = await indexedTarget(tabId, target, 'control observation', signal);
+      } catch (error) {
+        // A click that moved the page leaves nothing on this page to read back.
+        if (error instanceof StalePageError) return null;
+        throw error;
+      }
       const point = indexed ? null : validatePoint(target as { x: number; y: number });
       const element = indexed
         ? buildIndexedElementExpression(indexed.selector, expectedSignature)
@@ -1034,7 +1407,7 @@ export async function uploadUserFiles(
   return withDebugger(
     tabId,
     async () => {
-      const target = indexedTarget(tabId, { index }, 'upload_file');
+      const target = await indexedTarget(tabId, { index }, 'upload_file', signal);
       if (!target || target.signature !== expectedSignature)
         throw new Error('The approved file input is no longer in the current snapshot.');
       const session = debuggerSessionIdentity(tabId);
@@ -1296,8 +1669,9 @@ async function readActivationDestination(
 ): Promise<ActivationDestination> {
   const expression = `(() => {
     const element = ${target};
-    const result = { pageUrl: location.href, targetSignature: element ? (${ELEMENT_SIGNATURE_JS})(element) : null, url: null, kind: 'none', method: null, submitsForm: false };
+    const result = { pageUrl: location.href, targetSignature: element ? (${ELEMENT_SIGNATURE_JS})(element) : null, url: null, kind: 'none', method: null, submitsForm: false, inDialog: false, holdsPayment: false, submitter: null };
     if (!element) return result;
+    result.inDialog = Boolean(element.closest && element.closest('dialog, [role="dialog"], [role="alertdialog"]'));
     const key = ${toScriptLiteral(key)};
     let current = element;
     let submitter = null;
@@ -1316,7 +1690,7 @@ async function readActivationDestination(
       }
       current = current.parentElement || current.getRootNode().host || null;
     }
-    if (!form && key === 'Enter' && element.localName === 'input' && ['text', 'search', 'url', 'tel', 'email', 'password', 'date', 'month', 'week', 'time', 'datetime-local', 'number'].includes(element.type)) {
+    if (!form && key === 'Enter' && ((element.localName === 'input' && ['text', 'search', 'url', 'tel', 'email', 'password', 'date', 'month', 'week', 'time', 'datetime-local', 'number', 'checkbox', 'radio', 'range'].includes(element.type)) || element.localName === 'select')) {
       form = element.form;
       if (form) {
         const controls = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements')?.get?.call(form);
@@ -1333,6 +1707,20 @@ async function readActivationDestination(
     }
     if (form && (key === null || key === 'Enter' || key === 'Space')) {
       result.submitsForm = true;
+      // Enter in a field presses the form's default submit button: its identity is part of what is judged.
+      if (key === 'Enter' && submitter && submitter !== element) result.submitter = (${ELEMENT_SIGNATURE_JS})(submitter);
+      // Structure, not words: a form that holds a card or bank field, or posts to a payment processor,
+      // is a payment whatever its button says or in whatever language.
+      try {
+        const processors = /(^|\\.)(stripe\\.com|stripe\\.network|braintreegateway\\.com|adyen\\.com|squareup\\.com|checkout\\.com|razorpay\\.com|authorize\\.net|mollie\\.com|worldpay\\.com|cybersource\\.com|paypal\\.com|paddle\\.com|klarna\\.com)$/i;
+        const action = submitter?.getAttribute('formaction') ?? Element.prototype.getAttribute.call(form, 'action');
+        const host = action ? new URL(action, form.baseURI).hostname : '';
+        result.holdsPayment =
+          processors.test(host) ||
+          form.querySelector('[autocomplete^="cc-"], input[name*="cardnumber" i], input[name*="card_number" i], input[name*="cvv" i], input[name*="cvc" i], input[name*="iban" i]') !== null;
+      } catch (error) {
+        result.holdsPayment = true;
+      }
       const method = submitter?.getAttribute('formmethod') || Element.prototype.getAttribute.call(form, 'method') || 'get';
       result.method = method.toLowerCase();
       if (method.toLowerCase() !== 'dialog') {
@@ -1360,12 +1748,24 @@ async function readActivationDestination(
     (value.submitsForm != null && typeof value.submitsForm !== 'boolean')
   )
     throw new Error('The action destination could not be inspected.');
-  return { ...value, method: value.method ?? null, submitsForm: value.submitsForm === true };
+  return {
+    ...value,
+    method: value.method ?? null,
+    submitsForm: value.submitsForm === true,
+    inDialog: value.inDialog === true,
+    holdsPayment: value.holdsPayment === true,
+    submitter: typeof value.submitter === 'string' ? value.submitter : null,
+  };
 }
 
 function sameActivation(a: ActionActivation, b: ActionActivation): boolean {
   return (
-    a.url === b.url && a.kind === b.kind && a.method === b.method && a.submitsForm === b.submitsForm
+    a.url === b.url &&
+    a.kind === b.kind &&
+    a.method === b.method &&
+    a.submitsForm === b.submitsForm &&
+    (a.holdsPayment ?? false) === (b.holdsPayment ?? false) &&
+    (a.submitter ?? null) === (b.submitter ?? null)
   );
 }
 
@@ -1423,19 +1823,15 @@ export async function inspectActivation(
     async () => {
       let element = `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
       if (target !== null) {
-        const indexed = indexedTarget(tabId, target, 'activation');
+        const indexed = await indexedTarget(tabId, target, 'activation', signal);
         const point = indexed ? null : validatePoint(target as { x: number; y: number });
         element = indexed
           ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
           : `${POINT_ELEMENT_JS}(${toScriptLiteral(point!.x)}, ${toScriptLiteral(point!.y)})`;
       }
-      const { url, kind, method, submitsForm } = await readActivationDestination(
-        tabId,
-        element,
-        key,
-        signal,
-      );
-      return { url, kind, method, submitsForm };
+      const { url, kind, method, submitsForm, inDialog, holdsPayment, submitter } =
+        await readActivationDestination(tabId, element, key, signal);
+      return { url, kind, method, submitsForm, inDialog, holdsPayment, submitter };
     },
     signal,
   );
@@ -1470,6 +1866,19 @@ export async function screenshot(tabId: number, signal?: AbortSignal): Promise<s
   return withDebugger(
     tabId,
     async () => {
+      // A frame on a blocked site is part of the picture: the page is allowed, that frame is not. Every
+      // frame is asked where it is now, so a redirected frame, one a script navigated, an <object> or
+      // <embed> and a frame in a shadow root are judged by their address, not by a src attribute.
+      const frames = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        { expression: VISIBLE_FRAME_SOURCES_EXPRESSION, returnByValue: true },
+        signal,
+      ).catch(() => null);
+      const frameRefusal = await blockedFrameInTab(tabId, signal);
+      if (frameRefusal) throw new Error(frameRefusal);
+      if (await blockedFrameAmong(parseFrameSources(frames?.result?.value)))
+        throw new Error(BLOCKED_FRAME_MESSAGE);
       const metrics = await sendCommand<CdpLayoutMetrics>(
         tabId,
         'Page.getLayoutMetrics',
@@ -1508,6 +1917,21 @@ export async function click(
   return withDebugger(
     tabId,
     async () => {
+      // An element number carries its own document stamp. A selector or a coordinate does not, so the
+      // document is read before the point is resolved and again after the last round trip before the
+      // press: that last read also runs the run's ownership check on the tab's origin, so a page
+      // that was replaced, or left for another site, in between is never pressed.
+      await ensureNetworkObservation(tabId, signal);
+      const urlBeforeClick = await currentTabUrl(tabId);
+      const pointedAt = typeof target === 'object' && !('index' in target);
+      const bySelectorOrPoint = pointedAt || typeof target === 'string';
+      // What the model last read is the reference: a page replaced since then is not pressed, even
+      // when it was replaced before this click began.
+      if (bySelectorOrPoint) await assertIndexedPageFresh(tabId, signal);
+      const lastRead = bySelectorOrPoint ? elementIndexDocuments.get(tabId) : undefined;
+      const documentBefore = bySelectorOrPoint
+        ? await readMainDocument(tabId, signal).catch(() => null)
+        : null;
       let point = await targetToCoords(tabId, target, signal, 'click');
       const { x, y } = point;
       const beforePress = async () => {
@@ -1530,6 +1954,14 @@ export async function click(
               'What the click would open or submit changed after approval. Read the page again before clicking.',
             );
         }
+        if (documentBefore) {
+          const documentNow = await readMainDocument(tabId, signal);
+          if (
+            !documentNow ||
+            !sameDocument(lastRead ?? documentBefore.identity, documentNow.identity)
+          )
+            throw new StalePageError(documentNow?.url || null);
+        }
         return point;
       };
       if (options.pointerType === 'touch') {
@@ -1539,6 +1971,7 @@ export async function click(
       } else {
         await dispatchMouseClick(tabId, x, y, signal, { ...options, beforePress });
       }
+      await retainWhileNavigating(tabId, urlBeforeClick);
       return point;
     },
     signal,
@@ -1613,7 +2046,7 @@ async function focusIndexedTarget(
   tool: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  const indexed = indexedTarget(tabId, { index }, tool);
+  const indexed = await indexedTarget(tabId, { index }, tool, signal);
   if (!indexed) throw new Error(staleIndexMessage(tool, index));
   await focusSelectorTarget(tabId, indexed, tool, signal);
 }
@@ -1999,6 +2432,8 @@ export async function pressKey(
   return withDebugger(
     tabId,
     async () => {
+      // Page events say when a key press makes the page navigate (Enter in a form): the agent's move.
+      await ensureNetworkObservation(tabId, signal);
       if (targetIndex !== undefined) {
         await focusIndexedTarget(tabId, targetIndex, 'press_key', signal);
       }
@@ -2242,6 +2677,9 @@ export async function swipe(
   );
 }
 
+export const LINE_BREAK_IN_SINGLE_LINE_FIELD =
+  'A line break cannot be typed into a single-line field. Type the text, then press Enter with press_key.';
+
 export async function type(
   tabId: number,
   text: string,
@@ -2259,7 +2697,7 @@ export async function type(
       let point: ActionPoint | null = null;
       if (targetIndex !== undefined) {
         await focusIndexedTarget(tabId, targetIndex, 'type', signal);
-        const indexed = indexedTarget(tabId, { index: targetIndex }, 'type');
+        const indexed = await indexedTarget(tabId, { index: targetIndex }, 'type', signal);
         if (!indexed) throw new Error(staleIndexMessage('type', targetIndex));
         point = await selectorToCoords(tabId, indexed.selector, signal, indexed.signature);
       }
@@ -2284,8 +2722,24 @@ export async function type(
           'The focused typing target changed after approval. Read the page again before typing.',
         );
       }
+      // A line break typed into a single-line field does not press Enter (the text is inserted, not
+      // typed key by key), so it would neither submit nor be the text that was meant. The step is not
+      // taken: the model is told to type the text and press Enter, which is decided and checked as
+      // the Enter it is.
+      if (/[\r\n]/u.test(text)) {
+        const multiline = await sendCommand<CdpObjectResult>(
+          tabId,
+          'Runtime.evaluate',
+          {
+            expression: `(() => { const focused = (${FOCUSED_FIELD_ELEMENT_JS})(document); return Boolean(focused && (focused.localName === 'textarea' || focused.isContentEditable)); })()`,
+            returnByValue: true,
+          },
+          signal,
+        );
+        if (multiline.result?.value !== true) throw new Error(LINE_BREAK_IN_SINGLE_LINE_FIELD);
+      }
       if (replace) {
-        const indexed = indexedTarget(tabId, { index: targetIndex! }, 'type');
+        const indexed = await indexedTarget(tabId, { index: targetIndex! }, 'type', signal);
         if (!indexed) throw new Error(staleIndexMessage('type', targetIndex!));
         await typeIntoSelector(
           tabId,
@@ -2311,6 +2765,8 @@ export async function type(
       const data = widget.result.value as
         { autocomplete?: unknown; selector?: unknown } | undefined;
       if (data?.autocomplete === true && typeof data.selector === 'string' && data.selector) {
+        if (targetIndex === undefined && (await isFocusedFieldProtected(tabId, signal)))
+          throw new Error(PROTECTED_FIELD_REFUSAL);
         await typeIntoSelector(
           tabId,
           data.selector,
@@ -2322,6 +2778,11 @@ export async function type(
         );
         return point;
       }
+      // Keystrokes with no element number land on whatever holds focus. The focus is read again
+      // immediately before they are sent, not only when the step was approved: a page can move focus
+      // to a password field in between, and nothing typed here may reach one.
+      if (targetIndex === undefined && (await isFocusedFieldProtected(tabId, signal)))
+        throw new Error(PROTECTED_FIELD_REFUSAL);
       await sendCommand(tabId, 'Input.insertText', { text }, signal);
       return point;
     },
@@ -2341,7 +2802,7 @@ export async function selectOption(
   return withDebugger(
     tabId,
     async () => {
-      const indexed = indexedTarget(tabId, { index }, 'select_option');
+      const indexed = await indexedTarget(tabId, { index }, 'select_option', signal);
       if (!indexed || (expectedSignature && indexed.signature !== expectedSignature))
         throw new Error('The approved select target changed. Read the page again.');
       const url = await sendCommand<CdpObjectResult>(
@@ -2453,6 +2914,124 @@ export async function getFocusedFieldSignature(
   );
 }
 
+/**
+ * What holds focus, for a key that sets a value: its signature when it can be read, and whether the
+ * focus is somewhere it cannot be read (a frame this extension cannot see into, or a read that
+ * failed). "Nothing is focused" is a readable answer: the key can only move around the page.
+ */
+export async function readFocusedControl(
+  tabId: number,
+  signal?: AbortSignal,
+): Promise<{ signature: string | null; unreadable: boolean; blockedFrame?: boolean }> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const evalResult = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        {
+          expression: `((doc) => { const element = (${FOCUSED_FIELD_ELEMENT_JS})(doc); if (element) return JSON.stringify({ signature: (${ELEMENT_SIGNATURE_JS})(element), unreadable: false, host: element.localName.includes('-') && !element.shadowRoot }); const active = doc.activeElement; return JSON.stringify({ signature: null, unreadable: Boolean(active) && ['iframe', 'frame', 'object', 'embed'].includes(active.localName) }); })(document)`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      if (evalResult.exceptionDetails || typeof evalResult.result.value !== 'string')
+        return { signature: null, unreadable: true };
+      try {
+        const parsed = JSON.parse(evalResult.result.value) as {
+          signature?: unknown;
+          unreadable?: unknown;
+          host?: unknown;
+        };
+        // Focus on a custom element with no readable shadow root may be inside a closed one, where a
+        // frame on a blocked site can hold it.
+        if (parsed.host === true && (await blockedFrameInTab(tabId, signal)))
+          return { signature: null, unreadable: true, blockedFrame: true };
+        const signature =
+          typeof parsed.signature === 'string' && parsed.signature.length > 0
+            ? parsed.signature
+            : null;
+        if (signature === null && parsed.unreadable === true) {
+          // The focus is in a frame this extension cannot read into. If that frame is on a site the
+          // person blocked, a key is refused outright rather than asked about as an unnamed control.
+          const active = await sendCommand<CdpObjectResult>(
+            tabId,
+            'Runtime.evaluate',
+            { expression: 'document.activeElement', returnByValue: false },
+            signal,
+          ).catch(() => null);
+          const objectId = active?.result?.objectId;
+          if (typeof objectId === 'string') {
+            const owned = await ownedFrameUrls(tabId, { objectId }, signal);
+            if (
+              (owned.urls.length > 0 && (await blockedFrameAmong(owned.urls))) ||
+              (owned.owner && (await blockedFrameInTab(tabId, signal)))
+            )
+              return { signature: null, unreadable: true, blockedFrame: true };
+          }
+        }
+        return { signature, unreadable: parsed.unreadable === true };
+      } catch {
+        return { signature: null, unreadable: true };
+      }
+    },
+    signal,
+  );
+}
+
+/**
+ * Whether a `type` with no element number would land on a field the user must fill in. The element
+ * is the one that holds focus, read before the keystrokes. When nothing identifiable holds focus on
+ * a page that has password, card or one-time-code fields, the keystrokes could land on one, so the
+ * answer is yes; so it is when the read itself fails.
+ */
+export async function isFocusedFieldProtected(
+  tabId: number,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const result = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        {
+          expression: `(() => { const el = (${FOCUSED_FIELD_ELEMENT_JS})(document); if (el) return ${DOM_ELEMENT_READER_JS}.isProtectedToType(el); return Boolean(document.querySelector('input[type="password"], [autocomplete^="cc-"], [autocomplete="one-time-code"]')); })()`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      return result.exceptionDetails !== undefined || result.result.value !== false;
+    },
+    signal,
+  );
+}
+
+/**
+ * Whether the open page carries a sign of taking payment: a card field, a payment processor's frame,
+ * or an order total beside the controls. The address alone does not say, so a submit on such a page
+ * is treated as a purchase. A read that fails is unsure, and unsure counts as a sign.
+ */
+export async function pageHasPaymentSignal(tabId: number, signal?: AbortSignal): Promise<boolean> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const result = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        {
+          expression: `(${detectPaymentSignals.toString()})(document)`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      // Only a clean "none" is no payment: a check that threw or could not finish is a sign too.
+      return result.exceptionDetails !== undefined || result.result.value !== 'none';
+    },
+    signal,
+  );
+}
+
 /** Page offset, read so a scroll can be settled against a change it caused. */
 export async function readScrollPosition(
   tabId: number,
@@ -2463,7 +3042,9 @@ export async function readScrollPosition(
     tabId,
     async () => {
       const indexed =
-        targetIndex === undefined ? null : indexedTarget(tabId, { index: targetIndex }, 'scroll');
+        targetIndex === undefined
+          ? null
+          : await indexedTarget(tabId, { index: targetIndex }, 'scroll', signal);
       const position = indexed
         ? `(() => { const el = ${buildIndexedElementExpression(indexed.selector, indexed.signature)}; return JSON.stringify({ x: Math.round(el.scrollLeft), y: Math.round(el.scrollTop) }); })()`
         : `JSON.stringify({ x: Math.round(window.scrollX), y: Math.round(window.scrollY) })`;
@@ -2486,6 +3067,181 @@ export async function readScrollPosition(
       } catch {
         return null;
       }
+    },
+    signal,
+  );
+}
+
+/** What identifies the state of a page for "has anything changed": its address, height and contents. */
+export interface PageFingerprint {
+  readonly url: string;
+  readonly height: number;
+  readonly elements: number;
+  readonly rows: number;
+}
+
+export async function pageFingerprint(
+  tabId: number,
+  signal?: AbortSignal,
+): Promise<PageFingerprint | null> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const evalResult = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        {
+          expression: `JSON.stringify({ url: location.href, height: Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0), items: document.getElementsByTagName('*').length, rows: document.querySelectorAll('li, article, tr, [role=listitem]').length })`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      const value = evalResult.result?.value;
+      if (evalResult.exceptionDetails || typeof value !== 'string') return null;
+      try {
+        const parsed = JSON.parse(value) as Record<string, unknown>;
+        if (typeof parsed['url'] !== 'string') return null;
+        const read = (key: string): number =>
+          typeof parsed[key] === 'number' && Number.isFinite(parsed[key])
+            ? (parsed[key] as number)
+            : 0;
+        return {
+          url: parsed['url'],
+          height: read('height'),
+          elements: read('items'),
+          rows: read('rows'),
+        };
+      } catch {
+        return null;
+      }
+    },
+    signal,
+  );
+}
+
+/** What `scrollToEnd` reports about the page it scrolled. */
+export interface ScrollToEndReport {
+  readonly rounds: number;
+  readonly heightBefore: number;
+  readonly heightAfter: number;
+  readonly itemsBefore: number;
+  readonly itemsAfter: number;
+  /** How many list items (li, article, row) the page holds at the end. */
+  readonly rowsAfter: number;
+  /** The page stopped growing and its bottom was reached; false when the cap ended it. */
+  readonly reachedEnd: boolean;
+}
+
+const SCROLL_TO_END_MAX_ROUNDS = 15;
+const SCROLL_TO_END_MAX_MS = 25_000;
+
+/**
+ * Scrolls the page to its end and on, for a list that loads more as it is reached. Each round goes to
+ * the bottom with the wheel and waits for the page to grow; a page that did not grow is nudged back
+ * up and down once, because a list that loads when its last row comes into view only does so on the
+ * way in (a sentinel that is already in view does not fire again). It stops when a nudge brings
+ * nothing, or at a cap, and reports how much loaded: the page's height and how many elements it holds.
+ */
+export async function scrollToEnd(tabId: number, signal?: AbortSignal): Promise<ScrollToEndReport> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const measure = async (): Promise<{
+        height: number;
+        items: number;
+        rows: number;
+        top: number;
+        view: number;
+      }> => {
+        const evalResult = await sendCommand<CdpObjectResult>(
+          tabId,
+          'Runtime.evaluate',
+          {
+            expression: `JSON.stringify({ height: Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0), items: document.getElementsByTagName('*').length, rows: document.querySelectorAll('li, article, tr, [role=listitem]').length, top: Math.round(window.scrollY), view: window.innerHeight })`,
+            returnByValue: true,
+          },
+          signal,
+        );
+        const value = evalResult.result?.value;
+        if (evalResult.exceptionDetails || typeof value !== 'string')
+          throw new Error('The page height could not be read.');
+        const parsed = JSON.parse(value) as Record<string, unknown>;
+        const read = (key: string): number =>
+          typeof parsed[key] === 'number' && Number.isFinite(parsed[key])
+            ? (parsed[key] as number)
+            : 0;
+        return {
+          height: read('height'),
+          items: read('items'),
+          rows: read('rows'),
+          top: read('top'),
+          view: read('view'),
+        };
+      };
+      const wheel = async (deltaY: number): Promise<void> => {
+        const position = await viewportCenter(tabId, signal);
+        await sendCommand(
+          tabId,
+          'Input.dispatchMouseEvent',
+          { type: 'mouseWheel', ...position, deltaX: 0, deltaY },
+          signal,
+        );
+      };
+      // Down to the bottom with the wheel, as far as the page goes, then wait for it to stop moving.
+      const toBottom = async (): Promise<void> => {
+        for (let step = 0; step < 40; step += 1) {
+          const now = await measure();
+          if (now.top + now.view >= now.height - 2) break;
+          await wheel(Math.max(now.view, 400));
+          await waitForPollInterval(60, signal);
+        }
+      };
+      const started = Date.now();
+      const settle = async (from: number): Promise<number> => {
+        let last = from;
+        for (let beat = 0; beat < 4 && Date.now() - started < SCROLL_TO_END_MAX_MS; beat += 1) {
+          await waitForPollInterval(150, signal);
+          const now = (await measure()).height;
+          if (now !== last) {
+            last = now;
+            beat = 0;
+          }
+        }
+        return last;
+      };
+
+      const first = await measure();
+      let rounds = 0;
+      let reachedEnd = false;
+      let height = first.height;
+      while (rounds < SCROLL_TO_END_MAX_ROUNDS && Date.now() - started < SCROLL_TO_END_MAX_MS) {
+        rounds += 1;
+        await toBottom();
+        let grown = await settle(height);
+        if (grown === height) {
+          // Nothing came in. Go back up and down once: a trigger that fires on entering view needs it.
+          const here = await measure();
+          await wheel(-Math.max(Math.round(here.view / 2), 200));
+          await waitForPollInterval(150, signal);
+          await toBottom();
+          grown = await settle(grown);
+        }
+        if (grown === height) {
+          reachedEnd = true;
+          break;
+        }
+        height = grown;
+      }
+      const last = await measure();
+      return {
+        rounds,
+        heightBefore: first.height,
+        heightAfter: last.height,
+        itemsBefore: first.items,
+        itemsAfter: last.items,
+        rowsAfter: last.rows,
+        reachedEnd,
+      };
     },
     signal,
   );
@@ -2576,7 +3332,7 @@ export async function isTargetHovered(
   return withDebugger(
     tabId,
     async () => {
-      const indexed = indexedTarget(tabId, target, 'hover');
+      const indexed = await indexedTarget(tabId, target, 'hover', signal);
       const point = indexed ? null : validatePoint(target as { x: number; y: number });
       const element = indexed
         ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
@@ -2600,6 +3356,10 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
   return withDebugger(
     tabId,
     async () => {
+      // Read before the page is described: a page that is replaced while it is read leaves the
+      // numbers stamped with the older document, so the next action sees them as stale.
+      await ensureNetworkObservation(tabId, signal);
+      const readFrom = await readMainDocument(tabId, signal).catch(() => null);
       const evalResult = await sendCommand<CdpObjectResult>(
         tabId,
         'Runtime.evaluate',
@@ -2674,6 +3434,10 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           for (const [key, value] of Object.entries(controlState)) line += ' ' + key + '=' + JSON.stringify(value);
           const selectedLabel = reader.selectedLabel(el, ${MAX_ELEMENT_NAME_CHARS});
           if (selectedLabel !== undefined) line += ' selectedLabel=' + JSON.stringify(selectedLabel);
+          // What the field holds now: the live value, or for a withheld field only whether it is
+          // filled, so a filled field is never read as empty.
+          const held = reader.valueReport(el, 120);
+          if (held) line += held.state !== undefined ? ' state=' + JSON.stringify(held.state) : ' value=' + JSON.stringify(held.value);
 
 
           lines.push(line);
@@ -2728,7 +3492,7 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           if (typeof entry?.selector !== 'string' || typeof entry.signature !== 'string') continue;
           newMap.set(index, { selector: entry.selector, signature: entry.signature });
         }
-        setElementIndexMap(tabId, newMap);
+        setElementIndexMap(tabId, newMap, readFrom?.identity);
 
         const sanitizedSummary = sanitizePageText(parsed.summary);
         const injectionWarning = scanForInjection(sanitizedSummary);
@@ -2853,7 +3617,11 @@ export async function navigate(tabId: number, url: string, signal?: AbortSignal)
   return withDebugger(
     tabId,
     async () => {
+      await ensureNetworkObservation(tabId, signal);
+      const before = await currentTabUrl(tabId);
+      noteAgentNavigation(tabId, url);
       await sendCommand(tabId, 'Page.navigate', { url }, signal);
+      await retainWhileNavigating(tabId, before);
     },
     signal,
   );
@@ -2918,7 +3686,11 @@ export async function navigateHistoryTarget(
         current.url !== target.url
       )
         throw new Error('The approved adjacent history entry changed. Read the current tab again.');
+      const before = await currentTabUrl(tabId);
+      await ensureNetworkObservation(tabId, signal);
+      noteAgentNavigation(tabId, target.url);
       await sendCommand(tabId, 'Page.navigateToHistoryEntry', { entryId: target.entryId }, signal);
+      await retainWhileNavigating(tabId, before);
     },
     signal,
   );
@@ -2936,7 +3708,48 @@ export async function reload(tabId: number, signal?: AbortSignal): Promise<void>
     async () => {
       const current = await chrome.tabs.get(tabId);
       if (current.url !== tab.url) throw new Error('The current tab changed before reload.');
+      noteAgentNavigation(tabId, tab.url!);
       await sendCommand(tabId, 'Page.reload', {}, signal);
+    },
+    signal,
+  );
+}
+
+/**
+ * What a field holds right now, for the result of typing into it: its live value, or for a withheld
+ * field only that it is filled. Null when the element is gone or nothing could be read.
+ */
+export async function readFieldHolds(
+  tabId: number,
+  selector: string,
+  signal?: AbortSignal,
+): Promise<{ value?: string; state?: 'filled, value hidden' | 'empty' } | null> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const evalResult = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        {
+          expression: `(() => { const el = ${buildIndexedElementExpression(selector)}; if (!el) return null; const reader = ${DOM_ELEMENT_READER_JS}; return JSON.stringify(reader.valueReport(el, 120)); })()`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      if (evalResult.exceptionDetails || typeof evalResult.result.value !== 'string') return null;
+      try {
+        const parsed = JSON.parse(evalResult.result.value) as {
+          value?: unknown;
+          state?: unknown;
+        } | null;
+        if (!parsed) return null;
+        if (typeof parsed.value === 'string') return { value: parsed.value };
+        if (parsed.state === 'filled, value hidden' || parsed.state === 'empty')
+          return { state: parsed.state };
+      } catch {
+        return null;
+      }
+      return null;
     },
     signal,
   );

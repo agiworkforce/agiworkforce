@@ -157,31 +157,31 @@ describe('buildThinkingConfig (Anthropic)', () => {
 
 describe('resolveRequestEffort (catalog-driven)', () => {
   it('preserves max for an OpenAI model whose registry entry supports it', () => {
-    expect(resolveRequestEffort('openai', MAX_EFFORT_MODEL.id, 'max', 'pro')).toBe('max');
+    expect(resolveRequestEffort('openai', MAX_EFFORT_MODEL.id, 'max', 'premium')).toBe('max');
   });
 
   it('drops an effort for a model without a registry entry (fail closed)', () => {
     expect(
-      resolveRequestEffort('openai', 'unregistered-openai-model', 'max', 'pro'),
+      resolveRequestEffort('openai', 'unregistered-openai-model', 'max', 'premium'),
     ).toBeUndefined();
   });
 
   it('does not attach reasoning effort to a catalog non-reasoning model', () => {
     expect(
-      resolveRequestEffort(NON_REASONING_MODEL.provider, NON_REASONING_MODEL.id, 'high', 'pro'),
+      resolveRequestEffort(NON_REASONING_MODEL.provider, NON_REASONING_MODEL.id, 'high', 'premium'),
     ).toBeUndefined();
   });
 
   it('preserves provider-supported none and minimal effort values', () => {
     expect(
-      resolveRequestEffort(NONE_EFFORT_MODEL.provider, NONE_EFFORT_MODEL.id, 'none', 'pro'),
+      resolveRequestEffort(NONE_EFFORT_MODEL.provider, NONE_EFFORT_MODEL.id, 'none', 'premium'),
     ).toBe('none');
     expect(
       resolveRequestEffort(
         MINIMAL_EFFORT_MODEL.provider,
         MINIMAL_EFFORT_MODEL.id,
         'minimal',
-        'pro',
+        'premium',
       ),
     ).toBe('minimal');
   });
@@ -216,7 +216,7 @@ describe('resolveRequestEffort (entitlement clamp)', () => {
         TIER_CLAMP_MODEL.provider,
         TIER_CLAMP_MODEL.id,
         TIER_CLAMP_TOP_EFFORT,
-        'pro',
+        'premium',
       ),
     ).toBe(TIER_CLAMP_TOP_EFFORT);
   });

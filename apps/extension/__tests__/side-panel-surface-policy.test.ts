@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { sameTurnPage } from '../src/features/computer-use/siteAccess';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   pageContextStillDescribes,
+  turnPageStillDescribes,
   type PageContextSource,
 } from '../src/features/side-panel/chat-state';
 import {
@@ -54,6 +57,11 @@ function navigationState(source: PageContextSource) {
     _ctx: context,
     contextBtn: contextButton,
     pageContextStillDescribes,
+    turnPageStillDescribes,
+    sameTurnPage,
+    pageSharingEnabled: false,
+    pageSharingState: 'none',
+    refreshPageSharing: () => undefined,
     getChromeSurfaceAvailability,
     isRestrictedPageUrl,
     pageChipLabel: (url: string) => new URL(url).hostname,
@@ -118,6 +126,7 @@ function tabContextEvents(source: PageContextSource, tabs: readonly { tabId: num
   const dependencies = {
     _ctx: context,
     boundPageText,
+    fenceUntrustedContent,
     MAX_PAGE_TEXT_CHARACTERS,
     editableRewrites: { invalidateTab: vi.fn() },
     taskSiteGrants: { releaseTab: vi.fn(async () => {}) },

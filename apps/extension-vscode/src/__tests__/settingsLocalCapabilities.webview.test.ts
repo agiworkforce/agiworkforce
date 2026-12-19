@@ -27,7 +27,7 @@ const state: SettingsPanelState = {
     'agent.mode': 'auto',
     'agent.effort': 'medium',
     'agent.thinking': false,
-    currentTier: 'pro',
+    currentTier: 'premium',
   },
   workspaceOverrides: [],
   workspaceTrusted: true,

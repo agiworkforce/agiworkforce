@@ -20,7 +20,11 @@ import {
   MANAGED_CHAT_DEFAULT_TIMEOUT_MS,
 } from '../cloud-bridge/freeTrialClient';
 import { platformRequestHeaders } from '../../platformHeaders';
-import { CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE } from '../cloud-bridge/managedChatRouting';
+import {
+  CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
+  CHROME_MANAGED_RUNTIME_PROFILE,
+  NO_ROUTE_MESSAGE,
+} from '../cloud-bridge/managedChatRouting';
 import { ThinkingTagSplitter } from '@agiworkforce/provider-protocol/thinking-tag-splitter';
 import { configuredAgiWebOrigin } from '../../lib/webOrigin';
 import {
@@ -63,23 +67,44 @@ export function resolveManagedComputerUseModel(
   if (isAutoModeModelId(requestedSelection)) {
     if (access.modelIds.length === 0)
       throw new Error('No models are available for browser actions on this account.');
-    const route = resolveAutoRoute({
-      selection: requestedSelection,
-      taskType: 'computer-use',
-      subscriptionTier: access.subscriptionTier,
-      trustMode: 'managed_cloud',
-      runtimeProfileId: CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
-      requiredCapabilities: ['imageInput', 'functionCalling', 'streaming'],
-      organizationPolicy: {
-        allowedProviders: [],
-        blockedProviders: [],
-        allowedModels: [...access.modelIds],
-        blockedModels: [],
-      },
-    });
-    if (route.status !== 'selected')
-      throw new Error('The selected Auto profile has no admitted browser model for this account.');
-    modelId = route.modelKey;
+    const attempt = (taskType: 'computer-use' | 'agentic', runtimeProfileId: string) =>
+      resolveAutoRoute({
+        selection: requestedSelection,
+        taskType,
+        subscriptionTier: access.subscriptionTier,
+        trustMode: 'managed_cloud',
+        runtimeProfileId,
+        requiredCapabilities: ['imageInput', 'functionCalling', 'streaming'],
+        organizationPolicy: {
+          allowedProviders: [],
+          blockedProviders: [],
+          allowedModels: [...access.modelIds],
+          blockedModels: [],
+        },
+      });
+    // The model reserved for browser actions may not be on this account. The same functions that
+    // route a chat turn decide here: the reserved model when the account has it, then the
+    // tool-capable task type, then any model the account has that can do the work.
+    let route = attempt('computer-use', CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE);
+    if (route.status !== 'selected') route = attempt('agentic', CHROME_MANAGED_RUNTIME_PROFILE);
+    if (route.status === 'selected') modelId = route.modelKey;
+    else {
+      const capable = access.modelIds.find((id) => {
+        const candidate = getModelMetadataById(id);
+        return (
+          candidate &&
+          isModelLive(candidate) &&
+          candidate.status !== 'deprecated' &&
+          isManagedTrafficPermitted(candidate.id) &&
+          canAccessModelForSubscriptionTier(candidate.id, access.subscriptionTier) &&
+          candidate.capabilities.tools &&
+          candidate.capabilities.vision &&
+          candidate.capabilities.streaming
+        );
+      });
+      if (!capable) throw new Error(NO_ROUTE_MESSAGE);
+      modelId = capable;
+    }
   }
   const metadata = getModelMetadataById(modelId);
   if (
@@ -96,12 +121,13 @@ export function resolveManagedComputerUseModel(
   ) {
     throw new Error('The selected model is not available for browser actions on this account.');
   }
-  if (
-    !metadata.capabilities.tools ||
-    !metadata.capabilities.vision ||
-    !metadata.capabilities.streaming
-  ) {
-    throw new Error(`${metadata.name} does not support browser tools, screenshots, and streaming.`);
+  const missing = [
+    metadata.capabilities.tools ? null : 'browser tools',
+    metadata.capabilities.vision ? null : 'screenshots',
+    metadata.capabilities.streaming ? null : 'streaming',
+  ].filter((capability): capability is string => capability !== null);
+  if (missing.length > 0) {
+    throw new Error(`${metadata.name} does not support ${missing.join(' and ')}.`);
   }
   return metadata.id;
 }

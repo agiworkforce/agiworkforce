@@ -3,7 +3,8 @@ id: "COMP-voice"
 type: "competitor-trace"
 title: "Voice"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,51 +14,72 @@ Both leaders document live spoken conversation, dictation, voice and language se
 
 **How the products divide this topic.** Review date for all competitor evidence: 2026-11-22 (catalog ids cited as ch/cc/cl/oh numbers). Claude (support.claude.com) documents voice mode (beta, all plans; web, Desktop, iOS, Android), mobile dictation, Quick Entry dictation on Mac, and meetings. Claude Code (code.claude.com) is a separate tool: /voice push-to-talk dictation in the CLI, a mic button in the VS Code extension, claude.ai sign-in required (no API key, Bedrock, Vertex or gateway), not in cloud, SSH or VS Code Remote sessions; the chat product's own page says Cowork and Claude Code get dictation only, not voice conversation (ch01:124). ChatGPT (help.openai.com) documents the live voice experience, dictation and Record. Codex (learn.chatgpt.com) is the separate coding tool; its voice pages (voice chat hotkey, voice that starts and checks tasks, appshot screen context, Micro Mic key) sit inside the ChatGPT desktop app's Chat, Work and Codex, so they are marked ChatGPT and Codex. Plan limits matter: ChatGPT voice has rolling 24 hour limits by plan (oh05:52) and older voice modes retire on Dec 11, 2026; Claude voice counts toward normal plan limits (ch01:121); Claude Code dictation needs Pro, Max, Ultra or Team/Enterprise via claude.ai and does not use tokens (cc21:158). The catalogue shows no Claude read-aloud feature and no Claude voice limits table, so those are unknown, not absent. The comparison CSVs sometimes say Claude has a feature the catalogue does not show; this page follows the catalogue. AGI status comes from code reading (comparison README, snapshot 2026-11-22), and the ledger briefs (areas 48-50) are sometimes older than the comparison rows; conflicts are named per capability. Nothing is seen working by a person except the web voice basics W-10 (scorecard and defect file).
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-voice-01](#cap-voice-01) | Live voice conversation | yes | yes | partly built | seen working by a person |
-| [CAP-voice-02](#cap-voice-02) | Voice and text in one thread | yes | yes | built | seen working by a person |
-| [CAP-voice-03](#cap-voice-03) | Hands-free and push-to-talk modes | yes | partly | partly built | code inspected only |
-| [CAP-voice-04](#cap-voice-04) | Interrupt the assistant while it speaks | yes | yes | built | not verified |
-| [CAP-voice-05](#cap-voice-05) | Voice choice with preview | yes | yes | partly built | code inspected only |
-| [CAP-voice-06](#cap-voice-06) | Voice speed and pace | yes | partly | built | code inspected only |
-| [CAP-voice-07](#cap-voice-07) | Voice and spoken language setting | yes | yes | partly built | code inspected only |
-| [CAP-voice-08](#cap-voice-08) | Live captions and call transcript | yes | yes | built | code inspected only |
-| [CAP-voice-09](#cap-voice-09) | Tools, search and connectors inside voice, with on-screen approval | yes | yes | built | code inspected only |
-| [CAP-voice-10](#cap-voice-10) | Files, images and Projects in voice | unknown | yes | partly built | code inspected only |
-| [CAP-voice-11](#cap-voice-11) | Model and thinking-depth choice inside voice | yes | yes | partly built | code inspected only |
-| [CAP-voice-12](#cap-voice-12) | Voice usage limits and metering | partly | yes | partly built | seen failing by a person |
-| [CAP-voice-13](#cap-voice-13) | Voice that starts and steers tasks | no | yes | partly built | code inspected only |
-| [CAP-voice-14](#cap-voice-14) | Screen, camera and video sharing in voice | unknown | partly | not built | not verified |
-| [CAP-voice-15](#cap-voice-15) | Background voice, lock screen and car entry | unknown | yes | partly built | code inspected only |
-| [CAP-voice-16](#cap-voice-16) | Voice reliability and error states | unknown | partly | partly built | seen failing by a person |
-| [CAP-voice-17](#cap-voice-17) | Composer dictation into editable text | yes | yes | partly built | seen failing by a person |
-| [CAP-voice-18](#cap-voice-18) | Live dictation (text appears while speaking) | partly | yes | partly built | code inspected only |
-| [CAP-voice-19](#cap-voice-19) | Dictation languages | yes | partly | built | code inspected only |
-| [CAP-voice-20](#cap-voice-20) | Dictation controls in the CLI and coding tools | yes | partly | partly built | code inspected only |
-| [CAP-voice-21](#cap-voice-21) | Dictation cleanup and custom dictionary | unknown | yes | not built | not verified |
-| [CAP-voice-22](#cap-voice-22) | System-wide dictation into any app | yes | unknown | partly built | not verified |
-| [CAP-voice-23](#cap-voice-23) | Read a reply aloud | unknown | partly | partly built | seen failing by a person |
-| [CAP-voice-24](#cap-voice-24) | Voice recording privacy and training consent | yes | yes | partly built | code inspected only |
-| [CAP-voice-25](#cap-voice-25) | Admin controls for voice and dictation | partly | yes | not built | not verified |
-| [CAP-voice-26](#cap-voice-26) | Live translation in voice | unknown | yes | not built | not verified |
-| [CAP-voice-27](#cap-voice-27) | Meeting and voice-note recording with notes | partly | yes | not built | not verified |
-| [CAP-voice-28](#cap-voice-28) | Audio file upload and transcription | unknown | yes | partly built | not verified |
-| [CAP-voice-29](#cap-voice-29) | Pronunciation help | unknown | yes | not built | not verified |
-| [CAP-voice-30](#cap-voice-30) | Microphone and speaker choice | partly | unknown | partly built | code inspected only |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-voice-01](#cap-voice-01) | Live voice conversation | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-voice-02](#cap-voice-02) | Voice and text in one thread | yes | yes | yes | built | seen working by a person |  |
+| [CAP-voice-03](#cap-voice-03) | Hands-free and push-to-talk modes | yes | partly | partly | partly built | code inspected only |  |
+| [CAP-voice-04](#cap-voice-04) | Interrupt the assistant while it speaks | yes | yes | yes | built | not verified |  |
+| [CAP-voice-05](#cap-voice-05) | Voice choice with preview | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-voice-06](#cap-voice-06) | Voice speed and pace | yes | partly | unknown | built | code inspected only |  |
+| [CAP-voice-07](#cap-voice-07) | Voice and spoken language setting | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-voice-08](#cap-voice-08) | Live captions and call transcript | yes | yes | yes | built | code inspected only |  |
+| [CAP-voice-09](#cap-voice-09) | Tools, search and connectors inside voice, with on-screen approval | yes | yes | partly | built | code inspected only |  |
+| [CAP-voice-10](#cap-voice-10) | Files, images and Projects in voice | unknown | yes | partly | partly built | code inspected only |  |
+| [CAP-voice-11](#cap-voice-11) | Model and thinking-depth choice inside voice | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-voice-12](#cap-voice-12) | Voice usage limits and metering | partly | yes | unknown | partly built | seen failing by a person |  |
+| [CAP-voice-13](#cap-voice-13) | Voice that starts and steers tasks | no | yes | unknown | partly built | code inspected only |  |
+| [CAP-voice-14](#cap-voice-14) | Screen, camera and video sharing in voice | unknown | partly | yes | not built | not verified |  |
+| [CAP-voice-15](#cap-voice-15) | Background voice, lock screen and car entry | unknown | yes | yes | partly built | code inspected only |  |
+| [CAP-voice-16](#cap-voice-16) | Voice reliability and error states | unknown | partly | partly | partly built | seen failing by a person |  |
+| [CAP-voice-17](#cap-voice-17) | Composer dictation into editable text | yes | yes | yes | built | seen failing by a person |  |
+| [CAP-voice-18](#cap-voice-18) | Live dictation (text appears while speaking) | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-voice-19](#cap-voice-19) | Dictation languages | yes | partly | partly | built | code inspected only |  |
+| [CAP-voice-20](#cap-voice-20) | Dictation controls in the CLI and coding tools | yes | partly | unknown | partly built | code inspected only |  |
+| [CAP-voice-21](#cap-voice-21) | Dictation cleanup and custom dictionary | unknown | yes | partly | partly built | not verified |  |
+| [CAP-voice-22](#cap-voice-22) | System-wide dictation into any app | yes | unknown | yes | partly built | not verified |  |
+| [CAP-voice-23](#cap-voice-23) | Read a reply aloud | unknown | partly | yes | partly built | seen failing by a person |  |
+| [CAP-voice-24](#cap-voice-24) | Voice recording privacy and training consent | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-voice-25](#cap-voice-25) | Admin controls for voice and dictation | partly | yes | unknown | not built | not verified |  |
+| [CAP-voice-26](#cap-voice-26) | Live translation in voice | unknown | yes | unknown | not built | not verified |  |
+| [CAP-voice-27](#cap-voice-27) | Meeting and voice-note recording with notes | partly | yes | unknown | not built | not verified |  |
+| [CAP-voice-28](#cap-voice-28) | Audio file upload and transcription | unknown | yes | yes | partly built | not verified |  |
+| [CAP-voice-29](#cap-voice-29) | Pronunciation help | unknown | yes | unknown | partly built | not verified |  |
+| [CAP-voice-30](#cap-voice-30) | Microphone and speaker choice | partly | unknown | unknown | partly built | code inspected only |  |
+| [CAP-voice-31](#cap-voice-31) | Audio Overviews (podcast-style spoken summaries) | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-voice-01 Live voice conversation
 
 A two-way spoken conversation with the assistant, started from a chat or as a new chat, with spoken replies and a transcript.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:113 Full two-way spoken conversation; voice and text switchable in one chat; best on phones (beta). ch01:114 sound wave icon on web and Desktop; ch01:115 on mobile. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:50 Default live voice listens and speaks at the same time; can search, use memory, widgets, text and images in the same chat. oh05:51 older voice modes switch to the new one on Dec 11, 2026. Plans: Free (limited), Go, Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
+- **Gemini mobile apps (Android, iOS); not the web app: yes**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): Live starts from the Live button or by voice, runs a two-way spoken conversation, and the page states it is not available in the Gemini web app. Plans: plan not stated on the page; age 13+ or local age; Google's 2025-05-20 post said camera and screen sharing in Live became free on Android and iOS for everyone.
+  - [https://blog.google/innovation-and-ai/models-and-research/gemini-models](https://blog.google/innovation-and-ai/models-and-research/gemini-models) (checked 2026-12-07): A new (model name) Live model began rolling out in Gemini Live on 2026-12-02, described as available to everyone, with new local-accent voices for several countries. Plans: everyone per the post; free-tier access not stated separately.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Live voice runs only on the managed cloud route; no BYOK or Local voice path; no voice conversation in Chrome or VS Code.
+
+Entry point: Composer voice button on web, desktop, mobile Size of the work: large.
+
+- web: VoiceModeSurface and VoiceChatDock reached from WebChatPage; managed cloud provider only (no byok or local branch in live-voice-backend.ts)
+- mobile: liveVoiceSession.ts asks cloud-send consent then runs live voice
+- desktop: same web UI
+- cli: voice.rs exists (prints reply, never speaks)
+- chrome: one-shot dictation only (side-panel/voice.ts)
+- vscode: dictation only, no voice conversation
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Voice/VoiceModeSurface.tsx`; `apps/web/lib/voice/live-voice-backend.ts`; `apps/mobile/src/features/voice/services/liveVoiceSession.ts:284`; `apps/cli/src/voice.rs`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/competitive-guidance.md section 5.16 items 121-124). Voice conversation must exist on Web, Desktop and Mobile, start from an existing or new chat, and show the spoken turns in the chat. It must work with any model the user has chosen for the chat, with voice transport kept separate from the reasoning model.
 
@@ -84,13 +106,18 @@ A two-way spoken conversation with the assistant, started from a chat or as a ne
 
 Spoken turns land in the same message list as typed turns, the user can type during or after a call, and unfinished work continues in text.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:113 Voice and text switch inside one chat with context carried over. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): oh08:322 Spoken answers with streamed text, images and widgets in the same thread; type back; a Separate mode setting restores the old screen. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:55 During a call the add button attaches images and the user can type. Apps: web, ios, android.
+- **Gemini mobile apps (Android, iOS): yes**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): You can move between a Live voice chat and a typed chat in the same conversation without starting over, and ending a Live chat gives a transcript. Plans: not stated.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2026-05-19 entry says Live is integrated into chat so you can switch between talking and typing, rolling out globally on Android and iOS. Plans: no plan limit stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A voice conversation is a normal chat: transcript kept, text continuation allowed, resume a past voice chat by voice.
 
@@ -116,12 +143,17 @@ Spoken turns land in the same message list as typed turns, the user can type dur
 
 Choose between continuous listening and holding a button to talk (useful in noisy places).
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:116 Hands-free is the default: listens, answers at pauses, stops when you speak. ch01:117 Push-to-talk: hold a button while speaking. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT and Codex: partly**
   - [https://learn.chatgpt.com/docs/features/codex-micro.md](https://learn.chatgpt.com/docs/features/codex-micro.md): cl05:149 Micro Mic key: hold to talk, double press for hands-free, or start Voice Chat (limited status). The chat voice pages show continuous voice with interruption but no push-to-talk setting. Apps: desktop.
+- **Gemini Mac app; mobile Live: partly**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): On the Mac app you can set separate tap-to-speak and hold-while-speaking shortcuts for dictation (Speak to Window); this is dictation, not the live voice conversation. Plans: personal or work account; Apple Silicon Mac; plan not stated.
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): In mobile Live, holding pauses the microphone; a choice between continuous listening and push-to-talk for the conversation is not described. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (Claude); docs/product/competitive-guidance.md item 121). Offer hands-free and push-to-talk on every app that has live voice, with the mode saved as a setting.
 
@@ -146,12 +178,16 @@ Choose between continuous listening and holding a button to talk (useful in nois
 
 Talking over the spoken reply stops it so the user can redirect.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:116 Claude stops when you speak again. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:50 Full-duplex voice so users can interrupt. Desktop voice for tasks: cl05:160 interrupt, follow up or change direction. Apps: web, ios, android, desktop.
+- **Gemini mobile apps (Android shown): yes**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): You can interrupt Gemini by talking; a setting named Interrupt Live responses can turn that off and tapping the screen still interrupts. Plans: not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W13 (interruption has a recoverable state); docs/product/competitive-guidance.md item 122). The user can interrupt a spoken reply, and can stop the speech without cancelling the task.
 
@@ -176,12 +212,31 @@ Talking over the spoken reply stops it so the user can redirect.
 
 Pick the assistant's voice from a fixed set and hear a sample first.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:118 Preset voices with previews; change in Settings > Capabilities > Voice (web) or the in-call settings button (mobile). ch01:123 only preset voices, to stop cloning. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:57 Settings > Voice offers nine voices plus extra voices for several languages; switching starts a new call. Apps: web, ios, android.
+- **Gemini mobile apps only: yes**
+  - [https://support.google.com/gemini/answer/15277943](https://support.google.com/gemini/answer/15277943) (checked 2026-12-07): Settings > Gemini's Voice lets you tap a voice name to hear it before choosing, and the choice applies to Live and the Listen button; it is mobile-app only and missing in some languages. Plans: not stated; sign-in required.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A user cannot hear a voice sample before choosing it, because the sample files have not been generated and committed.
+
+Entry point: Voice settings modal (Play sample hidden) Size of the work: small.
+
+- web: Voice picker built; Play sample hidden because manifest is empty (public/voice-samples/manifest.json:2)
+- mobile: VoicePickerSheet.tsx:270 shows sample button only when samples exist
+- desktop: same as web
+- cli: n/a
+- chrome: n/a
+- vscode: n/a
+
+- Code (re-traced 2026-12-12): `apps/web/public/voice-samples/manifest.json:2`; `apps/web/features/chat/components/Voice/VoiceSampleButton.tsx`; `audit/ledger/ecosystem-capability-ledger.jsonl:1573`
 
 **AGI requirement** (inferred; source: competitor parity). Users choose from a fixed set of voices with a preview; no voice cloning.
 
@@ -206,12 +261,16 @@ Pick the assistant's voice from a fixed set and hear a sample first.
 
 Control how fast the assistant speaks.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:118 Voice and pace are changed in voice settings. Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:59 Tone and pace can be asked for aloud, but there is no precise playback speed control. Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/15277943](https://support.google.com/gemini/answer/15277943) (checked 2026-12-07): The voice-setting page does not mention a speed control. Plans: not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (Claude)). A speed control for spoken replies and read aloud.
 
@@ -236,12 +295,16 @@ Control how fast the assistant speaks.
 
 A spoken-language setting for voice, separate from the display language, applied to recognition and speech.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10769299-how-to-use-claude-in-your-preferred-language](https://support.claude.com/en/articles/10769299-how-to-use-claude-in-your-preferred-language): ch01:94 Spoken language set at Settings > Capabilities > Voice, independent of display language. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:58 Settings > Voice > Language fixes the spoken language when detection is wrong; can also ask to switch mid-conversation. Apps: web, ios, android.
+- **Gemini web and mobile apps: partly**
+  - [https://support.google.com/gemini/answer/15984485](https://support.google.com/gemini/answer/15984485) (checked 2026-12-07): The language setting also decides which languages you can speak with the mic and Hey Google, while typing or Live can understand and answer in any supported language regardless of it. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (General settings must include voice and voice speed); competitor parity for the language picker). A voice language setting that applies to dictation, live voice and spoken replies, with an automatic option.
 
@@ -267,12 +330,16 @@ A spoken-language setting for voice, separate from the display language, applied
 
 Text of the conversation shown while it is spoken, and kept afterwards.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:122 Audio is discarded after transcription; the transcript stays in chat history. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:65 Live responses appear as text while spoken; a transcript is added after the call and may not be word for word. Apps: web, ios, android.
+- **Gemini mobile apps (Android shown): yes**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): Captions can be switched on from the top right of the Live screen with size and style options, and ending a chat gives a transcript. Plans: not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md item 124 (captions); item 126 (transcript integrity)). Captions can be shown or hidden during voice, and the transcript is saved to the chat.
 
@@ -297,12 +364,16 @@ Text of the conversation shown while it is spoken, and kept afterwards.
 
 The voice assistant can search the web and use connected apps, and asks for approval on screen.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:120 Voice can use web search and connectors like Gmail, Calendar, Docs and Slack; Free can connect one tool, paid more; some results cannot be shown on screen. Plans: Free (one tool), paid more. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:53 Plugins and connected apps under existing permissions; actions needing approval prompt on screen; spoken approval is not supported. Apps: web, ios, android.
+- **Gemini mobile apps: partly**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): Live can use connected apps such as Calendar, Keep, Tasks, YouTube, Spotify and public Maps information; work and school accounts are limited to Calendar, Keep and Tasks; on-screen approval is not described. Plans: not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md items 125 and 128, and section on voice backend separation (a voice provider change must not replace the permission model)). Voice may use tools and connectors under the same permissions as text, and approval is always on screen.
 
@@ -328,12 +399,16 @@ The voice assistant can search the web and use connected apps, and asks for appr
 
 Add files or images during a call and use voice inside a Project with its instructions and sources.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:55 Add button attaches images during a call. oh01:201 (help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes) upload files and use voice in Projects with recent chats, sources and instructions. Plans: Enterprise, Edu, Healthcare noted for the release note. Apps: web, ios, android.
+- **Gemini mobile apps: partly**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): Live accepts the camera and screen share; file uploads are not described, and Gems cannot be used with Live. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-11-13-founder-decisions.md (adding a photo or file during a voice conversation is built); competitive-guidance.md item 125). Files, images and a Project's context can be used in a voice conversation.
 
@@ -359,12 +434,20 @@ Add files or images during a call and use voice inside a Project with its instru
 
 Switch the model or reasoning level that answers during a voice conversation.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:119 A selector switches model families mid-call; voice starts on the last used family. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): oh01:175 Voice can use a stronger text model for search and reasoning with the same model and effort controls; effort levels and per-minute credit price documented. Plans: Enterprise, Edu. Apps: web, ios, android.
+- **Gemini Live in the Gemini mobile app (Android and iPhone): unknown**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): The Live help page does not describe choosing a model or thinking level inside Live. Plans: not stated.
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): The Live help page covers voice choice, camera and screen sharing and switching a conversation between Live and text, and names no model or thinking-depth choice, but it may predate the May 2026 change that put Live inside chat. Plans: Not tied to a plan on the page.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2026-05-19 entry says Live was integrated into chat; look at the model picker while a Live conversation is open. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Let users choose the answering model or an Instant/Thinking depth for voice, using the same model picker rules as chat.
 
@@ -389,12 +472,16 @@ Switch the model or reasoning level that answers during a voice conversation.
 
 Voice minutes are limited or counted by plan, shown to the user, and the user is told when they run out.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:121 Voice consumes the normal plan usage limits (no separate minutes table in the catalogue). Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:52 Rolling 24 hour limits by plan from limited on Free to hours on paid plans, extra at a per-minute credit price. cl08-pr01:40 (chatgpt.com/pricing) Free has voice, Plus expanded, Pro unlimited under reasonable use. Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): The limits page shows usage under Settings > Usage Limits and warns near the limit, but its table does not list Live minutes. Plans: all plans; Live not listed.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md item 128 and 170 (meter actual voice usage, disclose limits); owner decision that Free usage screens show only Upgrade). Voice use is metered by the one AGI Subscription on every app that has live voice, with a clear notice at the limit. Free usage screens show only Upgrade, not meters.
 
@@ -420,13 +507,17 @@ Voice minutes are limited or counted by plan, shown to the user, and the user is
 
 Speak to start background tasks, check progress, and change direction, using the same permissions as text.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: no**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:124 In Cowork and Claude Code only dictation is available, not voice conversation. Apps: web, desktop, ios, android.
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/features/voice.md](https://learn.chatgpt.com/docs/features/voice.md): cl05:156,161,162 Voice in the desktop app starts separate tasks, checks existing ones, sends follow-ups and switches between tasks; same permissions as the tasks; cl05:157 works from iOS after pairing. Plans: Plus, Pro, Business, Edu, Enterprise. Apps: desktop, ios.
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:54 Voice in Work on web and mobile; unfinished tasks continue in text. Plans: Business, Enterprise, Edu, paid. Apps: web, ios, android, desktop.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Decide whether voice starts and steers Work tasks; if built, tasks follow existing approvals and the voice provider never replaces the permission model.
 
@@ -451,13 +542,18 @@ Speak to start background tasks, check progress, and change direction, using the
 
 Share the camera or screen with the assistant during a voice call.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT and Codex: partly**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:56 Camera and screen share exist on mobile only in the older voice mode, marked deprecated; oh05:50 the new live voice has no video or screen sharing. Plans: Eligible subscribers. Apps: ios, android.
   - [https://learn.chatgpt.com/docs/features/voice.md](https://learn.chatgpt.com/docs/features/voice.md): cl05:163 On macOS, Screen context lets voice capture the front window on request; needs Screen Recording and Accessibility permission; admins can disable. Apps: desktop.
+- **Gemini mobile apps (Android and iOS): yes**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): In Live you can turn on the camera (front or rear) and share your full screen, which stop when Live is held or the screen locks. Plans: not stated on this page.
+  - [https://blog.google/products/gemini/gemini-app-updates-io-2025/](https://blog.google/products/gemini/gemini-app-updates-io-2025/) (checked 2026-12-07): Google announced on 2025-05-20 that Live camera and screen sharing is free on Android and iOS for everyone aged 18+. Plans: Free.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not decided. If built, sharing is opt-in per call with a visible indicator and a stop control.
 
@@ -481,13 +577,18 @@ Share the camera or screen with the assistant during a voice call.
 
 Voice keeps running when the app is not on screen, shows on the lock screen, and can start from the car or phone assistant.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:61 Voice continues while other apps are open or the phone is locked, controlled in Settings > Voice; oh05:60 CarPlay start; oh05:62 Start with Voice setting. Apps: ios, android.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): oh08:180 Live Activities on Lock Screen and Dynamic Island; oh08:208 idle check ends inactive background sessions. Apps: ios, android.
+- **Gemini Android app: yes**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): You can keep talking to Gemini in the background when Live notifications are on, but Live cannot be started from a locked screen and continuing there needs the lock-screen setting. Plans: not stated.
+  - [https://support.google.com/gemini/answer/14554984](https://support.google.com/gemini/answer/14554984) (checked 2026-12-07): On Android Gemini can replace Google Assistant, including on paired watches, headphones and earbuds. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/competitive-guidance.md item 127). Decide whether voice may run in the background. If built: a user setting, a visible recording indicator, an idle check, and lock-screen controls.
 
@@ -512,13 +613,17 @@ Voice keeps running when the app is not on screen, shows on the lock screen, and
 
 Clear states for microphone denied, no microphone, dropped connection, offline, reload, and only one voice session at a time.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:66 Only one voice session can run; iOS Voice Isolation tip. oh05:61 session ends on user exit, force close, usage limit or max length. Apps: ios, web, android.
   - [https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps): oh09:162 Voice uses UDP port 3478 with TCP 443 as fallback. Apps: web, ios, android.
+- **Gemini mobile apps: partly**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): The page describes camera and screen sharing stopping on hold, app exit or screen lock and needing a restart; microphone-denied and offline states are not covered. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W13). Permission denied, absent microphone, transcription failure, mute, interruption and exit all have recoverable states; exit releases capture and playback.
 
@@ -545,13 +650,29 @@ Clear states for microphone denied, no microphone, dropped connection, offline, 
 
 A microphone control that turns speech into text in the message box so the user can edit before sending; separate from live voice.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/10065434-use-dictation-on-claude-mobile](https://support.claude.com/en/articles/10065434-use-dictation-on-claude-mobile): ch01:15 Microphone icon in the chat input turns speech to text, sent as a written prompt; arrow sends and X cancels. Different from voice mode. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: ios, android.
   - [https://support.claude.com/en/articles/14554000-claude-code-power-user-tips](https://support.claude.com/en/articles/14554000-claude-code-power-user-tips): ch03:203 Claude Code: /voice in the CLI, a microphone button in Desktop, system dictation on iOS and macOS. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli, desktop, ios.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12168547-voice-dictation-faq](https://help.openai.com/en/articles/12168547-voice-dictation-faq): oh02:196 Microphone icon; audio transcribed to editable text before sending; audio kept while the chat exists. cl06:120 (learn.chatgpt.com/docs/prompting.md) Dictate button fills the composer for review. Apps: web, ios, android, desktop.
+- **Gemini mobile apps and Mac app: yes**
+  - [https://support.google.com/gemini/answer/14554984](https://support.google.com/gemini/answer/14554984) (checked 2026-12-07): Tapping the microphone in the prompt box lets you speak a prompt that stays open for up to 5 minutes, can be paused and resumed, then sent. Plans: not stated.
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): On the Mac app the mic dictates a prompt that you then send. Plans: personal or work account.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: Microphone button in the chat composer Size of the work: small.
+
+- web: use-dictation.ts, VoiceInputButton in the composer
+- mobile: not checked
+- desktop: same web UI plus shortcut dictation
+- cli: not checked
+- chrome: side-panel/voice.ts
+- vscode: built: webview dictation.ts plus capture page (ChatStateManager.ts imports dictationClient); study row V100 'Missing' is stale
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/hooks/use-dictation.ts:35`; `apps/extension-vscode/src/webview/dictation.ts:1`; `apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts`
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md item 22 (keep dictation separate from live conversation; preserve typed text) and item 121). Dictation exists on every app with a composer, keeps typed text and attachments, and is separate from live voice.
 
@@ -578,12 +699,16 @@ A microphone control that turns speech into text in the message box so the user 
 
 Words appear as the user speaks, with no short recording cap.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/voice-dictation.md](https://code.claude.com/docs/en/voice-dictation.md): cc21:160 In the CLI the transcript appears dimmed while holding and finalises on release; cc21:162 tap mode stops after 15 seconds of silence or two minutes. Apps: cli, ide.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): oh08:114 Nov 18, 2026: speech appears as text while talking; the 10 minute limit is removed; rolling out to all plans. Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android, desktop.
+- **Gemini mobile apps: partly**
+  - [https://support.google.com/gemini/answer/14554984](https://support.google.com/gemini/answer/14554984) (checked 2026-12-07): The mic stays open up to 5 minutes and can be paused; whether words appear live as you speak is not stated. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (ChatGPT)). Dictation shows words as spoken, with a documented maximum length.
 
@@ -608,13 +733,17 @@ Words appear as the user speaks, with no short recording cap.
 
 A dictation language setting and the list of languages supported.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/10065434-use-dictation-on-claude-mobile](https://support.claude.com/en/articles/10065434-use-dictation-on-claude-mobile): ch01:16,17 Mobile supports 12 languages (non-English in beta); Speech Input Language setting. Plans: All plans. Apps: ios, android.
   - [https://code.claude.com/docs/en/voice-dictation.md](https://code.claude.com/docs/en/voice-dictation.md): cc21:165 Claude Code dictation supports 20 languages and uses the language setting, falling back to English. Apps: cli, ide.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): oh08:234 Jun 26, 2026: new speech-to-text with better accuracy across languages, accents, code-switching and noise. No list of languages in the catalogue. Plans: Free to Enterprise. Apps: web, ios, android.
+- **Gemini web and mobile apps: partly**
+  - [https://support.google.com/gemini/answer/15984485](https://support.google.com/gemini/answer/15984485) (checked 2026-12-07): The Gemini language setting governs which languages the prompt-box mic accepts; no separate dictation language or full list is given. Plans: not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A dictation language setting, with the supported list shown per app.
 
@@ -639,12 +768,16 @@ A dictation language setting and the list of languages supported.
 
 Hold or tap modes, auto-send, cancel, rebindable key, coding-aware recognition, and use in agent views.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/voice-dictation.md](https://code.claude.com/docs/en/voice-dictation.md): cc21:159-167 /voice sets hold, tap or off; autoSubmit sends on release for three or more words; Esc or Ctrl+C cancels; key is rebindable; recognises coding terms and adds project name and branch as hints; works in agent view; cc21:169 Linux recorder fallbacks. Plans: claude.ai account. Apps: cli, ide.
 - **Codex and ChatGPT: partly**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): oh08:368 Optional auto-submit of dictation, off by default (mobile). cl08-pr01:206 (learn.chatgpt.com/guides/best-practices.md) Dictate instructions in the Codex desktop app. Apps: ios, android, desktop.
+- **Gemini CLI (not the consumer app): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (Claude Code)). Coding surfaces get dictation with the same controls as chat; ledger lists these as the target set.
 
@@ -669,12 +802,16 @@ Hold or tap modes, auto-send, cancel, rebindable key, coding-aware recognition, 
 
 Dictation removes filler and applies a personal word list for names, paths and code symbols.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): cl07:185 Desktop dictation cleans up text and accepts a custom dictionary for names, file paths and code symbols. Apps: desktop.
+- **Gemini Mac app: partly**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): A Use reasoning setting either tells instructions from dictation or, when off, transcribes and removes filler sounds; a custom dictionary is not mentioned. Plans: personal or work account; Apple Silicon.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not decided; see unresolved choices.
 
@@ -698,12 +835,17 @@ Dictation removes filler and applies a personal word list for names, paths and c
 
 A global shortcut that dictates into whichever app is focused.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac](https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac): ch02:133 Quick Entry dictation via Caps Lock, off by default; macOS 14+ and Speech recognition permission; Mac only. cc05:284 not on Linux. Plans: Free to Enterprise. Apps: desktop.
 - **ChatGPT: unknown**
   - [https://learn.chatgpt.com/docs/features/voice.md](https://learn.chatgpt.com/docs/features/voice.md): cl05:159 A hotkey starts voice chat; the catalogue does not show system-wide dictation into other apps. Apps: desktop.
+- **Gemini Mac app: yes**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): Holding the fn key speaks into the focused window (Speak to Window) and releasing submits, with tap-twice and Esc options. Plans: rolling out gradually; personal or work account.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2026-07-29 entry says holding Fn to dictate into the active window is rolling out in English to all Mac app users. Plans: all Mac app users, English.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (system-wide dictation is a separate native subsystem; item DESKTOP-SYSTEM-DICTATION-UNWIRED-01)). System-wide dictation is a separate native subsystem on Desktop, not a composer-only microphone.
 
@@ -729,12 +871,16 @@ A global shortcut that dictates into whichever app is focused.
 
 A control on an assistant reply speaks it, with stop, voice and speed settings.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience](https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience): oh08:90 Android: touch and hold to select text, with Copy, Read aloud and Share buttons below responses. The catalogue shows no other read-aloud page. Apps: android, ios.
+- **Gemini apps (voice setting is mobile-app only; platform of the Listen button not stated): yes**
+  - [https://support.google.com/gemini/answer/15277943](https://support.google.com/gemini/answer/15277943) (checked 2026-12-07): A Listen button next to a response reads it aloud in the voice chosen in settings; a speed control is not stated. Plans: not stated; voice choice missing in some languages.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (Read aloud listed as a message action); competitive-guidance.md item 39). Read aloud on each reply on every app with a chat screen, using the chosen voice and speed, reading the same text a user sees (rich answer blocks included).
 
@@ -760,12 +906,31 @@ A control on an assistant reply speaks it, with stop, voice and speed settings.
 
 Audio is deleted after use, and sharing recordings for model training is a separate opt-in.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/17644704-share-your-voice-recordings-with-anthropic](https://support.claude.com/en/articles/17644704-share-your-voice-recordings-with-anthropic): ch05:221 Audio from voice mode and dictation is deleted after transcription; users may opt in after the first voice chat (mobile). ch01:122 transcript kept. Plans: Free, Pro, Max, Ultra (not Team, Enterprise). Apps: ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): oh05:63 Live audio stored with the transcript for 30 days and deleted within 30 days of chat deletion. oh08:48 voice has its own data-sharing setting; oh02:197 turning it off stops sharing dictation and voice audio. Apps: web, ios, android.
+- **Gemini apps: yes**
+  - [https://support.google.com/gemini/answer/13594961](https://support.google.com/gemini/answer/13594961) (checked 2026-12-07): Sharing Live audio, video and screen shares to improve Google services is off by default and is a separate opt-in from chat history. Plans: not stated.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No way to delete already-shared recordings found in code; no per-call or first-use voice consent sheet on mobile beyond the cloud-send consent.
+
+Entry point: Settings > Privacy Size of the work: medium.
+
+- web: Settings > Privacy has 'Use my voice' toggle, default off (PrivacySection.tsx:80)
+- mobile: same toggle (TrainingPreferenceGroups.tsx:63) and a cloud-send consent before live voice (liveVoiceSession.ts:284); no first-use microphone sheet found
+- desktop: same as web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/settings/sections/PrivacySection.tsx:80`; `apps/mobile/src/features/settings/cloud-privacy/TrainingPreferenceGroups.tsx:63`; `apps/mobile/src/features/voice/services/liveVoiceSession.ts:284`
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-11-13-founder-decisions.md D-2026-11-13-03). Two switches, off until turned on: chats and voice recordings used to improve models. Say what is stored and for how long.
 
@@ -791,13 +956,17 @@ Audio is deleted after use, and sharing recordings for model training is a separ
 
 A workspace owner can switch voice, dictation or screen sharing in voice on or off.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: partly**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): ch01:125 Enterprise owners must ask Support to turn voice mode off. cc21:169 org policy can disable Claude Code voice. Plans: Enterprise. Apps: web, desktop, cli.
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/config-file/config-reference.md](https://learn.chatgpt.com/docs/config-file/config-reference.md): cl02:221 Requirements can disable dictation and real-time voice in the desktop app. Plans: Enterprise. Apps: desktop.
   - [https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md](https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md): cl04:11 Separate toggles for Voice and for screen and video sharing in Voice. Plans: Edu. Apps: web.
+- **Gemini for Workspace: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity). Workspace admins can turn voice and dictation off per workspace.
 
@@ -821,12 +990,16 @@ A workspace owner can switch voice, dictation or screen sharing in voice on or o
 
 Ask voice to translate between two languages and it keeps translating until told to stop.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): oh08:359 Jun 7, 2025: ask Voice to translate and it keeps translating between two languages until told to stop. Plans: Free, Plus, Pro. Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://blog.google/innovation-and-ai/models-and-research/gemini-models](https://blog.google/innovation-and-ai/models-and-research/gemini-models) (checked 2026-12-07): (model name) Live Translate covers 70+ languages in Meet, the Translate app and eyewear; use inside the Gemini app is not stated. Plans: Meet: eligible Google AI subscribers; Translate app: everyone.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not decided; see unresolved choices.
 
@@ -850,12 +1023,16 @@ Ask voice to translate between two languages and it keeps translating until told
 
 Record a meeting or voice note, get a transcript, summary and action items.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/18325154-use-claude-meetings](https://support.claude.com/en/articles/18325154-use-claude-meetings): ch06:41 Claude in meetings saves transcript, summary and screen descriptions, not audio; Team and Enterprise (beta). Plans: Team, Enterprise. Apps: other.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11487532-chatgpt-record](https://help.openai.com/en/articles/11487532-chatgpt-record): oh02:80-85 Record button live-transcribes, makes a summary canvas with action items; pause and resume; four hour cap; speaker labels; Google Meet auto-join. macOS desktop only (beta). Plans: Plus, Pro, Business, Enterprise, Edu. Apps: desktop.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Not decided; see unresolved choices.
 
@@ -879,12 +1056,16 @@ Record a meeting or voice note, get a transcript, summary and action items.
 
 Attach an audio file and get a transcript, summary or notes.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8555545-uploading-files-and-audio-in-chatgpt](https://help.openai.com/en/articles/8555545-uploading-files-and-audio-in-chatgpt) (this address is not in the saved catalogue; treat as unverified): oh09:76 Paid plans can attach audio (WAV, MP3, OGG, FLAC, AAC, M4A) up to 512 MB; not on Free. oh08:139 Oct 6, 2026 transcripts, summaries and notes. Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Audio can be attached up to 10 minutes total without a plan and up to 3 hours with Google AI Pro or Ultra; specific audio formats are not listed. Plans: Free 10 min; Pro and Ultra 3 hours.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not decided; see unresolved choices.
 
@@ -908,12 +1089,16 @@ Attach an audio file and get a transcript, summary or notes.
 
 Asking how to say a word gives audio playback and a phonetic breakdown.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): oh08:183 Aug 31, 2026: asking how to say a word offers audio playback and phonetics (rolling out). Apps: web, ios, android.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not decided; see unresolved choices.
 
@@ -937,12 +1122,16 @@ Asking how to say a word gives audio playback and a phonetic breakdown.
 
 Choose the microphone and the audio output for dictation and voice.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/10065434-use-dictation-on-claude-mobile](https://support.claude.com/en/articles/10065434-use-dictation-on-claude-mobile): No microphone or output picker is described; the catalogue shows only that Claude Code dictation runs a microphone check (cc21:159). Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md item 124). Provide microphone, mute, stop and input and output device selection with an understandable connection state.
 
@@ -962,6 +1151,24 @@ Choose the microphone and the audio output for dictation and voice.
 2. Choose another output during a call; sound moves there.
 
 **Verification: code inspected only.** Comparison and ledger rows disagree; no run.
+
+## CAP-voice-31 Audio Overviews (podcast-style spoken summaries)
+
+Turn documents, slides or research reports into a spoken two-voice discussion.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Audio overviews are ticked for the no-plan column and every paid plan. Plans: Free and paid.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2025-03-18 entry introduced podcast-style conversations from documents, slides and Deep Research reports. Plans: no plan limit stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

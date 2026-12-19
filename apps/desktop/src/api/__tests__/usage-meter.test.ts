@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseManagedUsageSummaryResponse } from '@agiworkforce/types';
 
 const SUMMARY = {
-  plan_tier: 'pro',
-  effective_plan_tier: 'pro',
+  plan_tier: 'premium',
+  effective_plan_tier: 'premium',
   usage_percentage: 37,
   usage_reset_at: '2026-11-01T00:00:00.000Z',
   has_usage_remaining: true,

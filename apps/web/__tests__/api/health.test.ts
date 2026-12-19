@@ -256,7 +256,7 @@ describe('Health Check API', () => {
 
     it('treats an archived earlier price beside a sellable catalog as healthy', async () => {
       stripeMocks.listPrices.mockImplementation(({ active }) =>
-        active ? CATALOG_PRICES : [retiredStripePrice('price_retired_yearly', 'pro', 'yearly')],
+        active ? CATALOG_PRICES : [retiredStripePrice('price_retired_yearly', 'premium', 'yearly')],
       );
 
       const data = await (

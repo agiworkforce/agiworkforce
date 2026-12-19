@@ -349,6 +349,22 @@ impl Walk {
         if self.units.len() >= MAX_UNITS {
             return false;
         }
+        // `a[x]=1 cmd` evaluates the subscript as arithmetic, and a name in it
+        // may hold `a[$(rm -rf y)]`. The assignment is dropped from the words
+        // below, so it is checked here, where it can still make the line
+        // unreadable.
+        if leading_assignment_reads_a_name(slice) {
+            let written: Vec<&str> = slice
+                .iter()
+                .filter_map(|token| match token {
+                    Token::Word(word) => Some(word.as_str()),
+                    _ => None,
+                })
+                .collect();
+            let mut unit = CommandUnit::opaque(&written.join(" "));
+            unit.speculative = speculative;
+            self.units.push(unit);
+        }
         let Some(words) = command_words(slice) else {
             return true;
         };
@@ -911,6 +927,18 @@ pub(super) struct ShellWord {
     pub(super) dynamic: bool,
 }
 
+impl ShellWord {
+    /// True when the shell composes this word at run time and it can come out
+    /// as an option: `$'-delete'`, `-{delete,print}`, `"$FLAG"`, and an
+    /// unquoted glob that starts with a wildcard (`*`, `?`, `[a-z]`), which
+    /// expands to a file named `--pre=sh` when the folder holds one. A glob
+    /// that starts with a literal letter or path (`src/*.rs`) cannot start an
+    /// option, so it is not swept up.
+    pub(super) fn may_become_option(&self) -> bool {
+        self.dynamic && self.text.starts_with(['$', '`', '{', '-', '*', '?', '['])
+    }
+}
+
 /// The words of one command segment, program first, read with the grammar the
 /// command walk uses. A classifier that splits on whitespace instead reads
 /// `'-delete'`, `-"exec"` and `-d'o'` as operands, so a quoted flag looks like
@@ -1299,6 +1327,28 @@ fn join_program(program: &str, rest: &[String]) -> String {
         .join(" ")
 }
 
+/// True when an environment assignment ahead of the program has an array
+/// subscript that names something (`a[x]=1`, `a[$y]=1`): bash and zsh evaluate
+/// the subscript as arithmetic, which reads a variable's value in turn.
+fn leading_assignment_reads_a_name(slice: &[Token]) -> bool {
+    let mut after_redirect = false;
+    for token in slice {
+        match token {
+            Token::Redirect => after_redirect = true,
+            Token::Separator => {}
+            Token::Word(_) if after_redirect => after_redirect = false,
+            Token::Word(word) if is_env_assignment(word) => {
+                if subscript_assignment_reads_a_name(word) {
+                    return true;
+                }
+            }
+            Token::Word(word) if SHELL_KEYWORDS.contains(&word.as_str()) => {}
+            Token::Word(_) => return false,
+        }
+    }
+    false
+}
+
 /// Drop everything the shell consumes before the program name, keywords, brace
 /// and test delimiters, environment assignments and leading redirections, and
 /// return the simple command's words, program first.
@@ -1487,15 +1537,7 @@ pub(super) fn expands_at(chars: &[char], index: usize) -> bool {
 }
 
 fn is_env_assignment(token: &str) -> bool {
-    let Some((name, _)) = token.split_once('=') else {
-        return false;
-    };
-    !name.is_empty()
-        && name
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    super::argv::is_env_assignment(token)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

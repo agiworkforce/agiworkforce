@@ -2,12 +2,25 @@
 id: "DOC-70-qa-product-improvement-plan"
 type: "plan"
 title: "AGI Workforce product improvement plan"
-last_reviewed: "2026-11-25"
+last_reviewed: "2026-12-12"
 revision: "qa/web 76a905eb96"
 ---
 # AGI Workforce product improvement plan
 
 Master record for the owner's 25 November 2026 improvement brief (verbatim in the appendix). Read this first when resuming. Keep requirements here; other files only point to it.
+
+## Checked 2026-12-12
+
+This is a working record of the owner's brief of 2026-11-25, written on the `qa/web` branch. Read against `origin/main` (`241fadb64b`), the code and `audit/`, the dated status below changed in these places. Everything not named here was not rechecked and keeps its 2026-11-25 wording; treat the Implementation, Visual and Functional columns as history, not as today's state.
+
+- **Branch and commits.** "Nothing pushed" is out of date: the base `deb9293924` and the commits named under "Done so far" that were checked (`102969308d`, `4af83eb847`, `3d06c1a1f0`, `76a905eb96`, `f083a7c268`, `a33439c658`) are all on `origin/main`. The worktree path is machine-local and may no longer exist.
+- **R-13 model refresh.** Model IDs, aliases, defaults and prices now come from the generated catalog (`pnpm sync:models`, `packages/ai/model-registry/catalog/model-families.json`; AGENTS.md section 4). A dated check against the providers' official pages was not found; the catalog tooling is the owner of this row.
+- **R-14 Sarvam AI.** Not started. No Sarvam provider exists in `packages` or `apps`; the only mention is a routing overlay note in `packages/ai/routing/src/indic.ts`. The founder's instruction of 2026-11-30 lets Sarvam AI be used where lawful, so nothing blocks it except the credential and the official API check.
+- **R-15 regional pricing, and owner decision 10.** Settled by `docs/decisions/2026-11-28-global-usd-catalog.md`: one USD price per plan, no country price, India treated like every other country. Close R-15 as decided; the region fields of the Fable plan remain an engineering question.
+- **R-9 identity.** The chat system prompt now says "You are AGI, the AI assistant in AGI Workforce, a product of AGI Automation LLC" (`apps/web/lib/prompts/chat-system-prompt.ts:360`), which is the wording of owner decision 13. The 2026-11-25 failure ("I can't see the exact model name") was not asked again, so Functional stays unknown.
+- **R-17 per-app loop.** "Desktop, Mobile, CLI, VS Code, Chrome not started" is out of date: the ledger holds visual QA records for all five dated 2026-12-06 (see `start-here/where-things-stand.md`). Their findings are rows in `audit/registers/known-flaws.md`.
+- **Open defects and owner decisions 1 to 18.** Not rechecked: the code sandbox reservation, one-click artifact publishing, the lost character in the project composer, hydration error 418 and the two failing test files. The owner decisions were not searched one by one; only 10 (regional pricing) and 13 (identity wording) were matched to a record.
+- **Where the rest lives.** Defects are in `audit/registers/known-flaws.md`; what was seen working is in `audit/ledger/verification-records.jsonl`. This page is not a build output (no tool in `knowledge-base/tools` or `70-qa/tools` writes it).
 
 ## Where the work is
 

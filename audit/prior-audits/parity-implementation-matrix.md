@@ -2,7 +2,15 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-09-21
+Last updated: 2026-12-12
+
+Checked 2026-12-12: this file is a dated historical record that other documents cite (product
+definition, requirements, experience contract, competitive guidance and `check:capability-preconditions`
+read it). Its tables describe the revisions and dates they name, not the current tree, and it is
+not a list of open work. Open product work lives in `registers/known-flaws.md`,
+`registers/capability-gaps.csv`, `registers/ui-gaps.csv`, `ledger/` and `plan/waves.md`; current
+competitor targets are in `docs/research/chatgpt-claude-ecosystem-delta-2026-09-21.md`. The body
+below was not rewritten.
 
 This is the implementation-facing parity matrix for AGI. It turns the high-level source of truth into feature, option, component, contract, and surface requirements that technical agents can execute without inventing their own product.
 

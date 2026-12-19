@@ -17,7 +17,7 @@ insert into public.usage_limit_promotions (id, kind, starts_at, ends_at, plans,
           array['basic'], 1000, 'promotion', 1, 7, 80);
 
 insert into public.subscriptions (id, user_id, plan_tier, status)
-  values ('00000000-0000-4000-8000-00000000b001', 'user_wipe_a', 'pro', 'active');
+  values ('00000000-0000-4000-8000-00000000b001', 'user_wipe_a', 'premium', 'active');
 insert into public.token_credits (id, user_id, subscription_id, period_start, period_end)
   values ('00000000-0000-4000-8000-00000000d001', 'user_wipe_a',
           '00000000-0000-4000-8000-00000000b001', now(), now() + interval '30 days');
@@ -113,17 +113,17 @@ insert into public.free_usage_budget_alerts (line_id, period_start, threshold_pc
   values ('wipe_line', date_trunc('month', now())::date, 50, 500, 1000);
 insert into public.managed_usage_plan_breaker_holds (user_id, idempotency_key, plan_tier, day,
                                                      admitted_microusd)
-  values ('user_wipe_a', 'wipe-usage-1', 'pro', current_date, 10);
+  values ('user_wipe_a', 'wipe-usage-1', 'premium', current_date, 10);
 insert into public.managed_usage_plan_daily_accounts (plan_tier, day, user_id, legitimate_microusd)
-  values ('pro', current_date, 'user_wipe_a', 1000);
+  values ('premium', current_date, 'user_wipe_a', 1000);
 insert into public.managed_usage_plan_daily_spend (plan_tier, day, committed_microusd)
-  values ('pro', current_date, 10)
+  values ('premium', current_date, 10)
   on conflict (plan_tier, day) do nothing;
 insert into public.managed_usage_plan_daily_spend_changes (plan_tier, day, delta_microusd)
-  values ('pro', current_date, -10);
+  values ('premium', current_date, -10);
 insert into public.managed_usage_plan_breaker_alerts (plan_tier, day, kind, committed_microusd,
                                                       threshold_microusd)
-  values ('pro', current_date, 'alert', 10, 5);
+  values ('premium', current_date, 'alert', 10, 5);
 insert into public.organization_spend_ceiling_alerts (organization_id, period_start, threshold_pct,
                                                       billing_state, ceiling_microusd, used_microusd)
   values ('00000000-0000-4000-8000-00000000a001', date_trunc('month', now())::date, 80, 'active',

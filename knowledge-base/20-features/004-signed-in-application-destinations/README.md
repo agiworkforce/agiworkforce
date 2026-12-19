@@ -27,7 +27,7 @@ This area is the set of places a signed-in person can go inside the app: the new
 | [F004-08](F004-08-devices-and-remote-sessions.md) | Devices and remote sessions | partly | partly | built | partly | no | no |
 | [F004-09](F004-09-library-artifacts-images-and-media-jobs.md) | Library, artifacts, images and media jobs | partly | partly | partly | partly | no | no |
 | [F004-10](F004-10-shared-items.md) | Shared items | built | built | no | no | no | no |
-| [F004-11](F004-11-agents-custom-assistants.md) | Agents (custom assistants) | built | built | built | no | no | no |
+| [F004-11](F004-11-agents-custom-assistants.md) | Agents (custom assistants) | partly | partly | partly | no | no | no |
 | [F004-12](F004-12-skills-plugins-and-connected-accounts.md) | Skills, plugins and connected accounts | built | built | partly | partly | built | no |
 | [F004-13](F004-13-models-usage-billing-and-settings.md) | Models, usage, billing and settings | partly | partly | partly | partly | built | built |
 | [F004-14](F004-14-workspace-admin-developer-console-and-help.md) | Workspace admin, developer console and help | built | built | built | partly | partly | no |

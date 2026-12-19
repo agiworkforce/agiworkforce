@@ -320,7 +320,12 @@ async function handleMessageAsync(message: ExtensionMessage): Promise<ExtensionR
       return capturePageObservation(message.pageUrl);
 
     case 'FILL_OBSERVED_FORM':
-      return fillObservedForm(message.plan, message.pageUrl, message.formSnapshotId);
+      return fillObservedForm(message.plan, message.pageUrl, message.formSnapshotId, {
+        ...(message.confirmedIdentifiers
+          ? { confirmedIdentifiers: message.confirmedIdentifiers }
+          : {}),
+        describeOnly: message.describeOnly === true,
+      });
 
     case 'CAPTURE_EDITABLE_SELECTION':
       return captureEditableSelection(message.pageUrl, message.selectedText, message.owner);

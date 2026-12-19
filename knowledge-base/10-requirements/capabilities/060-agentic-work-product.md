@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Work-task composer.** The user can open a dedicated entry to describe and start an agentic work task (not a plain chat turn) and it starts a real agent run.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome partial
 - Feature: [F060-01 Start a task from a goal](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
 - Competitor trace: CAP-agent-actions-01
 
@@ -68,14 +68,14 @@ revision: "f51d16e747"
 
 **Model/profile selection.** The user can pick the model (or profile) the task runs on, and the run records it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code done, Chrome done
 - Feature: [F060-02 Choose sources, tools, place, model and effort](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
 
 ## S60.09
 
 **Effort selection.** The user can set reasoning effort for the task and it is sent with the run.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code done, Chrome done
 - Feature: [F060-02 Choose sources, tools, place, model and effort](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
 
 ## S60.10
@@ -201,28 +201,28 @@ revision: "f51d16e747"
 
 **Restart task.** The user can restart a finished task with the same inputs.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome missing
 - Feature: [F060-08 Retry, restart and duplicate](../../20-features/060-agentic-work-product/F060-08-retry-restart-and-duplicate.md)
 
 ## S60.26
 
 **Duplicate task.** The user can duplicate a task into a new editable task.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Feature: [F060-08 Retry, restart and duplicate](../../20-features/060-agentic-work-product/F060-08-retry-restart-and-duplicate.md)
 
 ## S60.27
 
 **Save as routine.** From a task the user can save it as a routine/schedule that reruns it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F060-09 Save a task as a routine or a skill](../../20-features/060-agentic-work-product/F060-09-save-a-task-as-a-routine-or-a-skill.md)
 
 ## S60.28
 
 **Save as Skill.** From a finished task the user can save its procedure as a reusable Skill.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI done, VS Code missing, Chrome missing
 - Feature: [F060-09 Save a task as a routine or a skill](../../20-features/060-agentic-work-product/F060-09-save-a-task-as-a-routine-or-a-skill.md)
 
 ## S60.29

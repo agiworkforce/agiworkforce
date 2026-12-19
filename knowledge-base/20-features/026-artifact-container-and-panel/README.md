@@ -25,7 +25,7 @@ An artifact is a finished piece of work the assistant makes in a chat, such as a
 | [F026-06](F026-06-copy-and-export.md) | Copy and export | built | built | built | built | built | partly |
 | [F026-07](F026-07-sharing-and-visibility.md) | Sharing and visibility | built | built | built | built | built | no |
 | [F026-08](F026-08-library-projects-copies-and-handoff-to-another-cha.md) | Library, projects, copies, and handoff to another chat | partly | partly | partly | partly | no | partly |
-| [F026-09](F026-09-edit-requests-selection-comments-collected-request.md) | Edit requests: selection, comments, collected requests (not built per brief) | partly | partly | partly | no | no | no |
+| [F026-09](F026-09-edit-requests-selection-comments-collected-request.md) | Edit requests: selection, comments, collected requests (not built per brief) | partly | built | partly | no | no | no |
 | [F026-10](F026-10-connected-data-status-refresh-and-artifact-usage-n.md) | Connected-data status, refresh, and artifact usage (not built per brief) | partly | partly | no | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/026-artifact-container-and-panel.md](../../10-requirements/capabilities/026-artifact-container-and-panel.md).

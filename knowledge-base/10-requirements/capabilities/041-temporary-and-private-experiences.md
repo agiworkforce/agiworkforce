@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Temporary-chat entry.** The user can start a temporary chat (or make new chats temporary by default) from the chat surface.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Seen in a real run: Web PARTIAL
 - Feature: [F041-01 Start a temporary chat](../../20-features/041-temporary-and-private-experiences/F041-01-start-a-temporary-chat.md)
 - Competitor trace: CAP-conversations-and-history-13, CAP-privacy-and-data-controls-07
@@ -50,7 +50,7 @@ revision: "f51d16e747"
 
 **Memory-write exclusion.** Nothing from a temporary chat is saved to memory.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F041-03 Memory and custom-instruction choices in temporary chat](../../20-features/041-temporary-and-private-experiences/F041-03-memory-and-custom-instruction-choices-in-temporary.md)
 - Competitor trace: CAP-conversations-and-history-14, CAP-conversations-and-history-15, CAP-privacy-and-data-controls-07
 
@@ -66,7 +66,7 @@ revision: "f51d16e747"
 
 **Plugin availability in temporary mode.** The user can tell which plugins/connectors work in a temporary chat and how they behave there.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome partial
 - Feature: [F041-04 Plugins and connectors in temporary chat](../../20-features/041-temporary-and-private-experiences/F041-04-plugins-and-connectors-in-temporary-chat.md)
 - Competitor trace: CAP-conversations-and-history-14
 
@@ -74,7 +74,7 @@ revision: "f51d16e747"
 
 **File-retention explanation.** The product explains what happens to files attached in a temporary chat and for how long they are kept.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome partial
 - Seen in a real run: Web UI_ONLY
 - Feature: [F041-05 Files and generated images in temporary chats](../../20-features/041-temporary-and-private-experiences/F041-05-files-and-generated-images-in-temporary-chats.md)
 - Competitor trace: CAP-conversations-and-history-14, CAP-privacy-and-data-controls-04, CAP-privacy-and-data-controls-07

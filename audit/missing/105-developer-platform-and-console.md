@@ -6,27 +6,9 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S105.05: API playground.
-
-- Done when: Developers can send test requests to the API from a browser playground and see the response.
-- Wave: 5
-- Build on: web, desktop
-
-## S105.06: Request builder.
-
-- Done when: Developers can compose an API request (model, params, messages) in a form and copy it as code.
-- Wave: 5
-- Build on: web, desktop
-
 ## S105.07: Streaming event inspector.
 
 - Done when: Developers can watch the raw streamed events of an API call in an inspector.
-- Wave: 5
-- Build on: web, desktop
-
-## S105.08: Tool-call inspector.
-
-- Done when: Developers can inspect the tool calls (arguments, results) made during an API request.
 - Wave: 5
 - Build on: web, desktop
 

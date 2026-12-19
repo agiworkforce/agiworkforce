@@ -69,7 +69,7 @@ const PURCHASE_WORDS =
   /upgrade|restore purchases|compare plans|view plans|buy|top-up|credits|contact sales|invoice|manage billing|purchase/i;
 
 function signInAs(input: {
-  tier: 'free' | 'pro' | 'max' | 'team';
+  tier: 'free' | 'premium' | 'max' | 'team';
   status: string;
   source: MeSubscriptionSource;
   periodEnd?: number | null;
@@ -150,7 +150,7 @@ describe('a build that sells nothing', () => {
 
   it.each([
     ['free', 'none', 'none'],
-    ['pro', 'active', 'stripe'],
+    ['premium', 'active', 'stripe'],
   ] as const)(
     'keeps the plan sheet off the plan screen of a %s account',
     (tier, status, source) => {
@@ -164,7 +164,7 @@ describe('a build that sells nothing', () => {
   );
 
   it('tells a web-billed account where its plan is managed without linking there', () => {
-    signInAs({ tier: 'pro', status: 'active', source: 'stripe', periodEnd: 1_800_000_000 });
+    signInAs({ tier: 'premium', status: 'active', source: 'stripe', periodEnd: 1_800_000_000 });
     const screen = render(<CloudBillingScreen />);
 
     expect(screen.getByText('Managed on the web')).toBeTruthy();
@@ -174,7 +174,7 @@ describe('a build that sells nothing', () => {
   });
 
   it('does not credit an organization for a personal plan given without a purchase', () => {
-    signInAs({ tier: 'pro', status: 'active', source: 'manual' });
+    signInAs({ tier: 'premium', status: 'active', source: 'manual' });
     const screen = render(<CloudBillingScreen />);
 
     expect(screen.getByText('Included with your account')).toBeTruthy();
@@ -182,7 +182,7 @@ describe('a build that sells nothing', () => {
     expect(visibleText(screen.toJSON())).not.toMatch(PURCHASE_WORDS);
   });
 
-  it.each(['pro', 'team'] as const)(
+  it.each(['premium', 'team'] as const)(
     'shows no end or renewal date for a %s plan given without a purchase',
     (tier) => {
       signInAs({ tier, status: 'active', source: 'manual', periodEnd: 1_800_000_000 });
@@ -196,7 +196,7 @@ describe('a build that sells nothing', () => {
   );
 
   it('keeps the end date of a plan given without a purchase once it is set to end', () => {
-    signInAs({ tier: 'pro', status: 'active', source: 'manual', periodEnd: 1_800_000_000 });
+    signInAs({ tier: 'premium', status: 'active', source: 'manual', periodEnd: 1_800_000_000 });
     useTierStore.setState({ billingCancelsAtPeriodEnd: true });
     const screen = render(<CloudBillingScreen />);
 
@@ -205,7 +205,7 @@ describe('a build that sells nothing', () => {
   });
 
   it('labels the end date of a plan bought on the web as a renewal', () => {
-    signInAs({ tier: 'pro', status: 'active', source: 'stripe', periodEnd: 1_800_000_000 });
+    signInAs({ tier: 'premium', status: 'active', source: 'stripe', periodEnd: 1_800_000_000 });
     const screen = render(<CloudBillingScreen />);
 
     expect(screen.getByText('Renews')).toBeTruthy();
@@ -213,7 +213,7 @@ describe('a build that sells nothing', () => {
   });
 
   it('shows no end date for a plan given without a purchase when the server sends none', () => {
-    signInAs({ tier: 'pro', status: 'active', source: 'manual' });
+    signInAs({ tier: 'premium', status: 'active', source: 'manual' });
     const screen = render(<CloudBillingScreen />);
 
     expect(screen.getByText('Included with your account')).toBeTruthy();
@@ -230,9 +230,9 @@ describe('a build that sells nothing', () => {
   });
 
   it.each([
-    ['pro', 'stripe', 'Managed on the web'],
+    ['premium', 'stripe', 'Managed on the web'],
     ['team', 'manual', 'By your organization'],
-    ['pro', 'manual', 'Included with your account'],
+    ['premium', 'manual', 'Included with your account'],
   ] as const)(
     'names the %s plan from %s billing in both reviewer notes as the screen does',
     (tier, source, label) => {
@@ -353,7 +353,7 @@ describe('a build that sells nothing', () => {
       const screen = render(
         <PaywallBottomSheet
           feature={feature}
-          requiredTier="pro"
+          requiredTier="premium"
           recoveryAction={recoveryAction}
           primaryActionUnavailableMessage="Plan changes aren't available in this app right now."
           onDismiss={jest.fn()}
@@ -387,7 +387,7 @@ describe('a build that sells nothing', () => {
       const screen = render(
         <PaywallBottomSheet
           feature={feature}
-          requiredTier="pro"
+          requiredTier="premium"
           reason={reason}
           onDismiss={jest.fn()}
         />,
@@ -403,7 +403,7 @@ describe('a build that sells nothing', () => {
     const screen = render(
       <PaywallBottomSheet
         feature="token_cap"
-        requiredTier="pro"
+        requiredTier="premium"
         reason="Your rolling 5-hour usage limit is reached. Wait for earlier usage to leave the window or upgrade for a higher limit."
         onDismiss={jest.fn()}
       />,

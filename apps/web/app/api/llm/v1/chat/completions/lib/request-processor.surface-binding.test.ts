@@ -11,7 +11,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const AUTO_MODEL = getDefaultAutoRoutingProfile().id;
 
 const mocks = vi.hoisted(() => ({
@@ -80,7 +80,7 @@ const DISABLED_POLICY = {
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -101,7 +101,7 @@ function chatRequest(
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: options.model ?? PRO_CHAT_MODEL,
+      model: options.model ?? PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: message }],
       stream: true,
       ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),

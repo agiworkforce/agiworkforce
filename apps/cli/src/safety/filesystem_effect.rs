@@ -181,7 +181,17 @@ fn git_effect(rest: &[&str]) -> FilesystemEffect {
 }
 
 /// The strongest filesystem effect any segment of `command` can have.
+///
+/// A line the parenthesis rule does not read (`git status\r(N)`) is another
+/// command in zsh than the words show, and so is one with whitespace the shells
+/// and the word splitting read differently ([`super::has_ambiguous_whitespace`]):
+/// its effect is not known.
 pub(crate) fn classify_filesystem_effect(command: &str) -> FilesystemEffect {
+    if super::has_ambiguous_whitespace(command)
+        || !super::segments_with_unreadable_parenthesis(command).is_empty()
+    {
+        return FilesystemEffect::Unknown;
+    }
     super::split_segments(command)
         .iter()
         .map(|segment| classify_segment(segment))
@@ -255,10 +265,11 @@ fn classify_segment(segment: &str) -> FilesystemEffect {
                 FilesystemEffect::Read
             }
         }
-        "xargs" => match super::xargs_payload(segment) {
-            Some(payload) => classify_segment(&payload),
-            None => FilesystemEffect::None,
-        },
+        "xargs" => super::xargs_payloads(segment)
+            .iter()
+            .map(|payload| classify_segment(payload))
+            .max()
+            .unwrap_or(FilesystemEffect::None),
         _ if DELETES.contains(&base) => FilesystemEffect::Delete,
         _ if WRITES.contains(&base) => FilesystemEffect::Write,
         _ if METADATA.contains(&base) => FilesystemEffect::Metadata,

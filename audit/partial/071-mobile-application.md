@@ -6,6 +6,17 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
+## S71.21: Lock-screen widgets where supported.
+
+- Done when: Where the OS supports it, the user can place an AGI widget on the lock screen.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | partial | iOS 18 control placeable on lock screen only; no lock-screen widget families (accessory*) and nothing on Android | iOS 18 control placeable on lock screen only; no lock-screen widget families (accessory*) and nothing on Android |
+
+Code: `apps/mobile/native/ios/AGIWidgets/AGIWidgets.swift:90-98`
+
 ## S71.31: App-store purchase and restoration.
 
 - Done when: The user can buy a plan or credits through the App Store / Google Play and restore purchases.

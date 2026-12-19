@@ -1,5 +1,7 @@
 # Release Readiness: Single Source of Truth
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical task list as of 2026-09-22, not a list of open work. Counts, branch state and sequencing are dated. Launch items still open (BILL, MOB, INFRA, DPDP ids) are held by `audit/decisions/founder-actions.md` and `audit/blockers/`; this file is deleted once each is confirmed there.
+
 Status: Historical release-execution snapshot; not current release authority
 Owner: Release lead (orchestrator)
 Branch: `release/readiness-2026-08-25`

@@ -24,7 +24,7 @@ vi.mock('@/lib/services/notification-service', async (importOriginal) => ({
 
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: () => true,
-  resolvePlanTier: () => 'pro',
+  resolvePlanTier: () => 'premium',
   isValidPlanTier: () => true,
   getTierMapping: () => ({}),
   getEnterpriseProductId: () => null,

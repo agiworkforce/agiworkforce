@@ -732,7 +732,7 @@ describe('the agreement to a named provider', () => {
   ])(
     'refuses a free %s request without the agreement, so media cannot go round it',
     async (_kind, model) => {
-      mocks.plan.mockResolvedValue('max_15x');
+      mocks.plan.mockResolvedValue('ultra');
       mocks.consent.mockResolvedValue(null);
 
       const response = await send({ model });
@@ -768,7 +768,7 @@ describe('the agreement to a named provider', () => {
   ])(
     'sends nothing for the %s model when it has no notice a person could have agreed to',
     async (_kind, model) => {
-      mocks.plan.mockResolvedValue('max_15x');
+      mocks.plan.mockResolvedValue('ultra');
       mocks.noticeWithheld = true;
       if (model === chatModel) mocks.plan.mockResolvedValue('free');
 
@@ -788,7 +788,7 @@ describe('the agreement to a named provider', () => {
   ])(
     'does not point a refused free %s request at a chat model that cannot make one',
     async (_kind, model) => {
-      mocks.plan.mockResolvedValue('max_15x');
+      mocks.plan.mockResolvedValue('ultra');
       mocks.consent.mockResolvedValue(null);
 
       const { error } = await (await send({ model })).json();

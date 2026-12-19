@@ -84,7 +84,7 @@ describe('GET /api/usage', () => {
   });
 
   it('publishes the spendable credit balance and whether it will actually be spent', async () => {
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: 20_000_000,
       credits_used_microusd: 1_000_000,
@@ -103,7 +103,7 @@ describe('GET /api/usage', () => {
   });
 
   it('reports an unknown balance rather than zero when the credit lookup fails', async () => {
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: 20_000_000,
       credits_used_microusd: 1_000_000,
@@ -123,7 +123,7 @@ describe('GET /api/usage', () => {
 
   it('includes session/weekly/flagship-weekly fields derived from real rolling-window spend for a paid tier', async () => {
     mockGetSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_start: '2026-07-01T00:00:00.000Z',
       current_period_end: '2026-08-01T00:00:00.000Z',
@@ -240,7 +240,7 @@ describe('GET /api/usage', () => {
   });
 
   it('reports no immediately available usage when a shared rolling admission window is exhausted', async () => {
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: 20_000_000,
       credits_used_microusd: 1_000_000,
@@ -272,7 +272,7 @@ describe('GET /api/usage', () => {
   });
 
   it('keeps non-flagship work available when only the flagship sub-limit is exhausted', async () => {
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: 20_000_000,
       credits_used_microusd: 1_000_000,

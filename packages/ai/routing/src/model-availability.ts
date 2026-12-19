@@ -44,7 +44,7 @@ export interface ModeAvailability {
   available: boolean;
   reason: ModelAvailabilityReason;
   /** Set only for `plan`: the lowest plan that serves the model. */
-  minimumPlan: 'basic' | 'pro' | 'max' | null;
+  minimumPlan: 'basic' | 'premium' | 'max' | null;
   /** Set only for `needs_key`: providers whose key would serve the model. */
   keyProviders: readonly string[];
 }

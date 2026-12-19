@@ -13,26 +13,26 @@ describe('desktop cloud plan entitlements', () => {
 
       useAuthStore.getState().setPlan(plan);
 
-      expect(useAuthStore.getState().isPro).toBe(false);
+      expect(useAuthStore.getState().isPaid).toBe(false);
     },
   );
 
-  it.each(['basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'] as const)(
+  it.each(['basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const)(
     'recognizes the shared paid %s plan',
     (plan) => {
       expect(isPaidCloudPlan(plan)).toBe(true);
 
       useAuthStore.getState().setPlan(plan);
 
-      expect(useAuthStore.getState().isPro).toBe(true);
+      expect(useAuthStore.getState().isPaid).toBe(true);
     },
   );
 
-  it('derives Max 20x and Team account updates from the same shared rule', () => {
-    useAuthStore.getState().setAccount({ plan: 'max_15x' });
-    expect(useAuthStore.getState().isPro).toBe(true);
+  it('derives Ultra and Team account updates from the same shared rule', () => {
+    useAuthStore.getState().setAccount({ plan: 'ultra' });
+    expect(useAuthStore.getState().isPaid).toBe(true);
 
     useAuthStore.getState().setAccount({ plan: 'team' });
-    expect(useAuthStore.getState().isPro).toBe(true);
+    expect(useAuthStore.getState().isPaid).toBe(true);
   });
 });

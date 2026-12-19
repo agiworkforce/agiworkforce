@@ -183,7 +183,7 @@ describe('scheduled managed agent executor', () => {
       state: null,
     });
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
     } as never);
     vi.mocked(getSlotForModel).mockReturnValue('general_balanced_pro');
@@ -458,7 +458,7 @@ describe('scheduled managed agent executor', () => {
     expect(resolveAutoRoute).toHaveBeenCalledWith(
       expect.objectContaining({
         selection: 'auto-balanced',
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         trustMode: 'managed_cloud',
         runtimeProfileId: 'web/cloud-chat',
       }),
@@ -474,7 +474,7 @@ describe('scheduled managed agent executor', () => {
         userId: 'user-1',
         idempotencyKey: 'schedule-run:run-1',
         estimatedCostMicrousd: 20_000,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
       }),
     );
@@ -506,7 +506,7 @@ describe('scheduled managed agent executor', () => {
   });
 
   it('tells the preamble which model the route serves and the selection that chose it', async () => {
-    const model = getDefaultModelFor('pro', 'chat');
+    const model = getDefaultModelFor('premium', 'chat');
     vi.mocked(resolveAutoRoute).mockReturnValueOnce({
       status: 'selected',
       requestedSelection: 'auto-balanced',

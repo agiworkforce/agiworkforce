@@ -17,11 +17,11 @@ const TIER_LADDER = [
   'byok',
   'free',
   'basic',
-  'pro',
+  'premium',
   'team',
   'max',
   'team_premium',
-  'max_15x',
+  'ultra',
   'enterprise',
 ] as const;
 
@@ -53,10 +53,10 @@ describe('guardProviderSwitch, same-provider switches are always allowed', () =>
     'byok',
     'free',
     'basic',
-    'pro',
+    'premium',
     'team',
     'max',
-    'max_15x',
+    'ultra',
     'enterprise',
   ] as const;
 
@@ -77,10 +77,10 @@ describe('guardProviderSwitch, auto-mode switches are always allowed', () => {
     'byok',
     'free',
     'basic',
-    'pro',
+    'premium',
     'team',
     'max',
-    'max_15x',
+    'ultra',
     'enterprise',
   ] as const;
 
@@ -96,8 +96,8 @@ describe('guardProviderSwitch, auto-mode switches are always allowed', () => {
 });
 
 describe('guardProviderSwitch, cross-provider switch gating', () => {
-  const BLOCKED_TIERS = ['local', 'byok', 'free', 'basic', 'pro', 'team'] as const;
-  const ALLOWED_TIERS = ['max', 'max_15x', 'enterprise'] as const;
+  const BLOCKED_TIERS = ['local', 'byok', 'free', 'basic', 'premium', 'team'] as const;
+  const ALLOWED_TIERS = ['max', 'ultra', 'enterprise'] as const;
 
   for (const tier of BLOCKED_TIERS) {
     it(`blocks Anthropic→OpenAI on tier=${tier}`, () => {
@@ -142,7 +142,7 @@ describe('tierAtLeast', () => {
   });
 
   it('pro is NOT at least max', () => {
-    expect(tierAtLeast('pro', 'max')).toBe(false);
+    expect(tierAtLeast('premium', 'max')).toBe(false);
   });
 
   it('max is at least max', () => {

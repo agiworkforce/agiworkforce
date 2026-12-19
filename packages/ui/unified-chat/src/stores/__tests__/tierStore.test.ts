@@ -39,10 +39,10 @@ describe('tierStore', () => {
       ['byok', true],
       ['free', true],
       ['basic', false],
-      ['pro', false],
+      ['premium', false],
       ['team', false],
       ['max', false],
-      ['max_15x', false],
+      ['ultra', false],
       ['enterprise', false],
     ] as const)('%s → %s', (tier, expected) => {
       useTierStore.getState().setTier(tier);
@@ -56,10 +56,10 @@ describe('tierStore', () => {
       ['byok', false],
       ['free', false],
       ['basic', false],
-      ['pro', false],
+      ['premium', false],
       ['team', false],
       ['max', true],
-      ['max_15x', true],
+      ['ultra', true],
       ['enterprise', true],
     ] as const)('%s → %s', (tier, expected) => {
       useTierStore.getState().setTier(tier);
@@ -96,7 +96,7 @@ describe('tierStore', () => {
     });
 
     it('upgrade-required for cross-provider below Max and for Team', () => {
-      for (const tier of ['local', 'byok', 'free', 'basic', 'pro', 'team'] as const) {
+      for (const tier of ['local', 'byok', 'free', 'basic', 'premium', 'team'] as const) {
         useTierStore.setState({ tier, currentConversationProvider: 'anthropic' });
         expect(selectProviderSwitchGate(useTierStore.getState(), 'openai')).toBe(
           'upgrade-required',
@@ -104,7 +104,7 @@ describe('tierStore', () => {
       }
     });
 
-    it.each(['max', 'max_15x', 'enterprise'] as const)('allows cross-provider on %s', (tier) => {
+    it.each(['max', 'ultra', 'enterprise'] as const)('allows cross-provider on %s', (tier) => {
       useTierStore.setState({ tier, currentConversationProvider: 'anthropic' });
       expect(selectProviderSwitchGate(useTierStore.getState(), 'openai')).toBe('allow');
     });
@@ -125,7 +125,7 @@ describe('learning the plan reconciles a selection the plan cannot make', () => 
   it('leaves Auto alone on a plan that pays for it', () => {
     const auto = getDefaultAutoRoutingProfile().id;
     useModelStore.setState({ selectedModelId: auto });
-    useTierStore.getState().setTier('pro');
+    useTierStore.getState().setTier('premium');
     expect(useModelStore.getState().selectedModelId).toBe(auto);
   });
 

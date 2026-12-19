@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 107. Discovery, social, and public-content products
 
-65 open gaps that touch this area. Area page: [20-features/107-discovery-social-and-public-content-products](../../20-features/107-discovery-social-and-public-content-products/README.md).
+66 open gaps that touch this area. Area page: [20-features/107-discovery-social-and-public-content-products](../../20-features/107-discovery-social-and-public-content-products/README.md).
 
 ## CMP-CP341
 
@@ -467,13 +467,23 @@ revision: "f51d16e747"
 
 ## GAP-F107-08-NOTBUILT
 
-**Comments, blocking and muting: not built on Web, Desktop**
+**Comments, blocking and muting: not built on Web, Desktop, Mobile**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop
+- Apps: Web, Desktop, Mobile
 - Features: [F107-08](../../20-features/107-discovery-social-and-public-content-products/F107-08-comments-blocking-and-muting.md)
 - Requirement items: S107.14, S107.16
-- Detail: Web: S107.14, S107.16; Desktop: S107.14, S107.16
+- Detail: Web: S107.14, S107.16; Desktop: S107.14, S107.16; Mobile: S107.14
+
+## GAP-F107-08-PARTLY
+
+**Comments, blocking and muting: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F107-08](../../20-features/107-discovery-social-and-public-content-products/F107-08-comments-blocking-and-muting.md)
+- Requirement items: S107.16
+- Detail: Mobile S107.16: hides a sharer from Shared with you only; no general block/mute of users or creators
 
 ## GAP-F107-09-01
 

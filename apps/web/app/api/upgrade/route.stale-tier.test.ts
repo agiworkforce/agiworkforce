@@ -65,7 +65,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/price-tier-mapping', () => ({
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_max15x_usd' ? 'max_15x' : priceId === 'price_pro_usd' ? 'pro' : null,
+    priceId === 'price_ultra_usd' ? 'ultra' : priceId === 'price_premium_usd' ? 'premium' : null,
 }));
 vi.mock('stripe', () => ({
   default: class StripeMock {
@@ -96,9 +96,9 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
     vi.clearAllMocks();
     // The window this test exists for. /api/upgrade does not write plan_tier.
     // the webhook does, so the column lags Stripe. Here the DB still says
-    // `basic` while Stripe is already on max_15x. `basic -> pro` passes the
+    // `basic` while Stripe is already on ultra. `basic -> premium` passes the
     // early DB check as a genuine upgrade, which is exactly why the live price
-    // has to be re-checked: against it this is max_15x -> pro, a downgrade.
+    // has to be re-checked: against it this is ultra -> premium, a downgrade.
     dbMocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from subscriptions')) {
         return [
@@ -125,14 +125,14 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
         data: [
           {
             id: 'si_123',
-            price: { id: 'price_max15x_usd', recurring: { interval: 'month', interval_count: 1 } },
+            price: { id: 'price_ultra_usd', recurring: { interval: 'month', interval_count: 1 } },
             quantity: 1,
           },
         ],
       },
     });
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_pro_usd',
+      priceId: 'price_premium_usd',
       currency: 'usd',
       amountMinor: 2_000,
     });
@@ -140,16 +140,16 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
 
   it('refuses a downgrade that the stale DB tier would have read as an upgrade', async () => {
     // always_invoice would return the difference as customer balance rather than
-    // a refund, leaving someone who had just paid the full jump to Max 20x
-    // sitting on Pro with the money stuck as credit.
+    // a refund, leaving someone who had just paid the full jump to Ultra
+    // sitting on Premium with the money stuck as credit.
     const response = await POST(
       request({
-        plan: 'pro',
+        plan: 'premium',
         billingInterval: 'monthly',
         previewToken: createUpgradePreviewToken(
           {
             userId: 'user_123',
-            plan: 'pro',
+            plan: 'premium',
             billingInterval: 'monthly',
             stripeSubscriptionId: 'sub_live123',
             seats: 1,
@@ -162,12 +162,12 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
     );
 
     expect(response.status).toBe(400);
-    expect(JSON.stringify(await response.json())).toMatch(/cannot upgrade from max_15x to pro/i);
+    expect(JSON.stringify(await response.json())).toMatch(/cannot upgrade from ultra to premium/i);
     expect(stripeMocks.updateSubscription).not.toHaveBeenCalled();
   });
 });
 
-describe('POST /api/upgrade, a yearly Pro subscription moving to a plan sold monthly', () => {
+describe('POST /api/upgrade, a yearly Premium subscription moving to a plan sold monthly', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     dbMocks.query.mockImplementation(async (sql: string) => {
@@ -175,7 +175,7 @@ describe('POST /api/upgrade, a yearly Pro subscription moving to a plan sold mon
         return [
           {
             status: 'active',
-            plan_tier: 'pro',
+            plan_tier: 'premium',
             stripe_subscription_id: 'sub_live123',
             stripe_customer_id: 'cus_123',
           },
@@ -196,7 +196,7 @@ describe('POST /api/upgrade, a yearly Pro subscription moving to a plan sold mon
         data: [
           {
             id: 'si_123',
-            price: { id: 'price_pro_usd', recurring: { interval: 'year', interval_count: 1 } },
+            price: { id: 'price_premium_usd', recurring: { interval: 'year', interval_count: 1 } },
             quantity: 1,
           },
         ],
@@ -213,7 +213,7 @@ describe('POST /api/upgrade, a yearly Pro subscription moving to a plan sold mon
     });
   });
 
-  it("changes to Max 5x's monthly price with the proration the preview quoted", async () => {
+  it("changes to Max's monthly price with the proration the preview quoted", async () => {
     const response = await POST(
       request({
         plan: 'max',

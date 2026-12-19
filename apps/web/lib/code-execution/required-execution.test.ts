@@ -15,7 +15,7 @@ import {
   resolveRequiredExecutionEnforcement,
 } from './required-execution';
 
-const PAID_TIER = 'pro';
+const PAID_TIER = 'premium';
 const SANDBOXLESS_TIER = 'local-only';
 
 const executeCodeTool = e2bExecutionToolDefs().find(

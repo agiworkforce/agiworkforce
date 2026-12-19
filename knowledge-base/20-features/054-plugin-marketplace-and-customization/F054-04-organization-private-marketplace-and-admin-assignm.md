@@ -6,7 +6,7 @@ aliases: ["Workspace plugins", "Organization plugins", "Private organization mar
 area: "54 Plugin marketplace and customization"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S54.06", "S54.30", "S54.31"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "api:GET /api/settings/organization/plugins", "api:POST /api/settings/organization/plugins", "api:PATCH /api/settings/organization/plugins", "api:GET /api/plugins/organization", "table:organization_plugins", "table:organization_plugin_files", "table:organization_plugin_members", "table:organization_plugin_group_settings", "SYS-authorization-and-workspaces", "SYS-data-model-and-migrations", "SYS-security-and-privacy", "F054-06"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

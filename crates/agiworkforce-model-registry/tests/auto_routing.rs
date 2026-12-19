@@ -240,13 +240,13 @@ fn an_absent_plan_routes_as_free_and_every_catalog_key_is_accepted() {
         ("local-only", "free"),
         ("byok", "byok"),
         ("basic", "basic"),
-        ("pro", "pro"),
-        ("team", "pro"),
+        ("premium", "premium"),
+        ("team", "premium"),
         ("max", "max"),
-        ("max_15x", "max"),
+        ("ultra", "max"),
         ("team_premium", "max"),
         ("enterprise", "enterprise"),
-        ("MAX_15X", "max"),
+        ("ULTRA", "max"),
     ] {
         assert_eq!(routing_tier(Some(key)).expect("catalog key"), tier, "{key}");
     }
@@ -254,10 +254,10 @@ fn an_absent_plan_routes_as_free_and_every_catalog_key_is_accepted() {
 
 #[test]
 fn treats_max_15x_as_max_for_auto_routing() {
-    let max_15x = resolve_auto_route(&request(
+    let ultra = resolve_auto_route(&request(
         "auto",
         RoutingTaskType::Coding,
-        "max_15x",
+        "ultra",
         TrustMode::ManagedCloud,
     ))
     .expect("generated registry should load");
@@ -269,14 +269,14 @@ fn treats_max_15x_as_max_for_auto_routing() {
     ))
     .expect("generated registry should load");
 
-    let AutoRouteDecision::Selected(max_15x) = max_15x else {
-        panic!("expected Max 20x to select its Max-class route");
+    let AutoRouteDecision::Selected(ultra) = ultra else {
+        panic!("expected Ultra to select its Max-class route");
     };
     let AutoRouteDecision::Selected(max) = max else {
         panic!("expected Max to select its route");
     };
-    assert_eq!(max_15x.model_key, max.model_key);
-    assert_eq!(max_15x.effective_profile, Some(RoutingProfile::Premium));
+    assert_eq!(ultra.model_key, max.model_key);
+    assert_eq!(ultra.effective_profile, Some(RoutingProfile::Premium));
 }
 
 /// The free tier is granted only its own slots, so a reasoning request it
@@ -439,7 +439,7 @@ fn routes_image_generation_by_intrinsic_capability() {
     let decision = resolve_auto_route(&request(
         "auto-balanced",
         RoutingTaskType::ImageGeneration,
-        "pro",
+        "premium",
         TrustMode::ManagedCloud,
     ))
     .expect("generated registry should load");
@@ -480,7 +480,7 @@ fn fails_closed_in_local_trust_mode() {
     let decision = resolve_auto_route(&request(
         "auto-balanced",
         RoutingTaskType::General,
-        "pro",
+        "premium",
         TrustMode::Local,
     ))
     .expect("generated registry should load");
@@ -531,7 +531,7 @@ fn runtime_adapter_admission_blocks_an_unexecutable_media_harness() {
     let mut routing_request = request(
         "auto-balanced",
         RoutingTaskType::ImageGeneration,
-        "pro",
+        "premium",
         TrustMode::ManagedCloud,
     );
     routing_request.allowed_harnesses = Some(&["openai/responses", "anthropic/messages"]);
@@ -586,7 +586,7 @@ fn desktop_managed_cloud_profile_routes_after_dcl4_cutover() {
     let mut routing_request = request(
         "auto-balanced",
         RoutingTaskType::General,
-        "pro",
+        "premium",
         TrustMode::ManagedCloud,
     );
     routing_request.runtime_profile_id = Some("desktop/cloud-chat");

@@ -5,8 +5,8 @@ title: "Prompt history and prompt suggestions"
 aliases: ["Prompt history", "history.txt", "Up arrow recall", "Follow-up suggestions", "Related questions", "Show follow-up suggestions in chats", "Suggested follow-ups"]
 area: "13 Composer text interaction"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "built", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "partial", vscode: "built", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S13.19", "S13.20"]
 depends_on: ["surface:cli", "surface:web", "surface:desktop", "surface:mobile", "surface:vscode", "mode:cloud", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "api:POST /api/chat/conversations/{id}/messages/{messageId}/follow-ups"]
 basis: "code inspection"
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F013-08 Prompt history and prompt suggestions
 
-CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web and Desktop show them after searched or research turns when the setting is on, Mobile shows them in Cloud chats, VS Code offers three fixed prompts in its native chat panel.
+CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.
 
 Area: [13. Composer text interaction](README.md). Requirement items: [S13.19](../../10-requirements/capabilities/013-composer-text-interaction.md#s1319), [S13.20](../../10-requirements/capabilities/013-composer-text-interaction.md#s1320).
 
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | built | built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -83,7 +82,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 1. CLI: type a prompt, send; it is appended to history.txt (prompt_history.rs:46).
 2. Press Up on an empty or first line; the newest prompt appears, the current text is saved as the draft (prompt_history.rs:66-78).
 3. Press Up again for older ones; Down for newer; Down past the newest restores the saved text (prompt_history.rs:80-90).
-4. Web: after an answer finishes, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.
+4. Web: after an answer finishes and the reader stays idle for 30 seconds, the page asks the server for three questions (use-generated-follow-ups.ts) and shows them; click one to send it.
 5. Click Hide to dismiss until the next answer.
 
 **What the person sees and gets**
@@ -187,6 +186,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | CLI prompt history | history.txt in the CLI config directory | No | Appended; no pruning rule read (unknown) |
 | Three suggestion strings | web_messages.metadata followUpSuggestions | Yes with the chat | Kept with the message |
+| A declined turn (small talk, nothing to ask) | web_messages.metadata followUpSuggestionsDeclined | Yes with the chat | Kept with the message |
 
 **Models and providers.** The question writer is a utility route picked server-side, not the user's selected model (generate-follow-ups.ts:124). Output capped by a small token limit constant and three suggestions (generate-follow-ups.ts:24,28).
 
@@ -198,7 +198,7 @@ From reading the code. Not a test result.
 | Permissions | none found beyond conversation ownership. |
 | Subscription | Each generation reserves background usage under the feature follow_up_suggestions against the plan; a refused reservation returns no suggestions (generate-follow-ups.ts:158-185). |
 | Limits and metering | Rate limited under 'chat-message' (route.ts:27); three suggestions of up to 100 characters; once per turn, cached. |
-| Feature flags | Setting followUpSuggestionsEnabled; code constant false (ChatMessageList.tsx:1104). |
+| Feature flags | Setting followUpSuggestionsEnabled; no other gate since 2026-12-04. |
 | Model compatibility | Any chat; no per-model rule found. |
 | Provider restrictions | Utility route admission may refuse (generate-follow-ups.ts:134). |
 | Local mode | CLI history is local. For chats answered by an on-device model the web hook does not check for local models before calling the server (use-generated-follow-ups.ts:36); whether that sends local answer text to our server is not established (unknown). |
@@ -208,9 +208,9 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Loading | Web hides the row while the request is pending. | ChatMessageList.tsx:2013 |
-| Error | A failed request is swallowed and the keyword matcher shows instead. | use-generated-follow-ups.ts:55-58 |
+| Error | A failed request is swallowed and the keyword matcher shows instead; when the server declines (small talk) nothing shows. | use-generated-follow-ups.ts:55-58 |
 | Empty history | Up returns nothing and the chat scrolls instead. | prompt_history.rs:68; tui_app.rs:4187 |
-| Typing | Pills fade and ignore pointer while the user types. | FollowUpSuggestions.tsx:107 |
+| Typing | Typing in the composer, before or after the pills appear, drops them for that answer on Web and Mobile (use-generated-follow-ups.ts; mobile FollowUpSuggestions.tsx useIdleReveal). | FollowUpSuggestions.tsx:107 |
 | Temporary chat | Server returns an empty list. | follow-ups/route.ts:47 |
 | Search unavailable | Suggestions that ask for web search are removed. | FollowUpSuggestions.tsx:84 |
 | Offline or timeout | not handled in the code beyond the swallowed error. | searched use-generated-follow-ups.ts: the catch block only falls back to the keyword matcher |

@@ -45,14 +45,14 @@ revision: "f51d16e747"
 
 **Timestamp.** Each user message exposes when it was sent (inline or on demand).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F016-03 Timestamp and edited marker](../../20-features/016-user-message-components/F016-03-timestamp-and-edited-marker.md)
 
 ## S16.06
 
 **Edited-message indicator.** A user message that was edited after sending is visibly marked as edited.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F016-03 Timestamp and edited marker](../../20-features/016-user-message-components/F016-03-timestamp-and-edited-marker.md)
 - Competitor trace: CAP-editing-regeneration-and-branching-03
 
@@ -60,7 +60,7 @@ revision: "f51d16e747"
 
 **Copy action.** A sent user message offers a Copy action that puts its text on the clipboard.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F016-04 Copy](../../20-features/016-user-message-components/F016-04-copy.md)
 
 ## S16.08
@@ -136,7 +136,7 @@ revision: "f51d16e747"
 
 **Queued-message state.** A message sent while a reply is still running is shown as queued (not yet sent) until it goes out.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F016-09 Sending state: queued, pending, draft](../../20-features/016-user-message-components/F016-09-sending-state-queued-pending-draft.md)
 - Competitor trace: CAP-editing-regeneration-and-branching-14
 
@@ -144,7 +144,7 @@ revision: "f51d16e747"
 
 **Draft versus submitted distinction.** Unsent composer text is kept as a draft per conversation, separate from sent messages, and a failed send returns to the composer as an unsent draft.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI partial, VS Code missing, Chrome done
 - Feature: [F016-09 Sending state: queued, pending, draft](../../20-features/016-user-message-components/F016-09-sending-state-queued-pending-draft.md)
 
 ## S16.19

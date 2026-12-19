@@ -1,8 +1,15 @@
 # Product gaps
 
-Status: Current
+Status: Current, body last fully verified 2026-09-27
 Owner: Founder + platform lead
-Last updated: 2026-09-27
+Last updated: 2026-12-12
+
+Checked 2026-12-12: this register has 124 `PG-*` findings and was not re-verified row by row.
+Two rows were rechecked against `origin/main` and are marked Done below (`PG-WEB-01`,
+`PG-WEB-02`). Every other row still carries its 2026-09-27 status, which may be stale: re-read
+the code before acting on one. `audit/registers/contradictions.md` CX-026 records that the
+register lags the code, and names the other rows it knows are stale. Delete a Done row in the
+commit that closes the register's batch.
 
 The single product completeness register: what separates the shipped AGI
 Workforce surfaces from a polished production assistant. It records the gap
@@ -209,7 +216,7 @@ they overlap; none of the `PG-WEB-*` rows below duplicates an open `AGI-*`,
 Severity: P2
 Surface: Web
 Area: Navigation / Keyboard
-Status: Broken
+Status: Done (rechecked 2026-12-12: `apps/web/shared/components/layout/WebAppShell.tsx:471` calls `useKeyboardShortcuts`)
 Evidence: `apps/web/features/chat/hooks/use-keyboard-shortcuts.ts:185` registers the only keydown listener; its sole caller is `apps/web/features/chat/pages/WebChatPage.tsx:4255`. `apps/web/shared/components/layout/WebAppShell.tsx` opens `KeyboardShortcutsDialog` from the account menu and `apps/web/shared/components/layout/AccountMenuItems.tsx:90` renders a ⌘/ hint there.
 Reproduction: open `/chat/library`, press ⌘B, ⇧⌘O, ⌘/ or Escape.
 Expected: app-level shortcuts work on every signed-in surface.
@@ -224,7 +231,7 @@ Verification: Playwright on `/chat/library`: ⌘B collapses the sidebar, ⌘/ op
 Severity: P2
 Surface: Web
 Area: Keyboard / Search
-Status: Broken
+Status: Done (rechecked 2026-12-12: search has its own chord, `packages/ui/ui/src/sidebar/searchShortcut.ts:3`, wired as `open-search` at `apps/web/features/chat/hooks/use-keyboard-shortcuts.ts:334`)
 Evidence: `KEYBOARD_SHORTCUT_DOCS[0]` in `apps/web/features/chat/hooks/use-keyboard-shortcuts.ts:24` is `open-search` on ⌘K. `apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx:9` captures ⌘K on `document` in the capture phase and stops propagation. `apps/web/e2e/command-palette-global-shortcut.spec.ts:26` asserts the palette opens and the search dialog does not.
 Reproduction: press ⌘K anywhere; open the shortcuts dialog and read the first row.
 Expected: the dialog the user is told ⌘K opens is the one ⌘K opens.

@@ -52,7 +52,7 @@ const ADAPTER_REPLY_BY_DISPATCH_PROVIDER: Readonly<Record<string, string>> = {
 
 /** The dispatch providers of every route admission admits for the model, primary and fallbacks. */
 function admittedDispatchProviders(model: string): string[] {
-  const decision = resolveWebCloudModelRoute(model, 'pro', 'general', ZERO_COST_USAGE);
+  const decision = resolveWebCloudModelRoute(model, 'premium', 'general', ZERO_COST_USAGE);
   if (decision.status !== 'selected') throw new Error(`no admitted route for ${model}`);
   return [decision, ...decision.fallbacks]
     .filter((route) => route.modelKey === decision.modelKey)
@@ -62,7 +62,9 @@ function admittedDispatchProviders(model: string): string[] {
 const ZERO_COST_USAGE = { estimatedInputTokens: 0, estimatedOutputTokens: 0 };
 
 function hasManagedRoute(model: string): boolean {
-  return resolveWebCloudModelRoute(model, 'pro', 'general', ZERO_COST_USAGE).status === 'selected';
+  return (
+    resolveWebCloudModelRoute(model, 'premium', 'general', ZERO_COST_USAGE).status === 'selected'
+  );
 }
 
 // Managed cloud admits a model no plan table names only for the plans the
@@ -72,7 +74,7 @@ const ZHIPU_MODEL_ID = (() => {
   const model = listCanonicalModels().find(
     (candidate) =>
       candidate.provider === 'zhipu' &&
-      ['pro', 'max'].every(
+      ['premium', 'max'].every(
         (tier) =>
           resolveWebCloudModelRoute(candidate.id, tier, 'general', ZERO_COST_USAGE).status ===
           'selected',
@@ -545,7 +547,7 @@ function makeSubscription() {
   return {
     id: 'sub_1',
     status: 'active',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     stripe_price_id: 'price_pro',
     current_period_start: new Date().toISOString(),
     current_period_end: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
@@ -928,7 +930,7 @@ describe('Managed Web AGI Work dispatch', () => {
    * pause it recorded could never be resumed, because the resume routes could not
    * build a workflow input without a managed reservation.
    */
-  // AGI Work itself is Pro-gated, so the free tier's agentic turn is an ordinary
+  // AGI Work itself is Premium-gated, so the free tier's agentic turn is an ordinary
   // streaming chat turn that happens to have MCP tools in its catalog, which is
   // exactly the shape that opens a `cloud_agent_runs` row and can pause on an
   // approval.

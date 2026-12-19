@@ -170,9 +170,9 @@ describe('a project answer can reach any part of a long file', () => {
   });
 
   it('adds no excerpt marker when the whole file fits', async () => {
-    const prompt = await promptFor('Pro costs $20 per month.', 'what does Pro cost?');
+    const prompt = await promptFor('Premium costs $20 per month.', 'what does Premium cost?');
 
-    expect(prompt).toContain('Pro costs $20 per month.');
+    expect(prompt).toContain('Premium costs $20 per month.');
     expect(prompt).not.toContain('excerptOf');
   });
 });

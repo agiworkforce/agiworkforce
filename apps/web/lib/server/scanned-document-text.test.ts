@@ -29,7 +29,7 @@ function input(forceNoTraining?: boolean) {
     db: {} as never,
     userId: 'user-1',
     organizationId: 'org-1',
-    planTier: 'pro',
+    planTier: 'premium',
     documentId: 'project-1:scan',
     pageImages: [{ mimeType: 'image/png' as const, base64: 'AAAA' }],
     ...(forceNoTraining === undefined ? {} : { forceNoTraining }),
@@ -68,7 +68,7 @@ describe('transcribeScannedPages routing', () => {
     expect(mocks.admit).toHaveBeenCalledWith({
       kind: 'background',
       account: { db: expect.anything(), userId: 'user-1', organizationId: 'org-1' },
-      planTier: 'pro',
+      planTier: 'premium',
       need: { taskType: 'multimodal', keepOutOfTraining: false },
     });
   });

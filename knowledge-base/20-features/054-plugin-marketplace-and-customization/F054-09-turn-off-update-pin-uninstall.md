@@ -5,8 +5,8 @@ title: "Turn off, update, pin, uninstall"
 aliases: ["Enabled switch", "Turned on", "Update to", "Switch version", "Choose a version", "Uninstall", "Remove plugin", "agi plugin enable", "agi plugin disable", "agi plugin update", "--ref pin", "S54.24 Enable/disable", "S54.25 Update", "S54.26 Pin version", "S54.29 Uninstall"]
 area: "54 Plugin marketplace and customization"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "partial", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+implementation: {web: "built", desktop: "built", mobile: "partial", cli: "built", vscode: "partial", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S54.24", "S54.25", "S54.26", "S54.29"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "mode:cloud", "mode:local", "api:PATCH /api/plugins/installations/[id]", "api:DELETE /api/plugins/installations/[id]", "api:GET /api/plugins/[id]/versions", "api:GET /api/plugins/updates", "api:POST /api/plugins/updates", "table:plugin_installations", "table:plugin_registry_versions", "table:plugin_registry_lifecycle_events", "F054-07", "F054-08", "F054-11", "SYS-connectors-plugins-and-skills", "SYS-data-model-and-migrations"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | built (this page lists unfinished parts) | partly built | not seen by a person |
 | CLI | built | built | not seen by a person |
 | VS Code | partly built | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

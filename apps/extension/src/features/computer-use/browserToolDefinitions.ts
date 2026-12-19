@@ -20,6 +20,26 @@ export interface ToolDefinition {
   };
 }
 
+/**
+ * Declared by the model on every action that can press, submit or send: what the action commits. It
+ * is a second judge beside the extension's own rules and can only make the decision stricter: a
+ * declared `money` or `order` is handed to the person, `recurring` and `message` get one
+ * confirmation at least, and `none` or `unknown` change nothing (the rules still decide).
+ */
+const COMMITS_PROPERTY: { type: string; description: string; enum: string[] } = {
+  type: 'string',
+  enum: ['none', 'money', 'order', 'recurring', 'message', 'unknown'],
+  description:
+    'Declare, from what the control and its surroundings say and show, what this action commits. ' +
+    'money: it pays, buys, donates, tips, tops up, bids or charges anything. ' +
+    'order: it places or confirms an order, booking, reservation or application. ' +
+    'recurring: it starts or renews a subscription, membership, trial, plan or auto-renewal. ' +
+    'message: it sends, posts, publishes or submits something to another person or site. ' +
+    'none: it only navigates or changes what is shown or chosen (a link, a filter, a size, a quantity, adding to a cart, a coupon, opening or closing something). ' +
+    'unknown: you cannot tell. When a control might charge, order, subscribe or send, declare that, never none. ' +
+    'Declaring never makes an action safer to run; it only asks the person when you are unsure.',
+};
+
 export const TASK_TAB_ACTIONS = ['open_tab', 'switch_tab', 'close_tab'] as const;
 export const TASK_TAB_TOOLS = ['list_tabs', 'resize_window', ...TASK_TAB_ACTIONS] as const;
 export type TaskTabAction = (typeof TASK_TAB_ACTIONS)[number];
@@ -89,8 +109,9 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
             type: 'object',
             description: 'Arguments matching the discovered site schema.',
           },
+          commits: COMMITS_PROPERTY,
         },
-        required: ['name', 'arguments'],
+        required: ['name', 'arguments', 'commits'],
         additionalProperties: false,
       },
     },
@@ -231,7 +252,9 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
             type: 'number',
             description: '1 for a single click, 2 for a double click. Defaults to 1.',
           },
+          commits: COMMITS_PROPERTY,
         },
+        required: ['commits'],
       },
     },
   },
@@ -240,7 +263,7 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
     function: {
       name: 'scroll',
       description:
-        'Scroll by dx/dy pixels (positive = right/down). Supply index to scroll a nested container, or toSelector to reveal an element.',
+        'Scroll by dx/dy pixels (positive = right/down). Supply index to scroll a nested container, or toSelector to reveal an element. Use toEnd to reach the end of a list that loads more as it is scrolled: it scrolls to the bottom, waits for new content, repeats until the page stops growing (capped), and reports how much loaded.',
       parameters: {
         type: 'object',
         properties: {
@@ -261,6 +284,11 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
           toSelector: {
             type: 'string',
             description: 'CSS selector to scroll into view. Provide either toSelector or dy.',
+          },
+          toEnd: {
+            type: 'boolean',
+            description:
+              'Scroll the page to its end and keep going while it loads more content. Use alone; reports the growth.',
           },
         },
       },
@@ -307,8 +335,9 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
             description:
               'Optional fresh read_dom index to focus before pressing. Omit to use the already focused control.',
           },
+          commits: COMMITS_PROPERTY,
         },
-        required: ['key'],
+        required: ['key', 'commits'],
       },
     },
   },
@@ -333,7 +362,14 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
           startY: { type: 'number', description: 'Source viewport Y coordinate fallback.' },
           endX: { type: 'number', description: 'Destination viewport X coordinate fallback.' },
           endY: { type: 'number', description: 'Destination viewport Y coordinate fallback.' },
+          durationMs: {
+            type: 'number',
+            description:
+              'Optional. A drag that moves almost nothing and takes 300 ms or less is a tap on where it started and is decided as a click. Leave it out for a real drag.',
+          },
+          commits: COMMITS_PROPERTY,
         },
+        required: ['commits'],
       },
     },
   },
@@ -350,8 +386,14 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
           startY: { type: 'number', description: 'Finger start Y in viewport CSS pixels.' },
           endX: { type: 'number', description: 'Finger end X in viewport CSS pixels.' },
           endY: { type: 'number', description: 'Finger end Y in viewport CSS pixels.' },
+          durationMs: {
+            type: 'number',
+            description:
+              'Optional. A swipe that moves almost nothing and takes 300 ms or less is a tap on where it started and is decided as a click. Leave it out for a real swipe.',
+          },
+          commits: COMMITS_PROPERTY,
         },
-        required: ['startX', 'startY', 'endX', 'endY'],
+        required: ['startX', 'startY', 'endX', 'endY', 'commits'],
       },
     },
   },
@@ -380,8 +422,9 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
             description:
               'Set true to replace the entire existing answer in the indexed field. False or omitted inserts at its current selection.',
           },
+          commits: COMMITS_PROPERTY,
         },
-        required: ['text'],
+        required: ['text', 'commits'],
       },
     },
   },

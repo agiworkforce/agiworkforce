@@ -6,12 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S53.05: Organization Skills.
-
-- Done when: An organization can provide skills that all its members get.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S53.12: Input parameters.
 
 - Done when: A skill declares input parameters the user or model fills in when invoking it.
@@ -48,39 +42,15 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S53.25: Organization sharing.
-
-- Done when: A user can share a skill with their organization.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S53.26: Skill duplication/customization.
 
 - Done when: A user can duplicate a skill (e.g. a built-in one) and customize the copy.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S53.27: Recorded-demonstration creation.
-
-- Done when: A user can create a skill by recording a demonstration of the task.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
-## S53.28: Screen-and-voice teaching flow.
-
-- Done when: A user can teach a skill by showing the screen and narrating with voice.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S53.29: Replay configuration.
 
 - Done when: A recorded skill has configurable replay settings.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S53.30: Example-based template creation.
-
-- Done when: A user can create a skill from examples or a template, with the product generating the skill.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 

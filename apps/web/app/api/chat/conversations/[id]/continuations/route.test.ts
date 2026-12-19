@@ -473,7 +473,7 @@ describe('POST /api/chat/conversations/[id]/continuations', () => {
   });
 
   it('answers a ledger replay whose chat exists with that chat, and one without with continuation_not_created', async () => {
-    mocks.planTier.mockResolvedValue('pro');
+    mocks.planTier.mockResolvedValue('premium');
     mocks.summarize.mockImplementationOnce(async () => {
       state.existing = insertedRow();
       throw new ManagedUsageRequestError('replay', 409, 'idempotency_replay');

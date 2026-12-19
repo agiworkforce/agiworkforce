@@ -220,7 +220,7 @@ describe('page context is never silently missing', () => {
       'const pageAtAdmission = payload.browserSource ?? activePageSource',
     );
     expect(slashSend).toMatch(
-      /pageContextStillDescribes\(pageAtAdmission, capture\.source\.tabId, capture\.source\.url\)/,
+      /turnPageStillDescribes\(pageAtAdmission, capture\.source\.tabId, capture\.source\.url\)/,
     );
     expect(slashSend).toContain('PAGE_CONTEXT_CHANGED_REASON');
   });

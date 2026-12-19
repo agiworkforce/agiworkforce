@@ -5,8 +5,8 @@ title: "Desktop dictation into other apps"
 aliases: ["Dictate into the app you are using", "System-wide dictation", "Global dictation", "Dictation bar", "dictateIntoFocusedApp", "Dictate into other apps", "S49.28", "DESKTOP-SYSTEM-DICTATION-UNWIRED-01"]
 area: "49 Dictation, transcription, and recording"
 available_on: ["desktop"]
-implementation: {web: "n/a", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "n/a", desktop: "built", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
+verification: {web: "n/a", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S49.28"]
 depends_on: ["SYS-voice-and-media", "SYS-execution-boundaries", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-agents-tools-and-automation", "surface:desktop", "mode:cloud", "api:POST /api/voice/transcribe", "F049-09", "file:apps/desktop/electron/dictationElsewhere.ts"]
 basis: "code inspection"
@@ -27,14 +27,13 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | does not apply | does not apply | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | not stated on this page | not built | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | not stated on this page | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

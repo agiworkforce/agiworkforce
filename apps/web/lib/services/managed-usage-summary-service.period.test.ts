@@ -85,7 +85,7 @@ const EMPTY_BALANCE = {
 
 function subscription(overrides: Record<string, unknown> = {}) {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     plan_catalog_version: null,
     current_period_start: new Date('2026-10-19T00:00:00.000Z'),

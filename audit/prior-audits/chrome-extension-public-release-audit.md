@@ -1,5 +1,7 @@
 # AGI Workforce Chrome Extension Public Release Audit
 
+> Checked 2026-12-12: historical record as of 2026-10-13 (sections 1 to 12 are the 2026-09-14 baseline), not a current list of open work and not re-verified against the current tree. Open Store items are tracked in `audit/blockers/35-chrome-web-store-release-blockers.md`; defect rows cite their `EXT-*` ids in `audit/registers/known-flaws.md`. Of the 38 `EXT-*` findings in section 9, only some have a known-flaws row: re-verify a finding against the code and register it before acting on it.
+
 Status: Current
 Owner: Extension lead
 Audit date: 2026-10-13

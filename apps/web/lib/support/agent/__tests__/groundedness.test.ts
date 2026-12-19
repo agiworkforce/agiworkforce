@@ -27,7 +27,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'static-faq',
-    'Basic includes Managed Cloud chat on the web, plus Deep Research and image generation. Pro adds higher usage and AGI Work. The pricing page shows current availability, regional prices and per-plan limits.',
+    'Basic includes Managed Cloud chat on the web, plus Deep Research and image generation. Premium adds higher usage and AGI Work. The pricing page shows current availability, regional prices and per-plan limits.',
   ],
   [
     'install-the-cli',

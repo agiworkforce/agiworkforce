@@ -33,7 +33,7 @@ vi.mock('../../../stores/auth', () => ({
   useUnifiedAuthStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       user: { id: 'user-1', name: 'Ada', email: 'ada@example.com' },
-      planDisplayName: 'Pro',
+      planDisplayName: 'Premium',
       signOut: mocks.signOut,
     }),
 }));

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-12
 
 How a support request reaches a person, how it is prioritised, escalated and
 answered, and what support may say. Written for whoever answers support, and
@@ -134,7 +134,7 @@ platform's own health has a separate severity ladder in
 
 1. **Customer to support.** Email, a ticket, or a handoff (section 1).
 2. **Support to engineering.** A platform operator escalates the ticket with a
-   summary a responder can act on: `POST /api/support/tickets/{id}/escalate`,
+   summary a responder can act on: `POST /api/support/tickets/{ticketId}/escalate`,
    operator only, CSRF-checked. A closed ticket or an empty summary is refused.
    The escalation gets its own reference id, and an open ticket moves to in
    progress so it leaves the unattended queue.
@@ -174,11 +174,22 @@ in the product.
   break-glass grant: requested with a reason, approved by a second operator,
   expiring, and written to a hash-chained trail
   (`docs/runbooks/break-glass-production-access.md`).
-- **Lost every sign-in factor.** Someone who has lost both the authenticator
-  and every backup code has no self-serve route and there is no operator screen
-  that removes a second factor. What evidence proves such a person is the
-  account holder has not been decided; until it is, do not restore access by
-  hand.
+- **Lost every sign-in factor.** A person who has lost the authenticator and
+  every backup code files a recovery request without signing in
+  (`POST /api/support/recovery`, `apps/web/app/api/support/recovery/route.ts`;
+  `lost` is `password`, `email` or `factor`). It is CSRF-checked, rate limited
+  and bot-challenged, and always answers 202 so it does not reveal which
+  addresses have accounts. When the named account exists and does not have
+  Advanced Account Security on, `submitAccountRecoveryRequest` opens a support
+  ticket with the recovery subject, and nothing is mailed to the contact
+  address; staff reply by hand (`apps/web/lib/support/tickets/recovery.ts`).
+  A staff member can then complete it from the staff ticket route
+  (`apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts`) with
+  `remove_second_factor` or an email change; completion signs out every other
+  session and writes a critical audit event. An account with Advanced Account
+  Security on gets no ticket and support cannot restore it; the owner recovers
+  with a recovery key. What is still not decided is the evidence standard: what
+  proves the requester is the account holder (an owner decision).
 
 ## 6. Diagnostics
 
@@ -271,8 +282,9 @@ Stated so nobody promises it:
 - A published list of known issues. Current defects are tracked for engineers in
   `audit/registers/known-flaws.md`, which is not written for customers and is
   not to be quoted to them.
-- An evidence standard for restoring access to an account that has lost every
-  sign-in factor (section 5).
+- A written evidence standard for completing a recovery request for an account
+  that has lost every sign-in factor (section 5). The filing route and the
+  staff completion route exist; the standard does not.
 
 ## 9. Triaging feedback and bug reports
 

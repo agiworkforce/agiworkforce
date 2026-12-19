@@ -12,7 +12,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -64,7 +64,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -72,7 +72,7 @@ const proSubscription = {
   stripe_price_id: 'stripe-price-pro',
 };
 
-function chatRequest(key: string, model: string = PRO_CHAT_MODEL): NextRequest {
+function chatRequest(key: string, model: string = PREMIUM_CHAT_MODEL): NextRequest {
   return new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -129,7 +129,7 @@ beforeEach(() => {
 
 const economy = new Set(getAllowedModelsForTier('economy'));
 const EXPENSIVE_PICK = getManualOverrideModelIds().find(
-  (modelId) => canAccessModelForSubscriptionTier(modelId, 'pro') && !economy.has(modelId),
+  (modelId) => canAccessModelForSubscriptionTier(modelId, 'premium') && !economy.has(modelId),
 )!;
 
 const proAuth = {

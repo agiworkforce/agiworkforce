@@ -74,7 +74,7 @@ describe('adTurnFactsEligible', () => {
   it.each([
     ['a surface the code does not allow', { surface: 'chrome' }],
     ['no surface', { surface: null }],
-    ['a plan above the ceiling', { plan_tier: 'pro' }],
+    ['a plan above the ceiling', { plan_tier: 'premium' }],
     ['no plan', { plan_tier: null }],
     ['no task type', { task_type: null }],
   ])('refuses %s', (_label, change) => {

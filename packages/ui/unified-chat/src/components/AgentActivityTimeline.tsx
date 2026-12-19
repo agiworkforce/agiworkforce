@@ -31,6 +31,12 @@ import {
 import { ConnectorConnectCard } from './ConnectorConnectCard';
 import { connectorNameFromSummary, parseQualifiedConnectorTool } from './connector-step-sentence';
 import { stepLabelForPhase } from '../lib/step-label-tense';
+import {
+  formatElapsedDuration,
+  formatWaitingLabel,
+  LIVE_COUNTER_AFTER_MS,
+  WAITING_ACTIVITY_LABEL,
+} from '../lib/thinking-duration';
 import { translateUiPlural } from '@agiworkforce/ui';
 import {
   codeRunDescription,
@@ -47,15 +53,12 @@ export { hasOpenApprovalDecision, settledActivityStatus } from '../lib/activity-
 
 const ACTIVITY_PAGE_SIZE = 40;
 const TOKEN_NUMBER_FORMAT = new Intl.NumberFormat('en-US');
-const THINKING_LABEL = 'Thinking';
+const THINKING_LABEL = WAITING_ACTIVITY_LABEL;
 const GENERIC_START_LABEL = THINKING_LABEL;
 const STOPPED_RUN_LABEL = 'Stopped';
 const GENERIC_START_WINDOW_MS = 1_000;
 const LABEL_MIN_DWELL_MS = 1_000;
 const THINKING_SETTLE_MS = 1_500;
-const LIVE_COUNTER_AFTER_MS = 5_000;
-const SECONDS_PER_MINUTE = 60;
-const MIN_REPORTED_DURATION_SECONDS = 1;
 const RUN_TICK_INTERVAL_MS = 1_000;
 const AGI_WORK_MODE: CloudWorkMode = 'agiwork';
 const AGI_WORK_RUNNING_PREFIX = 'Working for';
@@ -362,21 +365,7 @@ function isSearchOnlyRun(entries: readonly AgentActivityEntry[]): boolean {
   return toolEntries.length > 0 && toolEntries.every((entry) => entry.category === 'web-search');
 }
 
-function formatElapsedDuration(startedAtMs: number, endedAtMs: number): string {
-  const totalSeconds = Math.max(
-    MIN_REPORTED_DURATION_SECONDS,
-    Math.round((endedAtMs - startedAtMs) / 1000),
-  );
-  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-  const seconds = totalSeconds % SECONDS_PER_MINUTE;
-  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-}
-
-export function formatWaitingLabel(label: string, startedAtMs: number, nowMs: number): string {
-  return nowMs - startedAtMs >= LIVE_COUNTER_AFTER_MS
-    ? `${label} ${formatElapsedDuration(startedAtMs, nowMs)}`
-    : label;
-}
+export { formatWaitingLabel };
 
 export function WaitingActivityLabel({
   label,

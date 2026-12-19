@@ -190,7 +190,7 @@ async function sentUserContent(text: string, pageContext?: string): Promise<stri
     {
       getAuthToken: vi.fn(async () => 'token'),
       getModelAccess: vi.fn(async () => ({
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         modelIds: getPickerModels().map((model) => model.id),
         allowedAutoModes: ['auto', 'auto-economy'],
       })),

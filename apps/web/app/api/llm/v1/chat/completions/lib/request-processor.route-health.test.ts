@@ -84,7 +84,7 @@ function managedServableRouteIds(modelKey: string): string[] {
 function selectedRouteId(modelKey: string, preferredRouteId?: string): string | null {
   const decision = resolveWebCloudModelRoute(
     modelKey,
-    'pro',
+    'premium',
     'general',
     ZERO_COST_USAGE,
     undefined,
@@ -153,7 +153,7 @@ describe.skipIf(!affinityFixture)(
     it('prefers the warm route over the naturally cheaper default when it is healthy', () => {
       const decision = resolveWebCloudModelRoute(
         MODEL,
-        'pro',
+        'premium',
         'general',
         ZERO_COST_USAGE,
         undefined,
@@ -173,7 +173,7 @@ describe.skipIf(!affinityFixture)(
       const nowMs = Date.now();
       const decision = resolveWebCloudModelRoute(
         MODEL,
-        'pro',
+        'premium',
         'general',
         ZERO_COST_USAGE,
         undefined,
@@ -193,7 +193,7 @@ describe.skipIf(!affinityFixture)(
     it('keeps an exact-model selection on its own model when the affinity names a different model', () => {
       const decision = resolveWebCloudModelRoute(
         MODEL,
-        'pro',
+        'premium',
         'general',
         ZERO_COST_USAGE,
         undefined,
@@ -211,7 +211,7 @@ describe.skipIf(!affinityFixture)(
     it('resolves exactly like an unknown conversation (no preference) when none is given', () => {
       const withoutAffinity = resolveWebCloudModelRoute(
         MODEL,
-        'pro',
+        'premium',
         'general',
         ZERO_COST_USAGE,
         undefined,
@@ -219,7 +219,7 @@ describe.skipIf(!affinityFixture)(
       );
       const withoutRouteHealthArg = resolveWebCloudModelRoute(
         MODEL,
-        'pro',
+        'premium',
         'general',
         ZERO_COST_USAGE,
       );
@@ -307,7 +307,7 @@ describe('rollout inputs on the managed routing request', () => {
   it('carries the region, cohort, capability and shadow count the resolver acts on', () => {
     const request = buildWebCloudAutoRoutingRequest(
       'auto',
-      'pro',
+      'premium',
       'simple_chat',
       ZERO_COST_USAGE,
       undefined,
@@ -333,7 +333,12 @@ describe('rollout inputs on the managed routing request', () => {
   });
 
   it('leaves every rollout input absent when the caller supplies none', () => {
-    const request = buildWebCloudAutoRoutingRequest('auto', 'pro', 'simple_chat', ZERO_COST_USAGE);
+    const request = buildWebCloudAutoRoutingRequest(
+      'auto',
+      'premium',
+      'simple_chat',
+      ZERO_COST_USAGE,
+    );
 
     for (const key of [
       'region',

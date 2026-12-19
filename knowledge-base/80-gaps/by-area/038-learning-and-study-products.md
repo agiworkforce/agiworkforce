@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 38. Learning and study products
 
-67 open gaps that touch this area. Area page: [20-features/038-learning-and-study-products](../../20-features/038-learning-and-study-products/README.md).
+71 open gaps that touch this area. Area page: [20-features/038-learning-and-study-products](../../20-features/038-learning-and-study-products/README.md).
 
 ## GAP-AREA038-LW03
 
@@ -92,13 +92,23 @@ revision: "f51d16e747"
 
 ## GAP-F038-01-NOTBUILT
 
-**Start a study session: not built on CLI, Chrome**
+**Start a study session: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: CLI, VS Code, Chrome
 - Features: [F038-01](../../20-features/038-learning-and-study-products/F038-01-start-a-study-session.md)
 - Requirement items: S38.01, S38.02, S38.03, S38.04
-- Detail: CLI: S38.02, S38.03, S38.04; Chrome: S38.01, S38.02, S38.03, S38.04
+- Detail: CLI: S38.02, S38.03, S38.04; VS Code: S38.02, S38.03, S38.04; Chrome: S38.01, S38.02, S38.03, S38.04
+
+## GAP-F038-01-PARTLY
+
+**Start a study session: partly built on VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F038-01](../../20-features/038-learning-and-study-products/F038-01-start-a-study-session.md)
+- Requirement items: S38.01
+- Detail: VS Code S38.01: Only a selectable Study output style; no study-session entry or setup.
 
 ## GAP-F038-02-01
 
@@ -146,6 +156,16 @@ revision: "f51d16e747"
 - Requirement items: S38.05
 - Detail: Desktop: S38.05; Mobile: S38.05; CLI: S38.05; VS Code: S38.05; Chrome: S38.05
 
+## GAP-F038-02-PARTLY
+
+**Course material for the session: partly built on Web**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web
+- Features: [F038-02](../../20-features/038-learning-and-study-products/F038-02-course-material-for-the-session.md)
+- Requirement items: S38.05
+- Detail: Web S38.05: No dedicated course-material intake in the study flow; relies on generic chat attachments or a project and a prompt instruction.
+
 ## GAP-F038-03-01
 
 **No diagnostic quiz.**
@@ -184,13 +204,13 @@ revision: "f51d16e747"
 
 ## GAP-F038-03-NOTBUILT
 
-**Study plan and diagnostic: not built on Mobile, CLI, VS Code, Chrome**
+**Study plan and diagnostic: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F038-03](../../20-features/038-learning-and-study-products/F038-03-study-plan-and-diagnostic.md)
 - Requirement items: S38.06, S38.07
-- Detail: Mobile: S38.06, S38.07; CLI: S38.06, S38.07; VS Code: S38.06, S38.07; Chrome: S38.06, S38.07
+- Detail: Web: S38.06; Desktop: S38.06; Mobile: S38.06, S38.07; CLI: S38.06, S38.07; VS Code: S38.06, S38.07; Chrome: S38.06, S38.07
 
 ## GAP-F038-04-01
 
@@ -239,13 +259,23 @@ revision: "f51d16e747"
 
 ## GAP-F038-04-NOTBUILT
 
-**Guided teaching style: not built on Web, Desktop, Chrome**
+**Guided teaching style: not built on Web, Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Chrome
+- Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F038-04](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 - Requirement items: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13
-- Detail: Web: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13; Desktop: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13; Chrome: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13
+- Detail: Web: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13; Desktop: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13; CLI: S38.08, S38.12, S38.13; VS Code: S38.08, S38.12, S38.13; Chrome: S38.08, S38.09, S38.10, S38.11, S38.12, S38.13
+
+## GAP-F038-04-PARTLY
+
+**Guided teaching style: partly built on Mobile, CLI, VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile, CLI, VS Code
+- Features: [F038-04](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
+- Requirement items: S38.09, S38.10, S38.11, S38.12, S38.13
+- Detail: Mobile S38.12: Teaching instruction asks for diagrams or HTML artifacts; mobile rendering of interactive HTML artifacts not shown in the study viewers. | Mobile S38.13: Teaching instruction asks for diagrams or HTML artifacts; mobile rendering of interactive HTML artifacts not shown in the study viewers. | CLI S38.09: Style text only; no tutoring session flow. | CLI S38.10: Style text only; no progressive hint mechanism. | CLI S38.11: Style text only. | VS Code S38.09: Style text only; no tutoring session flow. | VS Code S38.10: Style text only; no progressive hint mechanism. | VS Code S38.11: Style text only.
 
 ## GAP-F038-05-01
 
@@ -349,13 +379,13 @@ revision: "f51d16e747"
 
 ## GAP-F038-06-NOTBUILT
 
-**Quiz question types and quiz editing: not built on CLI, VS Code, Chrome**
+**Quiz question types and quiz editing: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F038-06](../../20-features/038-learning-and-study-products/F038-06-quiz-question-types-and-quiz-editing.md)
 - Requirement items: S38.15, S38.16, S38.17, S38.18, S38.21
-- Detail: CLI: S38.15, S38.16, S38.17, S38.18, S38.21; VS Code: S38.15, S38.16, S38.17, S38.18, S38.21; Chrome: S38.15, S38.16, S38.17, S38.18, S38.21
+- Detail: Web: S38.16, S38.18; Desktop: S38.16, S38.18; Mobile: S38.16, S38.18, S38.21; CLI: S38.15, S38.16, S38.17, S38.18, S38.21; VS Code: S38.15, S38.16, S38.17, S38.18, S38.21; Chrome: S38.15, S38.16, S38.17, S38.18, S38.21
 
 ## GAP-F038-07-01
 
@@ -404,13 +434,13 @@ revision: "f51d16e747"
 
 ## GAP-F038-07-NOTBUILT
 
-**Flashcards: not built on CLI, VS Code, Chrome**
+**Flashcards: not built on Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F038-07](../../20-features/038-learning-and-study-products/F038-07-flashcards.md)
 - Requirement items: S38.22, S38.23, S38.24, S38.25, S38.26
-- Detail: CLI: S38.22, S38.23, S38.24, S38.25, S38.26; VS Code: S38.22, S38.23, S38.24, S38.25, S38.26; Chrome: S38.22, S38.23, S38.24, S38.25, S38.26
+- Detail: Mobile: S38.23; CLI: S38.22, S38.23, S38.24, S38.25, S38.26; VS Code: S38.22, S38.23, S38.24, S38.25, S38.26; Chrome: S38.22, S38.23, S38.24, S38.25, S38.26
 
 ## GAP-F038-08-01
 
@@ -487,13 +517,23 @@ revision: "f51d16e747"
 
 ## GAP-F038-09-NOTBUILT
 
-**Spoken explanation and language exercises: not built on VS Code, Chrome**
+**Spoken explanation and language exercises: not built on Web, Desktop, Mobile, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: Web, Desktop, Mobile, VS Code, Chrome
 - Features: [F038-09](../../20-features/038-learning-and-study-products/F038-09-spoken-explanation-and-language-exercises.md)
 - Requirement items: S38.29, S38.30, S38.31
-- Detail: VS Code: S38.29, S38.30, S38.31; Chrome: S38.29, S38.30, S38.31
+- Detail: Web: S38.31; Desktop: S38.31; Mobile: S38.31; VS Code: S38.29, S38.30, S38.31; Chrome: S38.29, S38.30, S38.31
+
+## GAP-F038-09-PARTLY
+
+**Spoken explanation and language exercises: partly built on Web, Desktop, Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop, Mobile
+- Features: [F038-09](../../20-features/038-learning-and-study-products/F038-09-spoken-explanation-and-language-exercises.md)
+- Requirement items: S38.29, S38.30
+- Detail: Web S38.29: Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. | Web S38.30: Only a tutoring instruction for language exercises; no dedicated exercise UI. | Desktop S38.29: Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. | Desktop S38.30: Only a tutoring instruction for language exercises; no dedicated exercise UI. | Mobile S38.29: Only a tutoring instruction asking the model to elicit spoken/typed explanations; no dedicated spoken-explanation flow or scoring. | Mobile S38.30: Only a tutoring instruction for language exercises; no dedicated exercise UI.
 
 ## GAP-F038-10-01
 

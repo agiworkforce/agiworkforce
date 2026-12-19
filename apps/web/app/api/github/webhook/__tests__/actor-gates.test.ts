@@ -60,7 +60,7 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 vi.mock('@/lib/server/claimed-user-scope-db', () => ({ createClaimedUserScopedDb: () => ({}) }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementModule>()),
-  resolveEntitledPlanTier: async () => 'pro',
+  resolveEntitledPlanTier: async () => 'premium',
 }));
 vi.mock('@/lib/services/organization-policy-code-gate', async (importOriginal) => ({
   ...(await importOriginal<CodeGateModule>()),

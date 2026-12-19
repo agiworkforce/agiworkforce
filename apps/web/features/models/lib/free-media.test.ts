@@ -66,8 +66,8 @@ describe('which plans include free quota image and video', () => {
   });
 
   it('keeps paid image and video generation on the plans that have it', () => {
-    expect(freeMediaPlanIncludes('pro', 'image')).toBe(true);
-    expect(freeMediaPlanIncludes('max_15x', 'video')).toBe(true);
+    expect(freeMediaPlanIncludes('premium', 'image')).toBe(true);
+    expect(freeMediaPlanIncludes('ultra', 'video')).toBe(true);
   });
 });
 

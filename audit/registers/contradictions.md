@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Principal architect (register); each row names the owner who resolves it
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 Every open place where two owners of the same question (AGENTS.md section 2) say different
 things: a decision record against code or a product document, two documents describing one
@@ -34,7 +34,7 @@ record whose header says `Owner: Founder` is the founder's.
 **Closing a row.** The owner fixes the side that is wrong, at its root, in its own commit, and
 deletes the row in that commit, naming the CX ID. A row that needs the founder closes when the
 answer is recorded under `docs/decisions/` and the losing side is corrected. New rows take the
-next free CX number; numbers are never reused. Retired: CX-018 (folded into CX-001). Closed on
+next free CX number; numbers are never reused. Retired: CX-018 (folded into CX-001). Closed 2026-12-12: CX-012, CX-014. Closed on
 re-check: see the last section.
 
 **CR numbers.** A row carried over from the older register names its CR number, so a citation
@@ -54,9 +54,7 @@ only the map from each CR ID to its CX row or its closure.
 | CX-009 | One active surface at a time against six-surface parity (CR-056)  | Founder, product                     | Yes                 |
 | CX-010 | Security report acknowledgement time                              | Security                             | No                  |
 | CX-011 | How price changes are announced and when they apply               | Legal and policy, billing            | No                  |
-| CX-012 | Enterprise single sign-on: Coming soon or built                   | Security, web                        | No                  |
 | CX-013 | Which plans get Remote Control                                    | Contracts, product                   | No                  |
-| CX-014 | The CLI shows usage meters to Free accounts                       | CLI                                  | No                  |
 | CX-015 | Mobile's Free usage screen                                        | Founder (open question 14)           | Yes                 |
 | CX-016 | Plan usage on Chrome, and S4.39 cells citing removed code         | Chrome, QA; founder for an exception | Conditional         |
 | CX-017 | What a Desktop cell in the feature-surface map means (CR-029)     | Architecture, QA                     | No                  |
@@ -121,7 +119,7 @@ only the map from each CR ID to its CX row or its closure.
   `docs/product/commercial.md:107` to `:111` states the gap.
 - **Impact.** Free users get Cloud on four surfaces and not on two, contrary to the instruction as
   written; added recurring inference cost if opened (_inferred_, figures not in this repository).
-- **Resolution.** Founder answers open question 18 (`audit/decisions/open-questions.md:98`); the
+- **Resolution.** Founder answers open question 18 (`audit/decisions/open-questions.md`); the
   catalog, the CLI paywall and `commercial.md` then follow.
 
 ### CX-004 The 30-day purge promise against a purge that is off
@@ -165,8 +163,8 @@ only the map from each CR ID to its CX row or its closure.
 
 - **Statement A.** `docs/decisions/2026-12-01-free-and-plan-limits.md:40` to `:42`
   (D-2026-12-01-05): Ultra's scheduled task count is the one the founder approved.
-- **Statement B.** `packages/contracts/types/src/billing-catalog.ts:809` to `:811` holds Ultra at
-  `PLATFORM_SCHEDULE_RUNS_PER_SWEEP`, lower than the approved count, and says so in a comment.
+- **Statement B.** `packages/contracts/types/src/billing-catalog.ts:881` to `:883` holds Ultra at
+  `PLATFORM_SCHEDULE_RUNS_PER_SWEEP` (50, `:512`), lower than the approved count, and says so in a comment.
 - **Evidence.** _code_.
 - **Impact.** Ultra subscribers get fewer schedules than the decision and any copy derived from it.
 - **Resolution.** Backend grows the per-sweep ceiling; no founder decision for that. Stating an
@@ -211,25 +209,6 @@ only the map from each CR ID to its CX row or its closure.
 - **Resolution.** Legal and policy rewrites the Terms clause; billing builds the subscriber email
   before any repricing.
 
-### CX-012 Enterprise single sign-on: Coming soon or built
-
-- **Statement A.** `docs/decisions/2026-12-01-free-and-plan-limits.md:74` to `:77`
-  (D-2026-12-01-12): Enterprise single sign-on on a paid identity tier is labelled Coming soon on
-  every surface and refused by the server.
-- **Statement B.** `apps/web/app/enterprise/page.tsx:108` to `:114` and
-  `apps/web/app/business/page.tsx:120` present single sign-on as built; `apps/web/app/api/admin/sso/route.ts`
-  gates on plan and role (`apps/web/lib/server/sso/sso-access.ts:20`). No release state for it
-  exists in `packages/contracts/types/src` (`connector-release.ts`, `feature-release.ts` and
-  `remote-control-release.ts` do not cover it).
-- **Evidence.** _code_ and _record_. `audit/decisions/founder-actions.md:573` says enterprise
-  connections are a paid identity-provider feature, and
-  `apps/web/lib/server/sso/clerk-enterprise-connections.ts:139` turns the vendor's 402 or 403
-  into `not_entitled`: a passthrough of a vendor error, not a release state or label.
-- **Impact.** Enterprise copy presents as available what the decision says is Coming soon.
-- **Resolution.** Security and web add a release state, label and server refusal like Remote
-  Control's (`packages/contracts/types/src/remote-control-release.ts`); no founder decision. The
-  purchase itself is the founder action already filed at `audit/decisions/founder-actions.md:573`.
-
 ### CX-013 Which plans get Remote Control
 
 - **Statement A.** `packages/contracts/types/src/feature-registry.json:194`: the Remote Control
@@ -248,22 +227,6 @@ only the map from each CR ID to its CX row or its closure.
 - **Resolution.** Contracts makes one owner for the gate and aligns the other with
   `definition.md`; no founder decision.
 
-### CX-014 The CLI shows usage meters to Free accounts
-
-- **Statement A.** D-2026-12-02-06 (`docs/decisions/2026-12-02-founder-decisions.md:37`): Free's
-  usage screen is Upgrade-only on every surface.
-- **Statement B.** `apps/cli/src/usage_summary.rs:609` onward: `render_account_usage` prints
-  percentage windows, a purchased-credits line and an "Add credits" link with no Free branch.
-- **Evidence.** _code_. _runtime_: `audit/ledger/verification-records.jsonl:151` (S72.18, cli,
-  Free, partial, 2026-12-05, release build of 0.0.11). The fix is known flaw
-  CLI-FREE-ACCOUNT-CREDIT-METERS-01, whose symptom and `docs/product/commercial.md:55` call them
-  credit meters; they are percentage meters.
-- **Impact.** Free CLI users see meters the decision forbids.
-- **Status.** Resolved 2026-12-05: the CLI shows Free only Plan and Upgrade (a local 0.0.11
-  build, `agi usage` and `/usage`), and the flaw row is closed.
-- **Resolution.** The CLI adds the Free branch under the flaw ID; the flaw row's wording is
-  corrected.
-
 ### CX-015 Mobile's Free usage screen
 
 - **Statement A.** D-2026-12-02-06: Upgrade-only on every surface.
@@ -277,23 +240,26 @@ only the map from each CR ID to its CX row or its closure.
 
 - **Statement A.** `docs/decisions/2026-12-01-free-and-plan-limits.md:57` (D-2026-12-01-09): every
   surface shows a subscription's usage as the percentage used and when it resets.
-- **Statement B.** `docs/product/commercial.md:98`: Chrome has no usage dashboard on any plan.
-  `apps/extension/src/side_panel.ts:13426` shows only a warning near a limit.
-- **Evidence.** _code_; no percentage view found in `apps/extension/src` (_inferred_ from
-  search). The capability ledger nevertheless marks S4.39 (usage dashboard) `done` on Chrome
-  (`audit/ledger/ecosystem-capability-ledger.jsonl:116`), citing `buildQuotaWindowRow` and
-  `renderModelUsage` in `side_panel.ts`, and the feature-surface map's `plan-status` Chrome cell
-  (`audit/ledger/feature-surface-map.json:1213` onward) says nothing was found rendering the
-  plan. The same S4.39 row marks VS Code `done` citing `creditWindowRows` at
+- **Statement B.** `docs/product/commercial.md:98` still says Chrome has no usage dashboard on any
+  plan. The code now has a usage row on a paid plan in the More menu: the highest window's percent
+  used as a meter, opening `/settings/usage` on the web (`apps/extension/src/side_panel.ts:13597`
+  to `:13616`, added by `eb7277f57e`). It shows no reset time itself.
+- **Evidence.** _code_ (read on origin/main 2026-12-12). The capability ledger marks S4.39 (usage
+  dashboard) `done` on Chrome (`audit/ledger/ecosystem-capability-ledger.jsonl:116`), citing
+  `buildQuotaWindowRow` and `renderModelUsage` in `side_panel.ts`, and the feature-surface map's
+  `plan-status` Chrome cell (`audit/ledger/feature-surface-map.json:1213` onward) says nothing was
+  found rendering the plan. The same S4.39 row marks VS Code `done` citing `creditWindowRows` at
   `apps/extension-vscode/src/core/commandSetup.ts:2144`. None of the three functions exists in
-  `apps`, `packages` or `crates` (search, 2026-12-05). VS Code's view itself exists under other
-  names (`usageWindowRows` and `summarizeUsageHistory`, `commandSetup.ts:2212` and `:2361`), so
-  only its evidence is stale; carried from CX-003.
-- **Impact.** A paid Chrome user cannot see usage the decision promises everywhere, and the
-  ledger says otherwise on evidence that no longer exists.
-- **Resolution.** Chrome builds the view and QA re-audits the S4.39 Chrome and VS Code cells
-  against current code; no founder decision for that. Making Chrome an exception to
-  D-2026-12-01-09 is the founder's, and is then recorded in the feature-surface map.
+  `apps`, `packages` or `crates` (search, 2026-12-12). VS Code's view itself exists under other
+  names (`usageWindowRows` and `summarizeUsageHistory` in `commandSetup.ts`), so only its evidence
+  is stale; carried from CX-003.
+- **Impact.** `commercial.md` and the map deny Chrome a view it now has, and the ledger cites
+  functions that no longer exist. Whether a percent meter without a reset time meets D-2026-12-01-09
+  is not established.
+- **Resolution.** QA re-audits the S4.39 Chrome and VS Code cells against current code and Chrome
+  adds the reset time if the audit finds it missing; then `commercial.md:98` and the map cell are
+  corrected. No founder decision for that. Making Chrome an exception to D-2026-12-01-09 is the
+  founder's, and is then recorded in the feature-surface map.
 
 ### CX-017 What a Desktop cell in the feature-surface map means
 
@@ -351,7 +317,7 @@ only the map from each CR ID to its CX row or its closure.
   observed usage as completed whenever usage was observed
   (`apps/web/lib/services/managed-usage-accounting-service.ts:563` onward).
 - **Evidence.** _code_. Known flaw BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01 and open question 2
-  (`audit/decisions/open-questions.md:36`).
+  (`audit/decisions/open-questions.md`).
 - **Impact.** The same failure costs a customer something or nothing depending on whether tools
   were on.
 - **Resolution.** Founder answers open question 2; billing aligns the losing path.
@@ -519,7 +485,7 @@ only the map from each CR ID to its CX row or its closure.
 
 ### CX-033 Stale statements inside code and configuration
 
-- **Statement A.** `packages/ai/model-registry/schema/registry.schema.json:2107`: the task-family
+- **Statement A.** `packages/ai/model-registry/schema/registry.schema.json:2129`: the task-family
   stage is off unless `AGI_ROUTING_TASK_FAMILY_STAGE=1`. `scripts/check-doc-registry.mjs:66` and
   `scripts/check-documentation-guards.test.mjs:192` name `docs/launch/QA_LEDGER.md`.
   `tools/skill-vetting/README.md:29` cites `docs/strategy/PORTING-TRACKER.md`.
@@ -564,22 +530,24 @@ Each closed because the working tree of 2026-12-05 no longer makes the contradic
 it was never one between current owners. Git keeps the full rows; the old register's full text
 is `git show ad4140c127:audit/doc-corrections/contradictions-register.md`.
 
-| ID                                         | Closed because                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CX-003                                     | Its criterion half: the S4.39 criterion now reads by plan, percentage and reset on paid plans and Upgrade only on Free (`audit/ledger/ecosystem-capability-ledger.jsonl:116`). Its evidence half, Chrome and VS Code cells citing functions that no longer exist, is open in CX-016.                                                                                                                                                                                                                                                                                      |
-| CX-008                                     | `packages/contracts/types/src/product-names.ts:13` to `:22` holds the AGI-prefixed names and `scripts/check-product-names.mjs` enforces them (`0de8f0bc47`). Residual literal "Install AGI CLI" strings (`apps/extension-vscode/src/core/commandSetup.ts:501`) are a hardcoding matter, not a contradiction.                                                                                                                                                                                                                                                              |
-| CX-019                                     | Conditional: closed only once the knowledge-base surface pages edited on 2026-12-05 are committed. In that working tree `knowledge-base/30-surfaces/cli.md:40`, `chrome.md:21` and `vscode.md:197` match `apps/web/lib/surface-status.ts:5` to `:12`; the committed pages at `1171ee1886` still carry the stale state. Reopen under this ID if those edits do not land.                                                                                                                                                                                                   |
-| CR-006                                     | The server saves a user message only when the conversation is not temporary (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5164`), and search excludes temporary chats (`apps/web/app/api/search/route.ts:328`, `:379`). Statically checked, not run.                                                                                                                                                                                                                                                                                                |
-| CR-009 to CR-020                           | Verdicts on untracked security-scan snapshots; each was already Fixed or Classified against code, and no tracked document repeats the old claim. Two residues are not contradictions and have no owner yet; they are proposed as known flaws: CR-019's queued live cascade check (only `apps/web/lib/server/organization-erasure.test.ts` covers migration `0273`, statically) and CR-020's missing maximum age for `automation_audit_events` and `plugin_registry_lifecycle_events` (classed `audit_trail`, `apps/web/lib/services/deletion-manifest.ts:263` to `:275`). |
-| CR-021                                     | Pasted and attached content now raises the untrusted leg (`apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts:52` onward), and the research loop gates its own calls (`research-loop.ts:2382` onward). Statically checked, not run.                                                                                                                                                                                                                                                                                                                       |
-| CR-027                                     | Known flaw WEB-DESKTOP-DEVICES-NEVER-WRITTEN-01 says CLI, VS Code and Chrome appear through `device_registrations`; since 2026-12-05 it also says the Desktop heartbeat is implemented through the hosted page and never seen in a run, and `desktop_devices` still has no writer.                                                                                                                                                                                                                                                                                        |
-| CR-030, CR-032, CR-033                     | The matrix now defines the api column as the HTTP surface the apps call (`docs/product/surface-feature-matrix.json:28`); Study sends its CSRF token (`apps/web/features/study/components/StudyPage.tsx:11`) and completions read the active study (`request-processor.ts:68`); history cells cite history screens.                                                                                                                                                                                                                                                        |
-| CR-043                                     | The external filled checklist is not in the repository and no tracked file cites it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| CR-044, CR-047                             | Dated snapshots. The enterprise checklist audit's header already says it is superseded and must be re-verified; `audit/README.md:96` lists the mobile release audit as paused. Neither is a current owner.                                                                                                                                                                                                                                                                                                                                                                |
-| CR-053                                     | Fixed 2026-12-04 (the name registry took D-2026-12-02-15).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| CR-054                                     | `docs/decisions/2026-09-15-founder-decisions.md:225` onward now marks D-2026-09-15-18 superseded by `docs/decisions/2026-11-28-global-usd-catalog.md`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| CR-059, third part                         | AGENTS.md section 6 now cites `trust-boundary.test.ts` in four apps, which exist (web, mobile, Chrome, VS Code).                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Old §3.3, six rows                         | The `surface-matrix` rows for `skills` web, `voice` and `global-voice` CLI, `code-sessions` mobile, `event-triggers` web and `memory` VS Code: each map cell records reachability, which holds; the rows compared it with a ledger grade of partial, which is not a contradiction. `help` mobile and `byok` api are open in CX-025.                                                                                                                                                                                                                                       |
-| Old §3.5, three rows                       | The `code-inventory` rows for `voice-selection`, `web-search-tool` and `notification-actions`: the status built still holds for the cited code; the rows compared it with a ledger grade of partial. The other three are open in CX-027.                                                                                                                                                                                                                                                                                                                                  |
-| Old §3.6                                   | GAP-190 is open in CX-028.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Old §3.1, §3.2, §3.4, §3.8 to §3.11 and §4 | Claim rows from local-only, external or dated sources (the checklist re-audits, the filled checklist, the superseded enterprise checklist, the paused mobile and developer-surface release audits) and 730 document-pair counts, computed in 2026-09 against `21d4395`. The sources are not current owners; the capability ledger owns item status. The old §3 held 1,148 claim rows in all.                                                                                                                                                                              |
+| ID                                         | Closed because                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CX-003                                     | Its criterion half: the S4.39 criterion now reads by plan, percentage and reset on paid plans and Upgrade only on Free (`audit/ledger/ecosystem-capability-ledger.jsonl:116`). Its evidence half, Chrome and VS Code cells citing functions that no longer exist, is open in CX-016.                                                                                                                                                                                                                                                                                              |
+| CX-008                                     | `packages/contracts/types/src/product-names.ts:13` to `:22` holds the AGI-prefixed names and `scripts/check-product-names.mjs` enforces them (`0de8f0bc47`). Residual literal "Install AGI CLI" strings (`apps/extension-vscode/src/core/commandSetup.ts:501`) are a hardcoding matter, not a contradiction.                                                                                                                                                                                                                                                                      |
+| CX-019                                     | Conditional: closed only once the knowledge-base surface pages edited on 2026-12-05 are committed. In that working tree `knowledge-base/30-surfaces/cli.md:40`, `chrome.md:21` and `vscode.md:197` match `apps/web/lib/surface-status.ts:5` to `:12`; the committed pages at `1171ee1886` still carry the stale state. Reopen under this ID if those edits do not land.                                                                                                                                                                                                           |
+| CR-006                                     | The server saves a user message only when the conversation is not temporary (`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5164`), and search excludes temporary chats (`apps/web/app/api/search/route.ts:328`, `:379`). Statically checked, not run.                                                                                                                                                                                                                                                                                                        |
+| CR-009 to CR-020                           | Verdicts on untracked security-scan snapshots; each was already Fixed or Classified against code, and no tracked document repeats the old claim. Two residues are not contradictions and have no owner yet; they are proposed as known flaws: CR-019's queued live cascade check (only `apps/web/lib/server/organization-erasure.test.ts` covers migration `0273`, statically) and CR-020's missing maximum age for `automation_audit_events` and `plugin_registry_lifecycle_events` (classed `audit_trail`, `apps/web/lib/services/deletion-manifest.ts:263` to `:275`).         |
+| CR-021                                     | Pasted and attached content now raises the untrusted leg (`apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts:52` onward), and the research loop gates its own calls (`research-loop.ts:2382` onward). Statically checked, not run.                                                                                                                                                                                                                                                                                                                               |
+| CR-027                                     | Known flaw WEB-DESKTOP-DEVICES-NEVER-WRITTEN-01 says CLI, VS Code and Chrome appear through `device_registrations`; since 2026-12-05 it also says the Desktop heartbeat is implemented through the hosted page and never seen in a run, and `desktop_devices` still has no writer.                                                                                                                                                                                                                                                                                                |
+| CR-030, CR-032, CR-033                     | The matrix now defines the api column as the HTTP surface the apps call (`docs/product/surface-feature-matrix.json:28`); Study sends its CSRF token (`apps/web/features/study/components/StudyPage.tsx:11`) and completions read the active study (`request-processor.ts:68`); history cells cite history screens.                                                                                                                                                                                                                                                                |
+| CR-043                                     | The external filled checklist is not in the repository and no tracked file cites it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| CR-044, CR-047                             | Dated snapshots. The enterprise checklist audit's header already says it is superseded and must be re-verified; `audit/README.md:96` lists the mobile release audit as paused. Neither is a current owner.                                                                                                                                                                                                                                                                                                                                                                        |
+| CR-053                                     | Fixed 2026-12-04 (the name registry took D-2026-12-02-15).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| CR-054                                     | `docs/decisions/2026-09-15-founder-decisions.md:225` onward now marks D-2026-09-15-18 superseded by `docs/decisions/2026-11-28-global-usd-catalog.md`.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| CR-059, third part                         | AGENTS.md section 6 now cites `trust-boundary.test.ts` in four apps, which exist (web, mobile, Chrome, VS Code).                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Old §3.3, six rows                         | The `surface-matrix` rows for `skills` web, `voice` and `global-voice` CLI, `code-sessions` mobile, `event-triggers` web and `memory` VS Code: each map cell records reachability, which holds; the rows compared it with a ledger grade of partial, which is not a contradiction. `help` mobile and `byok` api are open in CX-025.                                                                                                                                                                                                                                               |
+| Old §3.5, three rows                       | The `code-inventory` rows for `voice-selection`, `web-search-tool` and `notification-actions`: the status built still holds for the cited code; the rows compared it with a ledger grade of partial. The other three are open in CX-027.                                                                                                                                                                                                                                                                                                                                          |
+| Old §3.6                                   | GAP-190 is open in CX-028.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Old §3.1, §3.2, §3.4, §3.8 to §3.11 and §4 | Claim rows from local-only, external or dated sources (the checklist re-audits, the filled checklist, the superseded enterprise checklist, the paused mobile and developer-surface release audits) and 730 document-pair counts, computed in 2026-09 against `21d4395`. The sources are not current owners; the capability ledger owns item status. The old §3 held 1,148 claim rows in all.                                                                                                                                                                                      |
+| CX-012 (closed 2026-12-12)                 | `packages/contracts/types/src/sso-release.ts` holds the Coming soon release state (`e4d6aafc4a`), `apps/web/lib/server/sso/sso-route-guard.ts` refuses every SSO admin route while it is `coming_soon`, and `apps/web/app/enterprise/page.tsx` and `apps/web/app/business/page.tsx` carry the label. Statically checked, not run. The one leftover, SCIM user creation failing for a workspace with no verified domain because the blanket refusal also blocks domain verification, is the flaw row POLICY-SSO-COMING-SOON-01 in `registers/known-flaws.md`, not a contradiction. |
+| CX-014 (closed 2026-12-12)                 | The CLI shows a Free account only the plan and Upgrade (`apps/cli/src/usage_summary.rs:582` onward, `e44a776e84`); the flaw row CLI-FREE-ACCOUNT-CREDIT-METERS-01 is gone from `registers/known-flaws.md`.                                                                                                                                                                                                                                                                                                                                                                        |

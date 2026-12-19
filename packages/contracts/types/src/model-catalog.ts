@@ -483,7 +483,7 @@ export interface ModelReasoning {
 export type ModelAvailability = 'live' | 'coming_soon' | 'unavailable';
 
 export interface ModelTierPolicy {
-  minTier?: 'free' | 'basic' | 'pro' | 'max' | 'enterprise';
+  minTier?: 'free' | 'basic' | 'premium' | 'max' | 'enterprise';
   budgetFloorFor?: string[];
   retainOnNextGenGA?: boolean;
   retireFromSelectableOn?: string;
@@ -934,7 +934,7 @@ export interface ProviderConfig {
 
 export interface TierAllowedModels {
   economy: string[];
-  pro_additions: string[];
+  premium_additions: string[];
   flagship_additions: string[];
 }
 
@@ -1135,7 +1135,7 @@ export function isAutoModeModelId(modelId: string | null | undefined): modelId i
   );
 }
 
-export type ProductTier = 'free' | 'pro' | 'max' | 'enterprise';
+export type ProductTier = 'free' | 'premium' | 'max' | 'enterprise';
 export type ProviderSurface = 'managed_cloud' | 'byok' | 'local' | 'hidden';
 export type TierSurfaceMode = 'auto_only' | 'auto_plus_manual';
 export type RoutingSlot = keyof typeof modelRegistry.policies.auto.slots;
@@ -1330,8 +1330,8 @@ const TIER_POLICIES_DEFINITION: Record<ProductTier, TierPolicy> = {
     tokenCapPerMonth: null,
     messagesPerDayCap: null,
   },
-  pro: {
-    tier: 'pro',
+  premium: {
+    tier: 'premium',
     surfacedUx: 'auto_plus_manual',
     allowedSlots: [
       'workhorse_general',
@@ -1912,11 +1912,11 @@ const PRODUCT_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, ProductTier>> = Obj
   'local-only': 'free',
   byok: 'free',
   free: 'free',
-  basic: 'pro',
-  pro: 'pro',
-  team: 'pro',
+  basic: 'premium',
+  premium: 'premium',
+  team: 'premium',
   max: 'max',
-  max_15x: 'max',
+  ultra: 'max',
   team_premium: 'max',
   enterprise: 'enterprise',
 });
@@ -2168,12 +2168,12 @@ export function isModelAllowedForTier(modelId: string, tier: TierKey): boolean {
   return getAllowedModelsForTier(tier).includes(canonicalModelId);
 }
 
-export type SubscriptionAccessTier = 'free' | 'basic' | 'pro' | 'max' | 'enterprise';
+export type SubscriptionAccessTier = 'free' | 'basic' | 'premium' | 'max' | 'enterprise';
 
 const SUBSCRIPTION_ACCESS_TIER_ORDER: readonly SubscriptionAccessTier[] = Object.freeze([
   'free',
   'basic',
-  'pro',
+  'premium',
   'max',
   'enterprise',
 ]);
@@ -2186,10 +2186,10 @@ export const SUBSCRIPTION_ACCESS_TIER_BY_PLAN: Readonly<
   byok: 'free',
   free: 'free',
   basic: 'basic',
-  pro: 'pro',
-  team: 'pro',
+  premium: 'premium',
+  team: 'premium',
   max: 'max',
-  max_15x: 'max',
+  ultra: 'max',
   team_premium: 'max',
   enterprise: 'enterprise',
 });
@@ -2386,16 +2386,16 @@ export function isManagedTrafficPermitted(modelId: string): boolean {
 function isNamedInAnyTier(canonicalModelId: string): boolean {
   return (
     getAllowedModelsForTier('flagship_additions').includes(canonicalModelId) ||
-    getAllowedModelsForTier('pro_additions').includes(canonicalModelId) ||
+    getAllowedModelsForTier('premium_additions').includes(canonicalModelId) ||
     getAllowedModelsForTier('economy').includes(canonicalModelId)
   );
 }
 
 const NAMED_TIER_PLAN_FLOOR = [
   { tier: 'economy', plan: 'basic' },
-  { tier: 'pro_additions', plan: 'pro' },
+  { tier: 'premium_additions', plan: 'premium' },
   { tier: 'flagship_additions', plan: 'max' },
-] as const satisfies readonly { tier: TierKey; plan: 'basic' | 'pro' | 'max' }[];
+] as const satisfies readonly { tier: TierKey; plan: 'basic' | 'premium' | 'max' }[];
 
 /**
  * The blended price ceiling each plan already covers, read from the models the
@@ -2404,12 +2404,12 @@ const NAMED_TIER_PLAN_FLOOR = [
  */
 let namedPlanCeilings: {
   epoch: string;
-  ceilings: readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[];
+  ceilings: readonly { plan: 'basic' | 'premium' | 'max'; ceiling: number }[];
 } | null = null;
 
 function computeNamedPlanCeilings(
   now: Date,
-): readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[] {
+): readonly { plan: 'basic' | 'premium' | 'max'; ceiling: number }[] {
   let running = 0;
   return NAMED_TIER_PLAN_FLOOR.map(({ tier, plan }) => {
     for (const modelId of getAllowedModelsForTier(tier)) {
@@ -2426,7 +2426,7 @@ function computeNamedPlanCeilings(
  * names; a chat model it names nowhere derives its floor here so the picker,
  * the request processor and managed failover all read one answer.
  */
-function deriveMinimumRequiredTier(canonicalModelId: string): 'basic' | 'pro' | 'max' | null {
+function deriveMinimumRequiredTier(canonicalModelId: string): 'basic' | 'premium' | 'max' | null {
   if (!isManagedTrafficPermitted(canonicalModelId)) return null;
   const metadata = getModelMetadataById(canonicalModelId);
   if (!metadata) return null;
@@ -2444,11 +2444,13 @@ function deriveMinimumRequiredTier(canonicalModelId: string): 'basic' | 'pro' | 
   return covering?.plan ?? ceilings[ceilings.length - 1]!.plan;
 }
 
-export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro' | 'max' | null {
+export function getMinimumRequiredTier(
+  modelId: string,
+): 'free' | 'basic' | 'premium' | 'max' | null {
   const canonicalModelId = normalizeModelId(modelId.toLowerCase());
   if (!canonicalModelId) return null;
   if (getAllowedModelsForTier('flagship_additions').includes(canonicalModelId)) return 'max';
-  if (getAllowedModelsForTier('pro_additions').includes(canonicalModelId)) return 'pro';
+  if (getAllowedModelsForTier('premium_additions').includes(canonicalModelId)) return 'premium';
   if (getAllowedModelsForTier('economy').includes(canonicalModelId)) {
     // This is the published floor, so it has to be the floor that
     // `canAccessModelForSubscriptionTier` actually enforces. That function
@@ -2511,7 +2513,7 @@ export function canAccessModelForSubscriptionTier(
     // no credential for, became selectable on Free in production. A model is
     // free only by being named so.
     if (derived === 'basic') return tier !== 'free';
-    if (derived === 'pro') return tier === 'pro' || tier === 'max' || tier === 'enterprise';
+    if (derived === 'premium') return tier === 'premium' || tier === 'max' || tier === 'enterprise';
     return tier === 'max' || tier === 'enterprise';
   }
 
@@ -2527,8 +2529,8 @@ export function canAccessModelForSubscriptionTier(
   if (getAllowedModelsForTier('flagship_additions').includes(canonicalModelId)) {
     return tier === 'max' || tier === 'enterprise';
   }
-  if (getAllowedModelsForTier('pro_additions').includes(canonicalModelId)) {
-    return tier === 'pro' || tier === 'max' || tier === 'enterprise';
+  if (getAllowedModelsForTier('premium_additions').includes(canonicalModelId)) {
+    return tier === 'premium' || tier === 'max' || tier === 'enterprise';
   }
   return getAllowedModelsForTier('economy').includes(canonicalModelId);
 }
@@ -3228,7 +3230,7 @@ export function getPickerModelTier(modelId: string | null | undefined): PickerMo
     return 'premium';
   }
 
-  if (isModelAllowedForTier(canonicalModelId, 'pro_additions')) {
+  if (isModelAllowedForTier(canonicalModelId, 'premium_additions')) {
     return 'balanced';
   }
 
@@ -3244,6 +3246,11 @@ export function getPickerModelTier(modelId: string | null | undefined): PickerMo
     return 'balanced';
   }
   return 'economy';
+}
+
+/** A picker's top model tier; its use counts fastest against plan usage. */
+export function isFlagshipPickerModel(modelId: string | null | undefined): boolean {
+  return getPickerModelTier(modelId) === 'premium';
 }
 
 /**
@@ -3380,7 +3387,7 @@ export function getPlanContextWindowTokens(plan: string | null | undefined): num
   if (!plan) return null;
   const roster = new Set([
     ...getAllowedModelsForTier('economy'),
-    ...getAllowedModelsForTier('pro_additions'),
+    ...getAllowedModelsForTier('premium_additions'),
     ...getAllowedModelsForTier('flagship_additions'),
   ]);
   let largest = 0;

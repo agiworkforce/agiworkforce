@@ -59,7 +59,7 @@ describe('personal scope under the production policy source (W5)', () => {
   });
 
   it('leaves an account on its own paid plan ungoverned', async () => {
-    entitlement.subscription.mockResolvedValue({ plan_tier: 'pro' });
+    entitlement.subscription.mockResolvedValue({ plan_tier: 'premium' });
 
     await expect(productionPolicySource.workspaceModelPolicy(PERSONAL)).resolves.toBeNull();
     expect(queries).toHaveLength(0);

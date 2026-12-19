@@ -22,10 +22,10 @@ function trialCopy(): string {
 }
 
 describe('ReferralTermsPage', () => {
-  it('bills the converted trial every month, the only cadence the catalog sells Pro at', () => {
+  it('bills the converted trial every month, the only cadence the catalog sells Premium at', () => {
     expect(
-      billingIntervalsForPlan('pro'),
-      'Pro gained or lost a billing interval: revise the trial cadence sentence on /referral-terms as a dated policy version',
+      billingIntervalsForPlan('premium'),
+      'Premium gained or lost a billing interval: revise the trial cadence sentence on /referral-terms as a dated policy version',
     ).toEqual(['monthly']);
 
     const copy = trialCopy();

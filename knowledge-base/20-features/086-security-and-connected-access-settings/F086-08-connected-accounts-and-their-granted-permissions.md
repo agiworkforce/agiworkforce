@@ -6,7 +6,7 @@ aliases: ["Connected accounts", "Connectors settings", "Granted connector scopes
 area: "86 Security and connected-access settings"
 available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "n/a", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S86.12", "S86.13"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:chrome", "mode:cloud", "SYS-connectors-plugins-and-skills", "SYS-authorization-and-workspaces", "SYS-subscriptions-entitlements-and-usage", "table:connector_tool_permissions", "table:user_connectors", "table:github_installations", "api:GET /api/connectors", "api:DELETE /api/connectors", "api:GET /api/connectors/[connectorId]/accounts", "F086-10"]
 basis: "code inspection"
@@ -29,12 +29,11 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
-| CLI | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| CLI | partly built | partly built | not seen by a person |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

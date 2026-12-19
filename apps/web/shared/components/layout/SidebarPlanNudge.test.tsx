@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SidebarFreePlanNudge, SidebarPlanBadge } from './SidebarPlanNudge';
 
 const freeLabel = getBillingPlanPricing('free').label;
-const paidLabel = getBillingPlanPricing('pro').label;
+const paidLabel = getBillingPlanPricing('premium').label;
 
 describe('sidebar footer plan chrome', () => {
   it('free tier: the nudge and the badge together offer one Upgrade, and it is a button', () => {

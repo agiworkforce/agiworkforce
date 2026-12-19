@@ -25,7 +25,7 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: (...args: unknown[]) => mockScopedDb(...args),
 }));
 vi.mock('@/lib/services/entitlement-resolution', () => ({
-  resolveEntitledPlanTier: () => Promise.resolve('pro'),
+  resolveEntitledPlanTier: () => Promise.resolve('premium'),
 }));
 vi.mock('@/lib/server/provider-training-opt-out', () => ({
   modelKeepsInputsOutOfTraining: () => true,
@@ -71,7 +71,7 @@ describe('the model catalogue routes read the account the chat request reads', (
       unknown,
       unknown,
     ];
-    expect(planTier).toBe('pro');
+    expect(planTier).toBe('premium');
     expect(account).toEqual({ db: scoped.db, userId: 'user_1', organizationId: 'org_1' });
   });
 
@@ -90,7 +90,7 @@ describe('the model catalogue routes read the account the chat request reads', (
       unknown,
       unknown,
     ];
-    expect(planTier).toBe('pro');
+    expect(planTier).toBe('premium');
     expect(account).toEqual({ db: scoped.db, userId: 'user_1', organizationId: 'org_1' });
   });
 

@@ -38,7 +38,9 @@ describe('cloud utility failure classification', () => {
 
   it('classifies paywalls without mistaking them for auth failures', () => {
     expect(
-      classifyCloudUtilityFailure(new AgiWorkforcePaywallError('chat', 'pro', 'Upgrade required.')),
+      classifyCloudUtilityFailure(
+        new AgiWorkforcePaywallError('chat', 'premium', 'Upgrade required.'),
+      ),
     ).toBe('paywall');
   });
 });

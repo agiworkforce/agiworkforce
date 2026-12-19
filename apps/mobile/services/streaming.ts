@@ -744,7 +744,7 @@ async function attemptStream(
         if (parsed?.error?.code === 'model_not_available') {
           throw new ApiPaywallError(
             'model_access',
-            typeof parsed.error.requiredTier === 'string' ? parsed.error.requiredTier : 'pro',
+            typeof parsed.error.requiredTier === 'string' ? parsed.error.requiredTier : 'premium',
             typeof parsed.error.message === 'string' ? parsed.error.message : '',
           );
         }

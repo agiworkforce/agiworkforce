@@ -232,7 +232,7 @@ function processedRequest() {
     conversationId: CONVERSATION_ID,
     provider: 'anthropic',
     requestedModel: 'claude-test',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     chatRequest: {
       model: 'claude-test',
       messages: suspendedMessages.map(({ __canonicalThinking: _private, ...message }) => message),
@@ -312,7 +312,7 @@ describe('POST /approve accepts consent only for the exact action from the run o
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     checkpointMocks.claim.mockResolvedValue(sendCheckpoint);
     mockProcessRequest.mockResolvedValue(processedRequest());
@@ -333,7 +333,7 @@ describe('POST /approve accepts consent only for the exact action from the run o
       ok: true,
       userId: 'user-2',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     checkpointMocks.claim.mockRejectedValue(new CloudAgentApprovalCheckpointNotFoundError());
 

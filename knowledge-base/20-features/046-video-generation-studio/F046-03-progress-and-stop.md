@@ -6,7 +6,7 @@ aliases: ["Progress and stop", "Stop generating", "Creating your video", "Video 
 area: "46 Video-generation studio"
 available_on: ["web", "desktop", "mobile", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S46.26", "S46.28"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:cloud", "plan:max_15x", "plan:enterprise", "api:GET /api/media/video/status", "api:POST /api/media/video/cancel", "api:GET /api/media/jobs", "table:video_generation_jobs", "provider:google", "provider:openrouter", "file:apps/web/lib/services/video-job-reconciliation-service.ts", "file:apps/web/lib/workflows/video-generation-workflow.ts", "SYS-subscriptions-entitlements-and-usage", "SYS-observability-and-operations", "SYS-sync-and-continuity", "F046-01", "F046-04", "F046-05"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
-| Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

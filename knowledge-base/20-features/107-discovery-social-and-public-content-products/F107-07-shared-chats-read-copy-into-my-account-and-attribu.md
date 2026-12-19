@@ -5,8 +5,8 @@ title: "Shared chats: read, copy into my account, and attribution"
 aliases: ["Shared session page", "Read-only shared session", "Open in AGI", "Continue a shared chat", "Fork from share", "Remix a shared conversation", "Continue in a new chat (mobile)", "/share/[token]", "/chat/from-share/[token]"]
 area: "107 Discovery, social, and public-content products"
 available_on: ["web", "desktop", "mobile", "cli"]
-implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "n/a", chrome: "n/a"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S107.11", "S107.13"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "mode:cloud", "table:shared_sessions", "table:organization_shared_sessions", "api:GET /api/share/[token]", "api:POST /api/chat/conversations", "api:POST /api/chat/conversations/[id]/messages/bulk", "SYS-authentication-and-identity", "SYS-authorization-and-workspaces", "SYS-data-model-and-migrations", "SYS-chat-turn-pipeline", "SYS-files-artifacts-and-storage", "SYS-execution-boundaries"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | partly built | not verified | not seen by a person |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

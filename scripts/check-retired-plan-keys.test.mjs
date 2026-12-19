@@ -14,7 +14,7 @@ test('finds every retired key spelled as a string literal', () => {
 });
 
 test('ignores a canonical key, a longer identifier, a comment and an assertion', () => {
-  assert.deepEqual(findRetiredPlanKeys("case 'max_15x':\n"), []);
+  assert.deepEqual(findRetiredPlanKeys("case 'ultra':\n"), []);
   assert.deepEqual(findRetiredPlanKeys("const key = 'max_20x_monthly';\n"), []);
   assert.deepEqual(findRetiredPlanKeys("// 'hobby' was renamed to basic\n"), []);
   assert.deepEqual(findRetiredPlanKeys('assert_eq!(parse_tier_str("hobby"), None);\n'), []);
