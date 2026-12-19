@@ -61,6 +61,29 @@ vi.mock('@/features/connectors/components/ConnectorCapabilitiesPanel', () => ({
     <div data-testid="capabilities" data-ref={connectorRef} />
   ),
 }));
+vi.mock('@/features/connectors/components/ToolPermissionsPanel', () => ({
+  ToolPermissionsPanel: ({
+    connector,
+    inline,
+    onOpenChange,
+  }: {
+    connector: { id: string; name: string; iconText: string };
+    inline?: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div
+      data-testid="tool-permissions"
+      data-id={connector.id}
+      data-name={connector.name}
+      data-icon-text={connector.iconText}
+      data-inline={String(inline === true)}
+    >
+      <button type="button" onClick={() => onOpenChange(false)}>
+        close permissions
+      </button>
+    </div>
+  ),
+}));
 vi.mock('@/features/connectors/components/ConnectorConsentSummary', () => ({
   ConnectorConsentSummary: () => <div data-testid="consent" />,
 }));
@@ -330,45 +353,55 @@ describe('tool permissions for a directory-sourced connector', () => {
     };
   }
 
-  it('opens for a connector that is in no curated list', async () => {
+  it('expands inline in the detail pane for a connector that is in no curated list', async () => {
     stubFetch([]);
-    const { result } = renderAdapter();
+    renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
     render(<>{footerFor(detail(), DIRECTORY_ID)}</>);
-    fireEvent.click(screen.getByRole('button', { name: /Tool permissions/ }));
+    const toggle = screen.getByRole('button', { name: /Tool permissions/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('tool-permissions')).toBeNull();
 
-    await waitFor(() => expect(result.current.toolPermissionsConnector).not.toBeNull());
-    expect(result.current.toolPermissionsConnector).toEqual({
-      id: DIRECTORY_ID,
-      name: 'Microsoft Learn',
-      iconText: 'ML',
-      iconBg: expect.any(String),
-    });
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const panel = screen.getByTestId('tool-permissions');
+    expect(panel.getAttribute('data-id')).toBe(DIRECTORY_ID);
+    expect(panel.getAttribute('data-name')).toBe('Microsoft Learn');
+    expect(panel.getAttribute('data-icon-text')).toBe('ML');
+    expect(panel.getAttribute('data-inline')).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('falls back to the connector name when the record carries no monogram', async () => {
     stubFetch([]);
-    const { result } = renderAdapter();
+    renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
     render(<>{footerFor(detail({ monogram: undefined }), DIRECTORY_ID)}</>);
     fireEvent.click(screen.getByRole('button', { name: /Tool permissions/ }));
 
-    await waitFor(() => expect(result.current.toolPermissionsConnector?.iconText).toBe('MI'));
+    expect(screen.getByTestId('tool-permissions').getAttribute('data-icon-text')).toBe('MI');
   });
 
-  it('closes on request', async () => {
+  it('collapses on request and leaves nothing mounted once the pane is gone', async () => {
     stubFetch([]);
-    const { result } = renderAdapter();
+    renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    render(<>{footerFor(detail(), DIRECTORY_ID)}</>);
-    fireEvent.click(screen.getByRole('button', { name: /Tool permissions/ }));
-    await waitFor(() => expect(result.current.toolPermissionsConnector).not.toBeNull());
+    const view = render(<>{footerFor(detail(), DIRECTORY_ID)}</>);
+    const toggle = screen.getByRole('button', { name: /Tool permissions/ });
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'close permissions' }));
+    expect(screen.queryByTestId('tool-permissions')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
-    result.current.setToolPermissionsConnectorId(null);
-    await waitFor(() => expect(result.current.toolPermissionsConnector).toBeNull());
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('tool-permissions')).toBeTruthy();
+    view.unmount();
+    expect(screen.queryByTestId('tool-permissions')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

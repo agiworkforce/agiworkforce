@@ -673,7 +673,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(trigger).toBeTruthy();
   });
 
-  it('opens the real tri-state tool permissions dialog and persists a change to the API', async () => {
+  it('expands the real tri-state tool permissions inline and persists a change to the API', async () => {
     const fetchMock = stubFetch({
       installations: [{ installation_id: 42, created_at: '2026-06-01T00:00:00Z' }],
     });
@@ -683,10 +683,12 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     const patient = { timeout: 5_000 };
     fireEvent.click(await screen.findByRole('button', { name: 'GitHub' }, patient));
+    const settingsDialog = screen.getByRole('dialog');
     fireEvent.click(await screen.findByRole('button', { name: /Tool permissions/ }, patient));
 
-    const dialog = await screen.findByRole('dialog', undefined, patient);
-    expect(within(dialog).getByText('GitHub - Tool Permissions')).toBeTruthy();
+    expect(screen.getAllByRole('dialog')).toEqual([settingsDialog]);
+    const dialog = within(settingsDialog).getByRole('region', { name: 'Tool permissions' });
+    await within(dialog).findByText('get_pull_request_diff', undefined, patient);
     expect(within(dialog).getByText('get_pull_request_diff')).toBeTruthy();
     expect(within(dialog).getByText('post_issue_comment')).toBeTruthy();
     expect(within(dialog).getByText('post_pull_request_review')).toBeTruthy();
@@ -710,7 +712,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
         }),
       );
     });
-    // Renders the whole modal and a dialog, with three 5s waits: 5s overall is too tight under load.
+    // Renders the whole modal and the inline panel, with 5s waits: 5s overall is too tight under load.
   }, 20_000);
 
   it('names an expired session instead of blaming the network when connectors 401', async () => {
