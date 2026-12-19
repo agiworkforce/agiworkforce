@@ -5,6 +5,8 @@ import { connectorReleased } from '@agiworkforce/types';
 import type { OAuthServerInfo } from '@modelcontextprotocol/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type McpClientModule = typeof import('@modelcontextprotocol/client');
+
 const discovery = vi.hoisted(() => ({
   byMcpUrl: new Map<string, unknown>(),
 }));
@@ -14,7 +16,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@modelcontextprotocol/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@modelcontextprotocol/client')>();
+  const actual = await importOriginal<McpClientModule>();
   return {
     ...actual,
     discoverOAuthServerInfo: async (mcpUrl: string | URL) => {
