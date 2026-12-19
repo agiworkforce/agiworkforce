@@ -19,6 +19,8 @@ const OFFICE_FORMAT_WORDS: Readonly<Record<string, readonly RegExp[]>> = {
   pptx: [/\.pptx\b/iu, /\bpowerpoint\b/iu],
   pdf: [/\.pdf\b/iu],
   csv: [/\.csv\b/iu],
+  txt: [/\.txt\b/iu, /\bplain text\b/iu],
+  md: [/\.md\b/iu, /\bmarkdown\b/iu],
 };
 
 function officeFileRowCopy(): string {
