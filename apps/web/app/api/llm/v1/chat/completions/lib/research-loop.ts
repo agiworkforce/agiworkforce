@@ -90,6 +90,7 @@ import { rememberResearchPlanSteps } from '@/lib/server/deep-research-count';
 import {
   batchIntroducesUntrustedContent,
   collectContextUrls,
+  gateHeldForInjection,
   resolveToolCallGate,
   type ToolCallGate,
 } from './tool-call-gate';
@@ -2491,7 +2492,7 @@ export async function* runResearchLoop(
     if (isWebSearchTool(call.name) && approvedQueries.has(normalizedQuery(call.args['query']))) {
       return null;
     }
-    return gate.reason === 'lethal_trifecta'
+    return gateHeldForInjection(gate)
       ? `Tool "${call.name}" was not run: untrusted content is in this research and the call could send data out of it, which a person has to approve, and a research run cannot stop partway through to ask. Do not retry it; continue with the material already gathered.`
       : `Tool "${call.name}" was not run: this account asks before actions like this one, and a research run cannot stop partway through to ask. Only the searches approved on the research plan run, exactly as written. Continue with the material already gathered.`;
   }
