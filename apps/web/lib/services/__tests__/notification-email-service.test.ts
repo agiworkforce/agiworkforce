@@ -4,8 +4,17 @@ import { escapeHtml } from '@/lib/html-escape';
 
 const mocks = vi.hoisted(() => ({ send: vi.fn(), warn: vi.fn() }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: mocks.warn } }));
-vi.mock('@/lib/support/handoff/resend-client', () => ({ sendTransactionalEmail: mocks.send }));
+type LoggerModule = typeof import('@/lib/logger');
+type ResendClientModule = typeof import('@/lib/support/handoff/resend-client');
+
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
+  logger: { warn: mocks.warn },
+}));
+vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
+  ...(await importOriginal<ResendClientModule>()),
+  sendTransactionalEmail: mocks.send,
+}));
 
 import {
   sendAccountSecurityEnabledEmail,
