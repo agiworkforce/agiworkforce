@@ -26,6 +26,9 @@ const DEEP_LINKS: DeepLinkCase[] = [
   { path: '/connectors', navLabel: 'Plugins', pluginsFilter: 'Connectors' },
   { path: '/skills', navLabel: 'Plugins', pluginsFilter: 'Skills' },
   { path: '/billing', heading: 'Billing', navLabel: 'Billing' },
+  { path: '/settings/keyboard', heading: 'Keyboard', navLabel: 'General' },
+  { path: '/settings/security', navLabel: 'Account' },
+  { path: '/settings/referrals', heading: 'Referrals', navLabel: 'Billing' },
 ];
 
 async function expectSettingsOpenAt(page: Page, entry: DeepLinkCase): Promise<void> {

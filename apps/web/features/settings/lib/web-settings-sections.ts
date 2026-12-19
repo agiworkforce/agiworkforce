@@ -90,9 +90,43 @@ export type WebPluginsFilter = 'all' | 'connectors' | 'skills';
 
 const WEB_PLUGINS_KIND_SECTIONS: ReadonlySet<string> = new Set(['connectors', 'skills']);
 
-/** The pane a section shows on web: Plugins for a kind it holds, otherwise itself. */
+/**
+ * Sections web shows as headed blocks inside another pane, so the rail stays a
+ * short grouped list the way the leaders keep theirs. Each keeps its own
+ * address, which opens that pane scrolled to its block. Order within a pane
+ * follows this list.
+ */
+export const WEB_SETTINGS_MERGED_BLOCKS = {
+  voice: 'general',
+  keyboard: 'general',
+  security: 'account',
+  referrals: 'billing',
+  reflect: 'time-focus',
+} as const satisfies Partial<Record<WebSettingsPane, WebSettingsPane>>;
+
+type WebSettingsMergedBlock = keyof typeof WEB_SETTINGS_MERGED_BLOCKS;
+
+function mergedTarget(section: string): WebSettingsPane | undefined {
+  return Object.hasOwn(WEB_SETTINGS_MERGED_BLOCKS, section)
+    ? WEB_SETTINGS_MERGED_BLOCKS[section as WebSettingsMergedBlock]
+    : undefined;
+}
+
+/** The panes that hold merged blocks, each with its own section first. */
+export function webSettingsBlocksFor(pane: string): WebSettingsPane[] {
+  const merged = (Object.keys(WEB_SETTINGS_MERGED_BLOCKS) as WebSettingsMergedBlock[]).filter(
+    (block) => WEB_SETTINGS_MERGED_BLOCKS[block] === pane,
+  );
+  return merged.length > 0 ? [pane as WebSettingsPane, ...merged] : [];
+}
+
+/**
+ * The pane a section shows on web: Plugins for a kind it holds, the pane a
+ * merged block lives in, otherwise itself.
+ */
 export function webSettingsPaneFor(section: string): string {
-  return WEB_PLUGINS_KIND_SECTIONS.has(section) ? WEB_SETTINGS_PLUGINS_PANE : section;
+  if (WEB_PLUGINS_KIND_SECTIONS.has(section)) return WEB_SETTINGS_PLUGINS_PANE;
+  return mergedTarget(section) ?? section;
 }
 
 /** Which kind the Plugins pane shows for a section. */

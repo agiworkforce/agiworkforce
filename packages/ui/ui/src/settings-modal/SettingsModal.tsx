@@ -131,6 +131,7 @@ interface NavEntry {
   icon: LucideIcon;
 }
 
+export const NAV_GROUP_TESTID = 'settings-nav-group';
 export const NAV_GROUP_LABEL_TESTID = 'settings-nav-group-label';
 export const NAV_MATCHED_FIELD_TESTID = 'settings-nav-matched-field';
 export const NAV_MATURITY_LABEL_TESTID = 'settings-nav-maturity-label';
@@ -2419,7 +2420,11 @@ export function SettingsModal({
                 {visibleGroups.map((group, gi) => (
                   <div
                     key={group.label ?? `group-${gi}`}
-                    className="flex flex-row gap-1 roomy:flex-col roomy:gap-0.5"
+                    data-testid={NAV_GROUP_TESTID}
+                    className={cn(
+                      'flex flex-row gap-1 roomy:flex-col roomy:gap-0.5',
+                      gi > 0 && !group.label && 'roomy:border-t roomy:border-border/60 roomy:pt-3',
+                    )}
                   >
                     {group.label && (
                       <div

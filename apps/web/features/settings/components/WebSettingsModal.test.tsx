@@ -1140,11 +1140,46 @@ it('composes TOTP admission from open and the selected section without changing 
   );
 });
 
+describe('WebSettingsModal merged panes', () => {
+  it.each([
+    ['security', 'Account'],
+    ['referrals', 'Billing'],
+    ['reflect', 'Time and focus'],
+    ['voice', 'General'],
+    ['keyboard', 'General'],
+  ])('opens %s inside %s, marked current, with its block on the pane', (section, entry) => {
+    stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection={section} />);
+
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    expect(within(nav).getByRole('button', { name: entry })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(document.getElementById(`settings-block-${section}`)).not.toBeNull();
+  });
+
+  it('lists the merged sections under no rail entry of their own', () => {
+    stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="general" />);
+
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    for (const name of ['Security', 'Referrals', 'Reflect', 'Voice', 'Keyboard']) {
+      expect(within(nav).queryByRole('button', { name })).toBeNull();
+    }
+  });
+});
+
 describe('WebSettingsModal keyboard section', () => {
   it('shows the shortcut list when Keyboard is the open settings section', async () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="keyboard" />);
 
     expect(await screen.findByRole('heading', { name: 'Keyboard' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    expect(within(nav).getByRole('button', { name: 'General' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.getByText('Copy last message')).toBeInTheDocument();
     expect(screen.getByText('Send message')).toBeInTheDocument();
   });

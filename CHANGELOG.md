@@ -12,7 +12,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 - Connectors, skills and plugins share one Plugins entry in web Settings, with one search, an All, Connectors and Skills filter, "Your plugins" first and one Add menu. Old Connectors and Skills links open Plugins on that kind.
 - A connector's tool permissions open inside its page instead of in a second window over Settings.
-- The settings window is wider on larger screens.
+- The settings window is wider on larger screens, and its content uses the full width beside the list.
+- The settings list is shorter: three groups divided by a line. Voice and Keyboard are in General, Security in Account, Referrals in Billing and Reflect in Time and focus. Old links open the section that now holds them.
 
 ## [Unreleased, Google connectors and plugin connector status], 2026-12-19
 
