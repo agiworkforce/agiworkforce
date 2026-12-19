@@ -447,6 +447,11 @@ export async function disconnectConnectorOAuthGrant(
   accountKey?: string | null,
 ): Promise<ConnectorDisconnectOutcome> {
   if (connectorId === BANK_ACCOUNTS_CONNECTOR_ID) await removeBankAccountsItem(userId);
+  // Background tasks are cancelled while the credentials still reach the
+  // server. Loaded on demand: the task runtime imports the connector client,
+  // which imports this module.
+  const { cancelMcpBackgroundTasksForConnector } = await import('./mcp-background-task-jobs');
+  await cancelMcpBackgroundTasksForConnector(userId, connectorId);
   await cancelPendingConnectorAuthorizations(userId, connectorId, accountKey);
   const captured = await captureAndRevokeConnectorOAuthGrants(userId, connectorId, accountKey);
   const { revocation } = await revokeCapturedCredentialsAtVendor(

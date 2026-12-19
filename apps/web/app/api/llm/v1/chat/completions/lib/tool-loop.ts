@@ -128,7 +128,7 @@ import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
 import { applyToolResultSecretPolicy } from '@/lib/security/tool-result-secret-policy';
 import { fingerprintRequestBody } from '@/lib/server/idempotency';
 export { applyToolResultSecretPolicy } from '@/lib/security/tool-result-secret-policy';
-import type { McpInputRequiredState } from '@agiworkforce/mcp';
+import type { McpCreateTaskResult, McpInputRequiredState } from '@agiworkforce/mcp';
 import { getRoutePricing } from '@agiworkforce/model-registry';
 import {
   estimateTokens,
@@ -283,9 +283,11 @@ import {
   cloudAgentRunNarrationProgressId,
   cloudAgentRunSteerProgressId,
   createCallerToolHandoffDelta,
+  mcpBackgroundTaskProgressId,
   type CallerToolResultWire,
   type CallerToolObservation,
   type CloudComputerActionClass,
+  type McpBackgroundTaskStatus,
   type ToolApprovalRequestContextWire,
   type ToolApprovalRequestReason,
   type ToolApprovalReviewWire,
@@ -616,6 +618,18 @@ import { chatImageModelLabel } from '@/app/api/media/image/lib/image-generation-
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { bindMcpTask, saveMcpAppPayload } from '@/lib/connectors/mcp-state-store';
 import {
+  MCP_BACKGROUND_TASK_LIMIT_NOTICE,
+  mcpBackgroundTaskResultsMessage,
+  mcpBackgroundTaskStartedNotice,
+  type McpBackgroundTaskRow,
+} from '@/lib/connectors/mcp-background-tasks';
+import {
+  hasFinishedMcpBackgroundTasksFor,
+  pollMcpTasksForTurn,
+  takeFinishedMcpBackgroundTasksFor,
+  trackMcpBackgroundTask,
+} from '@/lib/connectors/mcp-background-task-jobs';
+import {
   FREE_MODEL_PROMOTION_LIMIT_CODE,
   servedOnIsolatedPromotionCredential,
 } from '@/lib/server/free-model-promotion';
@@ -717,6 +731,7 @@ export type ConnectorToolExecutor = (
   isError: boolean;
   interactiveCard?: InteractiveCard;
   inputRequired?: McpInputRequiredState;
+  task?: McpCreateTaskResult;
 }>;
 
 export interface ToolApprovalDecision {
@@ -979,6 +994,8 @@ export interface ToolLoopToolResult {
   generatedFiles?: GeneratedFileWire[];
   /** Set when a connector call paused for additional input (MCP input_required). */
   inputRequired?: McpInputRequiredState;
+  /** Set when the connector ran the call as a background task (MCP Tasks). */
+  backgroundTask?: { id: string; status: McpBackgroundTaskStatus; statusMessage: string | null };
   freeTrialSpendMicrousd?: number;
   /**
    * Where this result's content came from, when the executor knows better than
@@ -1022,6 +1039,11 @@ export interface ToolLoopOptions {
   resume?: ResumeApproval;
   eventSessionId?: string;
   eventTurnId?: string;
+  /**
+   * The cloud agent run this invocation belongs to, so a connector call that
+   * becomes a background task is cancelled when the run is stopped.
+   */
+  agentRunId?: string;
   initialEventSequence?: number;
   onApprovalCheckpoint?: (checkpoint: ToolLoopApprovalCheckpoint) => Promise<void>;
   onInputCheckpoint?: (checkpoint: ToolLoopInputCheckpoint) => Promise<void>;
@@ -2895,6 +2917,85 @@ export async function switchedOffToolResult(
   }
 }
 
+function backgroundTaskSummary(
+  qualifiedName: string,
+  offeredTools: readonly WebMcpToolDef[],
+  phase: 'running' | 'completed' | 'ended',
+): string {
+  const server =
+    offeredServerLabel(qualifiedName, [...offeredTools]) ??
+    mcpServerLabel(qualifiedName) ??
+    'The connector';
+  if (phase === 'running') return `${server} is working on this in the background`;
+  if (phase === 'completed') return `${server} finished the background task`;
+  return `${server} background task ended without a result`;
+}
+
+/** The longest a turn with nothing else to do waits for its own background tasks. */
+const MCP_TASK_LIVE_WAIT_MS = 120_000;
+/** Time kept back from the invocation budget for the answer after a wait. */
+const MCP_TASK_LIVE_WAIT_ANSWER_RESERVE_MS = 60_000;
+
+/**
+ * A connector call the remote server answered with a task: record it so the
+ * queue polls it and the result reaches this conversation, and tell the model
+ * the call is running rather than handing it a result it does not have yet.
+ */
+async function trackConnectorBackgroundTask(
+  toolCall: PendingToolCall,
+  parsed: { serverId: string; toolName: string },
+  task: McpCreateTaskResult,
+  executionContext: Parameters<typeof runMcpTool>[4],
+): Promise<ToolLoopToolResult> {
+  const userId = executionContext?.userId;
+  const turn = executionContext?.backgroundTaskTurn;
+  if (!userId || !turn) {
+    return {
+      content:
+        'The connector started this call as a background task, but this run cannot follow background tasks, so its result will not arrive here.',
+      isError: true,
+    };
+  }
+  try {
+    const tracked = await trackMcpBackgroundTask({
+      userId,
+      organizationId: executionContext.organizationId ?? null,
+      conversationId: executionContext.conversationId ?? null,
+      runId: turn.runId,
+      turnId: turn.turnId,
+      toolCallId: toolCall.id,
+      connectorId: parsed.serverId,
+      toolName: parsed.toolName,
+      googleUserData:
+        readsGoogleUserData(parsed.serverId, parsed.toolName) ||
+        executionContext.googleHostedServerIds?.has(parsed.serverId) === true,
+      task,
+    });
+    if (tracked === 'over_limit') {
+      return { content: MCP_BACKGROUND_TASK_LIMIT_NOTICE, isError: true };
+    }
+    return {
+      content: mcpBackgroundTaskStartedNotice(tracked),
+      isError: false,
+      backgroundTask: {
+        id: tracked.id,
+        status: tracked.status,
+        statusMessage: tracked.status_message,
+      },
+    };
+  } catch (error) {
+    logger.warn(
+      { error, tool: toolCall.qualifiedName },
+      '[mcp-tasks] background task could not be tracked',
+    );
+    return {
+      content:
+        'The connector started this call as a background task, but it could not be tracked, so its result will not arrive here.',
+      isError: true,
+    };
+  }
+}
+
 async function runMcpTool(
   toolCall: PendingToolCall,
   e2bExecutor: () => Promise<E2BExecutorResolution>,
@@ -2938,6 +3039,8 @@ async function runMcpTool(
     queueSandboxFiles?: SandboxSeedQueue;
     conversationId?: string | null;
     agentId?: string | null;
+    /** Where a connector call that becomes a background task is tracked. */
+    backgroundTaskTurn?: { turnId: string; runId: string | null };
     officeAttachments?: readonly TurnAttachment[];
     earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
@@ -3736,6 +3839,14 @@ async function runMcpTool(
             : {}),
         },
       );
+      if (connectorResult.handled && connectorResult.task) {
+        return trackConnectorBackgroundTask(
+          toolCall,
+          parsed,
+          connectorResult.task,
+          executionContext,
+        );
+      }
       if (connectorResult.handled) {
         const referenced = connectorResult.isError
           ? null
@@ -4584,6 +4695,7 @@ export async function executeOfferedToolCall(
             killSwitchSubject: input.killSwitchSubject,
             conversationId,
             agentId: input.agentId ?? null,
+            ...(requestId ? { backgroundTaskTurn: { turnId: requestId, runId: null } } : {}),
             googleHostedServerIds: googleHostedServerIdsOf(input.mcpTools ?? []),
             loadSkillInstallOverrides: () => readSkillInstallOverrides(userId),
             queueSandboxFiles: async (files) => {
@@ -6584,6 +6696,134 @@ export async function* runToolLoop(
     yield encoder.encode(sseDone());
   }
 
+  let turnTrackedBackgroundTasks = 0;
+  let backgroundTasksRead = false;
+  const backgroundTaskOwner = options.userId
+    ? { userId: options.userId, organizationId: processed.organizationId ?? null }
+    : null;
+  // Whether results of earlier turns are waiting, read beside the turn rather
+  // than ahead of it: no step ever waits on this lookup.
+  let earlierBackgroundResultsWaiting = false;
+  if (backgroundTaskOwner) {
+    void hasFinishedMcpBackgroundTasksFor(
+      backgroundTaskOwner,
+      {
+        conversationId: processed.conversationId ?? null,
+        turnId,
+        googleUserDataRouted: processed.googleUserData === true,
+      },
+      options.signal,
+    )
+      .then((waiting) => {
+        earlierBackgroundResultsWaiting = waiting;
+      })
+      .catch((error: unknown) => {
+        logger.warn(
+          { error, requestId: processed.requestId },
+          '[mcp-tasks] waiting background results were not looked up',
+        );
+      });
+  }
+  const backgroundResultsToRead = (): boolean =>
+    backgroundTaskOwner !== null &&
+    ((earlierBackgroundResultsWaiting && !backgroundTasksRead) || turnTrackedBackgroundTasks > 0);
+
+  async function takeFinishedBackgroundTasks(): Promise<McpBackgroundTaskRow[]> {
+    if (!backgroundTaskOwner) return [];
+    try {
+      return await takeFinishedMcpBackgroundTasksFor(
+        backgroundTaskOwner,
+        {
+          conversationId: processed.conversationId ?? null,
+          turnId,
+          googleUserDataRouted: processed.googleUserData === true,
+        },
+        options.signal,
+      );
+    } catch (error) {
+      logger.warn(
+        { error, requestId: processed.requestId },
+        '[mcp-tasks] finished background tasks were not read',
+      );
+      return [];
+    }
+  }
+
+  // A finished task's result is untrusted connector output: it arms the
+  // injection check like any tool result, and a Google one marks the turn as
+  // having read Google user data.
+  async function* deliverBackgroundTaskResults(
+    rows: readonly McpBackgroundTaskRow[],
+  ): AsyncGenerator<Uint8Array> {
+    messages.push({ role: 'user', content: mcpBackgroundTaskResultsMessage(rows) });
+    for (const row of rows) {
+      const qualifiedName = `mcp__${row.connector_id}__${row.tool_name}`;
+      turnTrust.noteToolResult(qualifiedName, { isError: false, untrustedContent: true });
+      if (row.google_user_data) googleUserDataRead = true;
+      const succeeded = row.status === 'completed' && !row.result_is_error;
+      yield encoder.encode(
+        eventStream.emit({
+          type: 'progress-update',
+          progressId: mcpBackgroundTaskProgressId(row.id),
+          summary: backgroundTaskSummary(
+            qualifiedName,
+            mcpTools,
+            row.status === 'completed' ? 'completed' : 'ended',
+          ),
+          ...(row.status_message ? { detail: row.status_message } : {}),
+          status: succeeded ? 'completed' : 'failed',
+        }),
+      );
+    }
+  }
+
+  /**
+   * The model ended its turn while tasks it started are still running: poll
+   * them at their own interval, within the turn's budget, and hand back the
+   * first results. Nothing else is waiting on the loop at this point.
+   */
+  async function waitForTurnBackgroundTasks(): Promise<McpBackgroundTaskRow[]> {
+    if (!backgroundTaskOwner) return [];
+    if (turnTrackedBackgroundTasks === 0) {
+      // A turn that answered in one step still hands over results that were
+      // waiting for it, rather than leaving them for the turn after.
+      if (!earlierBackgroundResultsWaiting || backgroundTasksRead) return [];
+      backgroundTasksRead = true;
+      return takeFinishedBackgroundTasks();
+    }
+    const deadline = Math.min(
+      now() + MCP_TASK_LIVE_WAIT_MS,
+      startedAt + maxDurationMs - MCP_TASK_LIVE_WAIT_ANSWER_RESERVE_MS,
+    );
+    while (now() < deadline) {
+      if (await shouldStopForCancellation()) return [];
+      let state: { active: number; nextDueInMs: number | null };
+      try {
+        state = await pollMcpTasksForTurn(backgroundTaskOwner, turnId, options.signal);
+      } catch (error) {
+        logger.warn({ error, requestId: processed.requestId }, '[mcp-tasks] live poll failed');
+        return [];
+      }
+      const finished = await takeFinishedBackgroundTasks();
+      if (finished.length > 0 || state.active === 0) return finished;
+      const waitMs = Math.max(0, Math.min(state.nextDueInMs ?? 0, deadline - now()));
+      if (waitMs === 0) break;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, waitMs);
+        options.signal?.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+      if (options.signal?.aborted) return [];
+    }
+    return [];
+  }
+
   async function* applySteerMessages(
     steers: readonly ToolLoopSteerMessage[],
   ): AsyncGenerator<Uint8Array> {
@@ -7033,6 +7273,7 @@ export async function* runToolLoop(
               googleUserDataRead: () => googleUserDataRead,
               googleHostedServerIds,
               googleUserDataRouted: processed.googleUserData === true,
+              backgroundTaskTurn: { turnId, runId: options.agentRunId ?? null },
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),
               webSearchRequired: processed.searchRequirement?.required === true,
@@ -7222,9 +7463,22 @@ export async function* runToolLoop(
       generatedFiles,
       interactiveCard,
       inputRequired,
+      backgroundTask,
       retainedReference,
       untrustedContent: resultUntrustedContent,
     } of results) {
+      if (backgroundTask) {
+        turnTrackedBackgroundTasks += 1;
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'progress-update',
+            progressId: mcpBackgroundTaskProgressId(backgroundTask.id),
+            summary: backgroundTaskSummary(tc.qualifiedName, mcpTools, 'running'),
+            ...(backgroundTask.statusMessage ? { detail: backgroundTask.statusMessage } : {}),
+            status: 'running',
+          }),
+        );
+      }
       if (inputRequired) {
         const boundedRequests = boundedInputRequests(inputRequired.inputRequests);
         const round = suspendContext.resumeInput?.get(tc.id)?.round ?? 0;
@@ -8220,6 +8474,14 @@ export async function* runToolLoop(
       if (options.takeSteerMessages) {
         yield* applySteerMessages(await options.takeSteerMessages());
       }
+      // Results that finished after an earlier turn ended are read once, at the
+      // first step after the lookup answers; after that only this turn's own
+      // tasks are looked for.
+      if (backgroundResultsToRead()) {
+        backgroundTasksRead = true;
+        const finishedTasks = await takeFinishedBackgroundTasks();
+        if (finishedTasks.length > 0) yield* deliverBackgroundTaskResults(finishedTasks);
+      }
       if (now() - startedAt >= maxDurationMs) {
         logger.warn(
           { maxDurationMs, maxSteps, completedSteps: step, provider: processed.provider },
@@ -9201,6 +9463,20 @@ export async function* runToolLoop(
             );
             return;
           }
+        }
+        const lateTaskResults =
+          step < maxSteps &&
+          !isBlockedFinishReason(finishReason) &&
+          !isCancelledFinishReason(finishReason)
+            ? await waitForTurnBackgroundTasks()
+            : [];
+        if (lateTaskResults.length > 0) {
+          messages.push({
+            role: 'assistant',
+            ...replayedAssistantStep(providerStep, textContent),
+          });
+          yield* deliverBackgroundTaskResults(lateTaskResults);
+          continue;
         }
         const lateSteers =
           options.takeSteerMessages &&

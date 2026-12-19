@@ -1210,6 +1210,7 @@ async function dispatchChatCompletions(
         mcpTools,
         approvalMode: loopInputs.approvalMode,
         userId,
+        agentRunId: run.id,
         connectorExecutor,
         usage: toolLoopUsage,
         // Server-side enforcement of the user's saved verdicts,
