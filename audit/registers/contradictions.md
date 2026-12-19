@@ -90,7 +90,7 @@ only the map from each CR ID to its CX row or its closure.
   D-2026-12-01-11 and holds only the announcement, and its line 8 names the existing records.
 - **Evidence.** _code_ for A, B and C. The only release tag on the remote is `v-cli-0.0.1`
   (`git ls-remote --tags origin`, read 2026-12-05); `apps/cli/Cargo.toml:4` is 0.0.11, so no
-  fixed build is published. `audit/decisions/founder-actions.md:1144` to `:1157` files the tag
+  fixed build is published. `audit/decisions/founder-actions.md:1122` to `:1143` files the tag
   push as a founder action and records 0.0.11 as the next CLI release (founder, 2026-12-04).
   _runtime_: CLI runtime records exist against local builds,
   `audit/ledger/verification-records.jsonl:89` to `:94` and `:97` to `:99` (2026-12-04; `:95`
