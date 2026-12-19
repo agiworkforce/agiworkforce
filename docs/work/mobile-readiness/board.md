@@ -292,25 +292,34 @@ Checks on the merged tree (f4904f8339):
 | Migration chain on an empty PostgreSQL 16 database    | 475 applied, 0 pending, 0 drift; 0475 rolls down and re-applies                             |
 | Secret scan of this branch's own commits              | 24 patterns over 25,118 added lines, no hit                                                 |
 
-Blocked on main, not on this branch:
+Main's red CI, and how this branch gets past it:
 
 - Main's own CI has been red since 2026-12-15 (run 49537734571) on three date-expired checks: five
   `scripts/semgrep-allowlist.json` entries expired 2026-12-14; the
   `picomatch-redos-no-upstream-fix` exclusion in `.github/security-gate-policy.json` expired
-  2026-12-17; `apps/web/app/upgrade/UpgradeChooser.test.tsx` hard-codes a period end of
+  2026-12-17; `apps/web/app/upgrade/UpgradeChooser.test.tsx` hard-coded a period end of
   2026-12-14. No pull request can pass "CI complete" until they are fixed.
-- The integration session owns the fix on branch `fix/main-ci-1219` and asked this session not to
-  touch those files.
-- The pre-push hook runs the whole guard chain at HEAD, so this branch cannot be pushed until that
-  fix is on main and merged in here.
+- The integration session fixed them in pull request 704 (branch `fix/main-ci-1219`, tip
+  69a708450c) and asked this session not to touch those files.
+- The pre-push hook runs the whole guard chain at HEAD, so this branch could not be pushed with
+  those checks red. Pull request 704's branch is therefore merged in here (063ec4253c); the queue
+  lands it with a merge commit, so its five commits keep their hashes. The one conflict was
+  `pnpm-lock.yaml`: its lockfile was taken and `pnpm install --lockfile-only` added this branch's
+  `expo-device` (22 lines), with the new trust policy raising nothing.
+- Run the checks with `source ~/agi-qa/env.sh`. Without it `python3` is the system 3.9 and
+  `check:ci-guardrails` fails in `scripts/run-semgrep.test.mjs` (`sysconfig.get_preferred_scheme`
+  needs 3.10).
 
 Landing order agreed with the integration session:
 
-1. `fix/main-ci-1219` (main green again).
+1. Pull request 704, `fix/main-ci-1219` (main green again).
 2. `integrate/all-local-1219` (no migrations). It conflicts with this branch in
    `apps/mobile/src/features/chat/components/MessageBubble.tsx` and `MessageSkeleton.tsx`.
 3. Pull request 698, support: migrations 0475 to 0483.
-4. This branch and the Chrome extension pull request take 0484 and 0485 in queue order.
+4. This branch and the Chrome extension pull request (700, owned by another session) take 0484
+   and 0485 in the order they reach the queue. Tell the integration session and the Chrome
+   session the number taken before pushing that merge; the integration session keeps the list of
+   production migrations and applies them at the end.
 
 The migration chain must be contiguous (`scripts/lib/neon-migrations.mjs:63`), so a number cannot
 be reserved ahead of the branches before it: take the next free number at the final merge.
@@ -326,4 +335,5 @@ Resume steps when main moves:
    Roll the old number down on `agiworkforce_test` and `agiworkforce_identity_test` first.
 3. Rebuild the knowledge base and the feature matrix; rerun type check, guard chain, mobile
    `pnpm test`, the web shards and the empty-database apply.
-4. Push, open the pull request, and message the integration session before queueing.
+4. Push, and message the integration session before queueing. The pull request is the one whose
+   head is `fix/mobile-production-readiness` (`gh pr list --head fix/mobile-production-readiness`).
