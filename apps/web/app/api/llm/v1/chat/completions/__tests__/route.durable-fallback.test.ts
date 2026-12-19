@@ -85,8 +85,9 @@ vi.mock('@/lib/error-handler', async (importOriginal) => ({
   withErrorHandler: <T extends (...args: never[]) => unknown>(handler: T) => handler,
 }));
 const recordFailureMock = vi.hoisted(() => vi.fn());
+type MetricsOriginalModule = typeof import('@/lib/observability/metrics');
 vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/observability/metrics')>()),
+  ...(await importOriginal<MetricsOriginalModule>()),
   recordFailure: recordFailureMock,
 }));
 vi.mock('@/lib/model-tiers', () => ({ canAccessModel: () => true }));
