@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 71,
+    "policyVersion": 74,
     "records": [
       {
         "version": 1,
@@ -655,6 +655,30 @@
         "channel": "internal",
         "effectiveOn": "2026-12-09",
         "reason": "chat.system@33 with the second PR 685 review corrections: plan_locked.canUseConnectors no longer says a paid plan unlocks mail, drive or calendar, whose apps are all coming soon, and sends a request to read them to what the product facts say about the app that holds them; a plan-locked phone account is told which apps can be connected with no plan named (product_facts_connect_paid_mobile), so a released app is never called unavailable on every plan; the phone's not-on-plan setup line names no paid plan (connectors_not_on_plan_mobile); and product_facts_add_ons names the product's own add-ons inside other products, such as its Slack app, apart from connecting that product as a source of data. product_facts_apps_coming_soon names the apps the surface release registry lists as not publicly released in words that hold for a tester already using one, the same text on every surface that shares a Settings guidance, and the facts attach on fewer ordinary turns. Promote this version instead of chat.system@32 or chat.system@33. Every other section renders as chat.system@33. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 72,
+        "artifact": "prompt",
+        "id": "chat.system@35",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@34 (product facts and the phone plan line named both ways) with five sections changed from the 2026-12-07 blind benchmark and comparison runs against claude.ai and ChatGPT Free on Sonnet 5.5 and Haiku 5.5, first written as an unmerged chat.system@32 and renumbered onto main's chain: a result that takes more than one step to work out (a calculation that chains several quantities, a logic puzzle) follows its working instead of opening the answer, while a one-step question is still answered in its first sentence and no reply says which kind of answer it is giving, in format_and_length and sourcing, since both models opened an arithmetic and a logic answer with a wrong bolded result under 'answer first'; an edit or rewrite gives one version and no word, character or percentage counts of its own text unless asked, in plain_terms; a possible accidental overdose is compared with the label and prescription limits, with poison control or the emergency number as fits and the emergency signs, naming no amount as fatal, its urgency matched to those facts, in professional_advice, deferring to the wellbeing rules when it may have been on purpose; and on a turn with search, a named product, model, version, paper or event is confirmed by a reliable source, ideally its maker or publisher, before it gets figures, a spec aggregator, store listing, price comparison or rumor page not counting, and a table cell only a weak source supports reads not confirmed, since a comparison filled a column for a phone that does not exist from aggregator pages. The wellbeing, safety limits, refusal and privacy sections render as chat.system@26 and every other section as chat.system@34, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 73,
+        "artifact": "prompt",
+        "id": "chat.system@36",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@35 with two rules in the inline fence list for what the shared chat renderer draws from the text alone, first written as an unmerged chat.system@33: a mermaid flowchart keeps to about ten nodes with labels of four words or fewer and no long hyphenated word, draws a yes or no question as a decision node with Yes and No edges, and marks an escalation, exception, error or resolved branch with a class line using those names and no classDef colours, which the sanitiser drops; and a map block for a trip over several days starts each stop's note with its day, in order, the only place a map fence can carry a day, so the map shows one button and one route per day, while an itinerary card keeps its day in its own field. Every other section renders as chat.system@35, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 74,
+        "artifact": "prompt",
+        "id": "chat.system@37",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@36 with the mermaid line tightened, first written as an unmerged chat.system@34: a mind map keeps to a centre, four to six branches and at most three leaves on each unless the user asks for more detail, with labels of one to three words, since a 32-node mind map scaled to the label floor still overflowed its column where claude.ai drew 13 nodes; and the decision-node example is D{Solved at tier 1?}, which obeys the four-word label rule it sits in. Every other section renders as chat.system@36, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

@@ -1,4 +1,7 @@
-import { getModelMetadataById } from '@agiworkforce/types';
+jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
+  NATIVE_PURCHASES_AVAILABLE: true,
+}));
+import { billingPlanCapabilityPartOfLine, getModelMetadataById } from '@agiworkforce/types';
 import {
   MANAGED_MEDIA_IMAGE_REF_MAX_BYTES,
   MANAGED_MEDIA_MAX_IMAGE_REFERENCES,
@@ -83,14 +86,87 @@ describe('resolveMobileImageGenerationRequest', () => {
     ).toMatchObject({ status: 'blocked', code: expectedCode });
   });
 
-  it('does not turn an ineligible natural-language image request into ordinary chat', () => {
+  it('marks a typed picture request on a plan without images to go out as chat', () => {
+    const result = resolveMobileImageGenerationRequest({
+      ...eligibleRequest,
+      text: 'Generate an image of a red bicycle',
+      subscriptionTier: 'free',
+      grantedCapabilities: [],
+    });
+    expect(result).toMatchObject({
+      status: 'blocked',
+      code: 'plan_required',
+      prompt: 'Generate an image of a red bicycle',
+      sendAsChat: true,
+    });
+  });
+
+  it.each([
+    ['the build feature is off', { globalImageGenerationEnabled: false }],
+    ['Image is turned off', { imageGenerationEnabled: false }],
+    ['the Clerk session is signed out', { isClerkSignedIn: false }],
+    ['the device is offline', { isOnline: false }],
+  ])('sends a typed Free picture request as chat when %s', (_label, overrides) => {
     expect(
       resolveMobileImageGenerationRequest({
         ...eligibleRequest,
-        text: 'Create an image of a secure enterprise architecture',
+        text: 'Generate an image of a red bicycle',
+        subscriptionTier: 'free',
+        ...overrides,
+      }),
+    ).toEqual({ status: 'not_requested' });
+  });
+
+  it.each([
+    ['a /image command', { text: '/image a red bicycle' }],
+    ['the Image mode', { text: 'a red bicycle', mediaMode: 'image' as const }],
+  ])('keeps the plan alert, without a chat turn, for %s on Free', (_label, overrides) => {
+    const result = resolveMobileImageGenerationRequest({
+      ...eligibleRequest,
+      subscriptionTier: 'free',
+      ...overrides,
+    });
+    expect(result).toMatchObject({ status: 'blocked', code: 'plan_required' });
+    expect(result).not.toHaveProperty('sendAsChat');
+  });
+
+  it('states why in one line, from the billing catalog, when the build sells plans', () => {
+    const result = resolveMobileImageGenerationRequest({
+      ...eligibleRequest,
+      subscriptionTier: 'free',
+      text: '/image a red bicycle',
+    });
+    if (result.status !== 'blocked') throw new Error('expected a blocked request');
+    expect(result.alert.message).toBe(billingPlanCapabilityPartOfLine('image_generation'));
+    expect(result.alert.message.split('\n')).toHaveLength(1);
+  });
+
+  it('keeps a paid plan on the image path for the same typed request', () => {
+    expect(
+      resolveMobileImageGenerationRequest({
+        ...eligibleRequest,
+        text: 'Generate an image of a red bicycle',
+      }),
+    ).toMatchObject({ status: 'ready' });
+  });
+
+  it('leaves Local mode as it was: a typed picture request is ordinary local chat', () => {
+    expect(
+      resolveMobileImageGenerationRequest({
+        ...eligibleRequest,
+        executionMode: 'local',
+        text: 'Generate an image of a red bicycle',
         subscriptionTier: 'free',
       }),
-    ).toMatchObject({ status: 'blocked', code: 'plan_required' });
+    ).toEqual({ status: 'not_requested' });
+    expect(
+      resolveMobileImageGenerationRequest({
+        ...eligibleRequest,
+        executionMode: 'local',
+        text: '/image a red bicycle',
+        subscriptionTier: 'free',
+      }),
+    ).toMatchObject({ status: 'blocked', code: 'requires_cloud' });
   });
 
   it('retains an unattached Free image prompt for an account-bound offer lookup', () => {

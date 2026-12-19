@@ -98,8 +98,6 @@ export interface LiveVoiceToolCallInput {
   conversationId: string;
   modelId: string;
   offeredTools: readonly string[];
-  /** The caller's plan allows only text files, as `liveVoiceTextFilesOnly` decides. */
-  textFilesOnly: boolean;
   call: LiveVoiceToolCallRequest;
   /** Who the operator switches are read for: the request this call came in on. */
   killSwitchSubject: FlagSubject;
@@ -167,16 +165,11 @@ async function runOfficeFile(
   input: LiveVoiceToolCallInput,
   args: Record<string, unknown>,
 ): Promise<ToolRunResult> {
-  const generated = await generateManagedOfficeFile(args, {
-    textFilesOnly: input.textFilesOnly,
-    ...(input.signal ? { signal: input.signal } : {}),
-  });
-  if (!generated.ok) {
-    return {
-      content: generated.message,
-      isError: generated.code !== 'office_format_needs_paid_plan',
-    };
-  }
+  const generated = await generateManagedOfficeFile(
+    args,
+    input.signal ? { signal: input.signal } : {},
+  );
+  if (!generated.ok) return { content: generated.message, isError: true };
   const persisted = await persistGeneratedFileBytes({
     userId: input.userId,
     organizationId: input.organizationId,

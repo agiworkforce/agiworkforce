@@ -6,7 +6,7 @@ import {
   connectorReleased,
   connectorsReleased,
   hasReleasedConnectors,
-  normalizeBillingPlanTier,
+  parseBillingPlanTier,
 } from '@agiworkforce/types';
 
 import { createError, type AppError } from '@/lib/errors';
@@ -20,8 +20,14 @@ export function connectorsComingSoonError(): AppError {
   return createError.forbidden(CONNECTORS_COMING_SOON_MESSAGE).asUserSafe();
 }
 
+/**
+ * An absent or unrecognised plan is refused. Free includes connectors
+ * (D-2026-12-07-04), so reading a missing plan as Free would open them to an
+ * account whose plan could not be read.
+ */
 export function planIncludesConnectors(planTier: string | null | undefined): boolean {
-  return canUseBillingPlanCapability(normalizeBillingPlanTier(planTier), 'connectors');
+  const parsed = parseBillingPlanTier(planTier);
+  return parsed.status === 'plan' && canUseBillingPlanCapability(parsed.plan, 'connectors');
 }
 
 export function assertConnectorsReleased(): void {
@@ -38,6 +44,27 @@ async function connectorSwitchOpen(subject: FlagSubject): Promise<boolean> {
       );
       return false;
     },
+  );
+}
+
+/** The connector kill switch alone, for a turn that offers to connect an app. */
+export async function connectorKillSwitchOpenForTurn(
+  request: Request,
+  userId: string,
+  turn: {
+    organizationId?: string | null;
+    subscriptionTier?: string | undefined;
+    chatSurface: string;
+  },
+): Promise<boolean> {
+  return connectorSwitchOpen(
+    buildFlagSubject(request, {
+      userId,
+      workspaceId: turn.organizationId ?? null,
+      role: null,
+      plan: turn.subscriptionTier ?? null,
+      surface: turn.chatSurface,
+    }),
   );
 }
 

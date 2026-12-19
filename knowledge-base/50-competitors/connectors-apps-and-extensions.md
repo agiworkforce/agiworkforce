@@ -657,7 +657,7 @@ Entry point: Type @ in the web composer; new chat screen Size of the work: mediu
 
 - Capability ledger items: S53.17
 - Comparison list ids: MP64, W257, WP197, X18
-- Code: `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2898`; `apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36`
+- Code: `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2898`; `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx:47`
 
 **Gap.** Suggestion cards for plugins missing.
 

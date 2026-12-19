@@ -122,6 +122,7 @@ const cloudModules = [
   'connector-trust-copy',
   'connector-outcome',
   'connector-mail',
+  'connector-offer',
   'connector-scopes',
   'artifact-comments',
   'studio-library',

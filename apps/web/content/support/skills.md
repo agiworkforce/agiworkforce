@@ -22,8 +22,8 @@ Choosing a skill adds a chip with its name to your message. Use the chip's remov
 button if you change your mind, then send the message as usual.
 
 Skills are included with a {{PLAN.free}} account. On {{PLAN.free}}, the skills
-that make Word, PowerPoint, Excel or PDF files are not offered; skills that make
-text files still are. A workspace administrator can switch Skills off for the
+that make Word, PowerPoint, Excel or PDF files are offered as on every other plan.
+A workspace administrator can switch Skills off for the
 workspace; see [Workspace policy](https://agiworkforce.com/help/workspace-policy).
 
 ## Let the assistant choose

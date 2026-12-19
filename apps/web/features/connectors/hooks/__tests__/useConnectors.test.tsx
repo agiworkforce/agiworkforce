@@ -6,7 +6,11 @@ const toastSuccess = vi.fn();
 const toastInfo = vi.fn();
 const toastWarning = vi.fn();
 const routerPush = vi.hoisted(() => vi.fn());
-const clerkUserState = vi.hoisted(() => ({ isLoaded: true, isSignedIn: true }));
+const clerkUserState = vi.hoisted(() => ({
+  isLoaded: true,
+  isSignedIn: true,
+  user: { id: 'user-1' } as { id: string } | null,
+}));
 const askConnectorConsent = vi.hoisted(() =>
   vi.fn<(connector: { id: string; name: string }) => Promise<boolean>>(),
 );
@@ -37,6 +41,17 @@ vi.mock('@/lib/client/csrf', () => ({
 }));
 
 import {
+  beginConnectIntent,
+  peekConnectIntent,
+  resetConnectIntentForTests,
+  setConnectIntentAccount,
+} from '@/features/connectors/lib/connect-intent';
+import {
+  connectorOfferDismissed,
+  dismissConnectorOffer,
+} from '@/features/connectors/lib/connector-offer-dismissals';
+import {
+  replyConnectHandler,
   useConnectors,
   useBrokerOutcome,
   invalidateConnectorsCache,
@@ -229,6 +244,168 @@ describe('useConnectors, OAuth grants', () => {
     expect(target.searchParams.get('returnPath')).toBe('/connectors?category=Developer');
     expect(toastError).not.toHaveBeenCalled();
     expect(askConnectorConsent).toHaveBeenCalledWith({ id: 'linear', name: 'Linear' });
+  });
+
+  it('a card press carries a fresh intent nonce in the return path and keeps the row unconnected', async () => {
+    resetConnectIntentForTests();
+    const location = stubLocation('https://app.example.com/chat/conv-1');
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(200, { connectors: [], available: ['linear'] }))
+        .mockResolvedValueOnce(
+          jsonResponse(409, {
+            error: 'OAuth',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        ),
+    );
+
+    const { result } = renderHook(() => useConnectors());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.connect('linear', 'oauth', {
+        intent: { conversationId: 'conv-1', messageId: 'reply-1' },
+      });
+    });
+
+    const intent = peekConnectIntent();
+    expect(intent).toMatchObject({
+      connectorId: 'linear',
+      conversationId: 'conv-1',
+      messageId: 'reply-1',
+    });
+    const target = new URL(location.current, 'https://app.example.com');
+    expect(target.searchParams.get('returnPath')).toBe(
+      `/chat/conv-1?connect_intent=${intent?.nonce ?? ''}`,
+    );
+    expect(result.current.connectedIds.has('linear')).toBe(false);
+    resetConnectIntentForTests();
+  });
+
+  it('a card press the user declines at consent leaves no intent behind', async () => {
+    resetConnectIntentForTests();
+    stubLocation('https://app.example.com/chat/conv-1');
+    askConnectorConsent.mockResolvedValue(false);
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(200, { connectors: [], available: ['linear'] }))
+        .mockResolvedValueOnce(
+          jsonResponse(409, {
+            error: 'OAuth',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        ),
+    );
+
+    const { result } = renderHook(() => useConnectors());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.connect('linear', 'oauth', {
+        intent: { conversationId: 'conv-1', messageId: 'reply-1' },
+      });
+    });
+    expect(peekConnectIntent()).toBeNull();
+  });
+
+  it('a connect started from Settings replaces a card intent for the same connector', async () => {
+    resetConnectIntentForTests();
+    setConnectIntentAccount('user-1');
+    beginConnectIntent('linear', { conversationId: 'conv-1', messageId: 'reply-1' });
+    const location = stubLocation('https://app.example.com/connectors');
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(200, { connectors: [], available: ['linear'] }))
+        .mockResolvedValueOnce(
+          jsonResponse(409, {
+            error: 'OAuth',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        ),
+    );
+
+    const { result } = renderHook(() => useConnectors());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.connect('linear', 'oauth');
+    });
+
+    expect(peekConnectIntent()).toBeNull();
+    const target = new URL(location.current, 'https://app.example.com');
+    expect(target.searchParams.get('returnPath')).toBe('/connectors');
+  });
+
+  it('a tool step card on a reply that is not the last starts no continuation', async () => {
+    resetConnectIntentForTests();
+    setConnectIntentAccount('user-1');
+    const location = stubLocation('https://app.example.com/chat/conv-1');
+    replyConnectHandler({
+      conversationId: 'conv-1',
+      messageId: 'reply-1',
+      isLatestTurn: false,
+    }).connect({
+      connectorId: 'linear',
+      connectorName: 'Linear',
+      toolName: 'search_issues',
+      qualifiedToolName: 'mcp__linear__search_issues',
+      reason: 'not_connected',
+      connectUrl: '/api/connectors/oauth/start?connectorId=linear',
+      scopes: [],
+    });
+    await waitFor(() => expect(location.current).toContain('/api/connectors/oauth/start'));
+    expect(peekConnectIntent()).toBeNull();
+    const target = new URL(location.current, 'https://app.example.com');
+    expect(target.searchParams.get('returnPath')).toBe('/chat/conv-1');
+  });
+
+  it('a tool step card on the last reply names that reply as the one to continue', async () => {
+    resetConnectIntentForTests();
+    setConnectIntentAccount('user-1');
+    const location = stubLocation('https://app.example.com/chat/conv-1');
+    replyConnectHandler({
+      conversationId: 'conv-1',
+      messageId: 'reply-1',
+      isLatestTurn: true,
+    }).connect({
+      connectorId: 'linear',
+      connectorName: 'Linear',
+      toolName: 'search_issues',
+      qualifiedToolName: 'mcp__linear__search_issues',
+      reason: 'not_connected',
+      connectUrl: '/api/connectors/oauth/start?connectorId=linear',
+      scopes: [],
+    });
+    await waitFor(() => expect(location.current).toContain('/api/connectors/oauth/start'));
+    expect(peekConnectIntent()).toMatchObject({ messageId: 'reply-1', userId: 'user-1' });
+    resetConnectIntentForTests();
+  });
+
+  it('a sign-out clears a card intent and the Not now list', async () => {
+    resetConnectIntentForTests();
+    setConnectIntentAccount('user-1');
+    beginConnectIntent('linear', { conversationId: 'conv-1', messageId: 'reply-1' });
+    dismissConnectorOffer('reply-1');
+    clerkUserState.isSignedIn = false;
+    clerkUserState.user = null;
+    vi.stubGlobal('fetch', vi.fn());
+    renderHook(() => useConnectors());
+    await waitFor(() => expect(peekConnectIntent()).toBeNull());
+    expect(connectorOfferDismissed('reply-1')).toBe(false);
+    clerkUserState.isSignedIn = true;
+    clerkUserState.user = { id: 'user-1' };
+  });
+
+  it('never carries an old intent nonce into a new return path', () => {
+    stubLocation(`https://app.example.com/chat/conv-1?x=1&connect_intent=${'ab'.repeat(16)}`);
+    expect(currentConnectorReturnPath()).toBe('/chat/conv-1?x=1');
   });
 
   it('stays on the page and lists nothing as connected when the user denies consent', async () => {
