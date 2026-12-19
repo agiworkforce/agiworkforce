@@ -9267,8 +9267,8 @@
         },
         {
           "kind": "copy",
-          "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-          "text": "AGI keeps project files and tools disabled while VS Code is in Restricted Mode."
+          "file": "packages/ui/i18n/locales/en/vscode.json",
+          "text": "Trust this workspace so AGI can read files and run tools"
         }
       ]
     },

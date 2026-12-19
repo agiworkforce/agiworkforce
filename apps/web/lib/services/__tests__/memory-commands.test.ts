@@ -292,3 +292,14 @@ describe('memoryCommandTurnNote', () => {
     expect(note).toContain('Call no memory tool for this request');
   });
 });
+
+describe('memoryLearningText for a client that runs the command path', () => {
+  it('leaves a VS Code remember out of passive learning, since the extension already ran it', async () => {
+    const { memoryLearningText } = await import('@/lib/services/memory-commands');
+    const message = 'Remember that I prefer tabs. I live in Berlin.';
+
+    expect(memoryLearningText(message, 'vscode', undefined)).not.toContain('prefer tabs');
+    expect(memoryLearningText(message, 'vscode', undefined)).toContain('Berlin');
+    expect(memoryLearningText(message, 'cli', undefined)).toContain('prefer tabs');
+  });
+});

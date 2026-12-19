@@ -1,7 +1,13 @@
 import * as vscode from 'vscode';
 import { normalizeModelId } from '@agiworkforce/types';
 import { turnFailureOffer } from '../sidebar-webview/errorPresentation';
-import type { GroupedQuickPickItem } from './modelConstants';
+import {
+  isAutoPickerModelId,
+  localModelPickerRows,
+  ON_DEVICE_GROUP_LABEL,
+  type GroupedQuickPickItem,
+  type LocalPickerModel,
+} from './modelConstants';
 
 export type ModelTrustMode = 'local' | 'byok' | 'managed' | 'unknown';
 
@@ -96,4 +102,29 @@ export function buildReachabilityQuickPickItems(input: {
   while (reachable.at(-1)?.kind === vscode.QuickPickItemKind.Separator) reachable.pop();
   if (unreachable.length === 0) return reachable;
   return [...reachable, separator(UNREACHABLE_SECTION_LABEL), ...unreachable];
+}
+
+/** Puts the on-device models after the Auto rows, as the composer's pill does. */
+export function withOnDeviceModels(
+  items: readonly ReachableQuickPickItem[],
+  localModels: readonly LocalPickerModel[],
+): ReachableQuickPickItem[] {
+  if (localModels.length === 0) return [...items];
+  const rows: ReachableQuickPickItem[] = [
+    { label: ON_DEVICE_GROUP_LABEL, kind: vscode.QuickPickItemKind.Separator },
+    ...localModelPickerRows(localModels).map((row) => ({
+      label: `$(home) ${row.label}`,
+      description: row.description,
+      modelId: row.id,
+    })),
+  ];
+  const autoEnd = items.findIndex(
+    (item, index) =>
+      index > 0 &&
+      item.kind === vscode.QuickPickItemKind.Separator &&
+      items[index - 1]?.modelId !== undefined &&
+      isAutoPickerModelId(items[index - 1]?.modelId ?? ''),
+  );
+  if (autoEnd < 0) return [...rows, ...items];
+  return [...items.slice(0, autoEnd), ...rows, ...items.slice(autoEnd)];
 }
