@@ -100,6 +100,64 @@ def render_build_now(comp, caps):
     return "\n".join(o)
 
 
+def capability_evidence(c, cid, added, url_ok):
+    """The heading and each leader's evidence for one capability."""
+    body = []
+    def ev(side, name):
+        rows = [f"  - {link_of(e['url'])}" + (f" (checked {one_line(e['checked'])})" if e.get("checked") else evidence_note(e, url_ok(e["url"]))) + f": {one_line(e['says'])}" + (f" Plans: {one_line(e['plans'])}." if e.get("plans") else "") + (f" Apps: {one_line(e['surfaces'])}." if e.get("surfaces") else "") + (f" Read through: {one_line(e['via'])}." if e.get("via") else "") for e in side["evidence"]]
+        return [f"- **{side['product'] or name}: {side['has']}**"] + (rows or ["  - no page found in the saved documentation" if not added and name != "Gemini" else "  - no official page found"])
+    body += [f"## {cid} {one_line(c['name'])}", "", one_line(c["what_it_is"]), "", "**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22" + ("; Gemini: official pages read 2026-12-07)" if not added else "; evidence lines of this capability were read 2026-12-07)"), ""] + ev(c["claude"], "Claude") + ev(c["chatgpt"], "ChatGPT") + ev(c["gemini"], "Gemini") + [""]
+    if c["gemini"].get("needs_hands_on"): body += ["The study marked this Gemini value as needing a hands-on check in the signed-in product.", ""]
+    return body
+
+
+def capability_agi_status(agi, bn):
+    """What AGI has for one capability, as its latest trace recorded it."""
+    body = []
+    if bn == "build now": body += [f"**{BUILD_NOW_TEXT}.** AGI is {agi['status']} as of {agi.get('as_of') or 'the date below'}.", ""]
+    elif bn == "decision": body += ["**All three leaders have this; AGI has it off by decision.** The owner decides whether the decision stands.", ""]
+    elif bn == "untraced": body += ["**All three leaders have this.** AGI code has not been traced for it yet, so whether it is a build-now item is unknown.", ""]
+    body += [f"**AGI status as of {agi.get('as_of') or 'no trace date'}: {agi.get('status', 'unknown')}.** Basis: {one_line(agi.get('basis', ''))}." + (f" Web: {agi['web_status']}." if agi.get("web_status") else "")]
+    if agi.get("missing"): body += ["", f"Missing: {one_line(agi['missing'])}"]
+    if agi.get("entry_point"): body += ["", f"Entry point: {one_line(agi['entry_point'])}" + (f" Size of the work: {agi['size']}." if agi.get("size") else "")]
+    if agi.get("surfaces"): body += [""] + [f"- {k}: {one_line(v)}" for k, v in agi["surfaces"].items()]
+    if agi.get("evidence"): body += ["", "- Code (re-traced " + agi["as_of"] + "): " + "; ".join(f"`{e}`" + ("" if exists(e) or "/" not in path_of(e) else " (not found)") for e in agi["evidence"])]
+    body += [""]
+    return body
+
+
+def capability_requirement(c, r, cur, ver, added, cchk, valid_items, valid_cmp):
+    """The requirement, current implementation, gap and verification for one capability."""
+    body = []
+    if added:
+        body += [f"**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.", ""]
+    else:
+        cchk["ledger_ids_cited"] += len(cur["ledger_ids"]); cchk["comparison_ids_cited"] += len(cur["comparison_ids"])
+        found_l = sorted({m for i in cur["ledger_ids"] for m in re.findall(r"S\d+\.\d+[A-Za-z]?", i)})
+        found_c = sorted({m for i in cur["comparison_ids"] for m in re.findall(r"\bR?[WDMXCV]P?\d+\b", i)})
+        cur["comparison_rows"] = [one_line(i) for i in cur["comparison_ids"] if not re.search(r"\bR?[WDMXCV]P?\d+\b", i)]
+        cchk["ledger_ids_unknown"] += sum(1 for i in found_l if i not in valid_items); cchk["comparison_ids_unknown"] += sum(1 for i in found_c if i not in valid_cmp)
+        cchk["ledger_ids_cited"] += len(found_l) - len(cur["ledger_ids"]); cchk["comparison_ids_cited"] += len(found_c) - len(cur["comparison_ids"])
+        cur["ledger_ids"] = [i for i in found_l if i in valid_items]; cur["comparison_ids"] = [i for i in found_c if i in valid_cmp]
+        body += [f"**AGI requirement** ({BASIS.get(r['basis'], r['basis'])}; source: {one_line(r['source'])}). {one_line(r['statement'])}", "",
+             f"**With different models, providers and the one subscription.** {one_line(r['fit_with_models_providers_subscription'])}", "",
+             f"**Current implementation, as this trace read it on 2026-11-24: {cur['status']}.** {one_line(cur['by_app'])} The feature pages and the ledger may say otherwise per app; follow the item links.", "",
+             "- Capability ledger items: " + (", ".join(cur["ledger_ids"]) or "none matched"), "- Comparison list ids: " + (", ".join(cur["comparison_ids"]) or "none matched") + ("; rows without an id: " + "; ".join(cur["comparison_rows"][:6]) if cur.get("comparison_rows") else ""),
+             "- Code: " + ("; ".join(f"`{e}`" + ("" if exists(e) else " (not found)") for e in cur["evidence"]) or "none cited"), "",
+             f"**Gap.** {one_line(c['gap'])}", "", "**Acceptance criteria**", ""] + [f"{j}. {one_line(a)}" for j, a in enumerate(c["acceptance_criteria"], 1)] + ["",
+             f"**Verification: {ver['status']}.** {one_line(ver['evidence'])}", ""]
+    return body
+
+
+def capability_record(c, cid, slug, bn, added, r, cur, agi, ver):
+    """One capability's entry in capabilities.json."""
+    return {"id": cid, "topic": slug, "name": one_line(c["name"]), "claude": c["claude"]["has"], "claude_product": c["claude"]["product"], "chatgpt": c["chatgpt"]["has"], "chatgpt_product": c["chatgpt"]["product"],
+                 "gemini": c["gemini"]["has"], "gemini_product": c["gemini"]["product"], "leaders_all_three": bool(c.get("leaders_all_three")), "build_now": bn == "build now", "study_added": added,
+                 "requirement_basis": r["basis"] if r else "none yet", "agi_status": cur["status"] if cur else "not traced", "agi_status_now": agi.get("status", "unknown"), "agi_as_of": agi.get("as_of"), "agi_size": agi.get("size") or None, "agi_missing_now": one_line(agi.get("missing") or ""),
+                 "ledger_ids": cur["ledger_ids"] if cur else [], "comparison_ids": cur["comparison_ids"] if cur else [], "gap": one_line(c["gap"]), "verification": ver["status"] if ver else "not traced",
+                 "urls": [e["url"] for e in c["claude"]["evidence"] + c["chatgpt"]["evidence"]], "gemini_urls": [e["url"] for e in c["gemini"]["evidence"]]}
+
+
 def render_competitors():
     """One trace page per competitor topic, from data/raw/competitors.json."""
     comp = load_raw("competitors") or {"topics": []}
@@ -136,42 +194,10 @@ def render_competitors():
             bn = build_now_of(c)
             agi_cell = agi.get("status") or (cur or {}).get("status", "unknown")
             o.append(f"| [{cid}](#{cid.lower()}) | {one_line(c['name']).replace('|', '/')} | {c['claude']['has']} | {c['chatgpt']['has']} | {c['gemini']['has']} | {agi_cell} | {(ver or {}).get('status', 'not traced')} | {BUILD_NOW_TEXT if bn == 'build now' else ('All three leaders have this: owner decision needed' if bn == 'decision' else ('All three leaders have this: AGI not traced' if bn == 'untraced' else ''))} |")
-            def ev(side, name):
-                rows = [f"  - {link_of(e['url'])}" + (f" (checked {one_line(e['checked'])})" if e.get("checked") else evidence_note(e, url_ok(e["url"]))) + f": {one_line(e['says'])}" + (f" Plans: {one_line(e['plans'])}." if e.get("plans") else "") + (f" Apps: {one_line(e['surfaces'])}." if e.get("surfaces") else "") + (f" Read through: {one_line(e['via'])}." if e.get("via") else "") for e in side["evidence"]]
-                return [f"- **{side['product'] or name}: {side['has']}**"] + (rows or ["  - no page found in the saved documentation" if not added and name != "Gemini" else "  - no official page found"])
-            body += [f"## {cid} {one_line(c['name'])}", "", one_line(c["what_it_is"]), "", "**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22" + ("; Gemini: official pages read 2026-12-07)" if not added else "; evidence lines of this capability were read 2026-12-07)"), ""] + ev(c["claude"], "Claude") + ev(c["chatgpt"], "ChatGPT") + ev(c["gemini"], "Gemini") + [""]
-            if c["gemini"].get("needs_hands_on"): body += ["The study marked this Gemini value as needing a hands-on check in the signed-in product.", ""]
-            if bn == "build now": body += [f"**{BUILD_NOW_TEXT}.** AGI is {agi['status']} as of {agi.get('as_of') or 'the date below'}.", ""]
-            elif bn == "decision": body += ["**All three leaders have this; AGI has it off by decision.** The owner decides whether the decision stands.", ""]
-            elif bn == "untraced": body += ["**All three leaders have this.** AGI code has not been traced for it yet, so whether it is a build-now item is unknown.", ""]
-            body += [f"**AGI status as of {agi.get('as_of') or 'no trace date'}: {agi.get('status', 'unknown')}.** Basis: {one_line(agi.get('basis', ''))}." + (f" Web: {agi['web_status']}." if agi.get("web_status") else "")]
-            if agi.get("missing"): body += ["", f"Missing: {one_line(agi['missing'])}"]
-            if agi.get("entry_point"): body += ["", f"Entry point: {one_line(agi['entry_point'])}" + (f" Size of the work: {agi['size']}." if agi.get("size") else "")]
-            if agi.get("surfaces"): body += [""] + [f"- {k}: {one_line(v)}" for k, v in agi["surfaces"].items()]
-            if agi.get("evidence"): body += ["", "- Code (re-traced " + agi["as_of"] + "): " + "; ".join(f"`{e}`" + ("" if exists(e) or "/" not in path_of(e) else " (not found)") for e in agi["evidence"])]
-            body += [""]
-            if added:
-                body += [f"**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.", ""]
-            else:
-                cchk["ledger_ids_cited"] += len(cur["ledger_ids"]); cchk["comparison_ids_cited"] += len(cur["comparison_ids"])
-                found_l = sorted({m for i in cur["ledger_ids"] for m in re.findall(r"S\d+\.\d+[A-Za-z]?", i)})
-                found_c = sorted({m for i in cur["comparison_ids"] for m in re.findall(r"\bR?[WDMXCV]P?\d+\b", i)})
-                cur["comparison_rows"] = [one_line(i) for i in cur["comparison_ids"] if not re.search(r"\bR?[WDMXCV]P?\d+\b", i)]
-                cchk["ledger_ids_unknown"] += sum(1 for i in found_l if i not in valid_items); cchk["comparison_ids_unknown"] += sum(1 for i in found_c if i not in valid_cmp)
-                cchk["ledger_ids_cited"] += len(found_l) - len(cur["ledger_ids"]); cchk["comparison_ids_cited"] += len(found_c) - len(cur["comparison_ids"])
-                cur["ledger_ids"] = [i for i in found_l if i in valid_items]; cur["comparison_ids"] = [i for i in found_c if i in valid_cmp]
-                body += [f"**AGI requirement** ({BASIS.get(r['basis'], r['basis'])}; source: {one_line(r['source'])}). {one_line(r['statement'])}", "",
-                     f"**With different models, providers and the one subscription.** {one_line(r['fit_with_models_providers_subscription'])}", "",
-                     f"**Current implementation, as this trace read it on 2026-11-24: {cur['status']}.** {one_line(cur['by_app'])} The feature pages and the ledger may say otherwise per app; follow the item links.", "",
-                     "- Capability ledger items: " + (", ".join(cur["ledger_ids"]) or "none matched"), "- Comparison list ids: " + (", ".join(cur["comparison_ids"]) or "none matched") + ("; rows without an id: " + "; ".join(cur["comparison_rows"][:6]) if cur.get("comparison_rows") else ""),
-                     "- Code: " + ("; ".join(f"`{e}`" + ("" if exists(e) else " (not found)") for e in cur["evidence"]) or "none cited"), "",
-                     f"**Gap.** {one_line(c['gap'])}", "", "**Acceptance criteria**", ""] + [f"{j}. {one_line(a)}" for j, a in enumerate(c["acceptance_criteria"], 1)] + ["",
-                     f"**Verification: {ver['status']}.** {one_line(ver['evidence'])}", ""]
-            caps.append({"id": cid, "topic": slug, "name": one_line(c["name"]), "claude": c["claude"]["has"], "claude_product": c["claude"]["product"], "chatgpt": c["chatgpt"]["has"], "chatgpt_product": c["chatgpt"]["product"],
-                         "gemini": c["gemini"]["has"], "gemini_product": c["gemini"]["product"], "leaders_all_three": bool(c.get("leaders_all_three")), "build_now": bn == "build now", "study_added": added,
-                         "requirement_basis": r["basis"] if r else "none yet", "agi_status": cur["status"] if cur else "not traced", "agi_status_now": agi.get("status", "unknown"), "agi_as_of": agi.get("as_of"), "agi_size": agi.get("size") or None, "agi_missing_now": one_line(agi.get("missing") or ""),
-                         "ledger_ids": cur["ledger_ids"] if cur else [], "comparison_ids": cur["comparison_ids"] if cur else [], "gap": one_line(c["gap"]), "verification": ver["status"] if ver else "not traced",
-                         "urls": [e["url"] for e in c["claude"]["evidence"] + c["chatgpt"]["evidence"]], "gemini_urls": [e["url"] for e in c["gemini"]["evidence"]]})
+            body += capability_evidence(c, cid, added, url_ok)
+            body += capability_agi_status(agi, bn)
+            body += capability_requirement(c, r, cur, ver, added, cchk, valid_items, valid_cmp)
+            caps.append(capability_record(c, cid, slug, bn, added, r, cur, agi, ver))
         o += [""] + body + ["## Unresolved product choices", "", "Decisions this topic needs from the owner. Nothing here has been decided.", ""] + ([f"- {one_line(x)}" for x in tr["unresolved_product_choices"]] or ["- none listed"]) + \
              ["", "## Could not establish", ""] + ([f"- {one_line(x)}" for x in tr["could_not_establish"]] or ["- nothing listed"])
         write(f"50-competitors/{slug}.md", "\n".join(o))
