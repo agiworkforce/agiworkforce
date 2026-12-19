@@ -22,6 +22,7 @@ function snapshot(planTier: string): UsageSnapshot {
     prepaidCredits: null,
     limitPromotions: null,
     nextRequestInCredits: false,
+    usageWindows: null,
   };
 }
 
@@ -51,5 +52,15 @@ describe('the usage notice line (mobile/VQ-2)', () => {
     expect(warning && usageLimitLine(warning)).toMatch(/limit reached$/);
     const free = usageWarningFromSnapshot(snapshot('free'));
     expect(free && usageLimitLine(free)).toBe('Free limit reached');
+  });
+
+  it('calls a window reached only at 100, not when 99.9 rounds to it', () => {
+    const almost = { ...snapshot('premium'), sessionUsagePercentage: 99.9 };
+    const warning = usageWarningFromSnapshot(almost);
+    expect(warning?.headline).not.toMatch(/limit reached/);
+    expect(warning?.headline).toMatch(/99%/);
+    expect(warning?.percentRemaining).toBeGreaterThan(0);
+
+    expect(usageWarningFromSnapshot(snapshot('premium'))?.headline).toMatch(/limit reached$/);
   });
 });

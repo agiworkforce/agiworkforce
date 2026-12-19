@@ -37,6 +37,7 @@ import {
   searchNotebookSources,
   startStudioOutput,
 } from './service';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 function StudioTile({
   output,
@@ -167,8 +168,14 @@ export function ProjectNotebookScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
       <ScreenHeader title={projectName} onBack={goBack} />
       <ScrollView
+        testID="project-notebook-scroll"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 12 }}
+        contentContainerStyle={{
+          ...contentColumn('reading'),
+          paddingHorizontal: 16,
+          paddingBottom: 48,
+          gap: 12,
+        }}
       >
         {error ? <ErrorBanner message={error} /> : null}
         <SectionCard

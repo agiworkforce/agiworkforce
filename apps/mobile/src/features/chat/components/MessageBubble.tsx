@@ -1,4 +1,12 @@
-import { View, useWindowDimensions, Alert, Modal, Platform, ScrollView } from 'react-native';
+import {
+  View,
+  useWindowDimensions,
+  Alert,
+  Dimensions,
+  Modal,
+  Platform,
+  ScrollView,
+} from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import {
   placeWebImageRows,
@@ -175,6 +183,7 @@ import {
   secretRedactionNotice,
   webSearchNoticeForMessage,
 } from './messageTurnNotices';
+import { workWithheldNotice } from '../agiWorkAccess';
 import { MessageEditModal } from './MessageEditModal';
 import { SelectTextSheet } from './SelectTextSheet';
 import { renderMarkdownContent } from './MessageContentRenderer';
@@ -252,6 +261,7 @@ import {
 } from '@/src/features/chat/utils/generatedFileArtifacts';
 import type { ImageAreaEdit } from '@/src/features/image/components/ImageAreaEditor';
 import type { ImageWholeEdit } from '@/src/features/image/wholeImageEdit';
+import { chatMediaWidth, isTabletScreen } from '@/src/shared/layout/chatMedia';
 
 type ReactionType = 'thumbsUp' | 'thumbsDown' | null;
 
@@ -1993,6 +2003,8 @@ export const MessageBubble = memo(function MessageBubble({
   );
   const usageLine = isAssistant && !isStreamingRow ? answerUsageLine(message.metadata) : null;
   const escalationLine = isAssistant && !isStreamingRow ? modelEscalationLine(message) : null;
+  const workWithheldLine =
+    isAssistant && !isStreamingRow ? workWithheldNotice(message.metadata) : null;
   const [redactionNoticeDismissed, setRedactionNoticeDismissed] = useRecyclingState(false, [
     message.id,
   ]);
@@ -2193,7 +2205,7 @@ export const MessageBubble = memo(function MessageBubble({
         activity: canonicalActivity,
         awaitingApproval,
         producedNoVisibleOutput,
-        rendersResearchPlan: Boolean(research),
+        rendersResearchPlan: Boolean(research) || agiWorkPlanReview?.awaitingApproval === true,
         hasStreamError: hasMessageStreamError(message),
         declinedSearch: endedByDecline,
         memoryCitationCount: memoryCitations?.count ?? 0,
@@ -2233,7 +2245,7 @@ export const MessageBubble = memo(function MessageBubble({
     />
   ) : null;
 
-  const imageWidth = Math.min(width - 80, 320);
+  const imageWidth = chatMediaWidth(width, isTabletScreen(Dimensions.get('screen')));
   const createdAtParsed = Date.parse(message.createdAt);
   const createdAtMs = Number.isFinite(createdAtParsed) ? createdAtParsed : undefined;
   const waitingSinceMs = canonicalActivity?.startedAtMs ?? createdAtMs;
@@ -2437,6 +2449,7 @@ export const MessageBubble = memo(function MessageBubble({
               <RunningAgentActivityTimeline
                 messageId={message.id}
                 activity={shownActivity}
+                planShownAbove={Boolean(agiWorkPlan && agiWorkPlanReview && appMode === 'cloud')}
                 onResolveApproval={handleResolveToolApproval}
                 {...scopedApprovalProps}
                 {...(message.toolCalls ? { approvalToolCalls: message.toolCalls } : {})}
@@ -3138,6 +3151,21 @@ export const MessageBubble = memo(function MessageBubble({
                 }}
               >
                 {escalationLine}
+              </Text>
+            ) : null}
+
+            {workWithheldLine ? (
+              <Text
+                testID="work-withheld-notice"
+                accessibilityRole="text"
+                style={{
+                  marginTop: 2,
+                  paddingHorizontal: 2,
+                  fontSize: typeScale.caption,
+                  color: themeColors.textMuted,
+                }}
+              >
+                {workWithheldLine}
               </Text>
             ) : null}
 

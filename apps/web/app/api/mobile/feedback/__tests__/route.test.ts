@@ -18,6 +18,18 @@ const { mockAuth, mockOptionalUser, mockNeonQuery, mockNotify, mockMailLimit, af
     mockNeonQuery: vi.fn(),
   }));
 
+const { mockNeonExecute, mockPutObject, mockStorageConfigured } = vi.hoisted(() => ({
+  mockNeonExecute: vi.fn(async (..._args: unknown[]) => undefined),
+  mockPutObject: vi.fn(async (..._args: unknown[]) => undefined),
+  mockStorageConfigured: vi.fn(() => true),
+}));
+
+vi.mock('@/lib/server/object-storage', () => ({
+  isPrivateObjectStorageConfigured: () => mockStorageConfigured(),
+  putPrivateObject: (...args: unknown[]) => mockPutObject(...args),
+  deletePrivateObject: vi.fn(async () => undefined),
+}));
+
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<NextServerModule>()),
   after: (task: () => unknown) => {
@@ -57,6 +69,9 @@ vi.mock('@clerk/nextjs/server', () => ({
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: vi.fn(() => ({
     query: (...args: unknown[]) => mockNeonQuery(...args),
+    execute: (...args: unknown[]) => mockNeonExecute(...args),
+    transaction: async (run: (tx: { execute: typeof mockNeonExecute }) => Promise<unknown>) =>
+      run({ execute: mockNeonExecute }),
   })),
 }));
 
@@ -293,5 +308,123 @@ describe('POST /api/mobile/feedback', () => {
       expect(res.status).toBe(500);
       expect(mockNotify).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('POST /api/mobile/feedback with a screenshot, device model and conversation', () => {
+  const CONVERSATION_ID = '01a26f76-53ca-7000-91e4-dc96a868fb07';
+  const PNG = `data:image/png;base64,${Buffer.from('fixture-png').toString('base64')}`;
+  const CLIENT = {
+    appVersion: '0.0.1',
+    appBuild: '2',
+    platform: 'ios',
+    osVersion: '27.2',
+    deviceClass: 'phone',
+    appMode: 'cloud',
+  };
+
+  function insertedMetadata(): Record<string, unknown> {
+    const insert = [...mockNeonQuery.mock.calls, ...mockNeonExecute.mock.calls].find(([sql]) =>
+      String(sql).includes('insert into public.feedback ('),
+    );
+    const params = insert?.[1] as unknown[];
+    return JSON.parse(String(params[3])) as Record<string, unknown>;
+  }
+
+  it('keeps the device model the app reports', async () => {
+    const res = await POST(
+      makeRequest({
+        type: 'general',
+        message: 'Fine',
+        client: { ...CLIENT, deviceModel: 'iPhone Air' },
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(insertedMetadata()['client']).toEqual({ ...CLIENT, deviceModel: 'iPhone Air' });
+  });
+
+  it('stores a reference to a conversation the person owns and chose to include, never its content', async () => {
+    mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+    mockNeonQuery.mockImplementation(async (sql: string) =>
+      String(sql).includes('from web_conversations') ? [{ '?column?': 1 }] : [],
+    );
+
+    const res = await POST(
+      makeRequest({
+        type: 'general',
+        message: 'The answer looked wrong',
+        conversation: { id: CONVERSATION_ID, include: true },
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockNeonQuery).toHaveBeenCalledWith(expect.stringContaining('from web_conversations'), [
+      CONVERSATION_ID,
+      'user-1',
+    ]);
+    expect(insertedMetadata()).toEqual({
+      type: 'general',
+      source: 'mobile',
+      conversation_id: CONVERSATION_ID,
+    });
+  });
+
+  it("drops the conversation reference when the conversation is not the sender's", async () => {
+    mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+
+    const res = await POST(
+      makeRequest({
+        type: 'general',
+        message: 'Hm',
+        conversation: { id: CONVERSATION_ID, include: true },
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(insertedMetadata()).not.toHaveProperty('conversation_id');
+  });
+
+  it('refuses a conversation that was not explicitly included', async () => {
+    const res = await POST(
+      makeRequest({
+        type: 'general',
+        message: 'Hm',
+        conversation: { id: CONVERSATION_ID, include: false },
+      }),
+    );
+
+    expect(res.status).toBe(400);
+  });
+
+  it('stores an attached screenshot privately and records only its key', async () => {
+    mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+
+    const res = await POST(
+      makeRequest({ type: 'general', message: 'See picture', screenshot: { data_url: PNG } }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockPutObject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contentType: 'image/png',
+        key: expect.stringMatching(/^feedback\/user-1\//),
+      }),
+    );
+    expect(insertedMetadata()['screenshot_key']).toMatch(/^feedback\/user-1\/.+\.png$/);
+    expect(JSON.stringify(insertedMetadata())).not.toContain('base64');
+  });
+
+  it('refuses a screenshot that is not a PNG, JPEG or WebP image', async () => {
+    const res = await POST(
+      makeRequest({
+        type: 'general',
+        message: 'See',
+        screenshot: { data_url: 'data:text/plain;base64,aGk=' },
+      }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(mockPutObject).not.toHaveBeenCalled();
   });
 });

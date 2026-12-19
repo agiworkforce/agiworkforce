@@ -5,6 +5,7 @@ import {
   DRAWER_SWIPE_MIN_DISTANCE,
   drawerGestureOptions,
   isDrawerOpen,
+  focusedPageCoversSidebar,
 } from '../drawerGestures';
 
 describe('drawerGestureOptions', () => {
@@ -57,5 +58,32 @@ describe('isDrawerOpen', () => {
 
   it('is closed rather than throwing when no state has arrived yet', () => {
     expect(isDrawerOpen(undefined)).toBe(false);
+  });
+});
+
+describe('a page that covers the pinned sidebar', () => {
+  const state = {
+    index: 1,
+    routes: [
+      { key: 'chat-key', name: 'chat' },
+      { key: 'camera-key', name: 'camera' },
+    ],
+  } as never;
+
+  it('is the focused page shown in front of the drawer', () => {
+    const descriptors = {
+      'chat-key': { options: { drawerType: 'permanent' } },
+      'camera-key': { options: { drawerType: 'front' } },
+    } as never;
+    expect(focusedPageCoversSidebar(state, descriptors)).toBe(true);
+  });
+
+  it('is not a page laid out beside the drawer, or a state not yet known', () => {
+    const descriptors = {
+      'chat-key': { options: { drawerType: 'permanent' } },
+      'camera-key': { options: { drawerType: 'permanent' } },
+    } as never;
+    expect(focusedPageCoversSidebar(state, descriptors)).toBe(false);
+    expect(focusedPageCoversSidebar(undefined, descriptors)).toBe(false);
   });
 });

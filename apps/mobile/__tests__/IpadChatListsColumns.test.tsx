@@ -43,6 +43,8 @@ import { SendErrorBanner } from '@/src/features/chat/components/SendErrorBanner'
 import { UsageLimitBanner } from '@/src/features/chat/components/UsageLimitBanner';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { VoiceInlineBar } from '@/src/features/voice/components/VoiceInlineBar';
+import { QuotedReplyBar } from '@/src/features/chat/components/QuotedReplyBar';
+import { MessageSkeleton } from '@/src/features/chat/components/MessageSkeleton';
 import { READING_COLUMN_MAX_WIDTH } from '@/src/shared/layout/contentColumn';
 import { MAX_GRID_CONTENT_WIDTH } from '@/src/shared/hooks/useResponsiveLayout';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -192,5 +194,29 @@ describe('the inline voice bar on a wide pane', () => {
         .getByTestId('voice-inline-bar')
         .findAll((node) => node.props.testID?.startsWith('voice-state-glow')).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe('the thread loading skeleton and the quoted-reply bar on a wide pane', () => {
+  it('holds the loading skeleton to the reading column', () => {
+    const view = render(<MessageSkeleton />);
+
+    expectColumn(view.getByTestId('message-skeleton'), READING_COLUMN_MAX_WIDTH);
+  });
+
+  it('holds the quoted-reply bar to the reading column and keeps its margins inside it', () => {
+    const onDismiss = jest.fn();
+    const view = render(
+      <QuotedReplyBar
+        message={{ id: 'm1', role: 'user', content: 'Quoted words', timestamp: 0 } as never}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    const bar = view.getByTestId('quoted-reply-bar');
+    expect(flat(bar).marginHorizontal).toBe(16);
+    expect(flat(bar).width).toBeUndefined();
+    expectColumn(hostParent(bar), READING_COLUMN_MAX_WIDTH);
+    expect(view.getByText('Quoted words')).toBeTruthy();
   });
 });

@@ -211,6 +211,7 @@ import {
   type AgentActivityState,
 } from '@agiworkforce/client-runtime';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import { PRODUCT_NAMES, billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
   SHARED_ATTACHMENTS_NOT_COPIED,
@@ -1626,6 +1627,23 @@ describe('the notices web shows under a finished answer', () => {
     expect(screen.getByTestId('model-escalation-receipt')).toHaveTextContent(expected!);
   });
 
+  it('says a turn ran as chat because the plan leaves out Work, with no purchase control', () => {
+    const metadata = { workWithheld: 'plan_required' };
+    const view = render(<MessageBubble message={answer({ isStreaming: true, metadata })} />);
+    expect(screen.queryByTestId('work-withheld-notice')).toBeNull();
+
+    view.rerender(<MessageBubble message={answer({ metadata })} />);
+    expect(screen.getByTestId('work-withheld-notice')).toHaveTextContent(
+      `This reply ran as chat. ${PRODUCT_NAMES.work} is included in ${billingPlanCapabilityPlanLabels('agi_work')}.`,
+    );
+    expect(screen.queryByText(/upgrade/i)).toBeNull();
+  });
+
+  it('shows no Work notice for an unknown withheld reason', () => {
+    render(<MessageBubble message={answer({ metadata: { workWithheld: 'quota' } })} />);
+    expect(screen.queryByTestId('work-withheld-notice')).toBeNull();
+  });
+
   it('says nothing about a move when the turn stayed on its model', () => {
     render(
       <MessageBubble
@@ -1661,6 +1679,23 @@ describe('the notices web shows under a finished answer', () => {
       screen.getByRole('button', { name: 'Send this turn again with a web search required' }),
     );
     expect(onRetryMessage).toHaveBeenCalledWith('answer-7');
+  });
+
+  it('says nothing about web search on a Work plan that waits to be started', () => {
+    render(
+      <MessageBubble
+        message={answer({
+          metadata: {
+            webSearchRequested: true,
+            webSearchAskedInText: true,
+            agiWorkPlan: [{ id: 'step-1', description: 'Search tulip farms', status: 'pending' }],
+            agiWorkPlanReview: { goal: { goal: 'Find tulip farms' }, awaitingApproval: true },
+          },
+        })}
+        onRetryMessage={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText('Answered without a web search.')).toBeNull();
   });
 
   it('says a web search found nothing, and offers Retry', () => {

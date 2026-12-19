@@ -295,14 +295,14 @@ describe('the Cloud files card in Storage', () => {
     expect(screen.getByLabelText('Documents. 5 MB')).toBeTruthy();
   });
 
-  it('is placed below On This Device so the device-only notice stays beside the device totals', async () => {
+  it('is placed below On this device so the device-only notice stays beside the device totals', async () => {
     const screen = render(<StorageManagerScreen />);
     await waitFor(() => screen.getByTestId('storage-breakdown-card'));
 
     const titles = screen
-      .getAllByText(/^(Cloud files|On This Device)$/)
+      .getAllByText(/^(Cloud files|On this device)$/)
       .map((n) => n.props.children);
-    expect(titles).toEqual(['On This Device', 'Cloud files']);
+    expect(titles).toEqual(['On this device', 'Cloud files']);
   });
 
   it('is absent from the Storage screen in Local mode', async () => {

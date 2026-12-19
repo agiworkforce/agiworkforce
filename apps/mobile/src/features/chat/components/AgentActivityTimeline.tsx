@@ -55,6 +55,11 @@ import {
   settledActivityStatus,
 } from '@agiworkforce/unified-chat/activity-status';
 import { humanizeToolErrorText } from '@agiworkforce/unified-chat/tool-failure';
+import {
+  isAgiWorkGoalEntry,
+  isAgiWorkPlanEntry,
+  isAgiWorkPlanOverviewEntry,
+} from '@agiworkforce/unified-chat/agi-work-progress';
 import { WAITING_ACTIVITY_LABEL } from '@agiworkforce/unified-chat/thinking-duration';
 import {
   SCREEN_STEP_ACTIONS,
@@ -135,6 +140,8 @@ export interface AgentActivityTimelineProps {
   artifacts?: readonly Artifact[];
   onOpenArtifact?: (artifact: Artifact) => void;
   codePlots?: readonly CodeExecutionPlotFile[];
+  /** The Work plan card above already shows each step and its progress. */
+  planShownAbove?: boolean;
 }
 
 function canonicalApprovalDecision(
@@ -757,6 +764,20 @@ function ProgressRow({
   );
 }
 
+// The goal entry restates the person's prompt and the overview lists the plan,
+// both already on screen, so neither becomes a row, as on web.
+function withoutWorkPlanEcho(
+  entries: readonly AgentActivityEntry[],
+  planShownAbove: boolean,
+): AgentActivityEntry[] {
+  return entries.filter(
+    (entry) =>
+      !isAgiWorkGoalEntry(entry) &&
+      !isAgiWorkPlanOverviewEntry(entry) &&
+      !(planShownAbove && isAgiWorkPlanEntry(entry)),
+  );
+}
+
 function withoutRepeatedUnavailableNotices(
   entries: readonly AgentActivityEntry[],
 ): AgentActivityEntry[] {
@@ -975,6 +996,7 @@ export function AgentActivityTimeline({
   artifacts = [],
   onOpenArtifact,
   codePlots = [],
+  planShownAbove = false,
 }: AgentActivityTimelineProps) {
   const colors = useThemeColors();
   // A running turn rests as one line, as it does in ChatGPT and Claude
@@ -1022,8 +1044,11 @@ export function AgentActivityTimeline({
         : builtSummary;
   const entries = useMemo(
     () =>
-      withoutRepeatedUnavailableNotices(withoutDeclineCausedErrors(activity, approvalToolCalls)),
-    [activity, approvalToolCalls],
+      withoutWorkPlanEcho(
+        withoutRepeatedUnavailableNotices(withoutDeclineCausedErrors(activity, approvalToolCalls)),
+        planShownAbove,
+      ),
+    [activity, approvalToolCalls, planShownAbove],
   );
   const plotStepId = useMemo(
     () => (codePlots.length > 0 ? finishedCodeStepId(activity) : undefined),

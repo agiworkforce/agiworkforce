@@ -272,6 +272,8 @@ function connectorHealthNoticeOutcome(notice: ConnectorHealthNotice): ConnectorO
   });
 }
 
+export const EXPIRED_SIGN_IN_NOTICE = 'Its sign-in expired. Reconnect it to use it in chats again.';
+
 function connectorHealthNoticeBody(
   notice: ConnectorHealthNotice,
   outcome: ConnectorOutcomeNotice,
@@ -279,6 +281,9 @@ function connectorHealthNoticeBody(
   if (notice.expired && notice.connection.source !== 'oauth') {
     return 'Its authorization expired. Open it to disconnect it, then add it again.';
   }
+  // An expired grant is read from its token expiry, not from a refused call, so the
+  // call-failure sentence ("refused the authorization… run this again") would be untrue.
+  if (notice.expired) return EXPIRED_SIGN_IN_NOTICE;
   return outcome.detail;
 }
 

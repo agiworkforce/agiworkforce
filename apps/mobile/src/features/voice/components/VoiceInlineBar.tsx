@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Plus, Mic, MicOff, X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/Text';
@@ -95,10 +95,11 @@ export function VoiceInlineBar({
   );
 
   return (
+    // No exiting animation: Reanimated keeps the removed subtree's mutation nodes
+    // and shadow nodes after an exiting animation, about 1.5 MB per close.
     <Animated.View
       testID="voice-inline-bar"
       entering={FadeIn.duration(motion.quick)}
-      exiting={FadeOut.duration(motion.quick)}
       style={{ paddingTop: 8, paddingBottom: insets.bottom + 12 }}
       accessibilityLiveRegion="polite"
     >

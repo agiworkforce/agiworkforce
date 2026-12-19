@@ -24,7 +24,7 @@ jest.mock('@/src/features/chat/store/appModeStore', () => ({
 import { EgressBlockedError, guardedFetch } from '../lib/egressGuard';
 import {
   PushTokenCleanupCredentialRejectedError,
-  unregisterPushTokenForSignOut,
+  releasePushDeviceRegistration,
 } from '../src/features/auth/services/signOutPushTokenCleanup';
 
 describe('sign-out push-token cleanup', () => {
@@ -36,11 +36,11 @@ describe('sign-out push-token cleanup', () => {
   });
 
   it('uses captured Clerk auth for only the exact TLS-pinned DELETE endpoint', async () => {
-    await unregisterPushTokenForSignOut('captured-clerk-jwt');
+    await releasePushDeviceRegistration('captured-clerk-jwt');
 
     expect(mockSecureFetch).toHaveBeenCalledTimes(1);
     expect(mockSecureFetch).toHaveBeenCalledWith(
-      'https://agiworkforce.com/api/mobile/push-token?deviceId=device+A%2F1',
+      'https://agiworkforce.com/api/mobile/push-token?deviceId=device+A%2F1&release=device',
       expect.objectContaining({
         method: 'DELETE',
         headers: {
@@ -52,8 +52,17 @@ describe('sign-out push-token cleanup', () => {
     );
   });
 
+  it('asks the server to end the session registration when the session signs out', async () => {
+    await releasePushDeviceRegistration('captured-clerk-jwt', 'session');
+
+    expect(mockSecureFetch).toHaveBeenCalledWith(
+      'https://agiworkforce.com/api/mobile/push-token?deviceId=device+A%2F1&release=session',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
   it('does not create a general Local-mode bypass for arbitrary Cloud requests', async () => {
-    await unregisterPushTokenForSignOut('captured-clerk-jwt');
+    await releasePushDeviceRegistration('captured-clerk-jwt');
     mockSecureFetch.mockClear();
 
     await expect(
@@ -64,20 +73,20 @@ describe('sign-out push-token cleanup', () => {
 
   it('marks only an HTTP 401 as a credential the server rejected for good', async () => {
     mockSecureFetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
-    await expect(unregisterPushTokenForSignOut('expired-clerk-jwt')).rejects.toBeInstanceOf(
+    await expect(releasePushDeviceRegistration('expired-clerk-jwt')).rejects.toBeInstanceOf(
       PushTokenCleanupCredentialRejectedError,
     );
 
     for (const status of [403, 429, 503]) {
       mockSecureFetch.mockResolvedValueOnce(new Response(null, { status }));
-      const failure = unregisterPushTokenForSignOut('captured-clerk-jwt');
+      const failure = releasePushDeviceRegistration('captured-clerk-jwt');
       await expect(failure).rejects.toThrow(`HTTP ${status}`);
       await expect(failure).rejects.not.toBeInstanceOf(PushTokenCleanupCredentialRejectedError);
     }
   });
 
   it('does not attempt a request without a captured Clerk credential', async () => {
-    await unregisterPushTokenForSignOut('   ');
+    await releasePushDeviceRegistration('   ');
 
     expect(mockGetDeviceId).not.toHaveBeenCalled();
     expect(mockSecureFetch).not.toHaveBeenCalled();
@@ -99,7 +108,7 @@ describe('sign-out push-token cleanup', () => {
     );
 
     try {
-      const cleanup = unregisterPushTokenForSignOut('captured-clerk-jwt');
+      const cleanup = releasePushDeviceRegistration('captured-clerk-jwt');
       await Promise.resolve();
       await Promise.resolve();
 

@@ -34,8 +34,15 @@ jest.mock('../services/offlineQueue', () => ({
   clearAccountScopedOfflineQueue: jest.fn(),
 }));
 
+const mockListDraftAttachmentUris = jest.fn((): string[] => []);
 jest.mock('../src/features/chat/draftStore', () => ({
   clearAccountScopedDrafts: jest.fn(),
+  listDraftAttachmentUris: () => mockListDraftAttachmentUris(),
+}));
+
+const mockClearPickerCopies = jest.fn(async (_keep: Iterable<string>) => undefined);
+jest.mock('../src/features/media/pickerCache', () => ({
+  clearPickerCopies: (keep: Iterable<string>) => mockClearPickerCopies(keep),
 }));
 
 jest.mock('../stores/memory/cloudMemoryStore', () => ({
@@ -110,6 +117,15 @@ jest.mock('../src/features/notifications/accountFeed', () => ({
 
 jest.mock('../services/backgroundFetch', () => ({
   resetBackgroundFetchAccountState: jest.fn(),
+}));
+
+const mockClearImageMemoryCache = jest.fn().mockResolvedValue(true);
+const mockClearImageDiskCache = jest.fn().mockResolvedValue(true);
+jest.mock('expo-image', () => ({
+  Image: {
+    clearMemoryCache: () => mockClearImageMemoryCache(),
+    clearDiskCache: () => mockClearImageDiskCache(),
+  },
 }));
 
 const mockPurgeDsarTemporaryFiles = jest.fn();
@@ -507,6 +523,29 @@ describe('clearLocalCloudAccountState', () => {
     expect(mockPurgeDsarTemporaryFiles).toHaveBeenCalledTimes(1);
   });
 
+  it("removes account A's private images from the image cache in memory and on disk", () => {
+    clearLocalCloudAccountState();
+
+    expect(mockClearImageMemoryCache).toHaveBeenCalledTimes(1);
+    expect(mockClearImageDiskCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps tearing down and warns once when clearing the image cache fails', async () => {
+    const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockClearImageDiskCache.mockRejectedValueOnce(new Error('disk unavailable'));
+    try {
+      clearLocalCloudAccountState();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(clearManagedCloudAccess).toHaveBeenCalledTimes(1);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning.mock.calls[0]?.[0]).toContain('private image cache');
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
   it('keeps tearing down and warns once when removing the retained exports fails', async () => {
     const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     mockPurgeDsarTemporaryFiles.mockRejectedValue(new Error('disk unavailable'));
@@ -518,6 +557,68 @@ describe('clearLocalCloudAccountState', () => {
       expect(clearManagedCloudAccess).toHaveBeenCalledTimes(1);
       expect(warning).toHaveBeenCalledTimes(1);
       expect(warning.mock.calls[0]?.[0]).toContain('retained data exports');
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
+  it('removes picker copies except the files of the drafts that stay, after drafts are cleared', () => {
+    const order: string[] = [];
+    clearAccountScopedDrafts.mockImplementationOnce(() => order.push('drafts'));
+    mockListDraftAttachmentUris.mockImplementationOnce(() => {
+      order.push('list');
+      return ['file:///cache/ImagePicker/local-draft.jpg'];
+    });
+
+    clearLocalCloudAccountState();
+
+    expect(order).toEqual(['drafts', 'list']);
+    expect(mockClearPickerCopies).toHaveBeenCalledTimes(1);
+    expect([...mockClearPickerCopies.mock.calls[0]![0]]).toEqual([
+      'file:///cache/ImagePicker/local-draft.jpg',
+    ]);
+  });
+
+  it('keeps the picker files of Cloud drafts kept for the same account', () => {
+    mockListDraftAttachmentUris.mockReturnValueOnce(['file:///cache/DocumentPicker/kept.pdf']);
+
+    clearLocalCloudAccountState({ keepUnsentWork: true });
+
+    expect(clearAccountScopedDrafts).not.toHaveBeenCalled();
+    expect([...mockClearPickerCopies.mock.calls[0]![0]]).toEqual([
+      'file:///cache/DocumentPicker/kept.pdf',
+    ]);
+  });
+
+  it('keeps no picker file for a composer hand-off the teardown drops', () => {
+    mockListDraftAttachmentUris.mockImplementationOnce(() =>
+      takeComposerAttachments('new-chat').map((attachment) => attachment.uri),
+    );
+    stageComposerAttachments('new-chat', [
+      {
+        id: 'share-a',
+        uri: 'file:///cache/DocumentPicker/a.pdf',
+        mimeType: 'application/pdf',
+        fileName: 'a.pdf',
+      },
+    ]);
+
+    clearLocalCloudAccountState();
+
+    expect([...mockClearPickerCopies.mock.calls[0]![0]]).toEqual([]);
+  });
+
+  it('keeps tearing down and warns once when removing picker copies fails', async () => {
+    const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockClearPickerCopies.mockRejectedValueOnce(new Error('disk unavailable'));
+    try {
+      clearLocalCloudAccountState();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(clearManagedCloudAccess).toHaveBeenCalledTimes(1);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning.mock.calls[0]?.[0]).toContain('picker copies');
     } finally {
       warning.mockRestore();
     }

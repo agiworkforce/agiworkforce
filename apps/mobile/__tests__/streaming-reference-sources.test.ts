@@ -5,7 +5,13 @@ import {
   MOVED_REASON_HEADER,
   PROJECT_FILE_CITATIONS_HEADER,
 } from '@agiworkforce/types';
-import { ROUTE_LANE_HEADER, SECRET_REDACTION_COUNT_HEADER } from '@agiworkforce/cloud-contracts';
+import {
+  ROUTE_LANE_HEADER,
+  SECRET_REDACTION_COUNT_HEADER,
+  WORK_MODE_HEADER,
+  WORK_WITHHELD_HEADER,
+  WORK_WITHHELD_REASONS,
+} from '@agiworkforce/cloud-contracts';
 import { PAST_CHAT_CITATIONS_HEADER } from '../src/features/chat/utils/referenceCitations';
 import type { StreamDelta } from '../services/streaming';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
@@ -197,6 +203,21 @@ describe('how the gateway says it answered', () => {
         headers({ [APPLIED_EFFORT_HEADER]: 'unknown', [REQUESTED_EFFORT_HEADER]: 'xhigh' }),
       ),
     ).toEqual({});
+  });
+
+  it('passes on the Work mode the server ran and a Work turn withheld for the plan', () => {
+    const services = load();
+    expect(
+      services.readTurnNoticeHeaders(
+        headers({ [WORK_WITHHELD_HEADER]: WORK_WITHHELD_REASONS.planRequired }),
+      ),
+    ).toEqual({ workWithheld: WORK_WITHHELD_REASONS.planRequired });
+    expect(services.readTurnNoticeHeaders(headers({ [WORK_WITHHELD_HEADER]: 'quota' }))).toEqual(
+      {},
+    );
+    expect(services.readTurnNoticeHeaders(headers({ [WORK_MODE_HEADER]: 'agiwork' }))).toEqual({
+      workMode: 'agiwork',
+    });
   });
 
   it('ignores an unknown lane, an unreadable count and a reason without a move', async () => {

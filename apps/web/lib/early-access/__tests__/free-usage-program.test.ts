@@ -5,10 +5,13 @@ vi.mock('server-only', () => ({}));
 const {
   FREE_USAGE_REFUSAL_REASONS,
   OUTSIDE_COHORT_DEFAULT_MODE,
+  freeUsageRefusalError,
   freeUsageRefusalMessage,
   freeUsageRefusalResetAt,
   parseAdmissionRow,
 } = await import('../free-usage-program');
+const { createManagedUsageErrorBody } =
+  await import('@/lib/services/managed-usage-request-service');
 
 const ADMIT = {
   decision: 'admit',
@@ -97,6 +100,29 @@ describe('Free usage program configuration', () => {
     expect(freeUsageRefusalMessage('feature_paused', null, 'voice')).toBe(
       'Voice is paused on the Free plan for now. Upgrade to keep using it.',
     );
+  });
+
+  it('sends the reason and its reset beside the Free limit code clients already read', () => {
+    const at = '2026-12-03T00:00:00.000Z';
+    for (const reason of FREE_USAGE_REFUSAL_REASONS) {
+      const error = freeUsageRefusalError(reason, at, 'voice');
+      expect(error.status).toBe(429);
+      expect(createManagedUsageErrorBody(error, 'insufficient_quota').error).toMatchObject({
+        code: 'free_trial_token_budget_reached',
+        message: freeUsageRefusalMessage(reason, at, 'voice'),
+        free_reason: reason,
+      });
+    }
+    const shared = createManagedUsageErrorBody(
+      freeUsageRefusalError('public_budget_exhausted', at),
+      'insufficient_quota',
+    );
+    expect(shared.error).toMatchObject({ resets_at: at });
+    const ended = createManagedUsageErrorBody(
+      freeUsageRefusalError('cohort_ended', at),
+      'insufficient_quota',
+    );
+    expect(ended.error).not.toHaveProperty('resets_at');
   });
 
   it('offers a reset countdown only for refusals that end by themselves', () => {

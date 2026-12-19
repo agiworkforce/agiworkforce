@@ -403,8 +403,6 @@ export default function PerformanceScreen() {
     writeBool(PERF_CHIP_SHOW_KEY, v);
   }, []);
 
-  const benchmarkDisabled = isBenchmarking || runtimeState.kind === 'busy' || !selectedModelId;
-
   const handleBenchmark = useCallback(async () => {
     if (operationRunning.current || !selectedModelId) return;
     operationRunning.current = true;
@@ -489,6 +487,8 @@ export default function PerformanceScreen() {
     return getLocalModelById(selectedModelId) ?? null;
   }, [selectedModelId]);
 
+  const benchmarkDisabled =
+    isBenchmarking || runtimeState.kind === 'busy' || !selectedModelId || !activeLocalModel;
   const systemManaged = activeLocalModel?.fileSizeBytes === 0;
   const selectedRef =
     resolvedSelection?.selectedId === selectedModelId ? resolvedSelection.ref : null;
@@ -947,7 +947,7 @@ export default function PerformanceScreen() {
             onPress={handleBenchmark}
             disabled={benchmarkDisabled}
             style={({ pressed }) => ({
-              backgroundColor: benchmarkDisabled ? c.surfaceOverlay : c.teal,
+              backgroundColor: benchmarkDisabled ? c.surfaceHover : c.teal,
               borderRadius: 10,
               paddingVertical: 12,
               alignItems: 'center',
@@ -1023,53 +1023,19 @@ export default function PerformanceScreen() {
               </Text>
             </View>
           </View>
-
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
-            {(['nominal', 'fair', 'serious', 'critical'] as ThermalState[]).map((s) => {
-              const info = thermalColor(s, c.teal, c.agentWarning, c.agentError);
-              const isActive = s === thermalState;
-              return (
-                <View
-                  key={s}
-                  style={{
-                    flex: 1,
-                    paddingVertical: 6,
-                    borderRadius: 6,
-                    backgroundColor: isActive ? info.dot + '33' : c.surfaceOverlay,
-                    borderWidth: isActive ? 1 : 0,
-                    borderColor: info.dot,
-                    alignItems: 'center',
-                  }}
-                  accessibilityLabel={s}
-                >
-                  <Text
-                    style={{
-                      fontSize: typeScale.caption,
-                      color: isActive ? info.dot : c.textMuted,
-                      fontWeight: isActive ? '700' : '400',
-                    }}
-                  >
-                    {info.label}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
         </Card>
 
         <Card>
           <Text
             accessibilityRole="header"
             style={{
-              fontSize: typeScale.caption,
-              textTransform: 'uppercase',
-              letterSpacing: 0,
+              fontSize: typeScale.footnote,
               fontWeight: '600',
               color: c.textMuted,
               marginBottom: 8,
             }}
           >
-            Inference Settings
+            Inference settings
           </Text>
 
           <ToggleRow

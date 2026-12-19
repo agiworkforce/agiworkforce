@@ -316,6 +316,7 @@
       "./artifact-download": "universal",
       "./compact-tool-summary": "universal",
       "./regenerate-replay": "universal",
+      "./tool-history-replay": "universal",
       "./streaming-table-hold": "universal",
       "./place-facts": "universal",
       "./message-sources": "universal",

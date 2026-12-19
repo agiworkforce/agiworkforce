@@ -35,6 +35,7 @@ jest.mock('@/services/authSession', () => ({
 }));
 
 jest.mock('@/lib/safeOpenURL', () => ({
+  isInAppBrowsableUrl: jest.requireActual('@/lib/safeOpenURL').isInAppBrowsableUrl,
   openUntrustedUrlInAppBrowser: (...args: unknown[]) => mockOpenUntrustedUrl(...args),
 }));
 
@@ -201,11 +202,12 @@ describe('InteractiveCardBlock authenticated map tiles', () => {
     expect(mockExpoImage).not.toHaveBeenCalled();
 
     fireEvent.press(getByLabelText('Open in Google Maps'));
-    expect(mockOpenUntrustedUrl).toHaveBeenCalledWith(PROVIDER_URL);
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(Linking.openURL).toHaveBeenCalledWith(PROVIDER_URL);
+    expect(mockOpenUntrustedUrl).not.toHaveBeenCalled();
   });
 
   it('shows a visible error when the platform cannot open the provider map', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no handler'));
     mockOpenUntrustedUrl.mockResolvedValue(false);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { getByLabelText } = renderMap(false);

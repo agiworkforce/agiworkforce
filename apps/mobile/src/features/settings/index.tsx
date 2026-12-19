@@ -20,9 +20,13 @@ import {
   Code2,
   CreditCard,
   Database,
+  Gauge,
   HardDrive,
+  History,
   Images,
   Info,
+  KeyRound,
+  LayoutGrid,
   Link2,
   LockKeyhole,
   LogOut,
@@ -32,7 +36,7 @@ import {
   MoonStar,
   Palette,
   Pencil,
-  Shield,
+  ShieldCheck,
   Share2,
   SlidersHorizontal,
   Smartphone,
@@ -91,7 +95,11 @@ import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { useTheme, useThemeColors, cardRadius } from '@/src/ui/theme';
-import { ROW_LABEL_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
+import {
+  HEADER_TEXT_SCALE_LIMIT,
+  ROW_LABEL_TEXT_SCALE_LIMIT,
+  typeScale,
+} from '@/src/ui/theme/tokens';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
@@ -106,12 +114,9 @@ import {
 import { useCloudProfilePhoto } from '@/src/features/settings/cloud-account/useCloudProfilePhoto';
 import { useCloudProfileStore } from '@/src/features/settings/cloud-account/cloudProfileStore';
 import { useConnectionStore, type ConnectionStatus } from '@/stores/connectionStore';
-import {
-  activeDeviceAccount,
-  deviceAccountErrorMessage,
-  planSignOutHandover,
-} from '@/src/features/accounts/deviceAccounts';
+import { activeDeviceAccount } from '@/src/features/accounts/deviceAccounts';
 import { useDeviceAccounts } from '@/src/features/accounts/useDeviceAccounts';
+import { confirmSignOut } from '@/src/features/accounts/confirmSignOut';
 import {
   AccountSwitchOverlay,
   DeviceAccountsCard,
@@ -136,7 +141,7 @@ function remoteConnectionLabel(status: ConnectionStatus): string {
   }
 }
 
-type RowTone = 'default' | 'cloud' | 'danger';
+type RowTone = 'default' | 'danger';
 
 interface SettingsRow {
   key: string;
@@ -181,6 +186,7 @@ function SectionCard({ section }: { section: SettingsSection }) {
       {section.title ? (
         <Text
           accessibilityRole="header"
+          maxFontSizeMultiplier={ROW_LABEL_TEXT_SCALE_LIMIT}
           style={{
             color: colors.textMuted,
             fontSize: typeScale.footnote,
@@ -210,12 +216,7 @@ function SectionCard({ section }: { section: SettingsSection }) {
 function SettingsListRow({ row, isLast }: { row: SettingsRow; isLast: boolean }) {
   const colors = useThemeColors();
   const Icon = row.icon;
-  const tint =
-    row.tone === 'danger'
-      ? colors.agentError
-      : row.tone === 'cloud'
-        ? colors.agentWarning
-        : colors.textSecondary;
+  const tint = row.tone === 'danger' ? colors.agentError : colors.textSecondary;
   const badge = row.tag ? tagStyle(row.tag, colors) : null;
   const stacked = useLargeTextRows();
   const labelColor = row.tone === 'danger' ? colors.agentError : colors.textPrimary;
@@ -268,7 +269,7 @@ function SettingsListRow({ row, isLast }: { row: SettingsRow; isLast: boolean })
         .join('. ')}
       accessibilityHint={row.hint ?? `Opens ${row.label}`}
       accessibilityState={row.loading ? { busy: true } : undefined}
-      style={{
+      style={({ pressed }) => ({
         minHeight: 50,
         paddingHorizontal: 14,
         ...(stacked ? { paddingVertical: 8 } : {}),
@@ -277,7 +278,8 @@ function SettingsListRow({ row, isLast }: { row: SettingsRow; isLast: boolean })
         gap: 12,
         borderBottomWidth: isLast ? 0 : 1,
         borderBottomColor: colors.border,
-      }}
+        backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
+      })}
     >
       <Icon size={19} color={tint} strokeWidth={1.8} />
       {stacked ? (
@@ -323,7 +325,7 @@ function SettingsListRow({ row, isLast }: { row: SettingsRow; isLast: boolean })
           {tag}
         </>
       )}
-      {/* A danger row is terminal, Log Out raises a confirm Alert, it does not
+      {/* A danger row is terminal, Log out raises a confirm Alert, it does not
           push a screen. A chevron there advertises navigation that never
           happens, so it is suppressed for the whole tone. */}
       {row.tone === 'danger' || row.loading ? null : (
@@ -430,12 +432,23 @@ function ProfileHeader({ onPress }: { onPress: () => void }) {
         />
         <View style={{ alignItems: 'center', gap: 3 }}>
           <Text
-            numberOfLines={1}
-            style={{ color: colors.textPrimary, fontSize: typeScale.title3, fontWeight: '700' }}
+            numberOfLines={2}
+            maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
+            style={{
+              color: colors.textPrimary,
+              fontSize: typeScale.title3,
+              fontWeight: '700',
+              textAlign: 'center',
+            }}
           >
             {displayName}
           </Text>
-          <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: typeScale.footnote }}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="middle"
+            maxFontSizeMultiplier={ROW_LABEL_TEXT_SCALE_LIMIT}
+            style={{ color: colors.textMuted, fontSize: typeScale.footnote }}
+          >
             {subtitle}
           </Text>
         </View>
@@ -533,7 +546,6 @@ export default function SettingsTabScreen() {
   const remoteStatus = useConnectionStore((s) => s.status);
   const remoteDesktopName = useConnectionStore((s) => s.desktopName);
   const { user: clerkUser } = useUser();
-  const signOut = useAuthStore((s) => s.signOut);
   const isClerkLoaded = useAuthStore((s) => s.isClerkLoaded);
   const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
   const openCloudRoute = useOpenCloudRoute();
@@ -581,32 +593,12 @@ export default function SettingsTabScreen() {
   );
 
   const handleSignOut = useCallback(() => {
-    const handover = planSignOutHandover(deviceAccounts);
-    const message = signedInAccount
-      ? handover
-        ? `Log out of ${signedInAccount.email} on this device? You will continue as ${handover.next.email}.`
-        : `Log out of ${signedInAccount.email} on this device?`
-      : 'Log out of AGI Cloud on this device?';
-    Alert.alert('Log Out', message, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: () =>
-          void signOut().catch((error: unknown) => {
-            Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-          }),
-      },
-    ]);
-  }, [deviceAccounts, signOut, signedInAccount]);
+    confirmSignOut(deviceAccounts, clerkUser?.primaryEmailAddress?.emailAddress);
+  }, [clerkUser, deviceAccounts]);
 
   const handleExportDiagnostics = useCallback(() => {
     void confirmMobileDiagnosticsShare()
-      .then((confirmed) =>
-        confirmed
-          ? shareMobileDiagnostics().then((summary) => Alert.alert('Diagnostics exported', summary))
-          : undefined,
-      )
+      .then((confirmed) => (confirmed ? shareMobileDiagnostics().then(() => undefined) : undefined))
       .catch(() =>
         Alert.alert(
           'Diagnostics export failed',
@@ -638,7 +630,7 @@ export default function SettingsTabScreen() {
           {
             key: 'account-security',
             label: SECURITY_LOGIN_SCREEN_TITLE,
-            icon: Shield,
+            icon: KeyRound,
             value: accountValue,
             ...cloudTo('/(app)/settings/account-security'),
           },
@@ -649,6 +641,13 @@ export default function SettingsTabScreen() {
             value: accountValue ?? planValue,
             loading: accountValue === undefined && billingLoading,
             ...cloudTo('/(app)/settings/cloud-billing'),
+          },
+          {
+            key: 'usage',
+            label: 'Usage',
+            icon: Gauge,
+            value: accountValue,
+            ...cloudTo('/(app)/settings/cloud-usage'),
           },
           {
             key: 'account-age',
@@ -685,7 +684,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'accent-color',
-            label: 'Accent Color',
+            label: 'Accent color',
             icon: Palette,
             value: formatAccent(accentColor),
             ...pushTo('/(app)/settings/accent-color'),
@@ -721,7 +720,7 @@ export default function SettingsTabScreen() {
           {
             key: 'quick-access',
             label: 'Quick Access',
-            icon: Zap,
+            icon: LayoutGrid,
             ...pushTo('/(app)/widget-setup'),
           },
           {
@@ -738,8 +737,9 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'safety-security',
-            label: 'Safety & Security',
-            icon: Shield,
+            label: 'Safety & security',
+            keywords: ['sensitive content', 'content filter', 'app lock'],
+            icon: ShieldCheck,
             ...pushTo('/(app)/settings/safety-security'),
           },
           {
@@ -814,7 +814,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'data-controls',
-            label: 'Data Controls',
+            label: 'Data controls',
             icon: Database,
             ...pushTo('/(app)/settings/data-controls'),
           },
@@ -837,7 +837,6 @@ export default function SettingsTabScreen() {
                   label: 'Customize',
                   icon: BookOpen,
                   tag: cloudAccessTag,
-                  tone: 'cloud' as const,
                   ...pushTo('/(app)/customize'),
                 },
               ]
@@ -845,9 +844,8 @@ export default function SettingsTabScreen() {
           {
             key: 'reflect',
             label: 'Reflect',
-            icon: Sparkles,
+            icon: History,
             tag: cloudAccessTag,
-            tone: 'cloud',
             ...cloudTo('/(app)/settings/reflect'),
           },
           {
@@ -855,23 +853,13 @@ export default function SettingsTabScreen() {
             label: 'Archived Chats',
             icon: Archive,
             tag: cloudAccessTag,
-            tone: 'cloud',
             ...cloudTo('/(app)/settings/archived-chats'),
-          },
-          {
-            key: 'usage',
-            label: 'Usage',
-            icon: Database,
-            tag: cloudAccessTag,
-            tone: 'cloud',
-            ...cloudTo('/(app)/settings/cloud-usage'),
           },
           {
             key: 'connectors',
             label: 'Connectors',
             icon: Link2,
             tag: cloudAccessTag,
-            tone: 'cloud',
             ...cloudTo('/(app)/settings/cloud-connectors'),
           },
         ],
@@ -900,7 +888,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'diagnostics',
-            label: 'Export Diagnostics',
+            label: 'Export diagnostics',
             icon: Stethoscope,
             hint: 'Asks before sharing a diagnostics summary',
             onPress: handleExportDiagnostics,
@@ -920,7 +908,7 @@ export default function SettingsTabScreen() {
               rows: [
                 {
                   key: 'logout',
-                  label: 'Log Out',
+                  label: 'Log out',
                   icon: LogOut,
                   tone: 'danger' as const,
                   value: signedInAccount?.email,
@@ -993,7 +981,7 @@ export default function SettingsTabScreen() {
         ) : (
           <SettingsGroup footnote="Log out on this phone, then sign in with the account you want to use.">
             <AccountSettingsRow
-              label="Log Out"
+              label="Log out"
               icon={LogOut}
               onPress={handleSignOut}
               isLast
@@ -1040,6 +1028,7 @@ export default function SettingsTabScreen() {
           <Text
             accessibilityRole="header"
             numberOfLines={1}
+            maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
             style={{
               flex: 1,
               color: colors.textPrimary,

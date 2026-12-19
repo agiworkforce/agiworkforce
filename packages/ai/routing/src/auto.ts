@@ -1020,10 +1020,6 @@ function observedBand(value: number | undefined, width: number, maximum: number)
 }
 
 /**
- * Zero when nothing has been observed, so a route with no history ranks exactly
- * as it does today. Absence of signal is not evidence of ill health.
- */
-/**
  * The store's snapshots as ranking inputs.
  *
  * `successRate` already excludes capability refusals, so its complement is the
@@ -1079,23 +1075,51 @@ export function unhonouredCapabilityPenalty(
     : NO_OBSERVED_PENALTY;
 }
 
+/**
+ * The latency band of a route whose first-token latency has been measured, and
+ * `undefined` for one that has not, which is not the same as a fast one.
+ */
+function measuredLatencyBand(observed: ObservedRouteHealth | undefined): number | undefined {
+  const latency = observed?.latencyP50Ms;
+  if (latency === undefined || !Number.isFinite(latency)) return undefined;
+  return observedBand(latency, OBSERVED_LATENCY_BAND_MS, OBSERVED_LATENCY_BAND_COUNT - 1);
+}
+
+/**
+ * The band a route with no latency measurement is ranked at among its peers:
+ * the best measured band, so latency is compared only between routes that
+ * have both been measured.
+ *
+ * Every real route's first token takes longer than one band, so scoring an
+ * unmeasured route at zero ranked a route nobody had tried ahead of a measured
+ * healthy one. A model's direct route lost to its untried marketplace failover
+ * that way, and each turn after the failover's exclusion lapsed paid a failed
+ * round trip on it (CHAT-WORKFLOW-RAW-FAILURE-REASON-01). A measured failure
+ * still counts outright, so an untried route does outrank a failing one.
+ */
+function peerLatencyBand(observations: readonly (ObservedRouteHealth | undefined)[]): number {
+  let best: number | undefined;
+  for (const observed of observations) {
+    const band = measuredLatencyBand(observed);
+    if (band !== undefined && (best === undefined || band < best)) best = band;
+  }
+  return best ?? NO_OBSERVED_PENALTY;
+}
+
 export function observedRoutePenalty(
   observed: ObservedRouteHealth | undefined,
   enabled: boolean,
   capabilitiesInUse: readonly IntrinsicCapability[] = NO_CAPABILITIES_IN_USE,
+  unmeasuredLatencyBand: number = NO_OBSERVED_PENALTY,
 ): number {
   const capabilityPenalty = unhonouredCapabilityPenalty(observed, capabilitiesInUse);
-  if (!enabled || !observed) return capabilityPenalty;
+  if (!enabled) return capabilityPenalty;
   const failureBand = observedBand(
-    observed.failureRate,
+    observed?.failureRate,
     OBSERVED_FAILURE_RATE_BAND,
     Math.ceil(1 / OBSERVED_FAILURE_RATE_BAND),
   );
-  const latencyBand = observedBand(
-    observed.latencyP50Ms,
-    OBSERVED_LATENCY_BAND_MS,
-    OBSERVED_LATENCY_BAND_COUNT - 1,
-  );
+  const latencyBand = measuredLatencyBand(observed) ?? unmeasuredLatencyBand;
   return capabilityPenalty + failureBand * OBSERVED_LATENCY_BAND_COUNT + latencyBand;
 }
 
@@ -1690,7 +1714,7 @@ function admissibleModelRoutes(
     route.trustModes.includes(request.trustMode),
   );
   const routeReasons: string[] = [];
-  const admissible: RankedRoute[] = [];
+  const admitted: (readonly [string, RegistryRoute])[] = [];
   let policyRefusedRoutes = 0;
   let featuresMissingOnEveryRoute: string[] | null = null;
   for (const [routeId, route] of trustModeRoutes) {
@@ -1703,22 +1727,27 @@ function admissibleModelRoutes(
       routeReasons.push(...admission.reasons);
       continue;
     }
-    admissible.push({
-      routeId,
-      route,
-      expectedCents: routeExpectedCents(routeId, route, request),
-      healthy:
-        routeIsHealthy(routeId, route, request) &&
-        !routeCredentialIsUnfunded(routeId, request) &&
-        !routeIsPolicyExcluded(routeId, request),
-      hasCredential: routeHasCredential(route, request),
-      observedPenalty: observedRoutePenalty(
-        request.observedRouteHealth?.[routeId],
-        request.enableObservedHealthRanking ?? observedHealthRankingEnabled(),
-        request.capabilitiesInUse ?? NO_CAPABILITIES_IN_USE,
-      ),
-    });
+    admitted.push([routeId, route]);
   }
+  const unmeasuredLatencyBand = peerLatencyBand(
+    admitted.map(([routeId]) => request.observedRouteHealth?.[routeId]),
+  );
+  const admissible: RankedRoute[] = admitted.map(([routeId, route]) => ({
+    routeId,
+    route,
+    expectedCents: routeExpectedCents(routeId, route, request),
+    healthy:
+      routeIsHealthy(routeId, route, request) &&
+      !routeCredentialIsUnfunded(routeId, request) &&
+      !routeIsPolicyExcluded(routeId, request),
+    hasCredential: routeHasCredential(route, request),
+    observedPenalty: observedRoutePenalty(
+      request.observedRouteHealth?.[routeId],
+      request.enableObservedHealthRanking ?? observedHealthRankingEnabled(),
+      request.capabilitiesInUse ?? NO_CAPABILITIES_IN_USE,
+      unmeasuredLatencyBand,
+    ),
+  }));
   return {
     admissible,
     routeReasons,

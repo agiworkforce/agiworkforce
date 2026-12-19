@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import type { FreeUsageRefusalReason } from '@/lib/early-access/free-usage-program';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   classifyManagedQuotaErrorCode,
@@ -86,6 +87,11 @@ export interface UsageCreditsRefusalState {
 export class ManagedUsageRequestError extends Error {
   limitContext: ManagedUsageLimitContext | null = null;
   usageCredits: UsageCreditsRefusalState | null = null;
+  /**
+   * Why the Free program refused, sent as `free_reason`: the code alone cannot
+   * tell a spent personal allowance from shared Free capacity being used up.
+   */
+  freeReason: FreeUsageRefusalReason | null = null;
 
   constructor(
     message: string,
@@ -395,6 +401,7 @@ export function managedUsageRefusalFor(
   );
   worded.limitContext = error.limitContext;
   worded.usageCredits = error.usageCredits;
+  worded.freeReason = error.freeReason;
   return { error: worded, recovery: offer.recovery };
 }
 
@@ -414,6 +421,7 @@ export function createManagedUsageErrorBody(
         ? { alternative_model: error.limitContext.alternativeModel }
         : {}),
       ...(recovery ? { recovery } : {}),
+      ...(error.freeReason ? { free_reason: error.freeReason } : {}),
     },
   };
 }

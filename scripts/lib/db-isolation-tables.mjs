@@ -58,6 +58,7 @@ export const USER_OWNED_TABLES = new Set([
   'agent_tool_executions',
   'desktop_devices',
   'mobile_devices',
+  'mobile_push_session_lifetimes',
   'device_registrations',
   'mobile_intent_tokens',
   'bank_account_items',

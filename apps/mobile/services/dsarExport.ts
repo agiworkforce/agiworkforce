@@ -6,6 +6,7 @@ import {
 } from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { MODEL_STORAGE_DIRS } from './modelStoragePaths';
+import { TIMEOUTS } from '@/lib/constants';
 import { purgeDsarTemporaryFiles, withDsarTemporaryFile } from './dsarTemporaryFile';
 import Constants from 'expo-constants';
 import { listConversations } from '@/storage/conversations';
@@ -428,6 +429,29 @@ export async function wipeAllLocalData(options: WipeAllLocalDataOptions = {}): P
   await withdrawSharingWithProviders('this-device');
   const { useAuthStore } = await import('@/src/features/auth/store');
   await useAuthStore.getState().signOutAllAccounts();
+  // The sign-out release is best effort, and the wipe below erases the record
+  // of a release still owed and gives the phone a new device id, so nothing
+  // would retry it. Retiring the phone's push token needs no server: whatever
+  // registration the server still holds stops reaching this phone.
+  // The native call has its own way of never settling, so it gets the
+  // sign-out cleanup deadline: Erase must not hang on it.
+  let retireDeadline: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { stopPushDeliveryToThisDevice } = await import('@/services/notifications');
+    await Promise.race([
+      stopPushDeliveryToThisDevice(),
+      new Promise<never>((_, reject) => {
+        retireDeadline = setTimeout(
+          () => reject(new Error('Retiring the push token timed out')),
+          TIMEOUTS.SIGN_OUT_CLEANUP,
+        );
+      }),
+    ]);
+  } catch (error) {
+    console.warn('[wipe] could not retire this phone push token:', error);
+  } finally {
+    if (retireDeadline) clearTimeout(retireDeadline);
+  }
   // Sign-out starts this removal without waiting; a wipe that fails below must not leave an export.
   await purgeDsarTemporaryFiles();
 

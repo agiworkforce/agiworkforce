@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
+import { Switch } from '@/components/ui/Switch';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useRouter } from 'expo-router';
 import { EyeOff, X } from 'lucide-react-native';

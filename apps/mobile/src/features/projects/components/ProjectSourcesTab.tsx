@@ -260,7 +260,7 @@ function UploadProgressRow({
 function Notice({ title, body }: { title: string; body: string }) {
   const colors = useThemeColors();
   return (
-    <View className="items-center justify-center py-16 px-6">
+    <View className="items-center justify-center py-16 px-6" style={contentColumn('reading')}>
       <View
         className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
         style={{ backgroundColor: `${colors.textMuted}14` }}
@@ -702,7 +702,7 @@ export function ProjectSourcesTab({ projectId, openFileId, openPage }: ProjectSo
 
   return (
     <View className="flex-1">
-      <View className="px-4 pt-4 pb-2">
+      <View className="px-4 pt-4 pb-2" style={contentColumn('reading')}>
         <PressableBox
           onPress={() => void handleAddSources()}
           disabled={busy || target === 'unknown'}
@@ -872,7 +872,12 @@ export function ProjectSourcesTab({ projectId, openFileId, openPage }: ProjectSo
         <ScrollView
           keyboardShouldPersistTaps="handled"
           className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 }}
+          contentContainerStyle={{
+            ...contentColumn('reading'),
+            paddingHorizontal: 16,
+            paddingTop: 8,
+            paddingBottom: 40,
+          }}
           showsVerticalScrollIndicator={false}
         >
           {sources.map((source) => (

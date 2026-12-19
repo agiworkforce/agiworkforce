@@ -21,7 +21,7 @@
  *    12. Renders "Active Model" card
  *    13. Renders "Benchmark This Device" card
  *    14. Renders "Thermal State" card
- *    15. Renders "Inference Settings" section
+ *    15. Renders "Inference settings" section
  *    16. Renders the three toggle labels
  *    17. Renders Run Benchmark button
  *    18. Run Benchmark button has correct accessibility role
@@ -471,9 +471,9 @@ describe('PerformanceScreen rendering', () => {
     expect(getByText('Thermal State')).toBeTruthy();
   });
 
-  it('renders the "Inference Settings" section label', async () => {
+  it('renders the "Inference settings" section label', async () => {
     const { getByText } = await renderSettledPerformanceScreen();
-    expect(getByText('Inference Settings')).toBeTruthy();
+    expect(getByText('Inference settings')).toBeTruthy();
   });
 
   it('offers only toggles that change runtime behaviour', async () => {

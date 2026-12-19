@@ -53,6 +53,7 @@ export function LiveVoiceComposer({
       interrupted={controller.interrupted}
       turns={controller.turns}
       error={controller.error}
+      microphoneDenied={controller.microphoneDenied}
       routeNotice={controller.routeNotice}
       approvals={controller.approvals}
       toolActivity={controller.toolActivity}
@@ -63,6 +64,7 @@ export function LiveVoiceComposer({
       onStopTask={controller.cancelBackendWork}
       onSwitchToText={onSwitchToText}
       onRetry={controller.retry}
+      onOpenSettings={controller.openSettings}
       onExit={handleExit}
     />
   );

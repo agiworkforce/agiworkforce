@@ -87,10 +87,12 @@ jest.mock('@/src/features/settings/Common', () => {
 const mockFetchUsageSnapshot = jest.fn();
 const mockApplyLimitReset = jest.fn();
 const mockFetchUsageHistory = jest.fn(() => new Promise(() => undefined));
+const mockFetchUsageAllowances = jest.fn(() => new Promise(() => undefined));
 jest.mock('@/services/usage', () => ({
   applyLimitReset: (...args: unknown[]) => mockApplyLimitReset(...args),
+  enforcesUsageWindow: jest.requireActual('@/services/usage').enforcesUsageWindow,
   fetchUsageSnapshot: (...args: unknown[]) => mockFetchUsageSnapshot(...args),
-  fetchUsageAllowances: () => new Promise(() => undefined),
+  fetchUsageAllowances: () => mockFetchUsageAllowances(),
   fetchUsageHistory: (...args: unknown[]) => mockFetchUsageHistory(...args),
   fetchUsageOverage: () => new Promise(() => undefined),
   saveUsageOverage: jest.fn(),
@@ -131,6 +133,7 @@ function snap(overrides: Record<string, unknown> = {}) {
     weeklyResetAt: null,
     flagshipWeeklyUsagePercentage: 0,
     flagshipWeeklyResetAt: null,
+    usageWindows: null,
     ...overrides,
   };
 }
@@ -492,6 +495,31 @@ describe('Cloud Usage screen, session (rolling 5h) + weekly limits', () => {
     });
     expect(getByText('Resets in 3 hr 51 min')).toBeTruthy();
     expect(getAllByText('Resets in 17 hr 21 min')).toHaveLength(2);
+  });
+
+  it('keeps the weekly limit the plan enforces on screen after a week with no use', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(
+      snap({ planTier: 'enterprise', usageWindows: ['session', 'weekly'], weeklyResetAt: null }),
+    );
+
+    const { getByText, queryByText } = render(<CloudUsageScreen />);
+
+    await waitFor(() => expect(getByText('Weekly limits')).toBeTruthy());
+    expect(getByText(managedUsageBucketLabel('weekly'))).toBeTruthy();
+    expect(queryByText(managedUsageBucketLabel('weeklyFlagship'))).toBeNull();
+  });
+
+  it('reloads the month, storage and history cards on Refresh, not only the meters', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'premium' }));
+    const { getByLabelText } = render(<CloudUsageScreen />);
+    await waitFor(() => expect(mockFetchUsageHistory).toHaveBeenCalledTimes(1));
+    expect(mockFetchUsageAllowances).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(getByLabelText('Refresh usage'));
+
+    await waitFor(() => expect(mockFetchUsageHistory).toHaveBeenCalledTimes(2));
+    expect(mockFetchUsageAllowances).toHaveBeenCalledTimes(2);
+    expect(mockFetchUsageSnapshot).toHaveBeenCalledTimes(2);
   });
 
   it('hides Current session and Weekly limits when their windows are inactive', async () => {

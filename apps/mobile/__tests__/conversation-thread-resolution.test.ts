@@ -85,6 +85,20 @@ describe('visibleThreadFor', () => {
       visibleThreadFor(rows, conversation({ activeLeafMessageId: 'a2' })).map((m) => m.id),
     ).toEqual(['u1', 'a1', 'u2', 'a2']);
   });
+
+  it('shows prompts queued or failed offline after the branch being read', () => {
+    const rows: ChatMessage[] = [
+      row('u1', null, '2026-06-01T00:00:00.000Z'),
+      row('a1', 'u1', '2026-06-01T00:00:01.000Z'),
+      row('a2', 'u1', '2026-06-01T00:00:02.000Z'),
+      { ...row('q1', undefined, '2026-06-01T00:00:03.000Z'), role: 'user', isQueued: true },
+      { ...row('q2', undefined, '2026-06-01T00:00:04.000Z'), role: 'user', queueFailed: true },
+    ];
+
+    expect(
+      visibleThreadFor(rows, conversation({ activeLeafMessageId: 'a2' })).map((m) => m.id),
+    ).toEqual(['u1', 'a2', 'q1', 'q2']);
+  });
 });
 
 describe('setCloudConversations', () => {

@@ -65,7 +65,7 @@ export default function ChatPrivacyScreen() {
         <SettingsRow
           label="Delete all chats"
           icon={Trash2}
-          value="Data Controls"
+          value="Data controls"
           onPress={() =>
             router.push('/(app)/settings/data-controls' as Parameters<typeof router.push>[0])
           }

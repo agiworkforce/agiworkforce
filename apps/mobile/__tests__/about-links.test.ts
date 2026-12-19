@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { API_URL } from '@/lib/constants';
 import { isAllowedExternalUrl } from '@/lib/safeOpenURL';
+import { webContentPageUrl } from '@/src/platform/webContentPage';
 
 const mobileRoot = join(__dirname, '..');
 const aboutSource = readFileSync(join(mobileRoot, 'app', '(app)', 'about.tsx'), 'utf8');
@@ -29,9 +31,12 @@ function collectRedirectSources(source: string): Set<string> {
 const webRoutes = collectWebRoutes(webAppRoot);
 const redirectSources = collectRedirectSources(nextConfig);
 
-const webUrls = Array.from(
-  new Set(Array.from(aboutSource.matchAll(/'(https:\/\/[^']+)'/g), (match) => match[1] ?? '')),
+const webPaths = Array.from(
+  new Set(
+    Array.from(aboutSource.matchAll(/openWebPage\('(\/[^']*)'\)/g), (match) => match[1] ?? ''),
+  ),
 );
+const webUrls = webPaths.map((path) => webContentPageUrl(path));
 const inAppTargets = Array.from(
   new Set(
     Array.from(aboutSource.matchAll(/router\.push\(\s*'(\/\(app\)\/[^']+)'/g), (m) => m[1] ?? ''),
@@ -39,13 +44,10 @@ const inAppTargets = Array.from(
 );
 
 describe('About screen destinations', () => {
-  it('hardcodes at least the privacy and terms URLs', () => {
-    expect(webUrls).toEqual(
-      expect.arrayContaining([
-        'https://agiworkforce.com/privacy',
-        'https://agiworkforce.com/terms',
-      ]),
-    );
+  it('opens at least the privacy and terms pages on the configured origin, never a fixed host', () => {
+    expect(webPaths).toEqual(expect.arrayContaining(['/privacy', '/terms']));
+    for (const url of webUrls) expect(new URL(url).origin).toBe(new URL(API_URL).origin);
+    expect(aboutSource).not.toMatch(/https:\/\//);
   });
 
   it('opens no homepage, which sells plans', () => {

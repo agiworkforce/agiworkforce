@@ -6,8 +6,9 @@ jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 jest.mock('@/services/authSession', () => ({ getAuthHeaders: jest.fn() }));
 
 import {
+  mapSearchButtons,
   openItineraryRoute,
-  openMapSearchAction,
+  openMapSearchButton,
   openPlaceDirections,
   openPlaceInMaps,
   placeDirectionsTarget,
@@ -50,51 +51,61 @@ describe('map URL hand-off guards', () => {
     jest.restoreAllMocks();
   });
 
-  it('opens only provider search URLs that match the action provider', async () => {
+  it('offers only provider search URLs that match the action provider', () => {
     const url = 'https://www.openstreetmap.org/search?query=austin';
-    await expect(
-      openMapSearchAction({ provider: 'google_maps', label: 'Open', url }),
-    ).resolves.toBe(false);
+    expect(
+      mapSearchButtons([{ provider: 'google_maps', label: 'Open', url }], 'android', 'apple'),
+    ).toEqual([]);
+    expect(
+      mapSearchButtons([{ provider: 'openstreetmap', label: 'Open', url }], 'android', 'apple'),
+    ).toEqual([{ key: 'openstreetmap', label: 'Open', url }]);
+  });
+
+  it('hands a map search to the maps app, keeping the in-app browser for a link nothing takes', async () => {
+    const url = 'https://www.google.com/maps/search/?api=1&query=austin';
+    await expect(openMapSearchButton({ key: 'google_maps', label: 'Open', url })).resolves.toBe(
+      true,
+    );
+    expect(Linking.openURL).toHaveBeenCalledWith(url);
     expect(openBrowser).not.toHaveBeenCalled();
 
-    await expect(
-      openMapSearchAction({ provider: 'openstreetmap', label: 'Open', url }),
-    ).resolves.toBe(true);
+    (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error('no handler'));
+    await expect(openMapSearchButton({ key: 'google_maps', label: 'Open', url })).resolves.toBe(
+      true,
+    );
     expect(openBrowser).toHaveBeenCalledWith(url, expect.any(Object));
-    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it('opens only Google directions URLs with an origin and destination', async () => {
     await expect(
       openItineraryRoute('https://www.google.com/maps/dir/?api=1&origin=A'),
     ).resolves.toBe(false);
-    expect(openBrowser).not.toHaveBeenCalled();
+    expect(Linking.openURL).not.toHaveBeenCalled();
 
     const route = 'https://www.google.com/maps/dir/?api=1&origin=A&destination=B';
     await expect(openItineraryRoute(route)).resolves.toBe(true);
-    expect(openBrowser).toHaveBeenCalledWith(route, expect.any(Object));
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(Linking.openURL).toHaveBeenCalledWith(route);
+    expect(openBrowser).not.toHaveBeenCalled();
   });
 
   it('opens only the Google Maps place links places.v1 stores as directions', async () => {
     await expect(openPlaceDirections('https://maps.example.com/?cid=1')).resolves.toBe(false);
     await expect(openPlaceDirections('http://maps.google.com/?cid=1')).resolves.toBe(false);
-    expect(openBrowser).not.toHaveBeenCalled();
+    expect(Linking.openURL).not.toHaveBeenCalled();
 
     await expect(openPlaceDirections('https://maps.google.com/?cid=1')).resolves.toBe(true);
-    expect(openBrowser).toHaveBeenCalledWith('https://maps.google.com/?cid=1', expect.any(Object));
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(Linking.openURL).toHaveBeenCalledWith('https://maps.google.com/?cid=1');
+    expect(openBrowser).not.toHaveBeenCalled();
   });
 
-  it('shows an iOS place on Apple Maps in the in-app browser by default, not another app', async () => {
+  it('opens an iOS place in Apple Maps by default', async () => {
     await expect(
       openPlaceInMaps({ latitude: 30.2672, longitude: -97.7431, name: 'Cafe' }),
     ).resolves.toBe(true);
-    expect(openBrowser).toHaveBeenCalledWith(
+    expect(Linking.openURL).toHaveBeenCalledWith(
       'https://maps.apple.com/?ll=30.2672,-97.7431&q=Cafe',
-      expect.any(Object),
     );
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(openBrowser).not.toHaveBeenCalled();
   });
 
   it('reports a failed hand-off', async () => {
@@ -139,23 +150,39 @@ describe('map provider choice', () => {
     expect(placeDirectionsTarget(placeLink, place, 'android', 'apple')).toBe(placeLink);
   });
 
-  it('shows a place on Google Maps in the in-app browser when it is chosen', async () => {
+  it('opens a place in Google Maps when it is chosen', async () => {
     useLocalSettingsStore.setState({ mapProvider: 'google' });
     await expect(openPlaceInMaps(place)).resolves.toBe(true);
-    expect(openBrowser).toHaveBeenCalledWith(
+    expect(Linking.openURL).toHaveBeenCalledWith(
       'https://www.google.com/maps/search/?api=1&query=30.2672%2C-97.7431',
-      expect.any(Object),
     );
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(openBrowser).not.toHaveBeenCalled();
   });
 
-  it('shows Apple Maps directions to the place in the in-app browser', async () => {
+  it('opens Apple Maps directions to the place', async () => {
     await expect(openPlaceDirections(placeLink, place)).resolves.toBe(true);
-    expect(openBrowser).toHaveBeenCalledWith(
-      'https://maps.apple.com/?daddr=30.2672,-97.7431',
-      expect.any(Object),
-    );
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(Linking.openURL).toHaveBeenCalledWith('https://maps.apple.com/?daddr=30.2672,-97.7431');
+    expect(openBrowser).not.toHaveBeenCalled();
+  });
+
+  it('leads a map search with Apple Maps on iPhone when it is the chosen maps app', () => {
+    const actions = [
+      {
+        provider: 'google_maps' as const,
+        label: 'Open in Google Maps',
+        url: 'https://www.google.com/maps/search/?api=1&query=coffee%20near%20Zilker',
+      },
+    ];
+    expect(mapSearchButtons(actions, 'ios', 'apple')).toEqual([
+      {
+        key: 'apple_maps',
+        label: 'Open in Apple Maps',
+        url: 'https://maps.apple.com/?q=coffee%20near%20Zilker',
+      },
+      { key: 'google_maps', label: 'Open in Google Maps', url: actions[0]!.url },
+    ]);
+    expect(mapSearchButtons(actions, 'ios', 'google')).toHaveLength(1);
+    expect(mapSearchButtons(actions, 'android', 'apple')).toHaveLength(1);
   });
 
   it('keeps the Google place link for directions without coordinates', () => {
@@ -165,11 +192,11 @@ describe('map provider choice', () => {
     );
   });
 
-  it('shows the Google place link in the in-app browser when Google Maps is chosen', async () => {
+  it('opens the Google place link when Google Maps is chosen', async () => {
     useLocalSettingsStore.setState({ mapProvider: 'google' });
     await expect(openPlaceDirections(placeLink, place)).resolves.toBe(true);
-    expect(openBrowser).toHaveBeenCalledWith(placeLink, expect.any(Object));
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(Linking.openURL).toHaveBeenCalledWith(placeLink);
+    expect(openBrowser).not.toHaveBeenCalled();
   });
 
   it('still refuses a directions link outside the Google Maps place links', async () => {

@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-19",
- "built_at_commit": "fe3adda210",
+ "built_at_commit": "83577cc54f",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -19,7 +19,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 7957,
+   "words": 7962,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10249,7 +10249,7 @@
    "type": "feature",
    "title": "Health, fallback and switch offers",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-07-health-fallback-and-switch-offers.md",
-   "words": 4026,
+   "words": 4044,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12599,7 +12599,7 @@
    "type": "feature",
    "title": "Conversation state, sync and agent tasks",
    "path": "20-features/101-shared-package-boundaries/F101-05-conversation-state-sync-and-agent-tasks.md",
-   "words": 2842,
+   "words": 2844,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13849,9 +13849,9 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4254,
+   "words": 4360,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-13",
    "revision": "a331aff2e6"
   },
   {
@@ -14009,7 +14009,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7495,
+   "words": 7509,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14069,7 +14069,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 5469,
+   "words": 5539,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14119,7 +14119,7 @@
    "type": "competitor-trace",
    "title": "Agent actions",
    "path": "50-competitors/agent-actions.md",
-   "words": 14347,
+   "words": 14351,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

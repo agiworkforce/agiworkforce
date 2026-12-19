@@ -95,6 +95,26 @@
       "file": "apps/web/lib/services/entitlement-resolution.ts",
       "migration": 471,
       "reason": "reads test_accounts.plan_override; before migration 0472 is applied the undefined-column error is read as no override and the account keeps its own billing, so no customer's entitlement changes"
+    },
+    {
+      "file": "apps/web/lib/server/mobile-push-registration.ts",
+      "migration": 475,
+      "reason": "registers and releases a phone's push token against mobile_push_session_lifetimes and mobile_devices.registration_session_id; migration 0475 is applied before the build that carries this route reaches production (deploy order: migration, web, phone)"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 475,
+      "reason": "account erasure deletes the account's mobile_push_session_lifetimes rows; migration 0475 is applied before the web build that carries this erasure step reaches production (deploy order: migration, web, phone)"
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 475,
+      "reason": "the deletion manifest names mobile_push_session_lifetimes as an operational record; migration 0475 is applied before the web build that carries this manifest reaches production (deploy order: migration, web, phone)"
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 475,
+      "reason": "the data export names mobile_push_session_lifetimes as withheld session state and reads nothing from it; migration 0475 is applied before the web build that carries this export reaches production (deploy order: migration, web, phone)"
     }
   ]
 }

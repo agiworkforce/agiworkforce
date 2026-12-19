@@ -38,6 +38,7 @@ import {
 } from '@/test/free-quota-fixtures';
 import { StatementScanPostgres } from '@/lib/services/__tests__/statement-scan-postgres';
 import { composeStudyInstruction } from '@/features/study/lib/study-session';
+import { freeFeatureAdmission } from '@/lib/early-access/free-usage-program';
 type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
 type ScanModule0 = typeof import('next/server');
@@ -636,6 +637,25 @@ describe('a free image or video on the Free plan', () => {
 
     expect((await send(chatModel, 'free-plan-chat')).status).toBe(200);
     expect(mocks.stream).toHaveBeenCalledOnce();
+  });
+
+  it('names why the Free program refused, beside the Free limit code, before any provider request', async () => {
+    const resetAt = '2026-12-14T00:00:00.000Z';
+    vi.mocked(freeFeatureAdmission).mockResolvedValueOnce({
+      admitted: false,
+      reason: 'public_budget_exhausted',
+      resetAt,
+    });
+
+    const response = await send(chatModel, 'free-program-refused');
+
+    expect(response.status).toBe(429);
+    expect((await response.json()).error).toMatchObject({
+      code: 'free_trial_token_budget_reached',
+      free_reason: 'public_budget_exhausted',
+      resets_at: resetAt,
+    });
+    expect(mocks.stream).not.toHaveBeenCalled();
   });
 });
 

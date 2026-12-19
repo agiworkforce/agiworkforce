@@ -56,6 +56,15 @@ describe('chat header and sidebar touch targets', () => {
     expectMeetsMinimum(getByLabelText('Enable temporary chat'), 'Temporary chat toggle');
   });
 
+  it('draws the temporary-chat toggle at the full target size, so Android sees a 48dp node', () => {
+    const { getByLabelText } = render(<TemporaryChatToggle />);
+    const node = getByLabelText('Enable temporary chat');
+    const style = StyleSheet.flatten(node.props.style);
+    expect(node.props.hitSlop).toBeUndefined();
+    expect(style.minWidth).toBeGreaterThanOrEqual(MINIMUM_TARGET);
+    expect(style.minHeight).toBeGreaterThanOrEqual(MINIMUM_TARGET);
+  });
+
   it('gives the drawer button a reachable target', () => {
     const { getByLabelText } = render(<DrawerButton onPress={jest.fn()} />);
     expectMeetsMinimum(getByLabelText('Open navigation drawer'), 'Drawer button');

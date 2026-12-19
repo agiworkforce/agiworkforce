@@ -59,7 +59,7 @@ import ScheduledRunsScreen from '../app/(app)/schedules/runs';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useScheduleStore } from '../src/features/schedules/store';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '../test-utils/textScale';
 
 function apiRun(id: string, taskName: string, overrides: Record<string, unknown> = {}) {

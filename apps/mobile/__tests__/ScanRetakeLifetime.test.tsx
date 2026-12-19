@@ -7,6 +7,12 @@ const mockSendMessage = jest.fn();
 const mockCreateConversation = jest.fn();
 const mockRecognizeText = jest.fn();
 
+const mockStagedIntentFileUri = jest.fn((uri?: string) => uri);
+jest.mock('@/src/features/share-preview/sharedAttachments', () => ({
+  ...jest.requireActual('@/src/features/share-preview/sharedAttachments'),
+  stagedIntentFileUri: (uri?: string) => mockStagedIntentFileUri(uri),
+}));
+
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
   useRouter: () => ({ back: jest.fn(), replace: mockReplace, canGoBack: () => true }),

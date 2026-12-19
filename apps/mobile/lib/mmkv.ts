@@ -24,6 +24,7 @@ const UNBIASED_BYTE_LIMIT = 256 - (256 % KEY_ALPHABET_SIZE);
 
 let _storage: MMKV | null = null;
 let opening: Promise<void> | null = null;
+let storeWasEmptyWhenOpened = false;
 
 type MmkvReadyCallback = () => void | Promise<void>;
 let readyCallbacks: MmkvReadyCallback[] = [];
@@ -235,7 +236,9 @@ async function openStore(): Promise<MMKV> {
 }
 
 async function openAndNotify(): Promise<void> {
-  _storage = await openStore();
+  const store = await openStore();
+  storeWasEmptyWhenOpened = store.getAllKeys().length === 0;
+  _storage = store;
 
   const queued = readyCallbacks;
   readyCallbacks = [];
@@ -246,6 +249,15 @@ async function openAndNotify(): Promise<void> {
       console.warn('[mmkv] whenMmkvReady callback threw:', err);
     }
   }
+}
+
+/**
+ * Whether the store held no values when this launch opened it: a new install,
+ * or a reinstall whose keychain kept the old key while the store file went with
+ * the app. Read before any whenMmkvReady callback could write to it.
+ */
+export function mmkvStoreWasEmptyWhenOpened(): boolean {
+  return storeWasEmptyWhenOpened;
 }
 
 export async function initMmkvEncryption(): Promise<void> {

@@ -6,6 +6,15 @@ import { ApiHttpError, CloudCredentialUnavailableError } from '../services/apiEr
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();
+const mockStorage = new Map<string, string>();
+
+jest.mock('@/lib/mmkv', () => ({
+  storage: {
+    getString: (key: string) => mockStorage.get(key),
+    set: (key: string, value: string) => mockStorage.set(key, value),
+    delete: (key: string) => mockStorage.delete(key),
+  },
+}));
 
 jest.mock('@/services/api', () => ({
   api: {
@@ -226,5 +235,58 @@ describe('native Terms acceptance', () => {
       currentVersion: 'v2',
       error: 'The Terms changed. Review the current version before continuing.',
     });
+  });
+});
+
+describe('a cold start with no network', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockStorage.clear();
+    useTermsAcceptanceStore.getState().reset();
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('keeps the Terms answer the server confirmed earlier for that account', async () => {
+    mockGet.mockResolvedValueOnce({ currentVersion: 'current-policy', accepted: true });
+    await useTermsAcceptanceStore.getState().verify('person-a');
+    expect(mockStorage.get('auth.confirmed-terms:person-a')).toBe('current-policy');
+
+    mockGet.mockRejectedValueOnce(new TypeError('Network request failed'));
+    const check = useTermsAcceptanceStore.getState().verify('person-a');
+    expect(useTermsAcceptanceStore.getState().status).toBe('accepted');
+    await check;
+
+    expect(useTermsAcceptanceStore.getState()).toMatchObject({
+      userId: 'person-a',
+      status: 'accepted',
+      currentVersion: 'current-policy',
+    });
+  });
+
+  it('asks again when the server says the Terms changed', async () => {
+    mockStorage.set('auth.confirmed-terms:person-a', 'old-policy');
+    mockGet.mockResolvedValueOnce({ currentVersion: 'new-policy', accepted: false });
+
+    await useTermsAcceptanceStore.getState().verify('person-a');
+
+    expect(useTermsAcceptanceStore.getState().status).toBe('required');
+    expect(mockStorage.has('auth.confirmed-terms:person-a')).toBe(false);
+  });
+
+  it('remembers nothing for another account, and forgets on sign-out', async () => {
+    mockStorage.set('auth.confirmed-terms:person-a', 'current-policy');
+    mockGet.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await useTermsAcceptanceStore.getState().verify('person-b');
+    expect(useTermsAcceptanceStore.getState().status).toBe('error');
+
+    mockGet.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await useTermsAcceptanceStore.getState().verify('person-a');
+    useTermsAcceptanceStore.getState().reset();
+    expect(mockStorage.has('auth.confirmed-terms:person-a')).toBe(false);
   });
 });

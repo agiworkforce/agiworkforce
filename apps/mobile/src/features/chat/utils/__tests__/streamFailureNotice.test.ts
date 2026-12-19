@@ -151,6 +151,71 @@ describe('what a reader sees under a failed turn', () => {
     expect(notice.match(/45 seconds/g)).toHaveLength(1);
   });
 
+  it('says when a spent allowance comes back, worded at the time the notice is read', () => {
+    const sent = Date.parse('2026-12-13T12:00:00.000Z');
+    const turn = {
+      content: '',
+      metadata: {
+        streamError: {
+          message: "You've reached your 5-hour usage limit.",
+          code: 'rolling_five_hour_limit_reached',
+          resetsAt: new Date(sent + (2 * 60 + 10) * 60_000).toISOString(),
+        },
+      },
+    };
+    expect(streamFailureNoticeText(turn, sent)).toBe(
+      "You've reached your 5-hour usage limit. Resets in 2 hr 10 min.",
+    );
+    expect(streamFailureNoticeText(turn, sent + 2 * 60 * 60_000)).toBe(
+      "You've reached your 5-hour usage limit. Resets in 10 min.",
+    );
+    expect(streamFailureNoticeText(turn, sent + 3 * 60 * 60_000)).toBe(
+      "You've reached your 5-hour usage limit.",
+    );
+  });
+
+  it('adds the reset time to the server sentence that only says to wait for the reset', () => {
+    const sent = Date.parse('2026-12-13T12:00:00.000Z');
+    const turn = {
+      content: '',
+      metadata: {
+        streamError: {
+          message: '5-hour limit reached. Wait for the reset.',
+          code: 'rolling_five_hour_limit_reached',
+          resetsAt: new Date(sent + (4 * 60 + 56) * 60_000).toISOString(),
+        },
+      },
+    };
+    expect(streamFailureNoticeText(turn, sent)).toBe(
+      '5-hour limit reached. Wait for the reset. Resets in 4 hr 56 min.',
+    );
+  });
+
+  it('prefers a measured wait to the reset time and never repeats a figure', () => {
+    const resetsAt = new Date(Date.now() + 3 * 60 * 60_000).toISOString();
+    expect(
+      streamFailureNoticeText({
+        content: '',
+        metadata: { streamError: { message: 'Limit reached.', retryAfterSeconds: 120, resetsAt } },
+      }),
+    ).toBe('Limit reached. Try again in about 2 minutes.');
+    expect(
+      streamFailureNoticeText({
+        content: '',
+        metadata: { streamError: { message: 'Try again in about 11 hours.', resetsAt } },
+      }),
+    ).toBe('Try again in about 11 hours.');
+  });
+
+  it('keeps a readable reset time from a stream frame and drops one that is not a time', () => {
+    expect(
+      parseStreamFailure({ message: 'Limit reached.', resets_at: '2026-12-13T14:10:00.000Z' }),
+    ).toEqual({ message: 'Limit reached.', resetsAt: '2026-12-13T14:10:00.000Z' });
+    expect(parseStreamFailure({ message: 'Limit reached.', resetsAt: 'soon' })).toEqual({
+      message: 'Limit reached.',
+    });
+  });
+
   it('falls back to the sentence web uses when nothing named the failure', () => {
     expect(streamFailureNoticeText({ content: '', metadata: { finishReason: 'error' } })).toBe(
       "This turn didn't complete. No response was received.",

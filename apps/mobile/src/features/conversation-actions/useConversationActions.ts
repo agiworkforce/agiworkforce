@@ -287,7 +287,21 @@ export function useConversationActions(): ConversationActions {
             unread ? markConversationRead(conversationId) : markConversationUnread(conversationId),
           ),
         },
-        ...(isCloudConversation ? [{ key: 'archive', label: 'Archive', run: archive }] : []),
+        ...(isCloudConversation
+          ? [
+              {
+                key: 'report',
+                label: 'Report a problem',
+                run: guard(() =>
+                  router.push({
+                    pathname: '/(app)/feedback',
+                    params: { conversationId, returnTo: `/(app)/chat/${conversationId}` },
+                  }),
+                ),
+              },
+              { key: 'archive', label: 'Archive', run: archive },
+            ]
+          : []),
         {
           key: 'delete',
           label: 'Delete',
@@ -304,8 +318,9 @@ export function useConversationActions(): ConversationActions {
                   text: 'Delete',
                   style: 'destructive',
                   onPress: guard(() => {
-                    if (isCloudConversation) showToast('Deleting chat…');
-                    void deleteConversation(conversationId).then((deleted) => {
+                    void deleteConversation(conversationId, undefined, () =>
+                      showToast('Deleting chat…'),
+                    ).then((deleted) => {
                       if (!deleted || !isAccountScopedUiStateOwned(ownership)) return;
                       if (isCloudConversation) showToast('Chat deleted');
                       options.onDeleted?.();

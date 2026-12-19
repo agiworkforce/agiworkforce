@@ -63,7 +63,9 @@ export function reconcileLoadedCloudMessages({
     const changedDuringRequest =
       requestStartMessage === undefined || requestStartMessage !== message;
     const generating = message.isGeneratingImage === true || message.isGeneratingVideo === true;
+    const unsent = message.isQueued === true || message.queueFailed === true;
     if (
+      unsent ||
       changedDuringRequest ||
       message.isStreaming ||
       generating ||

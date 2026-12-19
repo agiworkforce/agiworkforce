@@ -3,7 +3,15 @@ import {
   CLOUD_CODE_SESSION_READY_POLLS,
   type CloudCodeSession,
 } from '@agiworkforce/types';
-import { beginCloudCodeRequest, isCloudCodeTurnStillRunning } from './cloudCodeRequests';
+import {
+  beginCloudCodeRequest,
+  cloudCodeSendFingerprint,
+  cloudCodeSendKey,
+  cloudCodeSendLanded,
+  cloudCodeSendMayHaveLanded,
+  isCloudCodeTurnStillRunning,
+  releaseCloudCodeSendKey,
+} from './cloudCodeRequests';
 import {
   CLOUD_CODE_SEND_ERROR,
   cloudCodeApi,
@@ -20,6 +28,8 @@ export async function startBackgroundCloudCodeGoal(
   if (!operation) return;
 
   let refused: { goal: string; message: string } | undefined;
+  const fingerprint = cloudCodeSendFingerprint(goal, model);
+  const idempotencyKey = cloudCodeSendKey(session.id, fingerprint, newCloudCodeIdempotencyKey);
   try {
     let current = session;
     for (
@@ -37,16 +47,35 @@ export async function startBackgroundCloudCodeGoal(
     }
     if (operation.signal.aborted) return;
     if (current.state !== 'ready') {
+      releaseCloudCodeSendKey(session.id, fingerprint);
       refused = { goal, message: current.lastError || 'The Cloud workspace is not ready.' };
       return;
     }
-    await cloudCodeApi.startAgentTurn(
-      session.id,
-      { goal, model, idempotencyKey: newCloudCodeIdempotencyKey() },
-      operation.signal,
-    );
+    try {
+      await cloudCodeApi.startAgentTurn(
+        session.id,
+        { goal, model, idempotencyKey },
+        operation.signal,
+      );
+      releaseCloudCodeSendKey(session.id, fingerprint);
+    } catch (error) {
+      if (operation.signal.aborted) return;
+      const uncertain = cloudCodeSendMayHaveLanded(error);
+      const landed =
+        isCloudCodeTurnStillRunning(error) ||
+        (uncertain &&
+          (await cloudCodeSendLanded(
+            async () => (await cloudCodeApi.get(session.id, operation.signal)).turns,
+            goal,
+            null,
+          )));
+      if (landed || !uncertain) releaseCloudCodeSendKey(session.id, fingerprint);
+      if (!landed && !operation.signal.aborted) {
+        refused = { goal, message: describeCloudCodeError(error, CLOUD_CODE_SEND_ERROR) };
+      }
+    }
   } catch (error) {
-    if (!operation.signal.aborted && !isCloudCodeTurnStillRunning(error)) {
+    if (!operation.signal.aborted) {
       refused = { goal, message: describeCloudCodeError(error, CLOUD_CODE_SEND_ERROR) };
     }
   } finally {

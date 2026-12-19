@@ -1,6 +1,7 @@
 import type * as ImagePicker from 'expo-image-picker';
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { stripImageMetadata, type ImageMetadataFormat } from '@agiworkforce/utils';
+import { attachmentCopyUri, discardPickerCopy } from '@/src/features/media/pickerCache';
 
 export const PICTURE_METADATA_RECOVERY_MESSAGE =
   'This photo’s location data couldn’t be removed, so save a copy from Photos and attach that.';
@@ -29,6 +30,17 @@ export async function withoutPictureMetadata(
   asset: ImagePicker.ImagePickerAsset,
   index: number,
 ): Promise<ImagePicker.ImagePickerAsset> {
+  try {
+    return await strippedCopy(asset, index);
+  } finally {
+    await discardPickerCopy(asset.uri);
+  }
+}
+
+async function strippedCopy(
+  asset: ImagePicker.ImagePickerAsset,
+  index: number,
+): Promise<ImagePicker.ImagePickerAsset> {
   const name = asset.fileName?.trim() || 'photo';
   let source: Uint8Array;
   try {
@@ -40,10 +52,11 @@ export async function withoutPictureMetadata(
   const result = stripImageMetadata(source);
   if (result.status !== 'stripped') throw new PictureMetadataError(name);
 
-  const copy = new File(
-    Paths.cache,
+  const copyUri = await attachmentCopyUri(
     `attachment-${Date.now()}-${index}.${FORMAT_EXTENSION[result.format]}`,
   );
+  if (!copyUri) throw new PictureMetadataError(name);
+  const copy = new File(copyUri);
   copy.create({ overwrite: true });
   copy.write(result.bytes);
   return { ...asset, uri: copy.uri, fileSize: result.bytes.length, exif: null };

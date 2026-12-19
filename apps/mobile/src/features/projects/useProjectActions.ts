@@ -93,6 +93,28 @@ export function useProjectActions(
         }
       }
 
+      if (options.variant === 'page' && mode === 'cloud') {
+        actions.push(
+          {
+            key: 'notebook',
+            label: 'Notebook',
+            run: guard(() =>
+              router.push({
+                pathname: '/(app)/projects/notebook/[id]',
+                params: { id: projectId, name: found.name },
+              }),
+            ),
+          },
+          {
+            key: 'settings',
+            label: 'Project settings',
+            run: guard(() =>
+              router.push({ pathname: '/(app)/projects/settings/[id]', params: { id: projectId } }),
+            ),
+          },
+        );
+      }
+
       if (!archived) {
         actions.push({
           key: 'pin',

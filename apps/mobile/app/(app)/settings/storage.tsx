@@ -353,7 +353,7 @@ export default function StorageManagerScreen() {
           <View className="flex-row items-center gap-3 mb-3">
             <HardDrive size={18} color={c.teal} />
             <Text className="text-[15px] font-semibold" style={{ color: c.textPrimary }}>
-              On This Device
+              On this device
             </Text>
           </View>
 
@@ -406,7 +406,7 @@ export default function StorageManagerScreen() {
             <View className="flex-row items-center gap-2">
               <Download size={16} color={c.teal} />
               <Text className="text-[15px] font-semibold" style={{ color: c.textPrimary }}>
-                Downloaded Models
+                Downloaded models
               </Text>
             </View>
             {installedModels.length > 0 && (
@@ -460,10 +460,7 @@ export default function StorageManagerScreen() {
         </Card>
 
         <Card>
-          <Text
-            className="text-sm uppercase font-semibold mb-3"
-            style={{ color: c.textMuted, letterSpacing: 0 }}
-          >
+          <Text className="text-sm font-semibold mb-3" style={{ color: c.textMuted }}>
             Privacy
           </Text>
 

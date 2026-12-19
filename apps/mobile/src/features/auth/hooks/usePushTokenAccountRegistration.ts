@@ -5,6 +5,7 @@ import { registerForPushNotifications, setPushAccountContext } from '@/services/
 import {
   beginPushTokenAccountSession,
   clearPushTokenAccountSession,
+  settlePendingPushDeviceReleases,
   usePushRegistrationRequestStore,
 } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 
@@ -50,7 +51,8 @@ export function usePushTokenAccountRegistration({
         if (!accountContext || disposed || !accountContext.isCurrent()) return;
         if (!isCloud) return;
         setPushAccountContext(accountContext);
-        await registerForPushNotifications(accountContext);
+        const registeredToken = await registerForPushNotifications(accountContext);
+        if (registeredToken && accountContext.isCurrent()) settlePendingPushDeviceReleases();
       })
       .catch((err) => {
         if (!disposed) {

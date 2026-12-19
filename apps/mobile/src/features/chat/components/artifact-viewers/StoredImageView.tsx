@@ -52,6 +52,7 @@ export function StoredImageView({
           source={source}
           style={StyleSheet.absoluteFill}
           contentFit={fit}
+          cachePolicy="memory"
           transition={200}
           onLoad={(event) => {
             const { width, height } = event.source;

@@ -40,7 +40,7 @@ import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { DEFAULT_LOCAL_MODEL_ID, getDisplayName } from '@/src/features/model-picker/service';
 import { useTierStore } from '@/src/features/billing/store';
 import { resolveNewConversationModel } from '@/src/features/chat/utils/newConversationModel';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { pickerSheetLayout, useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
 
 const CONVERSATION_MODES = [
   {
@@ -181,6 +181,8 @@ function VoiceSlider({
   );
 }
 
+const SPEECH_PICKER_RADIUS = 20;
+
 function SpeechLanguageModal({
   visible,
   selectedCode,
@@ -193,28 +195,38 @@ function SpeechLanguageModal({
   onClose: () => void;
 }) {
   const colors = useThemeColors();
+  const layout = pickerSheetLayout(useSheetPresentation(), {
+    radius: SPEECH_PICKER_RADIUS,
+    bottomMaxHeight: '75%',
+  });
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      supportedOrientations={layout.supportedOrientations}
+      onRequestClose={onClose}
+    >
       <Pressable
         accessible={false}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim }}
+        style={{ ...layout.backdrop, backgroundColor: colors.scrim }}
         onPress={onClose}
       >
         <Pressable
           accessible={false}
-          style={contentColumn('reading')}
+          testID="speech-language-panel"
+          style={layout.panel}
           onPress={(e) => e.stopPropagation()}
         >
           <View
             accessibilityViewIsModal
+            testID="speech-language-surface"
             style={{
+              ...layout.surface,
               backgroundColor: colors.surfaceOverlay,
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
               paddingTop: 16,
               paddingBottom: 24,
-              maxHeight: '75%',
             }}
           >
             <View
@@ -456,73 +468,82 @@ export default function VoiceSettingsScreen() {
           step={0.05}
           onValueChange={setSpeechPitch}
         />
-      </SettingsGroup>
-
-      <Text
-        style={{
-          color: colors.textMuted,
-          fontSize: typeScale.footnote,
-          fontWeight: '600',
-          paddingHorizontal: 2,
-          paddingBottom: 8,
-        }}
-      >
-        Mode
-      </Text>
-      <SettingsGroup>
-        {CONVERSATION_MODES.map((option, index) => {
-          const selected = option.pushToTalk === pushToTalk;
-          return (
-            <Pressable
-              key={option.label}
-              testID={option.testID}
-              onPress={() => setPushToTalk(option.pushToTalk)}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              accessibilityLabel={`Set voice mode to ${option.label}`}
-              style={{
-                minHeight: 60,
-                paddingHorizontal: 14,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-                borderBottomWidth: index === CONVERSATION_MODES.length - 1 ? 0 : 1,
-                borderBottomColor: colors.border,
-              }}
-            >
-              <option.icon size={19} color={selected ? colors.teal : colors.textSecondary} />
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{ color: colors.textPrimary, fontSize: typeScale.body, fontWeight: '600' }}
-                >
-                  {option.label}
-                </Text>
-                <Text
-                  style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 2 }}
-                >
-                  {option.description}
-                </Text>
-              </View>
-              {selected ? <Check size={18} color={colors.teal} /> : null}
-            </Pressable>
-          );
-        })}
+        <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+          <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, lineHeight: 16 }}>
+            Speed applies to every spoken reply; a live voice call uses it from the next call. Pitch
+            applies to read aloud and on-device voice; live voice keeps its natural pitch.
+          </Text>
+        </View>
       </SettingsGroup>
 
       {onDeviceRecognizerGuaranteed() ? (
-        <SettingsGroup>
-          <SettingsRow
-            label="Open Voice Companion"
-            icon={Play}
-            onPress={() =>
-              router.push({
-                pathname: '/(app)/voice',
-                params: { returnTo: '/(app)/settings/voice' },
-              } as Parameters<typeof router.push>[0])
-            }
-            isLast
-          />
-        </SettingsGroup>
+        <>
+          <Text
+            style={{
+              color: colors.textMuted,
+              fontSize: typeScale.footnote,
+              fontWeight: '600',
+              paddingHorizontal: 2,
+              paddingBottom: 8,
+            }}
+          >
+            Voice Companion
+          </Text>
+          <SettingsGroup>
+            {CONVERSATION_MODES.map((option) => {
+              const selected = option.pushToTalk === pushToTalk;
+              return (
+                <Pressable
+                  key={option.label}
+                  testID={option.testID}
+                  onPress={() => setPushToTalk(option.pushToTalk)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`Set Voice Companion to ${option.label}`}
+                  style={{
+                    minHeight: 60,
+                    paddingHorizontal: 14,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.border,
+                  }}
+                >
+                  <option.icon size={19} color={selected ? colors.teal : colors.textSecondary} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        color: colors.textPrimary,
+                        fontSize: typeScale.body,
+                        fontWeight: '600',
+                      }}
+                    >
+                      {option.label}
+                    </Text>
+                    <Text
+                      style={{ color: colors.textMuted, fontSize: typeScale.caption, marginTop: 2 }}
+                    >
+                      {option.description}
+                    </Text>
+                  </View>
+                  {selected ? <Check size={18} color={colors.teal} /> : null}
+                </Pressable>
+              );
+            })}
+            <SettingsRow
+              label="Open Voice Companion"
+              icon={Play}
+              onPress={() =>
+                router.push({
+                  pathname: '/(app)/voice',
+                  params: { returnTo: '/(app)/settings/voice' },
+                } as Parameters<typeof router.push>[0])
+              }
+              isLast
+            />
+          </SettingsGroup>
+        </>
       ) : null}
 
       <SpeechLanguageModal

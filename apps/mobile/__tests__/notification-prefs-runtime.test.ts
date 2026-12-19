@@ -123,6 +123,14 @@ describe('NEW-mqa-03, the vibration toggles drive real channels', () => {
     expect(androidChannelId('high', true)).not.toBe(androidChannelId('high', false));
   });
 
+  it('leaves the channel sound to the system instead of naming a missing sound file', async () => {
+    await registerAndroidChannels();
+
+    for (const [, config] of setChannel.mock.calls as [string, Record<string, unknown>][]) {
+      expect(config).not.toHaveProperty('sound');
+    }
+  });
+
   it('posts on the vibrating channel when the toggle is on', async () => {
     await scheduleLocalNotification({
       title: 'Approval',

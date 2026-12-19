@@ -6,10 +6,11 @@ import {
   type AdultEligibilityRequest,
   type AdultEligibilityStatus as ServerEligibilityStatus,
 } from '@agiworkforce/cloud-contracts';
-import type { AdultEligibilityEvidence } from '@agiworkforce/types';
+import { ACCOUNT_MINIMUM_AGE, type AdultEligibilityEvidence } from '@agiworkforce/types';
 import { api } from '@/services/api';
 import { ApiHttpError } from '@/services/apiErrors';
 import { confirmAgeGate, deviceAdultEvidence } from '@/src/features/auth/services/ageGate';
+import { forgetAnswer, readRememberedAnswer, rememberAnswer } from './rememberedAnswers';
 
 export type AdultEligibilityCheckStatus =
   'idle' | 'checking' | 'confirmed' | 'age_required' | 'submitting' | 'ineligible' | 'error';
@@ -89,9 +90,15 @@ async function report(evidence: AdultEligibilityEvidence): Promise<Outcome> {
 
 let requestGeneration = 0;
 
+// Names the minimum it was judged against, so a confirmation made under another
+// rule is never used.
+const REMEMBERED_CONFIRMATION = `confirmed:${ACCOUNT_MINIMUM_AGE}`;
+
 export const useAdultEligibilityStore = create<AdultEligibilityState>()((set, get) => {
   const settle = (userId: string, generation: number, outcome: Outcome) => {
     if (get().userId !== userId || requestGeneration !== generation) return;
+    if (outcome === 'confirmed') rememberAnswer('adult', userId, REMEMBERED_CONFIRMATION);
+    else if (outcome !== 'error') forgetAnswer('adult', userId);
     set({
       status: outcome,
       error: outcome === 'error' ? ADULT_ELIGIBILITY_CHECK_FAILED_MESSAGE : null,
@@ -100,6 +107,10 @@ export const useAdultEligibilityStore = create<AdultEligibilityState>()((set, ge
 
   const fail = (userId: string, generation: number, error: unknown) => {
     if (get().userId !== userId || requestGeneration !== generation) return;
+    if (get().status === 'confirmed') {
+      console.warn('[eligibility] check failed, keeping the answer confirmed earlier', error);
+      return;
+    }
     console.warn('[eligibility] check failed, Cloud stays closed', error);
     set({ status: 'error', error: ADULT_ELIGIBILITY_CHECK_FAILED_MESSAGE });
   };
@@ -111,7 +122,8 @@ export const useAdultEligibilityStore = create<AdultEligibilityState>()((set, ge
 
     verify: async (userId) => {
       const generation = ++requestGeneration;
-      set({ userId, status: 'checking', error: null });
+      const remembered = readRememberedAnswer('adult', userId) === REMEMBERED_CONFIRMATION;
+      set({ userId, status: remembered ? 'confirmed' : 'checking', error: null });
       try {
         const status = AdultEligibilityStatusSchema.parse(
           await api.get<unknown>(ADULT_ELIGIBILITY_PATH),
@@ -155,6 +167,8 @@ export const useAdultEligibilityStore = create<AdultEligibilityState>()((set, ge
 
     reset: () => {
       requestGeneration += 1;
+      const { userId } = get();
+      if (userId) forgetAnswer('adult', userId);
       set({ userId: null, status: 'idle', error: null });
     },
   };

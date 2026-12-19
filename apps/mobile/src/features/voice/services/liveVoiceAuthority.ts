@@ -32,10 +32,12 @@ export function captureLiveVoiceAuthority(isOwner: () => boolean): LiveVoiceAuth
   const controller = new AbortController();
   let identityRetired = false;
   let cleanupHeaders: Record<string, string> | null = null;
+  // Clerk replaces the session object whenever it refreshes the client, for
+  // example when the app returns from the microphone prompt, so the sign-in is
+  // compared by its id; the account epoch catches a switch or sign-out.
   const isIdentityCurrent = () => {
     if (
       !isCloudAccountEpochCurrent(account) ||
-      sdk.session !== session ||
       sdk.session?.id !== incarnation ||
       !useAuthStore.getState().isClerkSignedIn
     ) {
@@ -97,6 +99,22 @@ export function captureLiveVoiceAuthority(isOwner: () => boolean): LiveVoiceAuth
       clearTimeout(timer);
     }
   };
+  const assertIdentityCurrent = () => {
+    if (!isIdentityCurrent()) throw new Error('Voice session owner changed');
+  };
+  const mintHeaders = async (assertStillValid: () => void): Promise<Record<string, string>> => {
+    const mint = (options?: { template?: string; skipCache?: boolean }) => {
+      const signedIn = sdk.session;
+      if (signedIn?.id !== incarnation) throw new Error('Voice session owner changed');
+      return signedIn.getToken(options);
+    };
+    const token = await getSessionToken(mint);
+    assertStillValid();
+    const proof = await getSurfaceToken(mint);
+    assertStillValid();
+    if (!token || !proof) throw new Error('Voice session credentials are unavailable');
+    return { Authorization: `Bearer ${token}`, [SURFACE_TOKEN_HEADER]: proof };
+  };
   return {
     signal: controller.signal,
     isCurrent,
@@ -105,14 +123,7 @@ export function captureLiveVoiceAuthority(isOwner: () => boolean): LiveVoiceAuth
     retire: () => controller.abort(),
     fetch: async (path, init = {}) => {
       assertCurrent();
-      const mint = (options?: { template?: string; skipCache?: boolean }) =>
-        session.getToken(options);
-      const token = await getSessionToken(mint);
-      assertCurrent();
-      const proof = await getSurfaceToken(mint);
-      assertCurrent();
-      if (!token || !proof) throw new Error('Voice session credentials are unavailable');
-      const headers = { Authorization: `Bearer ${token}`, [SURFACE_TOKEN_HEADER]: proof };
+      const headers = await mintHeaders(assertCurrent);
       cleanupHeaders ??= headers;
       const response = await request(path, init, headers, controller.signal);
       assertCurrent();
@@ -121,13 +132,19 @@ export function captureLiveVoiceAuthority(isOwner: () => boolean): LiveVoiceAuth
     closeCreated: async (sessionId, body) => {
       if (!sessionId || !cleanupHeaders)
         throw new Error('Original voice cleanup credentials are unavailable');
+      // Session tokens live about a minute, so a call that outlasts the one that
+      // created it closes with a fresh token while the same sign-in holds; the
+      // creating credentials are used only once that sign-in is gone.
+      const headers = isIdentityCurrent()
+        ? await mintHeaders(assertIdentityCurrent)
+        : cleanupHeaders;
       const response = await request(
         `${LIVE_VOICE_SESSION_PATH}/${encodeURIComponent(sessionId)}/close`,
         {
           method: 'POST',
           body: JSON.stringify(body),
         },
-        cleanupHeaders,
+        headers,
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
     },

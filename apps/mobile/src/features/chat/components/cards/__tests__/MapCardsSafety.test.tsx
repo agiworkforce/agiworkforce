@@ -1,5 +1,5 @@
-import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
-import { Alert, Linking, View as MockView } from 'react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
+import { Linking, View as MockView } from 'react-native';
 import type { InteractiveCard, MapSearchCardBody } from '@agiworkforce/types';
 
 const mockOpenUntrustedUrl = jest.fn();
@@ -209,17 +209,16 @@ describe('map hand-off', () => {
     jest.restoreAllMocks();
   });
 
-  it('opens an allowed provider search in the in-app browser, like every other answer link', () => {
+  it('hands an allowed provider search to the maps app', () => {
     const { getByLabelText } = renderCards([mapSearch({})]);
 
     fireEvent.press(getByLabelText('Open in Google Maps'));
-    expect(mockOpenUntrustedUrl).toHaveBeenCalledWith(SEARCH_URL);
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(Linking.openURL).toHaveBeenCalledWith(SEARCH_URL);
+    expect(mockOpenUntrustedUrl).not.toHaveBeenCalled();
   });
 
-  it('refuses a provider action whose URL is not a provider search and says so', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const { getByLabelText } = renderCards([
+  it('offers no button for a provider action whose URL is not a provider search', () => {
+    const { queryByLabelText } = renderCards([
       mapSearch({
         actions: [
           {
@@ -231,22 +230,16 @@ describe('map hand-off', () => {
       }),
     ]);
 
-    fireEvent.press(getByLabelText('Open in Google Maps'));
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        'Could not open this place',
-        'Check your connection and try opening the result again.',
-      ),
-    );
+    expect(queryByLabelText('Open in Google Maps')).toBeNull();
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it('opens an itinerary leg in the in-app browser with the same route', () => {
+  it('hands an itinerary leg to the maps app with the same route', () => {
     const { getByLabelText } = renderCards([itinerary]);
 
     fireEvent.press(getByLabelText('Austin to Dallas, Driving directions in Google Maps'));
-    expect(mockOpenUntrustedUrl).toHaveBeenCalledWith(ROUTE_URL);
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(Linking.openURL).toHaveBeenCalledWith(ROUTE_URL);
+    expect(mockOpenUntrustedUrl).not.toHaveBeenCalled();
   });
 
   it('opens the itinerary provider terms from the attribution line', () => {

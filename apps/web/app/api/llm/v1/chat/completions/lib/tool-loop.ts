@@ -293,6 +293,7 @@ import {
   type ToolApprovalRiskTier,
 } from '@agiworkforce/cloud-contracts';
 import { APPROVAL_CHECKPOINT_TTL_HOURS } from '@/lib/services/cloud-agent-run-service';
+import { providerAttemptOperationKey } from './provider-attempt-key';
 import {
   runTaskGrantEligible,
   toolApprovalActionHash,
@@ -937,9 +938,7 @@ interface AttemptSpend {
   pricing: { provider: string; model: string; routeId: string | null };
 }
 
-export function providerAttemptOperationKey(step: number, attempt: number): string {
-  return attempt === 0 ? `provider:${step}` : `provider:${step}:${attempt}`;
-}
+export { providerAttemptOperationKey };
 
 export type ToolLoopProviderExecutor = (
   input: ToolLoopProviderExecution,

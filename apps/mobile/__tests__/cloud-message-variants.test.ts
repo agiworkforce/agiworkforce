@@ -27,7 +27,10 @@ jest.mock('../services/llmGate', () => ({
 jest.mock('../services/streaming', () => ({ streamChat: jest.fn() }));
 
 jest.mock('../services/managedCloudChat', () => ({
-  managedCloudChat: { saveMessage: jest.fn(async () => ({ id: 'saved' })) },
+  managedCloudChat: {
+    saveMessage: jest.fn(async () => ({ id: 'saved' })),
+    updateConversation: jest.fn(async () => ({})),
+  },
 }));
 
 jest.mock('../src/features/chat/services/cloudMessageMutations', () => ({
@@ -81,6 +84,7 @@ import { clearCloudExecutionState, useChatExecutionStore } from '../stores/chat/
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useCloudSyncStateStore } from '../stores/chat/cloudSyncStateStore';
 import { ApiHttpError } from '../services/apiErrors';
+import { visibleThreadFor } from '../src/features/chat/utils/conversationThread';
 import { useChatMessageStore } from '../stores/chat/chatMessageStore';
 import { ResponseRatingError } from '../stores/chat/responseRatingError';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
@@ -97,6 +101,9 @@ const mockEnsureConsent = ensureCloudSendConsent as jest.MockedFunction<
 const mockStreamChat = streamChat as jest.MockedFunction<typeof streamChat>;
 const mockSaveMessage = managedCloudChat.saveMessage as jest.MockedFunction<
   typeof managedCloudChat.saveMessage
+>;
+const mockUpdateConversation = managedCloudChat.updateConversation as jest.MockedFunction<
+  typeof managedCloudChat.updateConversation
 >;
 const mockDeleteRemote = deleteCloudMessagesRemote as jest.MockedFunction<
   typeof deleteCloudMessagesRemote
@@ -236,6 +243,130 @@ describe('regenerate on a threading-capable server', () => {
     const sent = mockStreamChat.mock.calls[0]?.[0].messages ?? [];
     expect(sent.map((m) => m.content)).not.toContain('the first answer');
     expect(sent.filter((m) => m.content === 'the question')).toHaveLength(1);
+  });
+
+  it('keeps no empty version when the usage limit refuses the new answer', async () => {
+    const resetsAt = new Date(Date.now() + (2 * 60 + 10) * 60_000).toISOString();
+    mockStreamChat.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(
+        new ApiHttpError(
+          "You've reached your 5-hour usage limit.",
+          429,
+          'rolling_five_hour_limit_reached',
+          {
+            body: { error: { code: 'rolling_five_hour_limit_reached', resets_at: resetsAt } },
+          },
+        ),
+      );
+    });
+
+    useChatExecutionStore.getState().retryMessage(CONV_ID, A1);
+    await waitFor(() => useChatExecutionStore.getState().error !== null);
+
+    expect(
+      rows()
+        .filter((m) => m.role === 'assistant')
+        .map((m) => m.id),
+    ).toEqual([A1]);
+    expect([null, A1]).toContain(activeLeaf() ?? null);
+    expect(useChatExecutionStore.getState().error).toBe(
+      "You've reached your 5-hour usage limit. Resets in 2 hr 9 min.",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(useChatExecutionStore.getState().error).not.toBeNull();
+    expect(useChatExecutionStore.getState().errorRetry).toMatchObject({ kind: 'regenerate' });
+  });
+});
+
+describe('a regenerate the usage limit refuses before any output', () => {
+  const U3 = '0190a000-0000-7000-8000-0000000000b3';
+  const A3 = '0190a000-0000-7000-8000-0000000000c3';
+
+  function refuseNextTurn(): void {
+    mockStreamChat.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(
+        new ApiHttpError(
+          '5-hour limit reached. Wait for the reset.',
+          429,
+          'rolling_five_hour_limit_reached',
+          {
+            body: {
+              error: {
+                code: 'rolling_five_hour_limit_reached',
+                resets_at: new Date(Date.now() + 60 * 60_000).toISOString(),
+              },
+            },
+          },
+        ),
+      );
+    });
+  }
+
+  // The messages route leaves the server's leaf on the question it stamps, and
+  // the next sync brings that leaf to the phone.
+  function echoServerLeafOntoBranchPoint(): void {
+    mockSaveMessage.mockImplementation(async (_conversationId, input) => {
+      useChatCloudMessageStore
+        .getState()
+        .patchCloudConversation(CONV_ID, { activeLeafMessageId: input.id as string });
+      return { id: 'saved' };
+    });
+  }
+
+  const visibleIds = () =>
+    visibleThreadFor(rows(), {
+      activeLeafMessageId: activeLeaf() ?? null,
+    }).map((m) => m.id);
+
+  const thread = [
+    message(U1, 'user', 'tell me a story', '2026-06-01T00:00:00.000Z', null),
+    message(A1, 'assistant', 'the story', '2026-06-01T00:00:01.000Z', U1),
+    message(U2, 'user', 'name the keeper', '2026-06-01T00:00:02.000Z', A1),
+    message(A2, 'assistant', 'the keeper is Ada', '2026-06-01T00:00:03.000Z', U2),
+    message(U3, 'user', 'and her dog?', '2026-06-01T00:00:04.000Z', A2),
+    message(A3, 'assistant', 'the dog is Rex', '2026-06-01T00:00:05.000Z', U3),
+  ];
+
+  it('keeps every later turn in view, here and on the server, when an earlier answer was targeted', async () => {
+    seedConversation({ activeLeafMessageId: A3 }, thread);
+    echoServerLeafOntoBranchPoint();
+    refuseNextTurn();
+
+    useChatExecutionStore.getState().retryMessage(CONV_ID, A1);
+    await waitFor(() => useChatExecutionStore.getState().error !== null);
+
+    expect(rows().map((m) => m.id)).toEqual([U1, A1, U2, A2, U3, A3]);
+    expect(activeLeaf()).toBe(A3);
+    expect(visibleIds()).toEqual([U1, A1, U2, A2, U3, A3]);
+    expect(mockUpdateConversation).toHaveBeenCalledWith(CONV_ID, { activeLeafMessageId: A3 });
+    expect(useChatExecutionStore.getState().error).toMatch(
+      /^5-hour limit reached\. Wait for the reset\. Resets in /,
+    );
+  });
+
+  it('keeps the answer it targeted in view when that answer was the last one', async () => {
+    seedConversation({ activeLeafMessageId: A3 }, thread);
+    echoServerLeafOntoBranchPoint();
+    refuseNextTurn();
+
+    useChatExecutionStore.getState().retryMessage(CONV_ID, A3);
+    await waitFor(() => useChatExecutionStore.getState().error !== null);
+
+    expect(activeLeaf()).toBe(A3);
+    expect(visibleIds()).toEqual([U1, A1, U2, A2, U3, A3]);
+    expect(mockUpdateConversation).toHaveBeenCalledWith(CONV_ID, { activeLeafMessageId: A3 });
+  });
+
+  it('finds the end of the replaced answer when the thread had no recorded leaf', async () => {
+    seedConversation({ activeLeafMessageId: null }, thread);
+    echoServerLeafOntoBranchPoint();
+    refuseNextTurn();
+
+    useChatExecutionStore.getState().retryMessage(CONV_ID, A2);
+    await waitFor(() => useChatExecutionStore.getState().error !== null);
+
+    expect(visibleIds()).toEqual([U1, A1, U2, A2, U3, A3]);
+    expect(mockUpdateConversation).toHaveBeenCalledWith(CONV_ID, { activeLeafMessageId: A3 });
   });
 });
 

@@ -5,7 +5,6 @@ import type { TranslateResult } from '../services/translateService';
 const mockTranslate = jest.fn();
 const mockReportSheet = jest.fn();
 
-jest.mock('../src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn() }),

@@ -29,7 +29,7 @@ const USAGE_WORKLOAD_LABELS: [(&str, &str); 6] = [
     ("research", "Deep Research"),
     ("code", "AGI Code"),
     ("browser", "Browser"),
-    ("unknown", "Not attributed"),
+    ("unknown", "Other"),
 ];
 const HISTORY_PERIOD_LIMIT: usize = 7;
 const SECONDS_PER_DAY: i64 = 86_400;
@@ -1865,7 +1865,7 @@ mod tests {
                 "  By product area:",
                 "    Chat: 1,000 credits, 30 requests",
                 "    AGI Work: 200.5 credits, 10 requests",
-                "    Not attributed: 30 credits, 1 request",
+                "    Other: 30 credits, 1 request",
                 "    Spreadsheets: 4 credits, 1 request",
                 "  By model:",
                 "    fixture-unlisted-model: 1,200 credits, 40 requests",

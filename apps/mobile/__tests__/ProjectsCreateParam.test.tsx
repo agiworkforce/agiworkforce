@@ -6,7 +6,6 @@ const mockSetParams = jest.fn();
 const mockRouter = { push: jest.fn(), setParams: mockSetParams };
 let mockParams: { create?: string | string[] } = {};
 
-jest.mock('../src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
   useNavigation: () => ({ openDrawer: jest.fn(), navigate: jest.fn(), goBack: jest.fn() }),

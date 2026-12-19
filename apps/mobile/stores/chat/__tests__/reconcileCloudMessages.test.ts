@@ -47,6 +47,31 @@ describe('reconcileLoadedCloudMessages', () => {
     expect(merged.map((message) => message.id)).toEqual(['q0', 'q1', 'a1']);
   });
 
+  it.each([
+    ['queued', { isQueued: true, offlineQueueId: 'qmsg_1' }],
+    ['failed to send', { queueFailed: true, offlineQueueId: 'qmsg_1' }],
+  ] as const)(
+    'keeps a %s offline prompt the server has never seen when the chat reopens',
+    (_, state) => {
+      const earlier = [
+        row('q1', 'user', '2026-11-11T09:00:00.000Z'),
+        row('a1', 'assistant', '2026-11-11T09:00:05.000Z'),
+      ];
+      const unsent = row('offline', 'user', '2026-11-11T10:00:00.000Z', state);
+      const current = [...earlier, unsent];
+
+      const merged = reconcileLoadedCloudMessages({
+        serverMessages: earlier,
+        requestStartMessages: current,
+        currentMessages: current,
+        dirtyMessageIds: new Set(),
+      });
+
+      expect(merged.map((message) => message.id)).toEqual(['q1', 'a1', 'offline']);
+      expect(merged[2]).toBe(unsent);
+    },
+  );
+
   it('drops a row removed on the phone during the reload', () => {
     const start = [
       row('q1', 'user', '2026-11-11T09:00:00.000Z'),

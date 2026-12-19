@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert, View as MockView } from 'react-native';
+import { Alert, Linking, View as MockView } from 'react-native';
 import type { InteractiveCard, MapSearchCardBody } from '@agiworkforce/types';
 
 jest.mock('expo-image', () => ({ Image: () => null }));
@@ -39,6 +39,7 @@ jest.mock('@/services/authSession', () => ({
 }));
 
 jest.mock('@/lib/safeOpenURL', () => ({
+  isInAppBrowsableUrl: jest.requireActual('@/lib/safeOpenURL').isInAppBrowsableUrl,
   openUntrustedUrlInAppBrowser: jest.fn(),
 }));
 
@@ -61,6 +62,7 @@ jest.mock('@/src/ui/theme', () => {
 });
 
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
+import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 import { InteractiveCardBlock } from '../InteractiveCardBlock';
 
 const mockOpenInApp = openUntrustedUrlInAppBrowser as jest.MockedFunction<
@@ -199,6 +201,27 @@ describe('map search card header', () => {
   });
 
   describe('map buttons', () => {
+    beforeEach(() => {
+      useLocalSettingsStore.setState({ mapProvider: 'google' });
+      jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      useLocalSettingsStore.setState({ mapProvider: 'apple' });
+    });
+
+    it('leads with Apple Maps on iPhone when it is the chosen maps app', () => {
+      useLocalSettingsStore.setState({ mapProvider: 'apple' });
+      const { getAllByRole } = renderCard(body());
+
+      expect(getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
+        'Open in Apple Maps',
+        'Open in Google Maps',
+        'Open in OpenStreetMap',
+      ]);
+    });
+
     it('draws one button per action in contract order with its own label', () => {
       const { getByLabelText, getAllByRole } = renderCard(body());
 
@@ -218,14 +241,14 @@ describe('map search card header', () => {
       });
     });
 
-    it('opens each provider link in the in-app browser', async () => {
+    it('hands each provider link to the maps app', async () => {
       const { getByLabelText } = renderCard(body());
 
       fireEvent.press(getByLabelText('Open in Google Maps'));
-      await waitFor(() => expect(mockOpenInApp).toHaveBeenLastCalledWith(GOOGLE_URL));
+      await waitFor(() => expect(Linking.openURL).toHaveBeenLastCalledWith(GOOGLE_URL));
       fireEvent.press(getByLabelText('Open in OpenStreetMap'));
-      await waitFor(() => expect(mockOpenInApp).toHaveBeenLastCalledWith(OSM_URL));
-      expect(mockOpenInApp).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(Linking.openURL).toHaveBeenLastCalledWith(OSM_URL));
+      expect(mockOpenInApp).not.toHaveBeenCalled();
     });
 
     it('keeps both buttons under a drawn map', async () => {
@@ -236,9 +259,8 @@ describe('map search card header', () => {
       expect(getByLabelText('Open in OpenStreetMap')).toBeTruthy();
     });
 
-    it('opens nothing and alerts when a link is not a link of its own provider', async () => {
-      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-      const { getByLabelText } = renderCard(
+    it('offers no button for a link that is not a link of its own provider', () => {
+      const { getByLabelText, queryByLabelText } = renderCard(
         body({
           actions: [
             { provider: 'google_maps', label: 'Open in Google Maps', url: GOOGLE_URL },
@@ -251,19 +273,12 @@ describe('map search card header', () => {
         }),
       );
 
-      fireEvent.press(getByLabelText('Open in OpenStreetMap'));
-
-      await waitFor(() =>
-        expect(alert).toHaveBeenCalledWith(
-          'Could not open this place',
-          'Check your connection and try opening the result again.',
-        ),
-      );
-      expect(mockOpenInApp).not.toHaveBeenCalled();
-      alert.mockRestore();
+      expect(getByLabelText('Open in Google Maps')).toBeTruthy();
+      expect(queryByLabelText('Open in OpenStreetMap')).toBeNull();
     });
 
-    it('alerts when the in-app browser cannot open the link', async () => {
+    it('alerts when neither a maps app nor the in-app browser can open the link', async () => {
+      jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no handler'));
       mockOpenInApp.mockResolvedValue(false);
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       const { getByLabelText } = renderCard(body());

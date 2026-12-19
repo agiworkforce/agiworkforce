@@ -16,7 +16,6 @@ const HEADER_SCREENS: Array<{ file: string; titles: number; cap?: string }> = [
   { file: 'app/(app)/companion/agent/[id].tsx', titles: 2 },
   { file: 'app/(app)/companion/code/[threadId].tsx', titles: 1 },
   { file: 'app/(app)/models.tsx', titles: 1 },
-  { file: 'app/(app)/notifications/index.tsx', titles: 1 },
   { file: 'app/(app)/projects/[id].tsx', titles: 1 },
   { file: 'app/(app)/schedules/create.tsx', titles: 1 },
   { file: 'app/(app)/schedules/index.tsx', titles: 1 },
@@ -31,6 +30,7 @@ const HEADER_SCREENS: Array<{ file: string; titles: number; cap?: string }> = [
 ];
 
 const SHARED_HEADER_SCREENS = [
+  'app/(app)/notifications/index.tsx',
   'app/(app)/settings/integrations.tsx',
   'app/(app)/settings/performance.tsx',
   'app/(app)/settings/workspace.tsx',

@@ -12,6 +12,7 @@ import { Clock, X } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { useEscapeKey } from '@/src/features/keyboard-commands';
 
 export interface TimePickerModalProps {
   visible: boolean;
@@ -55,6 +56,8 @@ export function TimePickerModal({
       onClose();
     }
   }, [value, onConfirm, onClose]);
+
+  useEscapeKey(visible, onClose, 'close');
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -106,6 +109,8 @@ export function TimePickerModal({
                   placeholderTextColor={colors.textMuted}
                   keyboardType="numbers-and-punctuation"
                   maxLength={5}
+                  returnKeyType="done"
+                  onSubmitEditing={handleConfirm}
                   style={{
                     flex: 1,
                     color: colors.textPrimary,

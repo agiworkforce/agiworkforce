@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
@@ -56,6 +56,7 @@ import { SiteDetailScreen } from '../SiteDetailScreen';
 import { SitesScreen } from '../SitesScreen';
 import { Button } from '@/components/ui/Button';
 import { ApiHttpError } from '@/services/api';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -511,6 +512,21 @@ describe('published sites on mobile', () => {
       pathname: '/(app)/sites/[token]',
       params: { token: 'aaaaaaaaaaaaaaaaaaaaaaaa' },
     });
+  });
+
+  it('keeps the Yours list, its tabs and the site page in the reading column on a wide pane', async () => {
+    const list = render(<SitesScreen />);
+    await list.findByLabelText('Pricing calculator. Anyone with the link');
+    expect(
+      StyleSheet.flatten(list.getByTestId('sites-yours-list').props.contentContainerStyle),
+    ).toMatchObject(contentColumn('reading'));
+    list.unmount();
+
+    const detail = render(<SiteDetailScreen />);
+    await detail.findByLabelText('Site name');
+    expect(
+      StyleSheet.flatten(detail.getByTestId('site-detail-scroll').props.contentContainerStyle),
+    ).toMatchObject(contentColumn('reading'));
   });
 
   it('writes shared data sizes in B, KB and MB like every other file size', async () => {

@@ -11,6 +11,17 @@ export const CONNECTION_LOST_FAILURE: StreamFailure = {
 };
 
 /**
+ * The phone suspended the app mid-answer and nothing durable names a run to
+ * follow, so the reply stopped arriving. The person did not stop it: the
+ * answer keeps what was written and offers Continue or Try again.
+ */
+export const BACKGROUND_INTERRUPTED_FAILURE: StreamFailure = {
+  message: 'The reply was interrupted while the app was in the background.',
+  code: STREAM_INTERRUPTED_FAILURE_CODE,
+  retryable: true,
+};
+
+/**
  * The connection ended after the answer had begun and nothing durable names
  * the run, so sending the request again would either repeat text already shown
  * or be refused as a replay. The partial answer stands and the reader chooses

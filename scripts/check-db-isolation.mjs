@@ -171,6 +171,14 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'predicate cannot change which row answers',
   },
   {
+    match: /app\/api\/mobile\/feedback\/route\.ts$/,
+    functions: ['ownedConversationId'],
+    reason:
+      'a feedback report keeps a reference to a conversation only after checking, by primary key ' +
+      'and owner, that the sender owns it; a conversation belongs to exactly one workspace, so a ' +
+      'workspace predicate cannot change which row answers, and nothing of the conversation is read',
+  },
+  {
     match: /lib\/device-steps\/cloud-host\.ts$/,
     reason:
       "the cloud computer lookup reads one of the person's own conversations by primary key and " +
@@ -1448,16 +1456,18 @@ const ALLOWLIST = [
       'the user_id the row returned. The bearer path of the same route carries the verified userId',
   },
   {
-    match: /api\/mobile\/push-token\/route\.ts$/,
+    match: /lib\/server\/mobile-push-registration\.ts$/,
     tables: ['mobile_devices'],
-    functions: ['handlePushToken'],
+    functions: ['registerMobilePushDevice'],
     reason:
       'the takeover probe: a device id comes from the client and may already belong to another account, ' +
       "which the caller's own scope cannot see and is exactly what this read exists to find. It returns " +
-      'only user_id, handlePushToken compares it with the signed-in caller and answers 403 on a ' +
-      "mismatch, and the upsert that follows runs on the caller's user-scoped handle with " +
-      '`where mobile_devices.user_id = excluded.user_id`. The DELETE statements in the route carry ' +
-      '`user_id = $2`',
+      'only user_id and push_token, registerMobilePushDevice compares them with the signed-in caller ' +
+      "and refuses (the route answers 403) when another account's phone token holds the row. The read " +
+      'runs inside the same transaction as the upsert that follows, which carries ' +
+      "`where mobile_devices.user_id = excluded.user_id`, after the caller's session lifetime row is " +
+      'locked (MOBILE-PUSH-REVOCATION-ORDER-01). The releases in releaseMobilePushDevice run on the ' +
+      "caller's user-scoped handle and carry `user_id = $2`",
   },
   {
     match: /api\/web-push\/route\.ts$/,

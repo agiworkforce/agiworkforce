@@ -1,4 +1,5 @@
 import React from 'react';
+import { NEW_CHAT_VOICE_TARGET, takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import { Platform } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 
@@ -16,6 +17,9 @@ jest.mock('expo-linking', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   return {
     getLinkingURL: () => mockLatestUrl,
+    clearInitialURL: () => {
+      mockLatestUrl = null;
+    },
     addEventListener: (_type: 'url', handler: (event: { url: string }) => void) => {
       mockUrlListeners.add(handler);
       return { remove: () => mockUrlListeners.delete(handler) };
@@ -280,6 +284,7 @@ jest.mock('../services/backgroundFetch', () => ({
 import RootLayout from '../app/_layout';
 import { isAgiWorkforceUniversalLinkHost } from '../src/integrations/universalLinks';
 import { stagedIntentFileUri } from '../src/features/share-preview/sharedAttachments';
+import { subscribeToIOSShareInbox } from '../src/features/share-preview/iosShareInbox';
 import {
   clearPendingIntentLink,
   clearPostAuthIntent,
@@ -314,6 +319,10 @@ async function receive(url: string) {
     for (const listener of [...mockUrlListeners]) listener({ url });
   });
 }
+
+jest.mock('@/src/features/auth/services/reinstallReset', () => ({
+  forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
+}));
 
 describe('RootLayout intent links', () => {
   beforeEach(() => {
@@ -360,6 +369,28 @@ describe('RootLayout intent links', () => {
 
     await receive('agiworkforce://intent/voice');
     expect(mockRouter.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not open a cold-start link again when the app reloads its JavaScript', async () => {
+    mockLatestUrl = 'agiworkforce://intent/share?text=hello&ts=1';
+    const first = await renderRootLayout();
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+
+    first.unmount();
+    await renderRootLayout();
+
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open a link that arrived while running again after a reload', async () => {
+    const first = await renderRootLayout();
+    await receive('agiworkforce://intent/share?text=later&ts=2');
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+
+    first.unmount();
+    await renderRootLayout();
+
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a link that arrives before onboarding is finished and opens it once afterwards', async () => {
@@ -487,7 +518,7 @@ describe('RootLayout intent links', () => {
       });
     });
 
-    it('opens the chat tab instead of the voice companion on Android API 32', async () => {
+    it('opens voice from the chat tab instead of the voice companion on Android API 32', async () => {
       runOn('android', 32);
       await renderRootLayout();
 
@@ -495,6 +526,7 @@ describe('RootLayout intent links', () => {
 
       expect(mockRouter.push).toHaveBeenCalledTimes(1);
       expect(mockRouter.push).toHaveBeenCalledWith('/(app)/(tabs)/chat');
+      expect(takeVoiceStart(NEW_CHAT_VOICE_TARGET)).toBe(true);
       expect(mockRouter.push).not.toHaveBeenCalledWith('/(app)/voice');
     });
 
@@ -604,5 +636,90 @@ describe('RootLayout chat links while signed out', () => {
     await signIn(screen);
 
     expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/(app)' });
+  });
+});
+
+describe('RootLayout iOS share inbox', () => {
+  const unsubscribe = jest.fn();
+  let onShare: Parameters<typeof subscribeToIOSShareInbox>[0] | null = null;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    clearPendingIntentLink();
+    mockUrlListeners.clear();
+    mockLatestUrl = null;
+    mockSegments = IN_APP;
+    mockOnboardingDone = true;
+    mockSignInOwed = false;
+    mockGate.isUnlocked = true;
+    mockClerk.isLoaded = true;
+    mockClerk.isSignedIn = false;
+    mockClerk.userId = null;
+    Object.assign(mockAuthState, {
+      isInitialized: true,
+      isClerkSignedIn: false,
+      clerkUserId: null,
+      isClerkLoaded: true,
+    });
+    onShare = null;
+    jest.mocked(subscribeToIOSShareInbox).mockImplementation((handler) => {
+      onShare = handler;
+      return unsubscribe;
+    });
+  });
+
+  it('leaves a share in the inbox during onboarding and opens its preview once the person is in the app', async () => {
+    mockOnboardingDone = false;
+    mockSegments = ONBOARDING;
+    const screen = await renderRootLayout();
+
+    expect(subscribeToIOSShareInbox).not.toHaveBeenCalled();
+
+    mockOnboardingDone = true;
+    mockSegments = ['(app)'];
+    await rerender(screen);
+
+    expect(subscribeToIOSShareInbox).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      onShare?.({
+        receiptId: null,
+        text: 'shared note',
+        truncated: false,
+        count: 1,
+        files: [],
+        unavailableFileCount: 0,
+      });
+    });
+    expect(mockRouter.push).toHaveBeenCalledWith('/(app)/share-preview?text=shared%20note');
+
+    mockSegments = [...IN_APP];
+    await rerender(screen);
+    expect(subscribeToIOSShareInbox).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not claim a share while a sign-in is owed and claims it after the sign-in', async () => {
+    mockSignInOwed = true;
+    const screen = await renderRootLayout();
+
+    expect(subscribeToIOSShareInbox).not.toHaveBeenCalled();
+
+    mockSignInOwed = false;
+    mockClerk.isSignedIn = true;
+    mockClerk.userId = 'user-1';
+    Object.assign(mockAuthState, { isClerkSignedIn: true, clerkUserId: 'user-1' });
+    await rerender(screen);
+
+    expect(subscribeToIOSShareInbox).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops claiming when the person leaves the app for onboarding again', async () => {
+    const screen = await renderRootLayout();
+    expect(subscribeToIOSShareInbox).toHaveBeenCalledTimes(1);
+
+    mockOnboardingDone = false;
+    mockSegments = ONBOARDING;
+    await rerender(screen);
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

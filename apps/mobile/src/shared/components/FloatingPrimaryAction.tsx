@@ -5,10 +5,14 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { BOTTOM_SEARCH_BAR_HEIGHT, BOTTOM_SEARCH_BAR_MARGIN } from './BottomSearchBar';
+import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { contentColumnInset, type ContentColumnKind } from '@/src/shared/layout/contentColumn';
 
 export const FLOATING_PRIMARY_ACTION_HEIGHT = 48;
 
 export const FLOATING_PRIMARY_ACTION_GAP = 12;
+
+export const FLOATING_PRIMARY_ACTION_EDGE_INSET = 18;
 
 export const FLOATING_PRIMARY_ACTION_LIST_PADDING =
   BOTTOM_SEARCH_BAR_MARGIN +
@@ -28,6 +32,7 @@ export function FloatingPrimaryAction({
   testID,
   tone = 'accent',
   aboveSearchBar = true,
+  columnKind = 'reading',
 }: {
   label: string;
   icon: LucideIcon;
@@ -36,9 +41,12 @@ export function FloatingPrimaryAction({
   testID?: string;
   tone?: 'accent' | 'ink';
   aboveSearchBar?: boolean;
+  /** The column of the list it acts on, so the pill sits at that column's edge on a wide pane. */
+  columnKind?: ContentColumnKind;
 }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { contentWidth } = useResponsiveLayout();
   const fill = tone === 'ink' ? colors.textPrimary : colors.teal;
   const searchBarOffset = aboveSearchBar ? BOTTOM_SEARCH_BAR_MARGIN + BOTTOM_SEARCH_BAR_HEIGHT : 0;
 
@@ -50,7 +58,7 @@ export function FloatingPrimaryAction({
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => ({
         position: 'absolute',
-        right: 18,
+        right: FLOATING_PRIMARY_ACTION_EDGE_INSET + contentColumnInset(columnKind, contentWidth),
         bottom: insets.bottom + searchBarOffset + FLOATING_PRIMARY_ACTION_GAP,
         minHeight: FLOATING_PRIMARY_ACTION_HEIGHT,
         borderRadius: FLOATING_PRIMARY_ACTION_HEIGHT / 2,

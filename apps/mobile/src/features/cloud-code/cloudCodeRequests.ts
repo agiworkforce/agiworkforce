@@ -24,9 +24,17 @@ interface CloudCodeRequests {
 const emptyRequests: CloudCodeRequests = { pending: new Map(), refused: new Map() };
 const requests = createStore(emptyRequests);
 
+/**
+ * The key a goal was first sent with, kept until the server has accepted it or
+ * definitely refused it, so sending the same goal again names the same turn
+ * instead of starting a second paid one.
+ */
+const sendKeys = new Map<string, { fingerprint: string; key: string }>();
+
 subscribeCloudAccountEpochChange(() => {
   const active = requests.getState().pending;
   requests.setState(() => emptyRequests);
+  sendKeys.clear();
   for (const request of active.values()) request.controller.abort();
 });
 
@@ -72,4 +80,55 @@ export function takeRefusedCloudCodeSend(sessionId: string): RefusedSend | undef
     });
   }
   return entry;
+}
+
+export function cloudCodeSendFingerprint(
+  goal: string,
+  model: string,
+  options: object = {},
+): string {
+  return JSON.stringify([goal.trim(), model, options]);
+}
+
+export function cloudCodeSendKey(sessionId: string, fingerprint: string, mint: () => string) {
+  const held = sendKeys.get(sessionId);
+  if (held?.fingerprint === fingerprint) return held.key;
+  const key = mint();
+  sendKeys.set(sessionId, { fingerprint, key });
+  return key;
+}
+
+export function releaseCloudCodeSendKey(sessionId: string, fingerprint: string): void {
+  if (sendKeys.get(sessionId)?.fingerprint === fingerprint) sendKeys.delete(sessionId);
+}
+
+/**
+ * Whether a failed send may still have started its turn: the connection was
+ * lost before an answer (status 0) or the server failed after accepting it.
+ * A 409 is a refusal: a resend under the same key is answered with the turn it
+ * started, so a conflict means this send never ran.
+ */
+export function cloudCodeSendMayHaveLanded(error: unknown): boolean {
+  return error instanceof CloudCodeApiError && (error.status === 0 || error.status >= 500);
+}
+
+/**
+ * Re-reads the session after an uncertain send and reports whether a turn for
+ * this goal started after the turn that was latest when it was sent.
+ */
+export async function cloudCodeSendLanded(
+  readTurns: () => Promise<readonly { turnId: string; goal: string }[]>,
+  goal: string,
+  baseline: string | null,
+): Promise<boolean> {
+  let turns: readonly { turnId: string; goal: string }[];
+  try {
+    turns = await readTurns();
+  } catch {
+    return false;
+  }
+  const start = baseline === null ? 0 : turns.findIndex((turn) => turn.turnId === baseline) + 1;
+  if (baseline !== null && start === 0) return false;
+  const sent = goal.trim();
+  return turns.slice(start).some((turn) => turn.goal.trim() === sent);
 }

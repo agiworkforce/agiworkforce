@@ -219,7 +219,7 @@ describe('MessageBubble thinking sheet', () => {
     fireEvent.press(getByLabelText('Show reasoning'));
 
     expect(getByText('Reviewing event details')).toBeTruthy();
-    expect(getByText('Searching the web')).toBeTruthy();
+    expect(getByText('Searched the web')).toBeTruthy();
     expect(getByText('event schedule')).toBeTruthy();
     expect(getByText('luma.com')).toBeTruthy();
   });
@@ -232,6 +232,6 @@ describe('MessageBubble thinking sheet', () => {
     fireEvent.press(getByLabelText('Show reasoning'));
 
     expect(getByText('Reviewing event details')).toBeTruthy();
-    expect(queryByText('Searching the web')).toBeNull();
+    expect(queryByText('Searched the web')).toBeNull();
   });
 });

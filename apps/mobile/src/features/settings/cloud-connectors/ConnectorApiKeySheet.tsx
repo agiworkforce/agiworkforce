@@ -20,7 +20,9 @@ import {
   type ConnectorCredentialStatusResponse,
 } from '@/services/connectors';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { pickerSheetLayout, useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
+
+const CONNECTOR_KEY_SHEET_RADIUS = 20;
 
 const HEADER_PLACEMENT = 'header';
 
@@ -50,6 +52,11 @@ export function ConnectorApiKeySheet({
 }: ConnectorApiKeySheetProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const presentation = useSheetPresentation();
+  const layout = pickerSheetLayout(presentation, {
+    radius: CONNECTOR_KEY_SHEET_RADIUS,
+    card: 'form',
+  });
   const [spec, setSpec] = useState<ConnectorCredentialStatusResponse | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -116,23 +123,25 @@ export function ConnectorApiKeySheet({
     <Modal
       visible={credentialsPath !== null}
       transparent
-      animationType="slide"
+      animationType={presentation.kind === 'form' ? 'fade' : 'slide'}
+      supportedOrientations={layout.supportedOrientations}
       onRequestClose={close}
       accessibilityViewIsModal
     >
       <KeyboardAvoidingView
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim }}
+        testID="connector-key-backdrop"
+        style={{ ...layout.backdrop, backgroundColor: colors.scrim }}
         behavior={keyboardAvoidingBehavior('modal')}
       >
         <View
+          testID="connector-key-surface"
           style={{
-            ...contentColumn('reading'),
+            ...layout.panel,
+            ...layout.surface,
             backgroundColor: colors.surfaceBase,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
             paddingHorizontal: dialogPadding,
             paddingTop: 20,
-            paddingBottom: 20 + insets.bottom,
+            paddingBottom: presentation.kind === 'form' ? 20 : 20 + insets.bottom,
             gap: 12,
           }}
         >

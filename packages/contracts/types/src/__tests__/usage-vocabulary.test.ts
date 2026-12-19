@@ -82,6 +82,13 @@ describe('formatUsageRemaining', () => {
 });
 
 describe('selectUsageWarning', () => {
+  it('never says 100% used or reached while any of the window is left', () => {
+    const almost = selectUsageWarning([{ bucket: 'session', percentRemaining: 0.1 }]);
+    expect(almost?.headline).toBe('99% used this session');
+    const spent = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }]);
+    expect(spent?.headline).toBe('Session limit reached');
+  });
+
   it('says a used-up window now draws on extra usage when extra usage is on', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], Date.now(), {
       planTier: 'premium',

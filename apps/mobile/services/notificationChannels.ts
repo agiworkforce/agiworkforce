@@ -18,7 +18,6 @@ const ANDROID_CHANNELS: Record<
     vibrationPattern: number[];
     lightColor: string;
     bypassDnd?: boolean;
-    sound?: string;
   }
 > = {
   critical: {
@@ -26,13 +25,11 @@ const ANDROID_CHANNELS: Record<
     vibrationPattern: [0, 500, 250, 500, 250, 500],
     lightColor: notificationLedColors.critical,
     bypassDnd: true,
-    sound: 'default',
   },
   high: {
     name: 'High Priority',
     vibrationPattern: [0, 300, 200, 300],
     lightColor: notificationLedColors.high,
-    sound: 'default',
   },
   normal: { name: 'Normal', vibrationPattern: [0, 250], lightColor: notificationLedColors.normal },
   low: {
@@ -83,7 +80,8 @@ export async function registerAndroidChannels(): Promise<void> {
         enableVibrate: vibrate,
         vibrationPattern: vibrate ? channel.vibrationPattern : null,
         lightColor: channel.lightColor,
-        sound: channel.sound,
+        // No sound key: expo-notifications reads any name as a bundled file and
+        // logs an error for 'default'; leaving it out gives the system sound.
         bypassDnd: channel.bypassDnd,
       });
     }

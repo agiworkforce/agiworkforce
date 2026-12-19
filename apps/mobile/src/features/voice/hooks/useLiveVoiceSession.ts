@@ -18,8 +18,14 @@ import { getConversationMessageStore } from '@/stores/chat/conversationRepositor
 import { executionModeForConversation } from '@/src/features/chat/utils/conversationMode';
 import { getRemoteChatDisabledReason } from '@/services/remoteChatGate';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { requestMicrophoneOnlyPermission } from '@/src/features/voice/services/voiceInput';
-import { isMicPermissionRequestPending } from '@/src/features/voice/services/micPermissionRequest';
+import {
+  microphonePermissionGranted,
+  requestMicrophoneOnlyPermission,
+} from '@/src/features/voice/services/voiceInput';
+import {
+  isMicPermissionRequestPending,
+  openMicrophoneSettings,
+} from '@/src/features/voice/services/micPermissionRequest';
 import {
   applyAudioRoute,
   audioRouteNotAppliedMessage,
@@ -57,6 +63,16 @@ function startFailureMessage(error: unknown): string {
   return LIVE_VOICE_MESSAGE.connectionFailed;
 }
 
+const MICROPHONE_DENIED_CODE = 'microphone_denied';
+
+function isMicrophoneDenied(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.name === 'LiveVoiceSessionError' &&
+    (error as Error & { code?: unknown }).code === MICROPHONE_DENIED_CODE
+  );
+}
+
 export type LiveVoiceStatus = 'idle' | 'connecting' | 'live' | 'error';
 
 const liveVoiceSessionEnders = new Set<() => void>();
@@ -84,6 +100,8 @@ export interface LiveVoiceController {
   interrupted: boolean;
   turns: LiveTranscriptTurn[];
   error: string | null;
+  /** The start failed because the microphone is not allowed; only Settings can change that. */
+  microphoneDenied: boolean;
   routeNotice: string | null;
   approvals: readonly LiveVoicePendingApproval[];
   toolActivity: readonly LiveVoiceToolActivity[];
@@ -92,6 +110,7 @@ export interface LiveVoiceController {
   toggleMute: () => void;
   cancelBackendWork: () => void;
   retry: () => void;
+  openSettings: () => void;
 }
 
 export interface UseLiveVoiceSessionOptions {
@@ -122,6 +141,8 @@ export function useLiveVoiceSession({
   const [interrupted, setInterrupted] = useState(false);
   const [turns, setTurns] = useState<LiveTranscriptTurn[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [microphoneDenied, setMicrophoneDenied] = useState(false);
+  const awaitingSettingsRef = useRef(false);
   const [routeNotice, setRouteNotice] = useState<string | null>(null);
   const [approvals, setApprovals] = useState<readonly LiveVoicePendingApproval[]>([]);
   const [toolActivity, setToolActivity] = useState<readonly LiveVoiceToolActivity[]>([]);
@@ -137,14 +158,18 @@ export function useLiveVoiceSession({
   const authorityRef = useRef<LiveVoiceAuthority | null>(null);
   const destinationRef = useRef({ conversationId, executionMode });
   destinationRef.current = { conversationId, executionMode };
-  const { session: identitySession } = useSession();
+  // Clerk hands out a new session object when it refreshes the same sign-in,
+  // which it does when the app returns from the microphone prompt; the call
+  // belongs to the sign-in, so it is keyed by the session id.
+  const { session } = useSession();
+  const identitySession = session?.id ?? null;
   const endedRef = useRef(onEnded);
   endedRef.current = onEnded;
   const bindingRef = useRef({ model, ensureConversation, onStartWorkTask });
   bindingRef.current = { model, ensureConversation, onStartWorkTask };
   const offersWorkTask = onStartWorkTask !== undefined;
   const callBindingRef = useRef<{
-    identity: typeof identitySession;
+    identity: string;
     conversationId: string | null;
     binding: typeof bindingRef.current;
   } | null>(null);
@@ -201,6 +226,7 @@ export function useLiveVoiceSession({
     );
     if (!authority) {
       setStatus('error');
+      setMicrophoneDenied(false);
       setError(LIVE_VOICE_MESSAGE.connectionFailed);
       return undefined;
     }
@@ -230,6 +256,8 @@ export function useLiveVoiceSession({
     };
     setStatus('connecting');
     setError(null);
+    setMicrophoneDenied(false);
+    awaitingSettingsRef.current = false;
     setRouteNotice(null);
     if (reconnectsRef.current === 0) {
       setTurns([]);
@@ -314,7 +342,7 @@ export function useLiveVoiceSession({
       if (!permission) {
         throw new module.LiveVoiceSessionError(
           LIVE_VOICE_MESSAGE.microphoneDenied,
-          'microphone_denied',
+          MICROPHONE_DENIED_CODE,
         );
       }
       const requestedRoute = activeAudioRoute();
@@ -326,10 +354,11 @@ export function useLiveVoiceSession({
       if (!ensured) throw new Error('Voice conversation is unavailable');
       target = ensured;
       authority.assertCurrent();
-      const chosenVoice = useSettingsStore.getState().liveVoice;
+      const { liveVoice: chosenVoice, speechRate } = useSettingsStore.getState();
       return module.LiveVoiceSession.start({
         authority,
         voice: isLiveVoice(chosenVoice) ? chosenVoice : null,
+        pace: speechRate,
         conversationId: target,
         language: activeSpeechLanguage()?.split('-')[0]?.trim().toLowerCase() || null,
         isMuted: () => mutedRef.current,
@@ -465,6 +494,7 @@ export function useLiveVoiceSession({
       (startError: unknown) => {
         if (!current()) return;
         setStatus('error');
+        setMicrophoneDenied(isMicrophoneDenied(startError));
         setError(startFailureMessage(startError));
       },
     );
@@ -506,8 +536,18 @@ export function useLiveVoiceSession({
     };
     liveVoiceSessionEnders.add(end);
     const appState = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && awaitingSettingsRef.current && ownedSession === null) {
+        awaitingSettingsRef.current = false;
+        void microphonePermissionGranted().then((granted) => {
+          if (granted && !cancelled && attemptRef.current === attemptOwner) {
+            setAttempt((value) => value + 1);
+          }
+        });
+        return;
+      }
       if (nextState !== 'background') return;
       if (isMicPermissionRequestPending() && ownedSession === null) return;
+      if (awaitingSettingsRef.current && ownedSession === null) return;
       end();
     });
 
@@ -562,6 +602,11 @@ export function useLiveVoiceSession({
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
+  const openSettings = useCallback(() => {
+    awaitingSettingsRef.current = true;
+    openMicrophoneSettings();
+  }, []);
+
   const cancelBackendWork = useCallback(() => {
     sessionRef.current?.cancelBackendWork();
   }, []);
@@ -580,6 +625,7 @@ export function useLiveVoiceSession({
     interrupted,
     turns,
     error,
+    microphoneDenied,
     routeNotice,
     approvals,
     toolActivity,
@@ -588,5 +634,6 @@ export function useLiveVoiceSession({
     toggleMute,
     cancelBackendWork,
     retry,
+    openSettings,
   };
 }

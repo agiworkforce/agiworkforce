@@ -67,10 +67,21 @@ describe('the composer keyboard contract', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('never offsets the avoiding view, which would double-count the header', () => {
-    setPlatform('ios');
+  it('offsets the avoiding view only by how far the screen sits below the window top', () => {
+    setPlatform('android');
     const { result } = renderHook(() => useKeyboardSafeComposer('screen'));
     expect(result.current.keyboardVerticalOffset).toBe(0);
+
+    const measureAt = (windowTop: number) => ({
+      measureInWindow: (callback: (x: number, y: number) => void) => callback(0, windowTop),
+    });
+    (result.current.screenRef as { current: unknown }).current = measureAt(0);
+    act(() => result.current.onScreenLayout());
+    expect(result.current.keyboardVerticalOffset).toBe(0);
+
+    (result.current.screenRef as { current: unknown }).current = measureAt(87.6);
+    act(() => result.current.onScreenLayout());
+    expect(result.current.keyboardVerticalOffset).toBe(88);
   });
 });
 

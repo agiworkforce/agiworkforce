@@ -7,11 +7,12 @@ import {
   useState,
   type Ref,
 } from 'react';
-import { Platform } from 'react-native';
+import { Platform, type DimensionValue, type ViewStyle } from 'react-native';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { sheetRadius } from '@/src/ui/theme/tokens';
+import { useEscapeKey } from '@/src/features/keyboard-commands';
 import { useTabletLayout, type TabletLayout } from '../hooks/useTabletLayout';
-import { FORM_COLUMN_MAX_WIDTH } from './contentColumn';
+import { FORM_COLUMN_MAX_WIDTH, contentColumn } from './contentColumn';
 
 // The width of UIKit's default iPad form sheet, so these cards match the size
 // of the system's own form sheets rather than growing with the window.
@@ -86,6 +87,57 @@ export function useSheetPresentation(): SheetPresentation {
     () => getSheetPresentation({ isTablet, sizeClass, viewportWidth, viewportHeight }),
     [isTablet, sizeClass, viewportHeight, viewportWidth],
   );
+}
+
+export interface PickerSheetLayout {
+  /** The dimmed area that closes the picker when pressed. */
+  backdrop: ViewStyle;
+  /** The press-swallowing wrapper around the surface. */
+  panel: ViewStyle;
+  /** The surface's shape and height limit; the caller adds its colours and padding. */
+  surface: ViewStyle;
+  supportedOrientations: ('portrait' | 'landscape')[] | undefined;
+}
+
+/**
+ * Layout for a picker or a short form drawn in a plain Modal: a centred card on
+ * a regular-width iPad window, the bottom sheet elsewhere. The bottom branch is
+ * the sheet these surfaces always drew, so a phone is unchanged.
+ */
+export interface PickerSheetOptions {
+  radius: number;
+  /** A menu-width card for a list, or the form-sheet width for fields and setup. */
+  card?: 'menu' | 'form';
+  bottomMaxHeight?: DimensionValue;
+}
+
+export function pickerSheetLayout(
+  presentation: SheetPresentation,
+  { radius, card = 'menu', bottomMaxHeight }: PickerSheetOptions,
+): PickerSheetLayout {
+  if (presentation.kind === 'form') {
+    return {
+      backdrop: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: presentation.margin,
+      },
+      panel: { width: card === 'menu' ? presentation.menuWidth : presentation.width },
+      surface: { borderRadius: radius, overflow: 'hidden', maxHeight: presentation.maxHeight },
+      supportedOrientations: FORM_SHEET_ORIENTATIONS,
+    };
+  }
+  return {
+    backdrop: { flex: 1, justifyContent: 'flex-end' },
+    panel: contentColumn('reading'),
+    surface: {
+      borderTopLeftRadius: radius,
+      borderTopRightRadius: radius,
+      ...(bottomMaxHeight === undefined ? null : { maxHeight: bottomMaxHeight }),
+    },
+    supportedOrientations: undefined,
+  };
 }
 
 type FormSheetLaunch = () => void | Promise<void>;
@@ -206,6 +258,8 @@ export function useFormSheet({
     close();
     onDismiss();
   }, [close, enabled, onDismiss]);
+
+  useEscapeKey(enabled && visible, close, 'close');
 
   return { visible: enabled && visible, open, close, closeThen, onDismiss };
 }

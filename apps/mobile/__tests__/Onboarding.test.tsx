@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Dimensions, StyleSheet } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 
@@ -47,7 +47,12 @@ jest.mock('lucide-react-native', () => {
   const { Text } = require('react-native');
   const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
   return {
+    ChevronDown: icon,
+    ChevronUp: icon,
     Clock: icon,
+    Cloud: icon,
+    ShieldCheck: icon,
+    Smartphone: icon,
     Cpu: icon,
     Lightbulb: icon,
     Plane: icon,
@@ -97,21 +102,9 @@ jest.mock('../src/features/model-picker/components/ModelPickerSheet', () => ({
 }));
 
 const mockIsDisclosureSatisfied = jest.fn().mockReturnValue(false);
-const mockComposeShortFirstRunDisclosure = jest.fn().mockReturnValue({
-  title: 'Before you continue',
-  summary: 'This app processes your data on-device.',
-  article50_1: 'Article 50(1) of the EU AI Act...',
-  sourceUrl: 'https://eur-lex.europa.eu',
-  acceptLabel: 'Continue',
-  declineLabel: 'Not now',
-  detailsLabel: 'Why we show this',
-  thirdPartyAiProviders: [],
-  offersManagedCloud: false,
-  chineseHqProviderRows: [
-    { id: 'deepseek', displayName: 'DeepSeek (China)', defaultEnabled: false },
-    { id: 'moonshot', displayName: 'Moonshot AI / Kimi (China)', defaultEnabled: false },
-  ],
-});
+const mockComposeShortFirstRunDisclosure = jest.fn((...args: unknown[]) =>
+  jest.requireActual('@agiworkforce/compliance').composeShortFirstRunDisclosure(...args),
+);
 const mockRecordDisclosureAcceptance = jest.fn().mockImplementation(async (args) => {
   args.ledger.write({
     version: 1,
@@ -210,24 +203,19 @@ jest.mock('expo-constants', () => ({
 import OnboardingScreen from '../app/(public)/onboarding';
 import { getDefaultModel } from '@agiworkforce/local-llm';
 import {
-  PRIVACY_POLICY_URL,
-  TERMS_OF_USE_URL,
-} from '../src/features/onboarding/components/FirstRunDisclosureModal';
+  PRIVACY_POLICY_PATH,
+  TERMS_OF_USE_PATH,
+} from '../src/features/onboarding/components/FirstRunDisclosure';
+import { SHORT_DISCLOSURE_SUMMARY } from '@agiworkforce/compliance';
 import { webContentPageUrl } from '../src/platform/webContentPage';
-import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
-import * as personalizationFieldLimits from '../src/features/settings/personalization/personalizationFieldLimits';
 import { CLOUD_PROVIDER_CONSENT_KEY } from '../services/providerConsent';
 import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   POST_AUTH_INTENT_PARAM,
 } from '../src/features/auth/services/postAuthIntent';
 
-async function skipAboutYou(getByTestId: (id: string) => unknown) {
-  await waitFor(() => expect(getByTestId('onboarding-about-you-screen')).toBeTruthy());
-  await act(async () => {
-    fireEvent.press(getByTestId('about-you-skip-btn') as never);
-    await Promise.resolve();
-  });
+async function reachDeviceTier(getByTestId: (id: string) => unknown) {
+  await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
 }
 
 describe('Onboarding', () => {
@@ -281,27 +269,20 @@ describe('Onboarding', () => {
       expect(getByTestId('hero-footer')).toBeTruthy();
     });
 
-    it('states the settings, history and accuracy notices as plain rows', () => {
-      const { getByTestId, getByText } = render(<OnboardingScreen />);
-      expect(
-        getByText("You're in control of your settings and can change them anytime."),
-      ).toBeTruthy();
-      expect(
-        getByText(
-          'Local chats stay on this device. AGI Cloud chats are saved to your account, and you can delete them.',
-        ),
-      ).toBeTruthy();
-      expect(getByText('AI can make mistakes, so check important information.')).toBeTruthy();
-      for (const id of ['settings', 'history', 'mistakes']) {
+    it('states the AI notice and what each mode keeps as plain rows, once each', () => {
+      const { getByTestId, getAllByText } = render(<OnboardingScreen />);
+      expect(getByTestId('hero-notice-ai')).toHaveTextContent(SHORT_DISCLOSURE_SUMMARY, {
+        exact: false,
+      });
+      for (const id of ['local', 'cloud', 'tracking']) {
         expect(getByTestId(`hero-notice-${id}`)).toBeTruthy();
       }
+      expect(getAllByText(/make mistakes/)).toHaveLength(1);
     });
 
     it('sets the notice text at 17 points and keeps it left-aligned', () => {
       const { getByText } = render(<OnboardingScreen />);
-      const style = StyleSheet.flatten(
-        getByText('AI can make mistakes, so check important information.').props.style,
-      );
+      const style = StyleSheet.flatten(getByText(SHORT_DISCLOSURE_SUMMARY).props.style);
       expect(style.fontSize).toBe(17);
       expect(style.textAlign).toBe('left');
     });
@@ -314,15 +295,15 @@ describe('Onboarding', () => {
       expect(style.alignSelf).toBe('center');
     });
 
-    it('names this device, not a phone, in the history notice', () => {
+    it('names this device, not a phone, in the local notice', () => {
       const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId('hero-notice-history')).not.toHaveTextContent(/phone/i);
+      expect(getByTestId('hero-notice-local')).not.toHaveTextContent(/phone/i);
     });
 
     it('shows the agreement line above the button with both links', () => {
       const { getByTestId, getByRole } = render(<OnboardingScreen />);
       expect(getByTestId('hero-legal-line')).toHaveTextContent(
-        'By continuing you agree to the Terms and Privacy Policy',
+        'By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy.',
       );
       expect(getByRole('link', { name: 'Read the terms of use' })).toBeTruthy();
       expect(getByRole('link', { name: 'Read the privacy policy' })).toBeTruthy();
@@ -336,23 +317,23 @@ describe('Onboarding', () => {
         const fontSize = StyleSheet.flatten(link.props.style)?.fontSize;
         expect(fontSize === undefined || fontSize >= 16).toBe(true);
       }
-      expect(getByText('Terms')).toBe(getByTestId('hero-terms-link'));
+      expect(getByText('Terms of Use')).toBe(getByTestId('hero-terms-link'));
       expect(getByText('Privacy Policy')).toBe(getByTestId('hero-privacy-link'));
     });
 
     it('opens the Terms and the Privacy Policy without starting onboarding', () => {
       const { getByTestId, queryByTestId } = render(<OnboardingScreen />);
       fireEvent.press(getByTestId('hero-terms-link'));
-      expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl(TERMS_OF_USE_URL));
+      expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl(TERMS_OF_USE_PATH));
       fireEvent.press(getByTestId('hero-privacy-link'));
-      expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl(PRIVACY_POLICY_URL));
+      expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl(PRIVACY_POLICY_PATH));
       expect(mockOpenInAppBrowser).toHaveBeenCalledTimes(2);
-      expect(queryByTestId('onboarding-about-you-screen')).toBeNull();
+      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
     });
 
-    it('shows "Start chatting" button', () => {
+    it('asks for the acknowledgement on the welcome button itself', () => {
       const { getByTestId } = render(<OnboardingScreen />);
-      expect(getByTestId('hero-start-chatting-btn')).toBeTruthy();
+      expect(getByTestId('hero-start-chatting-btn')).toHaveTextContent('I understand, continue');
     });
 
     it('shows Continue when the recommended model is already installed', async () => {
@@ -375,10 +356,44 @@ describe('Onboarding', () => {
         fireEvent.press(getByTestId('hero-start-chatting-btn'));
         await Promise.resolve();
       });
-      await skipAboutYou(getByTestId);
+      await reachDeviceTier(getByTestId);
 
       await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
       await waitFor(() => expect(getByText('Continue')).toBeTruthy());
+    });
+
+    it.each([
+      ['an iPhone', { width: 393, height: 852 }, false],
+      ['an iPad', { width: 1032, height: 1376 }, true],
+    ])('centres the local model step vertically only on %s', async (_name, screen, centred) => {
+      const realGet = Dimensions.get.bind(Dimensions);
+      const screenSpy = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation((dim) =>
+          dim === 'screen' ? { ...screen, scale: 2, fontScale: 1 } : realGet(dim),
+        );
+      try {
+        mockIsDisclosureSatisfied.mockReturnValue(true);
+        const { getByTestId } = render(<OnboardingScreen />);
+        await act(async () => {
+          fireEvent.press(getByTestId('hero-start-chatting-btn'));
+          await Promise.resolve();
+        });
+        await reachDeviceTier(getByTestId);
+
+        const content = StyleSheet.flatten(
+          getByTestId('onboarding-device-tier-screen').props.contentContainerStyle,
+        );
+        expect(content.paddingTop).toBe(56);
+        if (centred) {
+          expect(content).toMatchObject({ flexGrow: 1, justifyContent: 'center' });
+        } else {
+          expect(content.justifyContent).toBeUndefined();
+          expect(content.flexGrow).toBeUndefined();
+        }
+      } finally {
+        screenSpy.mockRestore();
+      }
     });
 
     it('does NOT show device-tier screen on initial render', () => {
@@ -392,78 +407,28 @@ describe('Onboarding', () => {
     });
   });
 
-  describe('Disclosure modal gate', () => {
-    it('tapping "Start chatting" shows disclosure modal when not previously satisfied', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId } = render(<OnboardingScreen />);
+  describe('First-use acknowledgement', () => {
+    async function acknowledge(getByTestId: (id: string) => unknown) {
       await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
+        fireEvent.press(getByTestId('hero-start-chatting-btn') as never);
         await Promise.resolve();
       });
-      expect(getByTestId('disclosure-accept-btn')).toBeTruthy();
+    }
+
+    it('records the acknowledgement and goes straight to local setup, with no second sheet or name step', async () => {
+      const { getByTestId, queryByTestId } = render(<OnboardingScreen />);
+      await acknowledge(getByTestId);
+      await reachDeviceTier(getByTestId);
+      expect(queryByTestId('disclosure-sheet')).toBeNull();
+      expect(mockRecordDisclosureAcceptance).toHaveBeenCalledTimes(1);
     });
 
-    it('accepting the disclosure advances through about-you to the device-tier screen', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      expect(getByTestId('disclosure-accept-btn')).toBeTruthy();
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-accept-btn'));
-        await Promise.resolve();
-      });
-      await skipAboutYou(getByTestId);
-      await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
-    });
-
-    it('accepting the disclosure calls recordDisclosureAcceptance', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      expect(getByTestId('disclosure-accept-btn')).toBeTruthy();
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-accept-btn'));
-        await Promise.resolve();
-      });
-      expect(mockRecordDisclosureAcceptance).toHaveBeenCalled();
-    });
-
-    it('records an empty China-HQ opt-in list when the toggles are left alone', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-accept-btn'));
-        await Promise.resolve();
-      });
-      expect(mockRecordDisclosureAcceptance).toHaveBeenCalledWith(
-        expect.objectContaining({ chineseHqProvidersAccepted: [] }),
-      );
-    });
-
-    it('records no Cloud acceptance for a notice that never asked about Cloud', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
+    it('records every China-headquartered provider as off and no Cloud acceptance', async () => {
       const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       const { getByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-accept-btn'));
-        await Promise.resolve();
-      });
+      await acknowledge(getByTestId);
       expect(mockRecordDisclosureAcceptance).toHaveBeenCalledWith(
-        expect.objectContaining({ managedCloudAccepted: false }),
+        expect.objectContaining({ chineseHqProvidersAccepted: [], managedCloudAccepted: false }),
       );
       expect(alertSpy).not.toHaveBeenCalled();
       expect(mockStorageSet).not.toHaveBeenCalledWith(
@@ -473,154 +438,12 @@ describe('Onboarding', () => {
       alertSpy.mockRestore();
     });
 
-    it('threads a toggled-on China-HQ provider into the disclosure record', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      await act(async () => {
-        fireEvent(getByTestId('disclosure-provider-toggle-deepseek'), 'valueChange', true);
-        await Promise.resolve();
-      });
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-accept-btn'));
-        await Promise.resolve();
-      });
-      expect(mockRecordDisclosureAcceptance).toHaveBeenCalledWith(
-        expect.objectContaining({ chineseHqProvidersAccepted: ['deepseek'] }),
-      );
-    });
-
-    it('states what AGI Cloud collects before the user can accept', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId, getByText } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      expect(getByTestId('disclosure-privacy-card')).toBeTruthy();
-      expect(getByText(/the messages you send/)).toBeTruthy();
-      expect(getByText(/device identifier/)).toBeTruthy();
-      expect(getByText(/your chats stay on this device/)).toBeTruthy();
-    });
-
-    it('links the privacy policy and the India DPDP notice from the disclosure', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-privacy-policy-link'));
-        await Promise.resolve();
-      });
-      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
-        'https://agiworkforce.com/privacy?from=mobile',
-      );
-
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-dpdp-notice-link'));
-        await Promise.resolve();
-      });
-      expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
-        'https://agiworkforce.com/privacy/india?from=mobile',
-      );
-    });
-
-    it('declining the disclosure keeps user on hero screen', async () => {
-      mockIsDisclosureSatisfied.mockReturnValue(false);
-      const { getByTestId, queryByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      expect(getByTestId('disclosure-decline-btn')).toBeTruthy();
-      await act(async () => {
-        fireEvent.press(getByTestId('disclosure-decline-btn'));
-      });
-      expect(getByTestId('onboarding-hero-screen')).toBeTruthy();
-      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
-    });
-
-    it('skips modal when disclosure is already satisfied', async () => {
+    it('does not record the acknowledgement again once it is on file', async () => {
       mockIsDisclosureSatisfied.mockReturnValue(true);
-      const { getByTestId, queryByTestId } = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      expect(queryByTestId('disclosure-accept-btn')).toBeNull();
-      expect(getByTestId('onboarding-about-you-screen')).toBeTruthy();
-    });
-  });
-
-  describe('About-you step', () => {
-    const initialLocalSettings = useLocalSettingsStore.getState();
-
-    beforeEach(() => {
-      useLocalSettingsStore.setState(initialLocalSettings, true);
-    });
-
-    async function renderAtAboutYou() {
-      mockIsDisclosureSatisfied.mockReturnValue(true);
-      const utils = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      expect(utils.getByTestId('onboarding-about-you-screen')).toBeTruthy();
-      return utils;
-    }
-
-    it('saves the name and work typed here to personalization and moves on', async () => {
-      const { getByLabelText, getByTestId } = await renderAtAboutYou();
-
-      fireEvent.changeText(getByLabelText('Your name'), '  Sam  ');
-      fireEvent.changeText(getByLabelText('What best describes your work?'), 'product design');
-      await act(async () => {
-        fireEvent.press(getByTestId('about-you-continue-btn'));
-        await Promise.resolve();
-      });
-
-      expect(useLocalSettingsStore.getState().personalization).toEqual(
-        expect.objectContaining({ nickname: 'Sam', occupation: 'product design' }),
-      );
-      expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
-    });
-
-    it('does not continue without a name', async () => {
-      const { getByTestId, queryByTestId } = await renderAtAboutYou();
-
-      await act(async () => {
-        fireEvent.press(getByTestId('about-you-continue-btn'));
-        await Promise.resolve();
-      });
-
-      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
-      expect(getByTestId('onboarding-about-you-screen')).toBeTruthy();
-    });
-
-    it('stops the name and work at the lengths Personalization keeps', async () => {
-      const limits = personalizationFieldLimits as Record<
-        keyof typeof personalizationFieldLimits,
-        number
-      >;
-      const replaced = [
-        jest.replaceProperty(limits, 'PERSONALIZATION_NICKNAME_MAX_LENGTH', 7),
-        jest.replaceProperty(limits, 'PERSONALIZATION_OCCUPATION_MAX_LENGTH', 9),
-      ];
-      try {
-        const { getByLabelText } = await renderAtAboutYou();
-
-        expect(getByLabelText('Your name').props.maxLength).toBe(7);
-        expect(getByLabelText('What best describes your work?').props.maxLength).toBe(9);
-      } finally {
-        for (const property of replaced) property.restore();
-      }
+      const { getByTestId } = render(<OnboardingScreen />);
+      await acknowledge(getByTestId);
+      await reachDeviceTier(getByTestId);
+      expect(mockRecordDisclosureAcceptance).not.toHaveBeenCalled();
     });
   });
 
@@ -632,7 +455,7 @@ describe('Onboarding', () => {
         fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
         await Promise.resolve();
       });
-      await skipAboutYou(utils.getByTestId);
+      await reachDeviceTier(utils.getByTestId);
       expect(utils.getByTestId('onboarding-device-tier-screen')).toBeTruthy();
       return utils;
     }
@@ -674,11 +497,19 @@ describe('Onboarding', () => {
         tier2Available: false,
       });
 
-      const { getByRole, getByText, queryByTestId } = await renderAtDeviceTier();
+      const { getAllByRole, getByRole, getByTestId, getByText, queryByTestId } =
+        await renderAtDeviceTier();
       expect(getByText(`${defaultModel.displayName} is unavailable on this device.`)).toBeTruthy();
       expect(queryByTestId('device-tier-download-btn')).toBeNull();
       expect(queryByTestId('device-tier-cellular-toggle')).toBeNull();
       expect(getByRole('button', { name: 'Browse local models' })).toBeTruthy();
+      const cloud = getByTestId('device-tier-cloud-btn');
+      expect(StyleSheet.flatten(cloud.props.style).borderRadius).toBe(9999);
+      expect(
+        getAllByRole('button').findIndex(
+          (button) => button.props.testID === 'device-tier-cloud-btn',
+        ),
+      ).toBe(0);
       fireEvent.press(getByRole('button', { name: 'Continue without a local model' }));
       expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
     });

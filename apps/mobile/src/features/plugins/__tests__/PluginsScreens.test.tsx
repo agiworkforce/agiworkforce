@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, Platform, ScrollView } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_BRAND, PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
 import { ApiHttpError } from '@/services/apiErrors';
 
 const mockPush = jest.fn();
@@ -539,9 +539,12 @@ describe('mobile plugins', () => {
     const originalPolicy = useSettingsStore.getState().toolApprovalPolicy;
     try {
       useSettingsStore.getState().setToolApprovalPolicy('ask_every_time');
-      const { findByRole, getByText } = render(<PluginsScreen />);
+      const { findByRole, getByText, queryByText } = render(<PluginsScreen />);
       const row = await findByRole('button', { name: 'Permissions. Ask' });
-      expect(getByText(`Choose when ${PRODUCT_BRAND} asks before a plugin acts.`)).toBeTruthy();
+      expect(
+        getByText(`Choose when ${PRODUCT_COPYRIGHT_NAME} asks before a plugin acts.`),
+      ).toBeTruthy();
+      expect(queryByText(new RegExp(PRODUCT_BRAND))).toBeNull();
       fireEvent.press(row);
       expect(mockPush).toHaveBeenCalledWith('/(app)/settings/auto-approve');
     } finally {

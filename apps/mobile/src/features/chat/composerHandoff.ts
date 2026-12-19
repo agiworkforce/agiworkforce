@@ -44,6 +44,10 @@ export function adoptComposerHandoff(
   if (text) composer.restoreText(text);
 }
 
+export function stagedComposerAttachmentUris(): string[] {
+  return [...staged.values()].flatMap((attachments) => attachments.map((a) => a.uri));
+}
+
 export function clearComposerHandoff(): void {
   staged.clear();
   stagedText.clear();

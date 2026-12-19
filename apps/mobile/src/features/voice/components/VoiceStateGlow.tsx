@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -61,11 +60,11 @@ function GlowLayer({ tone, color, reducedMotion }: GlowLayerProps) {
   const gradientId = `voiceStateGlow-${tone}`;
 
   return (
+    // No exiting animation, for the same reason as LiveVoiceBar.
     <Animated.View
       testID={`voice-state-glow-${tone}`}
       pointerEvents="none"
       entering={reducedMotion ? undefined : FadeIn.duration(motion.reveal)}
-      exiting={reducedMotion ? undefined : FadeOut.duration(motion.reveal)}
       style={[
         StyleSheet.absoluteFill,
         { opacity: tone === 'thinking' ? GLOW_SOFT_OPACITY : GLOW_PEAK_OPACITY },

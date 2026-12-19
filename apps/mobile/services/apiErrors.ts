@@ -113,6 +113,9 @@ const NO_MODEL_SWITCH_CODES = new Set([
   'organization_spend_cap_reached',
   // The cap is the plan's, not the model's: the chat is full on every model.
   CONTEXT_WINDOW_FULL_CODE,
+  // A refused replay is about this one request, whatever model it named.
+  'idempotency_replay',
+  'idempotency_in_progress',
 ]);
 
 /**

@@ -34,6 +34,11 @@ export function appleAppSiteAssociationResponse(): Response {
                 '/': '/github/installed',
                 comment: 'A GitHub App install started in the app, returned for confirmation.',
               },
+              {
+                '/': '/chat/????????-????-????-????-????????????',
+                comment:
+                  'A conversation link; only the UUID shape, so /chat/projects and the other pages stay on the web.',
+              },
             ],
           },
         ],

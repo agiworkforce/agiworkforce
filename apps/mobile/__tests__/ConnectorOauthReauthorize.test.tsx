@@ -178,6 +178,8 @@ describe('Connector detail, OAuth reauthorization', () => {
     const screen = render(<ConnectorDetailScreen connectorId="linear" />);
 
     await waitFor(() => expect(screen.getByText('Authorization expired')).toBeTruthy());
+    expect(screen.getByText('Not connected: authorization expired')).toBeTruthy();
+    expect(screen.queryByText('Connected to AGI Cloud')).toBeNull();
   });
 
   it('reauthorizes through the hosted flow and re-reads server state on return', async () => {

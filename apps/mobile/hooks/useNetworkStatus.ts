@@ -65,6 +65,7 @@ export function useNetworkStatus(): NetworkStatus {
             try {
               await sendMessage(msg.conversationId, msg.content, msg.model, undefined, {
                 ...(msg.skillName ? { skillName: msg.skillName } : {}),
+                ...(msg.workMode ? { workMode: msg.workMode } : {}),
                 ...(msg.replayIdentity ? { offlineReplayIdentity: msg.replayIdentity } : {}),
                 onOfflineReplayBusy: () => {
                   busy = true;
@@ -77,6 +78,13 @@ export function useNetworkStatus(): NetworkStatus {
                     (msg.provenance.scope === 'local' || isCloudAccountEpochCurrent(account))
                   ) {
                     resolveOfflineMessage(msg.conversationId, msg.id);
+                    if (msg.workMode) {
+                      // Required on use: the view store restores itself from storage when loaded.
+                      const { useChatViewStore } =
+                        // eslint-disable-next-line @typescript-eslint/no-require-imports
+                        require('@/stores/chat/chatViewStore') as typeof import('@/stores/chat/chatViewStore');
+                      useChatViewStore.getState().setRunAsTask(msg.conversationId, false);
+                    }
                   }
                 },
               });
@@ -85,12 +93,15 @@ export function useNetworkStatus(): NetworkStatus {
               return;
             }
             if (busy) return 'conversation-busy';
-            if (!accepted) throw new Error('The queued message was not accepted for sending.');
+            if (!accepted) return 'refused';
           },
           () => observedOnline,
         );
       } finally {
         reconnectInFlight = false;
+        for (const entry of offlineQueue.getQueue()) {
+          if (offlineQueue.isHeld(entry.conversationId)) waitingForTurn.add(entry.id);
+        }
         if (active) {
           setIsReconnecting(false);
           refreshQueueSize();
@@ -123,7 +134,8 @@ export function useNetworkStatus(): NetworkStatus {
             waitingForTurn.has(entry.id) &&
             entry.provenance.scope === mode &&
             (entry.provenance.scope === 'local' || entry.provenance.ownerId === account?.ownerId) &&
-            !hasActiveConversationSend(entry.conversationId),
+            !hasActiveConversationSend(entry.conversationId) &&
+            !offlineQueue.isHeld(entry.conversationId),
         );
         if (!ready) return;
       }

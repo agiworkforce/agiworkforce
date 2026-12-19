@@ -12,6 +12,7 @@ import {
 import { formatRelativeTime } from '@agiworkforce/utils/format';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 type LoadState =
   | { status: 'loading' }
@@ -48,7 +49,10 @@ export function ProjectArtifactsTab({ projectId }: { projectId: string }) {
 
   if (state.status === 'error' || state.artifacts.length === 0) {
     return (
-      <View testID="project-artifacts-empty" style={{ alignItems: 'center', padding: 32, gap: 6 }}>
+      <View
+        testID="project-artifacts-empty"
+        style={{ ...contentColumn('reading'), alignItems: 'center', padding: 32, gap: 6 }}
+      >
         <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead, fontWeight: '600' }}>
           {state.status === 'error' ? 'Artifacts could not be loaded' : 'No artifacts yet'}
         </Text>
@@ -64,7 +68,15 @@ export function ProjectArtifactsTab({ projectId }: { projectId: string }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
+    <ScrollView
+      testID="project-artifacts-list"
+      contentContainerStyle={{
+        ...contentColumn('reading'),
+        padding: 16,
+        gap: 8,
+        paddingBottom: 40,
+      }}
+    >
       {state.artifacts.map((artifact) => (
         <PressableBox
           key={artifact.id}

@@ -9,7 +9,9 @@ import type { MemoryEntry } from '@/src/features/memory/store';
 import { confirmDiscardChanges } from '@/src/shared/hooks/useUnsavedChangesGuard';
 import { describeMemoryDeletion } from '@/src/features/memory/deleteConfirmation';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { pickerSheetLayout, useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
+
+const MEMORY_SHEET_RADIUS = 18;
 
 interface AddMemorySheetProps {
   editingMemory: MemoryEntry | null;
@@ -46,6 +48,9 @@ export function AddMemorySheet({
     setContent(editingMemory ? editingMemory.fact : '');
   }, [editingMemory, open]);
 
+  const presentation = useSheetPresentation();
+  const layout = pickerSheetLayout(presentation, { radius: MEMORY_SHEET_RADIUS, card: 'form' });
+  const isCard = presentation.kind === 'form';
   const handleChangeText = useCallback((next: string) => {
     setContent(next);
     setSaveError(null);
@@ -115,12 +120,14 @@ export function AddMemorySheet({
       animationType="fade"
       onRequestClose={handleClose}
       statusBarTranslucent
+      supportedOrientations={layout.supportedOrientations}
       transparent
       visible={open}
     >
       <KeyboardAvoidingView
         behavior={keyboardAvoidingBehavior('modal')}
-        style={{ flex: 1, justifyContent: 'flex-end' }}
+        testID="add-memory-backdrop"
+        style={layout.backdrop}
       >
         <Pressable
           accessibilityRole="button"
@@ -138,26 +145,29 @@ export function AddMemorySheet({
 
         <View
           accessibilityViewIsModal
+          testID="add-memory-surface"
           style={{
-            ...contentColumn('reading'),
+            ...layout.panel,
+            ...layout.surface,
             backgroundColor: colors.surfaceElevated,
-            borderTopLeftRadius: 18,
-            borderTopRightRadius: 18,
             paddingBottom: 20,
             paddingHorizontal: 14,
-            paddingTop: 10,
+            paddingTop: isCard ? 20 : 10,
           }}
         >
-          <View
-            style={{
-              alignSelf: 'center',
-              backgroundColor: colors.textMuted,
-              borderRadius: 999,
-              height: 4,
-              marginBottom: 12,
-              width: 36,
-            }}
-          />
+          {isCard ? null : (
+            <View
+              testID="add-memory-grabber"
+              style={{
+                alignSelf: 'center',
+                backgroundColor: colors.textMuted,
+                borderRadius: 999,
+                height: 4,
+                marginBottom: 12,
+                width: 36,
+              }}
+            />
+          )}
 
           <Text
             style={{

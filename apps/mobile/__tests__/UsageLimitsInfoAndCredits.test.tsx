@@ -72,6 +72,7 @@ const mockFetchUsageOverage = jest.fn();
 const mockSaveUsageOverage = jest.fn();
 jest.mock('@/services/usage', () => ({
   applyLimitReset: jest.fn(),
+  enforcesUsageWindow: jest.requireActual('@/services/usage').enforcesUsageWindow,
   fetchUsageSnapshot: (...args: unknown[]) => mockFetchUsageSnapshot(...args),
   fetchUsageAllowances: (...args: unknown[]) => mockFetchUsageAllowances(...args),
   fetchUsageHistory: () => new Promise(() => undefined),

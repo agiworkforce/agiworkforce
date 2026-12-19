@@ -313,11 +313,12 @@ describe.each(['ios', 'android'] as const)('Library menus on %s', (os) => {
     expect(alert).not.toHaveBeenCalled();
   });
 
-  it('offers Select, Sort and Recently deleted, then Restore and Delete permanently there', () => {
+  it('offers Upload, Select, Sort and Recently deleted, then Restore and Delete permanently there', () => {
     const screen = render(<LibraryScreen />);
     fireEvent.press(screen.getByLabelText('Library options'));
 
     expect(actionMenuLabels()).toEqual([
+      'Upload files',
       'Select saved files',
       'Sort saved files',
       'Recently deleted',

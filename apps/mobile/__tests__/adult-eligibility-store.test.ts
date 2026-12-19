@@ -199,7 +199,13 @@ describe('the typed age', () => {
     expect(store().status).toBe('confirmed');
     const deviceRecord = JSON.parse(mockStorage.get('age-gate:v1') as string) as object;
     expect(Object.values(deviceRecord)).not.toContain(34);
-    expect([...mockStorage.keys()]).toEqual(['age-gate:v1']);
+    expect([...mockStorage.keys()].sort()).toEqual([
+      'age-gate:v1',
+      'auth.confirmed-adult:person-a',
+    ]);
+    expect(mockStorage.get('auth.confirmed-adult:person-a')).toBe(
+      `confirmed:${ACCOUNT_MINIMUM_AGE}`,
+    );
     expect(Object.values(store())).not.toContain(34);
   });
 
@@ -260,13 +266,47 @@ describe('re-checking when the account or the app changes', () => {
     expect(isAdultEligibilityConfirmed(store(), 'person-b')).toBe(true);
   });
 
-  it('keeps nothing across launches, so an upgraded app checks again', async () => {
+  it('keeps only the verdict and the minimum across launches, and asks the server again', async () => {
     mockGet.mockResolvedValue(confirmed);
     await store().verify('person-a');
 
-    expect([...mockStorage.keys()]).toEqual([]);
+    expect([...mockStorage.entries()]).toEqual([
+      [`auth.confirmed-adult:person-a`, `confirmed:${ACCOUNT_MINIMUM_AGE}`],
+    ]);
     store().reset();
+    expect([...mockStorage.keys()]).toEqual([]);
     expect(isAdultEligibilityAnswerPending(store(), 'person-a')).toBe(true);
+  });
+
+  it('opens a confirmed account at once on a cold start with no network', async () => {
+    mockStorage.set('auth.confirmed-adult:person-a', `confirmed:${ACCOUNT_MINIMUM_AGE}`);
+    mockGet.mockRejectedValue(new TypeError('Network request failed'));
+
+    const check = store().verify('person-a');
+    expect(isAdultEligibilityConfirmed(store(), 'person-a')).toBe(true);
+    await check;
+
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(isAdultEligibilityConfirmed(store(), 'person-a')).toBe(true);
+  });
+
+  it('closes Cloud when the server no longer confirms a remembered account', async () => {
+    mockStorage.set('auth.confirmed-adult:person-a', `confirmed:${ACCOUNT_MINIMUM_AGE}`);
+    mockGet.mockResolvedValue(ineligible);
+
+    await store().verify('person-a');
+
+    expect(store().status).toBe('ineligible');
+    expect(mockStorage.has('auth.confirmed-adult:person-a')).toBe(false);
+  });
+
+  it('ignores a confirmation remembered under another minimum', async () => {
+    mockStorage.set('auth.confirmed-adult:person-a', 'confirmed:13');
+    mockGet.mockRejectedValue(new TypeError('Network request failed'));
+
+    await store().verify('person-a');
+
+    expect(store().status).toBe('error');
   });
 
   it('drops a late answer for the account that was switched away from', async () => {

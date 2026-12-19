@@ -13,6 +13,10 @@ import type {
 import { TIME_GROUPS } from '@/lib/constants';
 import { formatAgeLabel } from '@/src/features/artifacts/store';
 import type { ColorScheme } from '@/src/ui/theme';
+import {
+  AGIWORK_PLAN_OVERVIEW_PROGRESS_ID,
+  AGIWORK_PLAN_PROGRESS_ID_PREFIX,
+} from '@agiworkforce/unified-chat/agi-work-progress';
 
 export const ALL_CLOUD_RUN_STATES: readonly AgentTaskState[] = AgentTaskStateSchema.options;
 
@@ -308,8 +312,8 @@ export function summarizeCloudRunEvent(envelope: AgentEventEnvelope): CloudRunAc
   }
 }
 
-const PLAN_OVERVIEW_PROGRESS_ID = 'agiwork:plan-overview';
-const PLAN_STEP_PROGRESS_PREFIX = 'agiwork:plan:agiwork-plan-';
+const PLAN_OVERVIEW_PROGRESS_ID = AGIWORK_PLAN_OVERVIEW_PROGRESS_ID;
+const PLAN_STEP_PROGRESS_PREFIX = `${AGIWORK_PLAN_PROGRESS_ID_PREFIX}agiwork-plan-`;
 const PLAN_OVERVIEW_LINE = /^(\d+)\.\s*(.+)$/;
 
 export type CloudRunPlanStepStatus = 'pending' | 'running' | 'completed' | 'failed';

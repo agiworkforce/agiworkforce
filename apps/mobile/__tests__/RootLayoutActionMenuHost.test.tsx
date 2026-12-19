@@ -253,6 +253,10 @@ async function renderRootLayout() {
   });
 }
 
+jest.mock('@/src/features/auth/services/reinstallReset', () => ({
+  forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
+}));
+
 describe('RootLayout action menu host', () => {
   beforeEach(() => {
     jest.clearAllMocks();

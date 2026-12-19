@@ -275,20 +275,24 @@ describe('Profile mode boundary', () => {
       signOut: jest.fn(async () => {
         throw new Error('session removal failed');
       }),
+      addListener: () => () => undefined,
     };
     mockClerkInstance = clerk;
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user_a' });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const releaseSpy = jest
-      .spyOn(pushTokenAccountLifecycle, 'releasePushDeviceForAccountChange')
+      .spyOn(pushTokenAccountLifecycle, 'releasePushDeviceForSignOut')
       .mockResolvedValue(undefined);
 
     try {
       const { getByText } = render(<ProfileScreen />);
-      fireEvent.press(getByText('Log Out'));
+      fireEvent.press(getByText('Log out'));
+      expect(alertSpy.mock.calls[0]![1]).toBe(
+        'Log out of user_a@example.com on this device? You will continue as user_b@example.com.',
+      );
       const confirm = (alertSpy.mock.calls[0]![2] as { text: string; onPress?: () => void }[]).find(
-        (button) => button.text === 'Log Out',
+        (button) => button.text === 'Log out',
       )!;
       await act(async () => {
         confirm.onPress?.();
@@ -305,6 +309,31 @@ describe('Profile mode boundary', () => {
     } finally {
       alertSpy.mockRestore();
       releaseSpy.mockRestore();
+    }
+  });
+
+  it('logs out nothing when another account became active while the question was open', async () => {
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user_a' });
+    const realSignOut = useAuthStore.getState().signOut;
+    const signOut = jest.fn(async () => undefined);
+    useAuthStore.setState({ signOut });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    try {
+      const { getByText } = render(<ProfileScreen />);
+      fireEvent.press(getByText('Log out'));
+      const confirm = (alertSpy.mock.calls[0]![2] as { text: string; onPress?: () => void }[]).find(
+        (button) => button.text === 'Log out',
+      )!;
+      useAuthStore.setState({ clerkUserId: 'user_b' });
+      await act(async () => {
+        confirm.onPress?.();
+      });
+      expect(signOut).not.toHaveBeenCalled();
+      expect(alertSpy).toHaveBeenLastCalledWith('Account changed', expect.any(String));
+    } finally {
+      alertSpy.mockRestore();
+      useAuthStore.setState({ signOut: realSignOut });
     }
   });
 });

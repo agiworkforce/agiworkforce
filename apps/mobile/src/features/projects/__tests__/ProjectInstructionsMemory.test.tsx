@@ -2,7 +2,6 @@
 const mockPush = jest.fn();
 const mockMarkProjectForSync = jest.fn();
 
-jest.mock('@/src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 jest.mock('@/lib/mmkv', () => ({
   rehydrateWhenMmkvReady: jest.fn(),
   whenMmkvReady: jest.fn((cb: () => void) => cb()),
@@ -26,6 +25,7 @@ jest.mock('@/services/cloudSyncEngine', () => ({
 jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
   captureCloudAccountEpoch: jest.fn(() => ({ ownerId: 'user-1', epoch: 1 })),
   assertCloudAccountEpochCurrent: jest.fn(),
+  subscribeCloudAccountEpochChange: () => () => undefined,
 }));
 
 jest.mock('@/src/features/projects/service', () => ({
@@ -421,6 +421,16 @@ describe('Project page instructions control', () => {
     expect(within(header).getByTestId('project-quick-actions')).toBeTruthy();
     expect(within(header).queryByLabelText('Chats')).toBeNull();
     expect(screen.getByLabelText('Chats')).toBeTruthy();
+  });
+
+  it('lets a sheet control take the first tap while its keyboard is up', () => {
+    setLocalProject('Use a professional tone.');
+    const screen = render(<ProjectDetailScreen />);
+
+    fireEvent.press(screen.getByTestId('project-instructions-row'));
+    const header = screen.getByTestId('project-detail-header-scroll');
+    expect(within(header).getByTestId('project-instructions-close')).toBeTruthy();
+    expect(header.props.keyboardShouldPersistTaps).toBe('handled');
   });
 
   it('hides the control and memory on a project shared with the user', () => {

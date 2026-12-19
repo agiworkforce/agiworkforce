@@ -148,10 +148,7 @@ export function VoiceInputButton(props: VoiceInputButtonProps) {
     const kind = classifyVoiceFailure(error);
     if (kind === 'aborted') return false;
     if (kind === 'permission') {
-      current.current.props.onError?.(
-        'Voice input needs microphone and speech access. You can keep typing instead.',
-        true,
-      );
+      current.current.props.onError?.(voiceFailureMessage(error), true);
     } else if (kind === 'unavailable' || kind === 'busy' || kind === 'disabled') {
       current.current.props.onError?.(voiceFailureMessage(error));
     } else current.current.props.onFailure?.();

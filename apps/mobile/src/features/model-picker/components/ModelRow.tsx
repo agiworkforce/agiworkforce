@@ -1,6 +1,7 @@
 import type React from 'react';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
-import { View, Switch } from 'react-native';
+import { View } from 'react-native';
+import { Switch } from '@/components/ui/Switch';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Brain, Check, Cloud, Cpu, Download, Lock, Star } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
@@ -372,9 +373,6 @@ export function ModelRow({
             <Switch
               value={thinkingEnabled}
               onValueChange={handleThinkingToggle}
-              trackColor={{ false: colors.border, true: colors.purpleSurface }}
-              thumbColor={thinkingEnabled ? colors.agentThinking : colors.textMuted}
-              style={{ transform: [{ scaleX: 0.82 }, { scaleY: 0.82 }] }}
               accessibilityLabel={`Thinking mode for ${model.name}`}
             />
           )}

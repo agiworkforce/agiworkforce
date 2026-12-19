@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import type { SendPreviewInput, WorkUsageRecovery } from '@agiworkforce/types';
 import {
   ChatInput,
@@ -34,6 +35,7 @@ interface ComposerProps {
   exhaustedUsageRecovery?: WorkUsageRecovery | null;
   onRefusedSendChange?: (refused: boolean) => void;
   onHasTextChange?: (hasText: boolean) => void;
+  metaTrailing?: ComponentProps<typeof ChatInput>['metaTrailing'];
 }
 
 export function Composer({
@@ -60,6 +62,7 @@ export function Composer({
   exhaustedUsageRecovery,
   onRefusedSendChange,
   onHasTextChange,
+  metaTrailing,
 }: ComposerProps) {
   return (
     <ChatInput
@@ -86,6 +89,7 @@ export function Composer({
       exhaustedUsageRecovery={exhaustedUsageRecovery}
       onRefusedSendChange={onRefusedSendChange}
       onHasTextChange={onHasTextChange}
+      metaTrailing={metaTrailing}
     />
   );
 }

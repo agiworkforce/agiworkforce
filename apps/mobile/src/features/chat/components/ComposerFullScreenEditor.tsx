@@ -9,14 +9,14 @@ import { contentColumnInset } from '@/src/shared/layout/contentColumn';
 import { useDismissOnScreenBlur } from '@/src/features/artifacts/useDismissOnScreenBlur';
 import { useFullScreenChrome } from '@/src/features/chat/chrome/fullScreenChrome';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
-import { SendButton } from './SendButton';
+import { SendButton, type SendButtonState } from './SendButton';
 
 interface ComposerFullScreenEditorProps {
   visible: boolean;
   value: string;
   onChangeText: (next: string) => void;
   placeholder?: string;
-  sendState: 'idle' | 'streaming' | 'queued';
+  sendState: Exclude<SendButtonState, 'voice'>;
   canSend: boolean;
   onClose: () => void;
   onSend: () => void;

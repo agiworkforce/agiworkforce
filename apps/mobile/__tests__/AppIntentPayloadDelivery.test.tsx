@@ -9,6 +9,12 @@ const rootLayoutSource = fs.readFileSync(path.join(__dirname, '..', 'app', '_lay
 
 let mockSearchParams: Record<string, string> = {};
 
+const mockStagedIntentFileUri = jest.fn((uri?: string) => uri);
+jest.mock('@/src/features/share-preview/sharedAttachments', () => ({
+  ...jest.requireActual('@/src/features/share-preview/sharedAttachments'),
+  stagedIntentFileUri: (uri?: string) => mockStagedIntentFileUri(uri),
+}));
+
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
   useRouter: () => ({
@@ -94,6 +100,7 @@ describe('the App Intent dispatcher forwards each payload', () => {
 
 describe('Analyze Image lands on the camera screen with its payload', () => {
   beforeEach(() => {
+    mockStagedIntentFileUri.mockImplementation((uri?: string) => uri);
     mockSearchParams = { imageUri: 'file:///shared/cat.jpg', question: 'What breed is this?' };
   });
 
@@ -106,6 +113,17 @@ describe('Analyze Image lands on the camera screen with its payload', () => {
     expect(getByLabelText('Image prompt').props.value).toBe('What breed is this?');
     expect(getByLabelText('Send to AI')).toBeTruthy();
   });
+
+  it('shows no preview for an image no App Intent staged', async () => {
+    mockStagedIntentFileUri.mockReturnValue(undefined);
+    const CameraScreen = require('../app/(app)/camera').default;
+    const { queryByLabelText } = render(<CameraScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockStagedIntentFileUri).toHaveBeenCalledWith('file:///shared/cat.jpg');
+    expect(queryByLabelText('Send to AI')).toBeNull();
+  });
 });
 
 describe('Scan lands on the scan screen with its payload', () => {
@@ -113,6 +131,7 @@ describe('Scan lands on the scan screen with its payload', () => {
 
   beforeEach(() => {
     mockSearchParams = { imageUri: 'file:///shared/receipt.jpg' };
+    mockStagedIntentFileUri.mockImplementation((uri?: string) => uri);
     mockRecognize.mockReset();
     mockRecognize.mockResolvedValue({ text: 'TOTAL 12.40', regions: [] });
     NativeModules.AGIVisionOCR = { recognizeText: mockRecognize };
@@ -122,5 +141,16 @@ describe('Scan lands on the scan screen with its payload', () => {
     const ScanScreen = require('../app/(app)/scan').default;
     render(<ScanScreen />);
     await waitFor(() => expect(mockRecognize).toHaveBeenCalledWith('file:///shared/receipt.jpg'));
+  });
+
+  it('never reads an image no App Intent staged', async () => {
+    mockStagedIntentFileUri.mockReturnValue(undefined);
+    const ScanScreen = require('../app/(app)/scan').default;
+    render(<ScanScreen />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockStagedIntentFileUri).toHaveBeenCalledWith('file:///shared/receipt.jpg');
+    expect(mockRecognize).not.toHaveBeenCalled();
   });
 });

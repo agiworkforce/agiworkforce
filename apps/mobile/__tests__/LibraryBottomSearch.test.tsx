@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { chooseActionMenuItem } from '@/test-utils/actionMenu';
 import type { ReactTestInstance } from 'react-test-renderer';
 
@@ -132,7 +132,8 @@ jest.mock('../src/features/chat/components/ImageFullScreen', () => ({
 
 import { api } from '@/services/api';
 import { LibraryScreen } from '../src/features/library';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const mockApi = api as unknown as { get: jest.Mock; delete: jest.Mock };
 
@@ -295,6 +296,35 @@ describe('Library bottom-anchored search', () => {
     expect(done.props.maxFontSizeMultiplier).toBe(HEADER_TEXT_SCALE_LIMIT);
     expect(done.props.numberOfLines).toBe(1);
     expect(done.props.adjustsFontSizeToFit).toBe(true);
+  });
+
+  it('lines the chips and the selection bar up with the centred grid, with 44 pt actions', async () => {
+    mockApi.get.mockResolvedValue({ items: [HOSTED_DOCUMENT], has_more: false, next_offset: null });
+    const screen = render(<LibraryScreen />);
+    await waitFor(() =>
+      expect(screen.getByTestId(`library-document-card-${HOSTED_DOCUMENT.id}`)).toBeTruthy(),
+    );
+    const grid = contentColumn('grid');
+    expect(StyleSheet.flatten(screen.getByTestId('library-filter-row').props.style)).toMatchObject(
+      grid,
+    );
+
+    fireEvent.press(screen.getByLabelText('Library options'));
+    chooseActionMenuItem('Select saved files');
+
+    const bar = StyleSheet.flatten(screen.getByTestId('library-selection-actions').props.style);
+    expect(bar.paddingHorizontal).toBeUndefined();
+    expect(bar.borderTopWidth).toBe(1);
+    expect(
+      StyleSheet.flatten(screen.getByTestId('library-selection-column').props.style),
+    ).toMatchObject({ ...grid, paddingHorizontal: 16 });
+    for (const id of [
+      'library-select-all-shown',
+      'library-share-selected',
+      'library-delete-selected',
+    ]) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style).minHeight).toBe(44);
+    }
   });
 
   it('leaves a failed deletion selected for retry', async () => {

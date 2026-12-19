@@ -45,6 +45,7 @@ import { scheduleArtifactIndexing } from '@/app/api/chat/conversations/[id]/mess
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { ASSISTANT_CONTENT_EDIT_METADATA_KEY } from '@agiworkforce/cloud-contracts';
 import { SYNC_ASSISTANT_CONTENT_PRESERVED_METADATA_SQL } from '@/lib/server/assistant-content-edits';
+import { withServerOwnedMetadataKeptSql } from '@/lib/server/server-owned-message-metadata';
 import { SYNCABLE_PROJECT_ACCESS_SQL } from '@/lib/server/project-read-access';
 import {
   recordStoppedRunAssistantTurn,
@@ -246,8 +247,11 @@ type BatchRow<T> = {
   current: T | null;
 };
 
-const SYNC_PUSHED_MESSAGE_METADATA_SQL = jsonbObjectSql(
-  recordedTurnEndingKeptSql('existing', SYNC_ASSISTANT_CONTENT_PRESERVED_METADATA_SQL),
+const SYNC_PUSHED_MESSAGE_METADATA_SQL = withServerOwnedMetadataKeptSql(
+  'existing',
+  jsonbObjectSql(
+    recordedTurnEndingKeptSql('existing', SYNC_ASSISTANT_CONTENT_PRESERVED_METADATA_SQL),
+  ),
 );
 
 const PUSH_MESSAGES_SQL = `

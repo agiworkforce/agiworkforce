@@ -54,18 +54,22 @@ describe('the settings switch row title', () => {
   it('keeps the row height unchanged at the default text size', () => {
     const screen = renderRow(null);
     const row = screen.root.findAll(
-      (node) => node.props.accessibilityLabel === `${LONG_LABEL}. Off` && node.props.style,
+      (node) =>
+        node.props.style?.minHeight !== undefined &&
+        node.props.style?.borderBottomWidth !== undefined,
     )[0];
 
     expect(row?.props.style).toEqual(
-      expect.objectContaining({ minHeight: 56, paddingVertical: 0 }),
+      expect.objectContaining({ minHeight: 52, paddingVertical: 0 }),
     );
   });
 
   it('keeps the described row height unchanged at the default text size', () => {
     const screen = renderRow(1, LONG_DESCRIPTION);
     const row = screen.root.findAll(
-      (node) => node.props.accessibilityLabel?.startsWith(LONG_LABEL) && node.props.style,
+      (node) =>
+        node.props.style?.minHeight !== undefined &&
+        node.props.style?.borderBottomWidth !== undefined,
     )[0];
 
     expect(row?.props.style).toEqual(

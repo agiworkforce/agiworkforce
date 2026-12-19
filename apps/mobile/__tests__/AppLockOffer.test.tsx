@@ -12,13 +12,9 @@ let mockOwnerId = 'account-a';
 let mockAuthState = { isClerkSignedIn: true, clerkUserId: 'account-a' };
 let mockCloudUnlocked = true;
 let mockBiometricState = { hydrated: true, enabled: false, prompted: false };
-let mockContinuityAcknowledged = true;
 let mockPathname = '/';
 
 jest.mock('expo-router', () => ({ usePathname: () => mockPathname }));
-jest.mock('@/src/features/continuity/continuity-onboarding', () => ({
-  hasAcknowledgedContinuityOnboarding: () => mockContinuityAcknowledged,
-}));
 
 jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: (...args: unknown[]) => mockHasHardware(...args),
@@ -65,6 +61,11 @@ jest.mock('@/src/ui/theme', () => ({
 }));
 
 import { AppLockOffer } from '@/src/features/auth/components/AppLockOffer';
+import {
+  __resetPromptQueueForTests,
+  holdPrompts,
+  markAccountSetUpThisSession,
+} from '@/src/features/onboarding/promptCoordinator';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -72,7 +73,7 @@ beforeEach(() => {
   mockAuthState = { isClerkSignedIn: true, clerkUserId: 'account-a' };
   mockCloudUnlocked = true;
   mockBiometricState = { hydrated: true, enabled: false, prompted: false };
-  mockContinuityAcknowledged = true;
+  __resetPromptQueueForTests();
   mockPathname = '/';
   mockHasHardware.mockResolvedValue(true);
   mockIsEnrolled.mockResolvedValue(true);
@@ -130,11 +131,21 @@ describe('App Lock offer', () => {
     });
   });
 
-  it('waits until first Cloud continuity onboarding is finished', async () => {
-    mockContinuityAcknowledged = false;
+  it('is not offered in the app session the account was set up in', async () => {
+    markAccountSetUpThisSession();
     const screen = render(<AppLockOffer />);
-    expect(mockHasHardware).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockIsEnrolled).toHaveBeenCalled());
     expect(screen.queryByLabelText('Turn on App Lock')).toBeNull();
+  });
+
+  it('waits while a sheet, the keyboard or another question is open', async () => {
+    const release = holdPrompts('sheet');
+    const screen = render(<AppLockOffer />);
+    await waitFor(() => expect(mockIsEnrolled).toHaveBeenCalled());
+    expect(screen.queryByLabelText('Turn on App Lock')).toBeNull();
+
+    act(() => release());
+    expect(await screen.findByLabelText('Turn on App Lock')).toBeTruthy();
   });
 
   it('hides an open offer immediately when continuity onboarding opens', async () => {

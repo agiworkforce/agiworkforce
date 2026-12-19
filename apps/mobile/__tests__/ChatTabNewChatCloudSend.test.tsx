@@ -3,6 +3,7 @@ jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
 
+import { takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import React from 'react';
 import { Alert } from 'react-native';
 import { render, waitFor } from '@testing-library/react-native';
@@ -89,8 +90,6 @@ jest.mock('@/stores/chatStore', () => ({
       loadConversations: jest.fn(),
       createConversation: mockCreateConversation,
       sendMessage: mockSendMessage,
-      workMode: 'chat',
-      setWorkMode: jest.fn(),
       beginImageGeneration: jest.fn(() => 'assistant-msg-1'),
       completeImageGeneration: jest.fn(),
       failImageGeneration: jest.fn(),
@@ -253,6 +252,7 @@ import { clearPostAuthIntent } from '../src/features/auth/services/postAuthInten
 import { useSettingsStore } from '../stores/settingsStore';
 import { REDUCED_SENSITIVE_CONTENT_REFUSAL } from '../lib/contentFilter';
 import { CloudProviderConsentDeclinedError } from '../services/llmGate';
+import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 
 const OWNER = 'mobile-new-chat-settings-user';
 
@@ -534,6 +534,21 @@ describe('Chat tab new chat Cloud send', () => {
       void mockChatInputOnSend?.('hello');
 
       await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1'));
+    });
+
+    it('titles a long first message with the client rule the server title step recognises', async () => {
+      mockSendMessage.mockImplementationOnce(() => new Promise(() => undefined));
+      const first =
+        '# Plan the **launch** checklist for the iPad release and list every store asset we still need';
+
+      render(<ChatTabScreen />);
+      void mockChatInputOnSend?.(first);
+
+      await waitFor(() => expect(mockCreateConversation).toHaveBeenCalled());
+      const title = (mockCreateConversation.mock.calls[0] as unknown[])[0];
+      expect(title).toBe(clientProvisionalTitle(first));
+      expect(title).toBe('Plan the launch checklist for the iPad release and list ever');
+      expect(String(title).endsWith('...')).toBe(false);
     });
 
     it('hands the composer to the text-only chat it opened once the message is taken', async () => {
@@ -821,7 +836,8 @@ describe('Chat tab new chat Cloud send', () => {
         await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
         expect(order).toEqual(['consent', 'create']);
         expect(mockCreateConversation).toHaveBeenCalledWith('Voice chat');
-        expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1?voice=live');
+        expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1');
+        expect(takeVoiceStart('conv-1')).toBe(true);
       });
 
       it('creates no voice chat when the account changes while the question is open', async () => {

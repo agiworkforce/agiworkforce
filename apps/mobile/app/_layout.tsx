@@ -50,6 +50,7 @@ import {
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { storage, initMmkvEncryption } from '@/lib/mmkv';
 import { clearBiometricFlag, hydrateBiometricFlag } from '@/lib/biometricFlagStore';
+import { forgetKeychainAfterReinstall } from '@/src/features/auth/services/reinstallReset';
 import { useBiometricGate } from '@/src/features/auth/hooks/useBiometricGate';
 import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
 import { stageRouteHandoff } from '@/src/navigation/routeHandoff';
@@ -58,6 +59,7 @@ import { SecureStorageUnavailable } from '@/src/features/auth/components/SecureS
 import { ThemeVars, useTheme } from '@/src/ui/theme';
 import { ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
+import { resourceCache } from '@clerk/expo/resource-cache';
 import {
   CLERK_LOAD_SETTLE_MS,
   CLERK_NATIVE_AUTH_OPTIONS,
@@ -74,6 +76,7 @@ import { isAgiWorkforceUniversalLinkHost } from '@/src/integrations/universalLin
 import { restoreStoredLanguage } from '@/src/i18n';
 import { subscribeToIOSShareInbox } from '@/src/features/share-preview/iosShareInbox';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
+import { NEW_CHAT_VOICE_TARGET, stageVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import {
   parseSharedFilesParam,
   stagedIntentFileUri,
@@ -219,11 +222,12 @@ function openIntentLink(router: AppRouter, url: string): void {
       router.push('/(app)/camera' as Parameters<typeof router.push>[0]);
       break;
     case 'voice':
-      router.push(
-        (onDeviceRecognizerGuaranteed() ? '/(app)/voice' : '/(app)/(tabs)/chat') as Parameters<
-          typeof router.push
-        >[0],
-      );
+      if (onDeviceRecognizerGuaranteed()) {
+        router.push('/(app)/voice' as Parameters<typeof router.push>[0]);
+      } else {
+        stageVoiceStart(NEW_CHAT_VOICE_TARGET);
+        router.push('/(app)/(tabs)/chat' as Parameters<typeof router.push>[0]);
+      }
       break;
     case 'ask': {
       const prompt = getParam('prompt');
@@ -681,6 +685,12 @@ export default function RootLayout() {
     setStorageStatus('pending');
     initMmkvEncryption()
       .then(async () => {
+        // Clear what the keychain kept from a previous install before anything
+        // reads it: the App Lock flag below, the Clerk session, routing.
+        await forgetKeychainAfterReinstall();
+        hydrateBiometricFlag().catch((err) => {
+          console.warn('[RootLayout] biometric flag hydrate failed:', err);
+        });
         const language = await restoreStoredLanguage();
         if (language.directionChanged && !startupRestartRequested.current) {
           restartStartup('Apply app language direction', () => {
@@ -700,9 +710,6 @@ export default function RootLayout() {
 
   useEffect(() => {
     openSecureStorage();
-    hydrateBiometricFlag().catch((err) => {
-      console.warn('[RootLayout] biometric flag hydrate failed:', err);
-    });
   }, [openSecureStorage]);
 
   useEffect(() => {
@@ -773,9 +780,12 @@ export default function RootLayout() {
 
   // Every arrival is its own event: the same link opened twice must be handled
   // twice, so an arrival carries an id instead of being held as the latest URL.
+  // expo-linking keeps the last received URL in native memory that outlives a
+  // JS reload, so a taken arrival is released there or the reload opens it again.
   useEffect(() => {
     const receive = (incoming: string | null) => {
       if (!incoming) return;
+      Linking.clearInitialURL();
       linkArrivalCount.current += 1;
       setLinkArrival({ id: linkArrivalCount.current, url: incoming });
     };
@@ -925,8 +935,32 @@ export default function RootLayout() {
     }
   }, [linkArrival, isClerkSignedIn, isInitialized, router]);
 
+  const appRouteBlocked =
+    isMmkvReady &&
+    ((cloudAnswerOwed && isCloud && isAgeGateConfirmed(authEnabled && accountAgeConfirmed)) ||
+      resolveRootRedirect({
+        segments: ['(app)'],
+        authEnabled,
+        isClerkLoaded,
+        isClerkSignedIn,
+        onboardingDone: Boolean(storage.getString('onboarding-done')),
+        ageGateConfirmed: isAgeGateConfirmed(authEnabled && accountAgeConfirmed),
+        signInOwedForEndedSession: isSignInOwedForEndedSession(),
+        addingAccount: isCloudAccountAdditionOpenFor(clerkUserId),
+      }) !== null);
+
+  // The extension's inbox keeps a share until it is acknowledged, so it is claimed
+  // only once the person is in the app: a preview pushed during onboarding, sign-in
+  // or the Terms answer would be replaced by the redirect while its receipt stays held.
+  const shareInboxOpen =
+    isInitialized &&
+    isMmkvReady &&
+    !(authEnabled && !isClerkLoaded) &&
+    !appRouteBlocked &&
+    segments[0] === '(app)';
+
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!shareInboxOpen) return;
     return subscribeToIOSShareInbox(
       ({ receiptId, text, truncated, files, unavailableFileCount }) => {
         const handoffKey = stageSharedFileAttachments(files);
@@ -944,21 +978,7 @@ export default function RootLayout() {
         console.warn('[RootLayout] Could not import iOS shared content:', error);
       },
     );
-  }, [isInitialized, router]);
-
-  const appRouteBlocked =
-    isMmkvReady &&
-    ((cloudAnswerOwed && isCloud && isAgeGateConfirmed(authEnabled && accountAgeConfirmed)) ||
-      resolveRootRedirect({
-        segments: ['(app)'],
-        authEnabled,
-        isClerkLoaded,
-        isClerkSignedIn,
-        onboardingDone: Boolean(storage.getString('onboarding-done')),
-        ageGateConfirmed: isAgeGateConfirmed(authEnabled && accountAgeConfirmed),
-        signInOwedForEndedSession: isSignInOwedForEndedSession(),
-        addingAccount: isCloudAccountAdditionOpenFor(clerkUserId),
-      }) !== null);
+  }, [shareInboxOpen, router]);
 
   // A link that arrives before first-run onboarding, sign-in or the Terms answer
   // is held and opened once the person reaches the app, instead of being
@@ -1098,7 +1118,14 @@ export default function RootLayout() {
   }
 
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+    // The resource cache lets Clerk load from its last environment and client
+    // while offline and retry the server when the network returns; without it
+    // an offline or slow cold start settled signed out and fell back to Local.
+    <ClerkProvider
+      publishableKey={CLERK_PUBLISHABLE_KEY}
+      tokenCache={tokenCache}
+      __experimental_resourceCache={resourceCache}
+    >
       <ClerkTokenBridge />
       <CapabilityProvider platform="mobile">
         <GestureHandlerRootView style={{ flex: 1 }}>

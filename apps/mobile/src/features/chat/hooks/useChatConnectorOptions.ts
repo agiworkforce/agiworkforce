@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { fetchConnectorDirectory } from '@/services/connectors';
-import { formatConnectorName } from '@/src/features/settings/cloud-connectors/connectorStatus';
+import {
+  connectionStatus,
+  formatConnectorName,
+} from '@/src/features/settings/cloud-connectors/connectorStatus';
 
 export interface ChatConnectorOption {
   connectorId: string;
@@ -20,7 +23,7 @@ export function useChatConnectorOptions(enabled: boolean): ChatConnectorOption[]
         if (cancelled) return;
         setOptions(
           directory.connectors
-            .filter((connection) => connection.needsReauthorization !== true)
+            .filter((connection) => connectionStatus(connection) !== 'needs-reauthorization')
             .map((connection) => ({
               connectorId: connection.toolConnectorId ?? connection.connectorId,
               label: connection.name ?? formatConnectorName(connection.connectorId),

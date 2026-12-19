@@ -1,7 +1,7 @@
 import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import type React from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useRouter } from 'expo-router';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
@@ -22,7 +22,8 @@ import {
 import { useUser } from '@clerk/expo';
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/src/features/auth/store';
-import { deviceAccountErrorMessage } from '@/src/features/accounts/deviceAccounts';
+import { confirmSignOut } from '@/src/features/accounts/confirmSignOut';
+import { useDeviceAccounts } from '@/src/features/accounts/useDeviceAccounts';
 import { useChatStore } from '@/stores/chatStore';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
@@ -39,6 +40,7 @@ import {
   SUBSCRIPTION_SCREEN_TITLE,
 } from '@/src/features/settings/screenTitles';
 import { UserAvatar } from '@/src/shared/components/UserAvatar';
+import { useCloudProfileStore } from '@/src/features/settings/cloud-account/cloudProfileStore';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { FEATURES } from '@/lib/v1FeatureFlags';
@@ -55,7 +57,8 @@ interface ProfileRowProps {
 export default function ProfileScreen() {
   const colors = useThemeColors();
   const router = useRouter();
-  const { isClerkSignedIn, signOut } = useAuthStore();
+  const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
+  const deviceAccounts = useDeviceAccounts();
   const { user: clerkUser } = useUser();
   const localConversations = useChatStore((s) => s.conversations);
   const loadConversations = useChatStore((s) => s.loadConversations);
@@ -89,6 +92,13 @@ export default function ProfileScreen() {
           return sum + (conversation.messageCount ?? 0);
         }, 0);
 
+  const cloudProfileAvatar = useCloudProfileStore((state) =>
+    state.ownerId === clerkUser?.id && state.loaded ? state.avatarUrl : clerkUser?.imageUrl,
+  );
+  const loadCloudProfile = useCloudProfileStore((state) => state.load);
+  useEffect(() => {
+    if (isCloudMode && isClerkSignedIn && clerkUser?.id) void loadCloudProfile(clerkUser.id);
+  }, [clerkUser?.id, isClerkSignedIn, isCloudMode, loadCloudProfile]);
   const cloudEmail = clerkUser?.primaryEmailAddress?.emailAddress;
   const displayName = isCloudMode
     ? personalization.nickname ||
@@ -120,18 +130,8 @@ export default function ProfileScreen() {
   }, [router]);
 
   const handleSignOut = useCallback(() => {
-    Alert.alert('Log Out', 'Log out of AGI Cloud on this device?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: () =>
-          void signOut().catch((error: unknown) => {
-            Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-          }),
-      },
-    ]);
-  }, [signOut]);
+    confirmSignOut(deviceAccounts, cloudEmail);
+  }, [cloudEmail, deviceAccounts]);
 
   return (
     <SettingsScreenShell title="Profile">
@@ -149,7 +149,7 @@ export default function ProfileScreen() {
         >
           <UserAvatar
             size={76}
-            uri={clerkUser?.imageUrl}
+            uri={isCloudMode ? cloudProfileAvatar : null}
             initials={displayName}
             testID="profile-avatar"
           />
@@ -204,13 +204,13 @@ export default function ProfileScreen() {
               <ProfileRow icon={Brain} label="Memory" onPress={push('/(app)/settings/memory')} />
               <ProfileRow
                 icon={Shield}
-                label="Safety & Security"
+                label="Safety & security"
                 onPress={push('/(app)/settings/safety-security')}
               />
               <ProfileRow
                 icon={Database}
                 isLast
-                label="Data Controls"
+                label="Data controls"
                 onPress={push('/(app)/settings/data-controls')}
               />
             </ProfileGroup>
@@ -236,7 +236,7 @@ export default function ProfileScreen() {
               <ProfileRow
                 icon={LogOut}
                 isLast
-                label="Log Out"
+                label="Log out"
                 onPress={handleSignOut}
                 tone="danger"
               />
@@ -392,7 +392,7 @@ function ProfileRow({
           {value}
         </Text>
       ) : null}
-      {/* Log Out raises a confirm Alert instead of pushing a screen, so the
+      {/* Log out raises a confirm Alert instead of pushing a screen, so the
           danger tone carries no chevron, matching the Settings root. */}
       {tone === 'danger' ? null : <ChevronRight size={17} color={colors.textMuted} />}
     </PressableBox>

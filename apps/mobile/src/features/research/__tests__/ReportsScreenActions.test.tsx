@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert, Share } from 'react-native';
+import { Alert, Share, StyleSheet } from 'react-native';
 import { actionMenuLabels, chooseActionMenuItem } from '@/test-utils/actionMenu';
 
 const mockFetchResearchReports = jest.fn();
@@ -77,6 +77,7 @@ import {
 import { ReportsScreen } from '../ReportsScreen';
 import { useComposerPrefillStore } from '@/src/features/chat/store/composerPrefillStore';
 import { researchReportFollowUpPrompt } from '@agiworkforce/unified-chat/research-report';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const REPORT = {
   id: '6f1c2a40-0d3b-4c55-9a51-1f2e3d4c5b6a',
@@ -218,6 +219,9 @@ describe('asking a follow-up about a research report', () => {
   it("opens the report's chat with the question grounded in the report", async () => {
     const report = { ...REPORT, conversationId: 'conv-report-1' };
     const screen = await openReport(report);
+    expect(
+      StyleSheet.flatten(screen.getByTestId('research-report-follow-up').props.style),
+    ).toMatchObject(contentColumn('reading'));
     const send = screen.getByTestId('research-report-follow-up-send');
     expect(send.props.accessibilityState).toEqual({ disabled: true });
     fireEvent.press(send);

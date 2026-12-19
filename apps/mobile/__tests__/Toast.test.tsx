@@ -8,6 +8,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 import { colors, lightColors, spacing } from '../src/ui/theme/tokens';
 import { ToastHost, showToast } from '../src/shared/components/Toast';
+import { usePublishPinnedSidebarWidth } from '../src/shared/layout/pinnedSidebar';
 import { FLOATING_PRIMARY_ACTION_LIST_PADDING } from '../src/shared/components/FloatingPrimaryAction';
 
 const DEFAULT_MS = 5_000;
@@ -104,6 +105,27 @@ describe('ToastHost timing', () => {
     const host = view.toJSON() as { props: { style: { bottom: number } } };
     expect(host.props.style.bottom).toBeGreaterThanOrEqual(FLOATING_PRIMARY_ACTION_LIST_PADDING);
     advance(ACTION_MS);
+  });
+
+  it('centres on the page beside a pinned sidebar, not on the whole window', async () => {
+    function PinnedSidebar() {
+      usePublishPinnedSidebarWidth(280);
+      return null;
+    }
+    const view = render(
+      <>
+        <PinnedSidebar />
+        <ToastHost />
+      </>,
+    );
+    act(() => showToast('Copied'));
+    await flushPromises();
+
+    const host = StyleSheet.flatten(
+      (view.toJSON() as { props: { style: unknown } }).props.style as object,
+    ) as { start?: number; end?: number };
+    expect(host).toMatchObject({ start: spacing.lg + 280, end: spacing.lg });
+    advance(DEFAULT_MS);
   });
 
   it('does not let a late duration answer for an earlier toast dismiss the newer one', async () => {

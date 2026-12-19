@@ -47,6 +47,17 @@ export function drawerGestureOptions({
 
 type DrawerState = DrawerContentComponentProps['state'] | undefined;
 
+// A page shown with drawerType 'front' (the camera pages) covers the pinned
+// sidebar, so nothing that centres on the page should leave room for it.
+export function focusedPageCoversSidebar(
+  state: DrawerState,
+  descriptors: DrawerContentComponentProps['descriptors'],
+): boolean {
+  const route = state?.routes?.[state.index];
+  if (!route) return false;
+  return descriptors?.[route.key]?.options.drawerType === 'front';
+}
+
 export function isDrawerOpen(state: DrawerState): boolean {
   if (!state?.history) return false;
   return getDrawerStatusFromState(state) === 'open';

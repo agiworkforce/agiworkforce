@@ -214,9 +214,15 @@ import { useTierStore } from '../src/features/billing/store';
 import { useCloudUsageStore } from '../src/features/settings/cloud-usage/store';
 import type { UsageSnapshot } from '../services/usage';
 import { useChatViewStore } from '../stores/chat/chatViewStore';
+import { useAuthStore } from '../src/features/auth/store';
 import * as Clipboard from 'expo-clipboard';
 import { listMediaModels } from '../src/features/chat/actions/mediaMode';
-import { getModelMetadataById, isModelLive, modelsCatalog } from '@agiworkforce/types';
+import {
+  PRODUCT_NAMES,
+  getModelMetadataById,
+  isModelLive,
+  modelsCatalog,
+} from '@agiworkforce/types';
 import { ownerHandler } from '../test-utils/ownerProps';
 import {
   SYNTHETIC_RETIRED_VIDEO_MODEL_ID,
@@ -255,7 +261,6 @@ function resetStores() {
     messages: {},
     chatMode: 'chat',
     chatStyle: 'normal',
-    workMode: 'chat',
     features: {
       webSearch: true,
       imageGen: true,
@@ -271,7 +276,13 @@ function resetStores() {
   });
   useCloudProjectStore.setState({ projects: [], activeProjectId: null });
   useChatAppModeStore.setState({ appMode: 'local' });
-  useChatViewStore.setState({ mediaMode: 'text', selectedMediaModel: {} });
+  useChatViewStore.setState({
+    mediaMode: 'text',
+    selectedMediaModel: {},
+    styleConversationId: null,
+    runAsTaskByConversation: {},
+  });
+  useAuthStore.setState({ isClerkSignedIn: true });
   useModelStore.setState({ selectedModel: SEARCH_CAPABLE_MODEL_ID });
   useTierStore.setState({
     tier: 'free',
@@ -905,25 +916,85 @@ describe('AddToChatSheet', () => {
       expect(getByLabelText('Manage connectors')).toBeTruthy();
     });
 
-    it('no longer offers AGI Work at a paid tier, the drawer owns it now', () => {
+    it('never offers a connection whose authorization expired as usable in this chat', async () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'max' });
+      useTierStore.setState({ grantedCapabilities: ['canUseConnectors'] });
+      const connection = {
+        authType: 'oauth',
+        connectedAt: '2026-10-01T00:00:00.000Z',
+        updatedAt: '2026-10-01T00:00:00.000Z',
+        source: 'oauth',
+      };
+      mockFetchConnectorDirectory.mockResolvedValue({
+        connectors: [
+          { ...connection, id: 'conn-1', connectorId: 'gmail', health: 'needs-reauthorization' },
+          { ...connection, id: 'conn-2', connectorId: 'notion', needsReauthorization: true },
+          { ...connection, id: 'conn-3', connectorId: 'linear' },
+        ],
+        available: [],
+        entries: [],
+        policy: null,
+      });
+      useChatViewStore.setState({
+        styleConversationId: 'chat-42',
+        disabledConnectorIdsByConversation: {},
+      });
 
-      const { queryByText, queryByLabelText } = renderSheet();
+      const { getByLabelText, queryByLabelText, findByText } = renderSheet();
 
-      expect(queryByText('AGI Work')).toBeNull();
-      expect(queryByLabelText('AGI Work off')).toBeNull();
-      expect(useChatStore.getState().workMode).toBe('chat');
+      expect(await findByText('1 on')).toBeTruthy();
+      fireEvent.press(getByLabelText('Connectors'));
+      expect(getByLabelText('Linear on')).toBeTruthy();
+      expect(queryByLabelText('Gmail on')).toBeNull();
+      expect(queryByLabelText('Notion on')).toBeNull();
     });
 
-    it('does not advertise AGI Work to Free users', () => {
+    it('offers Run as task for this chat on a plan with Work, as web does', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
-      useTierStore.setState({ tier: 'free' });
+      useTierStore.setState({ tier: 'max' });
+      useChatViewStore.setState({ styleConversationId: 'chat-42' });
+
+      const { getByLabelText, queryByText } = renderSheet();
+
+      fireEvent(getByLabelText('Run as task off'), 'valueChange', true);
+      expect(useChatViewStore.getState().runAsTaskByConversation).toEqual({ 'chat-42': true });
+      expect(queryByText('Not on your plan')).toBeNull();
+    });
+
+    it('shows a Free account the plan notice for Run as task, with no purchase control', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useTierStore.setState({ tier: 'free', lastRefreshedAt: '2026-12-13T00:00:00.000Z' });
+
+      const { getByLabelText, getByTestId, queryByText, queryByLabelText } = renderSheet();
+
+      expect(queryByLabelText('Run as task off')).toBeNull();
+      fireEvent.press(getByLabelText('Run as task, Not on your plan'));
+      expect(getByTestId('add-to-chat.run-as-task.plan-notice')).toHaveTextContent(
+        new RegExp(`^${PRODUCT_NAMES.work} is included in `),
+      );
+      expect(queryByText(/upgrade|buy|subscribe/i)).toBeNull();
+      expect(useChatViewStore.getState().runAsTaskByConversation).toEqual({});
+    });
+
+    it('waits for the plan before calling Run as task locked', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useTierStore.setState({
+        tier: 'free',
+        lastRefreshedAt: null,
+        capabilityHandshakeReceived: false,
+      });
 
       const { queryByText } = renderSheet();
 
-      expect(queryByText('AGI Work')).toBeNull();
-      expect(useChatStore.getState().workMode).toBe('chat');
+      expect(queryByText('Run as task')).toBeNull();
+    });
+
+    it('offers no Run as task in Local Mode', () => {
+      useTierStore.setState({ tier: 'max' });
+
+      const { queryByText } = renderSheet();
+
+      expect(queryByText('Run as task')).toBeNull();
     });
   });
 
@@ -1477,6 +1548,25 @@ describe('AddToChatSheet', () => {
       add.mockRestore();
     });
 
+    it('mounts no backdrop while closed and lets taps through as it closes', () => {
+      const view = renderSheet();
+      const backdropLayer = () =>
+        view.queryByTestId('add-to-chat-backdrop-layer', { includeHiddenElements: true });
+
+      expect(backdropLayer()).toBeNull();
+
+      fireEvent(view.getByTestId('bottom-sheet'), 'animate', -1, 0);
+      expect(view.getByTestId('bottom-sheet-backdrop')).toBeTruthy();
+      expect(backdropLayer()?.props.pointerEvents).toBe('box-none');
+
+      fireEvent(view.getByTestId('bottom-sheet'), 'animate', 0, -1);
+      expect(backdropLayer()?.props.pointerEvents).toBe('none');
+      expect(view.queryByTestId('bottom-sheet-backdrop')).toBeNull();
+
+      fireEvent(view.getByTestId('bottom-sheet'), 'change', -1);
+      expect(backdropLayer()).toBeNull();
+    });
+
     it('answers back while the sheet slides open and lets it go when that opening is closed', () => {
       const { BackHandler } = require('react-native');
       const remove = jest.fn();
@@ -1610,8 +1700,8 @@ describe('AddToChatSheet', () => {
 
       const sheet = view.getByTestId('bottom-sheet');
       expect(sheet.props.index).toBe(0);
-      expect(view.getByTestId('bottom-sheet-backdrop')).toBeTruthy();
       fireEvent(sheet, 'change', 0);
+      expect(view.getByTestId('bottom-sheet-backdrop')).toBeTruthy();
       fireEvent.press(view.getByLabelText('Close Add to Chat'));
       expect(mockSheetMethods.close).toHaveBeenCalledTimes(1);
 

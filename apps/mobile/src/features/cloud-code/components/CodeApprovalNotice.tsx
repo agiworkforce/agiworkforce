@@ -10,6 +10,7 @@ import { useCodePreferences, useCodePreferencesHydrated } from '@/src/features/s
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
 
 export const CODE_APPROVAL_NOTICE_TITLE = 'Code sessions use your approval setting';
 export const CODE_APPROVAL_NOTICE_GOT_IT = 'Got it';
@@ -100,7 +101,8 @@ function ApprovalNoticeCard({ accountKey }: { accountKey: string }) {
 export function CodeApprovalNotice({ accountKey }: { accountKey: string }) {
   const hydrated = useCodePreferencesHydrated();
   const seen = useCodePreferences((state) => state.approvalNoticeSeenAccounts.includes(accountKey));
+  const turn = usePromptTurn('code-approval-notice', hydrated && !seen);
 
-  if (!hydrated || seen) return null;
+  if (!turn) return null;
   return <ApprovalNoticeCard accountKey={accountKey} />;
 }

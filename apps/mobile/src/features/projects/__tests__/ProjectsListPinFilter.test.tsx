@@ -4,7 +4,6 @@ const mockMarkProjectForSync = jest.fn();
 const mockPush = jest.fn();
 let mockClerkUserId: string | null = null;
 
-jest.mock('@/src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 jest.mock('@/lib/mmkv', () => ({
   rehydrateWhenMmkvReady: jest.fn(),
   whenMmkvReady: jest.fn((cb: () => void) => cb()),

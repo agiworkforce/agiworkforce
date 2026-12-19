@@ -9,6 +9,7 @@ import {
   PUSH_ACCOUNT_BINDING_FIELD,
 } from '@agiworkforce/cloud-contracts';
 import { FEATURES, type FeatureKey } from '@/lib/v1FeatureFlags';
+import { TIMEOUTS } from '@/lib/constants';
 import {
   nativeRouteForProductLink,
   productLinkWebFallbackUrl,
@@ -220,6 +221,16 @@ export async function enablePushNotifications(): Promise<PushDeliveryStatus> {
   return _registrationIssue ? 'unregistered' : 'granted';
 }
 
+/**
+ * Makes this phone's push token stop working when the server could not be told
+ * that the signed-out account left, so its notifications stop reaching the
+ * lock screen. The next registration asks the system for a token again.
+ */
+export async function stopPushDeliveryToThisDevice(): Promise<void> {
+  setPushAccountContext(null);
+  await Notifications.unregisterForNotificationsAsync();
+}
+
 export async function clearDeliveredNotifications(): Promise<void> {
   const steps: Array<[string, () => Promise<unknown>]> = [
     ['dismiss delivered notifications', () => Notifications.dismissAllNotificationsAsync()],
@@ -232,6 +243,22 @@ export async function clearDeliveredNotifications(): Promise<void> {
       console.warn(`[notifications] Could not ${label}:`, error);
     }
   }
+}
+
+/**
+ * The system can leave the push-address request unanswered (seen on the iOS
+ * Simulator), and the screen would otherwise keep saying notifications are
+ * delivered while no address ever reached AGI Cloud.
+ */
+function withinPushTokenDeadline<T>(request: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('The push address request timed out')),
+      TIMEOUTS.DEFAULT,
+    );
+  });
+  return Promise.race([request, deadline]).finally(() => clearTimeout(timer));
 }
 
 export async function registerForPushNotifications(
@@ -255,13 +282,15 @@ export async function registerForPushNotifications(
     if (!selectionIsCurrent()) return null;
 
     const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-    const tokenData = await Notifications.getExpoPushTokenAsync(
-      projectId || devicePushToken
-        ? {
-            ...(projectId ? { projectId } : {}),
-            ...(devicePushToken ? { devicePushToken } : {}),
-          }
-        : undefined,
+    const tokenData = await withinPushTokenDeadline(
+      Notifications.getExpoPushTokenAsync(
+        projectId || devicePushToken
+          ? {
+              ...(projectId ? { projectId } : {}),
+              ...(devicePushToken ? { devicePushToken } : {}),
+            }
+          : undefined,
+      ),
     );
     if (!selectionIsCurrent()) return null;
     const pushToken = tokenData.data;
@@ -384,6 +413,29 @@ function isAllowedRoute(route: string): boolean {
   return ALLOWED_ROUTE_PREFIXES.some(
     ({ prefix, flag }) => route.startsWith(prefix) && (flag === null || FEATURES[flag]),
   );
+}
+
+/**
+ * A notification names a screen by path only. Its route never carries query
+ * parameters, a fragment, encoding or dot segments, because a parameter can
+ * make a screen act on arrival and router.push does not pass the system-link
+ * gate. A conversation route must name a real conversation id.
+ */
+const NOTIFICATION_ROUTE_SHAPE = /^\/\(app\)(?:\/[A-Za-z0-9_()-]+){1,3}$/;
+const CHAT_ROUTE_PREFIX = '/(app)/chat/';
+
+function notificationRoute(route: unknown): string | null {
+  if (typeof route !== 'string' || !NOTIFICATION_ROUTE_SHAPE.test(route)) return null;
+  if (route.startsWith(CHAT_ROUTE_PREFIX)) {
+    const conversationId = route.slice(CHAT_ROUTE_PREFIX.length);
+    return readConversationId({ type: 'chat_message', conversationId }) ? route : null;
+  }
+  return ALLOWED_ROUTE_PREFIXES.some(
+    ({ prefix, flag }) =>
+      (route === prefix || route.startsWith(`${prefix}/`)) && (flag === null || FEATURES[flag]),
+  )
+    ? route
+    : null;
 }
 
 let _navigatorReady = false;
@@ -580,16 +632,18 @@ function handleNotificationResponse(response: Notifications.NotificationResponse
       navigate(approvalRoute(data) as Parameters<typeof router.push>[0]);
       break;
 
-    case 'task_completed':
-      if (data.route && typeof data.route === 'string' && isAllowedRoute(data.route)) {
-        navigate(data.route as Parameters<typeof router.push>[0]);
+    case 'task_completed': {
+      const route = notificationRoute(data.route);
+      if (route) {
+        navigate(route as Parameters<typeof router.push>[0]);
       } else {
-        if (data.route && !isAllowedRoute(data.route as string)) {
+        if (data.route) {
           console.warn('[notifications] Blocked navigation to disallowed route:', data.route);
         }
         navigate({ pathname: '/(app)' as const });
       }
       break;
+    }
 
     case 'schedule_run':
       if (readConversationId(data)) {
@@ -610,9 +664,10 @@ function handleNotificationResponse(response: Notifications.NotificationResponse
     case 'chat_message':
       if (readConversationId(data)) {
         openConversation(readConversationId(data) as string, navigate);
-      } else if (data.route && typeof data.route === 'string') {
-        if (isAllowedRoute(data.route)) {
-          navigate(data.route as Parameters<typeof router.push>[0]);
+      } else if (data.route) {
+        const route = notificationRoute(data.route);
+        if (route) {
+          navigate(route as Parameters<typeof router.push>[0]);
         } else {
           console.warn('[notifications] Blocked navigation to disallowed route:', data.route);
           navigate({ pathname: '/(app)/(tabs)/chat' as const });

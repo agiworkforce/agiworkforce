@@ -1,3 +1,4 @@
+import { AGI_WORK_MODE } from '@agiworkforce/types';
 import { isUuidV7, uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { storage, whenMmkvReady } from '@/lib/mmkv';
 import {
@@ -19,6 +20,8 @@ export interface QueuedMessage {
   content: string;
   model: string;
   skillName?: string;
+  /** Present when the person sent the turn as a task; the replay sends it as one. */
+  workMode?: typeof AGI_WORK_MODE;
   queuedAt: string;
   retryCount: number;
   provenance: OfflineQueueProvenance;
@@ -49,6 +52,7 @@ interface PersistedQueueEntry {
   content: string;
   model: string;
   skillName?: string;
+  workMode?: unknown;
   queuedAt: string;
   retryCount: number;
   provenance: OfflineQueueProvenance;
@@ -95,6 +99,18 @@ function isPersistedQueueEntry(value: unknown): value is PersistedQueueEntry {
   );
 }
 
+/** A stored work mode this build does not know, or on a Local turn, is dropped; the turn replays as plain chat. */
+function withKnownWorkMode(entry: PersistedQueueEntry): QueuedMessage {
+  if (
+    entry.workMode === undefined ||
+    (entry.workMode === AGI_WORK_MODE && entry.provenance.scope === 'cloud')
+  ) {
+    return entry as QueuedMessage;
+  }
+  const { workMode: _unknown, ...rest } = entry;
+  return rest;
+}
+
 function isQueuedSkillName(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
@@ -124,16 +140,11 @@ function requireOfflineQueueProvenance(provenance: OfflineQueueProvenance): Offl
   return { scope: 'cloud', ownerId };
 }
 
-function hasSameProvenance(left: OfflineQueueProvenance, right: OfflineQueueProvenance): boolean {
-  if (left.scope !== right.scope) return false;
-  if (left.scope === 'local') return true;
-  return left.ownerId === (right as { scope: 'cloud'; ownerId: string }).ownerId;
-}
-
 class OfflineMessageQueue {
   private queue: QueuedMessage[] = [];
   private generation = 0;
   private processor: { generation: number } | null = null;
+  private held = new Set<string>();
   private listeners = new Set<() => void>();
   private failureListeners = new Set<(entry: QueuedMessage, error: Error) => void>();
 
@@ -184,6 +195,7 @@ class OfflineMessageQueue {
         content,
         model,
         skillName,
+        workMode,
         queuedAt,
         retryCount,
         provenance,
@@ -194,6 +206,7 @@ class OfflineMessageQueue {
         content,
         model,
         skillName,
+        workMode,
         queuedAt,
         retryCount,
         provenance,
@@ -241,8 +254,14 @@ class OfflineMessageQueue {
         storage.delete(QUEUE_STORAGE_KEY);
         return;
       }
-      const entries = parsed.filter(isPersistedQueueEntry).slice(0, MAX_QUEUE_SIZE);
-      if (entries.length !== parsed.length) {
+      const entries = parsed
+        .filter(isPersistedQueueEntry)
+        .slice(0, MAX_QUEUE_SIZE)
+        .map(withKnownWorkMode);
+      if (
+        entries.length !== parsed.length ||
+        entries.some((entry, index) => entry !== parsed[index])
+      ) {
         storage.set(QUEUE_STORAGE_KEY, JSON.stringify(entries));
       }
       const previousSize = this.queue.length;
@@ -278,16 +297,12 @@ class OfflineMessageQueue {
     ) {
       throw new Error('A queued account skill requires Cloud scope and a non-empty name');
     }
-    const duplicate = this.queue.find(
-      (q) =>
-        q.conversationId === msg.conversationId &&
-        q.content === msg.content &&
-        q.model === msg.model &&
-        q.skillName === msg.skillName &&
-        hasSameProvenance(q.provenance, provenance),
-    );
-    if (duplicate) return duplicate;
-
+    if (
+      msg.workMode !== undefined &&
+      (provenance.scope !== 'cloud' || msg.workMode !== AGI_WORK_MODE)
+    ) {
+      throw new Error('A queued task requires Cloud scope');
+    }
     if (this.queue.length >= MAX_QUEUE_SIZE) {
       throw new OfflineQueueAdmissionError('queue-full');
     }
@@ -324,7 +339,7 @@ class OfflineMessageQueue {
   }
 
   async processQueue(
-    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy'>,
+    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy' | 'refused'>,
     isReady: () => boolean = () => true,
   ): Promise<void> {
     if (this.processor || this.queue.length === 0) return;
@@ -358,6 +373,7 @@ class OfflineMessageQueue {
         const entry = this.queue.find(
           (queued) =>
             !busyConversations.has(queued.conversationId) &&
+            !this.held.has(queued.conversationId) &&
             queued.provenance.scope === currentMode &&
             (queued.provenance.scope === 'local' || currentAccount !== null),
         );
@@ -374,6 +390,13 @@ class OfflineMessageQueue {
           }
           if (outcome === 'conversation-busy') {
             busyConversations.add(entry.conversationId);
+            continue;
+          }
+          // A refusal (consent, plan, content filter) gives the same answer
+          // on every attempt and raises its own prompt, so it fails at once
+          // instead of being retried.
+          if (outcome === 'refused') {
+            this.dropEntry(entry, new Error('The queued message was not accepted for sending.'));
             continue;
           }
           this.queue = this.queue.filter((queued) => queued !== entry);
@@ -399,9 +422,7 @@ class OfflineMessageQueue {
           }
 
           this.persistToStorage();
-          const delay = backoffDelay(entry.retryCount - 1);
-          await sleep(delay);
-          break;
+          await sleep(backoffDelay(entry.retryCount - 1));
         }
       }
     } finally {
@@ -414,6 +435,7 @@ class OfflineMessageQueue {
 
   clear(): void {
     this.generation += 1;
+    this.held.clear();
     const cleared = this.queue;
     this.queue = [];
     for (const entry of cleared) this.reportFailure(entry, new Error('Queue cleared'));
@@ -436,6 +458,54 @@ class OfflineMessageQueue {
     this.persistToStorage();
   }
 
+  /**
+   * While a chat's delete is waiting on Cloud, its unsent prompts stay queued
+   * but are not replayed, so a reconnect cannot send them into a chat that is
+   * being deleted. Release puts them back in line when the delete fails.
+   */
+  holdConversation(conversationId: string): void {
+    this.held.add(conversationId);
+  }
+
+  releaseConversation(conversationId: string): void {
+    if (!this.held.delete(conversationId)) return;
+    if (this.queue.some((entry) => entry.conversationId === conversationId)) this.notify();
+  }
+
+  isHeld(conversationId: string): boolean {
+    return this.held.has(conversationId);
+  }
+
+  /**
+   * A deleted chat takes its unsent prompts with it: they are removed without a
+   * failure report, since there is no chat left to show one in.
+   */
+  discardConversation(conversationId: string): void {
+    this.discardWhere((entry) => entry.conversationId === conversationId);
+  }
+
+  /**
+   * Deleting every Cloud chat of an account takes all of that account's unsent
+   * Cloud prompts with it. Local prompts and other accounts' prompts stay.
+   */
+  discardCloudEntries(ownerId: string): void {
+    const owner = normalizedOwnerId(ownerId);
+    if (!owner) return;
+    this.discardWhere(
+      (entry) =>
+        isOfflineQueueProvenance(entry.provenance) &&
+        entry.provenance.scope === 'cloud' &&
+        entry.provenance.ownerId === owner,
+    );
+  }
+
+  private discardWhere(removed: (entry: QueuedMessage) => boolean): void {
+    const retained = this.queue.filter((entry) => !removed(entry));
+    if (retained.length === this.queue.length) return;
+    this.queue = retained;
+    this.persistToStorage();
+  }
+
   private dropEntry(entry: QueuedMessage, error: Error): void {
     if (!this.queue.includes(entry)) return;
     this.queue = this.queue.filter((queued) => queued !== entry);
@@ -444,8 +514,18 @@ class OfflineMessageQueue {
   }
 }
 
+/**
+ * Builds before 2026-12-13 wrote each prompt to this key and removed it on the
+ * next line, so a crash in between could leave a prompt behind. Nothing reads it.
+ */
+const RETIRED_SEND_QUEUE_KEY = 'agiworkforce.queue.mobile';
+
 export const offlineQueue = new OfflineMessageQueue();
-whenMmkvReady(() => offlineQueue.restoreFromStorage());
+whenMmkvReady(() => {
+  if (storage.getString(RETIRED_SEND_QUEUE_KEY) !== undefined)
+    storage.delete(RETIRED_SEND_QUEUE_KEY);
+  offlineQueue.restoreFromStorage();
+});
 
 export function clearAccountScopedOfflineQueue(): void {
   offlineQueue.clearAccountScopedEntries();

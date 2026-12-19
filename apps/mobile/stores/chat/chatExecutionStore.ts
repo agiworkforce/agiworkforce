@@ -3,7 +3,6 @@ import { Alert, AppState } from 'react-native';
 import { create } from 'zustand';
 import { TIMEOUTS } from '@/lib/constants';
 import {
-  QueueFullError,
   applyAgentActivityEvent,
   finishAgentActivityLocally,
   type AgentActivityState,
@@ -15,7 +14,6 @@ import {
   resolveLocalChatAttachment,
   resolveLocalChatAttachmentUrl,
 } from '@/services/localChatAttachments';
-import { getMobileSendQueue } from '@/lib/sendQueue';
 import { api, ApiPaywallError } from '@/services/api';
 import {
   ApiFreeCapacityError,
@@ -23,7 +21,11 @@ import {
   CloudCredentialUnavailableError,
   UPLOAD_ACCOUNT_UNCONFIRMED_MESSAGE,
 } from '@/services/apiErrors';
-import { freeUsageLimitMessage, withFailureReference } from '@/services/failureCopy';
+import {
+  freeUsageLimitMessage,
+  refusalResetsAt,
+  withFailureReference,
+} from '@/services/failureCopy';
 import { contextWindowFullFailureDetails } from '@/src/features/chat/contextWindowFull';
 import {
   buildAttachedDocumentContext,
@@ -57,7 +59,10 @@ import {
   type StreamCallbacks,
   type StreamDelta,
 } from '@/services/streaming';
+import { StreamTimedOutError } from '@/services/streamTimedOut';
+import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import {
+  BACKGROUND_INTERRUPTED_FAILURE,
   CONNECTION_LOST_FAILURE,
   StreamConnectionLostError,
 } from '@/services/streamConnectionLost';
@@ -84,6 +89,11 @@ import {
   type FreeQuotaMessageContent,
   normalizePromotionalChatHistory,
   INTERACTIVE_CARD_RESPONSE_PATH,
+  readWorkModeSignal,
+  readWorkWithheldSignal,
+  WORK_MODE_DELTA_KEY,
+  WORK_WITHHELD_DELTA_KEY,
+  type WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
 import {
   createToolCallAccumulator,
@@ -208,7 +218,12 @@ import {
   settleResearchRun,
   type ResearchRunState,
 } from '@/src/features/chat/utils/researchRunState';
-import type { CloudWorkMode } from '@agiworkforce/types';
+import {
+  AGI_WORK_MODE,
+  CLOUD_WORK_MODE_AUTO,
+  type CloudWorkMode,
+  type CloudWorkModeRequest,
+} from '@agiworkforce/types';
 import { buildAgiWorkGoalInput, type AgiWorkGoalInput } from '@/src/features/tasks/agiWorkGoal';
 import {
   clarifyCardNeedsResume,
@@ -248,7 +263,7 @@ import {
 } from '@/src/features/tasks/service';
 import { managedCloudChat } from '@/services/managedCloudChat';
 import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
-import { getProviderOffering } from '@agiworkforce/types';
+import { classifyManagedQuotaErrorCode, getProviderOffering } from '@agiworkforce/types';
 import {
   PROJECT_FILE_CITATIONS_METADATA_KEY,
   WEB_SEARCH_CITATION_DELTA_KEY,
@@ -291,6 +306,7 @@ import {
 import {
   EMPTY_RESPONSE_FAILURE,
   parseStreamFailure,
+  streamFailureNoticeText,
   turnProducedNothing,
   type StreamFailure,
 } from '@/src/features/chat/utils/messageStreamError';
@@ -343,8 +359,10 @@ export interface SendMessageOptions {
    */
   branchParentId?: string | null;
   /**
-   * Start this turn as an AGI Work run regardless of the composer's mode. The
-   * plan entitlement still decides, an unentitled account falls back to chat.
+   * 'agiwork' runs this turn as a task (Run as task, a voice task, a plan
+   * approval). Absent, the server decides between chat and Work, as on web. An
+   * account whose plan lacks Work asks the server to decide instead, so the
+   * reply can say Work was withheld rather than failing the turn.
    */
   workMode?: CloudWorkMode;
   agiWorkGoal?: AgiWorkGoalInput;
@@ -369,7 +387,10 @@ export interface SendMessageOptions {
   retryOfMessageId?: string;
 }
 
-export type SendErrorRetry = { kind: 'resend' } | { kind: 'regenerate'; messageId: string };
+export type SendErrorRetry =
+  | { kind: 'resend' }
+  /** `refused`: the server turned the request away, so no answer can still arrive for it. */
+  | { kind: 'regenerate'; messageId: string; refused?: true };
 
 interface DeferredSend {
   content: string;
@@ -380,13 +401,19 @@ interface DeferredSend {
 
 interface ExecutionState {
   isStreaming: boolean;
+  /**
+   * A Cloud message held until the account's plan arrives: it is shown in its
+   * chat with a loading line, since no model can be chosen for it yet.
+   */
+  planWait: { conversationId: string; content: string } | null;
   streamingConversationIds: string[];
   reconnectingMessageIds: string[];
   toolInputSendErrors: Record<string, string>;
   streamingContent: string;
   streamingReasoning: string;
   error: string | null;
-  failureCode: { message: string; code: string } | null;
+  /** `work` marks a failure of a turn that ran, or was asked to run, as AGI Work. */
+  failureCode: { message: string; code: string; work?: true } | null;
   paywallError: PaywallErrorState | null;
   providerConsentError: ProviderConsentErrorState | null;
   freeCapacityError: FreeCapacityErrorState | null;
@@ -396,6 +423,14 @@ interface ExecutionState {
   isEditing: boolean;
 
   sendMessage: (
+    conversationId: string,
+    content: string,
+    model: string,
+    attachments?: Attachment[],
+    options?: SendMessageOptions,
+  ) => Promise<boolean>;
+  /** The send itself; call sendMessage, which marks the turn in flight around it. */
+  dispatchSendMessage: (
     conversationId: string,
     content: string,
     model: string,
@@ -1136,15 +1171,25 @@ function markReconnecting(
   });
 }
 
+// A send counts as in flight from the moment sendMessage starts, not only once
+// its stream opens: the preparation before it (consent, uploads, a new chat's
+// handed-off turn) would otherwise show an idle composer whose send slot
+// offers live voice to a second tap. The mark covers only that preparation:
+// it is dropped when the stream opens, so every path that ends a stream keeps
+// owning the flag after that.
+const dispatchingConversations = new Set<string>();
+
 function streamingFlags(): { isStreaming: boolean; streamingConversationIds: string[] } {
+  const inFlight = new Set([...streamingConversations, ...dispatchingConversations]);
   return {
-    isStreaming: streamingConversations.size > 0,
-    streamingConversationIds: Array.from(streamingConversations),
+    isStreaming: inFlight.size > 0,
+    streamingConversationIds: Array.from(inFlight),
   };
 }
 
-// A turn cut off here was not finished by the model, so its row settles as
-// stopped and offers Try again instead of reading as a complete answer.
+// A turn cut off here was not finished by the model and was not stopped by the
+// person, so its row settles as interrupted (Continue or Try again), never as
+// a Stop press and never as a complete answer.
 const stalledConversations = new Set<string>();
 
 AppState.addEventListener('change', (nextState) => {
@@ -1542,6 +1587,18 @@ function stoppedByUser(message: ChatMessage): ChatMessage {
   };
 }
 
+function interruptedInBackground(message: ChatMessage, completedAtMs: number): ChatMessage {
+  const failure = { ...BACKGROUND_INTERRUPTED_FAILURE };
+  return settleMessageTurnState(
+    message.role === 'assistant'
+      ? { ...message, isStreaming: false, metadata: { ...message.metadata, streamError: failure } }
+      : { ...message, isStreaming: false },
+    'failed',
+    completedAtMs,
+    failure.message,
+  );
+}
+
 function settleMessageTurnState(
   message: ChatMessage,
   status: 'failed' | 'cancelled',
@@ -1924,6 +1981,19 @@ function putBackActiveLeaf(conversationId: string, leaf: string | null | undefin
  * left naming that row would hang the next turn off a row that no longer
  * exists, and the walk up from it would stop there and hide every earlier turn.
  */
+export const PLAN_NOT_LOADED_MESSAGE = "Your plan didn't load, so this wasn't sent. Try again.";
+
+function cloudPlanKnown(): boolean {
+  const tier = useTierStore.getState();
+  return tier.capabilityHandshakeReceived || tier.lastRefreshedAt !== null;
+}
+
+function releasePickerCopy(uri: string): void {
+  discardPickerCopy(uri).catch((error: unknown) => {
+    console.warn('[chatExecutionStore] A picker copy stayed in the cache until sign-out:', error);
+  });
+}
+
 function moveLeafOffRemovedRow(
   conversationId: string,
   rowsWithRemoved: ChatMessage[],
@@ -2091,6 +2161,7 @@ async function uploadAgreedBeforeDeferring(
 
 export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
   isStreaming: false,
+  planWait: null,
   streamingConversationIds: [],
   reconnectingMessageIds: [],
   toolInputSendErrors: {},
@@ -2141,7 +2212,18 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
   },
   clearProviderConsentError: () => set({ providerConsentError: null }),
 
-  sendMessage: async (conversationId, content, model, attachments, options) => {
+  sendMessage: (conversationId, content, model, attachments, options) => {
+    dispatchingConversations.add(conversationId);
+    set({ ...streamingFlags() });
+    return get()
+      .dispatchSendMessage(conversationId, content, model, attachments, options)
+      .finally(() => {
+        if (!dispatchingConversations.delete(conversationId)) return;
+        set({ ...streamingFlags() });
+      });
+  },
+
+  dispatchSendMessage: async (conversationId, content, model, attachments, options) => {
     const postponeOfflineReplayIfBusy = () => {
       if (!options?.onOfflineReplayBusy || !hasActiveConversationSend(conversationId)) return false;
       options.onOfflineReplayBusy();
@@ -2153,20 +2235,6 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const set = failureScopedSet(conversationId, () => failureRetry);
     if (refuseFilteredSend(content)) return false;
 
-    const queue = getMobileSendQueue();
-    try {
-      queue.enqueue({ value: content, mode: 'prompt' });
-    } catch (err) {
-      if (err instanceof QueueFullError) {
-        Alert.alert(
-          'Queue full',
-          `The "${err.lane}" lane is at capacity. Please wait for prior sends to drain.`,
-        );
-        return false;
-      }
-      throw err;
-    }
-    queue.dequeue();
     set({ providerConsentError: null, freeCapacityError: null });
 
     if (abortControllers.has(conversationId)) {
@@ -2336,8 +2404,32 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         return false;
       }
       if (!isTurnAccountCurrent()) return false;
-      await ensureCloudEntitlementsReadyForRequest();
-      if (!isTurnAccountCurrent()) return false;
+      const heldForPlan = !cloudPlanKnown();
+      if (heldForPlan) set({ planWait: { conversationId, content } });
+      const releasedPlanWait = (): Partial<ExecutionState> =>
+        heldForPlan && get().planWait?.conversationId === conversationId ? { planWait: null } : {};
+      try {
+        await ensureCloudEntitlementsReadyForRequest();
+      } catch (error) {
+        set(releasedPlanWait());
+        throw error;
+      }
+      if (!isTurnAccountCurrent()) {
+        set(releasedPlanWait());
+        return false;
+      }
+      // Auto chooses for the account's plan; with the plan still unknown it
+      // would choose for a guessed one, so the message waits for a retry.
+      if (isAutoModeModelId(requestedModel) && !cloudPlanKnown()) {
+        set({
+          ...releasedPlanWait(),
+          error: PLAN_NOT_LOADED_MESSAGE,
+          paywallError: null,
+          ...streamingFlags(),
+        });
+        return false;
+      }
+      set(releasedPlanWait());
 
       if (isFreeQuotaChat) {
         const freeOffering = await ensureReadyFreeQuotaOffering(requestedModel);
@@ -2419,6 +2511,9 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       : options?.interactiveCardResume || options?.branchParentId !== undefined
         ? null
         : { kind: 'resend' };
+    // Picker copies whose bytes are now in Cloud; removed once the turn is
+    // accepted, since until then the composer may still need them for a retry.
+    const pickerCopiesUploaded: string[] = [];
     if (shouldUseLocalRuntime && attachments && attachments.length > 0) {
       uploadedAttachments = createLocalAttachmentReferences(attachments);
     } else if (attachments && attachments.length > 0) {
@@ -2479,6 +2574,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           }
 
           if (successful.length > 0) {
+            for (const { attachment } of successful) pickerCopiesUploaded.push(attachment.uri);
             uploadedAttachments = [
               ...reusableCloudAttachments,
               ...successful.map(({ result }) => ({
@@ -2542,7 +2638,12 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       !regenerateAnchor &&
       !resumesCardTurn
     ) {
+      const handedOver = uploadedAttachments;
       uploadedAttachments = await keepLocalChatAttachments(conversationId, uploadedAttachments);
+      uploadedAttachments.forEach((kept, index) => {
+        const original = handedOver[index];
+        if (original && kept.url !== original.url) releasePickerCopy(original.url);
+      });
       if (!isTurnAccountCurrent()) return false;
     }
     const userMessageParentId = regenerateAnchor
@@ -2650,19 +2751,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       }
     }
 
+    // A Free turn tells earlier tool calls as text (`normalizePromotionalChatHistory` below).
     const historyMessages = wireHistory(existingMessages, executionMode, earlierDocumentContext);
-
-    if (
-      isFreeQuotaChat &&
-      historyMessages.some((message) => !['system', 'user', 'assistant'].includes(message.role))
-    ) {
-      set({
-        error: 'This Free model cannot continue this conversation. Start a new Free chat.',
-        paywallError: null,
-        ...streamingFlags(),
-      });
-      return false;
-    }
 
     const imageUploads = uploadedAttachments?.filter((a) => a.mimeType.startsWith('image/'));
     const fileUploads = uploadedAttachments?.filter((a) => !a.mimeType.startsWith('image/'));
@@ -2803,6 +2893,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         .getState()
         .conversations.find((conversation) => conversation.id === conversationId)?.temporary ===
       true;
+    const leafBeforeTurn = activeLeafOf(conversationId);
+    let serverLeafMovedToBranchPoint = false;
     if (branchPoint && executionMode === 'cloud' && !conversationIsTemporary) {
       try {
         await writeCloudBranchPoint(
@@ -2820,7 +2912,24 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         return false;
       }
       if (!isTurnAccountCurrent()) return false;
+      serverLeafMovedToBranchPoint = true;
     }
+    // A regenerate that ends without a version hands the thread back as it
+    // was: the leaf the reader was on, here and on the server, where writing
+    // the branch point moved the leaf onto the question. Left there, every
+    // turn after the question disappears on this and every other device.
+    const handBackThreadWithoutVersion = (rowsWithRemoved: ChatMessage[]) => {
+      if (!regenerateAnchor) return;
+      const leaf = leafBeforeTurn ?? resolveSurvivingLeaf(rowsWithRemoved, assistantMessageId);
+      if (!leaf) return;
+      setLocalActiveLeaf(conversationId, leaf);
+      if (!serverLeafMovedToBranchPoint) return;
+      managedCloudChat
+        .updateConversation(conversationId, { activeLeafMessageId: leaf })
+        .catch((error: unknown) => {
+          console.warn('[chatExecutionStore] The thread was not handed back on the server:', error);
+        });
+    };
 
     if (isFreeQuotaChat) {
       try {
@@ -2909,6 +3018,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     }
 
     options?.onAccepted?.();
+    for (const uri of pickerCopiesUploaded) releasePickerCopy(uri);
 
     if (userMessage && !isTemporaryChat && !conversationIsTemporary && hasMemoryCommand(content)) {
       void answerMemoryCommand(
@@ -2938,7 +3048,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             ),
         },
       }));
-      if (assistantParentId !== undefined) {
+      if (regenerateAnchor) handBackThreadWithoutVersion(rowsWithAnswer);
+      else if (assistantParentId !== undefined) {
         moveLeafOffRemovedRow(conversationId, rowsWithAnswer, assistantMessageId);
       }
       return true;
@@ -2954,6 +3065,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     }
     abortControllers.set(conversationId, controller);
     streamingConversations.add(conversationId);
+    dispatchingConversations.delete(conversationId);
     if (executionMode === 'cloud') {
       cloudStreamingConversations.add(conversationId);
     }
@@ -3237,8 +3349,10 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         executionModelMetadata?.capabilities?.tools === true &&
         (officeFormat !== null || options?.skillTools?.officeCreation === true);
       if (officeFormat !== null) useOutputFormatStore.getState().setFormat(null);
-      const requestedWorkMode = options?.workMode ?? useChatViewStore.getState().workMode;
-      const workMode = isCapabilityRequestable('canUseAgiWork') ? requestedWorkMode : 'chat';
+      const workMode: CloudWorkModeRequest =
+        options?.workMode === AGI_WORK_MODE && !isCapabilityRequestable('canUseAgiWork')
+          ? CLOUD_WORK_MODE_AUTO
+          : (options?.workMode ?? CLOUD_WORK_MODE_AUTO);
       const composerAgiWorkGoal =
         workMode === 'agiwork' && !options?.agiWorkGoal && !resumesCardTurn
           ? buildAgiWorkGoalInput(content)
@@ -3264,6 +3378,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       let turnResearch: ResearchRunState | undefined;
       let turnAgiWorkPlan: AgiWorkPlanStep[] | undefined;
       let turnAgiWorkPlanReview: AgiWorkPlanReviewState | undefined;
+      let turnWorkWithheld: WorkWithheldReason | undefined;
+      let turnRanAsWork = workMode === AGI_WORK_MODE;
       let turnCodeExecutionResult: CodeExecutionResult | undefined;
 
       const webSearchRequested = webSearchEnabled && !isFreeQuotaChat;
@@ -3300,6 +3416,30 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         thinkingEnabled,
       });
 
+      // The server saves the question from the turn's last user text, so it
+      // writes the question only when that text is what the person typed; a
+      // question carrying inlined document text stays with the sync push, and
+      // so does its answer, whose parent the server could not find yet.
+      const freshQuestion = userMessage && !branchPoint ? userMessage : undefined;
+      const serverSavedTurn =
+        freshQuestion && messageContent !== content
+          ? {}
+          : {
+              assistant_message_id: assistantMessageId,
+              ...(assistantParentId !== undefined
+                ? { assistant_parent_id: assistantParentId }
+                : {}),
+              ...(freshQuestion
+                ? {
+                    user_message: {
+                      id: freshQuestion.id,
+                      metadata: freshQuestion.metadata ?? {},
+                      ...(freshQuestion.parentId ? { parent_id: freshQuestion.parentId } : {}),
+                    },
+                  }
+                : {}),
+            };
+
       if (userMessage) {
         recordInFlightTurnSend({
           conversationId,
@@ -3334,7 +3474,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               stream: true,
               operationId: assistantMessageId,
               ...(CLOUD_CONVERSATION_ID.test(conversationId)
-                ? { conversation_id: conversationId }
+                ? { conversation_id: conversationId, ...serverSavedTurn }
                 : {}),
               thinking: thinkingEnabled,
               ...(turnEffort ? { effort: turnEffort } : {}),
@@ -3399,12 +3539,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               ...(disabledConnectorIds.length > 0
                 ? { disabled_connector_ids: disabledConnectorIds }
                 : {}),
-              ...(workMode === 'agiwork' ? { work_mode: workMode } : {}),
+              work_mode: workMode,
               ...(workMode === 'agiwork' && agiWorkGoal ? { agi_work_goal: agiWorkGoal } : {}),
               ...(suppliedAgiWorkPlan?.length
                 ? { agi_work_plan: { steps: suppliedAgiWorkPlan } }
                 : {}),
-              ...(composerAgiWorkGoal ? { agi_work_plan_approval: true } : {}),
               ...(options?.skillName ? { skill_name: options.skillName } : {}),
               ...(isTemporaryChat && !useSettingsStore.getState().temporaryChatPersonalized
                 ? { personalization: false as const }
@@ -3475,6 +3614,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           },
           onTurnNotices: (notices) => {
             if (!isTurnAccountCurrent()) return;
+            if (notices.workMode === AGI_WORK_MODE) turnRanAsWork = true;
             msgStore.setState((s) => ({
               messages: {
                 ...s.messages,
@@ -3667,6 +3807,10 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               if (plan.steps) turnAgiWorkPlan = plan.steps;
               if (plan.review) turnAgiWorkPlanReview = plan.review;
             }
+            turnWorkWithheld ??= readWorkWithheldSignal(delta[WORK_WITHHELD_DELTA_KEY]);
+            if (readWorkModeSignal(delta[WORK_MODE_DELTA_KEY]) === AGI_WORK_MODE) {
+              turnRanAsWork = true;
+            }
 
             if (typeof delta.finish_reason === 'string' && delta.finish_reason) {
               turnFinishReason = delta.finish_reason;
@@ -3697,6 +3841,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                 cloudAgentRun ||
                 turnResearch ||
                 turnAgiWorkPlan ||
+                turnWorkWithheld ||
                 liveGeneratedFiles ||
                 liveInteractiveCards ||
                 turnCodeExecutionResult
@@ -3721,6 +3866,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                         ...(turnAgiWorkPlanReview
                           ? { agiWorkPlanReview: turnAgiWorkPlanReview }
                           : {}),
+                        ...(turnWorkWithheld ? { workWithheld: turnWorkWithheld } : {}),
                       },
                     }
                   : {}),
@@ -4025,11 +4171,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             }
             const connectionLost = error instanceof StreamConnectionLostError;
             const answer = msgs.find((row) => row.id === assistantMessageId);
-            if (
-              offlineReplay &&
-              userMessage &&
-              connectionLost &&
-              inFlightTurnFor(conversationId, userMessage.id) &&
+            const answeredNothing =
               !answer?.reasoning?.trim() &&
               turnPendingApprovals.length === 0 &&
               turnPendingInputs.length === 0 &&
@@ -4046,7 +4188,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   turnFinishReason,
                 ),
                 hasStreamError: turnStreamError !== undefined,
-              })
+              });
+            if (
+              offlineReplay &&
+              userMessage &&
+              connectionLost &&
+              inFlightTurnFor(conversationId, userMessage.id) &&
+              answeredNothing
             ) {
               preserveOfflineRecovery = true;
               currentMsgStore.setState((state) => ({
@@ -4077,7 +4225,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   }
                 : connectionLost
                   ? { message: CONNECTION_LOST_FAILURE.message, code: null }
-                  : { message: GENERIC_TURN_FAILURE, code: null };
+                  : error instanceof StreamTimedOutError
+                    ? { message: error.message, code: null }
+                    : { message: GENERIC_TURN_FAILURE, code: null };
+            const resetsAt =
+              error instanceof ApiHttpError ? refusalResetsAt(error.body) : undefined;
             const turnFailure: StreamFailure =
               error instanceof ApiHttpError
                 ? {
@@ -4087,11 +4239,41 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       ? { retryAfterSeconds: error.retryAfterSeconds }
                       : {}),
                     ...(error.requestId ? { requestId: error.requestId } : {}),
+                    ...(resetsAt ? { resetsAt } : {}),
                     ...contextWindowFullFailureDetails(error),
                   }
                 : connectionLost
                   ? { ...CONNECTION_LOST_FAILURE }
-                  : { message: GENERIC_TURN_FAILURE };
+                  : error instanceof StreamTimedOutError
+                    ? { message: error.message }
+                    : { message: GENERIC_TURN_FAILURE };
+            // A new version the allowance refused before it said anything is not a
+            // version: the answer the person asked to replace stays in view, and
+            // the refusal, with when the allowance comes back, shows above the
+            // composer with Retry.
+            if (
+              regenerateAnchor &&
+              answeredNothing &&
+              error instanceof ApiHttpError &&
+              classifyManagedQuotaErrorCode(error.code)?.showResetTime === true
+            ) {
+              currentMsgStore.setState((state) => ({
+                messages: {
+                  ...state.messages,
+                  [conversationId]: msgs.filter((row) => row.id !== assistantMessageId),
+                },
+              }));
+              handBackThreadWithoutVersion(msgs);
+              failureRetry = { kind: 'regenerate', messageId: regenerateAnchor.id, refused: true };
+              set({
+                ...streamingFlags(),
+                streamingContent: '',
+                streamingReasoning: '',
+                error: streamFailureNoticeText({ metadata: { streamError: turnFailure } }),
+                failureCode: null,
+              });
+              return;
+            }
             if (agentActivity) {
               agentActivity = finishAgentActivityLocally(agentActivity, {
                 status: 'failed',
@@ -4129,7 +4311,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               streamingContent: '',
               streamingReasoning: '',
               error: failure.message,
-              failureCode: failure.code ? { message: failure.message, code: failure.code } : null,
+              failureCode: failure.code
+                ? {
+                    message: failure.message,
+                    code: failure.code,
+                    ...(turnRanAsWork ? { work: true as const } : {}),
+                  }
+                : null,
             });
           },
         },
@@ -4288,12 +4476,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             const completedAtMs = Date.now();
             const settledMessages = sweepMsgs.map((m) =>
               m.id === assistantMessageId && m.isStreaming
-                ? settleMessageTurnState(
-                    stalled ? stoppedByUser(m) : { ...m, isStreaming: false },
-                    controller.signal.aborted ? 'cancelled' : 'failed',
-                    completedAtMs,
-                    controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
-                  )
+                ? stalled
+                  ? interruptedInBackground(m, completedAtMs)
+                  : settleMessageTurnState(
+                      { ...m, isStreaming: false },
+                      controller.signal.aborted ? 'cancelled' : 'failed',
+                      completedAtMs,
+                      controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
+                    )
                 : m,
             );
             sweepStore.setState((s) => ({
@@ -4494,6 +4684,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const controller = new AbortController();
     abortControllers.set(conversationId, controller);
     streamingConversations.add(conversationId);
+    dispatchingConversations.delete(conversationId);
     cloudStreamingConversations.add(conversationId);
     lastDeltaTimes.set(conversationId, Date.now());
     set({
@@ -5013,12 +5204,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           const completedAtMs = Date.now();
           const settledMessages = sweepMsgs.map((m) =>
             m.id === assistantMessageId && m.isStreaming
-              ? settleMessageTurnState(
-                  stalled ? stoppedByUser(m) : { ...m, isStreaming: false },
-                  controller.signal.aborted ? 'cancelled' : 'failed',
-                  completedAtMs,
-                  controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
-                )
+              ? stalled
+                ? interruptedInBackground(m, completedAtMs)
+                : settleMessageTurnState(
+                    { ...m, isStreaming: false },
+                    controller.signal.aborted ? 'cancelled' : 'failed',
+                    completedAtMs,
+                    controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
+                  )
               : m,
           );
           sweepStore.setState((s) => ({
@@ -5094,7 +5287,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const disabledConnectorIds = chatView.disabledConnectorIdsByConversation[conversationId] ?? [];
     const messages: WireHistoryEntry[] = [
       ...(viewSystemPrompt ? [{ role: 'system', content: viewSystemPrompt }] : []),
-      ...wireHistory(thread, 'cloud'),
+      ...wireHistory(thread, 'cloud', new Map(), { continuing: true }),
       { role: 'user', content: CONTINUE_GENERATION_INSTRUCTION },
     ];
 
@@ -5105,6 +5298,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const controller = new AbortController();
     abortControllers.set(conversationId, controller);
     streamingConversations.add(conversationId);
+    dispatchingConversations.delete(conversationId);
     cloudStreamingConversations.add(conversationId);
     cancelledBeforeStream.delete(conversationId);
     lastDeltaTimes.set(conversationId, Date.now());
@@ -5363,22 +5557,31 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       }
       streamingConversations.delete(conversationId);
       cloudStreamingConversations.delete(conversationId);
+      const stalled = stalledConversations.delete(conversationId);
       if (isAccountCurrent()) {
         const stillStreaming = (
           getConversationMessageStore(conversationId).getState().messages[conversationId] ?? []
         ).some((m) => m.id === assistantMessageId && m.isStreaming);
         if (stillStreaming) {
-          const settled = patchAnswer((m) => ({
-            ...m,
-            isStreaming: false,
-            metadata: {
-              ...m.metadata,
-              finishReason: controller.signal.aborted ? 'stopped' : priorFinishReason,
-              ...(!controller.signal.aborted && priorStreamError !== undefined
-                ? { streamError: priorStreamError }
-                : {}),
-            },
-          }));
+          const settled = patchAnswer((m) =>
+            stalled
+              ? {
+                  ...m,
+                  isStreaming: false,
+                  metadata: { ...m.metadata, streamError: { ...BACKGROUND_INTERRUPTED_FAILURE } },
+                }
+              : {
+                  ...m,
+                  isStreaming: false,
+                  metadata: {
+                    ...m.metadata,
+                    finishReason: controller.signal.aborted ? 'stopped' : priorFinishReason,
+                    ...(!controller.signal.aborted && priorStreamError !== undefined
+                      ? { streamError: priorStreamError }
+                      : {}),
+                  },
+                },
+          );
           pushCloudAssistantUpdate(conversationId, settled, assistantMessageId);
         }
       }
@@ -5394,6 +5597,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       if (!targetId) {
         const cid = currentId;
         if (cid) {
+          dispatchingConversations.delete(cid);
           activeCloudRuns.delete(cid);
           cancelledBeforeStream.add(cid);
           const ownerStore = getConversationMessageStore(cid);
@@ -5447,6 +5651,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         abortControllers.delete(targetId);
       }
       streamingConversations.delete(targetId);
+      dispatchingConversations.delete(targetId);
 
       const ownerStore = getConversationMessageStore(targetId);
       const msgs = ownerStore.getState().messages[targetId] ?? [];
@@ -6153,3 +6358,33 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     return true;
   },
 }));
+
+// A turn whose stream broke can still finish on the server, and sync then
+// brings its answer. The failure and its Retry would otherwise stay under that
+// answer, and Retry would pay for a second one.
+function answerSettledAfter(rows: readonly ChatMessage[], questionId: string): boolean {
+  const questionIndex = rows.findIndex((row) => row.id === questionId);
+  if (questionIndex < 0) return false;
+  const answer = rows
+    .slice(questionIndex + 1)
+    .find(
+      (row) =>
+        row.role === 'assistant' && (row.parentId === undefined || row.parentId === questionId),
+    );
+  return (
+    answer !== undefined &&
+    answer.isStreaming !== true &&
+    answer.metadata?.['streamError'] === undefined &&
+    hasVisibleText(answer.content)
+  );
+}
+
+useChatCloudMessageStore.subscribe((state, previous) => {
+  const { error, errorConversationId, errorRetry } = useChatExecutionStore.getState();
+  if (!error || !errorConversationId || errorRetry?.kind !== 'regenerate' || errorRetry.refused)
+    return;
+  const rows = state.messages[errorConversationId];
+  if (!rows || rows === previous.messages[errorConversationId]) return;
+  if (!answerSettledAfter(rows, errorRetry.messageId)) return;
+  useChatExecutionStore.getState().clearErrorFor(errorConversationId);
+});

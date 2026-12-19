@@ -353,15 +353,15 @@ describe('PAR-M44, Log Out placement', () => {
       .map((node) => node.props.accessibilityLabel)
       .filter((label): label is string => typeof label === 'string');
 
-    expect(labels[labels.length - 1]).toBe('Log Out');
-    expect(labels.indexOf('Log Out')).toBeGreaterThan(labels.indexOf('About. v2.1.0'));
-    expect(labels.indexOf('Log Out')).toBeGreaterThan(labels.indexOf('Connectors. Cloud'));
+    expect(labels[labels.length - 1]).toBe('Log out');
+    expect(labels.indexOf('Log out')).toBeGreaterThan(labels.indexOf('About. v2.1.0'));
+    expect(labels.indexOf('Log out')).toBeGreaterThan(labels.indexOf('Connectors. Cloud'));
   });
 
   it('renders no chevron on the danger row', () => {
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    const logout = within(getByLabelText('Log Out'));
+    const logout = within(getByLabelText('Log out'));
     expect(logout.queryByTestId('icon-ChevronRight')).toBeNull();
     expect(logout.getByTestId('icon-LogOut')).toBeTruthy();
     const about = within(getByLabelText('About. v2.1.0'));
@@ -373,7 +373,7 @@ describe('PAR-M44, Log Out placement', () => {
     mockClerkState.isLoaded = false;
 
     const { getByLabelText, rerender } = render(<SettingsTabScreen />);
-    expect(getByLabelText('Log Out')).toBeTruthy();
+    expect(getByLabelText('Log out')).toBeTruthy();
 
     mockClerkState.user = {
       imageUrl: null,
@@ -384,7 +384,7 @@ describe('PAR-M44, Log Out placement', () => {
     mockClerkState.isLoaded = true;
     rerender(<SettingsTabScreen />);
 
-    expect(getByLabelText('Log Out')).toBeTruthy();
+    expect(getByLabelText('Log out')).toBeTruthy();
   });
 
   it('is absent for a signed-out session', () => {
@@ -392,6 +392,6 @@ describe('PAR-M44, Log Out placement', () => {
 
     const { queryByLabelText } = render(<SettingsTabScreen />);
 
-    expect(queryByLabelText('Log Out')).toBeNull();
+    expect(queryByLabelText('Log out')).toBeNull();
   });
 });

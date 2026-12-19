@@ -200,6 +200,32 @@ describe('processRequest on the Free usage windows', () => {
     expect(mocks.fitFree).not.toHaveBeenCalled();
   });
 
+  it('names the Free program reason beside the Free limit code when the program refuses', async () => {
+    const resetAt = new Date(Date.now() + 3_600_000).toISOString();
+    mocks.beginFree.mockResolvedValue({
+      ok: false,
+      code: 'program_refused',
+      reason: 'public_budget_exhausted',
+      resetAt,
+      feature: 'chat',
+    });
+
+    const { response, error } = await refusal(await freeTurn('free-window-program'));
+
+    expect(response.status).toBe(429);
+    expect(error['code']).toBe('free_trial_token_budget_reached');
+    expect(error['free_reason']).toBe('public_budget_exhausted');
+    expect(error['resets_at']).toBe(resetAt);
+  });
+
+  it('sends no Free program reason when the account spent its own allowance', async () => {
+    mocks.beginFree.mockResolvedValue({ ok: false, code: 'budget_reached', resetAt: null });
+
+    const { error } = await refusal(await freeTurn('free-window-own'));
+
+    expect(error).not.toHaveProperty('free_reason');
+  });
+
   it('refuses without inventing a reset when the windows did not name one', async () => {
     mocks.beginFree.mockResolvedValue({ ok: false, code: 'budget_reached', resetAt: null });
 

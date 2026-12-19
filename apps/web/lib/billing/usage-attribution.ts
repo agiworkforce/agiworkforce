@@ -1,4 +1,5 @@
 import { PRODUCT_ANALYTICS_SURFACES, type ProductAnalyticsSurface } from '@agiworkforce/types';
+import { z } from 'zod';
 
 export const USAGE_WORKLOADS = ['chat', 'work', 'research', 'code', 'browser'] as const;
 export type UsageWorkload = (typeof USAGE_WORKLOADS)[number];
@@ -12,6 +13,19 @@ export interface UsageAttribution {
 }
 
 export { usageWorkloadLabel } from '@agiworkforce/types';
+
+/**
+ * The attribution a reservation carries across a serialized boundary (the durable
+ * agent workflow input). Strict, so it must name every field of UsageAttribution.
+ */
+export const UsageAttributionSchema = z
+  .object({
+    workload: z.enum(USAGE_WORKLOADS).nullable().optional(),
+    projectId: z.string().min(1).nullable().optional(),
+    sessionId: z.string().min(1).nullable().optional(),
+    surface: z.enum(PRODUCT_ANALYTICS_SURFACES).nullable().optional(),
+  })
+  .strict() satisfies z.ZodType<UsageAttribution>;
 
 const USAGE_ATTRIBUTION_ID = /^[A-Za-z0-9_.:-]{1,200}$/u;
 

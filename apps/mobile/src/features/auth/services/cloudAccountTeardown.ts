@@ -132,6 +132,15 @@ function clearLocalCloudAccountStateNow({ keepUnsentWork }: ClearCloudAccountOpt
     clearComposerHandoff();
   });
 
+  runTeardownStep('picker copies', () => {
+    const { listDraftAttachmentUris } = require('@/src/features/chat/draftStore');
+    const { clearPickerCopies } = require('@/src/features/media/pickerCache');
+    // Runs after the draft and hand-off steps, so only the files of drafts that stay are kept.
+    void clearPickerCopies(listDraftAttachmentUris()).catch((error: unknown) => {
+      console.warn('[auth] Failed to clear Cloud picker copies state:', error);
+    });
+  });
+
   runTeardownStep('memory cache', () => {
     const { useCloudMemoryStore } = require('@/stores/memory/cloudMemoryStore');
     useCloudMemoryStore.getState().clearCloudMemoryData();
@@ -267,6 +276,14 @@ function clearLocalCloudAccountStateNow({ keepUnsentWork }: ClearCloudAccountOpt
   runTeardownStep('library cache', () => {
     const { useLibraryCacheStore } = require('@/src/features/library/libraryCacheStore');
     useLibraryCacheStore.getState().clearLibraryCache();
+  });
+
+  runTeardownStep('private image cache', () => {
+    const { Image } = require('expo-image');
+    // Images shown to the signed-out account must not stay on disk for the next one.
+    void Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]).catch((error: unknown) => {
+      console.warn('[auth] Failed to clear Cloud private image cache state:', error);
+    });
   });
 
   runTeardownStep('Managed Cloud access', () => {

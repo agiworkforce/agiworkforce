@@ -342,6 +342,36 @@ describe('the inline voice bar only listens and speaks while it is on screen', (
     expect(startCapture).not.toHaveBeenCalled();
   });
 
+  it('opens once a just-pushed screen is first focused when the open was asked for before that', async () => {
+    startCapture.mockResolvedValue(fakeCapture().session);
+    const { owner } = createOwner();
+    mockFocus.focused = false;
+    const view = render(<Harness conversationKey="chat-new" owner={owner} />);
+    fireEvent.press(view.getByTestId('open'));
+    await act(async () => {});
+    expect(visibleOf(view)).toBe('false');
+
+    act(() => mockFocus.set(true));
+
+    await waitFor(() => expect(phaseOf(view)).toBe('listening'));
+    expect(visibleOf(view)).toBe('true');
+  });
+
+  it('drops an open asked for before the first focus when it is closed first', async () => {
+    startCapture.mockResolvedValue(fakeCapture().session);
+    const { owner } = createOwner();
+    mockFocus.focused = false;
+    const view = render(<Harness conversationKey="chat-new" owner={owner} />);
+    fireEvent.press(view.getByTestId('open'));
+    fireEvent.press(view.getByTestId('close'));
+
+    act(() => mockFocus.set(true));
+    await act(async () => {});
+
+    expect(visibleOf(view)).toBe('false');
+    expect(startCapture).not.toHaveBeenCalled();
+  });
+
   describe('a voice turn handed from the new-chat tab to the chat it created', () => {
     beforeEach(() => {
       discardVoiceHandoff('chat-1');

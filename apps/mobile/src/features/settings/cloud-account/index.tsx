@@ -73,13 +73,8 @@ import { accountDeletionRefusal } from './accountDeletionRefusal';
 import { DELETE_ACCOUNT_CONFIRMATION } from './deleteAccountConfirmation';
 import { useCloudProfilePhoto } from './useCloudProfilePhoto';
 import { useCloudProfileStore } from './cloudProfileStore';
-import {
-  activeDeviceAccount,
-  deviceAccountErrorMessage,
-  getDeviceAccountsClerk,
-  planSignOutHandover,
-  readDeviceAccounts,
-} from '@/src/features/accounts/deviceAccounts';
+import { getDeviceAccountsClerk, readDeviceAccounts } from '@/src/features/accounts/deviceAccounts';
+import { confirmSignOut } from '@/src/features/accounts/confirmSignOut';
 
 const ORGANIZATION_PATH = '/api/settings/organization';
 
@@ -407,7 +402,7 @@ function SignedInCloudAccount() {
               );
               return;
             }
-            void openWebAccountPage('https://agiworkforce.com/settings/account', 'system');
+            void openWebAccountPage('/settings/account', 'system');
           },
         },
       ],
@@ -415,41 +410,9 @@ function SignedInCloudAccount() {
   }, [captureVisibleAccount, userEmail]);
 
   const handleSignOut = useCallback(() => {
-    const account = captureVisibleAccount();
-    if (!account) return;
-    const deviceAccounts = readDeviceAccounts(getDeviceAccountsClerk());
-    const signedInAccount = deviceAccounts.multiSession
-      ? activeDeviceAccount(deviceAccounts)
-      : null;
-    const handover = planSignOutHandover(deviceAccounts);
-    const message = signedInAccount
-      ? handover
-        ? `Log out of ${signedInAccount.email} on this device? You will continue as ${handover.next.email}.`
-        : `Log out of ${signedInAccount.email} on this device?`
-      : 'Log out of AGI Cloud on this device?';
-    Alert.alert('Log Out', message, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: () => {
-          if (!isCloudAccountEpochCurrent(account)) {
-            Alert.alert(
-              'Account changed',
-              'This log-out confirmation is no longer valid. Open it again for the current account.',
-            );
-            return;
-          }
-          setLoggingOut(true);
-          signOut()
-            .catch((error: unknown) => {
-              Alert.alert('Sign out failed', deviceAccountErrorMessage(error, 'sign-out'));
-            })
-            .finally(() => setLoggingOut(false));
-        },
-      },
-    ]);
-  }, [captureVisibleAccount, signOut]);
+    if (!captureVisibleAccount()) return;
+    confirmSignOut(readDeviceAccounts(getDeviceAccountsClerk()), userEmail, setLoggingOut);
+  }, [captureVisibleAccount, userEmail]);
 
   const handleExportCloudData = useCallback(() => {
     const account = captureVisibleAccount();
@@ -893,7 +856,7 @@ function SignedInCloudAccount() {
 
       <SettingsGroup>
         <SettingsRow
-          label={loggingOut ? 'Signing out…' : 'Log Out'}
+          label={loggingOut ? 'Logging out…' : 'Log out'}
           icon={LogOut}
           onPress={loggingOut ? undefined : handleSignOut}
           isLast

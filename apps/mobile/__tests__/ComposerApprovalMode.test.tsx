@@ -14,8 +14,19 @@ let mockAutonomyAllowed = true;
 
 jest.mock('lucide-react-native', () => {
   const { View } = require('react-native');
-  const Icon = (props: Record<string, unknown>) => <View {...props} />;
-  return new Proxy({}, { get: () => Icon });
+  const icons = new Map<string, unknown>();
+  return new Proxy(
+    {},
+    {
+      get: (_target, name) => {
+        const key = String(name);
+        if (!icons.has(key)) {
+          icons.set(key, (iconProps: object) => <View {...iconProps} testID={`icon.${key}`} />);
+        }
+        return icons.get(key);
+      },
+    },
+  );
 });
 
 jest.mock('@/services/preferences', () => ({
@@ -71,6 +82,22 @@ describe('ComposerApprovalModeControl', () => {
     const screen = render(<ComposerApprovalModeControl />);
 
     expect(screen.queryByTestId('chat.approval-mode')).toBeNull();
+  });
+
+  it('names the control as approvals with no warning glyph, so it never reads as the model', async () => {
+    mockFetchNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
+    const screen = render(<ComposerApprovalModeControl />);
+    await waitFor(() =>
+      expect(screen.getByTestId('chat.approval-mode')).toHaveTextContent(
+        `Approvals: ${OPTION('autonomous').shortLabel}`,
+      ),
+    );
+
+    expect(screen.queryByText(OPTION('autonomous').shortLabel)).toBeNull();
+    expect(screen.queryByTestId('icon.TriangleAlert')).toBeNull();
+    expect(screen.getByTestId('chat.approval-mode')).toHaveAccessibleName(
+      `Tool approvals: ${OPTION('autonomous').label}`,
+    );
   });
 
   it('lists the three policies with the account policy checked', async () => {

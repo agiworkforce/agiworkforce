@@ -6,6 +6,7 @@ import {
   MANAGED_CLOUD_MESSAGE_SUBTREE_VALUE,
 } from '@agiworkforce/cloud-contracts';
 import { createError } from '@/lib/errors';
+import { withServerOwnedMetadataKeptSql } from '@/lib/server/server-owned-message-metadata';
 import { legalHoldExclusion, refuseHeldDeletion } from '@/lib/services/legal-hold-gate';
 import { ASSISTANT_CONTENT_EDIT_METADATA_KEY } from '@agiworkforce/cloud-contracts';
 import {
@@ -36,7 +37,7 @@ export const INSERT_MESSAGE_SQL = `
           $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid)
   on conflict (id) do update
     set content = excluded.content,
-        metadata = ${ASSISTANT_CONTENT_PRESERVED_METADATA_SQL},
+        metadata = ${withServerOwnedMetadataKeptSql('web_messages', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)},
         model = excluded.model
     where web_messages.conversation_id = excluded.conversation_id
       and ${CLIENT_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}

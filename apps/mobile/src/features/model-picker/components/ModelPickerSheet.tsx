@@ -461,7 +461,7 @@ export function ModelPickerSheet({
     setActiveFilters([]);
   }, []);
 
-  const [isOpen, sheetPresence] = useBottomSheetPresence();
+  const [isOpen, sheetPresence, closing] = useBottomSheetPresence();
   useEffect(() => {
     onVisibilityChange?.(isOpen);
   }, [isOpen, onVisibilityChange]);
@@ -636,17 +636,20 @@ export function ModelPickerSheet({
     );
   }, []);
 
+  // A closed sheet's backdrop still spans the screen as a pressable node, which
+  // TalkBack lands on, so it exists only while the sheet is open or closing.
   const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        opacity={0.54}
-        pressBehavior="close"
-      />
-    ),
-    [],
+    (props: BottomSheetBackdropProps) =>
+      isOpen || closing ? (
+        <BottomSheetBackdrop
+          {...props}
+          disappearsOnIndex={-1}
+          appearsOnIndex={0}
+          opacity={0.54}
+          pressBehavior="close"
+        />
+      ) : null,
+    [closing, isOpen],
   );
 
   const renderModelRow = useCallback(
@@ -1064,8 +1067,9 @@ export function ModelPickerSheet({
 
   return (
     <View
+      testID="model-picker-sheet-layer"
       style={StyleSheet.absoluteFill}
-      pointerEvents={isOpen ? 'box-none' : 'none'}
+      pointerEvents={isOpen && !closing ? 'box-none' : 'none'}
       collapsable={false}
       accessibilityViewIsModal={isOpen}
       accessibilityElementsHidden={!isOpen}

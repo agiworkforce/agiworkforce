@@ -74,13 +74,16 @@ jest.mock('expo-router', () => ({
 
 const mockSignOut = jest.fn();
 jest.mock('../src/features/auth/store', () => ({
-  useAuthStore: (
-    selector: (state: {
-      signOut: typeof mockSignOut;
-      isClerkLoaded: boolean;
-      isClerkSignedIn: boolean;
-    }) => unknown,
-  ) => selector({ signOut: mockSignOut, isClerkLoaded: true, isClerkSignedIn: true }),
+  useAuthStore: Object.assign(
+    (
+      selector: (state: {
+        signOut: typeof mockSignOut;
+        isClerkLoaded: boolean;
+        isClerkSignedIn: boolean;
+      }) => unknown,
+    ) => selector({ signOut: mockSignOut, isClerkLoaded: true, isClerkSignedIn: true }),
+    { getState: () => ({ signOut: mockSignOut, clerkUserId: 'signed-in-account' }) },
+  ),
 }));
 
 let mockUseRealStepUp = false;
@@ -796,12 +799,12 @@ describe('Cloud Account destructive action ownership', () => {
     });
   });
 
-  it('keeps the remembered account on Log Out so sign-in can offer it again', async () => {
+  it('keeps the remembered account on Log out so sign-in can offer it again', async () => {
     await rememberAccount({ email: 'a@example.com', method: 'apple' });
     render(<CloudAccountScreen />);
-    fireEvent.press(await screen.findByLabelText('Log Out'));
+    fireEvent.press(await screen.findByLabelText('Log out'));
     await act(async () => {
-      destructiveActionFor('Log Out')();
+      destructiveActionFor('Log out')();
     });
 
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));

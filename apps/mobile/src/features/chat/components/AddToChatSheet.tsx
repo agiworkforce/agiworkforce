@@ -36,6 +36,7 @@ import {
   Globe,
   ClipboardPaste,
   Terminal,
+  ListChecks,
   MonitorPlay,
   FileSpreadsheet,
 } from 'lucide-react-native';
@@ -78,6 +79,8 @@ import {
   resolveVideoOutputSelection,
 } from '@/src/features/chat/actions/mediaMode';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useAuthStore } from '@/src/features/auth/store';
+import { agiWorkPlanNotice } from '@/src/features/chat/agiWorkAccess';
 import { useProjectStore } from '@/src/features/projects/store';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
@@ -267,6 +270,19 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
   const toggleChatConnector = useChatViewStore((s) => s.toggleChatConnector);
   const runCodeOn = useChatViewStore((s) => s.runCodeByConversation[sourcesKey] === true);
   const setRunCode = useChatViewStore((s) => s.setRunCode);
+  const runAsTaskOn = useChatViewStore((s) => s.runAsTaskByConversation[sourcesKey] === true);
+  const setRunAsTask = useChatViewStore((s) => s.setRunAsTask);
+  const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
+  const tierKnown = useTierStore(
+    (s) => s.capabilityHandshakeReceived || s.lastRefreshedAt !== null,
+  );
+  const canUseAgiWork = canUseBillingPlanCapability(tier, 'agi_work');
+  const runAsTaskRow =
+    appMode === 'cloud' && isClerkSignedIn && mediaMode === 'text' && (canUseAgiWork || tierKnown)
+      ? canUseAgiWork
+        ? 'available'
+        : 'locked'
+      : null;
   const showConnectors =
     appMode === 'cloud' && FEATURES.connectors && grantedCapabilities.includes('canUseConnectors');
   const chatConnectors = useChatConnectorOptions(showConnectors);
@@ -474,7 +490,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     libraryRequest.current += 1;
     sheetRef.current?.close();
   }, []);
-  const [presented, sheetPresence] = useBottomSheetPresence();
+  const [presented, sheetPresence, closing] = useBottomSheetPresence();
   useHardwareBackDismiss(presented, closeSheet);
   const handleSheetClosed = useCallback(() => {
     libraryRequest.current += 1;
@@ -487,6 +503,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     handleSheetClosed();
   }, [handleSheetClosed, sheetPresence]);
   const [clipboardImage, setClipboardImage] = useState(false);
+  const [workPlanNoticeShown, setWorkPlanNoticeShown] = useState(false);
   const presentation = useSheetPresentation();
   const formSheet = useFormSheet({
     enabled: presentation.kind === 'form',
@@ -622,10 +639,19 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
   }, [haptic, onOpenCloudAccess, closeSheet, onStartComposerRoundTrip, router]);
 
   const renderBackdrop = useCallback(
-    (props: React.ComponentProps<typeof BottomSheetBackdrop>) => (
-      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
-    ),
-    [],
+    (props: React.ComponentProps<typeof BottomSheetBackdrop>) =>
+      presented || closing ? (
+        <View
+          testID="add-to-chat-backdrop-layer"
+          style={StyleSheet.absoluteFill}
+          pointerEvents={presented && !closing ? 'box-none' : 'none'}
+          accessibilityElementsHidden={!presented || closing}
+          importantForAccessibility={presented && !closing ? 'auto' : 'no-hide-descendants'}
+        >
+          <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
+        </View>
+      ) : null,
+    [closing, presented],
   );
 
   const cardBg = themeColors.neutralSurface;
@@ -1246,6 +1272,45 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
               textColor={themeColors.textPrimary}
               mutedColor={themeColors.textMuted}
             />
+          ) : null}
+          {runAsTaskRow === 'available' ? (
+            <CapabilityRow
+              icon={<ListChecks size={18} color={themeColors.textMuted} />}
+              label="Run as task"
+              enabled={runAsTaskOn}
+              onToggle={(value) => {
+                haptic();
+                setRunAsTask(sourcesKey, value);
+              }}
+              textColor={themeColors.textPrimary}
+              mutedColor={themeColors.textMuted}
+            />
+          ) : runAsTaskRow === 'locked' ? (
+            <>
+              <CapabilityRow
+                icon={<ListChecks size={18} color={themeColors.textMuted} />}
+                label="Run as task"
+                enabled={false}
+                status="Not on your plan"
+                onStatusPress={() => setWorkPlanNoticeShown((shown) => !shown)}
+                textColor={themeColors.textPrimary}
+                mutedColor={themeColors.textMuted}
+              />
+              {workPlanNoticeShown ? (
+                <Text
+                  testID="add-to-chat.run-as-task.plan-notice"
+                  accessibilityLiveRegion="polite"
+                  style={{
+                    paddingHorizontal: 4,
+                    paddingBottom: 8,
+                    fontSize: typeScale.caption,
+                    color: themeColors.textSecondary,
+                  }}
+                >
+                  {agiWorkPlanNotice()}
+                </Text>
+              ) : null}
+            </>
           ) : null}
           {appMode === 'cloud' ? (
             <ConfigLink

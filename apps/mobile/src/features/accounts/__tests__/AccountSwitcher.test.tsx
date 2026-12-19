@@ -151,6 +151,8 @@ jest.mock('@/services/cloudSyncEngine', () => ({
 }));
 
 jest.mock('@/src/features/siri/askIntentToken', () => ({
+  captureAskIntentForSignOut: jest.fn(() => ({ hadToken: false })),
+  restoreAskIntentAfterCapture: jest.fn(),
   revokeAskIntentForSignOut: jest.fn(async () => undefined),
 }));
 
@@ -343,11 +345,11 @@ describe('accounts signed in on this phone', () => {
 
     expect(queryByTestId('device-accounts-card')).toBeNull();
     expect(queryByText('Add account')).toBeNull();
-    expect(getByLabelText('Log Out').props.accessibilityHint).toBe('Signs you out on this device');
-    fireEvent.press(getByLabelText('Log Out'));
+    expect(getByLabelText('Log out').props.accessibilityHint).toBe('Signs you out on this device');
+    fireEvent.press(getByLabelText('Log out'));
     expect(alertSpy).toHaveBeenCalledWith(
-      'Log Out',
-      'Log out of AGI Cloud on this device?',
+      'Log out',
+      'Log out of first@example.com on this device?',
       expect.any(Array),
     );
   });
@@ -373,10 +375,10 @@ describe('accounts signed in on this phone', () => {
     const screen = render(<SettingsTabScreen />);
     expect(screen.queryByTestId('device-accounts-card')).toBeNull();
     expect(mockClerk.signOut).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByLabelText('Log Out'));
+    fireEvent.press(screen.getByLabelText('Log out'));
     expect(alert).toHaveBeenCalledWith(
-      'Log Out',
-      'Log out of AGI Cloud on this device?',
+      'Log out',
+      'Log out of first@example.com on this device?',
       expect.any(Array),
     );
     expect(mockClerk.signOut).not.toHaveBeenCalled();
@@ -650,18 +652,18 @@ describe('accounts signed in on this phone', () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
     const { getByLabelText } = render(<SettingsTabScreen />);
-    expect(getByLabelText(/Log Out/).props.accessibilityHint).toBe(
+    expect(getByLabelText(/Log out/).props.accessibilityHint).toBe(
       'Signs first@example.com out on this device',
     );
-    fireEvent.press(getByLabelText(/Log Out/));
+    fireEvent.press(getByLabelText(/Log out/));
 
     const [title, message, buttons] = alertSpy.mock.calls[0]!;
-    expect(title).toBe('Log Out');
+    expect(title).toBe('Log out');
     expect(message).toBe(
       'Log out of first@example.com on this device? You will continue as second@example.com.',
     );
     const confirm = (buttons as { text: string; onPress?: () => void }[]).find(
-      (button) => button.text === 'Log Out',
+      (button) => button.text === 'Log out',
     )!;
     await act(async () => {
       confirm.onPress?.();
@@ -673,7 +675,7 @@ describe('accounts signed in on this phone', () => {
       mockClerk.signOut.mock.invocationCallOrder[0]!,
     );
     const [release] = pushTokenRequests();
-    expect(release!.url.searchParams.get('release')).toBe('device');
+    expect(release!.url.searchParams.get('release')).toBe('session');
     expect(authorizationOf(release!.init)).toBe('Bearer token-for-sess_a');
     expect(mockSecureFetch.mock.invocationCallOrder[0]).toBeLessThan(
       mockClerk.setActive.mock.invocationCallOrder[0]!,
@@ -747,7 +749,7 @@ describe('accounts signed in on this phone', () => {
     expect(mockClerk.client.signedInSessions).toEqual([]);
     expect(peekPostAuthIntent()).toBeNull();
     const [unregister] = pushTokenRequests();
-    expect(unregister!.url.searchParams.get('release')).toBeNull();
+    expect(unregister!.url.searchParams.get('release')).toBe('session');
     expect(authorizationOf(unregister!.init)).toBe('Bearer token-for-sess_a');
     expect(queuedCloudSends()).toEqual([]);
     expect(storedCloudDrafts()).toEqual([]);
@@ -762,7 +764,7 @@ describe('accounts signed in on this phone', () => {
     expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a' }]]);
     const [unregister] = pushTokenRequests();
     expect(unregister!.init.method).toBe('DELETE');
-    expect(unregister!.url.searchParams.get('release')).toBeNull();
+    expect(unregister!.url.searchParams.get('release')).toBe('session');
     expect(mockSecureFetch.mock.invocationCallOrder[0]).toBeLessThan(
       mockClerk.signOut.mock.invocationCallOrder[0]!,
     );

@@ -888,7 +888,7 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
     }
   });
 
-  it('shows one waiting message for a prompt the offline queue already holds', async () => {
+  it('queues the same text sent twice offline as two turns, as online sends would be', async () => {
     const view = render(<ChatScreen />);
     await settle();
     await answerLastQuestion(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
@@ -896,12 +896,14 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
     try {
       mockIsOnline = false;
       view.rerender(<ChatScreen />);
-      expect(await sendFromComposer('One saved prompt.')).toBe(true);
-      expect(await sendFromComposer('One saved prompt.')).toBe(true);
-      const [queued] = offlineQueue.getQueue();
-      expect(offlineQueue.getQueueSize()).toBe(1);
+      expect(await sendFromComposer('Yes.')).toBe(true);
+      expect(await sendFromComposer('Yes.')).toBe(true);
+      const queued = offlineQueue.getQueue();
+      expect(queued.map((entry) => entry.content)).toEqual(['Yes.', 'Yes.']);
       const messages = useChatStore.getState().messages['thread-1'] ?? [];
-      expect(messages.filter((message) => message.offlineQueueId === queued?.id)).toHaveLength(1);
+      for (const entry of queued) {
+        expect(messages.filter((message) => message.offlineQueueId === entry.id)).toHaveLength(1);
+      }
     } finally {
       offlineQueue.clear();
     }

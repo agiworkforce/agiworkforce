@@ -9,7 +9,6 @@ import {
   dismissUsageWarning,
   isUsageWarningDismissed,
   type ManagedUsageWarning,
-  type UsageWarningDismissals,
   type WorkUsageRecovery,
 } from '@agiworkforce/types';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
@@ -20,8 +19,8 @@ import {
   usageWarningFromSnapshot,
 } from '@/src/features/chat/components/UsageLimitBanner';
 import {
-  readUsageWarningDismissals,
-  writeUsageWarningDismissals,
+  saveUsageWarningDismissals,
+  useUsageWarningDismissals,
 } from '@/src/features/chat/usageWarningDismissals';
 import type { UsageSnapshot } from '@/services/usage';
 
@@ -69,14 +68,7 @@ export function useWorkUsageLimit({
   );
   const usageError = useCloudUsageStore((s) => s.error);
   const refresh = useCloudUsageStore((s) => s.refresh);
-  const [dismissalsOwner, setDismissalsOwner] = useState(clerkUserId);
-  const [dismissals, setDismissals] = useState<UsageWarningDismissals>(() =>
-    readUsageWarningDismissals(clerkUserId),
-  );
-  if (dismissalsOwner !== clerkUserId) {
-    setDismissalsOwner(clerkUserId);
-    setDismissals(readUsageWarningDismissals(clerkUserId));
-  }
+  const dismissals = useUsageWarningDismissals(clerkUserId);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -134,9 +126,10 @@ export function useWorkUsageLimit({
 
   const dismissWarning = useCallback(() => {
     if (!liveWarning || !snapshot) return;
-    const next = dismissUsageWarning(dismissals, liveWarning, usageReadingsFromSnapshot(snapshot));
-    setDismissals(next);
-    writeUsageWarningDismissals(clerkUserId, next);
+    saveUsageWarningDismissals(
+      clerkUserId,
+      dismissUsageWarning(dismissals, liveWarning, usageReadingsFromSnapshot(snapshot)),
+    );
   }, [clerkUserId, dismissals, liveWarning, snapshot]);
 
   return {

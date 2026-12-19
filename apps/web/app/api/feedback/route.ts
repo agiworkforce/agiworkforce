@@ -9,21 +9,18 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
-  CLEAR_FEEDBACK_SCREENSHOT_SQL,
-  RECORD_FEEDBACK_SCREENSHOT_SQL,
-} from '@/lib/server/feedback-screenshot-cleanup';
+  FeedbackScreenshotSchema,
+  INSERT_FEEDBACK_SQL,
+  discardFeedbackScreenshot,
+  insertFeedbackReport,
+  storeFeedbackScreenshot,
+} from '@/lib/server/feedback-screenshot-store';
 import { redactTranscriptText } from '@/lib/support/handoff/transcript';
 import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
 import type { SupportDiagnostics } from '@agiworkforce/cloud-contracts/support';
 import { getOptionalAuthUser } from '@/lib/api-auth';
-import {
-  deletePrivateObject,
-  isPrivateObjectStorageConfigured,
-  putPrivateObject,
-} from '@/lib/server/object-storage';
-import { secureFilenameSegment } from '@/lib/secure-random';
 import {
   FEEDBACK_SOURCES,
   RESPONSE_RATING_COMMENT_MAX_CHARS,
@@ -33,14 +30,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 const MAX_LOGS_CHARS = 20_000;
-const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
-const MAX_SCREENSHOT_DATA_URL_CHARS = Math.ceil((MAX_SCREENSHOT_BYTES * 4) / 3) + 64;
-const SCREENSHOT_DATA_URL = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/u;
-const SCREENSHOT_KEY_PREFIX = 'feedback';
 const FEEDBACK_TYPES = ['bug', 'feature', 'general'] as const;
-
-const INSERT_FEEDBACK_SQL = `insert into public.feedback (user_id, subject, message, metadata)
-       values ($1, $2, $3, $4::jsonb)`;
 
 const LOCK_RESPONSE_RATING_SQL = 'select pg_advisory_xact_lock(hashtextextended($1, 0))';
 
@@ -48,71 +38,6 @@ const DELETE_RESPONSE_RATING_SQL = `delete from public.feedback
         where user_id = $1
           and metadata->>'feedback_context' = 'response_rating'
           and metadata->>'message_id' = $2`;
-
-async function storeScreenshot(
-  db: DatabaseAdapter,
-  dataUrl: string,
-  userId: string | null,
-): Promise<string | null> {
-  const match = SCREENSHOT_DATA_URL.exec(dataUrl);
-  if (!match) throw createError.badRequest('Screenshot must be a PNG, JPEG or WebP data URL');
-  const [, format, base64] = match as unknown as [string, string, string];
-  const data = Buffer.from(base64, 'base64');
-  if (data.byteLength === 0 || data.byteLength > MAX_SCREENSHOT_BYTES) {
-    throw createError.badRequest('Screenshot must be under 4 MiB');
-  }
-  if (!isPrivateObjectStorageConfigured()) {
-    logger.warn('feedback screenshot dropped: private object storage is not configured');
-    return null;
-  }
-  const extension = format === 'jpeg' ? 'jpg' : format;
-  const key = `${SCREENSHOT_KEY_PREFIX}/${userId ?? 'anonymous'}/${Date.now()}_${secureFilenameSegment()}.${extension}`;
-  try {
-    await db.execute(RECORD_FEEDBACK_SCREENSHOT_SQL, [key, userId]);
-  } catch (error) {
-    logger.error(
-      { error, userId },
-      'feedback screenshot dropped: its cleanup record could not be written',
-    );
-    return null;
-  }
-  try {
-    await putPrivateObject({
-      key,
-      data,
-      contentType: `image/${format}`,
-      contentLength: data.byteLength,
-    });
-  } catch (error) {
-    await discardScreenshot(db, key, userId);
-    throw error;
-  }
-  return key;
-}
-
-async function discardScreenshot(
-  db: DatabaseAdapter,
-  key: string,
-  userId: string | null,
-): Promise<void> {
-  try {
-    await deletePrivateObject(key);
-  } catch (error) {
-    logger.error(
-      { error, userId, objectKey: key },
-      'Failed to discard the screenshot of a feedback report that was not stored; its cleanup record stays for the sweep',
-    );
-    return;
-  }
-  try {
-    await db.execute(CLEAR_FEEDBACK_SCREENSHOT_SQL, [key]);
-  } catch (error) {
-    logger.warn(
-      { error, userId, objectKey: key },
-      'The cleanup record of a discarded feedback screenshot could not be cleared; the sweep clears it',
-    );
-  }
-}
 
 const ResponseRatingTarget = z.object({
   message_id: z.string().trim().min(1).max(200),
@@ -207,7 +132,7 @@ const FeedbackSchema = z.object({
       }
     }),
   logs: z.string().max(MAX_LOGS_CHARS).nullish(),
-  screenshot: z.object({ data_url: z.string().max(MAX_SCREENSHOT_DATA_URL_CHARS) }).nullish(),
+  screenshot: FeedbackScreenshotSchema.nullish(),
   diagnostics: z.unknown().optional(),
 });
 
@@ -329,21 +254,6 @@ async function submitResponseRating(request: NextRequest, feedback: Feedback) {
   return NextResponse.json({ success: true });
 }
 
-async function insertReport(
-  db: DatabaseAdapter,
-  row: unknown[],
-  screenshotKey: string | null,
-): Promise<void> {
-  if (!screenshotKey) {
-    await db.query(INSERT_FEEDBACK_SQL, row);
-    return;
-  }
-  await db.transaction(async (tx) => {
-    await tx.execute(INSERT_FEEDBACK_SQL, row);
-    await tx.execute(CLEAR_FEEDBACK_SCREENSHOT_SQL, [screenshotKey]);
-  });
-}
-
 function reportStoreFailure(error: unknown, userId: string | null, feedback: Feedback) {
   logger.error(
     {
@@ -385,17 +295,17 @@ async function submitReport(request: NextRequest, feedback: Feedback) {
     throw reportStoreFailure(error, userId, feedback);
   }
   const screenshotKey = feedback.screenshot
-    ? await storeScreenshot(db, feedback.screenshot.data_url, userId)
+    ? await storeFeedbackScreenshot(db, feedback.screenshot.data_url, userId)
     : null;
 
   try {
-    await insertReport(
+    await insertFeedbackReport(
       db,
       feedbackRow(userId, feedback, { logs, screenshotKey, diagnostics }),
       screenshotKey,
     );
   } catch (error) {
-    if (screenshotKey) await discardScreenshot(db, screenshotKey, userId);
+    if (screenshotKey) await discardFeedbackScreenshot(db, screenshotKey, userId);
     throw reportStoreFailure(error, userId, feedback);
   }
 

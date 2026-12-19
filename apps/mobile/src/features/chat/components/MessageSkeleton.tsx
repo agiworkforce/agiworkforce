@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useThemeColors } from '@/src/ui/theme';
 import { motion } from '@/src/ui/theme/tokens';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 function SkeletonRow({ align }: { align: 'left' | 'right' }) {
   const colors = useThemeColors();
@@ -68,7 +69,11 @@ function SkeletonRow({ align }: { align: 'left' | 'right' }) {
 
 export function MessageSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <View style={{ flex: 1, paddingTop: 12 }} accessibilityLabel="Loading messages">
+    <View
+      testID="message-skeleton"
+      style={{ flex: 1, ...contentColumn('reading'), paddingTop: 12 }}
+      accessibilityLabel="Loading messages"
+    >
       {Array.from({ length: rows }).map((_, i) => (
         <SkeletonRow key={i} align={i % 2 === 0 ? 'left' : 'right'} />
       ))}

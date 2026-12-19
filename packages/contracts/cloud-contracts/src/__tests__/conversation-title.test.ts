@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { clientProvisionalTitle, plainTitleText, serverProvisionalTitle } from '../chat-title';
+import {
+  clientProvisionalTitle,
+  plainTitleText,
+  serverProvisionalTitle,
+} from '../conversation-title';
 
 const PASTED_PROMPT =
   '# AGIWORKFORCE INLINE UI/UX RENDERING STRESS TEST\n\n## Objective\n\nI want to test the **actual** UI rendering of `AGIWorkforce`.';

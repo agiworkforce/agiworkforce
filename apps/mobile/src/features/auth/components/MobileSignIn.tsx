@@ -14,6 +14,11 @@ import {
 } from '@agiworkforce/client-runtime';
 import { validateEmail } from '@agiworkforce/utils';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
+import {
+  EMAIL_CODE_LENGTH,
+  isCompleteEmailCode,
+  normalizeEmailCode,
+} from '@/src/features/auth/services/emailCode';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
@@ -43,6 +48,7 @@ import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
 WebBrowser.maybeCompleteAuthSession();
 
 type SignInStep = 'email' | 'password' | 'code';
+
 type CodeFactor = 'first' | 'second';
 
 export function MobileSignIn({
@@ -76,6 +82,7 @@ export function MobileSignIn({
   const [codeFactor, setCodeFactor] = useState<CodeFactor>('first');
   const [codeRecipient, setCodeRecipient] = useState('');
   const [codeDeliveryFailed, setCodeDeliveryFailed] = useState(false);
+  const [passwordShown, setPasswordShown] = useState(false);
   const [working, setWorking] = useState(false);
   const [pendingProvider, setPendingProvider] = useState<AuthProviderId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -287,14 +294,15 @@ export function MobileSignIn({
       await continueAfterFirstFactor();
     });
 
-  const submitCode = () =>
+  const submitCode = (entered: string = code) =>
     void perform(async () => {
-      if (!code.trim()) return;
+      const value = entered.trim();
+      if (!value) return;
       const current = signInRef.current;
       const result =
         codeFactor === 'first'
-          ? await current.emailCode.verifyCode({ code: code.trim() })
-          : await current.mfa.verifyEmailCode({ code: code.trim() });
+          ? await current.emailCode.verifyCode({ code: value })
+          : await current.mfa.verifyEmailCode({ code: value });
       if (result.error) {
         setError(authErrorMessage(result.error, 'sign-in'));
         return;
@@ -638,35 +646,93 @@ export function MobileSignIn({
                     : `Enter the code sent to ${codeRecipient || admittedEmail}.`}
               </Text>
               {step === 'code' && codeDeliveryFailed ? null : (
-                <TextInput
-                  testID={step === 'password' ? 'mobile-sign-in-password' : 'mobile-sign-in-code'}
-                  accessibilityLabel={step === 'password' ? 'Password' : 'Verification code'}
-                  value={step === 'password' ? password : code}
-                  onChangeText={step === 'password' ? setPassword : setCode}
-                  secureTextEntry={step === 'password'}
-                  keyboardType={step === 'code' ? 'number-pad' : 'default'}
-                  textContentType={step === 'code' ? 'oneTimeCode' : 'password'}
-                  autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
-                  autoCapitalize="none"
-                  onSubmitEditing={step === 'password' ? submitPassword : submitCode}
-                  style={{
-                    minHeight: 52,
-                    borderRadius: radii.xl,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    color: colors.textPrimary,
-                    backgroundColor: colors.surfaceElevated,
-                    fontSize: typeScale.callout,
-                    textAlign: 'left',
-                    paddingHorizontal: 16,
-                  }}
-                />
+                <View>
+                  <Text
+                    style={{
+                      color: colors.textPrimary,
+                      fontSize: typeScale.subhead,
+                      fontWeight: '600',
+                      textAlign: 'left',
+                      marginBottom: 8,
+                    }}
+                  >
+                    {step === 'password' ? 'Password' : 'Verification code'}
+                  </Text>
+                  <View
+                    style={{
+                      minHeight: 52,
+                      borderRadius: radii.xl,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      backgroundColor: colors.surfaceElevated,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <TextInput
+                      key={step}
+                      autoFocus
+                      testID={
+                        step === 'password' ? 'mobile-sign-in-password' : 'mobile-sign-in-code'
+                      }
+                      accessibilityLabel={step === 'password' ? 'Password' : 'Verification code'}
+                      placeholder={
+                        step === 'code' ? `${EMAIL_CODE_LENGTH}-digit code` : 'Your password'
+                      }
+                      placeholderTextColor={colors.textMuted}
+                      value={step === 'password' ? password : code}
+                      onChangeText={
+                        step === 'password'
+                          ? setPassword
+                          : (value) => {
+                              const digits = normalizeEmailCode(value);
+                              setCode(digits);
+                              if (isCompleteEmailCode(digits) && !busy) submitCode(digits);
+                            }
+                      }
+                      secureTextEntry={step === 'password' && !passwordShown}
+                      keyboardType={step === 'code' ? 'number-pad' : 'default'}
+                      textContentType={step === 'code' ? 'oneTimeCode' : 'password'}
+                      autoComplete={step === 'code' ? 'one-time-code' : 'current-password'}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      onSubmitEditing={step === 'password' ? submitPassword : () => submitCode()}
+                      style={{
+                        flex: 1,
+                        minHeight: 52,
+                        color: colors.textPrimary,
+                        fontSize: typeScale.callout,
+                        textAlign: 'left',
+                        paddingHorizontal: 16,
+                      }}
+                    />
+                    {step === 'password' ? (
+                      <Pressable
+                        testID="mobile-sign-in-show-password"
+                        accessibilityRole="button"
+                        accessibilityLabel={passwordShown ? 'Hide password' : 'Show password'}
+                        onPress={() => setPasswordShown((shown) => !shown)}
+                        style={{
+                          minHeight: 44,
+                          minWidth: 44,
+                          paddingHorizontal: 14,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
+                          {passwordShown ? 'Hide' : 'Show'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </View>
               )}
               {step === 'code' && codeDeliveryFailed
                 ? null
                 : button(
                     'Continue',
-                    step === 'password' ? submitPassword : submitCode,
+                    step === 'password' ? submitPassword : () => submitCode(),
                     busy || !(step === 'password' ? password : code.trim()),
                     step === 'password'
                       ? 'mobile-sign-in-submit-password'

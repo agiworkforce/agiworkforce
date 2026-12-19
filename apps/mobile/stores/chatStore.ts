@@ -24,7 +24,7 @@ import type { PaywallErrorState } from '@/src/features/chat/utils/paywallRecover
 import type { ProviderConsentErrorState } from '@/src/features/chat/utils/providerConsentRecovery';
 import type { FreeCapacityErrorState } from '@/src/features/chat/utils/freeCapacityRecovery';
 import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
-import type { CloudWorkMode, ResearchStep } from '@agiworkforce/types';
+import type { ResearchStep } from '@agiworkforce/types';
 import type { ToolApprovalDecisionValue } from '@agiworkforce/cloud-contracts';
 import type { ResearchPlanChoices } from '@/src/features/chat/utils/researchPlanChoices';
 import type { ResponseRatingDetailsInput } from '@/src/features/chat/services/cloudMessageMutations';
@@ -46,7 +46,7 @@ export interface CombinedChatState {
   streamingContent: string;
   streamingReasoning: string;
   error: string | null;
-  failureCode: { message: string; code: string } | null;
+  failureCode: { message: string; code: string; work?: true } | null;
   paywallError: PaywallErrorState | null;
   providerConsentError: ProviderConsentErrorState | null;
   freeCapacityError: FreeCapacityErrorState | null;
@@ -62,7 +62,6 @@ export interface CombinedChatState {
   }>;
   isSearching: boolean;
   chatMode: ChatMode;
-  workMode: CloudWorkMode;
   chatStyle: ChatStyle;
   features: ChatFeatures;
   setCurrentConversationId: (id: string | null) => void;
@@ -198,7 +197,6 @@ export interface CombinedChatState {
   clearProviderConsentError: () => void;
   searchConversations: (query: string) => void;
   setChatMode: (mode: ChatMode) => void;
-  setWorkMode: (mode: CloudWorkMode) => void;
   setChatStyle: (style: ChatStyle) => void;
   setFeature: (feature: keyof ChatFeatures, enabled: boolean) => void;
 }
@@ -285,12 +283,10 @@ function buildCombinedState(
     searchResults: view.searchResults,
     isSearching: view.isSearching,
     chatMode: view.chatMode,
-    workMode: view.workMode,
     chatStyle: view.chatStyle,
     features: view.features,
     searchConversations: view.searchConversations,
     setChatMode: view.setChatMode,
-    setWorkMode: view.setWorkMode,
     setChatStyle: view.setChatStyle,
     setFeature: view.setFeature,
   };
@@ -299,13 +295,7 @@ function buildCombinedState(
 type SettableState = Partial<
   Pick<
     CombinedChatState,
-    | 'conversations'
-    | 'messages'
-    | 'currentConversationId'
-    | 'chatMode'
-    | 'workMode'
-    | 'chatStyle'
-    | 'features'
+    'conversations' | 'messages' | 'currentConversationId' | 'chatMode' | 'chatStyle' | 'features'
   >
 >;
 
@@ -331,20 +321,14 @@ useChatStore.setState = (
 ): void => {
   const partial = typeof updater === 'function' ? updater(useChatStore.getState()) : updater;
 
-  const { chatMode, workMode, chatStyle, features, ...msgFields } = partial;
+  const { chatMode, chatStyle, features, ...msgFields } = partial;
 
   if (Object.keys(msgFields).length > 0) {
     useChatMessageStore.setState(msgFields);
   }
-  if (
-    chatMode !== undefined ||
-    workMode !== undefined ||
-    chatStyle !== undefined ||
-    features !== undefined
-  ) {
+  if (chatMode !== undefined || chatStyle !== undefined || features !== undefined) {
     const viewUpdate: Partial<ReturnType<typeof useChatViewStore.getState>> = {};
     if (chatMode !== undefined) viewUpdate.chatMode = chatMode;
-    if (workMode !== undefined) viewUpdate.workMode = workMode;
     if (chatStyle !== undefined) viewUpdate.chatStyle = chatStyle;
     if (features !== undefined) viewUpdate.features = features;
     useChatViewStore.setState(viewUpdate);

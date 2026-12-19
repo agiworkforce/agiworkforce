@@ -7,7 +7,6 @@ import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import {
-  ArrowLeft,
   BellOff,
   CheckCheck,
   Trash2,
@@ -18,7 +17,7 @@ import {
   ChevronRight,
 } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
+import { ScreenHeader } from '@/src/shared/components/cloud-screen';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { formatNotificationTime } from '@/src/features/notifications/time';
@@ -356,61 +355,52 @@ export default function NotificationCenterScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.surfaceBase }}>
-      <View className="flex-row items-center px-3 min-h-12">
-        <Pressable
-          onPress={handleBack}
-          className="p-2 rounded-lg"
-          style={({ pressed }) => pressed && { backgroundColor: colors.surfaceHover }}
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-        >
-          <ArrowLeft size={20} color={colors.textSecondary} />
-        </Pressable>
-        <Text
-          variant="subheading"
-          className="ml-2 flex-1"
-          maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-          style={{ color: colors.textPrimary }}
-        >
-          Notifications
-        </Text>
-        {unreadCount > 0 && (
-          <View
-            className="rounded-full px-2 py-0.5 mr-2"
-            style={{ backgroundColor: colors.successSurface }}
-          >
-            <Text className="text-sm font-bold" style={{ color: colors.teal }}>
-              {unreadCount}
-            </Text>
-          </View>
-        )}
-        {rows.length > 0 && (
-          <View className="flex-row gap-1">
-            {unreadCount > 0 && (
-              <Pressable
-                onPress={markAllRead}
-                className="p-2 rounded-lg"
-                style={({ pressed }) => pressed && { backgroundColor: colors.surfaceHover }}
-                accessibilityLabel="Mark all as read"
-                accessibilityRole="button"
-              >
-                <CheckCheck size={18} color={colors.textSecondary} />
-              </Pressable>
-            )}
-            {deviceItems.length > 0 && (
-              <Pressable
-                onPress={handleClearAll}
-                className="p-2 rounded-lg"
-                style={({ pressed }) => pressed && { backgroundColor: colors.surfaceHover }}
-                accessibilityLabel="Clear notifications on this device"
-                accessibilityRole="button"
-              >
-                <Trash2 size={18} color={colors.textSecondary} />
-              </Pressable>
-            )}
-          </View>
-        )}
-      </View>
+      <ScreenHeader
+        title="Notifications"
+        onBack={handleBack}
+        trailing={
+          unreadCount > 0 || rows.length > 0 ? (
+            <View className="flex-row items-center">
+              {unreadCount > 0 && (
+                <View
+                  className="rounded-full px-2 py-0.5 mr-2"
+                  style={{ backgroundColor: colors.successSurface }}
+                >
+                  <Text className="text-sm font-bold" style={{ color: colors.teal }}>
+                    {unreadCount}
+                  </Text>
+                </View>
+              )}
+              {rows.length > 0 && (
+                <View className="flex-row gap-1">
+                  {unreadCount > 0 && (
+                    <Pressable
+                      onPress={markAllRead}
+                      className="p-2 rounded-lg"
+                      style={({ pressed }) => pressed && { backgroundColor: colors.surfaceHover }}
+                      accessibilityLabel="Mark all as read"
+                      accessibilityRole="button"
+                    >
+                      <CheckCheck size={18} color={colors.textSecondary} />
+                    </Pressable>
+                  )}
+                  {deviceItems.length > 0 && (
+                    <Pressable
+                      onPress={handleClearAll}
+                      className="p-2 rounded-lg"
+                      style={({ pressed }) => pressed && { backgroundColor: colors.surfaceHover }}
+                      accessibilityLabel="Clear notifications on this device"
+                      accessibilityRole="button"
+                    >
+                      <Trash2 size={18} color={colors.textSecondary} />
+                    </Pressable>
+                  )}
+                </View>
+              )}
+            </View>
+          ) : undefined
+        }
+      />
 
       {rows.length === 0 && account.loading ? (
         <View

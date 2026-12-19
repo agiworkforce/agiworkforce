@@ -27,7 +27,7 @@ jest.mock('lucide-react-native', () => {
 });
 
 import { SendPreview, sendDetailsSentence } from '@/src/features/chat/components/SendPreview';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 const LOCAL_MODEL_LABEL = 'Fixture Local Model';
 const CLOUD_MODEL_LABEL = 'Fixture Cloud Model';

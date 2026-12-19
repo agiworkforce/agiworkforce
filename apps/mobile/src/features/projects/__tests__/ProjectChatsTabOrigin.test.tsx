@@ -87,4 +87,27 @@ describe('ProjectChatsTab', () => {
       params: { from: 'project' },
     });
   });
+
+  it('previews the last answer as plain text, not Markdown source', () => {
+    useChatCloudMessageStore.setState({
+      conversations: [
+        {
+          id: 'thread-2',
+          title: 'Gate code',
+          createdAt: '2026-11-01T00:00:00.000Z',
+          updatedAt: '2026-11-01T00:00:00.000Z',
+          messageCount: 2,
+          pinned: false,
+          executionMode: 'cloud',
+          projectId: PROJECT_ID,
+          lastMessage: 'The gate code is **7319-AMBER**,\nfrom `itinerary.txt`.',
+        },
+      ],
+    } as never);
+
+    render(<ProjectChatsTab projectId={PROJECT_ID} />);
+
+    expect(screen.getByText('The gate code is 7319-AMBER, from itinerary.txt.')).toBeTruthy();
+    expect(screen.queryByText(/\*\*/)).toBeNull();
+  });
 });

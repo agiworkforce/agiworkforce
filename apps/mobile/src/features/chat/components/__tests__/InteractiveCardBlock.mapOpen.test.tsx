@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert, Linking, View as MockView } from 'react-native';
+import { Linking, View as MockView } from 'react-native';
 import type { InteractiveCard } from '@agiworkforce/types';
 
 jest.mock('expo-image', () => ({ Image: () => null }));
@@ -99,30 +99,24 @@ describe('Open in Maps on a map card', () => {
     mockOpenInApp.mockResolvedValue(true);
   });
 
-  it('opens the provider search in the in-app browser, like every other answer link', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL');
+  it('hands the provider search to the maps app with the query already set', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const { getByLabelText } = renderSearch(SEARCH_URL);
 
     fireEvent.press(getByLabelText('Open in Google Maps'));
 
-    await waitFor(() => expect(mockOpenInApp).toHaveBeenCalledWith(SEARCH_URL));
-    expect(openURL).not.toHaveBeenCalled();
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(SEARCH_URL));
+    expect(mockOpenInApp).not.toHaveBeenCalled();
     openURL.mockRestore();
   });
 
-  it('opens nothing and says so when the link is not a provider search', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const { getByLabelText } = renderSearch('https://maps.example.test/search?q=coffee');
+  it('offers no button for a link that is not a provider search', () => {
+    const openURL = jest.spyOn(Linking, 'openURL');
+    const { queryByLabelText } = renderSearch('https://maps.example.test/search?q=coffee');
 
-    fireEvent.press(getByLabelText('Open in Google Maps'));
-
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        'Could not open this place',
-        'Check your connection and try opening the result again.',
-      ),
-    );
+    expect(queryByLabelText('Open in Google Maps')).toBeNull();
+    expect(openURL).not.toHaveBeenCalled();
     expect(mockOpenInApp).not.toHaveBeenCalled();
-    alert.mockRestore();
+    openURL.mockRestore();
   });
 });

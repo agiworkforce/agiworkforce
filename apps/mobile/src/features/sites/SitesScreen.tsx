@@ -30,6 +30,7 @@ import {
 } from './service';
 import { SharedSitesList } from './SharedSitesList';
 import { useSitesListLifetime, type SitesListLifetime } from './useSitesListLifetime';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 interface SitesListState {
   view: SitesListLifetime;
@@ -215,6 +216,7 @@ export function SitesScreen() {
       />
       <View
         style={{
+          ...contentColumn('reading'),
           flexDirection: 'row',
           flexWrap: 'wrap',
           gap: 8,
@@ -230,19 +232,23 @@ export function SitesScreen() {
         />
       </View>
       {createError ? (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+        <View style={{ ...contentColumn('reading'), paddingHorizontal: 16, paddingBottom: 8 }}>
           <ErrorBanner message={createError} />
         </View>
       ) : null}
       <View style={{ flex: 1, display: tab === 'yours' ? 'flex' : 'none' }}>
         {!visible ? (
-          <LoadingRows />
+          <View style={contentColumn('reading')}>
+            <LoadingRows />
+          </View>
         ) : (
           <FlatList
             data={page?.list.sites ?? []}
             extraData={visible}
             keyExtractor={(site) => site.token}
+            testID="sites-yours-list"
             contentContainerStyle={{
+              ...contentColumn('reading'),
               paddingHorizontal: 16,
               paddingBottom: 40,
               gap: 10,

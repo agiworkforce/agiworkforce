@@ -47,6 +47,7 @@ jest.mock('@/services/offlineQueue', () => ({
     getQueueSize: () => 1,
     subscribe: () => () => {},
     onEntryFailed: () => () => {},
+    isHeld: () => false,
   },
 }));
 

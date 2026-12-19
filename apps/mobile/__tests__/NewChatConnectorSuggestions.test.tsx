@@ -67,6 +67,26 @@ describe('new chat connector suggestions', () => {
     expect(screen.queryByText('SENTRY')).toBeNull();
   });
 
+  it('offers an expired connection again instead of treating it as connected', async () => {
+    mockFetchDirectory.mockResolvedValue({
+      connectors: [
+        { connectorId: 'jira', health: 'needs-reauthorization' },
+        { connectorId: 'linear', needsReauthorization: true },
+        { connectorId: 'notion' },
+      ],
+      available: ['notion', 'linear', 'jira'],
+    });
+    mockBrowseListings.mockResolvedValue({
+      entries: [listing('jira', true), listing('linear'), listing('notion')],
+    });
+
+    const screen = render(<NewChatConnectorSuggestions />);
+
+    expect(await screen.findByText('JIRA')).toBeTruthy();
+    expect(screen.getByText('LINEAR')).toBeTruthy();
+    expect(screen.queryByText('NOTION')).toBeNull();
+  });
+
   it('suggests nothing when the server lists no available connector', async () => {
     mockFetchDirectory.mockResolvedValue({ connectors: [], available: [] });
     mockBrowseListings.mockResolvedValue({

@@ -1,5 +1,9 @@
 import { initMmkvEncryption, storage } from '@/lib/mmkv';
 import { offlineQueue, type QueuedMessage } from '../services/offlineQueue';
+import {
+  __resetCloudAccountSessionForTests,
+  activateCloudAccount,
+} from '../src/features/auth/services/cloudAccountSession';
 
 function makeMsg(
   overrides: Partial<Omit<QueuedMessage, 'id' | 'queuedAt' | 'retryCount'>> = {},
@@ -54,13 +58,13 @@ describe('enqueue', () => {
     expect(entry.retryCount).toBe(0);
   });
 
-  it('ignores duplicate enqueue (same conversationId + content)', () => {
-    const msg = makeMsg({ conversationId: 'conv-dup', content: 'same content' });
+  it('keeps the same text sent twice in one chat as two turns', () => {
+    const msg = makeMsg({ conversationId: 'conv-dup', content: 'yes' });
     const first = offlineQueue.enqueue(msg);
     const second = offlineQueue.enqueue(msg);
 
-    expect(offlineQueue.getQueueSize()).toBe(1);
-    expect(second.id).toBe(first.id);
+    expect(second.id).not.toBe(first.id);
+    expect(offlineQueue.getQueue().map((entry) => entry.content)).toEqual(['yes', 'yes']);
   });
 
   it('allows same content in different conversations', () => {
@@ -191,49 +195,72 @@ describe('onSuccess callback', () => {
   });
 });
 
-describe('exponential backoff', () => {
-  it('pauses after first failure and stops processing remaining items', async () => {
-    offlineQueue.enqueue(makeMsg({ content: 'first', conversationId: 'c1' }));
-    offlineQueue.enqueue(makeMsg({ content: 'second', conversationId: 'c2' }));
+async function runQueue(
+  sendFn: Parameters<typeof offlineQueue.processQueue>[0],
+  isReady?: () => boolean,
+): Promise<void> {
+  const processing = offlineQueue.processQueue(sendFn, isReady);
+  await jest.runAllTimersAsync();
+  await processing;
+}
 
+describe('exponential backoff', () => {
+  it('retries a failed replay after its backoff while online, keeping chat order', async () => {
+    const first = offlineQueue.enqueue(makeMsg({ content: 'first', conversationId: 'c1' }));
+    const second = offlineQueue.enqueue(makeMsg({ content: 'second', conversationId: 'c1' }));
     const sendFn = jest
       .fn()
-      .mockRejectedValueOnce(new Error('Network error'))
+      .mockRejectedValueOnce(new Error('Server unavailable'))
       .mockResolvedValue(undefined);
 
-    const processPromise = offlineQueue.processQueue(sendFn);
+    await runQueue(sendFn);
 
-    await flushMicrotasks();
-
-    jest.advanceTimersByTime(1_100);
-    await processPromise;
-
-    expect(sendFn).toHaveBeenCalledTimes(1);
-
-    expect(offlineQueue.getQueueSize()).toBe(2);
+    expect(sendFn.mock.calls.map(([entry]) => entry.id)).toEqual([first.id, first.id, second.id]);
+    expect(offlineQueue.getQueueSize()).toBe(0);
   });
 
-  it('applies 1s backoff for retryCount=1', async () => {
-    const msg = makeMsg();
-    offlineQueue.enqueue(msg);
+  it('waits 1s before the second attempt', async () => {
+    offlineQueue.enqueue(makeMsg());
+    const sendFn = jest.fn().mockRejectedValueOnce(new Error('fail')).mockResolvedValue(undefined);
+    const processing = offlineQueue.processQueue(sendFn);
 
-    const sendFn = jest.fn().mockRejectedValue(new Error('fail'));
-    const processPromise = offlineQueue.processQueue(sendFn);
-
-    await flushMicrotasks();
-
-    jest.advanceTimersByTime(999);
+    await jest.advanceTimersByTimeAsync(999);
+    expect(sendFn).toHaveBeenCalledTimes(1);
     expect(offlineQueue.isProcessing).toBe(true);
 
-    jest.advanceTimersByTime(1);
-    await processPromise;
+    await jest.advanceTimersByTimeAsync(1);
+    await processing;
 
+    expect(sendFn).toHaveBeenCalledTimes(2);
     expect(offlineQueue.isProcessing).toBe(false);
   });
 });
 
+describe('refused replay', () => {
+  it('marks a refused replay failed after one attempt, without repeating its prompt', async () => {
+    const listener = jest.fn();
+    const unsubscribe = offlineQueue.onEntryFailed(listener);
+    const refused = offlineQueue.enqueue(makeMsg({ conversationId: 'c1', content: 'filtered' }));
+    const next = offlineQueue.enqueue(makeMsg({ conversationId: 'c2', content: 'fine' }));
+    const sendFn = jest.fn(async (entry: QueuedMessage) =>
+      entry.id === refused.id ? ('refused' as const) : undefined,
+    );
+
+    await runQueue(sendFn);
+    unsubscribe();
+
+    expect(sendFn.mock.calls.map(([entry]) => entry.id)).toEqual([refused.id, next.id]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(
+      expect.objectContaining({ id: refused.id }),
+      expect.any(Error),
+    );
+    expect(offlineQueue.getQueue()).toEqual([]);
+  });
+});
+
 describe('max retry count', () => {
-  it('drops an item and calls onFailure after 3 failed attempts', async () => {
+  it('marks an item failed in one online run after 3 attempts, without waiting for a reconnect', async () => {
     const onFailure = jest.fn();
     const msg = makeMsg();
 
@@ -241,13 +268,9 @@ describe('max retry count', () => {
 
     const sendFn = jest.fn().mockRejectedValue(new Error('Permanent failure'));
 
-    for (let i = 0; i < 3; i++) {
-      const p = offlineQueue.processQueue(sendFn);
-      await flushMicrotasks();
-      jest.advanceTimersByTime(10_000);
-      await p;
-    }
+    await runQueue(sendFn);
 
+    expect(sendFn).toHaveBeenCalledTimes(3);
     expect(onFailure).toHaveBeenCalledWith(expect.any(Error));
     expect(offlineQueue.getQueueSize()).toBe(0);
   });
@@ -259,12 +282,7 @@ describe('max retry count', () => {
     const error = new Error('Specific failure reason');
     const sendFn = jest.fn().mockRejectedValue(error);
 
-    for (let i = 0; i < 3; i++) {
-      const p = offlineQueue.processQueue(sendFn);
-      await flushMicrotasks();
-      jest.advanceTimersByTime(10_000);
-      await p;
-    }
+    await runQueue(sendFn);
 
     expect(onFailure).toHaveBeenCalledWith(error);
   });
@@ -276,12 +294,7 @@ describe('max retry count', () => {
     const error = new Error('Refused');
     const sendFn = jest.fn().mockRejectedValue(error);
 
-    for (let i = 0; i < 3; i++) {
-      const p = offlineQueue.processQueue(sendFn);
-      await flushMicrotasks();
-      jest.advanceTimersByTime(10_000);
-      await p;
-    }
+    await runQueue(sendFn);
     unsubscribe();
 
     expect(listener).toHaveBeenCalledTimes(1);
@@ -298,20 +311,20 @@ describe('max retry count', () => {
     offlineQueue.enqueue(makeMsg({ content: 'success', conversationId: 'c2' }));
 
     const permanentError = new Error('Always fails');
-    for (let i = 0; i < 3; i++) {
-      const sendFn = jest.fn().mockRejectedValueOnce(permanentError).mockResolvedValue(undefined);
+    const sendFn = jest.fn(async (entry: QueuedMessage) => {
+      if (entry.content === 'exhausted') throw permanentError;
+    });
 
-      const p = offlineQueue.processQueue(sendFn);
-      await flushMicrotasks();
-      jest.advanceTimersByTime(10_000);
-      await p;
-    }
+    await runQueue(sendFn);
 
     expect(onFailure).toHaveBeenCalledTimes(1);
-    const remaining = offlineQueue.getQueue();
-    if (remaining.length > 0) {
-      expect(remaining[0]?.content).toBe('success');
-    }
+    expect(sendFn.mock.calls.map(([entry]) => entry.content)).toEqual([
+      'exhausted',
+      'exhausted',
+      'exhausted',
+      'success',
+    ]);
+    expect(offlineQueue.getQueue()).toEqual([]);
   });
 });
 
@@ -532,6 +545,26 @@ describe('processor ownership and readiness', () => {
   });
 });
 
+describe('discardConversation', () => {
+  it("removes a removed chat's unsent prompts so a reconnect never sends them", async () => {
+    const listener = jest.fn();
+    const unsubscribe = offlineQueue.onEntryFailed(listener);
+    offlineQueue.enqueue(makeMsg({ conversationId: 'removed', content: 'one' }));
+    offlineQueue.enqueue(makeMsg({ conversationId: 'removed', content: 'two' }));
+    const kept = offlineQueue.enqueue(makeMsg({ conversationId: 'kept' }));
+
+    offlineQueue.discardConversation('removed');
+    const saved = JSON.parse(storage.getString('offline_queue_v1') ?? '[]') as QueuedMessage[];
+    expect(saved.map((entry) => entry.id)).toEqual([kept.id]);
+    const sendFn = jest.fn().mockResolvedValue(undefined);
+    await runQueue(sendFn);
+    unsubscribe();
+
+    expect(sendFn.mock.calls.map(([entry]) => entry.id)).toEqual([kept.id]);
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
 describe('subscribe (live badge)', () => {
   it('notifies subscribers on enqueue so the queued-count badge stays live', () => {
     let ticks = 0;
@@ -545,5 +578,72 @@ describe('subscribe (live badge)', () => {
     const before = ticks;
     offlineQueue.enqueue(makeMsg({ content: 'c', conversationId: 'conv-3' }));
     expect(ticks).toBe(before);
+  });
+});
+
+describe('retired per-send queue', () => {
+  it('removes a prompt older builds could leave in the retired send queue key', async () => {
+    jest.useRealTimers();
+    let left: string | undefined = 'unread';
+    await jest.isolateModulesAsync(async () => {
+      /* eslint-disable @typescript-eslint/no-require-imports */
+      const mmkv = require('@/lib/mmkv') as typeof import('@/lib/mmkv');
+      await mmkv.initMmkvEncryption();
+      mmkv.storage.set('agiworkforce.queue.mobile', JSON.stringify([{ value: 'left behind' }]));
+      require('../services/offlineQueue');
+      /* eslint-enable @typescript-eslint/no-require-imports */
+      left = mmkv.storage.getString('agiworkforce.queue.mobile');
+    });
+
+    expect(left).toBeUndefined();
+  });
+});
+
+describe('a turn queued as a task', () => {
+  const cloud = { scope: 'cloud' as const, ownerId: 'task-owner' };
+  beforeEach(() => {
+    __resetCloudAccountSessionForTests();
+    activateCloudAccount('task-owner');
+  });
+
+  it('keeps its work mode through a restart', () => {
+    offlineQueue.enqueue(
+      makeMsg({ content: 'do it as a task', provenance: cloud, workMode: 'agiwork' }),
+    );
+    const saved = storage.getString('offline_queue_v1')!;
+    offlineQueue.clear();
+    storage.set('offline_queue_v1', saved);
+    offlineQueue.restoreFromStorage();
+
+    expect(offlineQueue.getQueue()[0]).toMatchObject({
+      content: 'do it as a task',
+      workMode: 'agiwork',
+    });
+  });
+
+  it('replays as plain chat when the stored work mode is unknown or on a Local turn', () => {
+    offlineQueue.enqueue(makeMsg({ content: 'cloud turn', provenance: cloud }));
+    offlineQueue.enqueue(makeMsg({ content: 'local turn' }));
+    const saved = JSON.parse(storage.getString('offline_queue_v1')!) as Record<string, unknown>[];
+    saved[0]!['workMode'] = 'something-else';
+    saved[1]!['workMode'] = 'agiwork';
+    offlineQueue.clear();
+    storage.set('offline_queue_v1', JSON.stringify(saved));
+    offlineQueue.restoreFromStorage();
+
+    const restored = offlineQueue.getQueue();
+    expect(restored.map((entry) => entry.content)).toEqual(['cloud turn', 'local turn']);
+    expect(restored.every((entry) => entry.workMode === undefined)).toBe(true);
+    const rewritten = JSON.parse(storage.getString('offline_queue_v1')!) as Record<
+      string,
+      unknown
+    >[];
+    expect(rewritten.every((entry) => entry['workMode'] === undefined)).toBe(true);
+  });
+
+  it('refuses a task on a Local turn', () => {
+    expect(() => offlineQueue.enqueue(makeMsg({ workMode: 'agiwork' }))).toThrow(
+      'A queued task requires Cloud scope',
+    );
   });
 });

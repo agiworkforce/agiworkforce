@@ -10,9 +10,11 @@ import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { usePinnedSidebarWidth } from '@/src/shared/layout/pinnedSidebar';
 import { WEB_SECURITY_URL, fetchWorkspaceMfaRequirement } from './service';
 
 const ACCOUNT_SECURITY_ROUTE = '/(app)/settings/account-security';
+const OVERLAY_INSET = 12;
 // usePathname() leaves out route groups such as (app).
 const ACCOUNT_SECURITY_PATH = '/settings/account-security';
 
@@ -21,6 +23,7 @@ export function WorkspaceMfaBanner() {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const sidebarWidth = usePinnedSidebarWidth();
   const isSignedIn = useAuthStore((state) => state.isClerkSignedIn);
   const appMode = useChatAppModeStore((state) => state.appMode);
   const [required, setRequired] = useState(false);
@@ -59,7 +62,11 @@ export function WorkspaceMfaBanner() {
   const offerTurnOn = !setUpInApp || pathname !== ACCOUNT_SECURITY_PATH;
 
   return (
-    <View pointerEvents="box-none" style={[styles.overlay, { top: insets.top + 8 }]}>
+    <View
+      testID="workspace-mfa-overlay"
+      pointerEvents="box-none"
+      style={[styles.overlay, { top: insets.top + 8, start: OVERLAY_INSET + sidebarWidth }]}
+    >
       <View
         accessibilityRole="alert"
         style={[styles.banner, { backgroundColor: colors.surfaceBase, borderColor: colors.border }]}
@@ -77,7 +84,7 @@ export function WorkspaceMfaBanner() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { position: 'absolute', left: 12, right: 12, alignItems: 'center' },
+  overlay: { position: 'absolute', end: OVERLAY_INSET, alignItems: 'center' },
   banner: {
     width: '100%',
     maxWidth: 560,

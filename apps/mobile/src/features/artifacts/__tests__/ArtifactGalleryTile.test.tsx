@@ -59,7 +59,7 @@ import {
 } from '@/src/features/auth/services/cloudAccountSession';
 import { recordPublishedArtifactAudience } from '@/src/features/chat/services/artifactPublishing';
 import type { MobileArtifact } from '../types';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '@/test-utils/textScale';
 
 const OWNER = { scope: 'cloud', ownerId: 'user-1' } as const;

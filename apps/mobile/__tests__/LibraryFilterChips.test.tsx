@@ -132,9 +132,14 @@ describe('Library filter chips', () => {
     expect(row.props.contentContainerStyle).toMatchObject({ paddingHorizontal: 16, gap: 8 });
 
     const chips = within(screen.getByTestId('library-filter-row'));
-    for (const label of ['All', 'Images', 'Documents', 'Artifacts', 'Code', 'Charts', 'Research']) {
-      expect(chips.getByLabelText(`${label} filter`)).toBeTruthy();
-    }
+    expect(chips.getAllByRole('button').map((chip) => chip.props.accessibilityLabel)).toEqual([
+      'All filter',
+      'Images filter',
+      'Documents filter',
+      'Artifacts filter',
+      'Uploads filter',
+      'Generated files filter',
+    ]);
   });
 
   it('keeps the chip row at full height with theme spacing above and below', () => {
@@ -151,9 +156,11 @@ describe('Library filter chips', () => {
   it('keeps the last chip selectable', () => {
     const screen = render(<LibraryScreen />);
 
-    fireEvent.press(screen.getByLabelText('Artifacts filter'));
+    fireEvent.press(screen.getByLabelText('Generated files filter'));
 
-    expect(screen.getByLabelText('Artifacts filter').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByLabelText('Generated files filter').props.accessibilityState.selected).toBe(
+      true,
+    );
     expect(screen.getByLabelText('All filter').props.accessibilityState.selected).toBe(false);
   });
 
@@ -161,7 +168,7 @@ describe('Library filter chips', () => {
     ['images', 'Images filter'],
     ['documents', 'Documents filter'],
     ['artifacts', 'Artifacts filter'],
-    ['code', 'Code filter'],
+    ['generated', 'Generated files filter'],
   ])('opens on the %s chip when the route asks for it', (initialFilter, label) => {
     const screen = render(<LibraryScreen initialFilter={initialFilter} />);
 

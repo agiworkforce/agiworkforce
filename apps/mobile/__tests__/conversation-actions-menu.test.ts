@@ -32,6 +32,7 @@ jest.mock('../src/shared/components/Toast', () => ({
 }));
 
 import { Alert } from 'react-native';
+import { router } from 'expo-router';
 import { api } from '../services/api';
 import { managedCloudChat } from '../services/managedCloudChat';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
@@ -109,11 +110,25 @@ describe('conversation row actions reach every action on both platforms', () => 
       'pin',
       'duplicate',
       'unread',
+      'report',
       'archive',
       'delete',
     ]);
     expect(menu.actions.find((action) => action.key === 'delete')?.destructive).toBe(true);
     expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('reports a problem with a Cloud chat on the feedback screen, which returns to the chat', () => {
+    seedCloudRow('c-1');
+    const { result } = renderHook(() => useConversationActions());
+
+    act(() => result.current.openActions('c-1', 'Chat c-1'));
+    act(() => result.current.rename.menu.actions.find((action) => action.key === 'report')?.run());
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(app)/feedback',
+      params: { conversationId: 'c-1', returnTo: '/(app)/chat/c-1' },
+    });
   });
 
   it('omits archive for a Local chat, which has no archived set', () => {
@@ -187,7 +202,7 @@ describe('conversation row actions reach every action on both platforms', () => 
   });
   it("adds a caller's extra actions and waits for Cloud before reporting a deletion", async () => {
     seedCloudRow('c-1');
-    let finish!: () => void;
+    let finish: (() => void) | undefined;
     jest.mocked(managedCloudChat.deleteConversation).mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
@@ -221,7 +236,8 @@ describe('conversation row actions reach every action on both platforms', () => 
     }>;
     act(() => buttons.find((button) => button.text === 'Delete')?.onPress?.());
     expect(onDeleted).not.toHaveBeenCalled();
-    await act(async () => finish());
+    await waitFor(() => expect(finish).toBeDefined());
+    await act(async () => finish?.());
     expect(onDeleted).toHaveBeenCalledTimes(1);
   });
 

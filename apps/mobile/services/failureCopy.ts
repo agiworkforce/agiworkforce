@@ -39,19 +39,67 @@ interface UsageLimitRefusal {
   body?: Record<string, unknown> | undefined;
 }
 
-function secondsUntilReset(body: Record<string, unknown> | undefined, nowMs: number) {
+/** The reset time a usage refusal names (`error.resets_at`), when it is a readable time. */
+export function refusalResetsAt(body: Record<string, unknown> | undefined): string | undefined {
   const error = body?.['error'];
   const resetsAt =
     error && typeof error === 'object' ? (error as { resets_at?: unknown }).resets_at : undefined;
-  if (typeof resetsAt !== 'string') return undefined;
-  const resetMs = Date.parse(resetsAt);
-  return Number.isFinite(resetMs) ? Math.ceil((resetMs - nowMs) / 1_000) : undefined;
+  return typeof resetsAt === 'string' && Number.isFinite(Date.parse(resetsAt))
+    ? resetsAt
+    : undefined;
+}
+
+function secondsUntilReset(body: Record<string, unknown> | undefined, nowMs: number) {
+  const resetsAt = refusalResetsAt(body);
+  return resetsAt === undefined ? undefined : Math.ceil((Date.parse(resetsAt) - nowMs) / 1_000);
+}
+
+/** Why the Free program refused (`error.free_reason`); absent for the account's own allowance. */
+function refusalFreeReason(body: Record<string, unknown> | undefined): string | undefined {
+  const error = body?.['error'];
+  const reason =
+    error && typeof error === 'object'
+      ? (error as { free_reason?: unknown }).free_reason
+      : undefined;
+  return typeof reason === 'string' ? reason : undefined;
 }
 
 /**
- * What a Free account reads when its allowance is spent, or null for any other
- * refusal. It says when Cloud replies come back, from the wait or the reset
- * time the refusal carries, and that Local mode is unaffected.
+ * The phone's own sentence for each Free program reason. The server's wording
+ * ends on Upgrade, which this app cannot offer, so it is never shown here; a
+ * reason this build does not know reads as Free Cloud being paused.
+ */
+function freeProgramRefusalSentence(reason: string, when: string): string {
+  switch (reason) {
+    case 'public_budget_exhausted':
+    case 'budget_exhausted':
+      return `Free Cloud usage is used up for everyone for now, not only on your account. ${when}`;
+    case 'network_limit':
+      return `Free Cloud usage from this network has reached today's limit. ${when}`;
+    case 'waitlist':
+    case 'provisional_unconfigured':
+      return 'Cloud models on the Free plan are open by invitation for now.';
+    case 'cohort_ended':
+    case 'member_expired':
+      return 'Your Free access to Cloud models has ended.';
+    case 'provider_paused':
+      return 'This model is paused on the Free plan for now.';
+    case 'feature_paused':
+      return 'This feature is paused on the Free plan for now.';
+    case 'budget_unconfigured':
+    case 'controls_unavailable':
+      return 'Free Cloud usage is unavailable right now. Try again shortly.';
+    default:
+      return 'Free Cloud usage is paused for now.';
+  }
+}
+
+/**
+ * What a Free account reads when the Free plan refuses a Cloud request, or
+ * null for any other refusal. It tells the account's own spent allowance apart
+ * from the Free program's reasons (shared capacity used up, a pause), says when
+ * Cloud replies come back from the wait or reset the refusal carries, and that
+ * Local mode is unaffected.
  */
 export function freeUsageLimitMessage(
   refusal: UsageLimitRefusal,
@@ -61,7 +109,12 @@ export function freeUsageLimitMessage(
   if (block?.kind !== 'free_trial' || block.feature !== 'token_cap') return null;
   const wait = statedWait(refusal.retryAfterSeconds ?? secondsUntilReset(refusal.body, nowMs));
   const when = wait ? `Try again in ${wait}.` : 'Try again after it resets.';
-  return `${FREE_USAGE_LIMIT_REACHED} ${when} ${LOCAL_MODE_KEEPS_WORKING}`;
+  const programReason = refusalFreeReason(refusal.body);
+  const reached =
+    programReason === undefined
+      ? `${FREE_USAGE_LIMIT_REACHED} ${when}`
+      : freeProgramRefusalSentence(programReason, when);
+  return `${reached} ${LOCAL_MODE_KEEPS_WORKING}`;
 }
 
 /**

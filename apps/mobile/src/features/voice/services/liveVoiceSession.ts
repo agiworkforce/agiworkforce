@@ -25,6 +25,7 @@ import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { LIVE_VOICE_SESSION_PATH, type LiveVoiceAuthority } from './liveVoiceAuthority';
 export { LIVE_VOICE_SESSION_PATH } from './liveVoiceAuthority';
 import { CloudProviderConsentRequiredError, ensureCloudSendConsent } from '@/services/llmGate';
+import { freeUsageLimitMessage, withoutExternalPurchaseSteering } from '@/services/failureCopy';
 import { LIVE_VOICE_MESSAGE, liveVoiceUnavailableReason } from './liveVoiceAvailability';
 
 const EVENTS_CHANNEL = 'oai-events';
@@ -109,6 +110,8 @@ export interface LiveVoiceSessionOptions {
   voice: string | null;
   conversationId: string | null;
   language: string | null;
+  /** Speaking pace as a multiple of the voice's natural pace. */
+  pace?: number;
   isMuted?: () => boolean;
   callbacks: LiveVoiceSessionCallbacks;
 }
@@ -167,10 +170,16 @@ export class LiveVoiceSessionError extends Error {
 async function readErrorMessage(response: Response): Promise<LiveVoiceSessionError> {
   try {
     const body = (await response.json()) as { error?: { message?: string; code?: string } };
-    const message = body.error?.message?.trim();
+    const code = body.error?.code;
+    const freeRefusal = freeUsageLimitMessage({
+      code,
+      body: body as Record<string, unknown>,
+    });
+    const sent = body.error?.message?.trim();
+    const message = freeRefusal ?? (sent ? withoutExternalPurchaseSteering(sent) : undefined);
     return new LiveVoiceSessionError(
       message || LIVE_VOICE_MESSAGE.sessionRejected,
-      body.error?.code ?? `http_${response.status}`,
+      code ?? `http_${response.status}`,
     );
   } catch {
     return new LiveVoiceSessionError(LIVE_VOICE_MESSAGE.sessionRejected, `http_${response.status}`);
@@ -362,6 +371,7 @@ export class LiveVoiceSession {
           voice: options.voice,
           conversationId: options.conversationId,
           ...(options.language ? { language: options.language } : {}),
+          ...(options.pace !== undefined ? { pace: options.pace } : {}),
           surface: 'mobile',
           ...(options.callbacks.onStartWorkTask
             ? { clientHandoffs: [LIVE_VOICE_WORK_TASK_TOOL] }

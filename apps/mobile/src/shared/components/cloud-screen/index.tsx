@@ -11,8 +11,10 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { HEADER_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
+import { ShowSidebarButton, useSidebarRestorable } from '@/src/shared/components/ShowSidebarButton';
 
 const HEADER_SLOT_MIN_WIDTH = 44;
+const NO_HEADER_INSETS = { leading: 0, trailing: 0 } as const;
 const HEADER_TITLE_SHRINK_MAX_LENGTH = 32;
 
 export function ScreenHeader({
@@ -22,6 +24,7 @@ export function ScreenHeader({
   trailing,
   stackTitle = false,
   coversWindow = false,
+  inSheet = false,
 }: {
   title: string;
   onBack: () => void;
@@ -30,9 +33,13 @@ export function ScreenHeader({
   stackTitle?: boolean;
   /** Set in a full-screen modal, which covers the pinned sidebar. */
   coversWindow?: boolean;
+  /** Set in a page sheet, which neither reaches the window controls nor shows the sidebar. */
+  inSheet?: boolean;
 }) {
   const colors = useThemeColors();
-  const windowInsets = useHeaderWindowInsets(coversWindow);
+  const windowControlInsets = useHeaderWindowInsets(coversWindow);
+  const windowInsets = inSheet ? NO_HEADER_INSETS : windowControlInsets;
+  const sidebarRestorable = useSidebarRestorable();
   const [slotWidth, setSlotWidth] = useState(HEADER_SLOT_MIN_WIDTH);
   const growSlots = useCallback((event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.width);
@@ -55,7 +62,7 @@ export function ScreenHeader({
       {title}
     </Text>
   );
-  const back = (
+  const backButton = (
     <PressableBox
       onPress={onBack}
       accessibilityRole="button"
@@ -71,6 +78,16 @@ export function ScreenHeader({
       <ArrowLeft size={21} color={colors.textPrimary} />
     </PressableBox>
   );
+  // A full-screen modal or a sheet covers the sidebar, so it has nothing to show there.
+  const back =
+    sidebarRestorable && !coversWindow && !inSheet ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {backButton}
+        <ShowSidebarButton />
+      </View>
+    ) : (
+      backButton
+    );
   const titleControl = onTitlePress ? (
     <PressableBox
       onPress={onTitlePress}

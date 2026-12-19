@@ -5,7 +5,6 @@ import { Brain, Trash2, X } from 'lucide-react-native';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 import {
   projectMemoryEntries,
@@ -19,7 +18,7 @@ import { useCloudSyncStateStore } from '@/stores/chat/cloudSyncStateStore';
 import { useMemorySyncStateStore } from '@/stores/memory/memorySyncStateStore';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 const TAP_AREA = 44;
 const FOOTER_MIN_BOTTOM_PADDING = 16;

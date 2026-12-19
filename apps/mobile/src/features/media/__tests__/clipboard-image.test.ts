@@ -1,6 +1,7 @@
 jest.mock('expo-file-system/legacy', () => ({
   EncodingType: { Base64: 'base64' },
   cacheDirectory: 'file:///cache/',
+  makeDirectoryAsync: jest.fn().mockResolvedValue(undefined),
   writeAsStringAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -23,7 +24,7 @@ describe('pasting an image from the clipboard', () => {
     expect(attachment).toEqual(
       expect.objectContaining({ mimeType: 'image/png', width: 640, height: 480 }),
     );
-    expect(attachment?.uri).toMatch(/^file:\/\/\/cache\/pasted-\d+\.png$/);
+    expect(attachment?.uri).toMatch(/^file:\/\/\/cache\/AttachmentCopies\/pasted-\d+\.png$/);
     expect(writeAsStringAsync).toHaveBeenCalledWith(attachment?.uri, 'iVBORw0KGgo=', {
       encoding: 'base64',
     });

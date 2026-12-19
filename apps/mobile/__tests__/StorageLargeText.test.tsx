@@ -77,7 +77,7 @@ async function renderAtScale(scale: number) {
   return screen;
 }
 
-describe('the On This Device rows in Storage at every text size', () => {
+describe('the On this device rows in Storage at every text size', () => {
   it.each(ROWS)(
     'puts the $label value below its label at the largest text size',
     async ({ label, valueTestID }) => {

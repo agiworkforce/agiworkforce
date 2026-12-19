@@ -7,6 +7,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
+  type ReactNode,
 } from 'react';
 import {
   Alert,
@@ -14,6 +15,7 @@ import {
   TextInput,
   Keyboard,
   ScrollView,
+  type EmitterSubscription,
   type GestureResponderEvent,
   type LayoutChangeEvent,
   type LayoutRectangle,
@@ -27,10 +29,10 @@ import {
   writeAsStringAsync,
 } from 'expo-file-system/legacy';
 import { PressableBox } from '@/components/ui/PressableBox';
+import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Plus,
-  AudioLines,
   ArrowUp,
   Maximize2,
   Square,
@@ -38,6 +40,7 @@ import {
   Pencil,
   Telescope,
   Terminal,
+  ListChecks,
   Sparkles,
   Clock,
 } from 'lucide-react-native';
@@ -63,7 +66,6 @@ import type { ComposerAttachmentOperation } from '../utils/runComposerAttachment
 import { wasCloudUploadDeclined } from '../utils/cloudUploadConsent';
 import { ComposerFullScreenEditor } from './ComposerFullScreenEditor';
 import { ModelSelectorButton } from './ModelSelectorButton';
-import { HEADER_TEXT_SCALE_LIMIT } from './WorkModeSwitch';
 import { ComposerEffortButton, ComposerEffortPanel, useComposerEffort } from './ComposerEffort';
 import {
   COMPOSER_ACTION_CIRCLE_SIZE,
@@ -114,7 +116,7 @@ import {
   useComposerPrefillStore,
 } from '@/src/features/chat/store/composerPrefillStore';
 import { useTheme, radii } from '@/src/ui/theme';
-import { chatTypography, typeScale } from '@/src/ui/theme/tokens';
+import { chatTypography, typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { getShortDisplayName, isFreeQuotaTurnModelId } from '@/src/features/model-picker/service';
 import { useCloudLatestMessageMaxChars } from '@/src/features/chat/upload/messageLimits';
@@ -135,6 +137,7 @@ import {
   meteringToAmplitude,
 } from '@agiworkforce/utils/voice';
 import { useCapability } from '@/src/lib/Capabilities';
+import { useComposerReturnKey, useEscapeKey } from '@/src/features/keyboard-commands';
 import {
   LARGE_PASTE_THRESHOLD,
   PASTED_BLOCK_SEPARATOR,
@@ -151,6 +154,8 @@ const WRAPPED_CONTENT_IN_LINES = 1.5;
 // The expand glyph sits 6pt inside the card's top-right corner, measured from
 // the text block, which the card insets by its own padding.
 const EXPAND_BUTTON_OFFSET = { top: -6, right: -4 } as const;
+// Also the identifier native code looks for before Return sends.
+const COMPOSER_INPUT_TEST_ID = 'chat.composer.input';
 const CARD_BORDER_WIDTH = 1;
 const CARD_PADDING = { left: 16, right: 10, top: 12, bottom: 4 } as const;
 const DICTATION_CARD_PADDING = { horizontal: 6, vertical: 3 } as const;
@@ -426,6 +431,8 @@ interface ChatInputProps {
   selectedSkillName?: string;
   onClearSelectedSkill?: () => void;
   exhaustedUsageRecovery?: WorkUsageRecovery | null;
+  /** Drawn at the trailing edge of the row that says where a message goes. */
+  metaTrailing?: ReactNode;
   onMultilineChange?: (multiline: boolean) => void;
   onRefusedSendChange?: (refused: boolean) => void;
   onHasTextChange?: (hasText: boolean) => void;
@@ -453,6 +460,7 @@ export function ChatInput({
   selectedSkillName,
   onClearSelectedSkill,
   exhaustedUsageRecovery = null,
+  metaTrailing,
   onMultilineChange,
   onRefusedSendChange,
   onHasTextChange,
@@ -508,6 +516,13 @@ export function ChatInput({
   const sendComposerMessageRef = useRef<(sourceText: string) => void>(() => undefined);
   const heldSendRef = useRef<string | null>(null);
   const [sendHeld, setSendHeld] = useState(false);
+  // A send that still has files to put in Cloud waits on the upload before the
+  // turn starts, which takes seconds; the send slot says so meanwhile.
+  const [sendingFiles, setSendingFiles] = useState(false);
+  // From Send until the host accepts the turn (its stream flag is set in the
+  // same tick), so the slot never offers voice in that gap and a second tap
+  // stops the turn instead of opening a paid live session.
+  const [turnDispatching, setTurnDispatching] = useState(false);
   const [effortOpenForModel, setEffortOpenForModel] = useState<string | null>(null);
   const queuedFollowUpsRef = useRef<QueuedFollowUp[]>(queuedFollowUps);
   queuedFollowUpsRef.current = queuedFollowUps;
@@ -524,6 +539,7 @@ export function ChatInput({
   const autoCorrectEnabled = useLocalSettingsStore((s) => s.autoCorrectEnabled);
   const chatFeatures = useChatStore((s) => s.features);
   const failureCode = useChatStore((s) => s.failureCode?.code ?? null);
+  const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
   const appMode = useChatAppModeStore((s) => s.appMode);
   const captureAttachmentScope = useComposerAttachmentScope(
     draftIdentity,
@@ -547,7 +563,9 @@ export function ChatInput({
     attachments.some((attachment) => attachment.mimeType.startsWith('image/'));
   const mediaMode = useChatViewStore((s) => s.mediaMode);
   const composerEffort = useComposerEffort(selectedModel, conversationId);
-  const workMode = useChatViewStore((s) => s.workMode);
+  const runAsTaskOn = useChatViewStore(
+    (s) => s.runAsTaskByConversation[s.styleConversationId ?? NEW_CHAT_STYLE_KEY] === true,
+  );
   const runCodeOn = useChatViewStore(
     (s) => s.runCodeByConversation[s.styleConversationId ?? NEW_CHAT_STYLE_KEY] === true,
   );
@@ -560,13 +578,12 @@ export function ChatInput({
   }, []);
   const isSignedInCloudChat = appMode === 'cloud' && isClerkSignedIn;
   const agiWorkActive =
-    appMode === 'cloud' &&
-    workMode === 'agiwork' &&
-    canUseBillingPlanCapability(subscriptionTier, 'agi_work');
+    appMode === 'cloud' && runAsTaskOn && canUseBillingPlanCapability(subscriptionTier, 'agi_work');
   const usageBlocked = agiWorkActive && exhaustedUsageRecovery !== null;
-  const workUsageRecovery = agiWorkActive
-    ? (resolveWorkUsageRecovery(failureCode, subscriptionTier) ?? exhaustedUsageRecovery)
-    : null;
+  const workUsageRecovery =
+    agiWorkActive || (failedTurnRanAsWork && appMode === 'cloud')
+      ? (resolveWorkUsageRecovery(failureCode, subscriptionTier) ?? exhaustedUsageRecovery)
+      : null;
   const researchActive =
     isSignedInCloudChat &&
     FEATURES.research &&
@@ -600,6 +617,16 @@ export function ChatInput({
             label: 'Run code',
             accessibilityLabel: 'Run code on',
             Icon: Terminal,
+          },
+        ]
+      : []),
+    ...(agiWorkActive && mediaMode === 'text'
+      ? [
+          {
+            key: 'work',
+            label: 'Work',
+            accessibilityLabel: 'Run as task on',
+            Icon: ListChecks,
           },
         ]
       : []),
@@ -996,11 +1023,24 @@ export function ChatInput({
           updateText('');
         }
       };
+      // Once the chat this send opened has taken the composer, the person is in
+      // that chat: words it did not send go back there, not to this composer
+      // behind it.
+      const giveBackToOpenedChat = (): boolean => {
+        const opened = handOverTargetRef.current;
+        const echo = clearedSendRef.current;
+        if (!opened || echo?.handedOver !== 'mirrored' || echo.handedTo !== opened) return false;
+        if (sentAttachmentIds.size > 0) return false;
+        releaseHandOver();
+        prefillComposer(opened, sentText);
+        return true;
+      };
       const outgoingAttachments =
         fileAttachments.length > 0
           ? fileAttachments.map(({ sendFailed: _sendFailed, ...rest }) => rest)
           : undefined;
       sendPendingRef.current = true;
+      setTurnDispatching(true);
       setAttachments((current) =>
         current.map((a) => (a.sendFailed ? { ...a, sendFailed: false } : a)),
       );
@@ -1014,6 +1054,9 @@ export function ChatInput({
       };
       handOverTargetRef.current = null;
 
+      if (appMode === 'cloud' && (outgoingAttachments ?? []).some((a) => !a.assetId)) {
+        setSendingFiles(true);
+      }
       let pendingSend: Promise<ComposerSendOutcome>;
       try {
         pendingSend = Promise.resolve(onSend(outgoing, outgoingAttachments));
@@ -1023,6 +1066,7 @@ export function ChatInput({
       pendingSend
         .then((outcome) => {
           if (outcome === false || outcome === 'declined') {
+            if (giveBackToOpenedChat()) return;
             if (outcome === 'declined' || wasCloudUploadDeclined(outgoingAttachments)) {
               restoreUnsentMarks();
             } else {
@@ -1066,12 +1110,17 @@ export function ChatInput({
           setAttachments((current) => current.filter((a) => !sentAttachmentIds.has(a.id)));
         })
         .catch(() => {
+          if (giveBackToOpenedChat()) return;
           markSendFailed();
           releaseHandOver();
           restoreSentText();
         })
         .finally(() => {
           sendPendingRef.current = false;
+          if (mountedRef.current) {
+            setSendingFiles(false);
+            setTurnDispatching(false);
+          }
           const target = handOverTargetRef.current;
           if (target) withdrawHandOverTake(target);
           handOverSourceRef.current = null;
@@ -1319,7 +1368,13 @@ ${current}`
   const handleRemoveAttachment = useCallback(
     (id: string) => {
       discardPreparedPastedFile(id);
-      removePastedTextFiles(attachmentsRef.current.filter((a) => a.id === id));
+      const removed = attachmentsRef.current.filter((a) => a.id === id);
+      removePastedTextFiles(removed);
+      for (const attachment of removed) {
+        discardPickerCopy(attachment.uri).catch((error: unknown) => {
+          console.warn('[ChatInput] A removed file stayed in the cache until sign-out:', error);
+        });
+      }
       useUploadLifecycleStore.getState().clear(id);
       setAttachments((prev) => prev.filter((a) => a.id !== id));
     },
@@ -1580,29 +1635,164 @@ ${current}`
     [onOpenCompare, onOpenExport, onOpenVoiceMode, updateText],
   );
 
-  const sendButtonState = isStreaming
+  const slotStreaming = isStreaming === true || (turnDispatching && !sendingFiles);
+  const sendButtonState = slotStreaming
     ? ('streaming' as const)
-    : (!isOnline && hasContent) || sendHeld
-      ? ('queued' as const)
-      : ('idle' as const);
+    : sendingFiles || turnDispatching
+      ? ('sending' as const)
+      : (!isOnline && hasContent) || sendHeld
+        ? ('queued' as const)
+        : ('idle' as const);
 
   const canQueueFollowUp = isStreaming === true && hasContent && !isRecording && !isTranscribing;
 
   const handleSendButtonPress = useCallback(() => {
-    if (isStreaming) {
+    if (slotStreaming) {
       onStop?.();
     } else {
       handleSend();
     }
-  }, [isStreaming, onStop, handleSend]);
+  }, [slotStreaming, onStop, handleSend]);
 
+  const slotOffersVoice = sendButtonState === 'idle' && !hasContent && Boolean(onOpenVoiceMode);
+
+  // One button holds the send slot whatever it shows, so the voice-to-send swap
+  // never replaces the view under a finger. A press that began while the screen
+  // still drew the empty composer, with typed text not yet rendered, is dropped:
+  // opening voice would discard the draft and sending would send only the part
+  // of it that had arrived.
+  const handleSendSlotPress = useCallback(() => {
+    const hasDraft = textRef.current.trim().length > 0 || attachmentsRef.current.length > 0;
+    if (slotOffersVoice) {
+      if (hasDraft || !onOpenVoiceMode) return;
+      dismissVoiceIntroHint();
+      onOpenVoiceMode();
+      return;
+    }
+    handleSendButtonPress();
+  }, [handleSendButtonPress, onOpenVoiceMode, slotOffersVoice]);
+
+  // Stop, send and live voice share the slot, and a tap can reach JavaScript
+  // after the face under the finger has already changed: a Stop tap queued
+  // behind a busy stream would otherwise land on the voice face and start a
+  // paid live session. A press acts only when the face at press-in is the face
+  // at release, and the voice face takes presses only once it has been drawn,
+  // so touches queued while Stop or Send was on screen never open voice.
+  const slotAction: 'stop' | 'voice' | 'send' = slotOffersVoice
+    ? 'voice'
+    : sendButtonState === 'streaming'
+      ? 'stop'
+      : 'send';
+  const voiceFaceDrawnRef = useRef(false);
+  useEffect(() => {
+    if (!slotOffersVoice) {
+      voiceFaceDrawnRef.current = false;
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      voiceFaceDrawnRef.current = true;
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      voiceFaceDrawnRef.current = false;
+    };
+  }, [slotOffersVoice]);
+  const actionableSlotFace = useCallback(
+    () => (slotAction === 'voice' && !voiceFaceDrawnRef.current ? null : slotAction),
+    [slotAction],
+  );
+  const slotFaceAtPressInRef = useRef<typeof slotAction | null | undefined>(undefined);
+  const handleSendSlotPressIn = useCallback(() => {
+    slotFaceAtPressInRef.current = actionableSlotFace();
+  }, [actionableSlotFace]);
+  const [stopRequested, setStopRequested] = useState(false);
+  useEffect(() => {
+    if (!slotStreaming) setStopRequested(false);
+  }, [slotStreaming]);
+  const handleSendSlotButtonPress = useCallback(() => {
+    const began =
+      slotFaceAtPressInRef.current === undefined
+        ? actionableSlotFace()
+        : slotFaceAtPressInRef.current;
+    slotFaceAtPressInRef.current = undefined;
+    if (began === null || began !== slotAction) return;
+    if (began === 'stop') setStopRequested(true);
+    handleSendSlotPress();
+  }, [actionableSlotFace, handleSendSlotPress, slotAction]);
+
+  const sendSlotDisabled = (!hasContent || usageBlocked) && !slotStreaming;
+
+  // Return on a hardware keyboard presses the send button, or the queue button
+  // while a reply streams. It never stops a reply (Escape does) and never opens
+  // voice from an empty composer, where the send slot is disabled.
+  const handleComposerReturn = useCallback(() => {
+    if (dictating) return;
+    if (slotStreaming) {
+      if (canQueueFollowUp) handleSend();
+      return;
+    }
+    if (!sendSlotDisabled) handleSendSlotPress();
+  }, [
+    canQueueFollowUp,
+    dictating,
+    handleSend,
+    handleSendSlotPress,
+    slotStreaming,
+    sendSlotDisabled,
+  ]);
+  // The key event can reach JavaScript before the onChangeText for the last
+  // keystroke, so Return waits until the rendered text matches what the
+  // composer held when the key went down; typing on in between cancels it.
+  const pendingReturnRef = useRef<string | null>(null);
+  useEffect(() => {
+    const pending = pendingReturnRef.current;
+    if (pending === null) return;
+    if (pending === text) {
+      pendingReturnRef.current = null;
+      handleComposerReturn();
+    } else if (!pending.startsWith(text)) {
+      pendingReturnRef.current = null;
+    }
+  }, [handleComposerReturn, text]);
+  useComposerReturnKey({
+    testID: COMPOSER_INPUT_TEST_ID,
+    isFocused: () => inputRef.current?.isFocused() === true,
+    onReturn: (composerText) => {
+      if (composerText === undefined || composerText === text) {
+        pendingReturnRef.current = null;
+        handleComposerReturn();
+      } else {
+        pendingReturnRef.current = composerText;
+      }
+    },
+  });
+  useEscapeKey(isStreaming === true && onStop !== undefined, () => onStop?.(), 'stop');
+
+  // A sheet asked to open while the keyboard is still leaving is pushed back
+  // down by the keyboard's exit, so with the keyboard up the sheet opens once
+  // the keyboard has gone.
+  const plusAfterKeyboardRef = useRef<EmitterSubscription | null>(null);
   const handlePlusPress = useCallback(() => {
     if (hapticsEnabled) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
+    plusAfterKeyboardRef.current?.remove();
+    plusAfterKeyboardRef.current = null;
+    if (!Keyboard.isVisible()) {
+      onOpenAddToChat?.();
+      return;
+    }
+    const subscription = Keyboard.addListener('keyboardDidHide', () => {
+      subscription.remove();
+      if (plusAfterKeyboardRef.current !== subscription) return;
+      plusAfterKeyboardRef.current = null;
+      onOpenAddToChat?.();
+    });
+    plusAfterKeyboardRef.current = subscription;
     Keyboard.dismiss();
-    onOpenAddToChat?.();
   }, [hapticsEnabled, onOpenAddToChat]);
+
+  useEffect(() => () => plusAfterKeyboardRef.current?.remove(), []);
 
   const handleEffortPress = useCallback(() => {
     if (hapticsEnabled) {
@@ -1684,8 +1874,23 @@ ${current}`
           explanation on demand. Mirrors the web composer's compact SendPreview
           (ChatComposerNew.tsx). Hidden during voice capture, where the row
           below morphs into the recording UI and there is no draft to describe. */}
-      {sendPreviewPresentation && !isRecording && !isTranscribing ? (
-        <SendPreview presentation={sendPreviewPresentation} />
+      {(sendPreviewPresentation || metaTrailing) && !isRecording && !isTranscribing ? (
+        <View
+          testID="chat.composer.meta-row"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
+        >
+          <View style={{ flexShrink: 0, maxWidth: '50%' }}>
+            {sendPreviewPresentation ? (
+              <SendPreview presentation={sendPreviewPresentation} />
+            ) : null}
+          </View>
+          {metaTrailing}
+        </View>
       ) : null}
 
       {/* Media mode is a MODEL swap, so it needs a standing indicator and an
@@ -2096,7 +2301,7 @@ ${current}`
             </Text>
             <TextInput
               ref={inputRef}
-              testID="chat.composer.input"
+              testID={COMPOSER_INPUT_TEST_ID}
               style={{
                 alignSelf: 'stretch',
                 paddingRight: multiline ? 44 : 0,
@@ -2275,48 +2480,19 @@ ${current}`
                   </View>
                 ) : null}
                 <View testID="chat.composer.send">
-                  {sendButtonState === 'idle' && !hasContent && onOpenVoiceMode ? (
-                    <VoiceIntroHint />
-                  ) : null}
-                  {sendButtonState === 'idle' && !hasContent && onOpenVoiceMode ? (
-                    <PressableBox
-                      onPress={() => {
-                        dismissVoiceIntroHint();
-                        onOpenVoiceMode();
-                      }}
-                      style={{
-                        width: COMPOSER_CONTROL_SIZE,
-                        height: COMPOSER_CONTROL_SIZE,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                      accessibilityLabel="Start voice mode"
-                      accessibilityHint="Opens hands-free voice conversation"
-                      accessibilityRole="button"
-                    >
-                      <View
-                        style={{
-                          width: COMPOSER_ACTION_CIRCLE_SIZE,
-                          height: COMPOSER_ACTION_CIRCLE_SIZE,
-                          borderRadius: radii.full,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: themeColors.textPrimary,
-                        }}
-                      >
-                        <AudioLines size={18} color={themeColors.surfaceElevated} />
-                      </View>
-                    </PressableBox>
-                  ) : (
-                    <SendButton
-                      state={sendButtonState}
-                      onPress={handleSendButtonPress}
-                      disabled={(!hasContent || usageBlocked) && !isStreaming}
-                      {...(sendHeld
+                  {slotOffersVoice ? <VoiceIntroHint /> : null}
+                  <SendButton
+                    state={slotOffersVoice ? 'voice' : sendButtonState}
+                    onPressIn={handleSendSlotPressIn}
+                    onPress={handleSendSlotButtonPress}
+                    disabled={sendSlotDisabled}
+                    stopPending={stopRequested && slotStreaming}
+                    {...(slotOffersVoice
+                      ? { accessibilityHint: 'Opens hands-free voice conversation' }
+                      : sendHeld
                         ? { accessibilityLabel: 'Sending when the upload finishes' }
                         : {})}
-                    />
-                  )}
+                  />
                 </View>
               </>
             )}

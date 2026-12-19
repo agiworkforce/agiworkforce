@@ -1,12 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { KeyboardAvoidingView, Modal, StyleSheet, TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
-
-const MINIMUM_PASSWORD_LENGTH = 8;
+import { MINIMUM_PASSWORD_LENGTH } from '@/src/features/auth/services/passwordRules';
+import { useEscapeKey } from '@/src/features/keyboard-commands';
 
 interface ChangePasswordModalProps {
   visible: boolean;
@@ -49,15 +49,32 @@ export function ChangePasswordModal({
     confirmPassword === newPassword &&
     !saving;
 
+  const submit = () => {
+    if (ready) onSubmit({ currentPassword: hasPassword ? currentPassword : null, newPassword });
+  };
+
+  useEscapeKey(visible && !saving, onCancel, 'close');
+
+  // Return moves to the next field and submits from the last one, as the
+  // system's own password forms do.
+  const newPasswordRef = useRef<TextInput>(null);
+  const confirmPasswordRef = useRef<TextInput>(null);
+
   const field = (
     label: string,
     value: string,
     onChange: (next: string) => void,
     textContentType: 'password' | 'newPassword',
+    inputRef: RefObject<TextInput | null> | null,
+    next: RefObject<TextInput | null> | null,
   ) => (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
       <TextInput
+        ref={inputRef}
+        returnKeyType={next ? 'next' : 'go'}
+        submitBehavior={next ? 'submit' : 'blurAndSubmit'}
+        onSubmitEditing={() => (next ? next.current?.focus() : submit())}
         value={value}
         onChangeText={onChange}
         editable={!saving}
@@ -103,10 +120,31 @@ export function ChangePasswordModal({
                 : 'You sign in without a password now. Confirm it’s you to set one.'}
             </Text>
             {hasPassword
-              ? field('Current password', currentPassword, setCurrentPassword, 'password')
+              ? field(
+                  'Current password',
+                  currentPassword,
+                  setCurrentPassword,
+                  'password',
+                  null,
+                  newPasswordRef,
+                )
               : null}
-            {field('New password', newPassword, setNewPassword, 'newPassword')}
-            {field('Confirm new password', confirmPassword, setConfirmPassword, 'newPassword')}
+            {field(
+              'New password',
+              newPassword,
+              setNewPassword,
+              'newPassword',
+              newPasswordRef,
+              confirmPasswordRef,
+            )}
+            {field(
+              'Confirm new password',
+              confirmPassword,
+              setConfirmPassword,
+              'newPassword',
+              confirmPasswordRef,
+              null,
+            )}
             {problem ? (
               <Text accessibilityRole="alert" style={[styles.body, { color: colors.agentError }]}>
                 {problem}
@@ -118,9 +156,7 @@ export function ChangePasswordModal({
                 title={hasPassword ? 'Change password' : 'Set password'}
                 loading={saving}
                 disabled={!ready}
-                onPress={() =>
-                  onSubmit({ currentPassword: hasPassword ? currentPassword : null, newPassword })
-                }
+                onPress={submit}
               />
             </View>
           </View>

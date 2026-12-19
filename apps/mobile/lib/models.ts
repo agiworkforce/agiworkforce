@@ -126,53 +126,11 @@ const modelMap = new Map<string, ModelDef>(MODEL_LIST.map((model) => [model.id, 
 const providerMap = new Map<string, ProviderDef>(
   PROVIDERS.map((provider) => [provider.id, provider]),
 );
-const autoModeMap = new Map<string, AutoModeDef>(AUTO_MODES.map((mode) => [mode.id, mode]));
 
 export function getModelById(id: string): ModelDef | undefined {
   return modelMap.get(normalizeModelId(id) ?? id);
 }
 
-export function getModelsByProvider(providerId: string): ModelDef[] {
-  return MODEL_LIST.filter((model) => model.provider === providerId);
-}
-
 export function getProviderById(id: string): ProviderDef | undefined {
   return providerMap.get(id);
-}
-
-export function isAutoMode(id: string): boolean {
-  return autoModeMap.has(id);
-}
-
-export function formatContextWindow(tokens: number): string {
-  if (tokens >= 1_000_000) {
-    const millions = tokens / 1_000_000;
-    return `${millions % 1 === 0 ? millions : millions.toFixed(1)}M`;
-  }
-
-  const thousands = tokens / 1_000;
-  return `${thousands % 1 === 0 ? thousands : thousands.toFixed(0)}K`;
-}
-
-export function getDisplayName(id: string): string {
-  const autoMode = autoModeMap.get(id);
-  if (autoMode) {
-    return `Auto (${autoMode.name})`;
-  }
-
-  return getModelById(id)?.name ?? id;
-}
-
-export function getShortDisplayName(id: string): string {
-  const autoMode = autoModeMap.get(id);
-  if (autoMode) {
-    return autoMode.name;
-  }
-
-  const model = getModelById(id);
-  if (!model) {
-    return id;
-  }
-
-  return model.name;
 }

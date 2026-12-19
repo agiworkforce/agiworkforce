@@ -4,7 +4,7 @@ type: 'surface'
 title: 'mobile app'
 basis: 'code inspection, project documents and the verification records of 2026-11-30 to 2026-12-05'
 second_reader: 'not challenged'
-last_reviewed: '2026-12-05'
+last_reviewed: '2026-12-13'
 revision: 'a331aff2e6'
 ---
 
@@ -19,8 +19,8 @@ Labels in the tables below follow `knowledge-base/00-start/evidence-and-status.m
 | Item                                                                                                          | Why it matters                                                                                  | Where it is tracked                                                                       |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | No store build has been seen running from a store channel; no `v-mobile-*` tag exists; the release workflow has 0 runs | Nothing here is "seen in production". Every Free record is a simulator or emulator on a local server | `mobileReleaseState.json`; `docs/work/engineering-org/wave-01-discovery.md` (read 2026-12-05) |
-| Free journey seen only on one iOS simulator, driven through handlers, not by hand taps                        | A hardware tap, keyboard and a real iPhone were not exercised                                   | `audit/ledger/verification-records.jsonl` S3.01 to S86.09                                 |
-| Cloud on iPad and on Android with a Free account never exercised                                              | iPad has a Local-only record; Android has install and launch records only                       | MOBILE-IPAD-NOT-EXERCISED-01 (High); MOBILE-ANDROID-E2E-ABSENT-01                         |
+| The new-customer journey is seen by hand on iOS simulators and Android emulators only (2026-12-13 readiness run) | No real iPhone, iPad or Android phone, no TestFlight or Play build; speech untested (no microphone on the test Mac) | `audit/live-check/mobile-production-readiness-2026-12-13.md`; `verification-records.jsonl` records dated 2026-12-13 |
+| Cloud on iPad never exercised; Android Cloud exercised on an emulator 2026-12-13 (sign-up, chat, projects, Library, sign-out) | iPad layout fixes of 2026-12-13 are in code only; the simulator tool had no access to the iPad simulator | MOBILE-IPAD-NOT-EXERCISED-01 (High); `audit/live-check/mobile-ipad-gaps-2026-12-03.md` |
 | Free Cloud model picker answered "Could not check Free models" on the local server                            | The server answered 503; the cause (no key-value store or router key locally) is not confirmed | `verification-records.jsonl` S81.02 (partial)                                             |
 | Whether the Upgrade-only rule for Free usage applies to a build that sells nothing                            | Founder decision; the build shows plan and reset time, no Upgrade                               | Open question 14, `audit/decisions/open-questions.md`                                     |
 | 21 phone features built on 2026-11-13 were checked by unit tests and typecheck only                           | Not seen on a device or server                                                                  | `audit/live-check/mobile-feature-gaps-2026-11-13.md` (Status Open)                        |
@@ -40,7 +40,7 @@ Labels in the tables below follow `knowledge-base/00-start/evidence-and-status.m
 
 **Product role.** `docs/product/suite.md:46` says Mobile ships a small Local LLM default and Free Cloud after sign-in, with clear privacy labels, and must not expose BYOK in v1 [requirement].
 
-**Status in one line.** Implemented in code, unpublished in stores, no store build seen running. Free in Cloud mode was seen working on an iOS simulator against a local server on 2026-12-05 (see Free behaviour).
+**Status in one line.** Implemented in code, unpublished in stores, no store build seen running. The 2026-12-13 readiness run drove the new-customer journey by hand on iOS simulators (Release-configuration build) and Android emulators against a local server; its per-platform verdict and open items are in `audit/live-check/mobile-production-readiness-2026-12-13.md`.
 
 ## How it is built
 
@@ -192,13 +192,14 @@ Native on-device models need a development or release build; Expo Go cannot run 
 | Dispatch and Code companion | Routes exist (`app/(app)/companion`) but `dispatch` and `companion` are false, so pairing links and background tasks are compiled out                                                       | [code] `v1FeatureFlags.ts`; `app.config.js:31-32`                                           |
 | Present only here          | System-model on-device chat, Siri ask intent, share extension, widgets, biometric lock, notifications, voice, camera scan                                                                    | [code]                                                                                      |
 | Enterprise                 | SSO, workspace policy enforcement, model allow-list, audit log: unverified or absent                                                                                                          | [code] matrix                                                                               |
+| Library                    | Matches web: Upload files in Cloud mode (provider consent, the chat attachment type and size rules, progress, each refused file named with its reason) and the web chip order (All, Images, Videos, Documents, Artifacts, Uploads, Generated files). The phone-only Code, Charts and Research chips were removed; search still matches an artifact's kind | [executed] iOS and Android simulators, 2026-12-13; `apps/mobile/src/features/library/` |
 | Sync                       | Cloud chats sync through `apps/mobile/services/cloudSyncEngine.ts` and the shared sync package; Local chats stay on device unless a confirmed manual copy to Cloud is made                                | [code] MOBILE-LOCAL-CHATS-STORE-COPY-01                                                     |
 
 ## Known defects
 
 `audit/registers/known-flaws.md` holds 110 rows whose ID starts with MOBILE- (7 High, 41 Medium, 62 Low; counted 2026-12-05 from the table's severity column). Search by ID there; this page does not copy rows. Rows that matter most for a first release:
 
-- **High (all seven):** MOBILE-CLOUD-TURN-PERSISTENCE-01 (assistant message ID not sent, so a reply can be lost before sync), MOBILE-PUSH-REVOCATION-ORDER-01, MOBILE-LOGOUT-SESSION-LIFETIME-01, MOBILE-SIRI-ROTATION-DISABLE-01, MOBILE-LOCAL-WIPE-CLEANUP-ORDER-01, MOBILE-EXPORT-COMPLIANCE-WEBRTC-01 and MOBILE-IPAD-NOT-EXERCISED-01.
+- **High (2026-12-13, after the readiness run):** MOBILE-PUSH-APNS-CREDENTIALS-01 and MOBILE-EXPORT-COMPLIANCE-WEBRTC-01 (owner), MOBILE-ANDROID-REVIEWER-NO-USABLE-PATH-01 and MOBILE-ANDROID-LAUNCH-REVIEW-REMOVAL-01 (Play), MOBILE-IPAD-NOT-EXERCISED-01. The push revocation, local wipe order and logout rows were closed or narrowed on 2026-12-13 (`audit/registers/known-flaws.md`).
 - **Release configuration:** MOBILE-LLAMA-ENTITLEMENT-UNGUARDED-01, MOBILE-REVIEW-ACCOUNT-PLAN-GRANT-01.
 - **Copy and privacy:** MOBILE-PRIVACY-PAGES-LOCAL-01, MOBILE-READ-ALOUD-PRIVACY-COPY-01, MOBILE-VOICE-AUDIO-DISCLOSURE-01, MOBILE-LOCAL-CHATS-STORE-COPY-01.
 - **Start-up:** MOBILE-COLD-START-CLOUD-DEMOTION-01 (a slow start can relaunch a Cloud user in Local).

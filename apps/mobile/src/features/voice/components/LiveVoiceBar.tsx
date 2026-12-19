@@ -1,9 +1,16 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Alert,
+  Image,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   Captions,
   CaptionsOff,
@@ -48,6 +55,7 @@ import type {
   LiveVoiceToolActivity,
   LiveVoiceToolOutcome,
 } from '@/src/features/voice/services/liveVoiceSession';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 export interface LiveVoiceBarProps {
   visible: boolean;
@@ -62,6 +70,8 @@ export interface LiveVoiceBarProps {
   interrupted: boolean;
   turns: LiveTranscriptTurn[];
   error: string | null;
+  /** The error is a denied microphone, so the way forward is device Settings, not a retry. */
+  microphoneDenied?: boolean;
   routeNotice?: string | null;
   approvals: readonly LiveVoicePendingApproval[];
   toolActivity: readonly LiveVoiceToolActivity[];
@@ -72,6 +82,7 @@ export interface LiveVoiceBarProps {
   onStopTask: () => void;
   onSwitchToText: () => void;
   onRetry: () => void;
+  onOpenSettings?: () => void;
   onExit: () => void;
 }
 
@@ -90,6 +101,8 @@ const TOOL_OUTPUT_LINES = 3;
 const TOOL_IMAGE_HEIGHT = 180;
 const CALL_CLOCK_TICK_MS = 1_000;
 const VOICE_SETTINGS_ROUTE = '/(app)/settings/voice';
+const SETTINGS_ENDS_CALL_TITLE = 'Changing voice settings ends this call.';
+const SETTINGS_ENDS_CALL_BODY = 'New settings apply to your next call.';
 const ELEVATED_RISK_TIERS = new Set(['high', 'critical']);
 
 interface CallClock {
@@ -197,6 +210,7 @@ export function LiveVoiceBar({
   interrupted,
   turns,
   error,
+  microphoneDenied = false,
   routeNotice = null,
   approvals,
   toolActivity,
@@ -207,6 +221,7 @@ export function LiveVoiceBar({
   onStopTask,
   onSwitchToText,
   onRetry,
+  onOpenSettings,
   onExit,
 }: LiveVoiceBarProps) {
   const colors = useThemeColors();
@@ -227,6 +242,19 @@ export function LiveVoiceBar({
   }, [turns]);
 
   if (!visible) return null;
+
+  // Voice settings is its own screen, and leaving the chat ends the call, so a
+  // call in progress is ended only after the user agrees to it.
+  const openVoiceSettings = () => {
+    if (status !== 'live' && status !== 'connecting' && !paused) {
+      router.push(VOICE_SETTINGS_ROUTE);
+      return;
+    }
+    Alert.alert(SETTINGS_ENDS_CALL_TITLE, SETTINGS_ENDS_CALL_BODY, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Continue', onPress: () => router.push(VOICE_SETTINGS_ROUTE) },
+    ]);
+  };
 
   const tap = (fn: () => void) => () => {
     if (hapticsEnabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -262,516 +290,562 @@ export function LiveVoiceBar({
   } as const;
 
   return (
+    // No exiting animation: Reanimated keeps the removed subtree's mutation nodes
+    // and shadow nodes after an exiting animation, about 1.5 MB per close.
     <Animated.View
       testID="live-voice-bar"
       entering={FadeIn.duration(motion.quick)}
-      exiting={FadeOut.duration(motion.quick)}
-      style={{ flex: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 12 }}
+      style={{ flex: 1, paddingTop: 8, paddingBottom: insets.bottom + 12 }}
       accessibilityLiveRegion="polite"
     >
       <VoiceStateGlow phase={glowPhase} height={Math.round(windowHeight * GLOW_HEIGHT_RATIO)} />
-
       <View
-        testID="live-voice-header"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          minHeight: 44,
-        }}
+        testID="live-voice-column"
+        style={{ flex: 1, ...contentColumn('reading'), paddingHorizontal: 16 }}
       >
-        {showCallTime ? (
-          <Text
-            testID="live-voice-call-time"
-            accessibilityLabel={t('liveVoice.callTime', { time: callTime })}
-            style={{
-              color: colors.textSecondary,
-              fontSize: typeScale.callout,
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {callTime}
-          </Text>
-        ) : (
-          <View />
-        )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {canPause ? (
+        <View
+          testID="live-voice-header"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: 44,
+          }}
+        >
+          {showCallTime ? (
+            <Text
+              testID="live-voice-call-time"
+              accessibilityLabel={t('liveVoice.callTime', { time: callTime })}
+              style={{
+                color: colors.textSecondary,
+                fontSize: typeScale.callout,
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {callTime}
+            </Text>
+          ) : (
+            <View />
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {canPause ? (
+              <Pressable
+                onPress={tap(onTogglePause)}
+                accessibilityRole="button"
+                accessibilityLabel={pauseLabel}
+                accessibilityState={{ selected: paused }}
+                testID="live-voice-pause"
+                style={headerButtonStyle}
+              >
+                {paused ? (
+                  <Play size={20} color={colors.textPrimary} />
+                ) : (
+                  <Pause size={20} color={colors.textPrimary} />
+                )}
+              </Pressable>
+            ) : null}
             <Pressable
-              onPress={tap(onTogglePause)}
+              onPress={tap(() => setCaptionsShown((shown) => !shown))}
               accessibilityRole="button"
-              accessibilityLabel={pauseLabel}
-              accessibilityState={{ selected: paused }}
-              testID="live-voice-pause"
+              accessibilityLabel={captionsLabel}
+              accessibilityState={{ selected: captionsShown }}
+              testID="live-voice-captions"
               style={headerButtonStyle}
             >
-              {paused ? (
-                <Play size={20} color={colors.textPrimary} />
+              {captionsShown ? (
+                <Captions size={20} color={colors.textPrimary} />
               ) : (
-                <Pause size={20} color={colors.textPrimary} />
+                <CaptionsOff size={20} color={colors.textPrimary} />
               )}
             </Pressable>
-          ) : null}
-          <Pressable
-            onPress={tap(() => setCaptionsShown((shown) => !shown))}
-            accessibilityRole="button"
-            accessibilityLabel={captionsLabel}
-            accessibilityState={{ selected: captionsShown }}
-            testID="live-voice-captions"
-            style={headerButtonStyle}
-          >
-            {captionsShown ? (
-              <Captions size={20} color={colors.textPrimary} />
-            ) : (
-              <CaptionsOff size={20} color={colors.textPrimary} />
-            )}
-          </Pressable>
-          <Pressable
-            onPress={tap(() => router.push(VOICE_SETTINGS_ROUTE))}
-            accessibilityRole="button"
-            accessibilityLabel={t('liveVoice.voiceSettings')}
-            testID="live-voice-settings"
-            style={headerButtonStyle}
-          >
-            <Settings size={20} color={colors.textPrimary} />
-          </Pressable>
-        </View>
-      </View>
-
-      <View
-        testID="live-voice-stage"
-        onLayout={handleStageLayout}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}
-      >
-        <VoiceOrb
-          phase={orbPhase}
-          audioLevel={assistantSpeaking ? 0.6 : 0}
-          size={liveVoiceOrbSize(windowWidth, stageHeight)}
-        />
-        <Text
-          testID="live-voice-status"
-          style={{
-            color: colors.textSecondary,
-            fontSize: typeScale.footnote,
-            textAlign: 'center',
-          }}
-        >
-          {statusLabel(
-            status,
-            paused ? t('liveVoice.paused') : null,
-            muted,
-            assistantSpeaking,
-            interrupted,
-            reconnecting,
-            standby,
-          )}
-        </Text>
-        <Text
-          testID="live-voice-destination"
-          numberOfLines={1}
-          style={{
-            color: colors.textMuted,
-            fontSize: typeScale.footnote,
-            textAlign: 'center',
-          }}
-        >
-          {`Audio streams to ${liveVoiceDestinationLabel()}`}
-        </Text>
-      </View>
-
-      {routeNotice && !error ? (
-        <Text
-          testID="live-voice-route-notice"
-          accessibilityLiveRegion="polite"
-          style={{
-            color: colors.textMuted,
-            fontSize: typeScale.subhead,
-            textAlign: 'center',
-            marginBottom: 12,
-          }}
-        >
-          {routeNotice}
-        </Text>
-      ) : null}
-
-      {error ? (
-        <View
-          testID="live-voice-error"
-          style={{
-            borderRadius: 14,
-            borderWidth: 1,
-            borderColor: colors.dangerBorder,
-            backgroundColor: colors.inputSurface,
-            padding: 12,
-            marginBottom: 12,
-            gap: 10,
-          }}
-        >
-          <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead }}>{error}</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
             <Pressable
-              hitSlop={{ top: 4, bottom: 4 }}
-              onPress={tap(onRetry)}
+              onPress={tap(openVoiceSettings)}
               accessibilityRole="button"
-              accessibilityLabel="Try live voice again"
-              testID="live-voice-retry"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 14,
-                height: 36,
-                borderRadius: 999,
-                backgroundColor: colors.inputSurface,
-              }}
+              accessibilityLabel={t('liveVoice.voiceSettings')}
+              testID="live-voice-settings"
+              style={headerButtonStyle}
             >
-              <RotateCcw size={16} color={colors.textSecondary} />
-              <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
-                Try again
-              </Text>
-            </Pressable>
-            <Pressable
-              hitSlop={{ top: 4, bottom: 4 }}
-              onPress={tap(onSwitchToText)}
-              accessibilityRole="button"
-              accessibilityLabel="Type a message instead"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 14,
-                height: 36,
-                borderRadius: 999,
-                backgroundColor: colors.inputSurface,
-              }}
-            >
-              <Keyboard size={16} color={colors.textSecondary} />
-              <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
-                Use the keyboard
-              </Text>
+              <Settings size={20} color={colors.textPrimary} />
             </Pressable>
           </View>
         </View>
-      ) : null}
 
-      {captionsShown && turns.length > 0 ? (
-        <ScrollView
-          testID="live-voice-transcript"
-          ref={transcriptRef}
-          style={{ maxHeight: TRANSCRIPT_MAX_HEIGHT, marginBottom: 12 }}
-          contentContainerStyle={{ gap: 10 }}
+        <View
+          testID="live-voice-stage"
+          onLayout={handleStageLayout}
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}
         >
-          {turns.map((turn) => (
-            <View key={turn.turnId} style={{ gap: 2 }}>
-              <Text
-                style={{ color: colors.textMuted, fontSize: typeScale.caption, letterSpacing: 0.6 }}
-              >
-                {turn.role === 'user' ? 'YOU' : 'AGI'}
-              </Text>
-              <Text
-                selectable
-                style={{ color: colors.textPrimary, fontSize: typeScale.body, lineHeight: 21 }}
-              >
-                {turn.text}
-              </Text>
-            </View>
-          ))}
-        </ScrollView>
-      ) : null}
-
-      {toolOutcomes.length > 0 ? (
-        <View testID="live-voice-tool-results" style={{ marginBottom: 12, gap: 8 }}>
+          <VoiceOrb
+            phase={orbPhase}
+            audioLevel={assistantSpeaking ? 0.6 : 0}
+            size={liveVoiceOrbSize(windowWidth, stageHeight)}
+          />
           <Text
-            style={{ color: colors.textSecondary, fontSize: typeScale.footnote, fontWeight: '600' }}
+            testID="live-voice-status"
+            style={{
+              color: colors.textSecondary,
+              fontSize: typeScale.footnote,
+              textAlign: 'center',
+            }}
           >
-            {TOOL_RESULTS_TITLE}
+            {statusLabel(
+              status,
+              paused ? t('liveVoice.paused') : null,
+              muted,
+              assistantSpeaking,
+              interrupted,
+              reconnecting,
+              standby,
+            )}
           </Text>
-          {toolOutcomes.map((outcome) => (
-            <View
-              key={outcome.callId}
-              testID="live-voice-tool-result"
-              style={{
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: outcome.isError ? colors.dangerBorder : colors.border,
-                backgroundColor: colors.inputSurface,
-                padding: 10,
-                gap: 4,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.textPrimary,
-                  fontSize: typeScale.footnote,
-                  fontWeight: '600',
-                }}
-              >
-                {outcome.isError ? `${outcome.label} · ${TOOL_FAILED_LABEL}` : outcome.label}
-              </Text>
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  fontSize: typeScale.footnote,
-                  lineHeight: 18,
-                }}
-                numberOfLines={TOOL_OUTPUT_LINES}
-              >
-                {outcome.output}
-              </Text>
-              {outcome.files.filter(isImageFile).map((file) => (
-                <VoiceToolImage key={file.uri} file={file} />
-              ))}
-              <VoiceToolFiles files={outcome.files} />
-            </View>
-          ))}
+          <Text
+            testID="live-voice-destination"
+            numberOfLines={1}
+            style={{
+              color: colors.textMuted,
+              fontSize: typeScale.footnote,
+              textAlign: 'center',
+            }}
+          >
+            {`Audio streams to ${liveVoiceDestinationLabel()}`}
+          </Text>
         </View>
-      ) : null}
 
-      {approvals.map((approval) => {
-        const review = readToolApprovalReview(approval.review);
-        const elevated = review === undefined || ELEVATED_RISK_TIERS.has(review.riskTier);
-        return (
+        {routeNotice && !error ? (
+          <Text
+            testID="live-voice-route-notice"
+            accessibilityLiveRegion="polite"
+            style={{
+              color: colors.textMuted,
+              fontSize: typeScale.subhead,
+              textAlign: 'center',
+              marginBottom: 12,
+            }}
+          >
+            {routeNotice}
+          </Text>
+        ) : null}
+
+        {error ? (
           <View
-            key={approval.callId}
-            testID="live-voice-approval"
-            accessibilityLabel={`${APPROVAL_TITLE}: ${approval.summary}`}
+            testID="live-voice-error"
             style={{
               borderRadius: 14,
               borderWidth: 1,
-              borderColor: colors.warningBorder,
-              backgroundColor: colors.warningSurface,
+              borderColor: colors.dangerBorder,
+              backgroundColor: colors.inputSurface,
               padding: 12,
               marginBottom: 12,
-              gap: 8,
+              gap: 10,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <ShieldQuestion size={16} color={colors.agentWarning} />
-              <Text
-                style={{
-                  color: colors.textPrimary,
-                  fontSize: typeScale.footnote,
-                  fontWeight: '600',
-                }}
-              >
-                {APPROVAL_TITLE}
-              </Text>
-            </View>
-            {elevated ? (
-              <View
-                testID="live-voice-approval-risk"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-              >
-                <ShieldAlert size={14} color={colors.agentError} />
-                <Text
-                  style={{
-                    flex: 1,
-                    color: colors.agentError,
-                    fontSize: typeScale.caption,
-                    fontWeight: '600',
-                  }}
-                >
-                  {TOOL_APPROVAL_HIGH_RISK_NOTICE}
-                </Text>
-              </View>
-            ) : null}
-            <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead }}>
-              {approval.summary}
-            </Text>
-            <Text
-              style={{ color: colors.textMuted, fontSize: typeScale.caption }}
-              numberOfLines={1}
-            >
-              {approval.name}
-            </Text>
-            {approval.input ? (
-              <Text
-                style={{ color: colors.textSecondary, fontSize: typeScale.caption, lineHeight: 17 }}
-                numberOfLines={6}
-              >
-                {approval.input}
-              </Text>
-            ) : null}
+            <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead }}>{error}</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable
-                onPress={tap(() => onDecideApproval(approval.callId, 'approved'))}
-                disabled={approval.deciding}
-                accessibilityRole="button"
-                accessibilityLabel={`${TOOL_APPROVAL_ACTION_LABELS.allow}: ${approval.summary}`}
-                accessibilityState={{ disabled: approval.deciding, busy: approval.deciding }}
-                testID="live-voice-approve"
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  height: 44,
-                  borderRadius: 999,
-                  backgroundColor: colors.teal,
-                  opacity: approval.deciding ? 0.6 : 1,
-                }}
-              >
-                {approval.deciding ? (
-                  <LoadingIndicator size="small" />
-                ) : (
-                  <Check size={16} color={colors.accentText} />
-                )}
-                <Text
+              {microphoneDenied && onOpenSettings ? (
+                <Pressable
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  onPress={tap(onOpenSettings)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open Settings to allow the microphone"
+                  testID="live-voice-open-settings"
                   style={{
-                    color: colors.accentText,
-                    fontSize: typeScale.subhead,
-                    fontWeight: '600',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingHorizontal: 14,
+                    height: 36,
+                    borderRadius: 999,
+                    backgroundColor: colors.inputSurface,
                   }}
                 >
-                  {TOOL_APPROVAL_ACTION_LABELS.allow}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={tap(() => onDecideApproval(approval.callId, 'rejected'))}
-                disabled={approval.deciding}
-                accessibilityRole="button"
-                accessibilityLabel={`${TOOL_APPROVAL_ACTION_LABELS.deny}: ${approval.summary}`}
-                accessibilityState={{ disabled: approval.deciding }}
-                testID="live-voice-deny"
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  height: 44,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: colors.agentError,
-                  opacity: approval.deciding ? 0.6 : 1,
-                }}
-              >
-                <X size={16} color={colors.agentError} />
-                <Text
+                  <Settings size={16} color={colors.textSecondary} />
+                  <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
+                    Open Settings
+                  </Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  onPress={tap(onRetry)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Try live voice again"
+                  testID="live-voice-retry"
                   style={{
-                    color: colors.agentError,
-                    fontSize: typeScale.subhead,
-                    fontWeight: '600',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingHorizontal: 14,
+                    height: 36,
+                    borderRadius: 999,
+                    backgroundColor: colors.inputSurface,
                   }}
                 >
-                  {TOOL_APPROVAL_ACTION_LABELS.deny}
+                  <RotateCcw size={16} color={colors.textSecondary} />
+                  <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
+                    Try again
+                  </Text>
+                </Pressable>
+              )}
+              <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
+                onPress={tap(onSwitchToText)}
+                accessibilityRole="button"
+                accessibilityLabel="Type a message instead"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 14,
+                  height: 36,
+                  borderRadius: 999,
+                  backgroundColor: colors.inputSurface,
+                }}
+              >
+                <Keyboard size={16} color={colors.textSecondary} />
+                <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
+                  Use the keyboard
                 </Text>
               </Pressable>
             </View>
           </View>
-        );
-      })}
+        ) : null}
 
-      {backendBusy ? (
-        <View testID="live-voice-activity" style={{ marginBottom: 12 }}>
-          {toolActivity.length > 0 ? (
-            toolActivity.map((activity) => (
-              <StatusStep
-                key={activity.delegationId}
-                step={{
-                  id: activity.delegationId,
-                  icon: 'thinking',
-                  message: activityMessage(activity),
-                  status: 'running',
-                }}
-              />
-            ))
-          ) : (
-            <StatusStep
-              step={{
-                id: 'live-voice-backend',
-                icon: 'thinking',
-                message: BACKEND_BUSY_LABEL,
-                status: 'running',
-              }}
-            />
-          )}
-          <Pressable
-            onPress={tap(onStopTask)}
-            accessibilityRole="button"
-            accessibilityLabel="Stop the task and keep talking"
-            testID="live-voice-stop-task"
-            style={{
-              alignSelf: 'flex-start',
-              minHeight: 44,
-              justifyContent: 'center',
-              paddingHorizontal: 14,
-              marginTop: 6,
-              borderRadius: 22,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
+        {captionsShown && turns.length > 0 ? (
+          <ScrollView
+            testID="live-voice-transcript"
+            ref={transcriptRef}
+            style={{ maxHeight: TRANSCRIPT_MAX_HEIGHT, marginBottom: 12 }}
+            contentContainerStyle={{ gap: 10 }}
           >
+            {turns.map((turn) => (
+              <View key={turn.turnId} style={{ gap: 2 }}>
+                <Text
+                  style={{
+                    color: colors.textMuted,
+                    fontSize: typeScale.caption,
+                    letterSpacing: 0.6,
+                  }}
+                >
+                  {turn.role === 'user' ? 'YOU' : 'AGI'}
+                </Text>
+                <Text
+                  selectable
+                  style={{ color: colors.textPrimary, fontSize: typeScale.body, lineHeight: 21 }}
+                >
+                  {turn.text}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+
+        {toolOutcomes.length > 0 ? (
+          <View testID="live-voice-tool-results" style={{ marginBottom: 12, gap: 8 }}>
             <Text
               style={{
                 color: colors.textSecondary,
-                fontSize: typeScale.subhead,
+                fontSize: typeScale.footnote,
                 fontWeight: '600',
               }}
             >
-              Stop the task
+              {TOOL_RESULTS_TITLE}
+            </Text>
+            {toolOutcomes.map((outcome) => (
+              <View
+                key={outcome.callId}
+                testID="live-voice-tool-result"
+                style={{
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: outcome.isError ? colors.dangerBorder : colors.border,
+                  backgroundColor: colors.inputSurface,
+                  padding: 10,
+                  gap: 4,
+                }}
+              >
+                <Text
+                  style={{
+                    color: colors.textPrimary,
+                    fontSize: typeScale.footnote,
+                    fontWeight: '600',
+                  }}
+                >
+                  {outcome.isError ? `${outcome.label} · ${TOOL_FAILED_LABEL}` : outcome.label}
+                </Text>
+                <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: typeScale.footnote,
+                    lineHeight: 18,
+                  }}
+                  numberOfLines={TOOL_OUTPUT_LINES}
+                >
+                  {outcome.output}
+                </Text>
+                {outcome.files.filter(isImageFile).map((file) => (
+                  <VoiceToolImage key={file.uri} file={file} />
+                ))}
+                <VoiceToolFiles files={outcome.files} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {approvals.map((approval) => {
+          const review = readToolApprovalReview(approval.review);
+          const elevated = review === undefined || ELEVATED_RISK_TIERS.has(review.riskTier);
+          return (
+            <View
+              key={approval.callId}
+              testID="live-voice-approval"
+              accessibilityLabel={`${APPROVAL_TITLE}: ${approval.summary}`}
+              style={{
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: colors.warningBorder,
+                backgroundColor: colors.warningSurface,
+                padding: 12,
+                marginBottom: 12,
+                gap: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <ShieldQuestion size={16} color={colors.agentWarning} />
+                <Text
+                  style={{
+                    color: colors.textPrimary,
+                    fontSize: typeScale.footnote,
+                    fontWeight: '600',
+                  }}
+                >
+                  {APPROVAL_TITLE}
+                </Text>
+              </View>
+              {elevated ? (
+                <View
+                  testID="live-voice-approval-risk"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                >
+                  <ShieldAlert size={14} color={colors.agentError} />
+                  <Text
+                    style={{
+                      flex: 1,
+                      color: colors.agentError,
+                      fontSize: typeScale.caption,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {TOOL_APPROVAL_HIGH_RISK_NOTICE}
+                  </Text>
+                </View>
+              ) : null}
+              <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead }}>
+                {approval.summary}
+              </Text>
+              <Text
+                style={{ color: colors.textMuted, fontSize: typeScale.caption }}
+                numberOfLines={1}
+              >
+                {approval.name}
+              </Text>
+              {approval.input ? (
+                <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: typeScale.caption,
+                    lineHeight: 17,
+                  }}
+                  numberOfLines={6}
+                >
+                  {approval.input}
+                </Text>
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pressable
+                  onPress={tap(() => onDecideApproval(approval.callId, 'approved'))}
+                  disabled={approval.deciding}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${TOOL_APPROVAL_ACTION_LABELS.allow}: ${approval.summary}`}
+                  accessibilityState={{ disabled: approval.deciding, busy: approval.deciding }}
+                  testID="live-voice-approve"
+                  style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    height: 44,
+                    borderRadius: 999,
+                    backgroundColor: colors.teal,
+                    opacity: approval.deciding ? 0.6 : 1,
+                  }}
+                >
+                  {approval.deciding ? (
+                    <LoadingIndicator size="small" />
+                  ) : (
+                    <Check size={16} color={colors.accentText} />
+                  )}
+                  <Text
+                    style={{
+                      color: colors.accentText,
+                      fontSize: typeScale.subhead,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {TOOL_APPROVAL_ACTION_LABELS.allow}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={tap(() => onDecideApproval(approval.callId, 'rejected'))}
+                  disabled={approval.deciding}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${TOOL_APPROVAL_ACTION_LABELS.deny}: ${approval.summary}`}
+                  accessibilityState={{ disabled: approval.deciding }}
+                  testID="live-voice-deny"
+                  style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    height: 44,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: colors.agentError,
+                    opacity: approval.deciding ? 0.6 : 1,
+                  }}
+                >
+                  <X size={16} color={colors.agentError} />
+                  <Text
+                    style={{
+                      color: colors.agentError,
+                      fontSize: typeScale.subhead,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {TOOL_APPROVAL_ACTION_LABELS.deny}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          );
+        })}
+
+        {backendBusy ? (
+          <View testID="live-voice-activity" style={{ marginBottom: 12 }}>
+            {toolActivity.length > 0 ? (
+              toolActivity.map((activity) => (
+                <StatusStep
+                  key={activity.delegationId}
+                  step={{
+                    id: activity.delegationId,
+                    icon: 'thinking',
+                    message: activityMessage(activity),
+                    status: 'running',
+                  }}
+                />
+              ))
+            ) : (
+              <StatusStep
+                step={{
+                  id: 'live-voice-backend',
+                  icon: 'thinking',
+                  message: BACKEND_BUSY_LABEL,
+                  status: 'running',
+                }}
+              />
+            )}
+            <Pressable
+              onPress={tap(onStopTask)}
+              accessibilityRole="button"
+              accessibilityLabel="Stop the task and keep talking"
+              testID="live-voice-stop-task"
+              style={{
+                alignSelf: 'flex-start',
+                minHeight: 44,
+                justifyContent: 'center',
+                paddingHorizontal: 14,
+                marginTop: 6,
+                borderRadius: 22,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Text
+                style={{
+                  color: colors.textSecondary,
+                  fontSize: typeScale.subhead,
+                  fontWeight: '600',
+                }}
+              >
+                Stop the task
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable
+            onPress={tap(onSwitchToText)}
+            accessibilityRole="button"
+            accessibilityLabel="Switch to text for this chat"
+            testID="live-voice-keyboard"
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              height: 48,
+              paddingHorizontal: 16,
+              borderRadius: 999,
+              backgroundColor: colors.inputSurface,
+            }}
+          >
+            <Keyboard size={20} color={colors.textSecondary} />
+            <Text style={{ color: colors.textMuted, fontSize: typeScale.callout }}>
+              Type instead
             </Text>
           </Pressable>
+
+          <AudioRoutePicker compact />
+
+          <Pressable
+            onPress={tap(onToggleMute)}
+            accessibilityRole="button"
+            accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}
+            accessibilityState={{ selected: muted }}
+            testID="live-voice-mute"
+            style={{
+              ...controlStyle,
+              backgroundColor: muted ? colors.agentError : colors.inputSurface,
+              borderWidth: muted ? 1 : 0,
+              borderColor: colors.dangerBorder,
+            }}
+          >
+            {muted ? (
+              <MicOff size={22} color={colors.accentText} />
+            ) : (
+              <Mic
+                size={22}
+                color={status === 'live' ? colors.agentActive : colors.textSecondary}
+              />
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={tap(onExit)}
+            accessibilityRole="button"
+            accessibilityLabel="End live voice"
+            testID="live-voice-exit"
+            style={({ pressed }) => ({
+              ...controlStyle,
+              backgroundColor: colors.textPrimary,
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <X size={22} color={colors.surfaceBase} />
+          </Pressable>
         </View>
-      ) : null}
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable
-          onPress={tap(onSwitchToText)}
-          accessibilityRole="button"
-          accessibilityLabel="Switch to text for this chat"
-          testID="live-voice-keyboard"
-          style={{
-            flex: 1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            height: 48,
-            paddingHorizontal: 16,
-            borderRadius: 999,
-            backgroundColor: colors.inputSurface,
-          }}
-        >
-          <Keyboard size={20} color={colors.textSecondary} />
-          <Text style={{ color: colors.textMuted, fontSize: typeScale.callout }}>Type instead</Text>
-        </Pressable>
-
-        <AudioRoutePicker compact />
-
-        <Pressable
-          onPress={tap(onToggleMute)}
-          accessibilityRole="button"
-          accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}
-          accessibilityState={{ selected: muted }}
-          testID="live-voice-mute"
-          style={{
-            ...controlStyle,
-            backgroundColor: muted ? colors.agentError : colors.inputSurface,
-            borderWidth: muted ? 1 : 0,
-            borderColor: colors.dangerBorder,
-          }}
-        >
-          {muted ? (
-            <MicOff size={22} color={colors.accentText} />
-          ) : (
-            <Mic size={22} color={status === 'live' ? colors.agentActive : colors.textSecondary} />
-          )}
-        </Pressable>
-
-        <Pressable
-          onPress={tap(onExit)}
-          accessibilityRole="button"
-          accessibilityLabel="End live voice"
-          testID="live-voice-exit"
-          style={({ pressed }) => ({
-            ...controlStyle,
-            backgroundColor: colors.textPrimary,
-            opacity: pressed ? 0.85 : 1,
-          })}
-        >
-          <X size={22} color={colors.surfaceBase} />
-        </Pressable>
       </View>
     </Animated.View>
   );

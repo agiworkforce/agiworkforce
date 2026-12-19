@@ -145,6 +145,7 @@ import { getRemoteChatDisabledReason } from '../services/remoteChatGate';
 import { localGenerate } from '@agiworkforce/local-llm';
 import { parseDocument } from '../services/docParser';
 import { getModelMetadataById, AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
+import { WORK_WITHHELD_DELTA_KEY, WORK_WITHHELD_REASONS } from '@agiworkforce/cloud-contracts';
 import {
   SYNTHETIC_IMAGE_MODEL_ID,
   requireAutoMode,
@@ -165,6 +166,7 @@ import {
 } from '../storage/installedModels';
 import type { StreamCallbacks } from '../services/streaming';
 import type { SendMessageOptions } from '../stores/chat/chatExecutionStore';
+import { PLAN_NOT_LOADED_MESSAGE, useChatExecutionStore } from '../stores/chat/chatExecutionStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
@@ -240,7 +242,6 @@ function resetStore() {
     error: null,
     chatMode: 'chat',
     chatStyle: 'normal',
-    workMode: 'chat',
     features: {
       webSearch: true,
       imageGen: true,
@@ -847,7 +848,7 @@ describe('chatStore, streaming state', () => {
       });
     });
 
-    it('sends work_mode:agiwork only for the explicit Cloud work mode', async () => {
+    it('asks the server to decide between chat and Work for a plain Cloud send, as web does', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({
@@ -855,7 +856,33 @@ describe('chatStore, streaming state', () => {
         capabilityHandshakeReceived: true,
         grantedCapabilities: ['canUseAgiWork'],
       });
-      useChatStore.setState({ workMode: 'agiwork' });
+
+      mockStreamChat.mockImplementation(
+        (body, callbacks) =>
+          new Promise<void>((resolve) => {
+            capturedBody = body;
+            callbacks.onDone();
+            resolve();
+          }),
+      );
+
+      await act(async () => {
+        await getState().sendMessage(CONV_ID, 'research and build this', CLOUD_MODEL);
+      });
+
+      expect(capturedBody?.work_mode).toBe('auto');
+      expect(capturedBody).not.toHaveProperty('agi_work_goal');
+      expect(capturedBody).not.toHaveProperty('agi_work_plan_approval');
+    });
+
+    it('sends work_mode:agiwork with the goal for Run as task, without stopping for plan approval', async () => {
+      let capturedBody: Parameters<typeof streamChat>[0] | null = null;
+      seedCloudConversation();
+      useTierStore.setState({
+        tier: 'max',
+        capabilityHandshakeReceived: true,
+        grantedCapabilities: ['canUseAgiWork'],
+      });
 
       mockStreamChat.mockImplementation(
         (body, callbacks) =>
@@ -870,11 +897,54 @@ describe('chatStore, streaming state', () => {
       );
 
       await act(async () => {
-        await getState().sendMessage(CONV_ID, 'research and build this', CLOUD_MODEL);
+        await getState().sendMessage(CONV_ID, 'research and build this', CLOUD_MODEL, undefined, {
+          workMode: 'agiwork',
+        });
       });
 
       expect(capturedBody?.work_mode).toBe('agiwork');
+      expect(capturedBody?.agi_work_goal).toEqual(
+        expect.objectContaining({ goal: 'research and build this' }),
+      );
+      expect(capturedBody).not.toHaveProperty('agi_work_plan_approval');
     });
+
+    it.each([
+      ['response header', 'header'],
+      ['stream delta', 'delta'],
+    ] as const)(
+      'keeps a Work turn the plan withheld on the answer, from the %s',
+      async (_label, form) => {
+        seedCloudConversation();
+        useTierStore.setState({ tier: 'free' });
+        mockStreamChat.mockImplementation(
+          (_body, callbacks) =>
+            new Promise<void>((resolve) => {
+              if (form === 'header') {
+                callbacks.onTurnNotices?.({ workWithheld: WORK_WITHHELD_REASONS.planRequired });
+              }
+              setTimeout(() => {
+                callbacks.onDelta({
+                  content: 'Here is a plan.',
+                  ...(form === 'delta'
+                    ? { [WORK_WITHHELD_DELTA_KEY]: WORK_WITHHELD_REASONS.planRequired }
+                    : {}),
+                });
+                callbacks.onDone();
+                resolve();
+              }, 0);
+            }),
+        );
+
+        await act(async () => {
+          await getState().sendMessage(CONV_ID, 'Plan and build a launch site', CLOUD_MODEL);
+        });
+
+        const answer = (getState().messages[CONV_ID] ?? []).find((m) => m.role === 'assistant');
+        expect(answer?.metadata?.workWithheld).toBe(WORK_WITHHELD_REASONS.planRequired);
+        expect(answer?.isStreaming).toBe(false);
+      },
+    );
 
     it('forwards only an exact managed skill name to the Cloud stream', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
@@ -902,11 +972,10 @@ describe('chatStore, streaming state', () => {
       expect(capturedBody).not.toHaveProperty('skill_body');
     });
 
-    it('does not send a persisted AGI Work mode after the account returns to Free', async () => {
+    it('lets the server answer a Free account that asks for a task, instead of sending Work', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({ tier: 'free' });
-      useChatStore.setState({ workMode: 'agiwork' });
 
       mockStreamChat.mockImplementation(
         (body, callbacks) =>
@@ -921,17 +990,19 @@ describe('chatStore, streaming state', () => {
       );
 
       await act(async () => {
-        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL);
+        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL, undefined, {
+          workMode: 'agiwork',
+        });
       });
 
-      expect(capturedBody?.work_mode).toBeUndefined();
+      expect(capturedBody?.work_mode).toBe('auto');
+      expect(capturedBody).not.toHaveProperty('agi_work_goal');
     });
 
-    it('does not send a persisted AGI Work mode for Basic because the server requires Premium', async () => {
+    it('does not send Work for Basic because the server requires Premium', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({ tier: 'basic' });
-      useChatStore.setState({ workMode: 'agiwork' });
 
       mockStreamChat.mockImplementation(
         (body, callbacks) =>
@@ -943,10 +1014,12 @@ describe('chatStore, streaming state', () => {
       );
 
       await act(async () => {
-        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL);
+        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL, undefined, {
+          workMode: 'agiwork',
+        });
       });
 
-      expect(capturedBody?.work_mode).toBeUndefined();
+      expect(capturedBody?.work_mode).toBe('auto');
     });
 
     it('sends Deep Research only when the server handshake grants it', async () => {
@@ -3018,6 +3091,94 @@ describe('chatStore, streaming state', () => {
       );
     });
 
+    describe('an Auto message sent before the plan is known', () => {
+      const maxPlan = {
+        id: 'chat-store-test-user',
+        email: 'test@example.com',
+        name: 'Test User',
+        avatar_url: null,
+        created_at: null,
+        updated_at: 1_787_000_000,
+        plan: {
+          tier: 'max',
+          display_name: 'Max',
+          status: 'active',
+          current_period_end: null,
+          subscription_source: 'stripe',
+        },
+        feature_flags: {
+          advanced_model_access: true,
+          code_execution: false,
+          generic_web_search: true,
+        },
+        credits: null,
+        routing_preferences: {},
+      };
+
+      beforeEach(() => {
+        useChatAppModeStore.setState({ appMode: 'cloud' });
+        seedCloudConversation(AUTO_MODEL_ID);
+        useWaitlistStore.setState({ cloudUnlocked: true });
+        mockRemoteDisabledReason.mockReturnValue(null);
+        useTierStore.setState({
+          tier: 'free',
+          capabilityHandshakeReceived: false,
+          lastRefreshedAt: null,
+          isRefreshing: false,
+        } as never);
+        mockStreamChat.mockImplementation(
+          (_body, callbacks) =>
+            new Promise<void>((resolve) => {
+              callbacks.onDone();
+              resolve();
+            }),
+        );
+      });
+
+      it('is shown as waiting for the plan and goes out for the plan once it arrives', async () => {
+        let answerPlan!: (value: unknown) => void;
+        mockApiGet.mockReturnValueOnce(
+          new Promise((resolve) => {
+            answerPlan = resolve;
+          }),
+        );
+
+        const send = getState().sendMessage(CONV_ID, 'Plan my week', AUTO_MODEL_ID);
+        await waitFor(() =>
+          expect(useChatExecutionStore.getState().planWait).toEqual({
+            conversationId: CONV_ID,
+            content: 'Plan my week',
+          }),
+        );
+        expect(mockStreamChat).not.toHaveBeenCalled();
+
+        answerPlan(maxPlan);
+        await act(async () => {
+          await send;
+        });
+
+        expect(useChatExecutionStore.getState().planWait).toBeNull();
+        expect(mockStreamChat).toHaveBeenCalledTimes(1);
+        const sentModel = mockStreamChat.mock.calls[0]?.[0].model;
+        expect(sentModel).not.toBe(AUTO_MODEL_ID);
+        expect(useTierStore.getState().tier).toBe('max');
+      });
+
+      it('is not sent, and says why, when the plan cannot be loaded', async () => {
+        mockApiGet.mockRejectedValueOnce(new Error('plan request timed out'));
+
+        let accepted: boolean | undefined;
+        await act(async () => {
+          accepted = await getState().sendMessage(CONV_ID, 'Plan my week', AUTO_MODEL_ID);
+        });
+
+        expect(accepted).toBe(false);
+        expect(mockStreamChat).not.toHaveBeenCalled();
+        expect(useChatExecutionStore.getState().planWait).toBeNull();
+        expect(useChatExecutionStore.getState().error).toBe(PLAN_NOT_LOADED_MESSAGE);
+      });
+    });
+
     it('deletes the replaced Cloud tail remotely before regenerating it', async () => {
       const now = new Date().toISOString();
       const userId = '0190a000-0000-7000-8000-000000000010';
@@ -3186,7 +3347,7 @@ describe('chatStore, streaming state', () => {
       expect(accepted).toBe(false);
       expect(alertSpy).toHaveBeenCalledWith(
         'Content not available',
-        'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Safety & Security.',
+        'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Safety & security.',
       );
       expect(mockStreamChat).not.toHaveBeenCalled();
       expect(mockLocalGenerate).not.toHaveBeenCalled();

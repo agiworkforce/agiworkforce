@@ -4,9 +4,8 @@ import { PressableBox } from '@/components/ui/PressableBox';
 import { Cloud, Cpu, type LucideIcon } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import type { AppMode } from './ModeSwitchModal';
-import { HEADER_TEXT_SCALE_LIMIT } from './WorkModeSwitch';
 
 export interface ModeToggleProps {
   mode?: AppMode;

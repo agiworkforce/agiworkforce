@@ -192,6 +192,7 @@ const OPERATIONAL_RECORD = [
   'messaging_connections',
   'mobile_app_transactions',
   'mobile_devices',
+  'mobile_push_session_lifetimes',
   'mobile_iap_accounts',
   'mobile_iap_transactions',
   'organization_admin_api_keys',

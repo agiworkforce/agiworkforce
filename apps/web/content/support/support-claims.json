@@ -8716,18 +8716,18 @@
       "kind": "prose",
       "sentence": "A screenshot can be PNG, JPEG or WebP and must be under 4 MiB.",
       "implementation": [
-        "apps/web/app/api/feedback/route.ts#storeScreenshot",
+        "apps/web/lib/server/feedback-screenshot-store.ts#storeFeedbackScreenshot",
         "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx"
       ],
       "proof": [
         {
           "kind": "copy",
-          "file": "apps/web/app/api/feedback/route.ts",
+          "file": "apps/web/lib/server/feedback-screenshot-store.ts",
           "text": "Screenshot must be a PNG, JPEG or WebP data URL"
         },
         {
           "kind": "copy",
-          "file": "apps/web/app/api/feedback/route.ts",
+          "file": "apps/web/lib/server/feedback-screenshot-store.ts",
           "text": "Screenshot must be under 4 MiB"
         },
         {

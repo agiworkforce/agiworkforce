@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 import type { NewProjectMemoryScope } from '@/src/features/projects/useProjectEditor';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { useThemeColors } from '@/src/ui/theme';
-import { spacing, typeScale } from '@/src/ui/theme/tokens';
+import { spacing, typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 const MEMORY_SCOPE_OPTIONS: ReadonlyArray<{
   scope: NewProjectMemoryScope;

@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import {
   beginCloudCodeRequest,
+  cloudCodeSendFingerprint,
+  cloudCodeSendKey,
+  cloudCodeSendLanded,
+  cloudCodeSendMayHaveLanded,
   isCloudCodeTurnStillRunning,
+  releaseCloudCodeSendKey,
   takeRefusedCloudCodeSend,
   useCloudCodeRequests,
 } from './cloudCodeRequests';
@@ -223,22 +228,33 @@ export function useCloudCodeSession(
       setActionError(null);
       let sent = true;
       let refusedWhileAway: { goal: string; message: string } | undefined;
+      const fingerprint = cloudCodeSendFingerprint(goal, model, options);
+      const idempotencyKey = cloudCodeSendKey(sessionId, fingerprint, newCloudCodeIdempotencyKey);
       try {
         await cloudCodeApi.startAgentTurn(
           sessionId,
-          { goal, model, idempotencyKey: newCloudCodeIdempotencyKey(), ...options },
+          { goal, model, idempotencyKey, ...options },
           operation.signal,
         );
+        releaseCloudCodeSendKey(sessionId, fingerprint);
       } catch (error) {
-        if (
-          !operation.signal.aborted &&
-          !isAbortError(error) &&
-          !isCloudCodeTurnStillRunning(error)
-        ) {
-          sent = false;
-          const message = describeCloudCodeError(error, CLOUD_CODE_SEND_ERROR);
-          if (mounted.current) setActionError(message);
-          else refusedWhileAway = { goal, message };
+        if (!operation.signal.aborted && !isAbortError(error)) {
+          const uncertain = cloudCodeSendMayHaveLanded(error);
+          const landed =
+            isCloudCodeTurnStillRunning(error) ||
+            (uncertain &&
+              (await cloudCodeSendLanded(
+                async () => (await cloudCodeApi.get(sessionId, operation.signal)).turns,
+                goal,
+                latestTurnId,
+              )));
+          if (landed || !uncertain) releaseCloudCodeSendKey(sessionId, fingerprint);
+          if (!landed && !operation.signal.aborted) {
+            sent = false;
+            const message = describeCloudCodeError(error, CLOUD_CODE_SEND_ERROR);
+            if (mounted.current) setActionError(message);
+            else refusedWhileAway = { goal, message };
+          }
         }
       } finally {
         operation.finish(refusedWhileAway);

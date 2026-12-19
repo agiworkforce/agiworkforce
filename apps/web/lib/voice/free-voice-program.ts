@@ -2,23 +2,18 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import {
-  freeFeatureAdmission,
-  freeUsageRefusalMessage,
-} from '@/lib/early-access/free-usage-program';
+import { freeFeatureAdmission, freeUsageRefusalError } from '@/lib/early-access/free-usage-program';
 import type { FreeFundingClass } from '@/lib/billing/funding-class';
 import { isFreeFundingClass } from '@/lib/billing/funding-class';
 import { logger } from '@/lib/logger';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 
 /**
  * Free voice is paid from its own seconds allowance, not the Free windows, so
  * it holds no Free reservation; this is its admission to the Free program:
  * the voice and provider kill switches, the cohort and its global budget.
- * Throws the Free limit refusal, which every client already renders with an
- * Upgrade action.
+ * Throws the Free program refusal, carrying its reason as `free_reason`.
  */
 export async function assertFreeVoiceAdmitted(
   db: DatabaseAdapter,
@@ -30,11 +25,7 @@ export async function assertFreeVoiceAdmitted(
     feature: 'voice',
   });
   if (admission.admitted) return;
-  throw new ManagedUsageRequestError(
-    freeUsageRefusalMessage(admission.reason, admission.resetAt, 'voice'),
-    429,
-    'free_trial_token_budget_reached',
-  );
+  throw freeUsageRefusalError(admission.reason, admission.resetAt, 'voice');
 }
 
 /**

@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { BadgeCheck, Blocks, ChevronRight, MoreHorizontal, Plus } from 'lucide-react-native';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
 import type {
   PluginDirectoryEntryWire,
   PluginDirectorySortKey,
@@ -693,7 +693,7 @@ export function PluginsScreen() {
       >
         <ApprovalPolicySummary
           label="Permissions"
-          helper={`Choose when ${PRODUCT_BRAND} asks before a plugin acts.`}
+          helper={`Choose when ${PRODUCT_COPYRIGHT_NAME} asks before a plugin acts.`}
         />
         <ScrollView
           horizontal

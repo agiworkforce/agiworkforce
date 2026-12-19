@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Brain, ChevronRight, Clock, Globe, X } from 'lucide-react-native';
-import type { AgentActivityState } from '@agiworkforce/client-runtime';
+import type { AgentActivityState, AgentActivityStepStatus } from '@agiworkforce/client-runtime';
 import { Text } from '@/components/ui/Text';
 import { ShimmerText } from '@/components/ui/ShimmerText';
 import { motion, useThemeColors } from '@/src/ui/theme';
@@ -14,6 +14,7 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { hostnameOf, isValidExternalHttpUrl } from '@/src/features/chat/utils/externalUrls';
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { deriveReasoningPhrase, formatThinkingDuration } from '@agiworkforce/utils/reasoning';
+import { humanizeToolErrorText } from '@agiworkforce/unified-chat/tool-failure';
 
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 800;
@@ -82,6 +83,16 @@ function dedupeSources(sources: readonly ThinkingSource[]): ThinkingSource[] {
   return unique;
 }
 
+const SEARCH_STEP_TITLES: Record<AgentActivityStepStatus, string> = {
+  pending: 'Searching the web',
+  running: 'Searching the web',
+  'awaiting-approval': 'Searching the web',
+  'awaiting-device': 'Searching the web',
+  completed: 'Searched the web',
+  cancelled: 'Search stopped',
+  failed: 'Search failed',
+};
+
 function parseSearchSteps(activity: AgentActivityState): ThinkingStep[] {
   const searchToolIds = new Set(
     activity.entries.flatMap((entry) =>
@@ -99,11 +110,11 @@ function parseSearchSteps(activity: AgentActivityState): ThinkingStep[] {
           : [],
       );
       const failed = entry.status === 'failed';
-      const body = failed ? entry.error : entry.query;
+      const body = failed ? entry.error && humanizeToolErrorText(entry.error) : entry.query;
       steps.push({
         id: entry.id,
         kind: 'search',
-        title: failed ? 'Search failed' : 'Searching the web',
+        title: SEARCH_STEP_TITLES[entry.status],
         ...(body ? { body } : {}),
         sources: dedupeSources([...(entry.sources ?? []), ...linked]),
         ...(failed ? { failed: true } : {}),
@@ -115,7 +126,7 @@ function parseSearchSteps(activity: AgentActivityState): ThinkingStep[] {
       steps.push({
         id: entry.id,
         kind: 'search',
-        title: 'Searching the web',
+        title: SEARCH_STEP_TITLES.completed,
         ...(entry.query ? { body: entry.query } : {}),
         sources: dedupeSources(entry.sources),
       });

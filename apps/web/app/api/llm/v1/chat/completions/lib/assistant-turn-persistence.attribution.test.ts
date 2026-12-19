@@ -286,4 +286,21 @@ describe('every attribution the conversation contract declares', () => {
       evidenced: ['codeExecutionResult'],
     });
   });
+
+  it('marks a turn that held outside content, and never clears the mark on a later leg', async () => {
+    await persistAssistantTurn({
+      processed: { ...processed, untrustedContextPresent: true } as ProcessedRequest,
+      userId: USER_ID,
+      snapshot: snapshot(),
+    });
+    expect(storedMetadata()['outsideContent']).toBe(true);
+
+    await persistAssistantTurn({ processed, userId: USER_ID, snapshot: snapshot() });
+    expect(storedMetadata()['outsideContent']).toBe(true);
+  });
+
+  it('writes no mark for a turn without outside content', async () => {
+    await persistAssistantTurn({ processed, userId: USER_ID, snapshot: snapshot() });
+    expect(storedMetadata()).not.toHaveProperty('outsideContent');
+  });
 });

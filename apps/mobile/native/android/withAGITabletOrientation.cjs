@@ -87,6 +87,82 @@ function patchMainActivity(contents) {
   return `${out.slice(0, classEnd.index)}\n${METHODS}}\n`;
 }
 
+const CONFIGURATION_REFRESH_MARKER = 'refreshSystemConfiguration';
+
+const CONFIGURATION_REFRESH_IMPORTS = [
+  'import android.graphics.Color',
+  'import androidx.core.view.WindowInsetsControllerCompat',
+  'import com.facebook.react.ReactApplication',
+  'import com.facebook.react.bridge.LifecycleEventListener',
+];
+
+const CONFIGURATION_REFRESH_CONSTANTS = `private const val DEVICE_INFO_MODULE = "DeviceInfo"
+private val LIGHT_NAVIGATION_BAR_COLOR = Color.argb(0xe6, 0xff, 0xff, 0xff)
+private val DARK_NAVIGATION_BAR_COLOR = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+`;
+
+const ON_CONFIGURATION_CHANGED_TAIL = '    applyScreenOrientation(newConfig)\n  }\n';
+
+// The activity handles fontScale and uiMode itself (configChanges), so it is
+// not recreated. React Native reads the font scale again only on resume, and
+// its edge-to-edge setup picks the navigation bar contrast once at creation,
+// so without this a live font-size or theme change leaves both stale.
+const CONFIGURATION_REFRESH_METHODS = `
+  private fun refreshSystemConfiguration(configuration: Configuration) {
+    val reactContext = (application as? ReactApplication)?.reactHost?.currentReactContext
+    (reactContext?.getNativeModule(DEVICE_INFO_MODULE) as? LifecycleEventListener)?.onHostResume()
+    applyNavigationBarAppearance(configuration)
+  }
+
+  @Suppress("DEPRECATION")
+  private fun applyNavigationBarAppearance(configuration: Configuration) {
+    val darkMode =
+      (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val controller = WindowInsetsControllerCompat(window, window.decorView)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      if (window.isNavigationBarContrastEnforced) {
+        controller.isAppearanceLightNavigationBars = !darkMode
+      }
+    } else {
+      controller.isAppearanceLightNavigationBars = !darkMode
+      window.navigationBarColor =
+        if (darkMode) DARK_NAVIGATION_BAR_COLOR else LIGHT_NAVIGATION_BAR_COLOR
+    }
+  }
+`;
+
+function addConfigurationRefresh(contents) {
+  if (contents.includes(CONFIGURATION_REFRESH_MARKER)) return contents;
+  if (!contents.includes(ON_CONFIGURATION_CHANGED_TAIL)) {
+    throw new Error(
+      `${PLUGIN_NAME}: onConfigurationChanged has a shape this plugin cannot extend; run expo prebuild --clean`,
+    );
+  }
+  let out = contents;
+  const missingImports = CONFIGURATION_REFRESH_IMPORTS.filter((imp) => !out.includes(imp));
+  if (missingImports.length > 0) {
+    const firstImport = out.match(/^import .*$/m);
+    out = out.replace(firstImport[0], `${firstImport[0]}\n${missingImports.join('\n')}`);
+  }
+  if (!out.includes('private const val DEVICE_INFO_MODULE')) {
+    out = out.replace(
+      'private const val LARGE_SCREEN_MIN_WIDTH_DP = 600\n\n',
+      `private const val LARGE_SCREEN_MIN_WIDTH_DP = 600\n${CONFIGURATION_REFRESH_CONSTANTS}`,
+    );
+  }
+  out = out.replace(
+    ON_CONFIGURATION_CHANGED_TAIL,
+    `    applyScreenOrientation(newConfig)\n    ${CONFIGURATION_REFRESH_MARKER}(newConfig)\n  }\n`,
+  );
+  const classEnd = out.match(/\n\}\s*$/);
+  return `${out.slice(0, classEnd.index)}\n${CONFIGURATION_REFRESH_METHODS}}\n`;
+}
+
+function patchMainActivityWithRefresh(contents) {
+  return addConfigurationRefresh(patchMainActivity(contents));
+}
+
 function withTabletOrientation(config) {
   return withDangerousMod(config, [
     'android',
@@ -107,11 +183,11 @@ function withTabletOrientation(config) {
         throw new Error(`${PLUGIN_NAME}: MainActivity.kt not found at ${mainActivityPath}`);
       }
       const contents = fs.readFileSync(mainActivityPath, 'utf8');
-      fs.writeFileSync(mainActivityPath, patchMainActivity(contents));
+      fs.writeFileSync(mainActivityPath, patchMainActivityWithRefresh(contents));
       return c;
     },
   ]);
 }
 
 module.exports = createRunOncePlugin(withTabletOrientation, PLUGIN_NAME, PLUGIN_VERSION);
-module.exports.patchMainActivity = patchMainActivity;
+module.exports.patchMainActivity = patchMainActivityWithRefresh;

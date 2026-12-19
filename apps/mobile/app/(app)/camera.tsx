@@ -28,6 +28,7 @@ import type { Attachment } from '@/src/features/chat/components/AttachmentPrevie
 import { useFullScreenChrome } from '@/src/features/chat/chrome/fullScreenChrome';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { useGoBack } from '@/src/shared/hooks/useGoBack';
+import { stagedIntentFileUri } from '@/src/features/share-preview/sharedAttachments';
 
 export default function CameraScreen() {
   const router = useRouter();
@@ -41,7 +42,9 @@ export default function CameraScreen() {
   const [flashMode, setFlashMode] = useState<FlashMode>('off');
   const [torchOn, setTorchOn] = useState(false);
   const [facing, setFacing] = useState<CameraType>('back');
-  const [capturedUri, setCapturedUri] = useState<string | null>(params.imageUri ?? null);
+  const [capturedUri, setCapturedUri] = useState<string | null>(
+    stagedIntentFileUri(params.imageUri) ?? null,
+  );
   const [isCapturing, setIsCapturing] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [promptText, setPromptText] = useState(params.question ?? '');
@@ -241,56 +244,62 @@ export default function CameraScreen() {
 
   if (capturedUri) {
     return (
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={keyboard.behavior}
-        keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
-      >
-        <View style={styles.previewContainer}>
-          <Image source={{ uri: capturedUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <View ref={keyboard.screenRef} onLayout={keyboard.onScreenLayout} style={styles.flex}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={keyboard.behavior}
+          keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
+        >
+          <View style={styles.previewContainer}>
+            <Image
+              source={{ uri: capturedUri }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+            />
 
-          <SafeAreaView style={styles.topBarSafeArea} edges={['top']}>
-            <View style={styles.topBar}>
-              <PressableBox {...chrome.close} style={[styles.iconButton, chrome.close.style]}>
-                <X size={22} color={c.cameraOverlayText} />
-              </PressableBox>
-              {chrome.cancel ? (
-                <PressableBox {...chrome.cancel} style={[styles.iconButton, chrome.cancel.style]}>
-                  <RotateCcw size={20} color={c.cameraOverlayText} />
+            <SafeAreaView style={styles.topBarSafeArea} edges={['top']}>
+              <View style={styles.topBar}>
+                <PressableBox {...chrome.close} style={[styles.iconButton, chrome.close.style]}>
+                  <X size={22} color={c.cameraOverlayText} />
                 </PressableBox>
-              ) : null}
-            </View>
-          </SafeAreaView>
+                {chrome.cancel ? (
+                  <PressableBox {...chrome.cancel} style={[styles.iconButton, chrome.cancel.style]}>
+                    <RotateCcw size={20} color={c.cameraOverlayText} />
+                  </PressableBox>
+                ) : null}
+              </View>
+            </SafeAreaView>
 
-          <SafeAreaView style={styles.promptSafeArea} edges={['bottom']}>
-            <View style={styles.promptContainer}>
-              <TextInput
-                value={promptText}
-                onChangeText={setPromptText}
-                placeholder="Ask about this image..."
-                placeholderTextColor={c.cameraOverlayTextMuted}
-                multiline
-                maxLength={500}
-                style={styles.promptInput}
-                accessibilityLabel="Image prompt"
-              />
-              <PressableBox
-                onPress={handleSend}
-                disabled={isSending}
-                style={[styles.sendButton, isSending && styles.sendButtonDisabled]}
-                accessibilityRole="button"
-                accessibilityLabel="Send to AI"
-              >
-                {isSending ? (
-                  <LoadingIndicator size="small" />
-                ) : (
-                  <Send size={20} color={c.accentText} />
-                )}
-              </PressableBox>
-            </View>
-          </SafeAreaView>
-        </View>
-      </KeyboardAvoidingView>
+            <SafeAreaView style={styles.promptSafeArea} edges={['bottom']}>
+              <View style={styles.promptContainer}>
+                <TextInput
+                  value={promptText}
+                  onChangeText={setPromptText}
+                  placeholder="Ask about this image..."
+                  placeholderTextColor={c.cameraOverlayTextMuted}
+                  multiline
+                  maxLength={500}
+                  style={styles.promptInput}
+                  accessibilityLabel="Image prompt"
+                />
+                <PressableBox
+                  onPress={handleSend}
+                  disabled={isSending}
+                  style={[styles.sendButton, isSending && styles.sendButtonDisabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send to AI"
+                >
+                  {isSending ? (
+                    <LoadingIndicator size="small" />
+                  ) : (
+                    <Send size={20} color={c.accentText} />
+                  )}
+                </PressableBox>
+              </View>
+            </SafeAreaView>
+          </View>
+        </KeyboardAvoidingView>
+      </View>
     );
   }
 

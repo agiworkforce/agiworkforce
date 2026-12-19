@@ -14,7 +14,7 @@ import {
   type CloudAccountEpoch,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
-import { hasAcknowledgedContinuityOnboarding } from '@/src/features/continuity/continuity-onboarding';
+import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
@@ -48,8 +48,7 @@ export function AppLockOffer() {
       !hydrated ||
       enabled ||
       prompted ||
-      pathname === '/continuity' ||
-      !hasAcknowledgedContinuityOnboarding(clerkUserId)
+      pathname === '/continuity'
     ) {
       setOfferAccount(null);
       return;
@@ -72,12 +71,10 @@ export function AppLockOffer() {
     };
   }, [signedIn, clerkUserId, cloudUnlocked, hydrated, enabled, prompted, pathname]);
 
-  const visible =
-    canOfferToAccount(offerAccount) &&
-    pathname !== '/continuity' &&
-    hasAcknowledgedContinuityOnboarding(clerkUserId ?? '') &&
-    !enabled &&
-    !prompted;
+  const visible = usePromptTurn(
+    'app-lock-offer',
+    canOfferToAccount(offerAccount) && pathname !== '/continuity' && !enabled && !prompted,
+  );
 
   const skip = async () => {
     if (!canOfferToAccount(offerAccount) || busy) return;

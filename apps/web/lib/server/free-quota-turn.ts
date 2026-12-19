@@ -1,9 +1,7 @@
 import 'server-only';
 import { conversationInstructionBlock } from '@/lib/prompts/conversation-instructions';
-import {
-  freeFeatureAdmission,
-  freeUsageRefusalMessage,
-} from '@/lib/early-access/free-usage-program';
+import { freeFeatureAdmission, freeUsageRefusalError } from '@/lib/early-access/free-usage-program';
+import { createManagedUsageErrorBody } from '@/lib/services/managed-usage-request-service';
 
 import { createHash } from 'node:crypto';
 import { NextResponse, after, type NextRequest } from 'next/server';
@@ -1201,11 +1199,10 @@ export async function serveFreeQuotaTurn(
     routeClass: 'provider_pool',
   });
   if (!program.admitted) {
-    return policyRefusal(
-      freeUsageRefusalMessage(program.reason, program.resetAt),
-      'free_trial_token_budget_reached',
-      429,
-    );
+    const refusal = freeUsageRefusalError(program.reason, program.resetAt);
+    return NextResponse.json(createManagedUsageErrorBody(refusal, 'insufficient_quota'), {
+      status: refusal.status,
+    });
   }
 
   const userPersistence = await persistFreeOfferingUser({

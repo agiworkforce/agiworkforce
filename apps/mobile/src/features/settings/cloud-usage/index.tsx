@@ -45,6 +45,7 @@ import { ApiHttpError } from '@/services/apiErrors';
 import { billingRequestMessage } from '@/src/features/billing/mobileIapService';
 import {
   applyLimitReset,
+  enforcesUsageWindow,
   fetchUsageAllowances,
   fetchUsageHistory,
   fetchUsageOverage,
@@ -236,10 +237,12 @@ interface UsageResource<T> {
   reload: () => void;
 }
 
+/** `refreshCount` is the page's Refresh: every card reloads when it changes, not only the meters. */
 function useUsageResource<T>(
   key: string | null,
   load: () => Promise<T>,
   failure: string,
+  refreshCount: number,
 ): UsageResource<T> {
   const [state, setState] = useState<{
     key: string | null;
@@ -268,7 +271,7 @@ function useUsageResource<T>(
     return () => {
       active = false;
     };
-  }, [key, load, failure, attempt]);
+  }, [key, load, failure, attempt, refreshCount]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const current = state.key === key;
@@ -639,7 +642,13 @@ function HistoryRows({
   );
 }
 
-function UsageHistoryCard({ accountKey }: { accountKey: string }) {
+function UsageHistoryCard({
+  accountKey,
+  refreshCount,
+}: {
+  accountKey: string;
+  refreshCount: number;
+}) {
   const colors = useThemeColors();
   const [granularity, setGranularity] = useState<AccountUsageHistoryGranularity>('day');
   const load = useCallback(() => fetchUsageHistory(granularity), [granularity]);
@@ -647,6 +656,7 @@ function UsageHistoryCard({ accountKey }: { accountKey: string }) {
     `${accountKey}:${granularity}`,
     load,
     'Could not load your usage history.',
+    refreshCount,
   );
   const history = resource.loading || resource.error ? null : resource.data;
   const periods =
@@ -914,16 +924,23 @@ export default function CloudUsageScreen() {
   const accountKey =
     isClerkSignedIn && isCloudModeActive && clerkUserId && !isFreePlan ? clerkUserId : null;
   const storeSellsTopUps = useStoreTopUps(snapshot ? accountKey : null);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const refreshAll = useCallback(() => {
+    void load();
+    setRefreshCount((count) => count + 1);
+  }, [load]);
   const allowances = useUsageResource<AccountUsageLimitsResponse>(
     accountKey,
     fetchUsageAllowances,
     'Could not load this month’s usage.',
+    refreshCount,
   );
 
   const overage = useUsageResource<UsageOverage>(
     snapshot ? accountKey : null,
     fetchUsageOverage,
     'Could not load the usage credits setting.',
+    refreshCount,
   );
   const [limitsSheetOpen, setLimitsSheetOpen] = useState(false);
   const openLimitsSheet = useCallback(() => setLimitsSheetOpen(true), []);
@@ -1095,11 +1112,7 @@ export default function CloudUsageScreen() {
                   {formatUpliftLine(uplift, formatLongDate(uplift.ends_at))}
                 </Text>
               ))}
-              {/* Current session, rolling 5h window, layers on top of the
-                  monthly budget (founder decision, 2026-07-05). Percentage-only
-                  contract: a null reset means the window is inactive for this
-                  tier (e.g. free) or unused, so hide the section entirely. */}
-              {snapshot.sessionResetAt !== null && (
+              {enforcesUsageWindow(snapshot, 'session') && (
                 <View
                   style={{
                     borderRadius: 14,
@@ -1119,9 +1132,7 @@ export default function CloudUsageScreen() {
                 </View>
               )}
 
-              {/* Weekly limits, "All models" + flagship-only sub-bucket,
-                  both rolling 7-day windows. Same layering rationale as session. */}
-              {snapshot.weeklyResetAt !== null && (
+              {enforcesUsageWindow(snapshot, 'weekly') && (
                 <>
                   <Text
                     style={{
@@ -1151,7 +1162,7 @@ export default function CloudUsageScreen() {
                         onInfo={openLimitsSheet}
                       />
                     </View>
-                    {snapshot.flagshipWeeklyResetAt !== null && (
+                    {enforcesUsageWindow(snapshot, 'weeklyFlagship') && (
                       <View
                         style={{
                           padding: 16,
@@ -1239,7 +1250,7 @@ export default function CloudUsageScreen() {
                     object-literal-style View, which renders correctly.
                   */}
                   <Pressable
-                    onPress={() => void load()}
+                    onPress={refreshAll}
                     disabled={loading}
                     accessibilityLabel="Refresh usage"
                     accessibilityRole="button"
@@ -1301,7 +1312,9 @@ export default function CloudUsageScreen() {
                 />
               ) : null}
               <StorageCard resource={allowances} />
-              {accountKey ? <UsageHistoryCard accountKey={accountKey} /> : null}
+              {accountKey ? (
+                <UsageHistoryCard accountKey={accountKey} refreshCount={refreshCount} />
+              ) : null}
               {NATIVE_PURCHASES_AVAILABLE ? null : (
                 <UsageLimitsExplainer body={`${METERS_EXPLAINER} ${LIMIT_REACHED_EXPLAINER}`} />
               )}

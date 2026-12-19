@@ -32177,7 +32177,7 @@
             ],
             "summary": "A new chat first gets a title cut from the first question on the server. Then a model may write a short title in the background and replace it, but only if the title is still the cut one. Titles for temporary and on-device-model chats stay on the device. The person can rename at any time.",
             "purpose": {
-              "what_it_does": "Gives a new chat a readable title in two stages: a cut of the first question (50 characters plus ...) saved with the message, then a model-written title of at most 60 characters saved if the title is unchanged (apps/web/lib/chat-title.ts:7-26; apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-208; generate-title.ts:324-346).",
+              "what_it_does": "Gives a new chat a readable title in two stages: a cut of the first question (50 characters plus ...) saved with the message, then a model-written title of at most 60 characters saved if the title is unchanged (packages/contracts/cloud-contracts/src/conversation-title.ts:7-26; apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-208; generate-title.ts:324-346).",
               "why_it_exists": "So the sidebar is readable without typing a name and never shows a blank row (generate-title.ts:3-11).",
               "who_uses_it": "Everyone who starts a chat; engineers maintaining titles and cost.",
               "problems_solved": [
@@ -32222,7 +32222,7 @@
             },
             "current_implementation": {
               "working": [
-                "Server cut title at first activation of the chat, only if no earlier user question and no assistant answer exists (persist-message.ts:169-197; apps/web/lib/chat-title.ts:21-26).",
+                "Server cut title at first activation of the chat, only if no earlier user question and no assistant answer exists (persist-message.ts:169-197; packages/contracts/cloud-contracts/src/conversation-title.ts:21-26).",
                 "Model title in the background through a managed utility route, with a 24-token output cap, temperature 0, input limited to 4000 characters (generate-title.ts:47-52, :135-158).",
                 "Exact-response cache for titles, bypassed for temporary chats (generate-title.ts:160-182).",
                 "Usage lease under quota feature conversation_title, with a reservation, completion or failure record (generate-title.ts:54, :187-252, :279-299).",
@@ -32290,7 +32290,7 @@
               {
                 "kind": "config",
                 "name": "chat-title",
-                "path": "apps/web/lib/chat-title.ts",
+                "path": "packages/contracts/cloud-contracts/src/conversation-title.ts",
                 "role": "Cut rules: 50 characters server, 60 client."
               },
               {
@@ -32589,7 +32589,7 @@
               },
               {
                 "rel": "configured_by",
-                "to": "file:apps/web/lib/chat-title.ts",
+                "to": "file:packages/contracts/cloud-contracts/src/conversation-title.ts",
                 "evidence": "chat-title.ts:7-8"
               },
               {

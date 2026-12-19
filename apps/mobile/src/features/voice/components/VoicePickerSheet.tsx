@@ -168,6 +168,12 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
   const launchSystemScreen = presentation.kind === 'form' ? formSheet.closeThen : sheet.launch;
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
+  // The sheet mounts lazily on its first open. A snapToIndex sent in that same
+  // commit can arrive before the sheet has measured itself and is dropped (seen
+  // on iOS after the voice introduction closes), so the first mount opens
+  // through its initial index instead.
+  const [mountIndex, setMountIndex] = useState<number | null>(visible ? 0 : null);
+  if (opened && mountIndex === null) setMountIndex(visible ? 0 : -1);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const selectedPresetId = useSettingsStore((s) => s.selectedPresetId);
   const liveVoice = useSettingsStore((s) => s.liveVoice);
@@ -216,17 +222,22 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
     sheetHandleRef.current?.snapToIndex(0);
   }, [visible, initialIndex, pageWidth]);
 
+  // A closed sheet stays mounted on the chat screen; its full-screen backdrop
+  // must leave the tree with it or TalkBack and touches land on nothing.
+  const [sheetShown, setSheetShown] = useState(false);
+  const handleSheetChange = useCallback((nextIndex: number) => setSheetShown(nextIndex >= 0), []);
   const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        opacity={0.5}
-        pressBehavior="close"
-      />
-    ),
-    [],
+    (props: BottomSheetBackdropProps) =>
+      visible || sheetShown ? (
+        <BottomSheetBackdrop
+          {...props}
+          disappearsOnIndex={-1}
+          appearsOnIndex={0}
+          opacity={0.5}
+          pressBehavior="close"
+        />
+      ) : null,
+    [visible, sheetShown],
   );
 
   const handlePagerLayout = useCallback((event: LayoutChangeEvent) => {
@@ -442,13 +453,14 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
     <BottomSheet
       key={sheet.generation}
       ref={sheetRef}
-      index={sheet.index}
+      index={sheet.generation === 0 && sheet.index < 0 ? (mountIndex ?? -1) : sheet.index}
       accessible={false}
       style={{ marginHorizontal: contentColumnInset('reading', contentWidth) }}
       enablePanDownToClose
       enableDynamicSizing
       topInset={insets.top}
       onClose={onDismiss}
+      onChange={handleSheetChange}
       backdropComponent={renderBackdrop}
       backgroundStyle={{
         backgroundColor: colors.surfaceElevated,

@@ -68,6 +68,10 @@ jest.mock('@/src/features/voice/hooks/useVoiceOutputOwner', () => ({
   useVoiceOutputOwner: () => ({ stop: mockStopSpeaking, dispose: jest.fn(async () => undefined) }),
 }));
 
+let mockNewChatWorkspace: { name: string; organization: boolean } | null = null;
+jest.mock('@/src/features/team/useNewChatWorkspace', () => ({
+  useNewChatWorkspace: (enabled: boolean) => (enabled ? mockNewChatWorkspace : null),
+}));
 jest.mock('@/src/features/chat/components/ChatInput', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -475,6 +479,21 @@ describe('the image and video empty state on the new chat screen', () => {
     expect(screen.queryByTestId('chat.new-chat.greeting')).toBeNull();
     expect(screen.queryByTestId('chat.new-chat.media-model')).toBeNull();
   });
+
+  it('hides the workspace line with the greeting while the composer is multiline', () => {
+    mockNewChatWorkspace = { name: 'Testers', organization: true };
+    try {
+      render(<ChatTabScreen />);
+      expect(screen.getByText('newChat.workspace')).toBeOnTheScreen();
+
+      act(() => mockOnMultilineChange?.(true));
+
+      expect(screen.queryByTestId('chat.new-chat.greeting')).toBeNull();
+      expect(screen.queryByText('newChat.workspace')).toBeNull();
+    } finally {
+      mockNewChatWorkspace = null;
+    }
+  });
 });
 
 describe('the left header control of the new chat screen', () => {
@@ -572,7 +591,7 @@ describe('the left header control of the new chat screen', () => {
       } as never);
     });
 
-    it('drops the project origin so a later return does not bring the back chevron back', async () => {
+    it('opens the chat from the project, so it keeps the way back and Back returns to the project', async () => {
       mockParams = { from: 'project' };
       render(<ChatTabScreen />);
 
@@ -580,6 +599,27 @@ describe('the left header control of the new chat screen', () => {
         await mockOnSend?.('hello');
       });
 
+      expect(mockSetParams).toHaveBeenCalledWith({ from: undefined });
+      expect(mockDrawerBack).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/(app)/chat/[id]',
+        params: { id: 'conv-1', from: 'project' },
+      });
+      expect(mockDrawerBack.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPush.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it('opens the chat as usual when the project is no longer behind this screen', async () => {
+      mockParams = { from: 'project' };
+      mockDrawerCanGoBack = false;
+      render(<ChatTabScreen />);
+
+      await act(async () => {
+        await mockOnSend?.('hello');
+      });
+
+      expect(mockDrawerBack).not.toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1');
       expect(mockSetParams).toHaveBeenCalledWith({ from: undefined });
     });

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Dimensions, Keyboard, Platform } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Plus } from 'lucide-react-native';
 import { lightColors } from '../src/ui/theme/tokens';
@@ -29,11 +29,14 @@ import {
 } from '../src/shared/components/BottomSearchBar';
 import {
   FloatingPrimaryAction,
+  FLOATING_PRIMARY_ACTION_EDGE_INSET,
   FLOATING_PRIMARY_ACTION_GAP,
   FLOATING_PRIMARY_ACTION_HEIGHT,
   FLOATING_PRIMARY_ACTION_LIST_PADDING,
   FLOATING_PRIMARY_ACTION_STANDALONE_LIST_PADDING,
 } from '../src/shared/components/FloatingPrimaryAction';
+import { getResponsiveLayout } from '../src/shared/hooks/useResponsiveLayout';
+import { contentColumnInset } from '../src/shared/layout/contentColumn';
 
 describe('BottomSearchBar', () => {
   it('anchors above the home indicator instead of flush to the screen edge', () => {
@@ -174,6 +177,19 @@ describe('FloatingPrimaryAction', () => {
     expect(style.minHeight).toBeGreaterThanOrEqual(44);
     expect(style.minHeight).toBe(FLOATING_PRIMARY_ACTION_HEIGHT);
     expect(screen.getByText('New project')).toBeTruthy();
+  });
+
+  it('sits at the right edge of the list column, which is the pane edge on a phone', () => {
+    const screen = render(
+      <FloatingPrimaryAction testID="fab" label="New project" icon={Plus} onPress={jest.fn()} />,
+    );
+
+    const { contentWidth } = getResponsiveLayout(Dimensions.get('window').width);
+    expect(screen.getByTestId('fab').props.style.right).toBe(
+      FLOATING_PRIMARY_ACTION_EDGE_INSET + contentColumnInset('reading', contentWidth),
+    );
+    expect(contentColumnInset('reading', 390)).toBe(0);
+    expect(contentColumnInset('reading', 1376 - 280)).toBeGreaterThan(0);
   });
 
   it('stacks clear of the search field rather than rendering behind it', () => {

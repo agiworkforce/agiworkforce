@@ -80,6 +80,7 @@ jest.mock('@/lib/clipboard', () => ({ copyToClipboard: jest.fn().mockResolvedVal
 jest.mock('@/src/lib/Capabilities', () => ({ useCapability: () => true }));
 
 import CodeSettingsScreen from '@/src/features/settings/code';
+import { SETTINGS_ROW_VALUE_MAX_WIDTH } from '@/src/features/settings/Common';
 import { useCodePreferences } from '@/src/features/settings/code/store';
 import { CloudCodeChangesSheet } from '@/src/features/cloud-code/components/CloudCodeChangesSheet';
 import { CodeSessionChangesSheet } from '@/src/features/companion/components/CodeSessionChangesSheet';
@@ -130,6 +131,10 @@ describe('AGI Code settings appearance group', () => {
     expect(screen.getByText('Transcript font')).toBeTruthy();
     expect(screen.getByLabelText('Code font. Menlo')).toBeTruthy();
     expect(screen.getByLabelText('Transcript font. System')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByText('Menlo').props.style)).toMatchObject({
+      flexShrink: 1,
+      maxWidth: SETTINGS_ROW_VALUE_MAX_WIDTH,
+    });
   });
 
   it('lists the iOS code fonts, each in its own face, and saves the choice', () => {

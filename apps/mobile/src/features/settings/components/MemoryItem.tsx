@@ -18,6 +18,11 @@ import { typeScale } from '@/src/ui/theme/tokens';
 import type { MemoryEntry } from '@/src/features/memory/store';
 import { memoryFactOrigin } from '@/src/features/memory/services/consolidation';
 
+// A 14 pt icon in 6 pt of padding is 26 pt; the slop makes the touch area 44.
+const ICON_BUTTON_HIT_SLOP = 9;
+// A caption-sized link is about 16 pt tall; the slop makes the touch area 44.
+const ORIGIN_LINK_HIT_SLOP = { top: 14, bottom: 14 };
+
 const EDIT_GRACE_MS = 60_000;
 
 function formatRelativeTime(ts: number): string {
@@ -152,6 +157,7 @@ export function MemoryItem({
             <View className="flex-row gap-1 items-center">
               <Pressable
                 onPress={() => onTogglePin(memory.id)}
+                hitSlop={ICON_BUTTON_HIT_SLOP}
                 className="p-1.5 rounded-md"
                 style={({ pressed }) => ({
                   backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
@@ -168,6 +174,7 @@ export function MemoryItem({
 
               <Pressable
                 onPress={() => onEdit(memory)}
+                hitSlop={ICON_BUTTON_HIT_SLOP}
                 className="p-1.5 rounded-md"
                 style={({ pressed }) => ({
                   backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
@@ -187,6 +194,7 @@ export function MemoryItem({
             {linkedConversationId && onOpenConversation ? (
               <Pressable
                 onPress={() => onOpenConversation(linkedConversationId)}
+                hitSlop={ORIGIN_LINK_HIT_SLOP}
                 className="flex-1"
                 accessibilityRole="link"
                 accessibilityLabel={`${originLabel}. Open the chat`}

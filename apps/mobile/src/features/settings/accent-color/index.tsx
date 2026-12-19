@@ -36,7 +36,7 @@ export default function AccentColorScreen() {
   const setAccentColor = isCloud ? cloudSetAccentColor : localSetAccentColor;
 
   return (
-    <SettingsScreenShell title="Accent Color">
+    <SettingsScreenShell title="Accent color">
       <SettingsInfo
         title="Accent"
         body="Colors selected controls and highlights. Neutral is the default."

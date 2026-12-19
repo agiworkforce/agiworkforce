@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
@@ -56,6 +57,8 @@ jest.mock('@/src/features/voice/services/tts', () => ({
 }));
 
 import VoiceSettingsScreen from '@/src/features/settings/voice';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { MENU_CARD_MAX_WIDTH } from '@/src/shared/layout/sheetPresentation';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
 import { useCloudSettingsStore } from '../stores/settings/cloudSettingsStore';
@@ -93,6 +96,39 @@ describe('Voice settings, speech language', () => {
     fireEvent.press(getByLabelText('Automatic speech language'));
 
     expect(useLocalSettingsStore.getState().speechLanguage).toBe(SPEECH_LANGUAGE_AUTO);
+  });
+
+  it('opens the language list as a bottom sheet in a compact window', async () => {
+    const { getByLabelText, getByTestId } = render(<VoiceSettingsScreen />);
+
+    fireEvent.press(await waitFor(() => getByLabelText('Speech language. English')));
+    expect(StyleSheet.flatten(getByTestId('speech-language-panel').props.style)).toMatchObject(
+      contentColumn('reading'),
+    );
+    expect(StyleSheet.flatten(getByTestId('speech-language-surface').props.style)).toMatchObject({
+      borderTopLeftRadius: 20,
+      maxHeight: '75%',
+    });
+  });
+
+  it('opens the language list as a menu-width card on a full-screen iPad', async () => {
+    const startingWindow = Dimensions.get('window');
+    const startingScreen = Dimensions.get('screen');
+    const ipad = { ...startingWindow, width: 1376, height: 1032 };
+    act(() => Dimensions.set({ window: ipad, screen: ipad }));
+    try {
+      const { getByLabelText, getByTestId } = render(<VoiceSettingsScreen />);
+
+      fireEvent.press(await waitFor(() => getByLabelText('Speech language. English')));
+      expect(StyleSheet.flatten(getByTestId('speech-language-panel').props.style)).toMatchObject({
+        width: MENU_CARD_MAX_WIDTH,
+      });
+      expect(StyleSheet.flatten(getByTestId('speech-language-surface').props.style)).toMatchObject({
+        borderRadius: 20,
+      });
+    } finally {
+      act(() => Dimensions.set({ window: startingWindow, screen: startingScreen }));
+    }
   });
 
   it('shows the current speech language on a reachable row', async () => {

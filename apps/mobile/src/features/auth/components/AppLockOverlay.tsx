@@ -5,6 +5,7 @@ import { Pressable } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { useTheme, zIndex } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
+import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 
 // Renders ABOVE the mounted app instead of replacing it. Swapping the tree for
 // a lock screen unmounted the navigator, so every resume through the gate threw
@@ -25,6 +26,7 @@ export function AppLockOverlay({
   variant?: 'locked' | 'cover';
 }) {
   const { colors } = useTheme();
+  usePromptHold(true, 'app-lock');
 
   // While the app is merely leaving the foreground there is nothing to ask the
   // user for, so the cover is the background and nothing else.

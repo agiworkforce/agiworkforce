@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-jest.mock('@/src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -32,6 +31,7 @@ import type { ProjectEditor } from '../useProjectEditor';
 
 function editorStub(): ProjectEditor {
   return {
+    scopeReady: true,
     visible: true,
     editingProject: null,
     isCloud: true,

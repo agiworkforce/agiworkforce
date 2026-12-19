@@ -86,13 +86,23 @@ import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import * as cloudModeDoor from '../src/features/chat/store/cloudModeDoor';
 import { useTierStore } from '../src/features/billing/store';
 import { useWaitlistStore } from '../src/features/waitlist/store';
-import { useChatStore } from '../stores/chatStore';
+import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '../stores/chat/chatViewStore';
+import {
+  __resetPromptQueueForTests,
+  holdPrompts,
+  markAccountSetUpThisSession,
+} from '../src/features/onboarding/promptCoordinator';
 
 const PLAN_REFRESHED_AT = '2026-11-14T00:00:00.000Z';
+
+function newChatRunsAsTask(): boolean {
+  return useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true;
+}
 
 describe('Mobile cross-device continuity onboarding', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    __resetPromptQueueForTests();
     mockPathname = '/chat';
     mockCanGoBack.mockReturnValue(true);
     mockGetBoolean.mockReturnValue(false);
@@ -104,7 +114,7 @@ describe('Mobile cross-device continuity onboarding', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useTierStore.setState({ tier: 'free', lastRefreshedAt: null });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useChatStore.getState().setWorkMode('chat');
+    useChatViewStore.setState({ runAsTaskByConversation: {} });
   });
 
   it('stores acknowledgement per encoded Cloud owner', () => {
@@ -129,6 +139,27 @@ describe('Mobile cross-device continuity onboarding', () => {
 
     screen.rerender(<ContinuityOnboardingGate />);
     expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits while a sheet or the keyboard holds the prompt queue', async () => {
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: PLAN_REFRESHED_AT });
+    const release = holdPrompts('sheet:test');
+    render(<ContinuityOnboardingGate />);
+    await act(async () => Promise.resolve());
+    expect(mockPush).not.toHaveBeenCalled();
+
+    act(() => release());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
+  });
+
+  it('is not offered in the session in which the account was signed in', async () => {
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: PLAN_REFRESHED_AT });
+    markAccountSetUpThisSession();
+    render(<ContinuityOnboardingGate />);
+    await act(async () => Promise.resolve());
+
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('never presents Work to an owner whose plan leaves it out', async () => {
@@ -180,7 +211,7 @@ describe('Mobile cross-device continuity onboarding', () => {
     expect(mockSet).toHaveBeenCalledWith('continuity-onboarding:v1:user-1', true);
     expect(useChatAppModeStore.getState().appMode).toBe('cloud');
     expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
-    expect(useChatStore.getState().workMode).toBe('chat');
+    expect(newChatRunsAsTask()).toBe(false);
   });
 
   it('names this device rather than a phone', () => {
@@ -206,7 +237,7 @@ describe('Mobile cross-device continuity onboarding', () => {
     fireEvent.press(getByLabelText('Start a Managed Cloud task'));
 
     expect(useChatAppModeStore.getState().appMode).toBe('cloud');
-    expect(useChatStore.getState().workMode).toBe('agiwork');
+    expect(newChatRunsAsTask()).toBe(true);
     expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
   });
 
@@ -226,13 +257,13 @@ describe('Mobile cross-device continuity onboarding', () => {
       fireEvent.press(getByLabelText('Start a Managed Cloud task'));
 
       expect(useChatAppModeStore.getState().appMode).toBe('local');
-      expect(useChatStore.getState().workMode).toBe('chat');
+      expect(newChatRunsAsTask()).toBe(false);
       expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
       act(() => {
         useChatAppModeStore.setState({ appMode: 'cloud' });
         enterWhenAllowed?.();
       });
-      expect(useChatStore.getState().workMode).toBe('agiwork');
+      expect(newChatRunsAsTask()).toBe(true);
     } finally {
       entry.mockRestore();
     }
@@ -245,7 +276,7 @@ describe('Mobile cross-device continuity onboarding', () => {
 
     fireEvent.press(getByLabelText('Start a Managed Cloud task'));
 
-    expect(useChatStore.getState().workMode).toBe('chat');
+    expect(newChatRunsAsTask()).toBe(false);
     expect(mockReplace).toHaveBeenCalledWith('/(app)/(tabs)/chat');
   });
 

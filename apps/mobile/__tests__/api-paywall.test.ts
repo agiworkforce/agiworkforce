@@ -602,9 +602,11 @@ describe('Cloud account request isolation', () => {
       }),
     );
 
+    const fetchSpy = jest.mocked(globalThis.fetch);
     const accountARequest = api.get<{ owner: string }>('/api/account-scoped');
-    await Promise.resolve();
-    await Promise.resolve();
+    for (let tick = 0; tick < 20 && fetchSpy.mock.calls.length === 0; tick += 1) {
+      await Promise.resolve();
+    }
 
     resetApiAccountState();
     resolveResponse?.(makeResponse(200, { owner: 'account-a' }));

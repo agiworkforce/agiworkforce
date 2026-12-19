@@ -146,6 +146,18 @@ describe('Mobile i18n applies the stored app language within the selectable set'
     });
   });
 
+  it('does not let a right-to-left device language mirror a left-to-right app language', async () => {
+    mockLocaleState.current = [{ languageCode: 'ar', languageTag: 'ar-EG' }];
+    mockI18nManager.isRTL = true;
+
+    await expect(i18nModule.restoreStoredLanguage()).resolves.toEqual({
+      language: 'en',
+      directionChanged: true,
+    });
+    expect(mockI18nManager.allowRTL).toHaveBeenCalledWith(false);
+    expect(mockI18nManager.allowRTL).not.toHaveBeenCalledWith(true);
+  });
+
   it('applies a stored explicit choice over the device language', async () => {
     mockLocaleState.current = [{ languageCode: 'en', languageTag: 'en-US' }];
     mockStored.value = 'es';
@@ -286,6 +298,25 @@ describe('Mobile i18n while version 1 does not offer an app language', () => {
       directionChanged: true,
     });
     expect(mockI18nManager.forceRTL).toHaveBeenCalledWith(false);
+  });
+
+  it('keeps the English layout left-to-right on a device set to a right-to-left language', async () => {
+    mockLocaleState.current = [{ languageCode: 'ar', languageTag: 'ar-SA' }];
+    mockI18nManager.isRTL = true;
+
+    await expect(i18nModule.restoreStoredLanguage()).resolves.toEqual({
+      language: 'en',
+      directionChanged: true,
+    });
+    expect(mockI18nManager.allowRTL).toHaveBeenCalledWith(false);
+    expect(mockI18nManager.allowRTL).not.toHaveBeenCalledWith(true);
+    expect(mockI18nManager.forceRTL).toHaveBeenCalledWith(false);
+
+    mockI18nManager.isRTL = false;
+    await expect(i18nModule.restoreStoredLanguage()).resolves.toMatchObject({
+      directionChanged: false,
+    });
+    expect(mockI18nManager.allowRTL).not.toHaveBeenCalledWith(true);
   });
 
   it('refuses to change the language or store a choice', async () => {

@@ -2,9 +2,8 @@ import { useState, useCallback, useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useNavigation } from 'expo-router';
-import { ArrowLeft, FileText, MoreHorizontal, Settings2 } from 'lucide-react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowLeft, MoreHorizontal } from 'lucide-react-native';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { ProjectChatsTab } from '@/src/features/projects/components/ProjectChatsTab';
@@ -13,7 +12,6 @@ import { ProjectWorkTab } from '@/src/features/projects/components/ProjectWorkTa
 import { ProjectArtifactsTab } from '@/src/features/projects/components/ProjectArtifactsTab';
 import { ProjectRoutinesTab } from '@/src/features/projects/components/ProjectRoutinesTab';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { ActionMenuSheet } from '@/src/features/conversation-actions/RenameConversationModal';
 import { ProjectEditorModal } from '@/src/features/projects/components/ProjectEditorModal';
 import {
@@ -25,17 +23,15 @@ import { useProjectActions } from '@/src/features/projects/useProjectActions';
 import { useProjectEditor } from '@/src/features/projects/useProjectEditor';
 import { useProjectSourceTarget, useProjectStore } from '@/src/features/projects/store';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
-import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
-import { DrawerButton } from '@/src/shared/components/DrawerButton';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
-import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
 import { useAuthStore } from '@/src/features/auth/store';
 import {
   loadMissingCloudProject,
   refreshCloudProjectDetails,
 } from '@/src/features/projects/service';
 import { CloudProjectOverview } from '@/src/features/projects/components/CloudProjectOverview';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 import {
   PROJECT_FILE_CITATION_FILE_PARAM,
   PROJECT_FILE_CITATION_PAGE_PARAM,
@@ -175,34 +171,36 @@ function ProjectNotice({
 }) {
   const colors = useThemeColors();
   return (
-    <View
-      testID="project-detail-scope-notice"
-      style={{
-        margin: 16,
-        padding: 20,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surfaceElevated,
-        gap: 12,
-      }}
-    >
-      <Text style={{ color: colors.textPrimary, fontSize: typeScale.callout, fontWeight: '600' }}>
-        {title}
-      </Text>
-      <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>{message}</Text>
-      {action && onPress ? (
-        <PressableBox
-          accessibilityRole="button"
-          accessibilityLabel={action}
-          onPress={onPress}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-        >
-          <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
-            {action}
-          </Text>
-        </PressableBox>
-      ) : null}
+    <View style={contentColumn('reading')}>
+      <View
+        testID="project-detail-scope-notice"
+        style={{
+          margin: 16,
+          padding: 20,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surfaceElevated,
+          gap: 12,
+        }}
+      >
+        <Text style={{ color: colors.textPrimary, fontSize: typeScale.callout, fontWeight: '600' }}>
+          {title}
+        </Text>
+        <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>{message}</Text>
+        {action && onPress ? (
+          <PressableBox
+            accessibilityRole="button"
+            accessibilityLabel={action}
+            onPress={onPress}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
+              {action}
+            </Text>
+          </PressableBox>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -231,48 +229,51 @@ function TabBar({
   ];
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        marginHorizontal: 16,
-        marginTop: 12,
-        marginBottom: 4,
-        borderRadius: 10,
-        backgroundColor: colors.surfaceElevated,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: 3,
-      }}
-    >
-      {tabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-        return (
-          <PressableBox
-            key={tab.id}
-            onPress={() => onTabChange(tab.id)}
-            style={{
-              flex: 1,
-              paddingVertical: 7,
-              borderRadius: 8,
-              alignItems: 'center',
-              backgroundColor: isActive ? colors.surfaceOverlay : colors.transparent,
-            }}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected: isActive }}
-          >
-            <Text
+    <View testID="project-detail-tab-column" style={contentColumn('reading')}>
+      <View
+        style={{
+          flexDirection: 'row',
+          marginHorizontal: 16,
+          marginTop: 12,
+          marginBottom: 4,
+          borderRadius: 10,
+          backgroundColor: colors.surfaceElevated,
+          borderWidth: 1,
+          borderColor: colors.border,
+          padding: 3,
+        }}
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <PressableBox
+              key={tab.id}
+              onPress={() => onTabChange(tab.id)}
               style={{
-                fontSize: typeScale.footnote,
-                fontWeight: isActive ? '600' : '500',
-                color: isActive ? colors.textPrimary : colors.textMuted,
+                flex: 1,
+                minHeight: 44,
+                justifyContent: 'center',
+                borderRadius: 8,
+                alignItems: 'center',
+                backgroundColor: isActive ? colors.surfaceOverlay : colors.transparent,
               }}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isActive }}
             >
-              {tab.label}
-            </Text>
-          </PressableBox>
-        );
-      })}
+              <Text
+                style={{
+                  fontSize: typeScale.footnote,
+                  fontWeight: isActive ? '600' : '500',
+                  color: isActive ? colors.textPrimary : colors.textMuted,
+                }}
+              >
+                {tab.label}
+              </Text>
+            </PressableBox>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -284,7 +285,6 @@ export default function ProjectDetailScreen() {
   const knowledgeFile = firstParam(params[PROJECT_FILE_CITATION_FILE_PARAM])?.trim() || undefined;
   const page = citedPage(params[PROJECT_FILE_CITATION_PAGE_PARAM]);
   const router = useRouter();
-  const navigation = useNavigation();
 
   const [activeTab, setActiveTab] = useState<TabId>(knowledgeFile ? 'sources' : 'chats');
   const [shownFile, setShownFile] = useState(knowledgeFile);
@@ -311,12 +311,15 @@ export default function ProjectDetailScreen() {
   const editor = useProjectEditor();
   const projectActions = useProjectActions(editor.openEdit);
 
-  useEffect(() => {
-    if (!isCloudProject || appMode !== 'cloud' || !isClerkSignedIn) return;
-    const controller = new AbortController();
-    void refreshCloudProjectDetails(controller.signal).catch(() => undefined);
-    return () => controller.abort();
-  }, [appMode, isClerkSignedIn, isCloudProject]);
+  // On focus, not mount: returning from a chat started here must update the chat and file counts.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isCloudProject || appMode !== 'cloud' || !isClerkSignedIn) return undefined;
+      const controller = new AbortController();
+      void refreshCloudProjectDetails(controller.signal).catch(() => undefined);
+      return () => controller.abort();
+    }, [appMode, isClerkSignedIn, isCloudProject]),
+  );
 
   useEffect(() => {
     if (!id || target !== 'unknown' || appMode !== 'cloud' || !isClerkSignedIn) return;
@@ -336,11 +339,7 @@ export default function ProjectDetailScreen() {
     }
   }, [router]);
 
-  const handleOpenDrawer = useCallback(() => {
-    openNearestDrawer(navigation);
-  }, [navigation]);
   const headerWindowInsets = useHeaderWindowInsets();
-  const { usesPersistentDrawer } = useResponsiveLayout();
 
   const { openActions } = projectActions;
   const handleOpenActions = useCallback(() => {
@@ -411,7 +410,13 @@ export default function ProjectDetailScreen() {
       >
         <PressableBox
           onPress={handleBack}
-          style={{ padding: 8, borderRadius: 8 }}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 8,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           accessibilityLabel="Go back"
           accessibilityRole="button"
         >
@@ -433,36 +438,6 @@ export default function ProjectDetailScreen() {
           {screenTitle}
         </Text>
 
-        {isCloudProject && appMode === 'cloud' ? (
-          <PressableBox
-            testID="project-detail-notebook"
-            onPress={() =>
-              router.push({
-                pathname: '/(app)/projects/notebook/[id]',
-                params: { id, name: screenTitle },
-              })
-            }
-            style={{ padding: 8, borderRadius: 8 }}
-            accessibilityLabel="Project notebook"
-            accessibilityHint="Create study guides, briefings, quizzes and more from this project's sources"
-            accessibilityRole="button"
-          >
-            <FileText size={21} color={colors.textSecondary} />
-          </PressableBox>
-        ) : null}
-        {isCloudProject && appMode === 'cloud' ? (
-          <PressableBox
-            testID="project-detail-settings"
-            onPress={() =>
-              router.push({ pathname: '/(app)/projects/settings/[id]', params: { id } })
-            }
-            style={{ padding: 8, borderRadius: 8 }}
-            accessibilityLabel="Project settings"
-            accessibilityRole="button"
-          >
-            <Settings2 size={21} color={colors.textSecondary} />
-          </PressableBox>
-        ) : null}
         {target !== 'unknown' && appMode === target ? (
           <PressableBox
             testID="project-detail-actions"
@@ -480,20 +455,17 @@ export default function ProjectDetailScreen() {
             <MoreHorizontal size={22} color={colors.textSecondary} />
           </PressableBox>
         ) : null}
-        {usesPersistentDrawer ? null : (
-          <DrawerButton
-            testID="project-detail-drawer"
-            onPress={handleOpenDrawer}
-            clearsWindowControls={false}
-          />
-        )}
       </View>
 
       <View style={{ flex: 1 }} testID="project-detail-scroll">
         <ScrollView
           testID="project-detail-header-scroll"
           style={HEADER_SCROLL_STYLE}
+          contentContainerStyle={contentColumn('reading')}
           showsVerticalScrollIndicator={false}
+          // The instructions and memory sheets render inside this ScrollView in the React tree,
+          // so with the default the first tap on a sheet control only dismissed the keyboard.
+          keyboardShouldPersistTaps="handled"
         >
           {renderHeader()}
           {target !== 'unknown' && appMode === target ? (

@@ -38,19 +38,62 @@ function appleMapsDirectionsUrl(destination: Coordinates): string {
   return `https://maps.apple.com/?daddr=${destination.latitude},${destination.longitude}`;
 }
 
+function appleMapsSearchUrl(query: string): string {
+  return `https://maps.apple.com/?q=${encodeURIComponent(query)}`;
+}
+
+/**
+ * Every URL reaching here passed a map allowlist or was built from checked
+ * coordinates, so the system opens it: a maps link lands in Apple Maps or
+ * Google Maps with the destination already set. The in-app browser only
+ * catches a link nothing on the phone would take.
+ */
 async function handOff(url: string): Promise<boolean> {
-  if (isInAppBrowsableUrl(url)) return openUntrustedUrlInAppBrowser(url);
   try {
     await Linking.openURL(url);
     return true;
   } catch {
-    return false;
+    return isInAppBrowsableUrl(url) ? openUntrustedUrlInAppBrowser(url) : false;
   }
 }
 
-export function openMapSearchAction(action: MapSearchAction): Promise<boolean> {
-  if (!isAllowedMapSearchProviderUrl(action.url, action.provider)) return Promise.resolve(false);
-  return handOff(action.url);
+export interface MapSearchButton {
+  key: string;
+  label: string;
+  url: string;
+}
+
+/**
+ * The buttons a map search card offers: the provider links the answer carried
+ * that pass the allowlist, led on iPhone by Apple Maps when that is the chosen
+ * maps app, searching for the same query.
+ */
+export function mapSearchButtons(
+  actions: readonly MapSearchAction[],
+  platform: string = Platform.OS,
+  provider: MapProvider = selectedMapProvider(),
+): MapSearchButton[] {
+  const allowed = actions.filter((action) =>
+    isAllowedMapSearchProviderUrl(action.url, action.provider),
+  );
+  const buttons = allowed.map((action) => ({
+    key: action.provider,
+    label: action.label,
+    url: action.url,
+  }));
+  if (platform !== 'ios' || provider !== 'apple') return buttons;
+  const query = allowed
+    .map((action) => new URL(action.url).searchParams.get('query')?.trim())
+    .find((candidate): candidate is string => Boolean(candidate));
+  if (!query) return buttons;
+  return [
+    { key: 'apple_maps', label: 'Open in Apple Maps', url: appleMapsSearchUrl(query) },
+    ...buttons,
+  ];
+}
+
+export function openMapSearchButton(button: MapSearchButton): Promise<boolean> {
+  return handOff(button.url);
 }
 
 export function openItineraryRoute(url: string): Promise<boolean> {

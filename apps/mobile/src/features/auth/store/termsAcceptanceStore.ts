@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { api } from '@/services/api';
 import { ApiHttpError, CloudCredentialUnavailableError } from '@/services/apiErrors';
+import { forgetAnswer, readRememberedAnswer, rememberAnswer } from './rememberedAnswers';
 
 type TermsStatus = 'idle' | 'checking' | 'required' | 'accepting' | 'accepted' | 'error';
 
@@ -37,15 +38,26 @@ export const useTermsAcceptanceStore = create<TermsAcceptanceState>()((set, get)
 
   verify: async (userId) => {
     const generation = ++requestGeneration;
-    set({ userId, status: 'checking', currentVersion: null, error: null });
+    const rememberedVersion = readRememberedAnswer('terms', userId);
+    set(
+      rememberedVersion
+        ? { userId, status: 'accepted', currentVersion: rememberedVersion, error: null }
+        : { userId, status: 'checking', currentVersion: null, error: null },
+    );
     try {
       const result = TermsStatusSchema.parse(await api.get<unknown>(TERMS_ACCEPTANCE_PATH));
       if (get().userId !== userId || requestGeneration !== generation) return;
+      if (result.accepted) rememberAnswer('terms', userId, result.currentVersion);
+      else forgetAnswer('terms', userId);
       set({
         status: result.accepted ? 'accepted' : 'required',
         currentVersion: result.currentVersion,
       });
     } catch (error) {
+      if (rememberedVersion) {
+        console.warn('[terms] check failed, keeping the answer confirmed earlier', error);
+        return;
+      }
       if (get().userId === userId && requestGeneration === generation) {
         set({
           status: 'error',
@@ -69,6 +81,8 @@ export const useTermsAcceptanceStore = create<TermsAcceptanceState>()((set, get)
     try {
       const result = TermsStatusSchema.parse(await api.get<unknown>(TERMS_ACCEPTANCE_PATH));
       if (get().userId !== userId || requestGeneration !== generation) return;
+      if (result.accepted) rememberAnswer('terms', userId, result.currentVersion);
+      else forgetAnswer('terms', userId);
       set(
         result.accepted
           ? { currentVersion: result.currentVersion }
@@ -95,6 +109,7 @@ export const useTermsAcceptanceStore = create<TermsAcceptanceState>()((set, get)
       if (result.version !== state.currentVersion) {
         throw new Error('The Terms changed. Review the current version before continuing.');
       }
+      rememberAnswer('terms', userId, result.version);
       set({ status: 'accepted', error: null });
     } catch (error) {
       if (get().userId !== userId || requestGeneration !== generation) return;
@@ -120,6 +135,8 @@ export const useTermsAcceptanceStore = create<TermsAcceptanceState>()((set, get)
 
   reset: () => {
     requestGeneration += 1;
+    const { userId } = get();
+    if (userId) forgetAnswer('terms', userId);
     set({ userId: null, status: 'idle', currentVersion: null, error: null });
   },
 }));

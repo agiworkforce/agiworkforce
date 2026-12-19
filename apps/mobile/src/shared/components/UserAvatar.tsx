@@ -1,7 +1,7 @@
 import { Image, View } from 'react-native';
 import { UserRound } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
-import { useThemeColors } from '@/src/ui/theme';
+import { MONOGRAM_TEXT_SCALE_LIMIT, useThemeColors } from '@/src/ui/theme';
 
 export interface UserAvatarProps {
   size: number;
@@ -55,6 +55,7 @@ export function UserAvatar({
     >
       {initial ? (
         <Text
+          maxFontSizeMultiplier={MONOGRAM_TEXT_SCALE_LIMIT}
           style={{ color: colors.textPrimary, fontSize: Math.round(size * 0.4), fontWeight: '700' }}
         >
           {initial}

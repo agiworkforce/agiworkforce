@@ -128,6 +128,13 @@ beforeEach(() => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined as never);
 });
 
+// The delete asks Cloud only after checking the phone is online.
+async function untilDeleteRequested(): Promise<void> {
+  for (let tick = 0; tick < 20 && mockDelete.mock.calls.length === 0; tick += 1) {
+    await Promise.resolve();
+  }
+}
+
 describe('cloud conversation delete durability', () => {
   it('removes locally only after the server acknowledges the delete', async () => {
     seedCloud('c1');
@@ -140,6 +147,7 @@ describe('cloud conversation delete durability', () => {
     );
 
     const deletion = useChatMessageStore.getState().deleteConversation('c1');
+    await untilDeleteRequested();
     expect(convExists('c1')).toBe(true);
     finish();
     await expect(deletion).resolves.toBe(true);
@@ -169,6 +177,7 @@ describe('cloud conversation delete durability', () => {
         }),
     );
     const deletion = useChatMessageStore.getState().deleteConversation('c1');
+    await untilDeleteRequested();
     const signal = mockDelete.mock.calls[0]?.[1]?.signal;
 
     invalidateCloudAccount();

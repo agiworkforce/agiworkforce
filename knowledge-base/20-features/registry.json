@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-12",
- "built_at_commit": "273af610cf",
+ "built_on": "2026-12-19",
+ "built_at_commit": "83577cc54f",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -70855,7 +70855,7 @@
     "Rename the chat yourself to replace the automatic title."
    ],
    "how_it_should_work": [
-    "A short title is first cut from the first question on the server, at the time the question is saved (apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-171; apps/web/lib/chat-title.ts:21-26).",
+    "A short title is first cut from the first question on the server, at the time the question is saved (apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts:169-171; packages/contracts/cloud-contracts/src/conversation-title.ts:21-26).",
     "A model then writes a better title in the background. The title is saved only if the current title is still the one it replaces, so a title the person set is never overwritten (apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts:335-346).",
     "If the title step fails, the chat keeps its cut title and a warning is logged (generate-title.ts:353-358). The request that saved the message does not wait for the title (generate-title.ts:368-377).",
     "Title generation counts against the daily allowance under the feature name conversation_title (generate-title.ts:54)."

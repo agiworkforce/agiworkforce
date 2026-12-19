@@ -6,7 +6,6 @@ import type { ReactTestInstance } from 'react-test-renderer';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import type { CloudCodeChanges } from '@agiworkforce/cloud-contracts';
 
-jest.mock('@/src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 jest.mock('@/src/ui/theme', () => {
   const actual = jest.requireActual('@/src/ui/theme/tokens');
   return { ...actual, useThemeColors: () => actual.lightColors };

@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Blocks, ChevronRight, Search } from 'lucide-react-native';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
 import type {
   PluginDirectoryEntryWire,
   PluginInstallationWire,
@@ -208,7 +208,7 @@ export function InstalledPluginsScreen() {
       >
         <ApprovalPolicySummary
           label="Permissions"
-          helper={`Choose when ${PRODUCT_BRAND} asks before a plugin acts.`}
+          helper={`Choose when ${PRODUCT_COPYRIGHT_NAME} asks before a plugin acts.`}
         />
         {failed ? <ErrorBanner message="Could not load your plugins." onRetry={retry} /> : null}
         {empty ? (

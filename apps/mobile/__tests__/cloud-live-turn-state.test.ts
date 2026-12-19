@@ -76,6 +76,8 @@ jest.mock('../lib/mmkv', () => ({
 import { AppState } from 'react-native';
 import { INTERACTIVE_CARD_RESPONSE_PATH } from '@agiworkforce/cloud-contracts';
 import { api } from '../services/api';
+import { syncNow } from '../services/cloudSyncEngine';
+import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { waitFor } from '@testing-library/react-native';
 import { INTERACTIVE_CARDS_METADATA_KEY, WEB_SEARCH_CITATION_DELTA_KEY } from '@agiworkforce/types';
 import { TIMEOUTS } from '../lib/constants';
@@ -292,7 +294,7 @@ describe('what an answer gathers while it streams', () => {
     await second;
   });
 
-  it('settles an answer cut off by the stall check as stopped, not as finished', async () => {
+  it('settles an answer cut off by the stall check as interrupted, not as finished or stopped', async () => {
     mockStreamChat.mockImplementation(
       (_body, callbacks: StreamCallbacks, signal) =>
         new Promise<void>((resolve) => {
@@ -313,7 +315,8 @@ describe('what an answer gathers while it streams', () => {
     const settled = assistantIn(CONV_A);
     expect(settled?.isStreaming).toBe(false);
     expect(settled?.content).toBe('Tulips need');
-    expect(settled?.metadata?.finishReason).toBe('stopped');
+    expect(settled?.metadata?.finishReason).toBeUndefined();
+    expect(settled?.metadata?.streamError).toMatchObject({ code: 'stream_interrupted' });
   });
 });
 
@@ -534,5 +537,174 @@ describe('answering a card', () => {
         body: expect.objectContaining({ title: 'Tulip farms nearby' }),
       }),
     ]);
+  });
+});
+
+describe('a Cloud turn the server can save without the phone', () => {
+  function captureBodies(): Array<Record<string, unknown>> {
+    const bodies: Array<Record<string, unknown>> = [];
+    mockStreamChat.mockImplementation(async (body, callbacks: StreamCallbacks) => {
+      bodies.push(body as unknown as Record<string, unknown>);
+      callbacks.onDone();
+    });
+    return bodies;
+  }
+
+  it('names the question and the answer it streams, so the reply is saved if the phone goes away', async () => {
+    const bodies = captureBodies();
+
+    await useChatExecutionStore.getState().sendMessage(CONV_A, 'How do tulips grow?', MODEL);
+
+    const stored = useChatCloudMessageStore.getState().messages[CONV_A] ?? [];
+    const question = stored.find((message) => message.role === 'user');
+    const answer = stored.find((message) => message.role === 'assistant');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({
+        stream: true,
+        conversation_id: CONV_A,
+        assistant_message_id: answer?.id,
+        user_message: expect.objectContaining({
+          id: question?.id,
+          metadata: expect.objectContaining({ requestedModel: MODEL }),
+        }),
+      }),
+    );
+    expect(bodies[0]?.operationId).toBe(answer?.id);
+  });
+
+  it('names the resent question and its new answer when a failed answer is retried', async () => {
+    useChatCloudMessageStore.setState((state) => ({
+      messages: {
+        ...state.messages,
+        [CONV_A]: [
+          {
+            id: '0190a000-0000-7000-8000-0000000000d1',
+            role: 'user',
+            content: 'Plan my tulip beds',
+            createdAt: '2026-11-14T10:00:00.000Z',
+            model: MODEL,
+          },
+          {
+            id: '0190a000-0000-7000-8000-0000000000d2',
+            role: 'assistant',
+            content: '',
+            createdAt: '2026-11-14T10:00:01.000Z',
+            model: MODEL,
+            metadata: { streamError: { message: 'Something went wrong. Please try again.' } },
+          },
+        ],
+      },
+    }));
+    const bodies = captureBodies();
+
+    useChatExecutionStore.getState().retryMessage(CONV_A, '0190a000-0000-7000-8000-0000000000d2');
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    const stored = useChatCloudMessageStore.getState().messages[CONV_A] ?? [];
+    const question = stored.find((message) => message.role === 'user');
+    const answer = stored.find((message) => message.role === 'assistant');
+    expect(question?.id).not.toBe('0190a000-0000-7000-8000-0000000000d1');
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({
+        conversation_id: CONV_A,
+        assistant_message_id: answer?.id,
+        user_message: expect.objectContaining({ id: question?.id }),
+      }),
+    );
+  });
+});
+
+describe('a turn whose stream broke but the server finished', () => {
+  it('drops the failure and its Retry once sync brings the finished answer', async () => {
+    mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(new Error('network body cut'));
+    });
+
+    await useChatExecutionStore.getState().sendMessage(CONV_A, 'Count from 61 to 80.', MODEL);
+
+    expect(useChatExecutionStore.getState().error).toBeTruthy();
+    expect(useChatExecutionStore.getState().errorRetry).toEqual(
+      expect.objectContaining({ kind: 'regenerate' }),
+    );
+    const answer = assistantIn(CONV_A);
+    expect(answer?.metadata?.streamError).toBeDefined();
+    const finishedAt = new Date().toISOString();
+    const serverAnswer = {
+      id: answer!.id,
+      conversation_id: CONV_A,
+      role: 'assistant',
+      content: '61, 62, 63',
+      model: MODEL,
+      provider: null,
+      input_tokens: 0,
+      output_tokens: 0,
+      metadata: {},
+      created_at: answer!.createdAt,
+      updated_at: finishedAt,
+      deleted_at: null,
+      server_version: '7',
+    };
+    let served = false;
+    (api.get as jest.Mock).mockImplementation(async (path: string) => {
+      if (path.startsWith('/api/memory/sync')) return { memories: [], cursor: '0', hasMore: false };
+      if (path.startsWith('/api/projects/sync')) {
+        return { projects: [], cursor: '0', hasMore: false };
+      }
+      if (path.startsWith('/api/settings/sync'))
+        return { settings: {}, cursor: '0', hasMore: false };
+      const messages = served ? [] : [serverAnswer];
+      served = true;
+      return { conversations: [], messages, artifacts: [], cursor: '1', hasMore: false };
+    });
+    // The server already holds the finished answer, so the phone's push of its
+    // broken copy comes back as a conflict carrying the server's row.
+    (api.post as jest.Mock).mockImplementation(async (_path: string, body: unknown) => {
+      const sent = body as {
+        conversations?: Array<{ id: string }>;
+        messages?: Array<{ id: string }>;
+      };
+      const messages = sent?.messages ?? [];
+      return {
+        protocolVersion: 2,
+        applied: {
+          conversations: (sent?.conversations ?? []).map((c) => ({
+            id: c.id,
+            server_version: '1',
+          })),
+          messages: messages
+            .filter((m) => m.id !== serverAnswer.id)
+            .map((m) => ({ id: m.id, server_version: '1' })),
+          artifacts: [],
+        },
+        conflicts: {
+          conversations: [],
+          messages: messages
+            .filter((m) => m.id === serverAnswer.id)
+            .map(() => ({ id: serverAnswer.id, current: serverAnswer })),
+          artifacts: [],
+        },
+        cursor: '1',
+      };
+    });
+
+    useChatAppModeStore.getState().setAppMode('cloud');
+    await syncNow();
+
+    expect(assistantIn(CONV_A)?.content).toBe('61, 62, 63');
+    expect(useChatExecutionStore.getState().error).toBeNull();
+  });
+
+  it('keeps the failure while the answer is still missing', async () => {
+    mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(new Error('network body cut'));
+    });
+
+    await useChatExecutionStore.getState().sendMessage(CONV_A, 'Count from 61 to 80.', MODEL);
+    useChatCloudMessageStore.setState((state) => ({
+      messages: { ...state.messages, [CONV_A]: [...(state.messages[CONV_A] ?? [])] },
+    }));
+
+    expect(useChatExecutionStore.getState().error).toBeTruthy();
   });
 });

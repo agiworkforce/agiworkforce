@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Keyboard, Platform, type View } from 'react-native';
 
 export type ComposerSurfaceKind = 'screen' | 'modal';
 
@@ -7,6 +7,9 @@ export interface KeyboardSafeComposer {
   behavior: 'padding' | 'height';
   keyboardVerticalOffset: number;
   keyboardVisible: boolean;
+  /** Pass as ref and onLayout of the view that contains the KeyboardAvoidingView. */
+  screenRef: RefObject<View | null>;
+  onScreenLayout: () => void;
 }
 
 /**
@@ -20,7 +23,10 @@ export function keyboardAvoidingBehavior(kind: ComposerSurfaceKind): 'padding' |
 }
 
 export function useKeyboardVisible(): boolean {
-  const [visible, setVisible] = useState(false);
+  // A composer mounted while the keyboard is already up (a screen replaced
+  // under it) would otherwise lay out for a closed keyboard until the next
+  // keyboard event, leaving the safe-area gap above the keyboard.
+  const [visible, setVisible] = useState(() => Keyboard.isVisible());
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
@@ -34,13 +40,29 @@ export function useKeyboardVisible(): boolean {
   return visible;
 }
 
+/**
+ * KeyboardAvoidingView measures the keyboard overlap from its frame within its
+ * parent, so anything that pushes the whole screen down in the window (the
+ * offline banner above every route) leaves the composer that much under the
+ * keyboard. The offset is that parent's distance from the top of the window.
+ */
 export function useKeyboardSafeComposer(
   kind: ComposerSurfaceKind = 'screen',
 ): KeyboardSafeComposer {
   const keyboardVisible = useKeyboardVisible();
+  const screenRef = useRef<View>(null);
+  const [keyboardVerticalOffset, setKeyboardVerticalOffset] = useState(0);
+  const onScreenLayout = useCallback(() => {
+    screenRef.current?.measureInWindow((_x, windowTop) => {
+      const next = Math.max(0, Math.round(windowTop));
+      setKeyboardVerticalOffset((current) => (current === next ? current : next));
+    });
+  }, []);
   return {
     behavior: keyboardAvoidingBehavior(kind),
-    keyboardVerticalOffset: 0,
+    keyboardVerticalOffset,
     keyboardVisible,
+    screenRef,
+    onScreenLayout,
   };
 }

@@ -24,7 +24,6 @@ export interface LanguageChangeResult {
   directionChanged: boolean;
 }
 
-I18nManager.allowRTL(true);
 I18nManager.swapLeftAndRightInRTL(true);
 
 export function getDeviceLanguage(): string {
@@ -103,6 +102,10 @@ export function isRtl(code: string = i18n.language): boolean {
  */
 export function applyLayoutDirection(code: string): boolean {
   const shouldUseRtl = isRtl(code);
+  // Allowing RTL lets the platform mirror the layout for a right-to-left
+  // system language even when the app's strings are left-to-right, so it is
+  // allowed only when the app language itself is right-to-left.
+  I18nManager.allowRTL(shouldUseRtl);
   if (I18nManager.isRTL === shouldUseRtl) {
     forgetDirectionRestart();
     return false;

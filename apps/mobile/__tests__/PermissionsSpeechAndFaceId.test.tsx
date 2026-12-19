@@ -19,7 +19,6 @@ const themeColors = {
   agentError: '#ef4444',
 };
 
-jest.mock('@/src/features/chat/components/WorkModeSwitch', () => ({ HEADER_TEXT_SCALE_LIMIT: 2 }));
 jest.mock('@/src/ui/theme', () => ({
   colors: themeColors,
   useTheme: () => ({ colors: themeColors, isDark: true, statusBarStyle: 'light' }),

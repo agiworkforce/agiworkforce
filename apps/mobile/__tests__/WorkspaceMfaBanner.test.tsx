@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
@@ -39,6 +39,7 @@ import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { WEB_SECURITY_URL } from '@/src/features/settings/account-security/service';
 import { WorkspaceMfaBanner } from '@/src/features/settings/account-security/WorkspaceMfaBanner';
+import { usePublishPinnedSidebarWidth } from '@/src/shared/layout/pinnedSidebar';
 
 describe('workspace two-factor banner', () => {
   let platform: jest.ReplaceProperty<'OS', typeof Platform.OS> | null = null;
@@ -65,6 +66,27 @@ describe('workspace two-factor banner', () => {
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/account-security');
     expect(mockOpenWebAccountPage).not.toHaveBeenCalled();
+  });
+
+  it('centres on the page beside a pinned sidebar and on the window without one', async () => {
+    function PinnedSidebar({ width }: { width: number }) {
+      usePublishPinnedSidebarWidth(width);
+      return null;
+    }
+    const tree = (pinned: boolean) => (
+      <>
+        {pinned ? <PinnedSidebar width={280} /> : null}
+        <WorkspaceMfaBanner />
+      </>
+    );
+    const screen = render(tree(true));
+    await screen.findByText('Turn on');
+    const overlay = () =>
+      StyleSheet.flatten(screen.getByTestId('workspace-mfa-overlay').props.style);
+    expect(overlay()).toMatchObject({ start: 12 + 280, end: 12 });
+
+    screen.rerender(tree(false));
+    expect(overlay()).toMatchObject({ start: 12, end: 12 });
   });
 
   it('offers nothing to press on iOS while Account security is already open', async () => {

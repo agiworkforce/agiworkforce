@@ -233,7 +233,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Observed health stage switched off | Only the unhonoured-capability penalty remains; failure and latency penalties are zero. | auto.ts:937-960 |
-| No samples for a route | No penalty; never tried is not treated as never failed. | packages/ai/routing/src/__tests__/observed-health-ranking.test.ts:49,90 (test names) |
+| No samples for a route | No failure penalty; its latency band is the best among measured peers, so an untried route neither beats a measured healthy route nor loses to a failing one. | packages/ai/routing/src/__tests__/observed-health-ranking.test.ts:49,90 (test names) |
 | Failure after the first byte or after tool-call ids exist | Cloud turn stays on its provider; rotation only before the first byte. | managed-failover.ts:1-58 |
 | CLI error is auth or bad request | No rotation; hint printed. | apps/cli/src/routing/fallback.rs:103-116 |
 | CLI fallback model not recognised | Refuses silent provider routing, tries next entry. | apps/cli/src/agent/chat.rs:2108-2113 |

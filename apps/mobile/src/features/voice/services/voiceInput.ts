@@ -10,6 +10,7 @@ import { activeAudioRoute, deviceSpeechLocale } from './speechSettings';
 
 export type VoiceCaptureErrorCode =
   | 'mic-permission-denied'
+  | 'speech-permission-denied'
   | 'on-device-recognition-unavailable'
   | 'aborted'
   | 'recognition-error'
@@ -240,6 +241,14 @@ export function requestMicrophoneOnlyPermission(): Promise<boolean> {
   );
 }
 
+export async function microphonePermissionGranted(): Promise<boolean> {
+  try {
+    return (await ExpoSpeechRecognitionModule.getMicrophonePermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
 export function isCapturing(): boolean {
   return activeCapture !== null;
 }
@@ -423,8 +432,13 @@ export async function startCaptureSession(
     assertOnDeviceRecognizerPlatform();
     const granted = await requestMicPermission();
     assertCapture(attempt);
-    if (!granted)
-      throw new VoiceCaptureError('mic-permission-denied', 'Microphone permission denied');
+    if (!granted) {
+      // iOS asks for the microphone and Speech Recognition separately; name
+      // the one that is actually off so Settings is opened for the right switch.
+      throw (await microphonePermissionGranted())
+        ? new VoiceCaptureError('speech-permission-denied', 'Speech recognition permission denied')
+        : new VoiceCaptureError('mic-permission-denied', 'Microphone permission denied');
+    }
     const lang = resolveRecognitionLocale(options?.lang);
     await assertOnDeviceRecognition(lang);
     assertCapture(attempt);
