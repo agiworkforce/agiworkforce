@@ -73,23 +73,16 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   teams: [
     ...OIDC_SCOPES,
     OFFLINE_ACCESS_SCOPE,
-    ...graph(
-      'User.Read',
-      'Team.ReadBasic.All',
-      'Channel.ReadBasic.All',
-      'Chat.Read',
-      'ChatMessage.Send',
-    ),
+    ...graph('User.Read', 'Team.ReadBasic.All', 'Channel.ReadBasic.All', 'Chat.Read'),
   ],
   sharepoint: [...OIDC_SCOPES, OFFLINE_ACCESS_SCOPE, ...graph('User.Read', 'Sites.Read.All')],
+  // Microsoft MCP Server for IT Admins accepts exactly these two client scopes; the Graph
+  // permissions a tenant consents to on the app registration bound what it can do.
   'microsoft-365': [
     ...OIDC_SCOPES,
     OFFLINE_ACCESS_SCOPE,
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.User.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Group.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.GroupMember.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Device.Read.All',
-    'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Organization.Read.All',
+    'https://mcp.svc.cloud.microsoft/admin/MCP.Server.Access',
+    'https://mcp.svc.cloud.microsoft/admin/User.Read',
   ],
   azure: [...OIDC_SCOPES, OFFLINE_ACCESS_SCOPE, `${AZURE_ARM_SCOPE_PREFIX}user_impersonation`],
 
@@ -143,18 +136,8 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
     'write:confluence:agent-interface',
     'search:confluence:agent-interface',
   ],
-  asana: [
-    ...OIDC_SCOPES,
-    'tasks:read',
-    'tasks:write',
-    'projects:read',
-    'sections:read',
-    'stories:read',
-    'stories:write',
-    'teams:read',
-    'users:read',
-    'workspaces:read',
-  ],
+  // An Asana MCP app refuses any scope parameter as an invalid scope.
+  asana: NO_SCOPE_PARAMETER,
   zoom: [
     'user:read:user',
     'meeting:read:meeting',
@@ -162,14 +145,8 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
     'meeting:write:meeting',
     'cloud_recording:read:list_user_recordings',
   ],
-  hubspot: [
-    'oauth',
-    'crm.objects.contacts.read',
-    'crm.objects.contacts.write',
-    'crm.objects.companies.read',
-    'crm.objects.deals.read',
-    'crm.objects.deals.write',
-  ],
+  // A HubSpot MCP connector takes no scope parameter: the user grants access at install.
+  hubspot: NO_SCOPE_PARAMETER,
   salesforce: [...OIDC_SCOPES, 'id', 'api', 'refresh_token'],
   calendly: SCOPE_REVIEW_PENDING,
   adobe: SCOPE_REVIEW_PENDING,
@@ -380,27 +357,15 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
   'Team.ReadBasic.All': { sentence: 'Lists the Microsoft Teams you belong to.', access: READ },
   'Channel.ReadBasic.All': { sentence: 'Lists the channels in your Teams.', access: READ },
   'Chat.Read': { sentence: 'Reads your Teams chat messages.', access: READ },
-  'ChatMessage.Send': { sentence: 'Sends a message in a Teams chat.', access: WRITE },
   'Sites.Read.All': { sentence: 'Reads SharePoint site content you can access.', access: READ },
 
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.User.Read.All': {
-    sentence: 'Reads the user profiles in your Microsoft Entra directory.',
-    access: READ,
+  'https://mcp.svc.cloud.microsoft/admin/MCP.Server.Access': {
+    sentence:
+      'Lets the assistant use the Microsoft Entra admin tools, within the directory permissions your administrator consented to and your own roles.',
+    access: WRITE,
   },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Group.Read.All': {
-    sentence: 'Reads the groups in your Microsoft Entra directory.',
-    access: READ,
-  },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.GroupMember.Read.All': {
-    sentence: 'Reads who belongs to each group.',
-    access: READ,
-  },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Device.Read.All': {
-    sentence: 'Reads the devices registered in your directory.',
-    access: READ,
-  },
-  'api://e8c77dc2-69b3-43f4-bc51-3213c9d915b4/MCP.Organization.Read.All': {
-    sentence: 'Reads your organization profile and license subscriptions.',
+  'https://mcp.svc.cloud.microsoft/admin/User.Read': {
+    sentence: 'Signs you in and reads your basic Microsoft profile.',
     access: READ,
   },
 
