@@ -187,6 +187,11 @@ describe('ToolPermissionsPanel', () => {
   describe('a tool with no saved level', () => {
     const GMAIL = { id: 'gmail', name: 'Gmail', iconText: 'GM', iconBg: 'from-a to-b' };
 
+    const UNSAVED_READS_ALLOWED = {
+      connectorId: 'gmail',
+      levels: { get_draft: 'allow', list_filters: 'allow', send_message: 'ask' },
+    };
+
     function gmailCatalog() {
       capabilities.result = {
         ...capabilities.result,
@@ -203,7 +208,7 @@ describe('ToolPermissionsPanel', () => {
 
     function unsavedLevels(response: { ok: boolean; status?: number; body?: unknown }) {
       fetchMock.mockImplementation(async (url: string) =>
-        String(url).endsWith('/api/connectors/permissions/unsaved-levels')
+        String(url).startsWith('/api/connectors/permissions/unsaved-levels?')
           ? { ok: response.ok, status: response.status ?? 200, json: async () => response.body }
           : { ok: true, json: async () => ({}) },
       );
@@ -219,7 +224,7 @@ describe('ToolPermissionsPanel', () => {
 
     it('shows the level the account applies: reads that run unasked as Allow, the rest as Ask', async () => {
       gmailCatalog();
-      unsavedLevels({ ok: true, body: { runsUnasked: { gmail: ['get_draft', 'list_filters'] } } });
+      unsavedLevels({ ok: true, body: UNSAVED_READS_ALLOWED });
       render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
 
       await waitFor(() => expect(pressed('Permission for get_draft')).toBe('Allow'));
@@ -231,7 +236,7 @@ describe('ToolPermissionsPanel', () => {
 
     it('groups declared Gmail reads under read-only tools', () => {
       gmailCatalog();
-      unsavedLevels({ ok: true, body: { runsUnasked: {} } });
+      unsavedLevels({ ok: true, body: { connectorId: 'gmail', levels: {} } });
       render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
       expect(screen.getByText('Read-only tools (2)')).toBeInTheDocument();
       expect(screen.getByText('Write and delete tools (1)')).toBeInTheDocument();
@@ -239,7 +244,7 @@ describe('ToolPermissionsPanel', () => {
 
     it('lets a saved level win over the unsaved one', async () => {
       gmailCatalog();
-      unsavedLevels({ ok: true, body: { runsUnasked: { gmail: ['get_draft', 'list_filters'] } } });
+      unsavedLevels({ ok: true, body: UNSAVED_READS_ALLOWED });
       useToolPermissionsStore.setState({
         permissions: { gmail: { get_draft: 'deny' } },
         saving: {},
@@ -258,11 +263,30 @@ describe('ToolPermissionsPanel', () => {
 
       await waitFor(() =>
         expect(
-          fetchMock.mock.calls.some((call) => String(call[0]).endsWith('/unsaved-levels')),
+          fetchMock.mock.calls.some((call) =>
+            String(call[0]).startsWith('/api/connectors/permissions/unsaved-levels?'),
+          ),
         ).toBe(true),
       );
       expect(pressed('Permission for get_draft')).toBe('Ask');
       expect(pressed('Permission for send_message')).toBe('Ask');
+    });
+
+    it('asks for the catalog tools of this connector and shows a workspace block', async () => {
+      gmailCatalog();
+      unsavedLevels({
+        ok: true,
+        body: { connectorId: 'gmail', levels: { get_draft: 'deny', list_filters: 'allow' } },
+      });
+      render(<ToolPermissionsPanel connector={GMAIL} open onOpenChange={() => {}} />);
+
+      await waitFor(() => expect(pressed('Permission for get_draft')).toBe('Deny'));
+      const call = fetchMock.mock.calls.find((entry) =>
+        String(entry[0]).startsWith('/api/connectors/permissions/unsaved-levels?'),
+      );
+      const query = new URLSearchParams(String(call?.[0]).split('?')[1]);
+      expect(query.get('connectorId')).toBe('gmail');
+      expect(query.getAll('tool')).toEqual(['get_draft', 'list_filters', 'send_message']);
     });
   });
 });
