@@ -15,7 +15,7 @@ import { annotateActiveSpan } from '@/lib/observability/span';
 import { isForcedToolChoiceFor } from '@/lib/required-tool-call';
 
 import { WEB_SEARCH_TOOL, webSearchToolDef } from './web-search-tool';
-import { isPersonalDataQuestion } from './personal-data-intent';
+import { isOwnDataSearchRequest, isPersonalDataQuestion } from './personal-data-intent';
 
 export type RequiredSearchSource =
   'explicit_mode' | 'work_mode' | 'explicit_intent' | 'research_task';
@@ -194,7 +194,9 @@ function classifyWebSearchRequirement(input: WebSearchRequirementInput): WebSear
   if (input.searchRequested === true) return { required: true, source: 'explicit_mode' };
   if (hasExplicitWebSearchOptOut(input.userMessage)) return NOT_REQUIRED;
   // The user's own calendar, mail and files are not on the web. An explicit
-  // ask to search still searches.
+  // ask to search still searches, unless the place it names to search is one
+  // of those: "search Gmail for the invoice" must not send the terms to the web.
+  if (isOwnDataSearchRequest(requestText(input.userMessage))) return NOT_REQUIRED;
   if (
     isPersonalDataQuestion(requestText(input.userMessage)) &&
     !explicitWebSearchRequestSignals(requestText(input.userMessage)).includes('search_verb')

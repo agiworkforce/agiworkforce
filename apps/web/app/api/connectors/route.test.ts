@@ -252,6 +252,7 @@ import { CONNECTOR_CAPABILITIES } from '@/lib/connectors/catalog';
 
 import { DELETE, GET, POST } from './route';
 import { deleteGitHubAppInstallation } from '@/lib/github-app';
+import { getConnectorOAuthProvider } from '@/lib/connectors/oauth-registry';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -549,6 +550,42 @@ describe('/api/connectors managed-cloud capability boundary', () => {
     const body = (await response.json()) as { available: string[] };
 
     expect(body.available).toContain('linear');
+  });
+
+  // WEB-CONNECTOR-CONSENT-SUMMARY-SCOPE-MISMATCH-01
+  it('lists the permissions connecting will request, described like granted ones', async () => {
+    mocks.oauthConfiguredIds.mockReturnValue(new Set(['linear']));
+    vi.mocked(getConnectorOAuthProvider).mockImplementation((id: string) =>
+      id === 'linear'
+        ? ({
+            connectorId: 'linear',
+            authorizationUrl: 'https://auth.example.com/authorize',
+            tokenUrl: 'https://auth.example.com/token',
+            mcpUrl: 'https://mcp.example.com/mcp',
+            transport: 'streamable-http',
+            scopes: ['read', 'issues:create'],
+            tokenAuthMethod: 'client_secret_post',
+            authorizationParams: {},
+            enabled: true,
+            clientId: 'client-id',
+            clientSecret: 'client-secret',
+          } as ReturnType<typeof getConnectorOAuthProvider>)
+        : null,
+    );
+
+    const response = await GET(getRequest());
+    const body = (await response.json()) as {
+      available: string[];
+      requestedPermissions?: Record<string, Array<{ scope: string; access: string }>>;
+    };
+
+    expect(body.available).toContain('linear');
+    expect(body.requestedPermissions?.['linear']).toEqual([
+      { scope: 'read', sentence: expect.any(String), access: 'read' },
+      { scope: 'issues:create', sentence: expect.any(String), access: 'write' },
+    ]);
+    expect(body.requestedPermissions?.['notion']).toBeUndefined();
+    vi.mocked(getConnectorOAuthProvider).mockReset();
   });
 
   it('sends an OAuth provider through the authorization flow, not a directory toggle', async () => {
@@ -1398,9 +1435,9 @@ describe('selective connector offerings', () => {
     connectorRelease.selective = false;
   });
   it('offers only released ready IDs and preserves legacy rows for disconnection', async () => {
-    mocks.operatorIds = new Set(['notion', 'slack', 'huggingface', 'unknown']);
+    mocks.operatorIds = new Set(['notion', 'box', 'huggingface', 'unknown']);
     mocks.query.mockResolvedValue(
-      ['notion', 'slack'].map((connectorId) => ({
+      ['notion', 'box'].map((connectorId) => ({
         id: `row-${connectorId}`,
         connector_id: connectorId,
         auth_type: 'oauth',
@@ -1416,20 +1453,32 @@ describe('selective connector offerings', () => {
     };
 
     expect(response.status).toBe(200);
-    // The Google connectors are released but sign in through a registered
-    // provider app, and none is configured here, so they are not offered.
+    // These are released but sign in through an app the founder registers,
+    // and none is configured here, so they are not offered.
     const needsProviderApp = new Set([
+      'asana',
+      'docusign',
+      'dropbox',
+      'github',
+      'github-mcp',
       'gmail',
       'google-calendar',
       'google-contacts',
       'google-drive',
+      'hubspot',
+      'microsoft-365',
+      'onedrive',
+      'outlook',
+      'sharepoint',
+      'slack',
+      'teams',
     ]);
     expect(body.available.sort()).toEqual(
       SELECTIVELY_RELEASED_CONNECTOR_IDS.filter((id) => !needsProviderApp.has(id)).sort(),
     );
     expect(body.connectors.map((connector) => connector.connectorId).sort()).toEqual([
+      'box',
       'notion',
-      'slack',
     ]);
     expect(mocks.probe).not.toHaveBeenCalled();
   });

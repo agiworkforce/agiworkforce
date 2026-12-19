@@ -6,6 +6,10 @@
  *
  * A how-to question about the same things ("how do I share my calendar in
  * Outlook") is about a product, not the user's data, and keeps search.
+ *
+ * "Search Gmail for the invoice" is the same kind of question worded as a
+ * search: the place to look is the user's own app, so it is not a request to
+ * search the web, and the search terms must not be sent to a web search.
  */
 
 const HOW_TO =
@@ -32,6 +36,42 @@ const PATTERNS: readonly RegExp[] = [
   /\bany\s+(?:new\s+|unread\s+)?(?:e-?mails?|messages|invites?)\s+(?:from|about|for\s+me)\b/iu,
   /\bwhat(?:'s|\s+is)\s+on\s+my\s+(?:plate|calendar|schedule|agenda)\b/iu,
 ];
+
+// The own-data words that name a place to look in, as opposed to a thing to look for.
+const OWN_DATA_PLACE = '(?:google\\s+)?(?:gmail|outlook|inbox|drive|calendar|contacts)';
+const LOOK_VERB =
+  '(?:search(?:ing)?(?:\\s+for)?|look(?:ing)?\\s+(?:up|through|in|into|for)|find|check|scan|go(?:ing)?\\s+through)';
+const INSIDE = '(?:in|inside|within|through|across|on)';
+const OWN_DATA_TARGET = `(?:my|our)\\s+(?:\\w+\\s+){0,2}?${OWN_DATA_OBJECT}\\b`;
+// A place word that is the subject of a web question ("calendar apps", "drive-in") is not a place.
+const PLACE_END =
+  '\\b(?![-\\w])(?=\\s*(?:$|[.,;:?!])|\\s+(?:to|for|and|from|about|with|that|which|where|whose)\\b)';
+
+const OWN_DATA_SEARCH_PATTERNS: readonly RegExp[] = [
+  // "use Gmail to search for ...", "using Google Drive, find ..."
+  new RegExp(
+    `\\b(?:use|using|with|via|through)\\s+(?:(?:my|our|the)\\s+)?${OWN_DATA_PLACE}${PLACE_END}[^.?!\\n]{0,60}?\\b(?:search|find|look|check|list|show|get|pull)`,
+    'iu',
+  ),
+  // "search my inbox for ...", "look through my files", "look up when my next meeting is"
+  new RegExp(
+    `\\b${LOOK_VERB}\\s+(?:(?:when|what|where|who|which|whether|if)\\s+)?(?:${INSIDE}\\s+)?${OWN_DATA_TARGET}`,
+    'iu',
+  ),
+  // "search Gmail for ...", "look in Outlook", "search in Google Drive for ..."
+  new RegExp(
+    `\\b(?:search(?:ing)?|look(?:ing)?\\s+(?:in|into|through)|check|scan)\\s+(?:${INSIDE}\\s+)?(?:(?:my|our|the)\\s+)?${OWN_DATA_PLACE}${PLACE_END}`,
+    'iu',
+  ),
+  // "search for the invoice in my inbox", "find the contract in Google Drive"
+  new RegExp(
+    `\\b${LOOK_VERB}\\b(?:(?!\\b(?:and|then)\\b)[^.?!\\n]){0,120}?\\b(?:in|inside|within|across|through)\\s+(?:${OWN_DATA_TARGET}|(?:the\\s+)?${OWN_DATA_PLACE}${PLACE_END})`,
+    'iu',
+  ),
+];
+
+// Naming the web makes it a web search whatever else the message mentions.
+const NAMES_THE_WEB = /\b(?:web|internet|online|google\s+(?:it|for|this|that))\b/iu;
 
 const CALENDAR_WORDS =
   /\b(?:calendar|schedule|agenda|meetings?|appointments?|events?|free|busy|available|plate)\b/iu;
@@ -64,9 +104,21 @@ export function suggestedConnectorsFor(text: string): string[] {
   return ids;
 }
 
+/**
+ * A request to search that names the user's own mail, calendar, files or contacts as the
+ * place to look. It is answered from a connected app, so it does not make a web search
+ * mandatory even though it uses a search verb.
+ */
+export function isOwnDataSearchRequest(text: string): boolean {
+  const message = text.trim();
+  if (message.length === 0 || message.length > 600) return false;
+  if (HOW_TO.test(message) || NAMES_THE_WEB.test(message)) return false;
+  return OWN_DATA_SEARCH_PATTERNS.some((pattern) => pattern.test(message));
+}
+
 export function isPersonalDataQuestion(text: string): boolean {
   const message = text.trim();
   if (message.length === 0 || message.length > 600) return false;
   if (HOW_TO.test(message)) return false;
-  return PATTERNS.some((pattern) => pattern.test(message));
+  return PATTERNS.some((pattern) => pattern.test(message)) || isOwnDataSearchRequest(message);
 }

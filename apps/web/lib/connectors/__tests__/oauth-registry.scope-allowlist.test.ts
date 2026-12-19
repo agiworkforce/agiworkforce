@@ -93,7 +93,7 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
   it('passes an entirely on-ceiling scope set through unchanged and logs nothing', () => {
     const requested = [
       'https://www.googleapis.com/auth/gmail.readonly',
-      'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/gmail.compose',
     ];
     configure('gmail', requested);
     expect(getConnectorOAuthProvider('gmail')?.scopes).toEqual(requested);
@@ -106,14 +106,15 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
-  it('refuses the broad Gmail scopes the desktop client still requests', () => {
+  it('refuses the broad Gmail scopes the desktop client still requests, and gmail.send', () => {
     configure('gmail', [
       'https://mail.google.com/',
       'https://www.googleapis.com/auth/gmail.modify',
       'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/gmail.compose',
     ]);
     expect(getConnectorOAuthProvider('gmail')?.scopes).toEqual([
-      'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/gmail.compose',
     ]);
   });
 
@@ -132,10 +133,10 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
     const permitted = [
       'https://www.googleapis.com/auth/gmail.readonly',
       'https://www.googleapis.com/auth/gmail.compose',
-      'https://www.googleapis.com/auth/gmail.send',
     ];
     configure('gmail', [
       ...permitted,
+      'https://www.googleapis.com/auth/gmail.send',
       'https://www.googleapis.com/auth/gmail.modify',
       'https://mail.google.com/',
     ]);
