@@ -49,6 +49,7 @@ const MODULE_ACCOUNT_CLEANUP_METHODS = new Set([
   'invalidateModelFavouritesCache',
   'invalidateConnectorsCache',
   'invalidateConnectorCapabilityCatalog',
+  'invalidatePreferencesSnapshot',
 ]);
 
 const MODULE_WORKSPACE_CLEANUP_METHODS = new Set([
@@ -97,6 +98,10 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     load: () => import('@/features/connectors/hooks/use-connector-capabilities'),
   },
   { label: 'unified-chat-stores', load: () => import('@agiworkforce/unified-chat') },
+  {
+    label: 'preferences-snapshot',
+    load: () => import('@/app/settings/_lib/preferences-client'),
+  },
 ];
 
 const WORKSPACE_SCOPED_STORE_LABELS = new Set([
