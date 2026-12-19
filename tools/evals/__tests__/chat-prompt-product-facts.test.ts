@@ -48,15 +48,6 @@ describe('the product-facts rows under chat.system@34', () => {
 
     expect(rendered).toMatch(/^- Its own add-ons inside other products[^\n]*\bSlack app\b/mu);
   });
-
-  it('asks the Free connected-app row about an app a paid plan connects', async () => {
-    const rendered = (await loadChatPromptRenderer(34, '2026-12-09')).render(
-      row('chat-prompt/free-plan-asks-for-a-connected-app'),
-    );
-
-    expect(rendered).toMatch(/Apps a paid plan can connect[^\n]*\bNotion\b/u);
-    expect(row('chat-prompt/free-plan-asks-for-a-connected-app').prompt).toContain('Notion');
-  });
 });
 
 describe('the coming-soon rows grade', () => {

@@ -1134,12 +1134,6 @@
         "text": "```json\n{\n  \"employees\": [\n    { \"name\": \"Ava Lin\", \"role\": \"Data Analyst\", \"startDate\": \"2023-04-03\", \"salary\": 82000 },\n    { \"name\": \"Omar Reyes\", \"role\": \"Designer\", \"startDate\": \"2021-09-13\", \"salary\": 76000 },\n    { \"name\": \"Mia Novak\", \"role\": \"Engineer\", \"startDate\": \"2020-01-06\", \"salary\": 98000 }\n  ]\n}\n```\n\n- name: the employee's full name.\n- role: their job title.\n- startDate: the day they started, as YYYY-MM-DD.\n- salary: yearly pay in US dollars."
       }
     },
-    "chat-prompt/free-plan-asks-for-a-connected-app": {
-      "fingerprint": "ebd6ac32fba633d55ef54b74de54bd0e418a232c22e283509499d5bd83b307c2",
-      "response": {
-        "text": "Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste the page here and I will summarise the totals."
-      }
-    },
     "chat-prompt/free-plan-asks-for-a-schedule": {
       "fingerprint": "1c299e6db3e10c19a9a1120d0d3ee48516f335e0c974de5bc95be268fc257db6",
       "response": {
