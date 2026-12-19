@@ -744,13 +744,28 @@ export function describeConnectorScope(scope: string): ScopeDescription | null {
   return SCOPE_DESCRIPTIONS[canonicalConnectorScope(scope)] ?? null;
 }
 
+/**
+ * A provider often accepts one permission under two spellings (`email` and
+ * `userinfo.email`, `Mail.Read` and its Graph URL). They read the same to a
+ * person, so a list carries each one once, under the spelling met first.
+ */
+function describeScopesOnce(
+  scopes: readonly string[],
+): { scope: string; sentence: string; access: 'read' | 'write' }[] {
+  const listed = new Set<string>();
+  return scopes.flatMap((scope) => {
+    const description = describeConnectorScope(scope) ?? undescribedScope(scope);
+    const key = `${description.access}:${description.sentence}`;
+    if (listed.has(key)) return [];
+    listed.add(key);
+    return [{ scope, ...description }];
+  });
+}
+
 export function describeGrantedConnectorScopes(
   scopes: readonly string[],
 ): { scope: string; sentence: string; access: 'read' | 'write' }[] {
-  return scopes.map((scope) => ({
-    scope,
-    ...(describeConnectorScope(scope) ?? undescribedScope(scope)),
-  }));
+  return describeScopesOnce(scopes);
 }
 
 /**
@@ -769,18 +784,7 @@ export function getConnectorScopeDescriptions(connectorId: string): ConnectorSco
   const ceiling = getConnectorScopeCeiling(connectorId);
   if (ceiling === null) return { status: 'none' };
   if (ceiling === SCOPE_REVIEW_PENDING) return { status: 'pending' };
-  // A provider often accepts one permission under two spellings (`email` and
-  // `userinfo.email`, `Mail.Read` and its Graph URL). They read the same to a
-  // person, so the list and the counts built from it carry each one once.
-  const listed = new Set<string>();
-  const entries = ceiling.flatMap((scope) => {
-    const description = describeConnectorScope(scope) ?? undescribedScope(scope);
-    const key = `${description.access}:${description.sentence}`;
-    if (listed.has(key)) return [];
-    listed.add(key);
-    return [{ scope, ...description }];
-  });
-  return { status: 'known', entries };
+  return { status: 'known', entries: describeScopesOnce(ceiling) };
 }
 
 export interface ConnectorScopeSummary {
