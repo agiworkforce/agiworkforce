@@ -176,7 +176,7 @@ From reading the code. Not a test result.
 | service | email-confirmation | `apps/web/lib/auth/email-confirmation.ts` | requireReplyEmail. |
 | schema | diagnostics schema | `apps/web/lib/support/diagnostics/schema.ts` | Normalise and redact diagnostics. |
 | config | support contracts | `packages/contracts/cloud-contracts/src/support.ts` | Request and response schemas, limits, statuses. |
-| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` | Web ticket list, form and thread. |
+| component | SupportConversationsPanel | `apps/web/features/support/components/SupportConversationsPanel.tsx` | Web list of support conversations, each opening its thread in the messenger. |
 | service | ticket-client | `apps/web/features/support/lib/ticket-client.ts` | Web client for the ticket API. |
 | screen | HelpSection | `apps/web/features/settings/sections/HelpSection.tsx` | Hosts the panel. |
 | screen | SupportTicketsScreen | `apps/mobile/src/features/support/SupportTicketsScreen.tsx` | Mobile list and form. |
@@ -185,7 +185,7 @@ From reading the code. Not a test result.
 | table | support_tickets, support_ticket_replies | `apps/web/db/neon/0024_support_tickets.sql` | Tickets and replies. |
 | table | support_ticket_escalations | `apps/web/db/neon/0242_support_ticket_escalations.sql` | Escalations. |
 | component | Desktop Contact support link | `apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx` | Links to the web support page. |
-| service | handoff service | `apps/web/lib/support/handoff/handoff-service.ts` | Live handoff that can lead to a ticket. |
+| service | conversation service | `apps/web/lib/support/conversation/service.ts` | Asking for a person opens the case on the same conversation. |
 
 ## 6. Execution and data flow
 
@@ -247,7 +247,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/support/tickets/__tests__/service.test.ts`: Ticket service.
 - `apps/web/lib/support/tickets/__tests__/escalation.test.ts`: Escalation.
 - `apps/web/lib/support/tickets/__tests__/staff-path.test.ts`: Staff queue and reply path.
-- `apps/web/features/support/components/__tests__/SupportTicketsPanel.test.tsx`: Web panel.
+- `apps/web/features/support/__tests__/MessengerConversation.test.tsx`: Web thread.
 - `apps/web/db/neon/support-ticket-escalations-migration.test.ts`: Escalation migration.
 - `apps/mobile/src/features/support/__tests__/HelpArticleLink.test.tsx`: Help article link only, not tickets.
 

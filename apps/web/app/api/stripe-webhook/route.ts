@@ -11,7 +11,17 @@ import { withSpan, type ActiveSpan } from '@/lib/observability/span';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
 import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { checkRateLimit, verifyStripeSignature } from './lib/verify';
-import { checkIdempotency, markEventSucceeded, markEventFailed } from './lib/idempotency';
+import {
+  checkIdempotency,
+  markEventSucceeded,
+  markEventFailed,
+  markEventUnprocessable,
+  readEventDeliveryHistory,
+} from './lib/idempotency';
+import {
+  isPermanentlyUnprocessable,
+  UnprocessableStripeEventError,
+} from './lib/unprocessable-event';
 import { dispatchStripeEvent } from './lib/handlers';
 
 const STRIPE_SECRET_KEY = process.env['STRIPE_SECRET_KEY'];
@@ -90,6 +100,26 @@ async function handleStripeWebhook(request: NextRequest, span: ActiveSpan) {
       },
       'Error handling Stripe webhook event',
     );
+
+    if (
+      err instanceof UnprocessableStripeEventError &&
+      isPermanentlyUnprocessable(err, await readEventDeliveryHistory(db, event.id))
+    ) {
+      try {
+        await markEventUnprocessable(db, event.id, errorMessage);
+        logger.warn(
+          { eventType: event.type, eventId: event.id },
+          'Stripe event can never be processed here; acknowledged so Stripe stops retrying',
+        );
+        span.setAttributes({ 'stripe.webhook.outcome': 'unprocessable' });
+        return NextResponse.json({ received: true, unprocessable: true }, { status: 200 });
+      } catch (markError) {
+        logger.error(
+          { eventId: event.id, error: markError },
+          'Could not record an unprocessable Stripe event; failing the delivery so it is retried',
+        );
+      }
+    }
 
     await markEventFailed(db, event.id, errorMessage);
     span.setAttributes({ 'stripe.webhook.outcome': 'dispatch_failed' });

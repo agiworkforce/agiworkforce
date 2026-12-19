@@ -18,6 +18,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/settings-registry', async (importOriginal) => ({
+  ...(await importOriginal<SettingsRegistryModule>()),
+  readSettingStrict: (await import('./helpers/refund-policy-settings'))
+    .readRefundPolicySettingStrict,
+}));
 vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
   ...(await importOriginal<StripeProviderModule>()),
   retrieveStripeCharge: mocks.retrieveStripeCharge,
@@ -36,6 +41,9 @@ vi.mock('../notification-service', async (importOriginal) => ({
 }));
 
 import { fileRefundRequest } from '../billing-refund-service';
+import { refundPolicySettings, resetRefundPolicySettings } from './helpers/refund-policy-settings';
+
+type SettingsRegistryModule = typeof import('@/lib/server/settings-registry');
 
 const USER_ID = 'customer-1';
 const CUSTOMER_ID = 'cus_customer1';
@@ -138,6 +146,13 @@ function createLedgerDb(ledger: Ledger) {
       ledger.requests.push(row);
       return [{ ...row }];
     }
+    if (/^\s*update public\.billing_refund_requests\s+set assessment = \$2/u.test(sql)) {
+      const row = ledger.requests.find((r) => r.id === params[0] && r.status === 'pending');
+      if (!row) return [];
+      row.assessment = String(params[1]);
+      row.assessed_refund_cents = (params[2] as number | null) ?? null;
+      return [{ ...row }];
+    }
     if (/^\s*update public\.billing_refund_requests/u.test(sql)) {
       const row = ledger.requests.find((r) => r.id === params[0] && r.status === 'pending');
       if (!row) return [];
@@ -158,6 +173,7 @@ function createLedgerDb(ledger: Ledger) {
             row.user_id === params[0] &&
             row.charge_kind === 'top_up' &&
             !row.charge_id.startsWith(String(params[1])) &&
+            row.charge_id !== params[3] &&
             (row.status === 'refunded' ||
               (row.status === 'pending' && row.assessment !== 'needs_review')) &&
             !ledger.clawbacks.some(
@@ -177,6 +193,7 @@ function createLedgerDb(ledger: Ledger) {
       const refunds = ledger.requests.filter(
         (row) =>
           row.user_id === params[0] &&
+          row.charge_id !== params[1] &&
           row.assessment === 'unused_within_policy' &&
           statuses.includes(row.status),
       ).length;
@@ -449,5 +466,164 @@ describe('concurrent refund requests by one account', () => {
 
     expect(mocks.refundStripeCharge).not.toHaveBeenCalled();
     expect(request).toMatchObject({ assessment: 'needs_review', assessedRefundCents: 0 });
+  });
+});
+
+describe('the discretionary refund policy comes from the settings registry', () => {
+  afterEach(() => resetRefundPolicySettings());
+
+  async function fileOne(
+    reason: 'accidental_purchase' | 'statutory_withdrawal',
+    country = 'US',
+    ageDays = 1,
+  ) {
+    const ledger = ledgerWithUnspentPurchase(1, PURCHASED_LEDGER_CENTS);
+    const { db } = createLedgerDb(ledger);
+    mocks.getNeonDb.mockReturnValue(db);
+    const charge = {
+      ...topUpCharge('ch_policyaaaa1', country),
+      createdAt: new Date(NOW.getTime() - ageDays * 86_400_000),
+    };
+    stubStripe(new Map([[charge.reference, charge]]));
+    return fileFor(db, charge.reference, reason);
+  }
+
+  it('refunds an unused purchase automatically inside the configured window', async () => {
+    refundPolicySettings.policy.unusedWindowDays = 3;
+    const { request } = await fileOne('accidental_purchase', 'US', 2);
+    expect(request).toMatchObject({ assessment: 'unused_within_policy', status: 'refunded' });
+    expect(refundedCents()).toEqual([CHARGE_CENTS]);
+  });
+
+  it('sends an unused purchase outside the configured window to a person', async () => {
+    refundPolicySettings.policy.unusedWindowDays = 2;
+    const { request } = await fileOne('accidental_purchase', 'US', 3);
+    expect(request).toMatchObject({ assessment: 'needs_review', status: 'pending' });
+    expect(refundedCents()).toEqual([]);
+  });
+
+  it('refunds nothing automatically when the window is zero', async () => {
+    refundPolicySettings.policy.unusedWindowDays = 0;
+    const { request } = await fileOne('accidental_purchase');
+    expect(request.assessment).toBe('needs_review');
+    expect(refundedCents()).toEqual([]);
+  });
+
+  it('allows as many automatic refunds per account as configured', async () => {
+    refundPolicySettings.policy.discretionaryPerAccount = 2;
+    const ledger = ledgerWithUnspentPurchase(3, 3 * PURCHASED_LEDGER_CENTS);
+    const { db } = createLedgerDb(ledger);
+    mocks.getNeonDb.mockReturnValue(db);
+    const ids = ['ch_topupaaaa1', 'ch_topupbbbb2', 'ch_topupcccc3'];
+    stubStripe(new Map(ids.map((id) => [id, topUpCharge(id, 'US')])));
+    const results = [];
+    for (const id of ids) results.push(await fileFor(db, id, 'accidental_purchase'));
+    expect(results.map((result) => result.request.assessment)).toEqual([
+      'unused_within_policy',
+      'unused_within_policy',
+      'needs_review',
+    ]);
+    expect(refundedCents()).toEqual([CHARGE_CENTS, CHARGE_CENTS]);
+  });
+
+  it('sends a refund above the ceiling to review with the assessed amount kept', async () => {
+    refundPolicySettings.policy.autoCeilingMicrousd = 5_000_000;
+    const { request } = await fileOne('accidental_purchase');
+    expect(request).toMatchObject({
+      assessment: 'needs_review',
+      assessedRefundCents: CHARGE_CENTS,
+      status: 'pending',
+    });
+    expect(refundedCents()).toEqual([]);
+  });
+
+  it('settles a refund at or under the ceiling automatically', async () => {
+    refundPolicySettings.policy.autoCeilingMicrousd = 10_000_000;
+    const { request } = await fileOne('accidental_purchase');
+    expect(request.status).toBe('refunded');
+  });
+
+  it('keeps a statutory withdrawal’s owed amount as the floor when the ceiling sends it to review', async () => {
+    refundPolicySettings.policy.autoCeilingMicrousd = 1;
+    const { request } = await fileOne('statutory_withdrawal', 'DE');
+    expect(request.assessment).toBe('needs_review');
+    expect(request.assessedRefundCents).toBeGreaterThan(0);
+    expect(refundedCents()).toEqual([]);
+  });
+
+  it('refunds nothing automatically when the policy cannot be read', async () => {
+    refundPolicySettings.unreadable = true;
+    const unused = await fileOne('accidental_purchase');
+    expect(unused.request).toMatchObject({ assessment: 'needs_review', status: 'pending' });
+    vi.clearAllMocks();
+    mocks.findStripeRefundsForRequest.mockResolvedValue({ active: null, failedAttempts: 0 });
+    mocks.readStripeCustomerCountry.mockResolvedValue(null);
+    mocks.readStripeSubscriptionPayment.mockResolvedValue(null);
+    const statutory = await fileOne('statutory_withdrawal', 'DE');
+    expect(statutory.request.assessment).toBe('needs_review');
+    expect(statutory.request.assessedRefundCents).toBeGreaterThan(0);
+    expect(refundedCents()).toEqual([]);
+  });
+});
+
+describe('a pending automatic request filed again', () => {
+  it('is assessed again before it is settled, so credits spent since are not refunded', async () => {
+    const ledger = ledgerWithUnspentPurchase(1, PURCHASED_LEDGER_CENTS);
+    const { db } = createLedgerDb(ledger);
+    mocks.getNeonDb.mockReturnValue(db);
+    const charge = topUpCharge('ch_refileaaaa1', 'US');
+    stubStripe(new Map([[charge.reference, charge]]));
+    mocks.refundStripeCharge.mockRejectedValueOnce(new Error('stripe unreachable'));
+
+    const first = await fileFor(db, charge.reference, 'accidental_purchase');
+    expect(first.request).toMatchObject({ status: 'pending', assessment: 'unused_within_policy' });
+    // The one attempt so far is the one Stripe never received.
+    expect(mocks.refundStripeCharge).toHaveBeenCalledTimes(1);
+
+    // The customer spends the credits, then files again.
+    ledger.usedCents = ledger.allocatedCents;
+    const again = await fileFor(db, charge.reference, 'accidental_purchase');
+
+    expect(mocks.refundStripeCharge).toHaveBeenCalledTimes(1);
+    expect(again.request).toMatchObject({ status: 'pending', assessment: 'needs_review' });
+  });
+
+  it('settles a still-unused request filed again for the amount it was assessed', async () => {
+    const ledger = ledgerWithUnspentPurchase(1, PURCHASED_LEDGER_CENTS);
+    const { db } = createLedgerDb(ledger);
+    mocks.getNeonDb.mockReturnValue(db);
+    const charge = topUpCharge('ch_refilebbbb2', 'US');
+    stubStripe(new Map([[charge.reference, charge]]));
+    mocks.refundStripeCharge.mockRejectedValueOnce(new Error('stripe unreachable'));
+    await fileFor(db, charge.reference, 'accidental_purchase');
+
+    const again = await fileFor(db, charge.reference, 'accidental_purchase');
+
+    expect(mocks.refundStripeCharge).toHaveBeenCalledTimes(2);
+    expect(refundedCents().at(-1)).toBe(CHARGE_CENTS);
+    expect(again.request.status).toBe('refunded');
+  });
+
+  it('files nothing when the assessment no longer matches what the customer confirmed', async () => {
+    const ledger = ledgerWithUnspentPurchase(1, 0);
+    const { db } = createLedgerDb(ledger);
+    mocks.getNeonDb.mockReturnValue(db);
+    const charge = topUpCharge('ch_expectcccc3', 'US');
+    stubStripe(new Map([[charge.reference, charge]]));
+
+    await expect(
+      fileRefundRequest({
+        db,
+        userId: USER_ID,
+        customerId: CUSTOMER_ID,
+        chargeId: charge.reference,
+        reason: 'accidental_purchase',
+        details: null,
+        expect: { outcome: 'automatic', amountCents: CHARGE_CENTS },
+        now: NOW,
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(ledger.requests).toEqual([]);
+    expect(refundedCents()).toEqual([]);
   });
 });

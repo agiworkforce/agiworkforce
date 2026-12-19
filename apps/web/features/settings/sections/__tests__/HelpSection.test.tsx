@@ -1,11 +1,25 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { primaryModifierLabel } from '@agiworkforce/ui';
 import { KEYBOARD_SHORTCUT_DOCS } from '@features/chat/hooks/use-keyboard-shortcuts';
 import { isWebSettingsSection } from '../../lib/web-settings-sections';
 import { HelpSection } from '../HelpSection';
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ conversations: [], nextCursor: null }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    ),
+  );
+});
 
 describe('HelpSection keyboard shortcuts hint', () => {
   it('quotes the binding the chat surface actually listens for', () => {
@@ -60,15 +74,21 @@ describe('HelpSection link targets', () => {
     expect(page).toContain(`<Section id="${fragment}" labelledBy="agi-support-bugs-title"`);
   });
 
-  it('is what the public contact and support pages send an account holder to', () => {
+  it('lists the account holder\u2019s support conversations, which the contact page sends them to', async () => {
     render(<HelpSection />);
-    expect(screen.getByRole('heading', { name: 'Your support tickets' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Support conversations' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Message support' })).toBeVisible();
+    // The accessibility page sends signed-in users here for this exact control.
+    expect(screen.getByRole('button', { name: 'Report an accessibility barrier' })).toBeVisible();
+    const accessibilityPage = readFileSync(path.join(APP, 'accessibility', 'page.tsx'), 'utf8');
+    expect(accessibilityPage).toContain('Report an accessibility barrier');
+    expect(await screen.findByText('No support conversations yet.')).toBeVisible();
     expect(isWebSettingsSection('help')).toBe(true);
 
-    for (const page of ['contact', 'support']) {
-      const source = readFileSync(path.join(APP, page, 'page.tsx'), 'utf8');
-      expect(source, page).toContain('href="/settings/help"');
-      expect(source, page).not.toMatch(/no ticket system/iu);
-    }
+    const contact = readFileSync(path.join(APP, 'contact', 'page.tsx'), 'utf8');
+    expect(contact).toContain('href="/settings/help"');
+    const support = readFileSync(path.join(APP, 'support', 'page.tsx'), 'utf8');
+    expect(support).toContain('<MessageSupportButton />');
+    for (const source of [contact, support]) expect(source).not.toMatch(/no ticket system/iu);
   });
 });

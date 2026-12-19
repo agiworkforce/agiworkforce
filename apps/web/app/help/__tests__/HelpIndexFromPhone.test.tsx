@@ -71,8 +71,10 @@ describe('the help index', () => {
 
     expect(text).toContain(purchase.label);
     for (const article of purchase.articles) expect(text).toContain(article.title);
-    expect(text).toContain(TIER_SENTENCE);
-    expect(text).toContain(PLAN_CLAUSE);
+    expect(text).not.toContain(TIER_SENTENCE);
+    expect(text).not.toContain(PLAN_CLAUSE);
+    expect(text).toContain('message support');
+    expect(container.querySelector('a[href="/sla"]')?.textContent).toBe('service level page');
     expect(text).toContain(
       `${index.articleCount} articles across ${index.collections.length} collections`,
     );

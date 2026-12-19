@@ -413,11 +413,15 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Examples:</strong> feedback (your subject, message, and optionally a diagnostic log
         we scrub for secrets before storing), content reports (the category, your note, and a short
-        excerpt of the message you are reporting), and support conversations.
+        excerpt of the message you are reporting), and support conversations, including what you
+        write to the support assistant and the contact address you give when you ask for a person.
         <br />
         <strong>Why, and how it is protected:</strong> answering you and fixing what you reported. A
-        support escalation emails the transcript and the contact address you gave to our support
-        inbox.
+        support conversation is kept so you can come back to it: with your account while the account
+        exists, and deleted with it; if you were signed out, for 90 days after your last message. A
+        case you opened by asking for a person stays with its conversation until it is closed, and a
+        case opened while signed out is deleted 365 days after it closes. Support emails say that
+        there is an update and link to the conversation; they do not contain it.
       </>
     ),
   },
@@ -1360,7 +1364,7 @@ export default function PrivacyPage() {
                       {
                         label: 'What you ask us to look into',
                         value:
-                          'Feedback and any screenshot or log you attach to it, a support ticket, a chat you escalate to a person in support, and a privacy request. Staff read these to answer you.',
+                          'Feedback and any screenshot or log you attach to it, your support conversations (including those with the support assistant), a support ticket, a chat you escalate to a person in support, and a privacy request. Staff read these to answer you, to step into a support conversation the assistant cannot resolve, and to check and improve support answers.',
                       },
                       {
                         label: 'Abuse and safety reports',

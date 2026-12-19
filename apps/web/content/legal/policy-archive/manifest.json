@@ -17,7 +17,8 @@
     "2026-12-02",
     "2026-12-04",
     "2026-12-04",
-    "2026-12-06"
+    "2026-12-06",
+    "2026-12-13"
   ],
   "policies": {
     "terms": {
@@ -78,13 +79,19 @@
     "privacy": {
       "route": "/privacy",
       "slug": "privacy",
-      "current": "2026-12-08",
+      "current": "2026-12-13",
       "versions": [
+        {
+          "date": "2026-12-13",
+          "summary": "Support conversations: what you write to the support assistant is now stored so you can return to it (with your account, or 90 days after your last message when signed out); a case opened while signed out is deleted 365 days after it closes; support emails no longer carry the conversation; support staff read support conversations to answer you, to step in when the assistant cannot resolve something, and to improve support answers.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-08",
           "summary": "Product analytics events now also carry two coarse labels our server works out from each request: the kind of device (desktop, mobile or tablet) and the operating system family. No version number is kept and the raw user-agent is not stored with the event. They are used only to count how the product is used, and never decide what your plan includes, what you pay, your limits or any security check. A new purpose says the server may read the same two labels from a request, without storing them, to offer a new feature to some devices before others, on the basis of legitimate interests and whatever your analytics choice. The policy now states how long analytics events are kept: until they are older than a retention period we set, 180 days unless we set another and never more than about ten years.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",
@@ -280,13 +287,19 @@
     "subprocessors": {
       "route": "/subprocessors",
       "slug": "subprocessors",
-      "current": "2026-12-04",
+      "current": "2026-12-13",
       "versions": [
+        {
+          "date": "2026-12-13",
+          "summary": "The support assistant now runs on an Anthropic model, and the entry says what it receives (support messages, the recent support conversation including the team's replies, and account facts it looks up, never card details). Support emails no longer carry the conversation: customers get a notice with the case reference and a link, and the team gets case alerts with reference, category, priority and a desk link.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "The Fly.io row no longer lists an upload malware scanner, because none runs. Fly.io runs one service for us, the real-time signaling server used by collaborative and multi-device sessions. No subprocessor is added or removed.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-30",
@@ -408,13 +421,19 @@
     "sla": {
       "route": "/sla",
       "slug": "sla",
-      "current": "2026-10-08",
+      "current": "2026-12-13",
       "versions": [
+        {
+          "date": "2026-12-13",
+          "summary": "Individual plans gain a support target: the support assistant at any time and a person on request, with a target first response of 24 to 48 business hours (Monday to Friday, Central Time). Support requests now open cases in one queue with plan-derived priority and calendar-based deadlines, and first response is measured internally. Team and Enterprise commitments are unchanged.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-10-08",
           "summary": "Corrects two statements. One of the sixteen service domains has no measurement yet, where the page said three of fourteen. Alerts go by email to an on-call rotation when one is configured and otherwise to a single monitored mailbox; there is still no round-the-clock coverage. No commitment, credit or exclusion changed. The date is now labelled Last updated, not Reviewed.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-09-04",
@@ -427,13 +446,19 @@
     "refunds": {
       "route": "/refund-policy",
       "slug": "refund-policy",
-      "current": "2026-12-05",
+      "current": "2026-12-13",
       "versions": [
+        {
+          "date": "2026-12-13",
+          "summary": "The page now states the rules for refunding unused purchases as they are currently set: how many days after a payment you can ask, how many such refunds one account receives, and, if one is set, an amount above which a person checks a refund before it is paid. The values in force are unchanged: 7 days, once per account, and no amount limit. The 14-day withdrawal in the EU, EEA and UK is unchanged and is not a setting.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-05",
           "summary": "A 7-day unused refund or a 14-day withdrawal is refunded as soon as you confirm only when our records settle the amount on their own. A Team plan payment, when other members have a seat on it this billing period, is decided by a person, because the plan's usage includes theirs, and it counts as unused only if none of them has used it either. For a 14-day withdrawal a person decides, whatever is owed is still refunded within 14 days of your request.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-12-04",
@@ -489,13 +514,19 @@
     "accessibility": {
       "route": "/accessibility",
       "slug": "accessibility",
-      "current": "2026-10-08",
+      "current": "2026-12-13",
       "versions": [
+        {
+          "date": "2026-12-13",
+          "summary": "The barrier-reporting path now describes the support conversation: report from Settings, Help or the support messenger, and the conversation with every reply stays listed under Support conversations. Barrier reports keep their top priority (the urgent response target).",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-10-08",
           "summary": "Re-issued on the public launch date, 2026-10-08. No change to the text.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-09-27",

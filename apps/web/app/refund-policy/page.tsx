@@ -17,6 +17,13 @@ import {
   WITHDRAWAL_CONSENT_STATEMENT,
   WITHDRAWAL_CONSENT_VERSION,
 } from '@/lib/billing/withdrawal-consent';
+import {
+  REFUND_POLICY_DEFAULTS,
+  describeRefundCeiling,
+  describeUnusedRefundRule,
+  type RefundPolicy,
+} from '@/lib/billing/refund-requests';
+import { readRefundPolicy, readRefundPolicyChangedAt } from '@/lib/services/billing-refund-service';
 import { RefundRequestForm } from './RefundRequestForm';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 
@@ -26,44 +33,94 @@ export const metadata = buildMetadata({
   path: '/refund-policy',
 });
 
-const WHEN: readonly LedgerRow[] = [
-  {
-    label: 'Paid subscriptions',
-    value:
-      'Cancellation stops the next renewal and access continues through the paid term. A plan payment you have not used is refunded if you ask within 7 days of the charge, once per account, and the plan ends when it is refunded. When other members have a seat on your Team plan this billing period, a payment counts as unused only if none of them has used it either, and a person checks that before anything is refunded. Otherwise a current-period charge is not refunded, except where the law requires it or when we confirm a duplicate, unauthorized, or billing-error charge.',
-  },
-  {
-    label: 'Plan upgrades',
-    value:
-      "An upgrade starts a new billing period today: you pay the new plan's price, minus a credit for the unused time on your current plan. Your renewal date moves to the day you upgrade, and the usage you already had this period counts against the new plan's allowance. Adding seats to a Team plan keeps the renewal date and charges only for the rest of the current period. Neither is a refund.",
-  },
-  {
-    label: 'Credit top-ups',
-    value:
-      'Credits you have not spent are refunded if you ask within 7 days of the purchase, once per account. Spent credits are not refundable except where the law requires it or when we confirm a duplicate, mistaken, or unauthorized purchase. A refunded top-up leaves your balance.',
-  },
-  {
-    label: 'Payment disputes',
-    value:
-      'While a dispute you opened with your bank is open, the plan and the credit balance are on hold. If the dispute closes in our favor they are restored as they were; if it closes in yours, the hold is final.',
-  },
-  {
-    label: 'App Store and Play purchases',
-    value:
-      'Subscriptions bought inside the mobile apps are charged by Apple or Google, not by us. We cannot refund them. Request those through the store that took the payment; its own refund rules and windows apply.',
-  },
-  {
-    label: 'Enterprise contracts',
-    value: 'Refund terms are part of the MSA negotiated with each customer.',
-  },
-  {
-    label: 'BYOK usage',
-    value:
-      'Provider charges (Anthropic, OpenAI, Google, etc.) are billed directly by the provider. Refunds for those go through the provider, not us.',
-  },
-];
+// The discretionary window, count and ceiling are governed settings, so the page
+// states what the refund engine applies rather than a copy that can drift. It is
+// regenerated at most every five minutes, so a public page view never runs the
+// settings history query; a setting change shows within that time.
+export const revalidate = 300;
 
-export default function RefundPolicyPage() {
+/**
+ * The page's date: its last text revision, or the last change to a refund
+ * setting it states, whichever is later (a setting change is a policy change;
+ * the settings audit record holds its before and after).
+ */
+function latestDate(textRevision: string, settingsChangedAt: Date | null): string {
+  const changed = settingsChangedAt ? settingsChangedAt.toISOString().slice(0, 10) : null;
+  return changed && changed > textRevision ? changed : textRevision;
+}
+
+function sentences(...parts: (string | null)[]): string {
+  return parts.filter((part): part is string => Boolean(part)).join(' ');
+}
+
+function whenRows(policy: RefundPolicy): readonly LedgerRow[] {
+  return [
+    {
+      label: 'Paid subscriptions',
+      value: sentences(
+        'Cancellation stops the next renewal and access continues through the paid term.',
+        describeUnusedRefundRule(policy, 'plan'),
+        'When other members have a seat on your Team plan this billing period, a payment counts as unused only if none of them has used it either, and a person checks that before anything is refunded.',
+        describeRefundCeiling(policy),
+        'Otherwise a current-period charge is not refunded, except where the law requires it or when we confirm a duplicate, unauthorized, or billing-error charge.',
+      ),
+    },
+    {
+      label: 'Plan upgrades',
+      value:
+        "An upgrade starts a new billing period today: you pay the new plan's price, minus a credit for the unused time on your current plan. Your renewal date moves to the day you upgrade, and the usage you already had this period counts against the new plan's allowance. Adding seats to a Team plan keeps the renewal date and charges only for the rest of the current period. Neither is a refund.",
+    },
+    {
+      label: 'Credit top-ups',
+      value: sentences(
+        describeUnusedRefundRule(policy, 'top_up'),
+        'Spent credits are not refundable except where the law requires it or when we confirm a duplicate, mistaken, or unauthorized purchase. A refunded top-up leaves your balance.',
+      ),
+    },
+    {
+      label: 'Payment disputes',
+      value:
+        'While a dispute you opened with your bank is open, the plan and the credit balance are on hold. If the dispute closes in our favor they are restored as they were; if it closes in yours, the hold is final.',
+    },
+    {
+      label: 'App Store and Play purchases',
+      value:
+        'Subscriptions bought inside the mobile apps are charged by Apple or Google, not by us. We cannot refund them. Request those through the store that took the payment; its own refund rules and windows apply.',
+    },
+    {
+      label: 'Enterprise contracts',
+      value: 'Refund terms are part of the MSA negotiated with each customer.',
+    },
+    {
+      label: 'BYOK usage',
+      value:
+        'Provider charges (Anthropic, OpenAI, Google, etc.) are billed directly by the provider. Refunds for those go through the provider, not us.',
+    },
+  ];
+}
+
+/** The automatic-refund sentence of "How to request", from the same policy the engine applies. */
+function automaticRefundsSentence(policy: RefundPolicy): string {
+  const unused =
+    policy.unusedWindowDays > 0 && policy.discretionaryPerAccount > 0
+      ? `, and an unused payment inside the ${policy.unusedWindowDays}-day window on ${
+          policy.discretionaryPerAccount === 1
+            ? 'an account’s first such refund'
+            : `one of an account’s first ${policy.discretionaryPerAccount} such refunds`
+        },`
+      : '';
+  return `A 14-day withdrawal${unused} ${unused ? 'are' : 'is'} refunded as soon as you confirm when our records settle the amount on their own${
+    policy.autoCeilingMicrousd > 0 ? ' and the amount is within the limit above' : ''
+  }.`;
+}
+
+export default async function RefundPolicyPage() {
+  const [resolved, settingsChangedAt] = await Promise.all([
+    readRefundPolicy(),
+    readRefundPolicyChangedAt(),
+  ]);
+  const policy = resolved ?? REFUND_POLICY_DEFAULTS;
+  const lastUpdated = latestDate(POLICY_LAST_UPDATED.refunds, settingsChangedAt);
   return (
     <div data-design="agi" className="agi-ds-page">
       <Header />
@@ -76,7 +133,7 @@ export default function RefundPolicyPage() {
             <>
               We review billing problems promptly. Eligibility depends on the type of charge,
               account usage, applicable law, and any contract-specific terms. Last updated:{' '}
-              {POLICY_LAST_UPDATED.refunds}. <PolicyVersionsLink policy="refunds" />
+              {lastUpdated}. <PolicyVersionsLink policy="refunds" />
             </>
           }
           ctas={[]}
@@ -87,7 +144,7 @@ export default function RefundPolicyPage() {
             <h2 className="agi-ds-h2" id="agi-refund-when-title">
               When we refund.
             </h2>
-            <Ledger caption="Refund eligibility" rows={WHEN} />
+            <Ledger caption="Refund eligibility" rows={whenRows(policy)} />
           </Stack>
         </Section>
 
@@ -127,12 +184,10 @@ export default function RefundPolicyPage() {
               How to request.
             </h2>
             <Prose>
-              Signed in, choose the payment and the reason below. A 14-day withdrawal, and an unused
-              payment inside the 7-day window on an account&rsquo;s first such refund, are refunded
-              as soon as you confirm when our records settle the amount on their own. When they
-              cannot, as with a Team plan payment when other members have a seat on it this billing
-              period, and for any other request, a person decides. The person answers within the
-              support response target for your plan, published at{' '}
+              Signed in, choose the payment and the reason below. {automaticRefundsSentence(policy)}{' '}
+              When they cannot, as with a Team plan payment when other members have a seat on it
+              this billing period, and for any other request, a person decides. The person answers
+              within the support response target for your plan, published at{' '}
               <Link href="/sla" className="agi-ds-link">
                 /sla
               </Link>

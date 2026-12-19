@@ -175,18 +175,13 @@ describe('public marketing copy regressions', () => {
 
     expect(upgradeWelcome).not.toContain('Same account, same conversations');
 
-    expect(normalizedUpgradeWelcome).toContain(
-      "label: 'Developer sessions', surfaces: ['CLI', 'VS Code'], note: 'Scoped to the workspace you run them in.',",
+    // The welcome screen shows what the plan added, read from the plan catalog, and says
+    // nothing about which surfaces share conversations. It must not grow such a claim, and
+    // never one that names the developer surfaces.
+    expect(normalizedUpgradeWelcome).not.toMatch(
+      /conversations follow|same (?:chats|conversations)/i,
     );
-    expect(normalizedUpgradeWelcome).toContain(
-      "label: 'Same account, same chats', surfaces: ['Web', 'Mobile', 'Desktop'],",
-    );
-    const continuityGroup =
-      /surfaces: \[([^\]]*)\], note: 'Cloud conversations follow your signed-in account\.'/.exec(
-        normalizedUpgradeWelcome,
-      );
-    expect(continuityGroup?.[1]).toBeDefined();
-    expect(continuityGroup?.[1]).not.toMatch(/CLI|VS Code/);
+    expect(upgradeWelcome).not.toMatch(/\bCLI\b|VS Code/);
     expect(faq).toContain(
       `Moving between Local, BYOK, and ${CLOUD} is not an ordinary model switch`,
     );

@@ -108,6 +108,27 @@ export function classifyHardAbstain(text: string): HardAbstainCategory | null {
   return null;
 }
 
+export interface HardAbstainMatch {
+  category: HardAbstainCategory;
+  pattern: RegExp;
+}
+
+/** Every rule a text matches, in every category, so a caller can weigh each one. */
+export function hardAbstainMatches(text: string): HardAbstainMatch[] {
+  if (!text) return [];
+  const prepared = prepare(text);
+  return RULES.flatMap((rule) =>
+    rule.patterns
+      .filter((pattern) => pattern.test(prepared))
+      .map((pattern) => ({ category: rule.category, pattern })),
+  );
+}
+
+/** Whether a text matches this exact rule. */
+export function matchesHardAbstainRule(text: string, pattern: RegExp): boolean {
+  return Boolean(text) && pattern.test(prepare(text));
+}
+
 export const HARD_ABSTAIN_REASON: Readonly<
   Record<HardAbstainCategory, `hard_abstain_${HardAbstainCategory}`>
 > = Object.freeze({

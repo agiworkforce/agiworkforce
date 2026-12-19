@@ -1,23 +1,13 @@
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  DEFAULT_EXPECTED_REPLY,
-  DEFAULT_FALLBACK_EMAIL,
-  getHandoffConfig,
-  heartbeatIntervalMs,
-  isValidEmail,
-} from '../config';
+import { DEFAULT_FALLBACK_EMAIL, getHandoffConfig, isValidEmail } from '../config';
 
 beforeEach(() => {
   vi.unstubAllEnvs();
   for (const key of [
-    'AGI_SUPPORT_LIVE_HANDOFF_ENABLED',
     'AGI_SUPPORT_FALLBACK_EMAIL',
     'AGI_SUPPORT_FROM_EMAIL',
-    'AGI_SUPPORT_EXPECTED_REPLY_COPY',
-    'AGI_SUPPORT_AGENT_HEARTBEAT_TTL_SECONDS',
-    'AGI_SUPPORT_HANDOFF_WAIT_TIMEOUT_SECONDS',
+    'AGI_SUPPORT_HANDOFF_POLL_INTERVAL_MS',
     'RESEND_API_KEY',
   ]) {
     vi.stubEnv(key, '');
@@ -27,10 +17,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('getHandoffConfig · fail-closed defaults', () => {
-  it('defaults live handoff to OFF', () => {
-    expect(getHandoffConfig().liveHandoffEnabled).toBe(false);
-  });
-
   it('reports email as UNCONFIGURED without RESEND_API_KEY, even though the addresses default', () => {
     const config = getHandoffConfig();
     expect(config.fallbackEmail).toBe(DEFAULT_FALLBACK_EMAIL);
@@ -48,42 +34,17 @@ describe('getHandoffConfig · fail-closed defaults', () => {
     expect(getHandoffConfig().fallbackEmail).toBe(DEFAULT_FALLBACK_EMAIL);
   });
 
-  it.each([
-    ['1', true],
-    ['true', true],
-    ['on', true],
-    ['yes', true],
-    ['0', false],
-    ['false', false],
-    ['off', false],
-    ['maybe', false],
-    ['', false],
-  ])('AGI_SUPPORT_LIVE_HANDOFF_ENABLED=%s ⇒ %s', (raw, expected) => {
-    vi.stubEnv('AGI_SUPPORT_LIVE_HANDOFF_ENABLED', raw);
-    expect(getHandoffConfig().liveHandoffEnabled).toBe(expected);
-  });
+  it('clamps a nonsense poll interval instead of disabling polling', () => {
+    expect(getHandoffConfig().pollIntervalMs).toBe(3000);
 
-  it('keeps the reply promise configurable so a deployment can tell the truth about its own staffing', () => {
-    expect(getHandoffConfig().expectedReplyCopy).toBe(DEFAULT_EXPECTED_REPLY);
-    vi.stubEnv('AGI_SUPPORT_EXPECTED_REPLY_COPY', 'within three business days');
-    expect(getHandoffConfig().expectedReplyCopy).toBe('within three business days');
-  });
+    vi.stubEnv('AGI_SUPPORT_HANDOFF_POLL_INTERVAL_MS', '0');
+    expect(getHandoffConfig().pollIntervalMs).toBe(1000);
 
-  it('clamps nonsense timeouts instead of disabling them', () => {
-    vi.stubEnv('AGI_SUPPORT_HANDOFF_WAIT_TIMEOUT_SECONDS', '0');
-    expect(getHandoffConfig().waitTimeoutSeconds).toBe(15);
+    vi.stubEnv('AGI_SUPPORT_HANDOFF_POLL_INTERVAL_MS', '999999');
+    expect(getHandoffConfig().pollIntervalMs).toBe(60_000);
 
-    vi.stubEnv('AGI_SUPPORT_HANDOFF_WAIT_TIMEOUT_SECONDS', '999999');
-    expect(getHandoffConfig().waitTimeoutSeconds).toBe(900);
-
-    vi.stubEnv('AGI_SUPPORT_HANDOFF_WAIT_TIMEOUT_SECONDS', 'banana');
-    expect(getHandoffConfig().waitTimeoutSeconds).toBe(120);
-  });
-
-  it('keeps the heartbeat cadence comfortably inside the TTL', () => {
-    vi.stubEnv('AGI_SUPPORT_AGENT_HEARTBEAT_TTL_SECONDS', '90');
-    const config = getHandoffConfig();
-    expect(heartbeatIntervalMs(config)).toBeLessThan(config.heartbeatTtlSeconds * 1000);
+    vi.stubEnv('AGI_SUPPORT_HANDOFF_POLL_INTERVAL_MS', 'banana');
+    expect(getHandoffConfig().pollIntervalMs).toBe(3000);
   });
 });
 

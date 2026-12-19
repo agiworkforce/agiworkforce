@@ -25,6 +25,10 @@ const waitlistAccessMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   getPlanTrialDays: trialMocks.trialDays,

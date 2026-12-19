@@ -810,30 +810,10 @@ export const rateLimitConfigs = {
     window: '1 m',
     failClosed: true,
   },
-  'support-handoff-availability': {
-    limit: 60,
-    window: '1 m', // Read-only presence check; the service also caches 5s in-process.
-    failClosed: false, // Failing this closed would hide the honest "no one is available" copy.
-  },
   'support-handoff-create': {
     limit: 5,
     window: '1 h', // Each escalation sends an email and stores a transcript.
     failClosed: true, // Unauthenticated PII intake + outbound mail: block if Redis is down.
-  },
-  'support-handoff-status': {
-    limit: 120,
-    window: '1 m', // Polled every ~3s while waiting; 20/min expected, headroom for retries.
-    failClosed: false, // Blocking the poll would strand a user in a waiting state.
-  },
-  'support-handoff-message': {
-    limit: 60,
-    window: '1 m',
-    failClosed: false,
-  },
-  'support-handoff-agent': {
-    limit: 240,
-    window: '1 m', // Admin console: heartbeat + queue poll + claim from a small roster.
-    failClosed: false,
   },
   'support-account-context': {
     limit: 30,
@@ -845,19 +825,14 @@ export const rateLimitConfigs = {
     window: '1 h',
     failClosed: true,
   },
+  'support-action-issue': {
+    limit: 30,
+    window: '1 h', // Re-minting a token for a card already in the thread; never runs the action.
+    failClosed: true,
+  },
   'support-action-confirm': {
     limit: 10,
     window: '1 h',
-    failClosed: true,
-  },
-  'support-agent-anon': {
-    limit: 10,
-    window: '1 h', // IP-bucketed. Signed-out marketing widget.
-    failClosed: true,
-  },
-  'support-agent-user': {
-    limit: 40,
-    window: '1 h', // Authenticated in-app widget.
     failClosed: true,
   },
   'support-agent-anon-day': {
@@ -870,10 +845,55 @@ export const rateLimitConfigs = {
     window: '1 d', // Per account. Counts model calls only.
     failClosed: true,
   },
+  'support-agent-anon-global-day': {
+    limit: 3000,
+    window: '1 d', // The signed-out share of the deployment ceiling; the limit per call comes from support_anonymous_model_share_percent.
+    failClosed: true,
+  },
   'support-agent-global-day': {
     limit: 3000,
     window: '1 d', // One bucket for the deployment: the ceiling on support model spend.
     failClosed: true,
+  },
+  'support-conversation-read': {
+    limit: 240,
+    window: '1 m', // The messenger and the history list poll every few seconds while open.
+    failClosed: false, // Blocking the poll would hide a specialist's reply; reads are owner-scoped.
+  },
+  'support-conversation-create': {
+    limit: 20,
+    window: '1 h',
+    failClosed: true, // Each start stores a row; signed out it is IP-bucketed.
+  },
+  'support-conversation-message': {
+    limit: 30,
+    window: '10 m', // Each message can start an assistant turn; model spend has its own daily gate.
+    failClosed: true,
+  },
+  'support-conversation-escalate': {
+    limit: 10,
+    window: '1 h', // Opens a case and queues staff notification email.
+    failClosed: true,
+  },
+  'support-conversation-feedback': {
+    limit: 60,
+    window: '1 h',
+    failClosed: false,
+  },
+  'support-conversation-claim': {
+    limit: 30,
+    window: '1 h', // Moves a signed-out conversation into the signed-in account.
+    failClosed: true,
+  },
+  'support-conversation-close': {
+    limit: 30,
+    window: '1 h',
+    failClosed: false,
+  },
+  'support-desk': {
+    limit: 120,
+    window: '1 m', // One specialist: an open case polled every 5 s, inbox and live list, plus writes.
+    failClosed: true, // Staff surface over customer data: block if the limiter cannot count.
   },
   'support-tickets-read': {
     limit: 120,
@@ -1286,10 +1306,13 @@ export async function checkRateLimit(
   key: RateLimitKey,
   identifier?: string,
   planTier?: string | null,
+  /** A limit read from a governed setting for this call; the key's window still applies. */
+  limitOverride?: number,
 ): Promise<RateLimitInfo> {
   const config = rateLimitConfigs[key];
   const id = await resolveRateLimitIdentifier(request, identifier);
-  const effectiveLimit = resolveTierRateLimit(key, await resolveCallerPlanTier(key, id, planTier));
+  const effectiveLimit =
+    limitOverride ?? resolveTierRateLimit(key, await resolveCallerPlanTier(key, id, planTier));
   const rateLimiter = getKeyValueRateLimiter();
 
   if (!rateLimiter) {

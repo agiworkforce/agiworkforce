@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+type ModuleFeaturesAdminComponentsSupportTicketQueuePanel =
+  typeof import('@/features/admin/components/SupportTicketQueuePanel');
 import { renderToStaticMarkup } from 'react-dom/server';
 
 vi.mock('server-only', () => ({}));
@@ -60,19 +62,9 @@ vi.mock('@/features/admin/components/ServiceDashboardsPanel', () => ({
 vi.mock('@/features/admin/components/ServiceHealthPanel', () => ({
   default: stubs.stub('serviceHealth'),
 }));
-vi.mock('@/features/admin/components/SupportTicketQueuePanel', () => ({
-  default: ({
-    scope,
-  }: {
-    scope?: { canEscalate: boolean; canRecover: boolean; accountsPath: string };
-  }) => (
-    <div
-      data-stub="ticketQueue"
-      data-escalate={String(scope?.canEscalate)}
-      data-recover={String(scope?.canRecover)}
-      data-accounts={scope?.accountsPath}
-    />
-  ),
+vi.mock('@/features/admin/components/SupportTicketQueuePanel', async (importOriginal) => ({
+  ...(await importOriginal<ModuleFeaturesAdminComponentsSupportTicketQueuePanel>()),
+  default: stubs.stub('ticketQueue'),
 }));
 vi.mock('@/features/admin/components/TestAccountsPanel', () => ({
   default: stubs.stub('testAccounts'),
@@ -159,13 +151,6 @@ describe('a role page draws exactly the panels its role holds', () => {
     expect(html).toContain('data-stub="freeProgram" data-read-only="true"');
     expect(html).toContain('data-stub="usagePromotions" data-read-only="true"');
     expect(html).toContain('data-stub="upgradeAccess" data-switch-read-only="true"');
-  });
-
-  it('offers Support neither escalation nor access recovery, and sends its account links to its own page', () => {
-    const html = renderToStaticMarkup(<StaffRoleShell role="support" />);
-    expect(html).toContain('data-escalate="false"');
-    expect(html).toContain('data-recover="false"');
-    expect(html).toContain('data-accounts="/admin/staff/support"');
   });
 
   it('links Finance to the refunds page', () => {

@@ -20,7 +20,12 @@
     "tool-actions": {
       "why": "A tool call replayed after a lost response sends the message, files the ticket or makes the commit a second time.",
       "enforcedBy": "apps/web/lib/server/idempotency.ts",
-      "tables": ["admin_request_idempotency", "automation_audit_events", "cloud_code_agent_turns"]
+      "tables": [
+        "admin_request_idempotency",
+        "automation_audit_events",
+        "cloud_code_agent_turns",
+        "support_tool_runs"
+      ]
     },
     "schedule-execution": {
       "why": "A schedule that fires twice for one due time runs the work twice and tells the reader twice.",
@@ -39,7 +44,8 @@
         "video_generation_jobs",
         "image_generation_jobs",
         "managed_usage_requests",
-        "managed_usage_plan_breaker_holds"
+        "managed_usage_plan_breaker_holds",
+        "support_notifications"
       ]
     },
     "account-deletion": {

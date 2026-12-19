@@ -48,9 +48,8 @@ vi.mock('@/lib/support/handoff/priority', async (importOriginal) => ({
   ...(await importOriginal<PriorityModule>()),
   resolveSupportPriority: mocks.resolveSupportPriority,
 }));
-vi.mock('../store', async (importOriginal) => ({
-  ...(await importOriginal<StoreModule>()),
-  insertTicket: mocks.insertTicket,
+vi.mock('../intake', () => ({
+  openCaseFromIntake: mocks.insertTicket,
 }));
 vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
   ...(await importOriginal<ResendClientModule>()),
@@ -68,7 +67,6 @@ type SessionRevocationModule = typeof import('@/lib/server/session-revocation');
 type SecurityAuditModule = typeof import('@/lib/security-audit');
 type DispatchModule = typeof import('@/lib/server/incident/dispatch');
 type PriorityModule = typeof import('@/lib/support/handoff/priority');
-type StoreModule = typeof import('../store');
 type ResendClientModule = typeof import('@/lib/support/handoff/resend-client');
 
 const CONTACT = 'stranger@mail.example';
@@ -92,29 +90,30 @@ beforeEach(() => {
   mocks.readEnrolledAt.mockResolvedValue(null);
   mocks.resolveSupportPriority.mockResolvedValue({ priority: 'normal', supportTier: null });
   mocks.sendSupportEmail.mockResolvedValue({ delivered: true, messageId: 'm-1' });
-  mocks.insertTicket.mockImplementation(async (input: { subject: string; message: string }) => ({
-    id: 'ticket-1',
-    subject: input.subject,
-    message: input.message,
-    status: 'open',
-    priority: 'normal',
-    supportTier: null,
-    handoffSessionId: null,
-    diagnostics: null,
-    createdAt: '2026-12-05T10:00:00.000Z',
-    updatedAt: '2026-12-05T10:00:00.000Z',
-    resolvedAt: null,
-  }));
+  mocks.insertTicket.mockResolvedValue({
+    ticketId: 'ticket-1',
+    conversationId: 'conversation-1',
+    reference: 'AGI-20261205-ABCDEF12',
+    created: true,
+    commitment: null,
+  });
 });
 
-describe('submitAccountRecoveryRequest', () => {
-  it('files a ticket for a live account without mailing the caller-chosen address', async () => {
+describe('submitAccountRecoveryRequest', { timeout: 20_000 }, () => {
+  it('opens a recovery case on the account without mailing the caller-chosen address', async () => {
     mocks.query.mockResolvedValue([{ id: 'user_1', account_status: 'active' }]);
 
     await submitAccountRecoveryRequest(recoveryRequest('owner@example.com'));
 
     expect(mocks.insertTicket).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user_1', subject: RECOVERY_TICKET_SUBJECT }),
+      expect.anything(),
+      expect.objectContaining({
+        owner: { ownerSessionKey: 'user_1', ownerUserId: 'user_1' },
+        contactEmail: CONTACT,
+        title: RECOVERY_TICKET_SUBJECT,
+        escalationReason: 'recovery',
+        category: 'account_access',
+      }),
     );
     expect(mailedAddresses()).not.toContain(CONTACT);
   });

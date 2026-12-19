@@ -39,6 +39,23 @@ test('a route is operator reachable only when a handler reaches the guard', () =
   assert.deepEqual(operatorReachableRoutes(Object.keys(files), reader(files)), ['a/route.ts']);
 });
 
+test('a support desk route behind requireDeskActor is operator reachable', () => {
+  const files = {
+    'desk/route.ts': `
+import { requireDeskActor } from '../desk-http';
+
+async function handleGet(request: NextRequest) {
+  const auth = await requireDeskActor(request);
+  if (auth instanceof Response) return auth;
+  return NextResponse.json({});
+}
+export const GET = withErrorHandler(handleGet);
+`,
+  };
+
+  assert.deepEqual(operatorReachableRoutes(Object.keys(files), reader(files)), ['desk/route.ts']);
+});
+
 test('an unclassified operator route fails', () => {
   const files = { 'a/route.ts': OPERATOR_ROUTE };
 

@@ -3,14 +3,10 @@ import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { DIAGNOSTICS_EXPORT_PATH, type DiagnosticsExport } from '@/lib/support/diagnostics/export';
 import {
   type SupportDiagnostics,
-  type OpenedSupportTicket,
   type SupportTicket,
   type SupportTicketReply,
   type SupportTicketThread,
-  type TicketStatus,
   SUPPORT_APPEAL_PATH,
-  SUPPORT_TICKETS_PATH,
-  supportTicketPath,
 } from '@agiworkforce/cloud-contracts/support';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -67,34 +63,6 @@ function asThread(payload: Record<string, unknown>): SupportTicketThread {
   };
 }
 
-export interface SupportTicketPage {
-  tickets: SupportTicket[];
-  nextOffset: number | null;
-}
-
-export async function listSupportTickets(offset = 0): Promise<SupportTicketPage> {
-  const path = offset > 0 ? `${SUPPORT_TICKETS_PATH}?offset=${offset}` : SUPPORT_TICKETS_PATH;
-  const payload = await request(
-    path,
-    { method: 'GET', headers: { Accept: 'application/json' } },
-    'Your tickets could not be loaded.',
-  );
-  const next = payload['nextOffset'];
-  return {
-    tickets: Array.isArray(payload['tickets']) ? (payload['tickets'] as SupportTicket[]) : [],
-    nextOffset: typeof next === 'number' && Number.isInteger(next) && next > offset ? next : null,
-  };
-}
-
-export async function readSupportTicket(ticketId: string): Promise<SupportTicketThread> {
-  const payload = await request(
-    supportTicketPath(ticketId),
-    { method: 'GET', headers: { Accept: 'application/json' } },
-    'That ticket could not be opened.',
-  );
-  return asThread(payload);
-}
-
 export async function reviewSupportDiagnostics(): Promise<DiagnosticsExport> {
   const payload = await mutate(
     DIAGNOSTICS_EXPORT_PATH,
@@ -109,55 +77,6 @@ export async function reviewSupportDiagnostics(): Promise<DiagnosticsExport> {
     throw new Error('The diagnostics could not be prepared.');
   }
   return { summary, filename, diagnostics: diagnostics as unknown as SupportDiagnostics };
-}
-
-export async function openSupportTicket(input: {
-  subject: string;
-  message: string;
-  includeDiagnostics: boolean;
-  reviewedDiagnostics?: SupportDiagnostics | null;
-}): Promise<OpenedSupportTicket> {
-  // Build, environment, platform and the last few failures, collected rather
-  // than asked for. The route re-validates and re-redacts whatever this sends.
-  const diagnostics = input.includeDiagnostics
-    ? (input.reviewedDiagnostics ?? collectDiagnostics({ surface: 'web' }))
-    : null;
-  const payload = await mutate(
-    SUPPORT_TICKETS_PATH,
-    'POST',
-    { subject: input.subject, message: input.message, ...(diagnostics ? { diagnostics } : {}) },
-    'That ticket was not raised.',
-  );
-  return {
-    ticket: payload['ticket'] as SupportTicket,
-    staffNotified: payload['staffNotified'] === true,
-  };
-}
-
-export async function replyToSupportTicket(
-  ticketId: string,
-  reply: string,
-): Promise<SupportTicketThread> {
-  const payload = await mutate(
-    supportTicketPath(ticketId),
-    'PATCH',
-    { reply },
-    'That reply was not added.',
-  );
-  return asThread(payload);
-}
-
-export async function moveSupportTicket(
-  ticketId: string,
-  status: TicketStatus,
-): Promise<SupportTicket> {
-  const payload = await mutate(
-    supportTicketPath(ticketId),
-    'PATCH',
-    { status },
-    'That ticket did not change.',
-  );
-  return payload['ticket'] as SupportTicket;
 }
 
 function asAppeal(payload: Record<string, unknown>): SupportTicketThread | null {

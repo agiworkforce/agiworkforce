@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   resetCredits: vi.fn(),
   recordAuditEvent: vi.fn(),
   recordNotification: vi.fn(),
+  insertNotification: vi.fn(),
 }));
 
 const stripeErrors = vi.hoisted(() => {
@@ -22,7 +23,8 @@ vi.mock('stripe', () => ({
     static errors = stripeErrors;
   },
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
@@ -32,13 +34,15 @@ vi.mock('@/lib/services/subscription-service', () => ({
     resetCreditsForNewPeriod: mocks.resetCredits,
   },
 }));
-vi.mock('@/lib/services/credit-service', () => ({
+vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
+  ...(await importOriginal<CreditServiceModule>()),
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
   ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),
   CreditService: {},
 }));
-vi.mock('@/lib/price-tier-mapping', () => ({
+vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
+  ...(await importOriginal<PriceTierMappingModule>()),
   resolvePlanTier: () => 'premium',
   isValidPlanTier: (tier: unknown) => tier === 'premium' || tier === 'enterprise',
   isPriceIdRegistered: (priceId: unknown) => priceId === 'price_pro_monthly',
@@ -46,17 +50,26 @@ vi.mock('@/lib/price-tier-mapping', () => ({
   getEnterpriseProductId: () => 'prod_enterprise',
   isEnterpriseProductId: (productId: unknown) => productId === 'prod_enterprise',
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: mocks.recordAuditEvent,
   logSecurityEvent: vi.fn(),
 }));
-vi.mock('@/lib/services/notification-service', () => ({
+vi.mock('@/lib/services/notification-service', async (importOriginal) => ({
+  ...(await importOriginal<NotificationServiceModule>()),
   recordNotification: mocks.recordNotification,
+  insertNotification: mocks.insertNotification,
 }));
 
 import type Stripe from 'stripe';
 import { handleChargeRefunded } from '../refund-events';
 import { updateSubscriptionFromStripeSubscription, upsertSubscriptionFromSession } from '../db';
+
+type CreditServiceModule = typeof import('@/lib/services/credit-service');
+type LoggerModule = typeof import('@/lib/logger');
+type NotificationServiceModule = typeof import('@/lib/services/notification-service');
+type PriceTierMappingModule = typeof import('@/lib/price-tier-mapping');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const PERIOD_START = 1_780_000_000;
 const PERIOD_END = PERIOD_START + 30 * 86_400;
@@ -353,13 +366,36 @@ describe('a second live Stripe subscription for the same account', () => {
 
     await upsertSubscriptionFromSession(world.db, world.stripe, secondCheckout('sub_B'));
 
-    const lock = world.statements.findIndex(({ sql }) => sql.includes('pg_advisory_xact_lock'));
+    const lock = world.statements.findIndex(({ sql }) =>
+      sql.includes('agi:stripe-subscription-owner:'),
+    );
     const read = world.statements.findIndex(({ sql }) =>
       sql.includes('select stripe_subscription_id from subscriptions where user_id'),
     );
     expect(lock).toBeGreaterThanOrEqual(0);
     expect(world.statements[lock]?.params).toEqual(['user_1']);
     expect(lock).toBeLessThan(read);
+  });
+
+  it('serialises with a concurrent dispute by locking the customer before the dispute check', async () => {
+    const world = harness({
+      trackedSubscriptionId: 'sub_A',
+      subscriptions: [{ id: 'sub_A', status: 'active', created: 100, latest_invoice: 'in_A' }],
+    });
+
+    await upsertSubscriptionFromSession(world.db, world.stripe, secondCheckout('sub_A'));
+
+    const customerLock = world.statements.findIndex(
+      ({ sql, params }) =>
+        sql.includes('pg_advisory_xact_lock') &&
+        Array.isArray(params) &&
+        String(params[0]).startsWith('stripe_customer:'),
+    );
+    const disputeCheck = world.statements.findIndex(({ sql }) =>
+      sql.includes('from public.billing_disputes'),
+    );
+    expect(customerLock).toBeGreaterThanOrEqual(0);
+    expect(disputeCheck).toBeGreaterThan(customerLock);
   });
 
   it('applies the same rule when customer.subscription.created arrives first', async () => {
@@ -984,6 +1020,7 @@ describe('refunding a charge from another subscription', () => {
       payment: { type: 'payment_intent', payment_intent: 'pi_1' },
       invoice: {
         id: `in_${id}`,
+        billing_reason: 'subscription_cycle',
         customer: 'cus_1',
         status: 'paid',
         amount_paid: amount,
@@ -1050,6 +1087,10 @@ describe('refunding a charge from another subscription', () => {
     };
     const stripe = {
       refunds: { list: vi.fn(async () => ({ data: [] as FakeRefund[], has_more: false })) },
+      subscriptions: {
+        retrieve: vi.fn(async () => ({ id: 'sub_A', status: 'active' })),
+        cancel: vi.fn(async () => ({ id: 'sub_A', status: 'canceled' })),
+      },
       invoicePayments: {
         list: vi.fn(async () => ({
           data: [allocation(invoiceSubscriptionId, charge.amount, 'inpay_A')],
@@ -1092,6 +1133,11 @@ describe('refunding a charge from another subscription', () => {
       ['user_1', 'credits_1', 200_000_000, 'Refund for charge ch_1'],
     );
     expect(world.statements.some((sql) => sql.includes("plan_tier = 'free'"))).toBe(true);
+    expect(world.stripe.subscriptions.cancel).toHaveBeenCalledWith(
+      'sub_A',
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: 'refund-cancel:ch_1:sub_A' },
+    );
     expect(world.stripe.invoicePayments.list).toHaveBeenCalledWith({
       payment: { type: 'payment_intent', payment_intent: 'pi_1' },
       status: 'paid',

@@ -802,6 +802,15 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     description:
       'the days of raw product analytics events kept until a value stored in the settings registry replaces it; a value that is not a whole number of 1 to 3650 is ignored',
   }),
+  published('AGI_SUPPORT_HANDOFF_RETENTION_DAYS', {
+    type: 'integer',
+    owner: 'apps/web/lib/server/settings-registry',
+    defaultValue: '90',
+    requiredIn: [],
+    validate: isRetentionDays,
+    description:
+      'the days a support conversation started while signed out, with no case, is kept after its last message, until a value stored in the settings registry replaces it; a value that is not a whole number of 1 to 3650 is ignored',
+  }),
   published('LOG_LEVEL', {
     type: 'enum',
     owner: 'apps/web/lib',
@@ -1437,22 +1446,6 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     requiredIn: [],
     description:
       'the Play signing certificate fingerprints the app links association file ' + 'publishes',
-  }),
-  published('AGI_SUPPORT_LIVE_HANDOFF_ENABLED', {
-    type: 'boolean',
-    owner: 'apps/web/lib/support',
-    defaultValue: '0',
-    requiredIn: [],
-    validate: isBooleanish,
-    description: 'whether a support conversation may be handed to a person',
-  }),
-  published('AGI_SUPPORT_EXPECTED_REPLY_COPY', {
-    type: 'string',
-    owner: 'apps/web/lib/support',
-    defaultValue: 'within one business day',
-    requiredIn: [],
-    description:
-      'what the handoff tells a customer to expect, which is a promise somebody ' + 'keeps',
   }),
   published('NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED', {
     type: 'boolean',

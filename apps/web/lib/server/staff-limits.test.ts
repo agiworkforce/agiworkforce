@@ -384,6 +384,14 @@ describe('assertTargetIsNotStaff', () => {
     ).rejects.toMatchObject({ statusCode: 403, userSafe: true });
   });
 
+  it('refuses the CEO’s own account as a target, which holds no staff role row', async () => {
+    const { db } = fakeDb();
+    await expect(assertTargetIsNotStaff(finance, 'user_ceo', db)).rejects.toMatchObject({
+      statusCode: 403,
+      userSafe: true,
+    });
+  });
+
   it('admits an account with no active staff role', async () => {
     const { db, calls } = fakeDb();
     await expect(assertTargetIsNotStaff(finance, 'user_customer', db)).resolves.toBeUndefined();

@@ -3,6 +3,8 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { recoveryStepUpTarget } from '@/lib/support/tickets/step-up-targets';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -35,6 +37,21 @@ async function handleRecovery(request: NextRequest, context: RouteContext) {
 
   const parsed = SupportStaffTicketRecoveryRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) throw createError.validation('Invalid recovery action', parsed.error);
+
+  // Removing a second factor or replacing the sign-in email ends every session on the
+  // account and cannot be undone by support, so it needs a fresh proof bound to this
+  // case, this action and, for a new email, that address.
+  await requireStepUp({
+    userId: staffUserId,
+    action: 'admin.account_recovery',
+    resourceId: await recoveryStepUpTarget({
+      ticketId,
+      action: parsed.data.action,
+      email: parsed.data.email,
+    }),
+    request,
+    endpoint: request.nextUrl.pathname,
+  });
 
   try {
     const result = await completeAccountRecovery({

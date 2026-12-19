@@ -1403,6 +1403,10 @@ html[data-contrast='more'] *:focus-visible {
   --agi-ink-2: #c5c8ce;
   --agi-ink-3: #9ca1ab;
   --agi-ink-quiet: #9ca1ab;
+  /* The AGI mark's ribbon tones, dark to light; the same in both themes. */
+  --agi-mark-tone-1: #0039f0;
+  --agi-mark-tone-2: #006fc5;
+  --agi-mark-tone-3: #00adfb;
   --agi-ink-faint: #9ca1ab;
   --agi-rule: rgba(255, 255, 255, 0.09);
   --agi-rule-strong: rgba(255, 255, 255, 0.17);

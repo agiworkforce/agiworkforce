@@ -18,6 +18,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/settings-registry', async (importOriginal) => ({
+  ...(await importOriginal<SettingsRegistryModule>()),
+  readSettingStrict: (await import('./helpers/refund-policy-settings'))
+    .readRefundPolicySettingStrict,
+}));
 vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
   ...(await importOriginal<StripeProviderModule>()),
   retrieveStripeCharge: mocks.retrieveStripeCharge,
@@ -42,6 +47,8 @@ import {
   issueOperatorRefund,
 } from '../billing-refund-service';
 import { insertNotification } from '../notification-service';
+
+type SettingsRegistryModule = typeof import('@/lib/server/settings-registry');
 
 const USER_ID = 'customer-1';
 const CUSTOMER_ID = 'cus_customer1';
@@ -120,6 +127,32 @@ function requestDb(initial: Row) {
   const adapter = (): DatabaseAdapter =>
     ({
       query: vi.fn(async (sql: string, params: unknown[] = []) => {
+        // A re-filed automatic request is assessed again under the account lock; the
+        // account still has the unused plan period the request was assessed on.
+        if (sql.includes('pg_advisory_xact_lock')) return [{}];
+        if (sql.includes('from public.billing_refund_requests request')) return [];
+        if (sql.includes('count(*) as refunds')) return [{ refunds: 0 }];
+        if (sql.includes('from token_credits')) {
+          return [
+            {
+              credits_allocated_microusd: 1_000_000,
+              credits_used_microusd: 0,
+              top_up_allocated_microusd: 0,
+            },
+          ];
+        }
+        if (
+          sql.includes('select id, current_period_start, current_period_end from subscriptions')
+        ) {
+          return [
+            {
+              id: 'subscription-row-1',
+              current_period_start: new Date(NOW.getTime() - 2 * 86_400_000).toISOString(),
+              current_period_end: new Date(NOW.getTime() + 28 * 86_400_000).toISOString(),
+            },
+          ];
+        }
+        if (sql.includes('member_credits')) return [];
         if (/where id = \$1\s+for update/u.test(sql)) {
           locks.push(String(params[0]));
           return [{ ...row }];
@@ -297,6 +330,22 @@ describe('automatic refund settlement', () => {
 });
 
 describe('operator refund settlement', () => {
+  it('ends the subscription the refunded payment paid for, not whatever plan the account has now', async () => {
+    const { db } = requestDb(pendingRow());
+    await issueOperatorRefund(db, OPERATOR_INPUT);
+    expect(mocks.cancelStripeSubscriptionNow).toHaveBeenCalledWith('sub_refundedplan');
+    expect(mocks.cancelStripeSubscriptionNow).not.toHaveBeenCalledWith('sub_currentplan');
+  });
+
+  it('writes the reviewer’s plan choice on the refund, so a later webhook can honour it', async () => {
+    const { db } = requestDb(pendingRow());
+    await issueOperatorRefund(db, { ...OPERATOR_INPUT, endPlan: false });
+    expect(mocks.refundStripeCharge).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: expect.objectContaining({ end_plan: 'false' }) }),
+    );
+    expect(mocks.cancelStripeSubscriptionNow).not.toHaveBeenCalled();
+  });
+
   it('shares the automatic refund when the request already has one at Stripe', async () => {
     mocks.retrieveStripeCharge.mockResolvedValue(planCharge({ refundedMinorUnits: 2_000 }));
     mocks.findStripeRefundsForRequest.mockResolvedValue({

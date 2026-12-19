@@ -14,6 +14,8 @@ import {
 } from '@/features/marketing/components/system';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { HelpSearch } from '@/features/support/components/HelpSearch';
+import { MessageSupportButton } from '@/features/support/components/MessageSupportButton';
+import { MessageSupportLink } from '@/features/support/components/MessageSupportLink';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import { BYOK_SURFACES } from '@/lib/marketing-constants';
 import { embeddedPageHref } from '@/lib/embedded-page';
@@ -54,9 +56,19 @@ export default async function HelpPage({
           title="Get unstuck, fast."
           em="fast."
           lede={
-            fromPhone
-              ? `Search every help article, or browse the help centre by collection. For anything else, email ${CONTACT_EMAIL}.`
-              : `Search every help article, or browse the help centre by collection. For anything else, email ${CONTACT_EMAIL}; no response time is promised unless your plan says otherwise.`
+            fromPhone ? (
+              `Search every help article, or browse the help centre by collection. For anything else, email ${CONTACT_EMAIL}.`
+            ) : (
+              <>
+                Search every help article, or browse the help centre by collection. For anything
+                else, <MessageSupportLink>message support</MessageSupportLink>. Contracted plan
+                terms are on the{' '}
+                <PageLink href="/sla" className="agi-ds-link">
+                  service level page
+                </PageLink>
+                .
+              </>
+            )
           }
           ctas={[]}
         >
@@ -109,10 +121,19 @@ export default async function HelpPage({
             <Prose>
               {fromPhone
                 ? 'Contact support from the support page or by email. Both reach the same inbox.'
-                : 'The FAQ covers the questions that come up most, and support explains what each tier can expect. Email lands in the same inbox either way.'}
+                : 'The support assistant answers right away and can bring in a person from the support team. The FAQ covers the questions that come up most.'}
             </Prose>
             <ButtonRow>
-              <Button href="/faq">Read the FAQ</Button>
+              {fromPhone ? (
+                <Button href="/faq">Read the FAQ</Button>
+              ) : (
+                <>
+                  <MessageSupportButton />
+                  <Button href="/faq" variant="secondary">
+                    Read the FAQ
+                  </Button>
+                </>
+              )}
               <Button href="/support" variant="secondary">
                 Get support
               </Button>

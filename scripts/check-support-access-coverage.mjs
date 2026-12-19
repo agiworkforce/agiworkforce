@@ -24,8 +24,10 @@ const CLASSIFICATION_FILE = 'scripts/config/support-access-coverage.json';
 const API_ROOT = 'apps/web/app/api';
 // A staff role reaches the same routes behind requireStaffCapability, so both guards
 // make a route operator-reachable; counting only the platform-admin guard would let a
-// route move behind a role and drop out of this classification.
-const OPERATOR_GUARDS = ['requirePlatformAdmin', 'requireStaffCapability'];
+// route move behind a role and drop out of this classification. requireDeskActor is the
+// support desk's wrapper around requireStaffCapability (app/api/support/staff/desk-http.ts),
+// so a desk route reaches the same guard through it.
+const OPERATOR_GUARDS = ['requirePlatformAdmin', 'requireStaffCapability', 'requireDeskActor'];
 const reachesOperatorGuard = (text) => OPERATOR_GUARDS.some((guard) => text.includes(guard));
 
 export const SUPPORT_GATE_CALLS = [

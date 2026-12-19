@@ -1,0 +1,730 @@
+// @vitest-environment node
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+type ModuleLibServerStaffAccess = typeof import('@/lib/server/staff-access');
+type ModuleLibAuthAccountLifecycle = typeof import('@/lib/auth/account-lifecycle');
+type ModuleLibServerNeonDb = typeof import('@/lib/server/neon-db');
+import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+
+/**
+ * The case service against PostgreSQL through the real conversation service: a case
+ * opens on a conversation, a specialist's reply lands in the same thread the customer
+ * reads, notes stay out of it, a stale write is refused, concurrent replies both land,
+ * and the outbox holds one row per event. The database must hold the migration chain
+ * through 0477 and be a local disposable one whose name ends in _test. Run with
+ * AGI_SUPPORT_DESK_TEST_DATABASE_URL set to such a database.
+ */
+const connectionString = process.env['AGI_SUPPORT_DESK_TEST_DATABASE_URL'];
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+if (connectionString) {
+  const address = new URL(connectionString);
+  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
+    throw new Error('The support desk fixture runs only against a local database ending in _test.');
+  }
+}
+
+let db: DatabaseAdapter;
+
+vi.mock('server-only', () => ({}));
+// The identity provider's staff checks (two-factor, company email) are outside this
+// database; every test staff id passes them, and assignable-staff.test.ts covers the rule.
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibServerStaffAccess>()),
+  resolveStaffContext: async () => ({ kind: 'staff', role: 'support', email: 'staff@example.com' }),
+}));
+vi.mock('@/lib/auth/account-lifecycle', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibAuthAccountLifecycle>()),
+  readAccountStatus: async () => 'active',
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibServerNeonDb>()),
+  getNeonDb: () => db,
+  getNeonChatDb: () => db,
+}));
+
+const RUN = Date.now().toString(36);
+const CUSTOMER = `desk_live_customer_${RUN}`;
+const STAFF = `desk_live_staff_${RUN}`;
+const OTHER_STAFF = `desk_live_staff2_${RUN}`;
+
+async function modules() {
+  const conversation = {
+    ...(await import('@/lib/support/conversation')),
+    ...(await import('@/lib/support/conversation/store')),
+  };
+  const cases = await import('../case-service');
+  const store = await import('../desk-store');
+  const sweep = await import('@/lib/support/sla/sweep');
+  const dispatch = await import('@/lib/support/notifications/dispatch');
+  return { conversation, cases, store, sweep, dispatch };
+}
+
+async function newConversation(): Promise<string> {
+  const { conversation } = await modules();
+  const created = await conversation.createConversation(db, {
+    ownerSessionKey: CUSTOMER,
+    ownerUserId: CUSTOMER,
+    clientConversationId: `conv${RUN}${Math.random().toString(36).slice(2, 10)}`,
+    surface: 'app',
+    productSurface: 'web',
+    pagePath: '/settings',
+  });
+  await customerSays(created.conversationId, 'My invoice shows two charges this month.');
+  return created.conversationId;
+}
+
+async function customerSays(conversationId: string, body: string) {
+  const { conversation, cases } = await modules();
+  return db.transaction(async (tx) => {
+    const sent = await conversation.appendCustomerMessage(tx, {
+      conversationId,
+      ownerSessionKey: CUSTOMER,
+      clientMessageId: `msg${Math.random().toString(36).slice(2, 14)}`,
+      body,
+    });
+    await cases.onCustomerMessage(tx, {
+      conversationId,
+      messageSeq: sent.message.seq,
+      at: new Date(),
+    });
+    return sent;
+  });
+}
+
+async function openCase(conversationId: string) {
+  const { cases } = await modules();
+  return db.transaction((tx) =>
+    cases.openOrReopenCase(tx, {
+      conversationId,
+      escalationReason: 'user_requested',
+      category: 'billing',
+      actor: { kind: 'customer', userId: CUSTOMER },
+    }),
+  );
+}
+
+async function version(ticketId: string): Promise<number> {
+  const rows = await db.query<{ version: number }>(
+    'select version from public.support_tickets where id = $1',
+    [ticketId],
+  );
+  return (rows[0] as { version: number }).version;
+}
+
+// llm-guardrail-allow: needs AGI_SUPPORT_DESK_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0482.
+describe.skipIf(!connectionString)(
+  'support case service (live database)',
+  { timeout: 30_000 },
+  () => {
+    beforeAll(async () => {
+      db = createDatabaseClient({
+        provider: 'postgres',
+        connectionString: connectionString as string,
+      });
+      for (const [id, name] of [
+        [CUSTOMER, 'Casey Customer'],
+        [STAFF, 'Sam Specialist'],
+        [OTHER_STAFF, 'Robin Rivers'],
+      ]) {
+        await db.query(
+          `insert into public.profiles (id, email, display_name) values ($1, $2, $3)
+         on conflict (id) do nothing`,
+          [id, `${id}@example.test`, name],
+        );
+      }
+      for (const id of [STAFF, OTHER_STAFF]) {
+        await db.query(
+          `insert into public.staff_roles (user_id, role, granted_by) values ($1, 'support', 'desk_live_test')`,
+          [id],
+        );
+      }
+    });
+
+    afterAll(async () => {
+      await db?.dispose();
+    });
+
+    beforeEach(() => {
+      delete process.env['RESEND_API_KEY'];
+    });
+
+    it('opens one case per conversation and tells the customer the configured commitment', async () => {
+      const conversationId = await newConversation();
+      const first = await openCase(conversationId);
+      expect(first.created).toBe(true);
+      expect(first.commitment?.text).toMatch(/within 24–48 business hours/);
+      // No email provider here, so the text must not promise an email.
+      expect(first.commitment?.text).not.toMatch(/notify you by email/);
+
+      const again = await openCase(conversationId);
+      expect(again.ticketId).toBe(first.ticketId);
+      expect(again.alreadyOpen).toBe(true);
+      expect(again.events).toEqual([]);
+
+      const session = await db.query<{ handler: string }>(
+        'select handler from public.support_handoff_sessions where id = $1',
+        [conversationId],
+      );
+      expect(session[0]?.handler).toBe('human_requested');
+      const outbox = await db.query<{ event_type: string }>(
+        'select event_type from public.support_notifications where ticket_id = $1',
+        [first.ticketId],
+      );
+      expect(outbox.map((row) => row.event_type)).toEqual(['staff_case_opened']);
+    });
+
+    it('puts a specialist reply into the customer’s thread once, and keeps notes out of it', async () => {
+      const { cases, conversation } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+
+      const reply = () =>
+        db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            clientMessageId: `reply${RUN}aaaa`,
+            body: 'I can see the duplicate charge and I am looking into it.',
+            then: 'awaiting_customer',
+          }),
+        );
+      const sent = await reply();
+      const retried = await reply();
+      expect(sent.replayed).toBe(false);
+      expect(retried.replayed).toBe(true);
+
+      await db.transaction((tx) =>
+        cases.addCaseNote(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          clientNoteId: `note${RUN}bbbb`,
+          body: 'INTERNAL: check the Stripe dashboard first',
+        }),
+      );
+
+      const thread = await conversation.listConversationMessages(db, conversationId, {
+        after: 0,
+        limit: 200,
+      });
+      const agentMessages = thread.filter((message) => message.author === 'agent');
+      expect(agentMessages).toHaveLength(1);
+      expect(agentMessages[0]?.authorDisplayName).toBe('Sam');
+      expect(thread.some((message) => message.body.includes('INTERNAL'))).toBe(false);
+
+      const ticket = await db.query<{
+        status: string;
+        waiting_on: string;
+        assigned_to_user_id: string | null;
+        first_response_at: string | null;
+        response_due_at: string | null;
+      }>(
+        `select status, waiting_on, assigned_to_user_id, first_response_at, response_due_at
+         from public.support_tickets where id = $1`,
+        [ticketId],
+      );
+      expect(ticket[0]).toMatchObject({
+        status: 'awaiting_customer',
+        waiting_on: 'customer',
+        assigned_to_user_id: STAFF,
+        response_due_at: null,
+      });
+      expect(ticket[0]?.first_response_at).not.toBeNull();
+      const handler = await db.query<{ handler: string }>(
+        'select handler from public.support_handoff_sessions where id = $1',
+        [conversationId],
+      );
+      expect(handler[0]?.handler).toBe('human');
+
+      const replies = await db.query<{ count: string }>(
+        `select count(*) from public.support_notifications where ticket_id = $1 and event_type = 'staff_reply'`,
+        [ticketId],
+      );
+      expect(Number(replies[0]?.count)).toBe(1);
+    });
+
+    it('refuses a change made from a stale version', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      const read = await version(ticketId);
+
+      await db.transaction((tx) =>
+        cases.updateCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          patch: { expectedVersion: read, assigneeUserId: STAFF },
+        }),
+      );
+      await expect(
+        db.transaction((tx) =>
+          cases.updateCase(tx, {
+            ticketId,
+            staffUserId: OTHER_STAFF,
+            patch: { expectedVersion: read, assigneeUserId: OTHER_STAFF },
+          }),
+        ),
+      ).rejects.toBeInstanceOf(cases.StaleCaseVersionError);
+    });
+
+    it('stores two specialists’ concurrent replies and a customer message without a lost write', async () => {
+      const { cases, conversation } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      await Promise.all([
+        db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            clientMessageId: `conc${RUN}one1`,
+            body: 'First specialist',
+            then: 'in_progress',
+          }),
+        ),
+        db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: OTHER_STAFF,
+            clientMessageId: `conc${RUN}two2`,
+            body: 'Second specialist',
+            then: 'in_progress',
+          }),
+        ),
+        customerSays(conversationId, 'Any news?'),
+      ]);
+      const thread = await conversation.listConversationMessages(db, conversationId, {
+        after: 0,
+        limit: 200,
+      });
+      const seqs = thread.map((message) => message.seq);
+      expect(new Set(seqs).size).toBe(seqs.length);
+      expect(thread.filter((message) => message.author === 'agent')).toHaveLength(2);
+      expect(thread.some((message) => message.body === 'Any news?')).toBe(true);
+    });
+
+    it('reopens a resolved case when the customer writes, but not while the assistant holds it', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      await db.transaction((tx) =>
+        cases.replyToCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          clientMessageId: `res${RUN}cccc`,
+          body: 'Refunded the duplicate.',
+          then: 'resolved',
+        }),
+      );
+      await customerSays(conversationId, 'It is still there.');
+      let ticket = await db.query<{ status: string; reopened_count: number; waiting_on: string }>(
+        'select status, reopened_count, waiting_on from public.support_tickets where id = $1',
+        [ticketId],
+      );
+      expect(ticket[0]).toMatchObject({
+        status: 'in_progress',
+        reopened_count: 1,
+        waiting_on: 'support',
+      });
+
+      await db.transaction(async (tx) =>
+        cases.returnCaseToAssistant(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      await customerSays(conversationId, 'Thanks, one more question.');
+      ticket = await db.query(
+        'select status, reopened_count, waiting_on from public.support_tickets where id = $1',
+        [ticketId],
+      );
+      expect(ticket[0]).toMatchObject({ waiting_on: 'none', reopened_count: 1 });
+    });
+
+    it('shows the case in the views that match its state', async () => {
+      const { store } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      // Searched by its reference, so cases left by earlier runs on page one cannot hide it.
+      const [{ reference_id: reference } = { reference_id: '' }] = await db.query<{
+        reference_id: string;
+      }>('select reference_id from public.support_handoff_sessions where id = $1', [
+        conversationId,
+      ]);
+      const page = await store.listDeskInbox(db, {
+        viewerId: STAFF,
+        canSeeEmail: true,
+        query: { view: 'new', q: reference },
+      });
+      expect(page.cases.some((row) => row.ticketId === ticketId)).toBe(true);
+      const row = page.cases.find((entry) => entry.ticketId === ticketId);
+      expect(row).toMatchObject({
+        category: 'billing',
+        productSurface: 'web',
+        handler: 'human_requested',
+        lastCustomerMessagePreview: 'My invoice shows two charges this month.',
+      });
+      expect(page.counts.new).toBeGreaterThanOrEqual(1);
+      const mine = await store.listDeskInbox(db, {
+        viewerId: STAFF,
+        canSeeEmail: false,
+        query: { view: 'mine', q: row?.reference },
+      });
+      expect(mine.cases.some((entry) => entry.ticketId === ticketId)).toBe(false);
+    });
+
+    it('records a missed deadline once and blocks email when no provider is configured', async () => {
+      const { sweep, dispatch } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      await db.query(
+        `update public.support_tickets set response_due_at = now() - interval '1 hour' where id = $1`,
+        [ticketId],
+      );
+      await sweep.recordMissedDeadlines(db);
+      await sweep.recordMissedDeadlines(db);
+      const breaches = await db.query<{ count: string }>(
+        `select count(*) from public.support_ticket_events where ticket_id = $1 and event_type = 'sla_breached'`,
+        [ticketId],
+      );
+      expect(Number(breaches[0]?.count)).toBe(1);
+
+      const ids = await db.query<{ id: string }>(
+        'select id from public.support_notifications where ticket_id = $1',
+        [ticketId],
+      );
+      await dispatch.dispatchSupportNotifications(db, { ids: ids.map((row) => row.id) });
+      const statuses = await db.query<{ status: string; error: string | null }>(
+        'select status, error from public.support_notifications where ticket_id = $1',
+        [ticketId],
+      );
+      expect(statuses.length).toBe(2);
+      expect(
+        statuses.every((row) => row.status === 'blocked' && row.error === 'email_not_configured'),
+      ).toBe(true);
+    });
+
+    it('owes the customer a reply again when a specialist takes back a case given to the assistant', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      await db.transaction(async (tx) =>
+        cases.takeOverCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      await db.transaction(async (tx) =>
+        cases.returnCaseToAssistant(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      let ticket = await db.query<{ waiting_on: string; response_due_at: string | null }>(
+        'select waiting_on, response_due_at from public.support_tickets where id = $1',
+        [ticketId],
+      );
+      expect(ticket[0]).toMatchObject({ waiting_on: 'none', response_due_at: null });
+      await db.transaction(async (tx) =>
+        cases.takeOverCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      ticket = await db.query(
+        'select waiting_on, response_due_at from public.support_tickets where id = $1',
+        [ticketId],
+      );
+      expect(ticket[0]?.waiting_on).toBe('support');
+      expect(ticket[0]?.response_due_at).not.toBeNull();
+    });
+
+    it('stops telling the customer support waits on them once the assistant answers again', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      await db.transaction((tx) =>
+        cases.replyToCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          clientMessageId: `wait${RUN}${Math.random().toString(36).slice(2, 8)}`,
+          body: 'Which invoice was it?',
+          then: 'awaiting_customer',
+        }),
+      );
+      const returned = await db.transaction(async (tx) =>
+        cases.returnCaseToAssistant(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      const ticket = await db.query<{ status: string; waiting_on: string }>(
+        'select status, waiting_on from public.support_tickets where id = $1',
+        [ticketId],
+      );
+      expect(ticket[0]).toMatchObject({ status: 'in_progress', waiting_on: 'none' });
+      expect(returned.messages.map((message) => message.eventType)).toContain(
+        'case_status_changed',
+      );
+    });
+
+    it('keeps an access recovery case with a person', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await db.transaction((tx) =>
+        cases.openOrReopenCase(tx, {
+          conversationId,
+          escalationReason: 'recovery',
+          category: 'account_access',
+          actor: { kind: 'customer', userId: CUSTOMER },
+        }),
+      );
+      await db.transaction(async (tx) =>
+        cases.takeOverCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      await expect(
+        db.transaction(async (tx) =>
+          cases.returnCaseToAssistant(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            expectedVersion: await version(ticketId),
+          }),
+        ),
+      ).rejects.toBeInstanceOf(cases.PersonOnlyCaseError);
+    });
+
+    it('keeps a recovery case with a person after the customer asks again and it is resolved and reopened', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await db.transaction((tx) =>
+        cases.openOrReopenCase(tx, {
+          conversationId,
+          escalationReason: 'recovery',
+          category: 'account_access',
+          actor: { kind: 'customer', userId: CUSTOMER },
+        }),
+      );
+      // The customer asks for a person again: the reason must stay 'recovery'.
+      await db.transaction((tx) =>
+        cases.openOrReopenCase(tx, {
+          conversationId,
+          escalationReason: 'user_requested',
+          actor: { kind: 'customer', userId: CUSTOMER },
+        }),
+      );
+      await db.transaction(async (tx) =>
+        cases.takeOverCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      await db.transaction(async (tx) =>
+        cases.updateCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          patch: { expectedVersion: await version(ticketId), status: 'resolved' },
+        }),
+      );
+      // Reopened by a new escalation after it was resolved.
+      await db.transaction((tx) =>
+        cases.openOrReopenCase(tx, {
+          conversationId,
+          escalationReason: 'ai_unable',
+          actor: { kind: 'customer', userId: CUSTOMER },
+        }),
+      );
+      await db.transaction(async (tx) =>
+        cases.updateCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          patch: { expectedVersion: await version(ticketId), status: 'awaiting_customer' },
+        }),
+      );
+      const [row] = await db.query<{ escalation_reason: string }>(
+        'select escalation_reason from public.support_tickets where id = $1',
+        [ticketId],
+      );
+      expect(row?.escalation_reason).toBe('recovery');
+      await expect(
+        db.transaction(async (tx) =>
+          cases.returnCaseToAssistant(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            expectedVersion: await version(ticketId),
+          }),
+        ),
+      ).rejects.toBeInstanceOf(cases.PersonOnlyCaseError);
+    });
+
+    it('ends links minted before a reopen, whether the customer or staff reopens', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      const epoch = async () =>
+        Number(
+          (
+            await db.query<{ access_epoch: number }>(
+              'select access_epoch from public.support_handoff_sessions where id = $1',
+              [conversationId],
+            )
+          )[0]?.access_epoch,
+        );
+      const resolve = () =>
+        db.transaction(async (tx) =>
+          cases.updateCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            patch: { expectedVersion: await version(ticketId), status: 'resolved' },
+          }),
+        );
+
+      await resolve();
+      const afterResolve = await epoch();
+      await customerSays(conversationId, 'It is broken again.');
+      expect(await epoch()).toBe(afterResolve + 1);
+
+      await resolve();
+      const afterSecondResolve = await epoch();
+      await db.transaction(async (tx) =>
+        cases.updateCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          patch: { expectedVersion: await version(ticketId), status: 'in_progress' },
+        }),
+      );
+      expect(await epoch()).toBe(afterSecondResolve + 1);
+    });
+
+    it('takes the urgent target for an accessibility barrier, however the case gets the category', async () => {
+      const { cases } = await modules();
+      const priorityOf = async (ticketId: string) =>
+        (
+          await db.query<{ priority: string }>(
+            'select priority from public.support_tickets where id = $1',
+            [ticketId],
+          )
+        )[0]?.priority;
+
+      // Opened as an accessibility report: urgent from the start.
+      const first = await newConversation();
+      const opened = await db.transaction((tx) =>
+        cases.openOrReopenCase(tx, {
+          conversationId: first,
+          escalationReason: 'user_requested',
+          category: 'accessibility',
+          actor: { kind: 'customer', userId: CUSTOMER },
+        }),
+      );
+      expect(await priorityOf(opened.ticketId)).toBe('urgent');
+
+      // A staff category change raises it, and staff cannot queue it lower afterwards.
+      const second = await newConversation();
+      const { ticketId } = await openCase(second);
+      expect(await priorityOf(ticketId)).toBe('normal');
+      await db.transaction(async (tx) =>
+        cases.updateCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          patch: { expectedVersion: await version(ticketId), category: 'accessibility' },
+        }),
+      );
+      expect(await priorityOf(ticketId)).toBe('urgent');
+      await db.transaction(async (tx) =>
+        cases.updateCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          patch: { expectedVersion: await version(ticketId), priority: 'low' },
+        }),
+      );
+      expect(await priorityOf(ticketId)).toBe('urgent');
+
+      // Reopened as an accessibility report after it was resolved under 'other'.
+      const third = await newConversation();
+      const later = await db.transaction((tx) =>
+        cases.openOrReopenCase(tx, {
+          conversationId: third,
+          escalationReason: 'user_requested',
+          actor: { kind: 'customer', userId: CUSTOMER },
+        }),
+      );
+      await db.transaction(async (tx) =>
+        cases.updateCase(tx, {
+          ticketId: later.ticketId,
+          staffUserId: STAFF,
+          patch: { expectedVersion: await version(later.ticketId), status: 'resolved' },
+        }),
+      );
+      await db.transaction((tx) =>
+        cases.openOrReopenCase(tx, {
+          conversationId: third,
+          escalationReason: 'user_requested',
+          category: 'accessibility',
+          actor: { kind: 'customer', userId: CUSTOMER },
+        }),
+      );
+      expect(await priorityOf(later.ticketId)).toBe('urgent');
+    });
+
+    it('shows Support the refund amounts the customer sees', async () => {
+      const { store } = await modules();
+      const service = await import('../desk-service');
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      await db.query(
+        `insert into public.billing_refund_requests
+           (user_id, charge_id, charge_kind, charge_amount_cents, charge_currency, charge_created_at,
+            reason, assessment, assessed_refund_cents, support_ticket_id, support_session_id,
+            requested_via)
+         values ($1, $2, 'plan', 2500, 'usd', now(), 'duplicate_charge', 'needs_review', 2500,
+                 $3, $4, 'support_assistant')`,
+        [
+          CUSTOMER,
+          `ch_desk_live_${RUN}_${Math.random().toString(36).slice(2, 8)}`,
+          ticketId,
+          conversationId,
+        ],
+      );
+      // D-2026-12-13-13: Support sees what the customer sees, refund amounts included.
+      const support = { userId: STAFF, canSeeAccount: true };
+
+      const row = (
+        await store.listDeskInbox(db, {
+          viewerId: STAFF,
+          canSeeEmail: true,
+          query: { view: 'refund_review' },
+        })
+      ).cases.find((entry) => entry.ticketId === ticketId);
+      expect(row?.pendingRefund).toMatchObject({ amountMinor: 2500, status: 'pending' });
+
+      const forSupport = await service.readDeskCaseDetail(db, ticketId, support);
+      expect(forSupport.case.pendingRefund?.amountMinor).toBe(2500);
+      expect(forSupport.refundRequests[0]).toMatchObject({
+        status: 'pending',
+        chargeAmountCents: 2500,
+        assessedRefundCents: 2500,
+      });
+    });
+
+    it('polls only the rows after the cursor, with the version to compare', async () => {
+      const service = await import('../desk-service');
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      const full = await service.readDeskCaseDetail(db, ticketId, {
+        userId: STAFF,
+        canSeeAccount: true,
+      });
+      await customerSays(conversationId, 'One more detail.');
+      const poll = await service.readDeskCasePoll(db, ticketId, full.nextAfter);
+      expect(poll.messages.map((message) => message.body)).toEqual(['One more detail.']);
+      expect(poll.version).toBe(full.case.version);
+      expect(poll.nextAfter).toBeGreaterThan(full.nextAfter);
+    });
+  },
+);

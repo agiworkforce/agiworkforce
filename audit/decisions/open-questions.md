@@ -273,3 +273,20 @@ Legal and compliance review:
     and hosted search, but did not change the settlement. Options: (A) keep
     absorbing the excess, which is today's behaviour; (B) settle the excess
     against the person's balance and show it as its own visible line.
+
+## From the support ecosystem branch of 2026-12-13
+
+Legal and compliance review:
+
+40. **A published archive entry for each runtime refund-policy change.** The
+    unused-purchase refund window, the refunds per account and the automatic
+    refund ceiling are governed settings (D-2026-12-13-05), and `/refund-policy`
+    states them as currently set, dated by the later of its text revision and the
+    last change to one of them (`readRefundPolicyChangedAt` in
+    `apps/web/lib/services/billing-refund-service.ts`). The settings audit record
+    (actor, time, old and new value) is the version history of those changes;
+    the repository archive of policy text
+    (`docs/compliance/policy-versions.json`, `content/legal/policy-archive/`)
+    captures only text revisions, so a reader of the archive cannot see a runtime
+    change. Options: (A) the audit record suffices (today's behaviour); (B) each
+    change of one of these settings also adds a published archive entry.

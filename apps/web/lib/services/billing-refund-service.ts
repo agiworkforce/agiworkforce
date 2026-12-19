@@ -8,7 +8,7 @@ import {
   refundingStoreOf,
   STATUTORY_REPAYMENT_DAYS,
   STATUTORY_WITHDRAWAL_DAYS,
-  UNUSED_REFUND_WINDOW_DAYS,
+  type RefundPolicy,
   type OperatorAccountBilling,
   type OperatorDisputeView,
   type OperatorRefundDecision,
@@ -21,10 +21,17 @@ import {
   type RefundRequestView,
   type RefundableChargeView,
 } from '@/lib/billing/refund-requests';
+import { MICROUSD_PER_USD } from '@agiworkforce/types';
+
 import { EEA_COUNTRY_CODES } from '@/lib/eu-access';
 import { logger } from '@/lib/logger';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import { getNeonDb } from '@/lib/server/neon-db';
+import {
+  SETTINGS_EVENT,
+  SETTING_RESOURCE_TYPE,
+  readSettingStrict,
+} from '@/lib/server/settings-registry';
 import { organizationFundingSubscriptionSql } from '@/lib/services/entitlement-resolution';
 import {
   CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX,
@@ -45,6 +52,7 @@ import {
   readStripeSubscriptionPayment,
   refundStripeCharge,
   retrieveStripeCharge,
+  retrieveStripeRefund,
 } from '@/lib/server/payments/stripe-provider';
 import { isStripeCustomerId, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { insertNotification } from '@/lib/services/notification-service';
@@ -71,9 +79,69 @@ export class RefundRequestRefusal extends Error {
   }
 }
 
+/**
+ * The discretionary refund policy as the settings registry resolves it now.
+ * Null when any value cannot be read or is not valid: the caller then refunds
+ * nothing automatically and leaves every request to a person, so a store that
+ * cannot be read never widens what is paid (D-2026-12-13-05).
+ */
+export async function readRefundPolicy(): Promise<RefundPolicy | null> {
+  const [window, perAccount, ceiling] = await Promise.all(
+    REFUND_POLICY_SETTING_KEYS.map((key) => readSettingStrict(key)),
+  );
+  if (!window || !perAccount || !ceiling) return null;
+  return {
+    unusedWindowDays: Number(window.value),
+    discretionaryPerAccount: Number(perAccount.value),
+    autoCeilingMicrousd: Number(ceiling.value),
+  };
+}
+
+/** The registry keys of the discretionary refund policy; changing one changes the published refund policy. */
+export const REFUND_POLICY_SETTING_KEYS = [
+  'REFUND_UNUSED_WINDOW_DAYS',
+  'REFUND_DISCRETIONARY_PER_ACCOUNT',
+  'REFUND_AUTO_CEILING_MICROUSD',
+] as const;
+
+/**
+ * When a refund-policy setting last changed (set or rolled back), from the
+ * settings audit record, which is the version history of these runtime values.
+ * Null when none has changed or the record cannot be read.
+ */
+export async function readRefundPolicyChangedAt(): Promise<Date | null> {
+  try {
+    const [row] = await getNeonDb().query<{ changed_at: string | Date | null }>(
+      `select max(created_at) as changed_at
+         from public.security_audit_logs
+        where event_type = $1
+          and details->>'resource_type' = $2
+          and details->>'resource_id' = any($3::text[])`,
+      [SETTINGS_EVENT, SETTING_RESOURCE_TYPE, REFUND_POLICY_SETTING_KEYS],
+    );
+    return row?.changed_at ? new Date(row.changed_at) : null;
+  } catch (error) {
+    logger.warn({ error }, 'The refund policy settings history could not be read');
+    return null;
+  }
+}
+
+const MICROUSD_PER_CENT = MICROUSD_PER_USD / 100;
+
+/** Refund metadata naming whether the refund ends the plan it pays back, for a refund that finishes later. */
+export const END_PLAN_METADATA_KEY = 'end_plan';
+
+/** Whether an automatic refund of this amount is above the configured ceiling (or cannot be compared to it). */
+function exceedsAutoCeiling(policy: RefundPolicy, currency: string, cents: number): boolean {
+  if (policy.autoCeilingMicrousd <= 0) return false;
+  if (currency.toLowerCase() !== 'usd') return true;
+  return cents * MICROUSD_PER_CENT > policy.autoCeilingMicrousd;
+}
+
 interface RefundRequestRow {
   id: string;
-  user_id: string;
+  /** Null once the account was erased (detached financial record, D-2026-12-13-12). */
+  user_id: string | null;
   charge_id: string;
   charge_kind: RefundChargeKind;
   charge_amount_cents: string | number;
@@ -322,6 +390,7 @@ function inWithdrawalWindow(charge: NormalizedCharge, now: Date): boolean {
 async function readUnsettledTopUpRefunds(
   db: DatabaseAdapter,
   userId: string,
+  excludeChargeId: string | null = null,
 ): Promise<UnsettledTopUpRefundRow[]> {
   return db.query<UnsettledTopUpRefundRow>(
     `select request.charge_id, request.charge_amount_cents,
@@ -330,6 +399,7 @@ async function readUnsettledTopUpRefunds(
       where request.user_id = $1
         and request.charge_kind = 'top_up'
         and not starts_with(request.charge_id, $2)
+        and request.charge_id is distinct from $4
         and (
           request.status = 'refunded'
           or (request.status = 'pending' and request.assessment <> 'needs_review')
@@ -340,7 +410,7 @@ async function readUnsettledTopUpRefunds(
              and clawback.transaction_type = 'refund'
              and clawback.description = $3 || request.charge_id
         )`,
-    [userId, STORE_CHARGE_ID_PREFIX, CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX],
+    [userId, STORE_CHARGE_ID_PREFIX, CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX, excludeChargeId],
   );
 }
 
@@ -431,10 +501,15 @@ async function readSeatMemberUsage(
   };
 }
 
-async function readRefundFacts(db: DatabaseAdapter, userId: string): Promise<RefundFacts> {
+async function readRefundFacts(
+  db: DatabaseAdapter,
+  userId: string,
+  excludeChargeId: string | null = null,
+): Promise<RefundFacts> {
   // Read before the balance: a clawback committing between the two reads is then
   // subtracted twice rather than missed, so the purchased pool is never overstated.
-  const unsettled = await readUnsettledTopUpRefunds(db, userId);
+  // A request being re-assessed does not reserve against itself.
+  const unsettled = await readUnsettledTopUpRefunds(db, userId, excludeChargeId);
   const [credits] = await db.query<{
     credits_allocated_microusd: string | number;
     credits_used_microusd: string | number;
@@ -641,6 +716,31 @@ function assessRefundRequest(input: {
   owedOnWithdrawalCents: number | null;
   unused: boolean;
   priorDiscretionaryRefunds: number;
+  /** Null when the policy could not be read: nothing then settles automatically. */
+  policy: RefundPolicy | null;
+  now: Date;
+}): RefundDecision {
+  const decision = assessUnderPolicy(input);
+  if (decision.assessment === 'needs_review' || decision.refundCents === null) return decision;
+  if (
+    !input.policy ||
+    exceedsAutoCeiling(input.policy, currencyOf(input.charge), decision.refundCents)
+  ) {
+    // A person decides; a statutory amount stays recorded as the floor they must pay.
+    return { assessment: 'needs_review', refundCents: decision.refundCents };
+  }
+  return decision;
+}
+
+function assessUnderPolicy(input: {
+  charge: NormalizedCharge;
+  reason: RefundRequestReason;
+  country: string | null;
+  withdrawalCents: number | null;
+  owedOnWithdrawalCents: number | null;
+  unused: boolean;
+  priorDiscretionaryRefunds: number;
+  policy: RefundPolicy | null;
   now: Date;
 }): RefundDecision {
   if (BILLING_ERROR_REASONS.has(input.reason)) {
@@ -654,9 +754,11 @@ function assessRefundRequest(input: {
     return { assessment: 'statutory_withdrawal', refundCents: withdrawalCents };
   }
   if (
+    input.policy &&
     input.unused &&
-    input.priorDiscretionaryRefunds === 0 &&
-    isWithinDays(input.charge.createdAt, UNUSED_REFUND_WINDOW_DAYS, input.now)
+    input.policy.unusedWindowDays > 0 &&
+    input.priorDiscretionaryRefunds < input.policy.discretionaryPerAccount &&
+    isWithinDays(input.charge.createdAt, input.policy.unusedWindowDays, input.now)
   ) {
     return { assessment: 'unused_within_policy', refundCents: refundableCentsOf(input.charge) };
   }
@@ -757,13 +859,18 @@ export async function listRefundableCharges(
   );
 }
 
-async function countDiscretionaryRefunds(db: DatabaseAdapter, userId: string): Promise<number> {
+async function countDiscretionaryRefunds(
+  db: DatabaseAdapter,
+  userId: string,
+  excludeChargeId: string | null = null,
+): Promise<number> {
   const [row] = await db.query<{ refunds: string | number }>(
     `select count(*) as refunds from public.billing_refund_requests
       where user_id = $1
         and status in ('pending', 'refunded')
-        and assessment = 'unused_within_policy'`,
-    [userId],
+        and assessment = 'unused_within_policy'
+        and charge_id is distinct from $2`,
+    [userId, excludeChargeId],
   );
   return Number(row?.refunds ?? 0);
 }
@@ -835,6 +942,8 @@ async function recordRefundDecision(
 }
 
 async function notifyRefundDecision(db: DatabaseAdapter, row: RefundRequestRow): Promise<boolean> {
+  // A detached request has no account left to tell.
+  if (!row.user_id) return false;
   const refunded = row.status === 'refunded';
   const store = refundingStoreOf(row.charge_id);
   try {
@@ -950,6 +1059,19 @@ async function settlePendingRequest(
   });
 }
 
+/** Where a request was filed from; a support filing names its conversation and case. */
+export interface RefundRequestOrigin {
+  requestedVia: 'form' | 'support_assistant' | 'staff';
+  supportSessionId: string | null;
+  supportTicketId: string | null;
+}
+
+const FORM_ORIGIN: RefundRequestOrigin = {
+  requestedVia: 'form',
+  supportSessionId: null,
+  supportTicketId: null,
+};
+
 export interface FileRefundRequestInput {
   db: DatabaseAdapter;
   userId: string;
@@ -957,7 +1079,32 @@ export interface FileRefundRequestInput {
   chargeId: string;
   reason: RefundRequestReason;
   details: string | null;
+  origin?: RefundRequestOrigin;
+  /**
+   * What the customer was shown and confirmed (the support card): filing refuses
+   * when its own assessment, made under the account lock, comes out different.
+   */
+  expect?: { outcome: 'automatic' | 'review'; amountCents: number | null };
   now?: Date;
+}
+
+/**
+ * What happened at the payment provider when a request was filed, so a caller
+ * can tell the customer the truth: refunded (the provider confirmed it),
+ * provider_pending (the provider holds the refund but has not finished it),
+ * provider_rejected (the provider refused; a person completes it), failed (the
+ * provider could not be reached; the request stays pending), review (a person
+ * decides; nothing was sent), existing (the charge already had a request).
+ */
+export type RefundSettlement =
+  'refunded' | 'provider_pending' | 'provider_rejected' | 'failed' | 'review' | 'existing';
+
+export interface FiledRefundRequest {
+  request: RefundRequestView;
+  created: boolean;
+  settlement: RefundSettlement;
+  /** The provider's state of the refund when one exists (pending, requires_action, succeeded, failed, canceled). */
+  providerRefundStatus: string | null;
 }
 
 async function insertRefundRequest(
@@ -971,8 +1118,8 @@ async function insertRefundRequest(
     `insert into public.billing_refund_requests (
        user_id, charge_id, charge_kind, charge_amount_cents, charge_currency,
        charge_created_at, reason, details, statutory_withdrawal, billing_country, assessment,
-       assessed_refund_cents
-     ) values ($1, $2, $3, $4, $5, $6::timestamptz, $7, $8, $9, $10, $11, $12)
+       assessed_refund_cents, requested_via, support_session_id, support_ticket_id
+     ) values ($1, $2, $3, $4, $5, $6::timestamptz, $7, $8, $9, $10, $11, $12, $13, $14, $15)
      on conflict do nothing
      returning ${REQUEST_COLUMNS}`,
     [
@@ -988,6 +1135,9 @@ async function insertRefundRequest(
       country,
       decision.assessment,
       decision.refundCents,
+      (input.origin ?? FORM_ORIGIN).requestedVia,
+      (input.origin ?? FORM_ORIGIN).supportSessionId,
+      (input.origin ?? FORM_ORIGIN).supportTicketId,
     ],
   );
   if (row) return { row, created: true };
@@ -996,12 +1146,20 @@ async function insertRefundRequest(
   return { row: existing, created: false };
 }
 
+interface AutomaticSettlement {
+  row: RefundRequestRow;
+  settlement: RefundSettlement;
+  providerRefundStatus: string | null;
+}
+
 async function settleAutomatically(
   input: FileRefundRequestInput,
   row: RefundRequestRow,
-): Promise<RefundRequestRow> {
+): Promise<AutomaticSettlement> {
   const amountCents = numberOrNull(row.assessed_refund_cents);
-  if (amountCents === null || amountCents <= 0) return row;
+  if (amountCents === null || amountCents <= 0) {
+    return { row, settlement: 'review', providerRefundStatus: null };
+  }
 
   const ownerDb = getNeonDb();
   let outcome: PendingRequestSettlementOutcome;
@@ -1013,7 +1171,11 @@ async function settleAutomatically(
       chargeId: row.charge_id,
       amountCents,
       stripeReason: 'requested_by_customer',
-      metadata: { assessment: row.assessment },
+      // The plan ends with the refund (the refund policy); a refund Stripe finishes later reads this.
+      metadata: {
+        assessment: row.assessment,
+        [END_PLAN_METADATA_KEY]: String(row.charge_kind === 'plan'),
+      },
       decidedBy: 'automatic',
       decidedByUserId: null,
       note: null,
@@ -1034,14 +1196,14 @@ async function settleAutomatically(
       { error, requestId: row.id, chargeId: row.charge_id, userId: input.userId },
       'Automatic refund could not be completed; the request stays pending and is retried when it is filed again or an operator completes it',
     );
-    return row;
+    return { row, settlement: 'failed', providerRefundStatus: null };
   }
   if (outcome.kind === 'rejected') {
     logger.warn(
       { requestId: row.id, chargeId: row.charge_id, code: outcome.code },
       'Stripe refused an automatic refund; the request waits for an operator',
     );
-    return row;
+    return { row, settlement: 'provider_rejected', providerRefundStatus: null };
   }
   if (outcome.kind === 'pending') {
     logger.info(
@@ -1053,11 +1215,32 @@ async function settleAutomatically(
       },
       'Stripe has not finished an automatic refund; the request stays pending until it succeeds',
     );
-    return row;
+    await recordProviderRefundState(ownerDb, row.id, {
+      reference: outcome.refund.reference,
+      status: outcome.refund.status,
+      failureReason: null,
+    });
+    return {
+      row,
+      settlement: 'provider_pending',
+      providerRefundStatus: outcome.refund.status,
+    };
   }
-  if (outcome.kind === 'not_pending') return outcome.row ?? row;
+  if (outcome.kind === 'not_pending') {
+    const current = outcome.row ?? row;
+    return {
+      row: current,
+      settlement: current.status === 'refunded' ? 'refunded' : 'existing',
+      providerRefundStatus: null,
+    };
+  }
+  await recordProviderRefundState(ownerDb, outcome.row.id, {
+    reference: outcome.refund.reference,
+    status: outcome.refund.status,
+    failureReason: null,
+  });
   await notifyRefundDecision(ownerDb, outcome.row);
-  return outcome.row;
+  return { row: outcome.row, settlement: 'refunded', providerRefundStatus: outcome.refund.status };
 }
 
 async function subscriptionOfPlanCharge(chargeId: string): Promise<string | null> {
@@ -1066,22 +1249,19 @@ async function subscriptionOfPlanCharge(chargeId: string): Promise<string | null
   return payment?.subscriptionReference ?? null;
 }
 
-export async function fileRefundRequest(
-  input: FileRefundRequestInput,
-): Promise<{ request: RefundRequestView; created: boolean }> {
-  const existing = await findRequestForCharge(input.db, input.userId, input.chargeId);
-  if (existing) {
-    const settled =
-      existing.status === 'pending' &&
-      existing.assessment !== 'needs_review' &&
-      !refundingStoreOf(existing.charge_id)
-        ? await settleAutomatically(input, existing)
-        : existing;
-    return { request: toRefundRequestView(settled), created: false };
-  }
+export interface RefundChargeAssessment {
+  charge: NormalizedCharge;
+  country: string | null;
+  decision: RefundDecision;
+}
 
-  const charge = await retrieveStripeCharge(input.chargeId);
-  if (!charge || charge.customerReference !== input.customerId) {
+/**
+ * The payment as the provider holds it, checked against the account: it must
+ * be the account's own, settled, undisputed and not already refunded.
+ */
+async function refundableChargeOf(customerId: string, chargeId: string): Promise<NormalizedCharge> {
+  const charge = await retrieveStripeCharge(chargeId);
+  if (!charge || charge.customerReference !== customerId) {
     throw new RefundRequestRefusal('That payment is not on your account.', 404);
   }
   if (!charge.settled) {
@@ -1099,11 +1279,199 @@ export async function fileRefundRequest(
   if (refundableCentsOf(charge) <= 0) {
     throw new RefundRequestRefusal('That payment has already been refunded.', 409);
   }
+  return charge;
+}
 
+/** The one assessment both a preview and a filing use, read on `db` (the filing's locked transaction). */
+async function assessChargeOn(
+  db: DatabaseAdapter,
+  input: {
+    userId: string;
+    reason: RefundRequestReason;
+    now: Date;
+    policy: RefundPolicy | null;
+    /** The request being re-assessed, which must not count against itself. */
+    reassessing?: string | null;
+  },
+  charge: NormalizedCharge,
+  country: string | null,
+  subscriptionPayment: NormalizedSubscriptionPayment | null,
+): Promise<RefundDecision> {
+  const withdrawalWindow = inWithdrawalWindow(charge, input.now);
+  const facts = await readRefundFacts(db, input.userId, input.reassessing ?? null);
+  return assessRefundRequest({
+    charge,
+    reason: input.reason,
+    country,
+    withdrawalCents: withdrawalWindow
+      ? withdrawalTermsFor(charge, facts, subscriptionPayment).refundCents
+      : null,
+    owedOnWithdrawalCents: withdrawalWindow
+      ? statutoryWithdrawalCents(charge, facts, subscriptionPayment)
+      : null,
+    unused: isUnused(charge, facts, subscriptionPayment),
+    priorDiscretionaryRefunds: await countDiscretionaryRefunds(
+      db,
+      input.userId,
+      input.reassessing ?? null,
+    ),
+    policy: input.policy,
+    now: input.now,
+  });
+}
+
+/**
+ * What filing a refund request for this payment would decide now, without
+ * filing it: the confirmation card shows this, and filing refuses to go ahead
+ * when its own assessment no longer matches what the customer was shown.
+ */
+export async function previewRefundAssessment(input: {
+  db: DatabaseAdapter;
+  userId: string;
+  customerId: string;
+  chargeId: string;
+  reason: RefundRequestReason;
+  now?: Date;
+}): Promise<RefundChargeAssessment> {
+  const charge = await refundableChargeOf(input.customerId, input.chargeId);
   const now = input.now ?? new Date();
+  const policy = await readRefundPolicy();
   const country = await billingCountryOf(charge);
-  const withdrawalWindow = inWithdrawalWindow(charge, now);
-  const subscriptionPayment = withdrawalWindow ? await subscriptionPaymentOf(charge) : null;
+  const subscriptionPayment = inWithdrawalWindow(charge, now)
+    ? await subscriptionPaymentOf(charge)
+    : null;
+  const decision = await assessChargeOn(
+    input.db,
+    { userId: input.userId, reason: input.reason, now, policy },
+    charge,
+    country,
+    subscriptionPayment,
+  );
+  return { charge, country, decision };
+}
+
+/** The already-filed request for a payment on this account, if any. */
+export async function findRefundRequestForCharge(
+  db: DatabaseAdapter,
+  userId: string,
+  chargeId: string,
+): Promise<RefundRequestView | null> {
+  const row = await findRequestForCharge(db, userId, chargeId);
+  return row ? toRefundRequestView(row) : null;
+}
+
+function isAutomatic(decision: RefundDecision): boolean {
+  return decision.assessment !== 'needs_review' && (decision.refundCents ?? 0) > 0;
+}
+
+const CHANGED_SINCE_OFFERED =
+  'Something about this payment changed since the refund was offered, so nothing was refunded. Ask again to see the current offer.';
+
+function assertExpected(input: FileRefundRequestInput, decision: RefundDecision): void {
+  if (!input.expect) return;
+  const outcome = isAutomatic(decision) ? 'automatic' : 'review';
+  if (outcome !== input.expect.outcome || decision.refundCents !== input.expect.amountCents) {
+    throw new RefundRequestRefusal(CHANGED_SINCE_OFFERED, 409);
+  }
+}
+
+/**
+ * A pending request the policy settled automatically is assessed again before it
+ * is settled on a later filing: credits spent since, or another refund since, can
+ * change what is owed. Under the account lock, like a first filing. A request
+ * Stripe already holds a refund for is left alone (that refund is what settles
+ * it). Returns the request as it now stands; one that is no longer automatic is
+ * moved to review with its new amount.
+ */
+async function reassessPendingRequest(
+  input: FileRefundRequestInput,
+  existing: RefundRequestRow,
+): Promise<RefundRequestRow> {
+  const { active } = await findStripeRefundsForRequest(existing.charge_id, existing.id);
+  if (active) return existing;
+  const charge = await retrieveStripeCharge(existing.charge_id);
+  if (!charge || charge.customerReference !== input.customerId) {
+    throw new RefundRequestRefusal('That payment is not on your account.', 404);
+  }
+  const now = input.now ?? new Date();
+  const policy = await readRefundPolicy();
+  const country = await billingCountryOf(charge);
+  const subscriptionPayment = inWithdrawalWindow(charge, now)
+    ? await subscriptionPaymentOf(charge)
+    : null;
+  return input.db.transaction(async (tx) => {
+    await tx.query(REFUND_REQUEST_LOCK_SQL, [input.userId]);
+    const decision = await assessChargeOn(
+      tx,
+      {
+        userId: input.userId,
+        reason: existing.reason,
+        now,
+        policy,
+        reassessing: existing.charge_id,
+      },
+      charge,
+      country,
+      subscriptionPayment,
+    );
+    assertExpected(input, decision);
+    const assessed = numberOrNull(existing.assessed_refund_cents);
+    if (decision.assessment === existing.assessment && decision.refundCents === assessed) {
+      return existing;
+    }
+    const [updated] = await tx.query<RefundRequestRow>(
+      `update public.billing_refund_requests
+          set assessment = $2, assessed_refund_cents = $3, updated_at = now()
+        where id = $1 and user_id = $4 and status = 'pending'
+        returning ${REQUEST_COLUMNS}`,
+      [existing.id, decision.assessment, decision.refundCents, input.userId],
+    );
+    return updated ?? existing;
+  });
+}
+
+export async function fileRefundRequest(
+  input: FileRefundRequestInput,
+): Promise<FiledRefundRequest> {
+  const existing = await findRequestForCharge(input.db, input.userId, input.chargeId);
+  if (existing) {
+    if (
+      existing.status === 'pending' &&
+      existing.assessment !== 'needs_review' &&
+      !refundingStoreOf(existing.charge_id)
+    ) {
+      const current = await reassessPendingRequest(input, existing);
+      if (current.assessment === 'needs_review') {
+        return {
+          request: toRefundRequestView(current),
+          created: false,
+          settlement: 'review',
+          providerRefundStatus: null,
+        };
+      }
+      const settled = await settleAutomatically(input, current);
+      return {
+        request: toRefundRequestView(settled.row),
+        created: false,
+        settlement: settled.settlement,
+        providerRefundStatus: settled.providerRefundStatus,
+      };
+    }
+    return {
+      request: toRefundRequestView(existing),
+      created: false,
+      settlement: 'existing',
+      providerRefundStatus: null,
+    };
+  }
+
+  const charge = await refundableChargeOf(input.customerId, input.chargeId);
+  const now = input.now ?? new Date();
+  const policy = await readRefundPolicy();
+  const country = await billingCountryOf(charge);
+  const subscriptionPayment = inWithdrawalWindow(charge, now)
+    ? await subscriptionPaymentOf(charge)
+    : null;
 
   // A pending request reserves what it will refund until the webhook claws the
   // credits back, so concurrent filings must assess one at a time per account.
@@ -1112,28 +1480,377 @@ export async function fileRefundRequest(
     const filed = await findRequestForCharge(tx, input.userId, charge.reference);
     if (filed) return { row: filed, created: false };
 
-    const facts = await readRefundFacts(tx, input.userId);
-    const decision = assessRefundRequest({
+    const decision = await assessChargeOn(
+      tx,
+      { userId: input.userId, reason: input.reason, now, policy },
       charge,
-      reason: input.reason,
       country,
-      withdrawalCents: withdrawalWindow
-        ? withdrawalTermsFor(charge, facts, subscriptionPayment).refundCents
-        : null,
-      owedOnWithdrawalCents: withdrawalWindow
-        ? statutoryWithdrawalCents(charge, facts, subscriptionPayment)
-        : null,
-      unused: isUnused(charge, facts, subscriptionPayment),
-      priorDiscretionaryRefunds: await countDiscretionaryRefunds(tx, input.userId),
-      now,
-    });
+      subscriptionPayment,
+    );
+    assertExpected(input, decision);
     return insertRefundRequest(tx, input, charge, country, decision);
   });
   if (!created || row.assessment === 'needs_review') {
-    return { request: toRefundRequestView(row), created };
+    return {
+      request: toRefundRequestView(row),
+      created,
+      settlement: created ? 'review' : 'existing',
+      providerRefundStatus: null,
+    };
   }
   const settled = await settleAutomatically(input, row);
-  return { request: toRefundRequestView(settled), created };
+  return {
+    request: toRefundRequestView(settled.row),
+    created,
+    settlement: settled.settlement,
+    providerRefundStatus: settled.providerRefundStatus,
+  };
+}
+
+const PROVIDER_REFUND_STATUSES: ReadonlySet<string> = new Set([
+  'pending',
+  'requires_action',
+  'succeeded',
+  'failed',
+  'canceled',
+]);
+
+/**
+ * What the payment provider last said about a request's refund (0476). It is a
+ * record of the provider's state, not the decision: a failed refund leaves the
+ * request pending for a person, and only a succeeded one records it refunded.
+ */
+async function recordProviderRefundState(
+  db: DatabaseAdapter,
+  requestId: string,
+  refund: { reference: string; status: string | null; failureReason: string | null },
+): Promise<void> {
+  if (!refund.status || !PROVIDER_REFUND_STATUSES.has(refund.status)) return;
+  try {
+    await db.execute(
+      `update public.billing_refund_requests
+          set provider_refund_id = $2,
+              provider_refund_status = $3,
+              provider_failure_reason = $4,
+              provider_refund_checked_at = now(),
+              updated_at = now()
+        where id = $1
+          -- A late report never moves the same refund backwards: 'pending' never
+          -- overwrites a final state, and a failed or canceled refund stays failed
+          -- (Stripe moves succeeded to failed, never failed to succeeded).
+          and not (
+            provider_refund_id is not distinct from $2
+            and (
+              (provider_refund_status in ('succeeded', 'failed', 'canceled')
+                and $3 in ('pending', 'requires_action'))
+              or provider_refund_status in ('failed', 'canceled')
+            )
+          )`,
+      [requestId, refund.reference, refund.status, refund.failureReason?.slice(0, 64) ?? null],
+    );
+  } catch (error) {
+    logger.warn({ error, requestId }, 'The provider refund state could not be recorded');
+  }
+}
+
+export interface RefundRequestLink {
+  requestId: string;
+  /** Null for a request detached when its account was erased. */
+  userId: string | null;
+  status: RefundRequestStatus;
+  supportSessionId: string | null;
+  supportTicketId: string | null;
+  providerRefundId: string | null;
+  providerRefundStatus: string | null;
+}
+
+export interface ProviderRefundReconciliation {
+  link: RefundRequestLink;
+  request: RefundRequestView;
+  /** What changed in the request: refunded (now recorded), reopened (a refund that had succeeded failed), none. */
+  change: 'refunded' | 'reopened' | 'failed_while_pending' | 'none';
+  /** The plan the refund paid back was ended in Stripe by this reconciliation. */
+  planEnded: boolean;
+}
+
+/**
+ * Brings a request in line with a refund the provider reports (a webhook, or a
+ * read-back when a webhook is late). Succeeded records the refund once;
+ * failed or canceled after it had been recorded puts the request back to
+ * pending for a person, since the money did not go back; pending records only
+ * the provider state. Safe to repeat: each change applies only from the state
+ * it expects.
+ */
+export interface ProviderRefundReport {
+  reference: string;
+  requestId: string;
+  chargeReference: string | null;
+  status: string | null;
+  amountMinorUnits: number;
+  failureReason: string | null;
+  operatorUserId: string | null;
+  /** The refund was made to end the plan it pays back (its metadata says so). */
+  endPlan: boolean;
+}
+
+/** As `reconcileProviderRefund`, inside a transaction the caller holds (the webhook's event transaction). */
+export async function reconcileProviderRefundIn(
+  tx: DatabaseAdapter,
+  refund: ProviderRefundReport,
+): Promise<ProviderRefundReconciliation | null> {
+  const locked = await lockRefundRequest(tx, refund.requestId);
+  if (!locked || (refund.chargeReference && locked.charge_id !== refund.chargeReference)) {
+    return null;
+  }
+  if (locked.user_id === null) {
+    // Detached at erasure and closed (D-2026-12-13-12): the provider's state is kept on
+    // the financial record, but the request is never reopened, decided or announced.
+    await recordProviderRefundState(tx, locked.id, refund);
+    const link = await readRefundRequestLink(tx, locked.id);
+    return link
+      ? { link, request: toRefundRequestView(locked), change: 'none', planEnded: false }
+      : null;
+  }
+  let row = locked;
+  let change: ProviderRefundReconciliation['change'] = 'none';
+  const [recorded] = await tx.query<{
+    provider_refund_id: string | null;
+    provider_refund_status: string | null;
+  }>(
+    'select provider_refund_id, provider_refund_status from public.billing_refund_requests where id = $1',
+    [locked.id],
+  );
+  // A success reported after the same refund was seen failed is stale: no money moved.
+  const knownFailed =
+    recorded?.provider_refund_id === refund.reference &&
+    (recorded.provider_refund_status === 'failed' ||
+      recorded.provider_refund_status === 'canceled');
+  if (refund.status === 'succeeded' && locked.status === 'pending' && !knownFailed) {
+    const decided = await recordRefundDecision(tx, {
+      requestId: locked.id,
+      status: 'refunded',
+      decidedBy: refund.operatorUserId ? 'operator' : 'automatic',
+      decidedByUserId: refund.operatorUserId,
+      refundAmountCents: refund.amountMinorUnits,
+      stripeRefundId: refund.reference,
+      note: null,
+    });
+    if (decided) {
+      row = decided;
+      change = 'refunded';
+    }
+  } else if (
+    (refund.status === 'failed' || refund.status === 'canceled') &&
+    locked.status === 'refunded'
+  ) {
+    const [reopened] = await tx.query<RefundRequestRow>(
+      `update public.billing_refund_requests
+          set status = 'pending', decided_by = null, decided_by_user_id = null,
+              decided_at = null, refund_amount_cents = null, stripe_refund_id = null,
+              updated_at = now()
+        where id = $1 and status = 'refunded' and stripe_refund_id = $2
+        returning ${REQUEST_COLUMNS}`,
+      [locked.id, refund.reference],
+    );
+    if (reopened) {
+      row = reopened;
+      change = 'reopened';
+    }
+  } else if (
+    (refund.status === 'failed' || refund.status === 'canceled') &&
+    locked.status === 'pending'
+  ) {
+    change = 'failed_while_pending';
+  }
+  await recordProviderRefundState(tx, locked.id, refund);
+  const link = await readRefundRequestLink(tx, locked.id);
+  if (!link) return null;
+  let planEnded = false;
+  if (change === 'refunded') {
+    // A refund Stripe finished later than it was made ends the plan only now, as the
+    // decision that made it said; settling a pending refund leaves that to this step.
+    if (refund.endPlan && locked.charge_kind === 'plan') {
+      planEnded = await endPlanAfterRefund(await subscriptionOfPlanCharge(locked.charge_id), {
+        requestId: locked.id,
+        chargeId: locked.charge_id,
+      });
+    }
+    await notifyRefundDecision(tx, row);
+  }
+  return { link, request: toRefundRequestView(row), change, planEnded };
+}
+
+/**
+ * Brings a request in line with a refund the provider reports (a webhook, or a
+ * read-back when a webhook is late). Succeeded records the refund once;
+ * failed or canceled after it had been recorded puts the request back to
+ * pending for a person, since the money did not go back; pending records only
+ * the provider state. Safe to repeat: each change applies only from the state
+ * it expects.
+ */
+export async function reconcileProviderRefund(
+  db: DatabaseAdapter,
+  refund: ProviderRefundReport,
+): Promise<ProviderRefundReconciliation | null> {
+  return db.transaction((tx) => reconcileProviderRefundIn(tx, refund));
+}
+
+/**
+ * Reads a pending request's refund back from the provider and reconciles it,
+ * for when the provider's webhook is late or was lost. Null when the provider
+ * holds no refund for the request.
+ */
+export async function refreshRefundRequestFromProvider(
+  db: DatabaseAdapter,
+  requestId: string,
+): Promise<ProviderRefundReconciliation | null> {
+  const [row] = await db.query<{
+    charge_id: string;
+    stripe_refund_id: string | null;
+    provider_refund_id: string | null;
+  }>(
+    'select charge_id, stripe_refund_id, provider_refund_id from public.billing_refund_requests where id = $1',
+    [requestId],
+  );
+  if (!row || refundingStoreOf(row.charge_id)) return null;
+  // The refund the request already names (a recorded or a pending one), else the
+  // active one Stripe holds for it under the request's metadata.
+  const known = row.stripe_refund_id ?? row.provider_refund_id;
+  let reference = known;
+  if (!reference) {
+    const { active } = await findStripeRefundsForRequest(row.charge_id, requestId);
+    reference = active && active.outcome !== 'rejected' ? active.refund.reference : null;
+  }
+  const read = reference ? await retrieveStripeRefund(reference) : null;
+  const report: ProviderRefundReport | null =
+    read && read.requestId === requestId && read.chargeReference === row.charge_id
+      ? {
+          reference: read.refund.reference,
+          requestId,
+          chargeReference: row.charge_id,
+          status: read.refund.status,
+          amountMinorUnits: read.refund.amount.minorUnits,
+          failureReason: read.failureReason,
+          operatorUserId: read.metadata['operator_user_id'] ?? null,
+          endPlan: read.metadata[END_PLAN_METADATA_KEY] === 'true',
+        }
+      : null;
+  return report ? reconcileProviderRefund(db, report) : null;
+}
+
+/** A support case's refund request as Finance reviews it: the request, its statutory terms and where it came from. */
+export interface RefundReviewRecord {
+  request: PendingRefundRequestView;
+  chargeId: string;
+  link: RefundRequestLink;
+  providerRefundCheckedAt: string | null;
+  providerFailureReason: string | null;
+  requestedVia: string;
+}
+
+/**
+ * The refund request a support case reviews: the pending one linked to the
+ * case, else the newest. Staff only; the caller checks the capability.
+ */
+export async function readRefundRequestForCase(
+  db: DatabaseAdapter,
+  input: { ticketId: string; requestId?: string },
+  now: Date = new Date(),
+): Promise<RefundReviewRecord | null> {
+  const [row] = await db.query<
+    RefundRequestRow & {
+      support_session_id: string | null;
+      support_ticket_id: string | null;
+      provider_refund_id: string | null;
+      provider_refund_status: string | null;
+      provider_refund_checked_at: string | Date | null;
+      provider_failure_reason: string | null;
+      requested_via: string;
+    }
+  >(
+    `select ${REQUEST_COLUMNS}, support_session_id, support_ticket_id, provider_refund_id,
+            provider_refund_status, provider_refund_checked_at, provider_failure_reason,
+            requested_via
+       from public.billing_refund_requests
+      where support_ticket_id = $1 and ($2::uuid is null or id = $2::uuid)
+      order by (status = 'pending') desc, created_at desc
+      limit 1`,
+    [input.ticketId, input.requestId ?? null],
+  );
+  if (!row) return null;
+  return {
+    request: { ...toOperatorRequestView(row), statutory: statutoryTermsOf(row, now) },
+    chargeId: row.charge_id,
+    link: {
+      requestId: row.id,
+      userId: row.user_id,
+      status: row.status,
+      supportSessionId: row.support_session_id,
+      supportTicketId: row.support_ticket_id,
+      providerRefundId: row.provider_refund_id,
+      providerRefundStatus: row.provider_refund_status,
+    },
+    providerRefundCheckedAt: row.provider_refund_checked_at
+      ? iso(row.provider_refund_checked_at)
+      : null,
+    providerFailureReason: row.provider_failure_reason,
+    requestedVia: row.requested_via,
+  };
+}
+
+/**
+ * Whether Stripe made a refund for this operator action, for the staff limit to
+ * decide whether a failed attempt still counts: a request's refund is found by its
+ * metadata, a direct charge refund by the refunded amount having grown.
+ */
+export async function operatorRefundWasMade(input: {
+  chargeId: string;
+  requestId: string | null;
+  refundedBeforeCents: number | null;
+}): Promise<boolean> {
+  if (input.requestId) {
+    return (await findStripeRefundsForRequest(input.chargeId, input.requestId)).active !== null;
+  }
+  const charge = await retrieveStripeCharge(input.chargeId);
+  if (!charge || input.refundedBeforeCents === null) return true;
+  return charge.refundedMinorUnits > input.refundedBeforeCents;
+}
+
+/** How much of a payment is already refunded, read before an operator refund runs. */
+export async function refundedCentsOf(chargeId: string): Promise<number | null> {
+  return (await retrieveStripeCharge(chargeId))?.refundedMinorUnits ?? null;
+}
+
+/** The conversation and provider state of a request, for support views. */
+export async function readRefundRequestLink(
+  db: DatabaseAdapter,
+  requestId: string,
+): Promise<RefundRequestLink | null> {
+  const [row] = await db.query<{
+    id: string;
+    user_id: string;
+    status: RefundRequestStatus;
+    support_session_id: string | null;
+    support_ticket_id: string | null;
+    provider_refund_id: string | null;
+    provider_refund_status: string | null;
+  }>(
+    `select id, user_id, status, support_session_id, support_ticket_id, provider_refund_id,
+            provider_refund_status
+       from public.billing_refund_requests where id = $1`,
+    [requestId],
+  );
+  return row
+    ? {
+        requestId: row.id,
+        userId: row.user_id,
+        status: row.status,
+        supportSessionId: row.support_session_id,
+        supportTicketId: row.support_ticket_id,
+        providerRefundId: row.provider_refund_id,
+        providerRefundStatus: row.provider_refund_status,
+      }
+    : null;
 }
 
 export async function listPendingRefundRequests(
@@ -1403,9 +2120,11 @@ export async function issueOperatorRefund(
       )
     : [];
 
+  // The plan this payment paid for, never whatever subscription the account holds
+  // now (which may be a later or a different plan).
   const endPlan = async (): Promise<boolean> =>
     input.endPlan && chargeKindOf(charge) === 'plan'
-      ? endPlanAfterRefund(owner?.stripe_subscription_id ?? null, {
+      ? endPlanAfterRefund((await subscriptionPaymentOf(charge))?.subscriptionReference ?? null, {
           chargeId: charge.reference,
           operatorUserId: input.operatorUserId,
         })
@@ -1439,7 +2158,10 @@ export async function issueOperatorRefund(
       chargeId: charge.reference,
       amountCents,
       stripeReason: input.stripeReason,
-      metadata: { operator_user_id: input.operatorUserId },
+      metadata: {
+        operator_user_id: input.operatorUserId,
+        [END_PLAN_METADATA_KEY]: String(input.endPlan && chargeKindOf(charge) === 'plan'),
+      },
       decidedBy: 'operator',
       decidedByUserId: input.operatorUserId,
       note: input.note,
@@ -1452,6 +2174,11 @@ export async function issueOperatorRefund(
       throw new RefundRequestRefusal('That refund request is not pending for this payment.', 409);
     }
     if (outcome.kind === 'rejected') throw refusal(outcome.code);
+    await recordProviderRefundState(db, input.requestId, {
+      reference: outcome.refund.reference,
+      status: outcome.refund.status,
+      failureReason: null,
+    });
     if (outcome.kind === 'pending') return receipt(outcome.refund, false, null);
     await notifyRefundDecision(db, outcome.row);
     return receipt(outcome.refund, planEnded, toOperatorRequestView(outcome.row));
@@ -1461,7 +2188,10 @@ export async function issueOperatorRefund(
     chargeReference: charge.reference,
     amountMinorUnits: amountCents,
     reason: input.stripeReason,
-    metadata: { operator_user_id: input.operatorUserId },
+    metadata: {
+      operator_user_id: input.operatorUserId,
+      [END_PLAN_METADATA_KEY]: String(input.endPlan && chargeKindOf(charge) === 'plan'),
+    },
     idempotencyKey: `operator-refund:${charge.reference}:${input.idempotencyKey}`,
   });
   if (result.outcome === 'rejected') throw refusal(result.code);

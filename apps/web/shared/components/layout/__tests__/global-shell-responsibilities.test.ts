@@ -43,6 +43,7 @@ const RESPONSIBILITIES: readonly ShellResponsibility[] = [
   { concern: 'command palette', host: 'runtimeMounts', symbol: 'CommandPaletteProvider' },
   { concern: 'global search', host: 'appShell', symbol: 'GlobalSearchDialog' },
   { concern: 'help access', host: 'appShell', symbol: 'helpHrefForPath' },
+  { concern: 'support messenger', host: 'appShell', symbol: 'openGetHelp' },
   { concern: 'support email', host: 'accountMenu', symbol: 'contactMailto' },
   { concern: 'theme', host: 'providers', symbol: 'ThemeProvider' },
   { concern: 'theme before first paint', host: 'rootLayout', symbol: 'THEME_INIT_SCRIPT' },

@@ -50,6 +50,10 @@ import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { absoluteUrl } from '@/lib/seo/site';
 import { referralTrialDays } from '@/lib/services/referral-service';
+import {
+  adultEligibilityRefusalResponse,
+  refuseWithoutAdultEligibility,
+} from '@/lib/server/adult-eligibility-gate';
 import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate';
 import { TRIAL_REMINDER_DAYS, formatChargeAmount } from '@/lib/services/trial-reminder-service';
 
@@ -180,6 +184,16 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
   if (rateLimitResponse) {
     return rateLimitResponse;
   }
+
+  // Age is confirmed before money moves: a paid plan is Cloud access, and Cloud refuses an
+  // account with no current 18 and over decision. The pricing page sends the buyer to confirm first.
+  const ageRefusal = await refuseWithoutAdultEligibility({
+    userId,
+    origin: new URL(request.url).origin,
+    returnTo: '/pricing',
+    gate: 'checkout',
+  });
+  if (ageRefusal) return adultEligibilityRefusalResponse(ageRefusal);
 
   await assertPlanChangeAllowed(db, userId);
 

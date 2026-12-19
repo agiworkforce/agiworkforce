@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ModuleLibLogger = typeof import('@/lib/logger');
+type ModuleLibApiAuth = typeof import('@/lib/api-auth');
+type ModuleLibCsrf = typeof import('@/lib/csrf');
+type ModuleLibRateLimit = typeof import('@/lib/rate-limit');
 type ScanModule0 = typeof import('@/lib/support/tickets/service');
 type DiagnosticsSchemaModule = typeof import('@/lib/support/diagnostics/schema');
 
 type IdentityModule = typeof import('@/lib/server/identity');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibLogger>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -17,20 +22,29 @@ const mocks = vi.hoisted(() => ({
   listTicketsPage: vi.fn(),
   readTicket: vi.fn(),
   replyToTicket: vi.fn(),
-  moveTicket: vi.fn(),
+  closeTicket: vi.fn(),
   normalizeDiagnostics: vi.fn(() => null),
   getIdentityUser: vi.fn(),
 }));
 
-vi.mock('@/lib/api-auth', () => ({ getClerkAuthUser: mocks.getClerkAuthUser }));
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibApiAuth>()),
+  getClerkAuthUser: mocks.getClerkAuthUser,
+}));
 vi.mock('@/lib/server/identity', async (importOriginal) => ({
   ...(await importOriginal<IdentityModule>()),
   getIdentityProvider: vi.fn(),
   getIdentityUser: mocks.getIdentityUser,
   getRequestIdentity: vi.fn(),
 }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.requireCsrfToken }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibCsrf>()),
+  requireCsrfToken: mocks.requireCsrfToken,
+}));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibRateLimit>()),
+  withRateLimit: mocks.withRateLimit,
+}));
 vi.mock('@/lib/support/diagnostics/schema', async (importOriginal) => ({
   ...(await importOriginal<DiagnosticsSchemaModule>()),
   normalizeDiagnostics: mocks.normalizeDiagnostics,
@@ -43,7 +57,7 @@ vi.mock('@/lib/support/tickets/service', async () => {
     listTicketsPage: mocks.listTicketsPage,
     readTicket: mocks.readTicket,
     replyToTicket: mocks.replyToTicket,
-    moveTicket: mocks.moveTicket,
+    closeTicket: mocks.closeTicket,
   };
 });
 
@@ -280,7 +294,7 @@ describe('support ticket routes', () => {
     );
 
     expect(response.status).toBe(400);
-    expect(mocks.moveTicket).not.toHaveBeenCalled();
+    expect(mocks.closeTicket).not.toHaveBeenCalled();
     expect(mocks.replyToTicket).not.toHaveBeenCalled();
   });
 
@@ -290,20 +304,16 @@ describe('support ticket routes', () => {
       const response = await patchTicketRoute(patch({ status }) as never, context as never);
 
       expect(response.status).toBe(400);
-      expect(mocks.moveTicket).not.toHaveBeenCalled();
+      expect(mocks.closeTicket).not.toHaveBeenCalled();
     },
   );
 
-  it('moves a ticket when the patch carries a status alone', async () => {
-    mocks.moveTicket.mockResolvedValue({ ...TICKET, status: 'closed' });
+  it('closes the case when the patch carries the closed status alone', async () => {
+    mocks.closeTicket.mockResolvedValue({ ...TICKET, status: 'closed' });
 
     const response = await patchTicketRoute(patch({ status: 'closed' }) as never, context as never);
 
     expect(response.status).toBe(200);
-    expect(mocks.moveTicket).toHaveBeenCalledWith({
-      ticketId: TICKET.id,
-      userId: 'user_1',
-      to: 'closed',
-    });
+    expect(mocks.closeTicket).toHaveBeenCalledWith(TICKET.id, 'user_1');
   });
 });

@@ -44,8 +44,8 @@
     "subscriptions": [
       {
         "apple_original_transaction_id": null,
-        "cancel_at_period_end": true,
-        "canceled_at": null,
+        "cancel_at_period_end": false,
+        "canceled_at": "T0",
         "current_period_end": "T0+20d",
         "current_period_start": "T0-10d",
         "google_purchase_token": null,
@@ -53,7 +53,7 @@
         "last_stripe_event_at": "T0",
         "plan_catalog_version": 5,
         "plan_tier": "free",
-        "status": "past_due",
+        "status": "canceled",
         "stripe_customer_id": "cus_ledgerReplay",
         "stripe_price_id": "price_ledgerReplayPro",
         "stripe_subscription_id": "sub_ledgerReplay"

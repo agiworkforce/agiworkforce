@@ -53,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - A customer opens Invoices and receipts to download a PDF for expenses.
 - A customer in the EEA or UK requests a refund within 14 days and is refunded in proportion to unused credits.
-- A customer who never used the plan asks within 7 days and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.
+- A customer who never used the plan asks within the unused-refund window (a governed setting, 7 days by default) and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.
 - A Team owner in the EEA or UK withdraws within 14 days: a person decides, and the operator page shows what is owed (the whole payment without recorded consent, otherwise the unused share of every licensed seat's plan usage, a seat nobody used counting as wholly unused) and the date 14 days after the request by which it must be refunded.
 - A bank dispute opens: the plan goes on hold and credits are revoked until it closes.
 
@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- None for the person; refund windows are 14 days statutory and 7 days for unused plans, set in apps/web/lib/billing/refund-requests.ts:1-2.
+- None for the person; the 14-day statutory window is fixed in apps/web/lib/billing/refund-requests.ts, and the unused-refund window, per-account count and automatic-refund ceiling are governed settings (`REFUND_UNUSED_WINDOW_DAYS`, `REFUND_DISCRETIONARY_PER_ACCOUNT`, `REFUND_AUTO_CEILING_MICROUSD`; defaults 7 days, 1 refund, no ceiling) changed by the CEO with step-up and audit (D-2026-12-13-05).
 
 ## 3. Current implementation
 
@@ -104,7 +104,7 @@ From reading the code. Not a test result.
 
 - Invoices are read live from Stripe for the stored customer, newest first, at most 24, with line items; store and organization invoices are excluded (billing-invoice-service.ts:29, 38-102; invoices/page.tsx:28-30). Rate limit key billing-invoices (api/billing/invoices/route.ts:14).
 - Customer refund requests: GET lists requests and refundable charges; POST files a request with CSRF, rate limit and an audit event refund_requested (api/billing/refund-requests/route.ts:48-137).
-- Assessment: billing-error reasons go to review; statutory withdrawal in the EEA and UK within 14 days refunds the unused share; an unused plan or top-up within 7 days with no earlier discretionary refund refunds in full; otherwise review (billing-refund-service.ts:389-420; refund-requests.ts:1-2).
+- Assessment: billing-error reasons go to review; statutory withdrawal in the EEA and UK within 14 days refunds the unused share; an unused plan or top-up inside the configured window, below the account's configured count of discretionary refunds and under any configured ceiling, refunds in full; otherwise review, and review too whenever the settings cannot be read (`assessRefundRequest` and `readRefundPolicy` in billing-refund-service.ts).
 - Automatic settlement retries safely and leaves the request pending if Stripe refuses or is unfinished (billing-refund-service.ts:713-775).
 - Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).
 - A 14-day withdrawal that waits for a person records what is owed when it is filed, and the operator queue shows it with a repayment date 14 days after the request and an overdue marker. Refunding less, or declining, needs an override reason written to the security audit log; when the records could not price it, the whole payment is the floor (billing-refund-service.ts `statutoryTermsOf`, `issueOperatorRefund`, `declineRefundRequest`). No alert fires when one goes overdue; the queue is the only signal.
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 | endpoint | GET/POST /api/billing/refund-requests | `apps/web/app/api/billing/refund-requests/route.ts` | List and file customer refund requests. |
 | component | RefundRequestForm | `apps/web/app/refund-policy/RefundRequestForm.tsx` | Customer refund form. |
 | service | billing-refund-service | `apps/web/lib/services/billing-refund-service.ts` | Assess, settle, operator refund, store refund, decline (lines 389, 713, 783, 991, 1112, 1152). |
-| config | refund windows | `apps/web/lib/billing/refund-requests.ts` | STATUTORY_WITHDRAWAL_DAYS 14 and UNUSED_REFUND_WINDOW_DAYS 7 (lines 1-2). |
+| config | refund windows | `apps/web/lib/billing/refund-requests.ts`; `apps/web/features/admin/lib/settings-definitions.ts` | STATUTORY_WITHDRAWAL_DAYS 14 is fixed by law; the discretionary unused-refund window, per-account count and review ceiling are governed settings (default 7 days, 1 refund, ceiling off) read by `readRefundPolicy` (decision D-2026-12-13-05). |
 | endpoint | GET/POST /api/admin/billing-refunds | `apps/web/app/api/admin/billing-refunds/route.ts` | Operator list, lookup and decisions (lines 228-229). |
 | screen | RefundOperationsPage | `apps/web/features/admin/pages/RefundOperationsPage.tsx` | Operator screen. |
 | service | refund-events | `apps/web/app/api/stripe-webhook/lib/refund-events.ts` | Credit reversal for refunded charges (lines 147, 178, 216, 251). |

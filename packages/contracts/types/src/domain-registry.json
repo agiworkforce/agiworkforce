@@ -813,11 +813,17 @@
         "support_action_proposals",
         "support_agent_presence",
         "support_cases",
+        "support_feedback",
         "support_handoff_messages",
         "support_handoff_sessions",
+        "support_notifications",
+        "support_review_items",
         "support_ticket_escalations",
+        "support_ticket_events",
+        "support_ticket_notes",
         "support_ticket_replies",
-        "support_tickets"
+        "support_tickets",
+        "support_tool_runs"
       ]
     },
     {

@@ -45,3 +45,22 @@ export function formatRenewalTerms(
 export function formatRatio(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value);
 }
+
+export interface PaymentMethodSummary {
+  type: string;
+  card: { brand: string; last4: string } | null;
+}
+
+/**
+ * Names the method Stripe will charge rather than calling it "your saved card".
+ * Link and bank methods carry no card object, so falling back to the type keeps
+ * the label truthful instead of inventing a card that is not there.
+ */
+export function describePaymentMethod(method: PaymentMethodSummary): string {
+  if (method.card) {
+    const brand = method.card.brand.replace(/\b\w/g, (c) => c.toUpperCase());
+    return `${brand} ending in ${method.card.last4}`;
+  }
+  if (method.type === 'link') return 'Link by Stripe';
+  return method.type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}

@@ -18,6 +18,10 @@ import {
   apiErrorCode as extractErrorCode,
   apiErrorMessage as extractErrorMessage,
 } from '@shared/utils/api-error';
+import {
+  ADULT_ELIGIBILITY_ERROR_CODES,
+  ADULT_ELIGIBILITY_REVIEW_PATH,
+} from '@agiworkforce/cloud-contracts';
 import { rememberPendingCheckout } from '../lib/pending-checkout';
 import { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlist';
 
@@ -26,6 +30,21 @@ export class UpgradeAccessRequiredError extends Error {
     super(message);
     this.name = 'UpgradeAccessRequiredError';
   }
+}
+
+/**
+ * Checkout refused because the account has no current 18 and over decision. Nothing was
+ * charged; the caller sends the buyer to confirm their age and then back.
+ */
+export class AgeConfirmationRequiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AgeConfirmationRequiredError';
+  }
+}
+
+export function ageConfirmationHref(returnTo: string): string {
+  return `${ADULT_ELIGIBILITY_REVIEW_PATH}?redirectTo=${encodeURIComponent(returnTo)}`;
 }
 
 const HOSTED_BILLING_DETAIL = {
@@ -238,10 +257,13 @@ async function upgradeToPlan(data: {
     const error: unknown = await response.json().catch(() => ({}));
     const message = extractErrorMessage(
       error,
-      `Failed to create ${getBillingPlanPricing(data.plan).label} subscription`,
+      `${getBillingPlanPricing(data.plan).label} checkout could not be started. Nothing was charged. Please try again in a moment.`,
     );
     if (extractErrorCode(error) === WAITLIST_ACCESS_REQUIRED_CODE) {
       throw new UpgradeAccessRequiredError(message);
+    }
+    if (extractErrorCode(error) === ADULT_ELIGIBILITY_ERROR_CODES.confirmationRequired) {
+      throw new AgeConfirmationRequiredError(message);
     }
     throw new Error(message);
   }
@@ -583,4 +605,66 @@ export async function upgradePlanMidCycle(data: {
     );
   }
   return { activation: 'webhook_pending' };
+}
+
+export interface SeatReductionQuote {
+  seats: { standard: number; premium: number };
+  currentSeats: { standard: number; premium: number };
+  currency: string;
+  interval: 'monthly' | 'yearly';
+  creditCents: number;
+  recurringCents: number;
+  renewsAt: string | null;
+  prorationDate: number;
+  seatsInUse: number;
+  pendingInvitations: number;
+  minimumSeats: number;
+}
+
+export async function previewSeatReduction(data: {
+  organizationId: string;
+  seats: number;
+}): Promise<SeatReductionQuote> {
+  const authToken = await getAuthToken();
+  if (!authToken) throw new Error('User not authenticated. Please log in to change seats.');
+  const query = new URLSearchParams({
+    organizationId: data.organizationId,
+    seats: String(data.seats),
+  });
+  const response = await fetch(`/api/settings/team/seats?${query.toString()}`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  const result = (await response.json().catch(() => ({}))) as {
+    preview?: SeatReductionQuote;
+    error?: unknown;
+  };
+  if (!response.ok || !result.preview) {
+    throw new Error(extractErrorMessage(result, 'Could not calculate the seat change.'));
+  }
+  return result.preview;
+}
+
+export async function reduceTeamSeats(data: {
+  organizationId: string;
+  seats: number;
+  prorationDate: number;
+}): Promise<void> {
+  const authToken = await getAuthToken();
+  if (!authToken) throw new Error('User not authenticated. Please log in to change seats.');
+  const response = await fetch('/api/settings/team/seats', {
+    method: 'POST',
+    headers: await addCsrfHeaders({
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${authToken}`,
+      'Idempotency-Key': `agi.seats.web.${crypto.randomUUID()}`,
+    }),
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const error: unknown = await response.json().catch(() => ({}));
+    throw new Error(
+      extractErrorMessage(error, 'Seats could not be changed. Your plan is unchanged.'),
+    );
+  }
+  await rereadPlan();
 }

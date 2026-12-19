@@ -28,6 +28,8 @@ describe('restricted user export reader', () => {
     expect(RESTRICTED_USER_EXPORT_SECTIONS).toEqual([
       'product_analytics_events',
       'support_handoff_sessions',
+      'support_conversation_messages',
+      'support_feedback',
       'authentication_attempts',
       'mobile_iap_transactions',
       'mobile_iap_accounts',
@@ -35,10 +37,10 @@ describe('restricted user export reader', () => {
       'early_access_membership',
     ]);
     expect(results.map(({ section }) => section)).toEqual(RESTRICTED_USER_EXPORT_SECTIONS);
-    expect(calls).toHaveLength(7);
+    expect(calls).toHaveLength(9);
     for (const [sql, values] of calls) {
       expect(values).toEqual([USER_ID]);
-      expect(sql).toMatch(/where (?:user_id|owner_user_id) = \$1/);
+      expect(sql).toMatch(/where (?:[a-z]\.)?(?:user_id|owner_user_id) = \$1/);
     }
   });
 
@@ -109,6 +111,8 @@ describe('restricted user export reader', () => {
     expect(tableReferences).toEqual([
       'product_analytics_events',
       'support_handoff_sessions',
+      'support_handoff_messages',
+      'support_feedback',
       'authentication_attempts',
       'mobile_iap_transactions',
       'mobile_iap_accounts',
@@ -121,6 +125,12 @@ describe('restricted user export reader', () => {
     expect(
       readFileSync(join(process.cwd(), 'db/neon/0089_support_live_handoff.sql'), 'utf8'),
     ).toMatch(/revoke all on public\.support_handoff_sessions from app_rls/i);
+    expect(
+      readFileSync(join(process.cwd(), 'db/neon/0089_support_live_handoff.sql'), 'utf8'),
+    ).toMatch(/revoke all on public\.support_handoff_messages from app_rls/i);
+    expect(
+      readFileSync(join(process.cwd(), 'db/neon/0476_support_conversation_spine.sql'), 'utf8'),
+    ).toMatch(/revoke all on public\.support_feedback from public, app_rls/i);
     expect(
       readFileSync(join(process.cwd(), 'db/neon/0213_product_analytics_events.sql'), 'utf8'),
     ).toMatch(/revoke all on public\.product_analytics_events from app_rls/i);

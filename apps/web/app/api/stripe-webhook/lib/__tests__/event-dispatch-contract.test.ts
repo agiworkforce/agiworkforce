@@ -285,6 +285,23 @@ const OBJECT_BY_FAMILY: Readonly<Record<string, unknown>> = {
     refunded: false,
     metadata: {},
   },
+  // A refund this app did not make for a refund request (no refund_request_id) changes nothing.
+  refund: {
+    id: 're_1',
+    object: 'refund',
+    charge: 'ch_1',
+    amount: 2000,
+    status: 'succeeded',
+    metadata: {},
+  },
+  'charge.refund': {
+    id: 're_1',
+    object: 'refund',
+    charge: 'ch_1',
+    amount: 2000,
+    status: 'succeeded',
+    metadata: {},
+  },
   'radar.early_fraud_warning': {
     id: 'issfr_1',
     charge: 'ch_1',

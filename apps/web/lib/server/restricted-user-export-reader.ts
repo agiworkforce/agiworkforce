@@ -20,9 +20,13 @@ const supportHandoffSessionExportSchema = z.object({
   id: z.string(),
   reference_id: z.string(),
   surface: z.string(),
-  reason: z.string(),
+  // Null for a conversation started after 0475 that never asked for a person.
+  reason: z.string().nullable(),
   status: z.string(),
-  contact_email: z.string(),
+  handler: z.string(),
+  title: z.string().nullable(),
+  resolution: z.string().nullable(),
+  contact_email: z.string().nullable(),
   summary: z.string(),
   transcript: z.unknown(),
   attempted_actions: z.unknown(),
@@ -37,6 +41,29 @@ const supportHandoffSessionExportSchema = z.object({
   email_sent_at: nullableTimestampSchema,
   created_at: timestampSchema,
   updated_at: timestampSchema,
+});
+
+/** The thread as the customer saw it; a specialist appears by first name only. */
+const supportConversationMessageExportSchema = z.object({
+  conversation_id: z.string(),
+  seq: z.coerce.number(),
+  author: z.string(),
+  kind: z.string(),
+  event_type: z.string().nullable(),
+  author_display_name: z.string().nullable(),
+  body: z.string(),
+  payload: z.unknown(),
+  created_at: timestampSchema,
+});
+
+const supportFeedbackExportSchema = z.object({
+  conversation_id: z.string(),
+  kind: z.string(),
+  message_seq: z.coerce.number().nullable(),
+  helpful: z.boolean().nullable(),
+  rating: z.coerce.number().nullable(),
+  comment: z.string().nullable(),
+  created_at: timestampSchema,
 });
 
 const authenticationAttemptExportSchema = z.object({
@@ -102,7 +129,8 @@ const RESTRICTED_USER_EXPORT_SPECS = [
   },
   {
     section: 'support_handoff_sessions',
-    sql: `select id, reference_id, surface, reason, status, contact_email, summary,
+    sql: `select id, reference_id, surface, reason, status, handler, title, resolution,
+                 contact_email, summary,
                  transcript, attempted_actions, citations, account_context, page_path,
                  locale, wait_expires_at, connected_at, last_activity_at, closed_at,
                  email_sent_at, created_at, updated_at
@@ -110,6 +138,28 @@ const RESTRICTED_USER_EXPORT_SPECS = [
           where owner_user_id = $1
           order by created_at asc`,
     schema: supportHandoffSessionExportSchema,
+  },
+  // Internal notes, case history, the assistant's tool runs and outbound
+  // notifications are staff records about the case, not exported.
+  {
+    section: 'support_conversation_messages',
+    sql: `select m.session_id as conversation_id, m.seq, m.author, m.kind, m.event_type,
+                 m.author_display_name, m.body, m.payload, m.created_at
+          from public.support_handoff_messages m
+          join public.support_handoff_sessions s on s.id = m.session_id
+          where s.owner_user_id = $1
+          order by m.session_id, m.seq asc`,
+    schema: supportConversationMessageExportSchema,
+  },
+  {
+    section: 'support_feedback',
+    sql: `select f.session_id as conversation_id, f.kind, f.message_seq, f.helpful, f.rating,
+                 f.comment, f.created_at
+          from public.support_feedback f
+          join public.support_handoff_sessions s on s.id = f.session_id
+          where s.owner_user_id = $1
+          order by f.created_at asc`,
+    schema: supportFeedbackExportSchema,
   },
   {
     section: 'authentication_attempts',

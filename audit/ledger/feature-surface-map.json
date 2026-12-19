@@ -1422,7 +1422,7 @@
         "api": {
           "reach": {
             "via": "route",
-            "entry": "apps/web/app/api/support/ask/route.ts",
+            "entry": "apps/web/app/api/support/conversations/route.ts",
             "mount": "apps/web/app/layout.tsx"
           }
         }
@@ -1431,6 +1431,58 @@
         "api": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "support-messenger",
+      "label": "Support messenger and cases",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S88.03"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/mobile/src/features/support/service.ts",
+            "mount": "apps/mobile/src/features/support/SupportTicketsScreen.tsx"
+          }
+        },
+        "cli": {
+          "absent": "No in-product messenger and no fixed help or support link: the CLI uploads diagnostics to /api/support/diagnostics (apps/cli/src/diagnostics_bundle.rs) and prints a support link only when a usage-limit refusal from the server carries one (usage_limit_hint in apps/cli/src/errors.rs)."
+        },
+        "vscode": {
+          "absent": "No in-product messenger: the Help menu's Contact support opens the web support page in the browser (apps/extension-vscode/src/features/help/helpMenu.ts), where the messenger runs; Export diagnostics uploads a redacted report."
+        },
+        "chrome": {
+          "absent": "No in-product messenger: the options page's Help section links to the web help centre (/help) and support page (/support) (apps/extension/src/options.ts), where the messenger runs."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/support/conversations/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "S88.03 marks the api cell n/a because it describes what a user does in a product; this cell locates the HTTP route the web, desktop and mobile clients write the conversation through. Both hold."
         }
       }
     },

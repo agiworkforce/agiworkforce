@@ -66,7 +66,7 @@ Reused means the route and the panel both exist today; new means this plan build
 | Feedback           | inbox with comment, screenshot, account, surface  | `GET /api/operator?view=feedback`, `feedback`, private screenshot read                | reused list; status, filters and audit new     |
 | Feedback           | mark read or resolved                             | new `POST /api/operator` action, `feedback.triage_status` (migration 0457)            | new                                            |
 | Feedback           | reply: open a ticket in the user's name           | `openTicket` in `lib/support/tickets/service.ts`, `feedback.support_ticket_id`        | new action over reused service                 |
-| Support            | live chat queue, claim, reply, presence           | `support/handoff/agent/*`, `SupportHandoffQueuePanel`                                 | reused                                         |
+| Support            | support desk: inbox, cases, replies, refunds      | `/admin/support`, `features/support-desk/*`, `api/support/staff/*`                    | reused                                         |
 | Support            | tickets: read, reply, move, escalate, recover     | `support/staff/tickets/*`, `SupportTicketQueuePanel`                                  | reused                                         |
 | Accounts           | look up by email or id, plan, usage, activity     | new `GET /api/operator?view=account`                                                  | new                                            |
 | Accounts           | usage reset, fleet reset, goodwill credits        | `POST /api/operator` (`reset-usage`, `reset-all-usage`, `grant-credits`)              | reused                                         |
@@ -99,7 +99,6 @@ Reused means the route and the panel both exist today; new means this plan build
 | `SUPPORT_AGENT_ENABLED`               | runtime lever (built)                   |                                                                            |
 | `AGI_MANAGED_COMPUTE_PRIVATE_BETA`    | phase 2, not built                      | 59 synchronous call sites; capability and provider kill switches meanwhile |
 | `MOBILE_IAP_ENABLED`                  | phase 2, not built                      | read synchronously by the catalogue; `in_app_purchase` kill switch exists  |
-| `AGI_SUPPORT_LIVE_HANDOFF_ENABLED`    | phase 2, not built                      | read once into the handoff config                                          |
 | `AGI_BILLING_WAITLIST_OPEN`           | already runtime through upgrade access  |                                                                            |
 
 ## What cannot be a dashboard control, and why
@@ -225,8 +224,8 @@ Not built in phase 2:
   above.
 - `AGI_MANAGED_COMPUTE_PRIVATE_BETA` and `MOBILE_IAP_ENABLED` as runtime levers: their readers
   are synchronous and need the snapshot read path above. `AGI_SUPPORT_LIVE_HANDOFF_ENABLED` is
-  read on async paths (`presence-service.ts`, the presence route), so it can be a fourth platform
-  lever with no new read path; not built yet (seven test files assume the env switch).
+  retired with the live handoff (decision D-2026-12-13-04): a request for a person now opens a case
+  in the support desk, so there is no live-handoff switch to turn into a lever.
 - The kill switch was seen in the flag store, the audit trail and the console; a user request
   refused by it was not exercised in the browser.
 - Tighten-only security levers. `ACCOUNT_STATUS_FAIL_OPEN` is read only after the account-status

@@ -3,27 +3,38 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
-import { sweepExpiredHandoffs } from '@/lib/support/handoff/handoff-service';
+import { getNeonDb } from '@/lib/server/neon-db';
+import { dispatchSupportNotifications } from '@/lib/support/notifications/dispatch';
+import { purgeExpiredConversations } from '@/lib/support/conversation/retention';
+import { recordMissedDeadlines } from '@/lib/support/sla/sweep';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
+/**
+ * The support sweep: records response deadlines that passed (and queues the overdue
+ * alert), sends what the notification outbox still holds (including failed sends under
+ * the attempt limit), then applies the support retention windows. The live-wait timeout email this route used to send is
+ * retired (D-2026-12-13-04): a case now waits in the desk instead of timing out.
+ */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!verifyCronRequest(request)) {
-    logger.warn('Unauthorized support handoff expiry cron request');
+    logger.warn('Unauthorized support sweep cron request');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    const summary = await sweepExpiredHandoffs();
-    if (summary.expiredEmailed > 0 || summary.idleClosed > 0) {
-      logger.info(summary, 'Support handoff sweep completed');
-    }
+    const db = getNeonDb();
+    const deadlines = await recordMissedDeadlines(db);
+    const notifications = await dispatchSupportNotifications(db, { limit: 100 });
+    const purged = await purgeExpiredConversations(db);
+    const summary = { breached: deadlines.breached, ...notifications, purged };
+    logger.info(summary, 'Support sweep completed');
     return NextResponse.json(summary);
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : String(error) },
-      'Support handoff expiry cron failed',
+      'Support sweep cron failed',
     );
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

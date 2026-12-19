@@ -18,9 +18,7 @@ import RoutingHealthPanel from '@/features/admin/components/RoutingHealthPanel';
 import ServiceDashboardsPanel from '@/features/admin/components/ServiceDashboardsPanel';
 import SettingsRegistryPanel from '@/features/admin/components/SettingsRegistryPanel';
 import ServiceHealthPanel from '@/features/admin/components/ServiceHealthPanel';
-import SupportTicketQueuePanel, {
-  type TicketScope,
-} from '@/features/admin/components/SupportTicketQueuePanel';
+import SupportTicketQueuePanel from '@/features/admin/components/SupportTicketQueuePanel';
 import TestAccountsPanel from '@/features/admin/components/TestAccountsPanel';
 import UpgradeAccessPanel from '@/features/admin/components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '@/features/admin/components/UsagePromotionsPanel';
@@ -44,15 +42,7 @@ const ROLE_SUMMARY: Record<StaffRole, string> = {
 };
 
 const REFUNDS_PATH = '/admin/refunds';
-
-function ticketScopeFor(role: StaffRole): TicketScope {
-  return {
-    canEscalate: false,
-    canRecover: false,
-    accountsPath: `/admin/staff/${role}`,
-    accountsHash: '',
-  };
-}
+const SUPPORT_REFUND_REVIEW_PATH = '/admin/support/refunds';
 
 function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
   switch (id) {
@@ -63,7 +53,7 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
     case 'feedbackInbox':
       return <FeedbackInboxPanel />;
     case 'ticketQueue':
-      return <SupportTicketQueuePanel scope={ticketScopeFor(role)} />;
+      return <SupportTicketQueuePanel />;
     case 'economics':
       return <EconomicsSummaryPanel />;
     case 'routeEconomics':
@@ -74,12 +64,20 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
       return <ProductMetricsPanel />;
     case 'refunds':
       return (
-        <a
-          href={REFUNDS_PATH}
-          className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
-        >
-          Refunds and disputes
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={REFUNDS_PATH}
+            className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+          >
+            Refunds and disputes
+          </a>
+          <a
+            href={SUPPORT_REFUND_REVIEW_PATH}
+            className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+          >
+            Support refund reviews
+          </a>
+        </div>
       );
     case 'freeProgram':
       return <FreeProgramPanel readOnly={!roleHasCapability(role, 'plans.manage')} />;

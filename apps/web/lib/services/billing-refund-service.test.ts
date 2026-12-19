@@ -5,9 +5,16 @@ import { STORE_CHARGE_ID_PREFIX } from '@/lib/billing/refund-requests';
 import { insertNotification } from './notification-service';
 import { declineRefundRequest, recordStoreRefund } from './billing-refund-service';
 
+type SettingsRegistryModule = typeof import('@/lib/server/settings-registry');
+
 type NotificationModule = typeof import('./notification-service');
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/settings-registry', async (importOriginal) => ({
+  ...(await importOriginal<SettingsRegistryModule>()),
+  readSettingStrict: (await import('./__tests__/helpers/refund-policy-settings'))
+    .readRefundPolicySettingStrict,
+}));
 vi.mock('./notification-service', async (importOriginal) => ({
   ...(await importOriginal<NotificationModule>()),
   insertNotification: vi.fn(),

@@ -2,12 +2,16 @@ import { SELECTED_ROUTE } from './fixtures/model-mocks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@agiworkforce/routing');
 
+type LoggerModule = typeof import('@/lib/logger');
+type ProviderAdapterServiceModule = typeof import('@/lib/services/provider-adapter-service');
+type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 vi.mock('@/lib/server/managed-cloud-routing/policy-source', async () => {
   const { supportPolicySource } = await import('./fixtures/model-mocks');
   return { productionPolicySource: supportPolicySource };
 });
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
@@ -22,7 +26,8 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
   drainToLlmResponse: (...args: unknown[]) => drainToLlmResponseMock(...args),
 }));
 
-vi.mock('@/lib/services/provider-adapter-service', () => ({
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<ProviderAdapterServiceModule>()),
   listAvailableManagedProviderIds: vi.fn(() => new Set<string>()),
   buildServerProviderAdapter: () => ({ stream: () => (async function* () {})() }),
   buildProtocolRouteAdapter: vi.fn(),
@@ -31,7 +36,8 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 
 const recordSettledProviderCostMock = vi.fn(async (..._args: unknown[]) => {});
 const recordCacheHitCostEventMock = vi.fn(async (..._args: unknown[]) => {});
-vi.mock('@/lib/services/cogs-ledger-service', () => ({
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
+  ...(await importOriginal<CogsLedgerServiceModule>()),
   recordSettledProviderCost: (...args: unknown[]) => recordSettledProviderCostMock(...args),
   recordCacheHitCostEvent: (...args: unknown[]) => recordCacheHitCostEventMock(...args),
 }));
@@ -63,6 +69,9 @@ describe('support agent COGS recording', () => {
   it('records a zero-charge COGS event for a signed-in caller', async () => {
     const result = await callSupportModel({
       userMessage: 'how do I reset my password',
+      personal: false,
+      promptId: 'support.turn',
+      maxOutputTokens: 1000,
       admitModelCall: async () => true,
       userId: 'user_42',
       surface: 'app',
@@ -99,6 +108,9 @@ describe('support agent COGS recording', () => {
   it('records a zero-charge COGS event for an anonymous caller', async () => {
     await callSupportModel({
       userMessage: 'what plans do you offer',
+      personal: false,
+      promptId: 'support.turn',
+      maxOutputTokens: 1000,
       admitModelCall: async () => true,
       userId: null,
       surface: 'marketing',
@@ -121,6 +133,9 @@ describe('support agent COGS recording', () => {
 
     const result = await callSupportModel({
       userMessage: 'hello',
+      personal: false,
+      promptId: 'support.turn',
+      maxOutputTokens: 1000,
       admitModelCall: async () => true,
       userId: 'user_1',
       surface: 'app',
@@ -135,6 +150,9 @@ describe('support agent COGS recording', () => {
 
     const result = await callSupportModel({
       userMessage: 'hello',
+      personal: false,
+      promptId: 'support.turn',
+      maxOutputTokens: 1000,
       admitModelCall: async () => true,
       userId: 'user_1',
       surface: 'app',

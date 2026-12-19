@@ -65,6 +65,47 @@ function planAccounts(): DevAccountSpec[] {
   }));
 }
 
+/**
+ * The support ecosystem journeys (e2e/support-harness.ts): two customers who
+ * never share data, a Support-role and a Finance-role specialist (their role
+ * rows and two-factor are added by the harness), and the CEO, whom the dev
+ * server names in AGI_PLATFORM_ADMIN_USER_IDS. The second customer is billed by
+ * a Stripe test-mode subscription so refund and cancellation run end to end.
+ */
+const SUPPORT_PERSONAS: readonly DevAccountSpec[] = [
+  {
+    name: 'support-customer-a',
+    purpose: `Support journeys: a ${BILLING_PLAN_PRICING[FREE_PLAN].label} customer`,
+    plan: FREE_PLAN,
+    billing: 'none',
+  },
+  {
+    name: 'support-customer-b',
+    purpose: `Support journeys: a ${BILLING_PLAN_PRICING[ENTRY_METERED_PLAN].label} customer billed in Stripe test mode`,
+    plan: ENTRY_METERED_PLAN,
+    billing: 'stripe',
+  },
+  {
+    name: 'support-specialist',
+    purpose: 'Support journeys: holds the Support staff role (desk replies, assignment, takeover)',
+    plan: FREE_PLAN,
+    billing: 'none',
+  },
+  {
+    name: 'support-finance',
+    purpose: 'Support journeys: holds the Finance staff role (refund review decisions)',
+    plan: FREE_PLAN,
+    billing: 'none',
+  },
+  {
+    name: 'support-ceo',
+    purpose:
+      'Support journeys: the CEO (platform admin), for policy settings and refunds over the limit',
+    plan: FREE_PLAN,
+    billing: 'none',
+  },
+];
+
 export const DEV_ACCOUNTS: readonly DevAccountSpec[] = Object.freeze([
   ...planAccounts(),
   {
@@ -115,6 +156,7 @@ export const DEV_ACCOUNTS: readonly DevAccountSpec[] = Object.freeze([
     plan: TOP_INDIVIDUAL_PLAN,
     billing: 'manual',
   })),
+  ...SUPPORT_PERSONAS,
   {
     name: 'lane-credits',
     purpose: `The credits lane's own account: ${BILLING_PLAN_PRICING[ENTRY_METERED_PLAN].label} billed in Stripe test mode, so upgrades, top-ups and the portal run end to end`,

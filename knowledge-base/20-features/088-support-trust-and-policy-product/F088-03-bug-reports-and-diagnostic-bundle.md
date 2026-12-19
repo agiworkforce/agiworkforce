@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | service | buildDiagnosticsExport | `apps/web/lib/support/diagnostics/export.ts` | Summary and file name. |
 | endpoint | POST /api/support/diagnostics | `apps/web/app/api/support/diagnostics/route.ts` | Redacting export route used by every app. |
 | schema | supportDiagnosticsSchema | `packages/contracts/cloud-contracts/src/support.ts` | Bundle shape and limits (10 events, 500 characters per message). |
-| component | SupportTicketsPanel | `apps/web/features/support/components/SupportTicketsPanel.tsx` | Review and download controls. |
+| component | MessengerHumanRequest | `apps/web/features/support/components/MessengerHumanRequest.tsx` | Include diagnostics and review what is sent, before a request goes to a person. |
 | service | web ticket client | `apps/web/features/support/lib/ticket-client.ts` | reviewSupportDiagnostics, openSupportTicket. |
 | endpoint | POST /api/support/tickets | `apps/web/app/api/support/tickets/route.ts` | Stores diagnostics with the ticket. |
 | table | support_tickets.diagnostics | `apps/web/db/neon/0222_support_priority_and_diagnostics.sql` | jsonb column for the bundle. |

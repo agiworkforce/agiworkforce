@@ -4,7 +4,8 @@ const mocks = vi.hoisted(() => ({ checkBotId: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('botid/server', () => ({ checkBotId: mocks.checkBotId }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -17,7 +18,9 @@ import {
 import { BOT_PROTECTION_ENV_VAR, BOT_PROTECTION_MODES } from '../bot-protection';
 import { isBotChallengeEnforced, requireHumanCaller, verifyBotChallenge } from '../bot-challenge';
 
-const ENDPOINT = BOT_CHALLENGED_ENDPOINTS.supportAsk;
+type LoggerModule = typeof import('@/lib/logger');
+
+const ENDPOINT = BOT_CHALLENGED_ENDPOINTS.supportConversationMessage;
 
 function humanVerification() {
   return { isHuman: true, isBot: false, isVerifiedBot: false, bypassed: false };

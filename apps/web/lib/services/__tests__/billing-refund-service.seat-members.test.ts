@@ -20,6 +20,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/settings-registry', async (importOriginal) => ({
+  ...(await importOriginal<SettingsRegistryModule>()),
+  readSettingStrict: (await import('./helpers/refund-policy-settings'))
+    .readRefundPolicySettingStrict,
+}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -47,6 +52,8 @@ import {
   listRefundableCharges,
   lookupAccountBilling,
 } from '../billing-refund-service';
+
+type SettingsRegistryModule = typeof import('@/lib/server/settings-registry');
 
 const OWNER_ID = 'team-owner-1';
 const CUSTOMER_ID = 'cus_teamowner1';

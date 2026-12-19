@@ -6,11 +6,11 @@ export interface BotChallengedEndpoint {
 }
 
 export const BOT_CHALLENGED_ENDPOINTS = {
-  supportAsk: { path: '/api/support/ask', method: 'POST' },
-  supportHandoffCreate: { path: '/api/support/handoff', method: 'POST' },
-  supportHandoffMessage: { path: '/api/support/handoff/*/messages', method: 'POST' },
   supportAppeal: { path: '/api/support/appeal', method: 'POST' },
   supportRecovery: { path: '/api/support/recovery', method: 'POST' },
+  supportConversationCreate: { path: '/api/support/conversations', method: 'POST' },
+  supportConversationMessage: { path: '/api/support/conversations/*/messages', method: 'POST' },
+  supportConversationEscalate: { path: '/api/support/conversations/*/escalate', method: 'POST' },
   guestChat: { path: '/api/llm/v1/chat/completions/guest', method: 'POST' },
 } as const satisfies Record<string, BotChallengedEndpoint>;
 

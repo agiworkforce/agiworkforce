@@ -49,9 +49,9 @@ vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
 import { PROMPT_MANIFEST } from '@/lib/prompts/prompt-manifest';
 import { promptStamp } from '@/lib/prompts/prompt-registry';
 import { admitEveryModelCall, armModelMocks, modelMocks } from './fixtures/model-mocks';
-import { callSupportModel, SUPPORT_SYSTEM_PROMPT_ID } from '../answer/model-route';
+import { callSupportModel, SUPPORT_TURN_PROMPT_ID } from '../answer/model-route';
 
-const ENTRY = PROMPT_MANIFEST[SUPPORT_SYSTEM_PROMPT_ID];
+const ENTRY = PROMPT_MANIFEST[SUPPORT_TURN_PROMPT_ID];
 
 function sentSystemPrompt(): unknown {
   return (modelMocks.streamedRequests.at(-1) as { system?: unknown } | undefined)?.system;
@@ -65,6 +65,9 @@ function stampedPromptIds(): unknown {
 async function ask(): Promise<void> {
   await callSupportModel({
     userMessage: 'how do I add my provider key',
+    personal: false,
+    promptId: 'support.turn',
+    maxOutputTokens: 1000,
     userId: null,
     surface: 'marketing',
     admitModelCall: admitEveryModelCall,
@@ -78,21 +81,13 @@ describe('the support prompt sent is the one that is stamped', () => {
     served.variant = undefined;
   });
 
-  it('holds more than one version, so the stamp and the text could disagree', () => {
-    const texts = new Set(ENTRY.versions.map((version) => version.text));
-    expect(ENTRY.versions.length).toBeGreaterThan(1);
-    expect(texts.size).toBe(ENTRY.versions.length);
-  });
-
   it('sends the pinned version and stamps the same one by default', async () => {
     const pinned = ENTRY.versions.find((version) => version.version === ENTRY.pinnedVersion);
 
     await ask();
 
     expect(sentSystemPrompt()).toBe(pinned?.text);
-    expect(stampedPromptIds()).toEqual([
-      promptStamp(SUPPORT_SYSTEM_PROMPT_ID, ENTRY.pinnedVersion),
-    ]);
+    expect(stampedPromptIds()).toEqual([promptStamp(SUPPORT_TURN_PROMPT_ID, ENTRY.pinnedVersion)]);
   });
 
   it.each(ENTRY.versions.map((version) => [version.version, version.text] as const))(
@@ -103,7 +98,7 @@ describe('the support prompt sent is the one that is stamped', () => {
       await ask();
 
       expect(sentSystemPrompt()).toBe(text);
-      expect(stampedPromptIds()).toEqual([promptStamp(SUPPORT_SYSTEM_PROMPT_ID, version)]);
+      expect(stampedPromptIds()).toEqual([promptStamp(SUPPORT_TURN_PROMPT_ID, version)]);
     },
   );
 });

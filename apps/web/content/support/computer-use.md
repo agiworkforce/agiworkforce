@@ -5,7 +5,7 @@ path: /download
 category: surfaces
 tags: computer use, control my computer, mouse, keyboard, screen, allowed apps, refused apps, add app, stop, take over, accessibility, screen recording
 platforms: desktop, macos
-updated: 2026-10-22
+updated: 2026-12-13
 description: What computer use does in AGI Desktop, how to turn it on and how to stop or pause a run.
 scope: public
 ---
@@ -14,6 +14,9 @@ scope: public
 
 With computer use, AGI can look at your screen and use the mouse and keyboard
 in apps on your computer to carry out a task you ask for in a chat.
+
+Computer use comes with AGI Desktop, which is {{STATUS.desktop}}. Check
+[surface availability](https://agiworkforce.com/get-started) for its release.
 
 Controlling the mouse and keyboard is supported on macOS only.
 

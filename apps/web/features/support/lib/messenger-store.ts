@@ -1,0 +1,162 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import type { SupportCaseCategory } from '@agiworkforce/cloud-contracts/support';
+
+export type MessengerView =
+  | { kind: 'home' }
+  | { kind: 'conversations' }
+  | { kind: 'conversation'; conversationId: string | null };
+
+export interface MessengerState {
+  open: boolean;
+  view: MessengerView;
+  /** A request for a person to start on, with its topic already chosen. */
+  request: { category: SupportCaseCategory } | null;
+}
+
+export interface OpenMessengerOptions {
+  conversationId?: string | null;
+  newConversation?: boolean;
+  /** Open a new conversation on the request-a-person form with this topic. */
+  requestCategory?: SupportCaseCategory;
+}
+
+const STORAGE_KEY = 'agi.support.messenger.v1';
+const HOME: MessengerView = { kind: 'home' };
+const INITIAL: MessengerState = { open: false, view: HOME, request: null };
+
+let state: MessengerState = INITIAL;
+/** False on a page that mounts no messenger (the phone app's embedded help). */
+let available = true;
+let hydrated = false;
+const listeners = new Set<() => void>();
+
+function isView(value: unknown): value is MessengerView {
+  if (typeof value !== 'object' || value === null) return false;
+  const view = value as { kind?: unknown; conversationId?: unknown };
+  if (view.kind === 'home' || view.kind === 'conversations') return true;
+  if (view.kind === 'conversation') {
+    return view.conversationId === null || typeof view.conversationId === 'string';
+  }
+  return false;
+}
+
+function readStored(): MessengerState {
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return INITIAL;
+    const parsed = JSON.parse(raw) as { open?: unknown; view?: unknown };
+    return {
+      open: parsed.open === true,
+      view: isView(parsed.view) ? parsed.view : HOME,
+      request: null,
+    };
+  } catch {
+    return INITIAL;
+  }
+}
+
+function persist(next: MessengerState): void {
+  try {
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ open: next.open, view: next.view }),
+    );
+  } catch {
+    // Storage can be full or blocked; the messenger still works for this page.
+  }
+}
+
+function ensureHydrated(): void {
+  if (hydrated || typeof window === 'undefined') return;
+  hydrated = true;
+  state = readStored();
+}
+
+function setState(next: MessengerState): void {
+  state = next;
+  if (typeof window !== 'undefined') persist(next);
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+  ensureHydrated();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot(): MessengerState {
+  ensureHydrated();
+  return state;
+}
+
+function getServerSnapshot(): MessengerState {
+  return INITIAL;
+}
+
+export function useMessengerState(): MessengerState {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+export function getMessengerState(): MessengerState {
+  return getSnapshot();
+}
+
+/**
+ * Opens the support messenger in place, from any page. The account menu's Get
+ * help calls this, so the app shell needs no floating launcher over its composer.
+ */
+export function openSupportMessenger(options: OpenMessengerOptions = {}): void {
+  ensureHydrated();
+  let view = state.view;
+  if (options.newConversation || options.requestCategory) {
+    view = { kind: 'conversation', conversationId: null };
+  } else if (options.conversationId) {
+    view = { kind: 'conversation', conversationId: options.conversationId };
+  }
+  setState({
+    open: true,
+    view,
+    request: options.requestCategory ? { category: options.requestCategory } : null,
+  });
+}
+
+export function closeSupportMessenger(): void {
+  ensureHydrated();
+  setState({ ...state, open: false });
+}
+
+export function showMessengerView(view: MessengerView): void {
+  ensureHydrated();
+  setState({ ...state, view, request: null });
+}
+
+/** The request intent has been handed to the conversation; forget it. */
+export function clearMessengerRequest(): void {
+  ensureHydrated();
+  if (state.request) setState({ ...state, request: null });
+}
+
+export function setMessengerAvailable(next: boolean): void {
+  available = next;
+}
+
+export function isMessengerAvailable(): boolean {
+  return available;
+}
+
+/** Test seam: forget the module state between cases. */
+export function resetMessengerStateForTests(): void {
+  hydrated = false;
+  available = true;
+  state = INITIAL;
+  listeners.clear();
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Not available in this environment.
+  }
+}

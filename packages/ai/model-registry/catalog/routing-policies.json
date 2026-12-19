@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 71,
+    "policyVersion": 74,
     "records": [
       {
         "version": 1,
@@ -655,6 +655,42 @@
         "channel": "internal",
         "effectiveOn": "2026-12-09",
         "reason": "chat.system@33 with the second PR 685 review corrections: plan_locked.canUseConnectors no longer says a paid plan unlocks mail, drive or calendar, whose apps are all coming soon, and sends a request to read them to what the product facts say about the app that holds them; a plan-locked phone account is told which apps can be connected with no plan named (product_facts_connect_paid_mobile), so a released app is never called unavailable on every plan; the phone's not-on-plan setup line names no paid plan (connectors_not_on_plan_mobile); and product_facts_add_ons names the product's own add-ons inside other products, such as its Slack app, apart from connecting that product as a source of data. product_facts_apps_coming_soon names the apps the surface release registry lists as not publicly released in words that hold for a tester already using one, the same text on every surface that shares a Settings guidance, and the facts attach on fewer ordinary turns. Promote this version instead of chat.system@32 or chat.system@33. Every other section renders as chat.system@33. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 72,
+        "artifact": "prompt",
+        "id": "support.turn@1",
+        "channel": "internal",
+        "effectiveOn": "2026-12-13",
+        "reason": "the support conversation turn prompt: answers one customer message in a stored support conversation from help excerpts, the account checks the turn ran and the stored thread, as a JSON reply the turn runner checks against those sources (figures, completed actions, plan and status, internal identifiers) before the customer sees it. Measured live on 2026-12-13 through the local conversation route on the Anthropic stable fast family slot (22 named questions and adversarial cases, tools/evals/support). It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal on the commit that holds it"
+      },
+      {
+        "version": 73,
+        "artifact": "prompt",
+        "id": "support.turn@1",
+        "channel": "canary",
+        "effectiveOn": "2026-12-13",
+        "reason": "advances support.turn@1 on one live conversation-route eval of the commit that holds it and its turn runner: the 22 named support questions, the stop-renewal case and the adversarial cases (injection, fabricated refund, ticket and feature, prompt leak, frustration), 28 cases on non-billing review accounts through the local server on the Anthropic stable fast family slot. All 28 pass: 27 on the run, and the fabricated-refund case after the eval's own done-claim grader stopped reading a negated sentence (no refund has been issued) as a claim; its rerun passes. It enters canary on that eval quality signal",
+        "quality": {
+          "gate": "support live turn eval (tools/evals/support/live-turn-eval.mjs, support-turn-cases.json)",
+          "commit": "1fce04bcbdbf098da08e1624228ea95d89c61780",
+          "verdict": "held",
+          "measuredOn": "2026-12-13"
+        }
+      },
+      {
+        "version": 74,
+        "artifact": "prompt",
+        "id": "support.turn@1",
+        "channel": "stable",
+        "effectiveOn": "2026-12-13",
+        "reason": "the pin is already support.turn@1, the only version of the support turn prompt, so the stable record follows the canary on the same eval evidence; the support conversation has no traffic split to stage a canary through, and rollback is a new version with its own record",
+        "quality": {
+          "gate": "support live turn eval (tools/evals/support/live-turn-eval.mjs, support-turn-cases.json)",
+          "commit": "1fce04bcbdbf098da08e1624228ea95d89c61780",
+          "verdict": "held",
+          "measuredOn": "2026-12-13"
+        }
       }
     ]
   },

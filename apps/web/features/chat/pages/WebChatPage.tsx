@@ -15,6 +15,7 @@ import dynamic from 'next/dynamic';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
 import { isStudySessionActive } from '@/features/study/lib/study-session';
+import { openGetHelp } from '@/features/support/lib/open-get-help';
 import { useConversationStudySession } from '@/features/study/hooks/use-conversation-study-session';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import {
@@ -7672,7 +7673,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }}
       onOpenHelp={() => {
         setMobileNavOpen(false);
-        router.push('/help');
+        openGetHelp(() => router.push('/help'));
       }}
       onOpenFeedback={() => {
         setMobileNavOpen(false);

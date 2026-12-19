@@ -605,6 +605,87 @@ const ALLOWLIST = [
       'is a device credential, not a user, and the whole point is that it may belong to anyone',
   },
   {
+    match: /lib\/support\/conversation\/store\.ts$/,
+    tables: ['support_handoff_sessions', 'support_tickets'],
+    reason:
+      'the support conversation store (D-2026-12-13-01). Every customer read and write names the ' +
+      'owner through owner_session_key (the account id when signed in, else the anonymous session ' +
+      'id the server minted), a column this guard does not know as an owner key; writes by id run ' +
+      'after that check in the same transaction, or for staff after the tickets.manage capability, ' +
+      'and the anonymous-to-account claim names both the cookie owner and the signed-in account',
+  },
+  {
+    match: /lib\/support\/conversation\/(assistant-turn|retention|review)\.ts$/,
+    tables: ['support_handoff_sessions', 'support_tickets', 'support_review_items'],
+    reason:
+      'server-side support work with no customer request to scope by: the assistant runner reads ' +
+      'the conversation its lease was claimed for by the owner-checked send; the retention sweep ' +
+      'deletes only rows no account owns (D-2026-12-13-11); the review queue is staff-only behind ' +
+      'tickets.manage and records signals by the conversation the server is already handling',
+  },
+  {
+    match: /lib\/support\/tickets\/(case-service|desk-store|desk-service)\.ts$/,
+    tables: [
+      'support_tickets',
+      'support_handoff_sessions',
+      'billing_refund_requests',
+      'profiles',
+      'staff_roles',
+    ],
+    reason:
+      'the support case service and the staff desk. Customer-driven case work runs by ' +
+      'conversation or ticket id after the caller has proven the owner: the conversation service ' +
+      '(a message, a close, an escalation) checks owner_session_key and locks the conversation in ' +
+      'the same transaction, the customer ticket routes check user_id, the assistant runner and ' +
+      'the customer refund action act on the conversation their owner-checked turn holds, and ' +
+      'intake opens a case on a new conversation owned by the signed-in account (a usage ' +
+      'discrepancy) or by the account a recovery request names (the signed-out recovery route ' +
+      'and the CEO-only staff recovery route, behind requirePlatformAdmin). Staff work runs on ' +
+      'api/support/staff routes behind requireStaffCapability, a 404 to anyone else, and spans ' +
+      'all accounts by design: tickets.manage for the desk, billing.refund_read for the ' +
+      'refund-review list and detail (desk-store), billing.refund for a refund decision, which ' +
+      'records its case event by the ticket the request belongs to. Refund rows are read only by ' +
+      'the case they belong to (support sees what the customer sees, D-2026-12-13-13); the ' +
+      'profiles and staff_roles read lists the people a case may be assigned to',
+  },
+  {
+    match: /lib\/support\/notifications\/dispatch\.ts$/,
+    tables: [
+      'support_notifications',
+      'support_handoff_sessions',
+      'support_tickets',
+      'email_preferences',
+    ],
+    reason:
+      'the support email outbox worker: no request to scope by. It claims rows the case service ' +
+      'queued inside the same transaction as the change they report (one per dedupe key), reads ' +
+      "the recipient from that case's own owner, records that owner's email preference, and " +
+      'settles the row; it runs after a staff or owner-checked write and from the daily cron',
+  },
+  {
+    match: /app\/api\/support\/staff\/conversations\/\[conversationId\]\/takeover\/route\.ts$/,
+    tables: ['support_tickets'],
+    reason:
+      'staff take-over behind the tickets.manage capability: it reads the version of the case it ' +
+      'opened or found for that conversation one statement earlier, in the same transaction',
+  },
+  {
+    match: /lib\/support\/analytics\/metrics\.ts$/,
+    tables: [
+      'support_handoff_sessions',
+      'support_tickets',
+      'support_feedback',
+      'billing_refund_requests',
+    ],
+    reason:
+      'operational support metrics across all conversations, by design, reached only from ' +
+      'api/support/staff/metrics behind the overview.support staff capability ' +
+      '(requireStaffCapability, a 404 to anyone else), never a customer route. Most figures are ' +
+      'counts, but the knowledge-gap list returns the text of recent customer questions the ' +
+      'assistant could not answer, with their conversation references, so the route records the ' +
+      'read as data_accessed, throttled like the desk lists',
+  },
+  {
     match: /lib\/services\/billing-refund-service\.ts$/,
     tables: ['billing_refund_requests', 'profiles'],
     functions: [
@@ -615,6 +696,11 @@ const ALLOWLIST = [
       'issueOperatorRefund',
       'resolveOperatorRefundExposure',
       'lockRefundRequest',
+      'recordProviderRefundState',
+      'reconcileProviderRefundIn',
+      'refreshRefundRequestFromProvider',
+      'readRefundRequestLink',
+      'readRefundRequestForCase',
     ],
     reason:
       'the operator refund console and the automatic refund decision. listPendingRefundRequests ' +
@@ -626,7 +712,33 @@ const ALLOWLIST = [
       'one request id that was just resolved, and lockRefundRequest takes the row lock on that ' +
       'same id before the decision is settled: the automatic path passes the row it just filed ' +
       'for the caller, the operator paths the request named on the requirePlatformAdmin ' +
-      'refund routes. A customer files and reads their own requests on the caller connection',
+      'refund routes. A customer files and reads their own requests on the caller connection. ' +
+      'recordProviderRefundState, reconcileProviderRefundIn and refreshRefundRequestFromProvider ' +
+      'write the payment provider state of one request id: the id the settlement just used, or the ' +
+      'one a signed Stripe refund names in its metadata (and whose charge must match). ' +
+      'readRefundRequestLink reads one request id taken from such a refund or from the requests ' +
+      "already listed for the caller's own account; readRefundRequestForCase serves the support " +
+      "desk's refund review, gated by billing.refund_read, and is keyed by the case id",
+  },
+  {
+    match: /lib\/support\/tools\/subject\.ts$/,
+    tables: ['support_tickets'],
+    functions: ['resolveToolSubject'],
+    reason:
+      'reads the escalation reason of the case of a conversation the caller was just verified to ' +
+      'own (the conversation service owner predicate); the ticket id comes from that owned row, ' +
+      'so no other account is named',
+  },
+  {
+    match: /lib\/support\/actions\/refund\.ts$/,
+    tables: ['billing_refund_requests', 'support_tickets'],
+    functions: ['postRefundOutcomeIn', 'currentTicketId'],
+    reason:
+      "the support conversation's record of a refund: the conversation id comes from the " +
+      'proposal the signed-in owner confirmed (bound to that owner and conversation), or from the ' +
+      "request's own support_session_id when a provider report or a staff decision lands, and " +
+      'the request id from the request filed for that owner; it links the request to that ' +
+      "conversation's case and reads the case id by the conversation, so no other account is named",
   },
   {
     match: /lib\/services\/schedule-service\.ts$/,
@@ -663,37 +775,6 @@ const ALLOWLIST = [
     reason:
       'reading a share by its unguessable token is the feature, a public share link has no ' +
       'viewer subject to constrain by',
-  },
-  {
-    match: /lib\/support\/handoff\/store\.ts$/,
-    tables: ['support_handoff_sessions'],
-    functions: [
-      'listFreshOnlineAgents',
-      'getSessionById',
-      'claimExpiredWaitingSession',
-      'claimExpiredWaitingBatch',
-      'recordEmailOutcome',
-      'listWaitingQueue',
-      'claimSessionForAgent',
-      'appendHandoffMessage',
-      'closeIdleConnectedSessions',
-      'purgeOldHandoffSessions',
-      'listConnectedSessionsForAgent',
-    ],
-    reason:
-      'a handoff session is owned by an anonymous VISITOR, and the other side of the feature is ' +
-      'staff: listFreshOnlineAgents (per-agent load count), getSessionById and listWaitingQueue ' +
-      '(agent console), claimSessionForAgent (an agent taking any waiting visitor) all span ' +
-      'visitors by design, their `agent_user_id` is a staff id and must NOT be read as an owner ' +
-      'predicate. listConnectedSessionsForAgent lists the visitors the calling agent took, keyed ' +
-      'by that staff id, and is reached only from api/support/handoff/agent/active after ' +
-      'requirePlatformAdmin. claimExpiredWaitingSession / claimExpiredWaitingBatch / ' +
-      'closeIdleConnectedSessions / purgeOldHandoffSessions are time-based sweeps. ' +
-      'recordEmailOutcome and appendHandoffMessage’s last-activity write are bookkeeping on a ' +
-      'session id the caller already holds, they set status and timestamps and return no rows. ' +
-      'FUNCTION-SCOPED ON PURPOSE: getSessionForOwner and cancelSessionForOwner are NOT listed, ' +
-      'so they stay policed and deleting `and owner_session_key = $2` from either one fails this ' +
-      'gate. That regression was green before this entry was narrowed.',
   },
   {
     match: /lib\/services\/custom-agent-service\.ts$/,
@@ -1827,13 +1908,21 @@ const ALLOWLIST = [
   },
   {
     match: /lib\/services\/team-seat-type-service\.ts$/,
-    tables: ['organizations', 'organization_members'],
-    functions: ['readOrganizationBilling', 'readSeatTypeSummary'],
+    tables: ['organizations', 'organization_members', 'organization_invitations'],
+    functions: [
+      'readOrganizationBilling',
+      'selectOrganizationBilling',
+      'readSeatTypeSummary',
+      'readSeatsHeld',
+    ],
     reason:
-      '`organizations.id` IS the tenant. readOrganizationBilling runs inside the seat-change transaction ' +
-      'after resolveAuthority proved the actor administers organizationId; readSeatTypeSummary is called ' +
-      'by api/settings/team/seat-types only after resolveOrganizationMembershipId proved the caller is a ' +
-      'member of that organization, and returns seat counts, not member rows',
+      '`organizations.id` IS the tenant. readOrganizationBilling and selectOrganizationBilling run inside ' +
+      'the seat-change transaction after resolveAuthority proved the actor administers organizationId; ' +
+      'readSeatTypeSummary is called by api/settings/team/seat-types only after ' +
+      'resolveOrganizationMembershipId proved the caller is a member of that organization, and returns ' +
+      'seat counts, not member rows; readSeatsHeld is called only by requireReducibleSeats after ' +
+      'requireMemberPermission proved the actor holds billing permission on that organization, and ' +
+      'returns counts only',
   },
   {
     match: /lib\/services\/trial-reminder-service\.ts$/,

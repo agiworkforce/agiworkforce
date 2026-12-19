@@ -34,7 +34,7 @@ export interface SupportActionEndpoint {
 }
 
 export type SupportActionResult =
-  | { kind: 'completed'; message: string }
+  | { kind: 'completed'; message: string; facts?: { label: string; value: string }[] }
   /**
    * CARRIES LIVE CREDENTIAL MATERIAL.
    *
@@ -58,7 +58,7 @@ export interface SupportActionProposalView {
   title: string;
   summary: string;
   effects: string[];
-  reversible: true;
+  reversible: boolean;
   expiresAt: string;
 }
 

@@ -27,26 +27,6 @@ export interface SupportRoute {
   modelKey: string;
 }
 
-export interface SupportAnswerOk {
-  kind: 'answer';
-  text: string;
-  citations: SupportCitation[];
-  proposedActionId: string | null;
-  route: SupportRoute;
-  handoffOffered: boolean;
-}
-
-export interface SupportAbstention {
-  kind: 'abstention';
-  reason: SupportAbstentionReason;
-  text: string;
-  authoritativeLinks: SupportCitation[];
-  handoffOffered: boolean;
-  route: SupportRoute | null;
-}
-
-export type SupportAnswer = SupportAnswerOk | SupportAbstention;
-
 export interface SupportViewer {
   isSignedIn: boolean;
   userId: string | null;
@@ -54,35 +34,7 @@ export interface SupportViewer {
   planTier: string | null;
 }
 
-export interface SupportAccountFact {
-  label: string;
-  value: string;
-  sourceUrl: string;
-}
-
-export interface SupportActionOption {
-  id: string;
-  title: string;
-  description: string;
-}
-
-export interface SupportHistoryTurn {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
 export type SupportModelCallGate = () => Promise<boolean>;
-
-export interface SupportAnswerInput {
-  question: string;
-  history?: SupportHistoryTurn[];
-  surface: 'app' | 'marketing';
-  viewer: SupportViewer;
-  accountFacts?: SupportAccountFact[];
-  availableActions?: SupportActionOption[];
-  admitModelCall: SupportModelCallGate;
-  signal?: AbortSignal;
-}
 
 export interface CorpusChunk {
   id: string;

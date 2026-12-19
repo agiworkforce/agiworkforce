@@ -167,35 +167,72 @@ describe('the route capability registry covers every operator view and action', 
     expect(stale).toEqual([]);
   });
 
-  it('keeps no entry outside the admin and operator routes, but the staff ticket queue', () => {
+  it('keeps no entry outside the admin, operator and support staff routes', () => {
     expect(
       Object.keys(ROUTE_CAPABILITIES).filter(
         (key) =>
           !key.includes(' /api/admin/') &&
           !key.includes(' /api/operator') &&
-          !key.includes(' /api/support/staff/tickets'),
+          !key.includes(' /api/support/staff/'),
       ),
     ).toEqual([]);
   });
+});
 
-  it('has every staff ticket route call the guard with the capability it is mapped to', () => {
-    const files = [
-      ['GET /api/support/staff/tickets', 'app/api/support/staff/tickets/route.ts'],
-      [
-        'GET /api/support/staff/tickets/[ticketId]',
-        'app/api/support/staff/tickets/[ticketId]/route.ts',
-      ],
-    ] as const;
-    for (const [key, file] of files) {
-      const source = readFileSync(join(APP_ROOT, file), 'utf8');
-      const mapped = ROUTE_CAPABILITIES[key];
-      expect(source, file).toContain(`requireStaffCapability(request, '${mapped}')`);
-      expect(source, file).not.toContain('requirePlatformAdmin(');
-    }
-    for (const method of ['POST', 'PATCH'] as const) {
-      expect(ROUTE_CAPABILITIES[`${method} /api/support/staff/tickets/[ticketId]`]).toBe(
-        ROUTE_CAPABILITIES['GET /api/support/staff/tickets/[ticketId]'],
-      );
+const SUPPORT_STAFF_ROOT = join(APP_ROOT, 'app/api/support/staff');
+
+function supportStaffRoutes(): { key: string; file: string; method: HttpMethod }[] {
+  return routeFiles(SUPPORT_STAFF_ROOT).flatMap((file) => {
+    const path = relative(join(APP_ROOT, 'app'), file).split(sep).slice(0, -1).join('/');
+    return methodsOf(readFileSync(file, 'utf8')).map((method) => ({
+      key: `${method} /${path}`,
+      file,
+      method,
+    }));
+  });
+}
+
+/** The capability a support desk route's guard names: `requireStaffCapability` or the desk wrapper. */
+function guardedCapabilities(source: string): string[] {
+  const direct = [...source.matchAll(/requireStaffCapability\(request, '([a-z_.]+)'\)/g)].map(
+    (match) => match[1]!,
+  );
+  const desk = [...source.matchAll(/requireDeskActor\(request(?:, \{([^}]*)\})?\)/g)].map(
+    (match) => /capability: '([a-z_.]+)'/.exec(match[1] ?? '')?.[1] ?? 'tickets.manage',
+  );
+  return [...direct, ...desk];
+}
+
+describe('the route capability registry covers every support staff route', () => {
+  const routes = supportStaffRoutes();
+  const keys = routes.map((route) => route.key);
+  const registered = Object.keys(ROUTE_CAPABILITIES).filter((key) =>
+    key.includes(' /api/support/staff/'),
+  );
+
+  it('finds the support staff route tree', () => {
+    expect(keys).toContain('GET /api/support/staff/tickets');
+  });
+
+  it('maps every exported method of every support staff route', () => {
+    expect(keys.filter((key) => !Object.hasOwn(ROUTE_CAPABILITIES, key))).toEqual([]);
+  });
+
+  it('carries no entry for a support staff route or method that does not exist', () => {
+    expect(registered.filter((key) => !keys.includes(key))).toEqual([]);
+  });
+
+  it('has every support staff route guard with exactly the capability it is mapped to', () => {
+    for (const route of routes) {
+      const source = readFileSync(route.file, 'utf8');
+      const mapped = ROUTE_CAPABILITIES[route.key];
+      if (mapped === PLATFORM_ADMIN_ONLY) {
+        expect(source, route.key).toContain('requirePlatformAdmin(request)');
+        expect(guardedCapabilities(source), route.key).toEqual([]);
+        continue;
+      }
+      expect(guardedCapabilities(source), route.key).toContain(mapped);
+      expect(source, route.key).not.toContain('requirePlatformAdmin(');
     }
   });
 });

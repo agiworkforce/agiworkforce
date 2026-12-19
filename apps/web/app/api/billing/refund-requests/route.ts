@@ -1,9 +1,8 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { REFUND_REQUEST_REASONS } from '@/lib/billing/refund-requests';
+import { RefundRequestBodySchema } from '@agiworkforce/cloud-contracts';
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -22,17 +21,6 @@ import {
   listRefundRequests,
   listRefundableCharges,
 } from '@/lib/services/billing-refund-service';
-
-const RefundRequestSchema = z
-  .object({
-    chargeId: z
-      .string()
-      .trim()
-      .regex(/^(ch|py)_[A-Za-z0-9]{8,}$/, 'chargeId is not a payment id'),
-    reason: z.enum(REFUND_REQUEST_REASONS),
-    details: z.string().trim().max(2_000).optional(),
-  })
-  .strict();
 
 async function authorize(request: NextRequest): Promise<UserScopedDb | NextResponse> {
   try {
@@ -82,7 +70,7 @@ async function handleCreateRefundRequest(request: NextRequest) {
   );
   if (rateLimitResponse) return rateLimitResponse;
 
-  const parsed = RefundRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = RefundRequestBodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     throw createError.validation('Choose a payment and a reason for the refund.');
   }

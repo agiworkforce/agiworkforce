@@ -64,6 +64,7 @@ vi.mock('@shared/components/ServiceNotices', () => ({
 
 import * as actualErrors from '../services/stripe-payments';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
+import { getBillingPlanPricing } from '@agiworkforce/types';
 import { UpgradeOrderPanel } from './UpgradeOrderPanel';
 
 const PREMIUM_SUBSCRIBER: SubscriptionPlan = {
@@ -184,6 +185,22 @@ describe('UpgradeOrderPanel', () => {
     );
   });
 
+  it('says so, and offers no purchase, on the page of the plan already held', async () => {
+    render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
+
+    const order = await screen.findByRole('region', { name: 'Order details' });
+    expect(order).toHaveTextContent(
+      `You are already on ${getBillingPlanPricing('premium').label}.`,
+    );
+    expect(within(order).getByRole('link', { name: 'Go to billing settings' })).toHaveAttribute(
+      'href',
+      '/settings/billing',
+    );
+    expect(order).not.toHaveTextContent('No charge could be calculated');
+    expect(screen.queryByRole('button', { name: /subscribe/i })).toBeNull();
+    expect(paymentMocks.previewUpgrade).not.toHaveBeenCalled();
+  });
+
   it('carries billing service notices above the order, where a billing outage is scoped', async () => {
     renderPanel();
 
@@ -257,8 +274,8 @@ describe('UpgradeOrderPanel', () => {
     const terms = within(order).getAllByRole('term');
     const definitions = within(order).getAllByRole('definition');
     expect(terms.map((term) => term.textContent)).toEqual([
-      'Unused time on Premium',
-      'Remaining time on Max',
+      `Unused time on ${getBillingPlanPricing('premium').label}`,
+      `${getBillingPlanPricing('max').label}, monthly`,
       'Subtotal',
       'Tax',
       'Total due today',

@@ -174,7 +174,6 @@ export const USER_SCOPED_TABLES: ReadonlyArray<{
   { table: 'mobile_app_transactions', column: 'user_id' },
   { table: 'video_generation_jobs', column: 'user_id' },
   { table: 'image_generation_jobs', column: 'user_id' },
-  { table: 'billing_refund_requests', column: 'user_id' },
   { table: 'managed_usage_requests', column: 'user_id' },
   { table: 'managed_usage_plan_breaker_holds', column: 'user_id' },
   { table: 'managed_usage_plan_daily_accounts', column: 'user_id' },
@@ -230,6 +229,38 @@ const KNOWLEDGE_LEDGER_TABLE = 'project_knowledge_objects';
 const TOMBSTONE_TABLE = 'erasure_tombstones';
 const ORGANIZATION_USAGE_LEDGER_TABLE = 'organization_usage_ledger';
 
+const REFUND_REQUESTS_TABLE = 'billing_refund_requests';
+export const REFUND_CLOSED_BY_ERASURE_NOTE = 'account deleted';
+
+/**
+ * D-2026-12-13-12: a request nobody decided before the account went is closed
+ * as declined (it can no longer be reviewed), then every request of the
+ * account is detached and its personal free text cleared. Charge id, amounts,
+ * currency, assessment, status, decision and the provider refund id stay as
+ * the financial record until the statutory retention sweep removes them.
+ */
+async function detachRefundRequests(
+  db: { execute: (sql: string, params: unknown[]) => Promise<unknown> },
+  userId: string,
+): Promise<void> {
+  await db.execute(
+    `update public.${REFUND_REQUESTS_TABLE}
+        set status = 'declined', decided_by = 'automatic', decided_at = now(),
+            decision_note = $2, updated_at = now()
+      where user_id = $1 and status = 'pending'`,
+    [userId, REFUND_CLOSED_BY_ERASURE_NOTE],
+  );
+  await db.execute(
+    `update public.${REFUND_REQUESTS_TABLE}
+        set user_id = null,
+            details = null,
+            decision_note = case when decision_note = $2 then decision_note end,
+            updated_at = now()
+      where user_id = $1`,
+    [userId, REFUND_CLOSED_BY_ERASURE_NOTE],
+  );
+}
+
 async function anonymizeUserReference(
   db: { execute: (sql: string, params: unknown[]) => Promise<unknown> },
   table: string,
@@ -248,6 +279,10 @@ async function anonymizeUserReference(
         where ${column} = $1 and organization_id is not null`,
       [userId],
     );
+    return;
+  }
+  if (table === REFUND_REQUESTS_TABLE) {
+    await detachRefundRequests(db, userId);
     return;
   }
   await db.execute(`update public.${table} set ${column} = null where ${column} = $1`, [userId]);
@@ -330,6 +365,12 @@ export const ANONYMIZED_USER_COLUMNS: ReadonlyArray<{
     table: 'organization_usage_ledger',
     column: 'user_id',
     reason: 'Organization billing history; the row survives, the reporter does not.',
+  },
+  {
+    table: 'billing_refund_requests',
+    column: 'user_id',
+    reason:
+      'A refund decision is a financial record kept for the statutory period (D-2026-12-13-12). A request still pending is closed as declined, then the row is detached and its free text cleared.',
   },
   {
     table: 'project_knowledge_files',
@@ -458,6 +499,16 @@ export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {
   account_security_sessions: 'Cascades from profiles.',
   account_security_challenges: 'Cascades from profiles.',
   support_ticket_escalations: 'Cascades from support_tickets.',
+  support_ticket_notes:
+    'Cascades from support_tickets. A staff author keeps their id here after their own erasure: the note is the record of their work on a customer case.',
+  support_ticket_events:
+    'Cascades from support_tickets. A staff actor keeps their id here after their own erasure: the case history records who changed it.',
+  support_tool_runs: 'Cascades from support_handoff_sessions.',
+  support_review_items:
+    'Cascades from support_handoff_sessions. A staff reviewer keeps their id and note here after their own erasure: the review is the record of their work.',
+  support_feedback: 'Cascades from support_handoff_sessions.',
+  support_notifications:
+    'Cascades from support_handoff_sessions. Holds no recipient address; it is resolved from the case at send time.',
 };
 
 export interface AccountErasureReport {

@@ -95,6 +95,211 @@
       "file": "apps/web/lib/services/entitlement-resolution.ts",
       "migration": 471,
       "reason": "reads test_accounts.plan_override; before migration 0472 is applied the undefined-column error is read as no override and the account keeps its own billing, so no customer's entitlement changes"
+    },
+    {
+      "file": "apps/web/app/api/stripe-webhook/lib/idempotency.ts",
+      "migration": 475,
+      "reason": "calls mark_stripe_event_unprocessable, which 0475 adds, and the other idempotency functions 0475 replaces; 0475 is applied before the build carrying this webhook change reaches production, and until then the 0020 functions keep the earlier behaviour except for the new unprocessable writer"
+    },
+    {
+      "file": "apps/web/app/api/support/staff/conversations/[conversationId]/takeover/route.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 480,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 483,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/server/restricted-user-export-reader.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/services/billing-refund-service.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/services/billing-refund-service.ts",
+      "migration": 477,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 480,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/actions/refund.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/actions/refund.ts",
+      "migration": 477,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/analytics/metrics.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/access-token.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/access-token.ts",
+      "migration": 479,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/assistant-turn.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/assistant-turn.ts",
+      "migration": 477,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/retention.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/review.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/review.ts",
+      "migration": 480,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/store.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/store.ts",
+      "migration": 477,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/store.ts",
+      "migration": 479,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/views.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/conversation/views.ts",
+      "migration": 477,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/notifications/dispatch.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/notifications/dispatch.ts",
+      "migration": 478,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/notifications/outbox.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/sla/sweep.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/case-service.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/case-service.ts",
+      "migration": 477,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/desk-service.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/desk-store.ts",
+      "migration": 470,
+      "reason": "the release applies migrations 0475 to 0482 (and 0470 to 0474 from fix/billing-qa-1213) to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/desk-store.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/desk-store.ts",
+      "migration": 477,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/desk-views.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/store.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tools/read/service.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tools/recorder.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
+    },
+    {
+      "file": "apps/web/lib/support/tools/subject.ts",
+      "migration": 476,
+      "reason": "the release applies migrations 0470 to 0483 to production before this code deploys; see docs/specs/support-ecosystem/README.md, Release actions"
     }
   ]
 }

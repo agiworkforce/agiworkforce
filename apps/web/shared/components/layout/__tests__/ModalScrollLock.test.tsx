@@ -137,8 +137,6 @@ const UNLOCKED_HAND_ROLLED_MODALS: Record<string, string> = {
     'hand-drawn desktop-host dialog, no scroll lock; owned by the desktop lane (apps/web/features/desktop-host)',
   'apps/web/features/desktop-host/components/LocalFolderAttachDialog.tsx':
     'hand-drawn desktop-host dialog, no scroll lock; owned by the desktop lane (apps/web/features/desktop-host)',
-  'apps/web/features/support/components/SupportPanel.tsx':
-    'hand-drawn support panel, modal on a narrow viewport only, no scroll lock; owned by the support lane (apps/web/features/support)',
   'packages/ui/unified-chat/src/components/AttachmentMenu.tsx':
     'hand-drawn dialog in the desktop chat package, no scroll lock; owned by the desktop lane (packages/ui/unified-chat)',
   'packages/ui/unified-chat/src/components/ChatInterface.tsx':

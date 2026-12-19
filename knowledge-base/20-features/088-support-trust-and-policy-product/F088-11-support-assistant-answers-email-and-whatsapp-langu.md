@@ -160,18 +160,18 @@ From reading the code. Not a test result.
 | component | SupportWidgetMount | `apps/web/features/support/components/SupportWidgetMount.tsx` | Route and embedded checks, open state. |
 | config | route-visibility | `apps/web/features/support/lib/route-visibility.ts` | Widget only on /help and /support. |
 | config | widget-flag | `apps/web/features/support/lib/widget-flag.ts` | NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED. |
-| component | SupportLauncher and SupportPanel | `apps/web/features/support/components/SupportPanel.tsx` | Button and panel. |
-| component | SupportAbstentionCard | `apps/web/features/support/components/SupportAbstentionCard.tsx` | Abstention card and escalate button. |
+| component | SupportLauncher and SupportMessenger | `apps/web/features/support/components/SupportMessenger.tsx` | Button and messenger. |
+| component | MessengerConversation | `apps/web/features/support/components/MessengerConversation.tsx` | The thread: assistant answers, abstentions and who is handling it. |
 | service | support-client | `apps/web/features/support/lib/support-client.ts` | Calls the ask path. |
-| endpoint | POST /api/support/ask | `apps/web/app/api/support/ask/route.ts` | Ask route with gates. |
-| service | answerSupportQuestion | `apps/web/lib/support/agent/answer/synthesize.ts` | Pipeline from question to answer or abstention. |
+| endpoint | POST /api/support/conversations/[conversationId]/messages | `apps/web/app/api/support/conversations/[conversationId]/messages/route.ts` | Send route with gates; the assistant answers after the response. |
+| service | runSupportAssistantTurn | `apps/web/lib/support/agent/turn.ts` | Pipeline from question to answer or abstention. |
 | service | model-route | `apps/web/lib/support/agent/answer/model-route.ts` | Kill switch, route admission, cache, cost. |
 | service | hard-abstain rules | `apps/web/lib/support/agent/policy/hard-abstain.ts` | Billing, deletion, security, legal patterns. |
 | service | retrieval | `apps/web/lib/support/agent/retrieval/retrieve.ts` | Keyword retrieval and relevance floor. |
 | config | corpus | `apps/web/lib/support/agent/corpus.generated.json` | Generated help corpus. |
 | config | help articles | `apps/web/content/support` | Source articles. |
-| service | handoff service | `apps/web/lib/support/handoff/handoff-service.ts` | Create and claim handoff sessions. |
-| endpoint | handoff routes | `apps/web/app/api/support/handoff` | Create, availability, agent queue. |
+| service | conversation service | `apps/web/lib/support/conversation/service.ts` | One persisted support conversation per customer request (decision D-2026-12-13-01). |
+| endpoint | conversation routes | `apps/web/app/api/support/conversations` | Start, read, send, escalate, feedback, close; the live-handoff routes were retired 2026-12-13. |
 | config | support contracts | `packages/contracts/cloud-contracts/src/support.ts` | Request and response schemas. |
 | config | env registry | `apps/web/lib/validate-env.ts` | Declares both switches. |
 
@@ -193,7 +193,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | Question text and recent history | Not persisted by the ask route; cached answers may be stored by the semantic response cache keyed by tenant and input (apps/web/lib/support/agent/answer/model-route.ts:92-103) | Server | Cache retention unknown |
 | Provider cost for each call | Cost ledger (apps/web/lib/support/agent/answer/model-route.ts:17) | Server | unknown |
-| Handoff session with transcript summary and citations | Handoff store, table name not read (apps/web/lib/support/handoff/store.ts) | Server | Old sessions are purged by a job (apps/web/lib/support/handoff/handoff-service.ts:21) |
+| Support conversation and its messages | `support_handoff_sessions` and `support_handoff_messages` (apps/web/lib/support/conversation/store.ts) | Server | With the account while it exists; signed-out conversations without a case 90 days after last activity (decision D-2026-12-13-11) |
 
 **Models and providers.** The answer is written by a model chosen through the shared managed-route admission using a fast-model family slot from the model catalog; the provider is whichever route is admitted. (apps/web/lib/support/agent/answer/model-route.ts:41-45; apps/web/lib/support/agent/answer/model-route.ts:105-125) No other model or provider takes part; retrieval is keyword based. (apps/web/lib/support/agent/retrieval/bm25.ts)
 
@@ -232,13 +232,13 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/app/api/support/ask/route.test.ts`: The ask route.
+- `apps/web/app/api/support/conversations/[conversationId]/messages/__tests__/route.test.ts`: The send route.
 - `apps/web/lib/support/agent/__tests__/model-route.test.ts`: SUPPORT_AGENT_ENABLED kill switch values.
-- `apps/web/lib/support/agent/__tests__/abstain-unknown.test.ts`: Abstaining when no source exists and when disabled.
+- `apps/web/lib/support/agent/__tests__/hard-abstain.test.ts`: The questions the assistant always hands to a person.
 - `apps/web/lib/support/agent/__tests__/hard-abstain.test.ts`: Hard-abstain categories.
-- `apps/web/lib/support/agent/__tests__/citation-invariant.test.ts`: Citations always resolve.
+- `apps/web/lib/support/agent/__tests__/groundedness.test.ts`: An answer must be grounded in the sources it cites.
 - `apps/web/lib/support/agent/__tests__/groundedness.test.ts`: Groundedness checks.
-- `apps/web/lib/support/agent/__tests__/injection.test.ts`: Prompt injection handling.
+- `apps/web/lib/support/agent/__tests__/turn-injection.test.ts`: Prompt injection handling.
 - `apps/web/lib/support/agent/__tests__/daily-ceilings.test.ts`: Daily ceilings.
 - `apps/web/lib/support/agent/__tests__/model-route.tier.test.ts`: Routing tier.
 - `apps/web/lib/support/agent/__tests__/out-of-scope.test.ts`: Out-of-scope questions.

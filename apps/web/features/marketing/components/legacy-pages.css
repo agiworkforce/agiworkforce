@@ -51,7 +51,7 @@
   position: relative;
   justify-content: flex-start;
 }
-[data-design='agi'] .agi-mark {
+[data-design='agi'] .agi-mark:not(.agi-mark-spin) {
   font-family: var(--agi-font);
   font-weight: 600;
   font-size: 17px;
@@ -70,7 +70,7 @@
   font-size: 20px;
   letter-spacing: 0.06em;
 }
-[data-design='agi'] .agi-mark svg {
+[data-design='agi'] .agi-mark:not(.agi-mark-spin) svg {
   display: block;
   flex-shrink: 0;
 }

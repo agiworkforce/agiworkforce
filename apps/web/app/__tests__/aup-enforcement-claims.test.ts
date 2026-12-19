@@ -297,6 +297,7 @@ describe('Q-10 · cancellation stops the renewal and keeps access to the period 
   const REFUND_POLICY = read('refund-policy/page.tsx');
   const WEBHOOK_HANDLERS = read('api/stripe-webhook/lib/handlers.ts');
   const WEBHOOK_DB = read('api/stripe-webhook/lib/db.ts');
+  const CANCEL_FLAG = read('../lib/billing/stored-cancel-at-period-end.ts');
 
   it('publishes the sentence the webhook behaviour has to back', () => {
     expect(REFUND_POLICY).toContain(
@@ -306,8 +307,12 @@ describe('Q-10 · cancellation stops the renewal and keeps access to the period 
 
   it('holds because a pending cancellation is mirrored without touching the plan or status', () => {
     expect(WEBHOOK_HANDLERS).toContain("case 'customer.subscription.updated'");
-    expect(WEBHOOK_DB).toContain('cancelAtPeriodEnd = subscription.cancel_at_period_end');
+    // The flag is derived in one place: Stripe's boolean, or a portal `cancel_at`
+    // that falls inside the paid period.
+    expect(WEBHOOK_DB).toContain('cancelAtPeriodEnd = storedCancelAtPeriodEnd(subscription,');
     expect(WEBHOOK_DB).toContain('cancel_at_period_end: cancelAtPeriodEnd');
+    expect(CANCEL_FLAG).toContain('if (subscription.cancel_at_period_end) return true;');
+    expect(CANCEL_FLAG).toContain('cancelAt <= periodEndSeconds');
   });
 
   it('holds because the plan only drops to free when Stripe deletes the subscription at term end', () => {

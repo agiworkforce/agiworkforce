@@ -8,15 +8,20 @@ const loggerMocks = vi.hoisted(() => ({
   error: vi.fn(),
   debug: vi.fn(),
 }));
-vi.mock('@/lib/logger', () => ({ logger: loggerMocks }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
+  logger: loggerMocks,
+}));
 
 const recordAuditEvent = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent,
   logSecurityEvent: vi.fn(async () => undefined),
 }));
 
-vi.mock('@/lib/price-tier-mapping', () => ({
+vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
+  ...(await importOriginal<PriceTierMappingModule>()),
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
     priceId === 'price_current' ? 'premium' : null,
@@ -36,7 +41,8 @@ vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: subscriptionServiceMocks,
 }));
 
-vi.mock('@/lib/services/credit-service', () => ({
+vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
+  ...(await importOriginal<CreditServiceModule>()),
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
   ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),
@@ -52,6 +58,11 @@ import type Stripe from 'stripe';
 
 import { dispatchStripeEvent } from '../handlers';
 import { updateSubscriptionFromStripeSubscription } from '../db';
+
+type CreditServiceModule = typeof import('@/lib/services/credit-service');
+type LoggerModule = typeof import('@/lib/logger');
+type PriceTierMappingModule = typeof import('@/lib/price-tier-mapping');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 interface Call {
   sql: string;
@@ -135,8 +146,17 @@ function planRefundRows(sql: string, alreadyRevokedMicrousd = 0): unknown[] {
   return [];
 }
 
-function stripeForPlanRefund(amount = 2000): Stripe {
+const subscriptionApi = {
+  retrieve: vi.fn(async () => ({ id: 'sub_primary', status: 'active' })),
+  cancel: vi.fn(async () => ({ id: 'sub_primary', status: 'canceled' })),
+};
+
+function stripeForPlanRefund(amount = 2000, billingReason = 'subscription_create'): Stripe {
   return {
+    subscriptions: subscriptionApi,
+    customers: {
+      retrieve: vi.fn(async () => ({ id: 'cus_123', metadata: { user_id: 'user_erased' } })),
+    },
     invoicePayments: {
       list: vi.fn(async () => ({
         has_more: false,
@@ -148,6 +168,7 @@ function stripeForPlanRefund(amount = 2000): Stripe {
             payment: { type: 'payment_intent', payment_intent: 'pi_123' },
             invoice: {
               id: 'in_primary',
+              billing_reason: billingReason,
               customer: 'cus_123',
               status: 'paid',
               amount_paid: amount,
@@ -181,6 +202,64 @@ function planRevocations(calls: Call[]): unknown[] {
 describe('charge.refunded revokes the entitlement the refund paid for', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('keeps the plan and its allowance when the reviewer refunded without ending it', async () => {
+    const { db, calls } = planRefundDb();
+    const keptPlanRefund = {
+      object: 'list',
+      has_more: false,
+      url: '/v1/refunds',
+      data: [
+        {
+          id: 're_review',
+          status: 'succeeded',
+          amount: 2000,
+          created: NOW,
+          metadata: {
+            refund_request_id: '99999999-9999-4999-8999-999999999999',
+            operator_user_id: 'staff_finance',
+            end_plan: 'false',
+          },
+        },
+      ],
+    };
+
+    await dispatchStripeEvent(
+      db,
+      stripeForPlanRefund(),
+      refundEvent({ refunds: keptPlanRefund as unknown as Stripe.Charge['refunds'] }),
+    );
+
+    expect(planUpdates(calls)).toEqual([]);
+    expect(planRevocations(calls)).toEqual([]);
+    expect(subscriptionApi.cancel).not.toHaveBeenCalled();
+  });
+
+  it('still ends the plan when the refund that made it whole asked to end it', async () => {
+    const { db, calls } = planRefundDb();
+    await dispatchStripeEvent(
+      db,
+      stripeForPlanRefund(),
+      refundEvent({
+        refunds: {
+          object: 'list',
+          has_more: false,
+          url: '/v1/refunds',
+          data: [
+            {
+              id: 're_ended',
+              status: 'succeeded',
+              amount: 2000,
+              created: NOW,
+              metadata: { operator_user_id: 'staff_finance', end_plan: 'true' },
+            },
+          ],
+        } as unknown as Stripe.Charge['refunds'],
+      }),
+    );
+    expect(planUpdates(calls)).toHaveLength(1);
+    expect(planRevocations(calls)).toEqual([PLAN_ALLOWANCE_MICROUSD]);
+  });
+
   it('downgrades the plan when the whole charge is refunded', async () => {
     const { db, calls } = planRefundDb();
 
@@ -188,7 +267,7 @@ describe('charge.refunded revokes the entitlement the refund paid for', () => {
 
     const [update] = planUpdates(calls);
     expect(update).toBeDefined();
-    expect(update!.sql).toContain("status = 'past_due'");
+    expect(update!.sql).toContain("status = 'canceled'");
     expect(update!.params).toEqual(['cus_123']);
     expect(planRevocations(calls)).toEqual([PLAN_ALLOWANCE_MICROUSD]);
     expect(recordAuditEvent).toHaveBeenCalledWith(
@@ -199,12 +278,75 @@ describe('charge.refunded revokes the entitlement the refund paid for', () => {
     );
   });
 
-  it('never writes the terminal canceled status, which would block later renewals', async () => {
+  it('cancels the Stripe subscription without proration so it cannot bill or revive the plan (D-03)', async () => {
+    const { db } = planRefundDb();
+
+    await dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}));
+
+    expect(subscriptionApi.cancel).toHaveBeenCalledWith(
+      'sub_primary',
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: 'refund-cancel:ch_123:sub_primary' },
+    );
+  });
+
+  it('does not cancel again when the subscription already ended in Stripe (D-03)', async () => {
+    subscriptionApi.retrieve.mockResolvedValueOnce({ id: 'sub_primary', status: 'canceled' });
     const { db, calls } = planRefundDb();
 
     await dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}));
 
-    expect(planUpdates(calls)[0]!.sql).not.toContain("status = 'canceled'");
+    expect(subscriptionApi.cancel).not.toHaveBeenCalled();
+    expect(planUpdates(calls)).toHaveLength(1);
+  });
+
+  it('still ends the plan when the subscription is cancelled between the read and the cancel', async () => {
+    subscriptionApi.cancel.mockRejectedValueOnce(
+      Object.assign(new Error("No such subscription: 'sub_primary'"), {
+        code: 'resource_missing',
+      }),
+    );
+    const { db, calls } = planRefundDb();
+
+    await dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}));
+
+    expect(subscriptionApi.cancel).toHaveBeenCalledTimes(1);
+    expect(planUpdates(calls)).toHaveLength(1);
+  });
+
+  it('does not cancel the subscription when a mid-cycle proration invoice is refunded in full (D-03)', async () => {
+    const { db, calls } = planRefundDb();
+
+    await dispatchStripeEvent(
+      db,
+      stripeForPlanRefund(2000, 'subscription_update'),
+      refundEvent({}),
+    );
+
+    expect(subscriptionApi.retrieve).not.toHaveBeenCalled();
+    expect(subscriptionApi.cancel).not.toHaveBeenCalled();
+    expect(planUpdates(calls)).toHaveLength(0);
+  });
+
+  it('cancels the subscription when the renewal invoice is refunded in full (D-03)', async () => {
+    const { db } = planRefundDb();
+
+    await dispatchStripeEvent(db, stripeForPlanRefund(2000, 'subscription_cycle'), refundEvent({}));
+
+    expect(subscriptionApi.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels nothing on a partial refund (D-03)', async () => {
+    const { db } = planRefundDb();
+
+    await dispatchStripeEvent(
+      db,
+      stripeForPlanRefund(),
+      refundEvent({ amount_refunded: 500, refunded: false }),
+    );
+
+    expect(subscriptionApi.retrieve).not.toHaveBeenCalled();
+    expect(subscriptionApi.cancel).not.toHaveBeenCalled();
   });
 
   it('leaves the plan alone on a partial refund', async () => {
@@ -354,6 +496,22 @@ describe('charge.refunded for a customer no profile holds', () => {
     await expect(dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}))).rejects.toThrow(
       /no account for its customer/,
     );
+
+    expect(planRevocations(calls)).toEqual([]);
+    expect(planUpdates(calls)).toHaveLength(0);
+  });
+
+  it('acknowledges a refund for an erased account instead of failing it forever', async () => {
+    const { db, calls } = makeDb((sql, params) =>
+      sql.includes('from public.erasure_tombstones') &&
+      (params[0] as string[]).includes('user_erased')
+        ? [{ user_id: 'user_erased' }]
+        : [],
+    );
+
+    await expect(
+      dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({})),
+    ).resolves.toBeUndefined();
 
     expect(planRevocations(calls)).toEqual([]);
     expect(planUpdates(calls)).toHaveLength(0);

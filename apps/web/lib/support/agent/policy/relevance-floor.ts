@@ -1,4 +1,3 @@
-
 export const MIN_ABSOLUTE_SCORE = 1.5;
 
 export const MIN_TERM_COVERAGE = 0.34;

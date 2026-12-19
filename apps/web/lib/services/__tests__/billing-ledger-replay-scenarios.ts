@@ -160,6 +160,12 @@ export class ReplayStripe {
         data: copy(this.invoicePayments.get(params.payment.payment_intent) ?? []),
       }),
     },
+    // A replayed refund is one made outside the app (the Stripe dashboard): the
+    // charge lists no refund carrying this app's refund-request or operator
+    // metadata, so charge.refunded applies its ordinary clawback.
+    refunds: {
+      list: async () => ({ object: 'list', has_more: false, data: [] }),
+    },
   } as unknown as Stripe;
 }
 
@@ -354,6 +360,9 @@ function planInvoicePayments(periodEnd: number): StripeEdge['invoicePayments'] {
             object: 'invoice',
             customer: CUSTOMER,
             status: 'paid',
+            // The subscription's first invoice, as Stripe marks it: a full refund of
+            // a base-period invoice ends the plan; a proration invoice's does not.
+            billing_reason: 'subscription_create',
             amount_paid: PLAN_CHARGE_CENTS,
             amount_remaining: 0,
             parent: { subscription_details: { subscription: SUBSCRIPTION } },

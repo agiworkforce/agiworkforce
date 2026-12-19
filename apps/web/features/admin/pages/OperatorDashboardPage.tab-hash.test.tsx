@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ModuleComponentsSupportTicketQueuePanel =
+  typeof import('../components/SupportTicketQueuePanel');
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('../components/OperatorCostsPanel', () => ({ default: () => <div /> }));
@@ -9,9 +11,6 @@ vi.mock('../components/ContentTakedownPanel', () => ({
 }));
 vi.mock('../components/PrivacyRequestsPanel', () => ({
   default: () => <div data-testid="privacy-requests-panel" />,
-}));
-vi.mock('@/features/support/components/SupportHandoffQueuePanel', () => ({
-  SupportHandoffQueuePanel: () => <div data-testid="support-handoff-panel" />,
 }));
 vi.mock('../components/FreeQuotaAttestationPanel', () => ({
   default: () => <div data-testid="free-quota-panel" />,
@@ -24,7 +23,10 @@ vi.mock('../components/SecurityOperationsPanel', () => ({ default: () => <div />
 vi.mock('../components/ModelRolloutPanel', () => ({ default: () => <div /> }));
 vi.mock('../components/ContentReportQueuePanel', () => ({ default: () => <div /> }));
 vi.mock('../components/CopyrightNoticeQueuePanel', () => ({ default: () => <div /> }));
-vi.mock('../components/SupportTicketQueuePanel', () => ({ default: () => <div /> }));
+vi.mock('../components/SupportTicketQueuePanel', async (importOriginal) => ({
+  ...(await importOriginal<ModuleComponentsSupportTicketQueuePanel>()),
+  default: () => <div data-testid="support-desk-entry" />,
+}));
 vi.mock('../components/AccountLookupPanel', () => ({
   default: () => <div data-testid="account-lookup-panel" />,
 }));
@@ -70,12 +72,12 @@ describe('founder console section addressing', () => {
     expect(await screen.findByTestId('content-takedown-panel')).toBeTruthy();
   });
 
-  it('opens the live support handoff tab when the link names it', async () => {
+  it('opens the support tab, which leads into the support desk, when the link names it', async () => {
     setHash('#support');
 
     render(<OperatorDashboardPage />);
 
-    expect(await screen.findByTestId('support-handoff-panel')).toBeTruthy();
+    expect(await screen.findByTestId('support-desk-entry')).toBeTruthy();
   });
 
   it('opens the free quota tab when the link names it', async () => {

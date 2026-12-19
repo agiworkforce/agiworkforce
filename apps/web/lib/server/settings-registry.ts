@@ -65,6 +65,7 @@ export interface ResolvedSetting {
  */
 const ENV_READERS: Readonly<Record<string, () => string | undefined>> = {
   AGI_PRODUCT_ANALYTICS_RETENTION_DAYS: () => process.env['AGI_PRODUCT_ANALYTICS_RETENTION_DAYS'],
+  AGI_SUPPORT_HANDOFF_RETENTION_DAYS: () => process.env['AGI_SUPPORT_HANDOFF_RETENTION_DAYS'],
 };
 
 export function settingEnvKeys(): string[] {

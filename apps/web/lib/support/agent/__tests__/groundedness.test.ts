@@ -1,4 +1,4 @@
-import { billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
+import { billingPlanCapabilityPlanLabels, getBillingPlanPricing } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
 import { getSupportCorpus } from '../corpus';
 import type { CorpusChunk } from '../types';
@@ -27,7 +27,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'static-faq',
-    'Basic includes Managed Cloud chat on the web, plus Deep Research and image generation. Premium adds higher usage and AGI Work. The pricing page shows current availability, regional prices and per-plan limits.',
+    `Basic includes Managed Cloud chat on the web, plus Deep Research and image generation. ${getBillingPlanPricing('premium').label} adds higher usage and AGI Work. The pricing page shows current availability, regional prices and per-plan limits.`,
   ],
   [
     'install-the-cli',

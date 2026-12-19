@@ -255,15 +255,15 @@ test("an INSERT's interpolated column list still scopes the statement", () => {
   assert.equal(result.status, 0, `expected pass, got:\n${result.stderr}`);
 });
 
-const HANDOFF_STORE = 'apps/web/lib/support/handoff/store.ts';
+const INTAKE_STORE = 'apps/web/lib/server/chat-file-intake/store.ts';
 
 test('a function-scoped exemption covers the functions it names', () => {
   const result = runOnSandbox({
-    [HANDOFF_STORE]: [
+    [INTAKE_STORE]: [
       "import { getNeonDb } from '@/lib/server/neon-db';",
-      'export async function purgeOldHandoffSessions(days: number) {',
+      'export async function pruneTerminalIntakes(days: number) {',
       '  const db = getNeonDb();',
-      '  return db.execute(`delete from public.support_handoff_sessions where created_at < now()`, [days]);',
+      '  return db.execute(`delete from public.chat_file_intakes where created_at < now()`, [days]);',
       '}',
     ].join('\n'),
   });
@@ -272,33 +272,33 @@ test('a function-scoped exemption covers the functions it names', () => {
 
 test('a function-scoped exemption leaves the SAME table policed elsewhere in the file', () => {
   const result = runOnSandbox({
-    [HANDOFF_STORE]: [
+    [INTAKE_STORE]: [
       "import { getNeonDb } from '@/lib/server/neon-db';",
-      'export async function purgeOldHandoffSessions(days: number) {',
+      'export async function pruneTerminalIntakes(days: number) {',
       '  const db = getNeonDb();',
-      '  return db.execute(`delete from public.support_handoff_sessions where created_at < now()`, [days]);',
+      '  return db.execute(`delete from public.chat_file_intakes where created_at < now()`, [days]);',
       '}',
-      'export async function getSessionForOwner(id: string) {',
+      'export async function getIntakeForOwner(id: string) {',
       '  const db = getNeonDb();',
-      '  return db.query(`select id from public.support_handoff_sessions where id = $1`, [id]);',
+      '  return db.query(`select id from public.chat_file_intakes where id = $1`, [id]);',
       '}',
     ].join('\n'),
   });
   assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
-  assert.match(result.stderr, /support_handoff_sessions/);
+  assert.match(result.stderr, /chat_file_intakes/);
 });
 
 test('a bare call at the top of a body does not shadow the enclosing function', () => {
   const result = runOnSandbox({
-    [HANDOFF_STORE]: [
+    [INTAKE_STORE]: [
       "import { getNeonDb } from '@/lib/server/neon-db';",
       'function assertDays(days: number) {',
       '  if (days < 0) throw new Error("bad");',
       '}',
-      'export async function purgeOldHandoffSessions(days: number) {',
+      'export async function pruneTerminalIntakes(days: number) {',
       '  assertDays(days);',
       '  const db = getNeonDb();',
-      '  return db.execute(`delete from public.support_handoff_sessions where created_at < now()`, [days]);',
+      '  return db.execute(`delete from public.chat_file_intakes where created_at < now()`, [days]);',
       '}',
     ].join('\n'),
   });
@@ -1018,35 +1018,35 @@ test('a function-scoped workspace exemption leaves a sibling function in the sam
 
 test('a regex literal holding a quote does not hide which function a statement is in', () => {
   const result = runOnSandbox({
-    [HANDOFF_STORE]: [
+    [INTAKE_STORE]: [
       "import { getNeonDb } from '@/lib/server/neon-db';",
-      'export async function purgeOldHandoffSessions(days: number) {',
+      'export async function pruneTerminalIntakes(days: number) {',
       '  const db = getNeonDb();',
-      '  return db.execute(`delete from public.support_handoff_sessions where created_at < now()`, [days]);',
+      '  return db.execute(`delete from public.chat_file_intakes where created_at < now()`, [days]);',
       '}',
       'const QUOTES = /["\']/g;',
-      'export async function getSessionForOwner(id: string) {',
+      'export async function getIntakeForOwner(id: string) {',
       '  const db = getNeonDb();',
-      '  return db.query(`select id from public.support_handoff_sessions where id = $1`, [id]);',
+      '  return db.query(`select id from public.chat_file_intakes where id = $1`, [id]);',
       '}',
     ].join('\n'),
   });
   assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
-  assert.match(result.stderr, /support_handoff_sessions/);
+  assert.match(result.stderr, /chat_file_intakes/);
 });
 
 test('a division is not read as a regex literal, so the next function is still found', () => {
   const result = runOnSandbox({
-    [HANDOFF_STORE]: [
+    [INTAKE_STORE]: [
       "import { getNeonDb } from '@/lib/server/neon-db';",
-      'export async function purgeOldHandoffSessions(days: number) {',
+      'export async function pruneTerminalIntakes(days: number) {',
       '  const db = getNeonDb();',
-      '  return db.execute(`delete from public.support_handoff_sessions where created_at < now()`, [days]);',
+      '  return db.execute(`delete from public.chat_file_intakes where created_at < now()`, [days]);',
       '}',
       'export function half(total: number) { return total / 2 + total / 4; }',
-      'export async function getSessionForOwner(id: string) {',
+      'export async function getIntakeForOwner(id: string) {',
       '  const db = getNeonDb();',
-      '  return db.query(`select id from public.support_handoff_sessions where id = $1`, [id]);',
+      '  return db.query(`select id from public.chat_file_intakes where id = $1`, [id]);',
       '}',
     ].join('\n'),
   });

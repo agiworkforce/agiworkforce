@@ -1,0 +1,296 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ModuleLibClientCsrf = typeof import('@/lib/client/csrf');
+import type {
+  SupportDeskCaseDetail,
+  SupportDeskInboxPage,
+} from '@agiworkforce/cloud-contracts/support';
+
+const navigation = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: navigation.replace }),
+  usePathname: () => '/admin/support',
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibClientCsrf>()),
+  addCsrfHeaders: async (headers: Record<string, string>) => ({ ...headers, 'x-csrf-token': 't' }),
+}));
+
+import SupportDesk from '../components/SupportDesk';
+
+const TICKET = '0b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c55';
+const VIEWER = {
+  userId: 'user_support',
+  isPlatformAdmin: false,
+  accountsPath: '/admin/staff/support',
+  accountsHash: '',
+};
+
+const ROW = {
+  ticketId: TICKET,
+  reference: 'AGI-20261213-ABCDEF12',
+  conversationId: '5b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c56',
+  title: 'Charged twice',
+  customer: { userId: 'user_c', displayName: 'Casey', email: 'casey@example.com', plan: 'Premium' },
+  productSurface: 'web',
+  category: 'billing',
+  priority: 'normal',
+  status: 'open',
+  waitingOn: 'support',
+  handler: 'human_requested',
+  assignee: null,
+  escalationReason: 'user_requested',
+  tags: [],
+  createdAt: '2026-12-13T09:00:00.000Z',
+  updatedAt: '2026-12-13T09:00:00.000Z',
+  lastCustomerMessageAt: '2026-12-13T09:00:00.000Z',
+  lastStaffMessageAt: null,
+  lastCustomerMessagePreview: 'I was charged twice this month',
+  firstResponseDueAt: '2099-12-15T09:00:00.000Z',
+  firstResponseAt: null,
+  responseDueAt: '2099-12-15T09:00:00.000Z',
+  pendingRefund: null,
+  openEngineeringEscalation: false,
+  version: 3,
+} as const;
+
+const COUNTS = {
+  all_open: 1,
+  new: 1,
+  unassigned: 1,
+  mine: 0,
+  waiting_support: 1,
+  waiting_customer: 0,
+  escalated: 0,
+  refund_review: 0,
+  overdue: 0,
+  resolved: 0,
+  closed: 0,
+};
+
+const INBOX: SupportDeskInboxPage = {
+  cases: [ROW as never],
+  nextCursor: null,
+  counts: COUNTS,
+  serverTime: '2026-12-13T09:01:00.000Z',
+};
+
+const DETAIL = {
+  case: {
+    ...ROW,
+    handover: {
+      issue: 'Duplicate charge',
+      findings: [],
+      stepsTried: [],
+      actionsTaken: [],
+      references: {},
+    },
+    assignedAt: null,
+    reopenedCount: 0,
+    reopenedAt: null,
+    resolvedAt: null,
+    closedAt: null,
+    diagnostics: null,
+  },
+  conversation: {
+    id: ROW.conversationId,
+    status: 'active',
+    handler: 'human_requested',
+    handlerChangedAt: null,
+    resolution: null,
+    surface: 'web-app',
+    createdAt: '2026-12-13T09:00:00.000Z',
+    lastActivityAt: '2026-12-13T09:00:00.000Z',
+    messageSeq: 2,
+  },
+  messages: [
+    {
+      seq: 1,
+      author: 'user',
+      kind: 'message',
+      eventType: null,
+      authorDisplayName: null,
+      clientMessageId: null,
+      payload: {},
+      body: 'I was charged twice this month',
+      createdAt: '2026-12-13T09:00:00.000Z',
+      authorUserId: null,
+    },
+    {
+      seq: 2,
+      author: 'system',
+      kind: 'event',
+      eventType: 'case_opened',
+      authorDisplayName: null,
+      clientMessageId: null,
+      payload: {},
+      body: 'Your request has been submitted successfully.',
+      createdAt: '2026-12-13T09:00:01.000Z',
+      authorUserId: null,
+    },
+  ],
+  nextAfter: 2,
+  notes: [],
+  events: [],
+  toolRuns: [],
+  refundRequests: [],
+  engineeringEscalations: [],
+  customer: null,
+  assignableStaff: [{ userId: 'user_support', displayName: 'Sam' }],
+  serverTime: '2026-12-13T09:01:00.000Z',
+} as unknown as SupportDeskCaseDetail;
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status });
+}
+
+function renderDesk() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <SupportDesk viewer={VIEWER} />
+    </QueryClientProvider>,
+  );
+}
+
+let fetchMock: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  navigation.search = `case=${TICKET}`;
+  fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith('/api/support/staff/tickets?')) return json(INBOX);
+    if (url === `/api/support/staff/tickets/${TICKET}`) return json(DETAIL);
+    if (url.startsWith(`/api/support/staff/tickets/${TICKET}?after=`)) {
+      return json({
+        ticketId: TICKET,
+        version: 3,
+        updatedAt: ROW.updatedAt,
+        conversation: DETAIL.conversation,
+        messages: [],
+        nextAfter: 2,
+      });
+    }
+    if (url === `/api/support/staff/tickets/${TICKET}/replies` && init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as { body: string };
+      return json(
+        {
+          case: { ...DETAIL.case, status: 'awaiting_customer', waitingOn: 'customer', version: 4 },
+          conversation: { ...DETAIL.conversation, handler: 'human', messageSeq: 3 },
+          messages: [
+            {
+              ...DETAIL.messages[0],
+              seq: 3,
+              author: 'agent',
+              authorDisplayName: 'Sam',
+              authorUserId: 'user_support',
+              body: body.body,
+            },
+          ],
+          nextAfter: 3,
+          replayed: false,
+        },
+        201,
+      );
+    }
+    return json({ error: { message: 'unexpected' } }, 500);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('SupportDesk', () => {
+  it('shows the inbox row with its reference, status, deadline and preview, and the open case thread', async () => {
+    renderDesk();
+    const list = await screen.findByRole('region', { name: /All open cases/ });
+    expect(await within(list).findByText('AGI-20261213-ABCDEF12')).toBeTruthy();
+    expect(within(list).getByText('I was charged twice this month')).toBeTruthy();
+    expect(within(list).getByText(/Reply due in/)).toBeTruthy();
+    const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+    expect(within(thread).getByText('I was charged twice this month')).toBeTruthy();
+    expect(within(thread).getByText('Your request has been submitted successfully.')).toBeTruthy();
+  });
+
+  it('keeps the public reply and the internal note in separate composers', async () => {
+    renderDesk();
+    await screen.findByRole('log', { name: 'Conversation with the customer' });
+    expect(
+      screen.getByRole('tab', { name: 'Reply to customer' }).getAttribute('aria-selected'),
+    ).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Internal note' }));
+    expect(
+      screen.getByText('Internal. Never shown to the customer and never emailed.'),
+    ).toBeTruthy();
+  });
+
+  it('sends a reply once with its client id, shows it in the thread, and clears the draft', async () => {
+    renderDesk();
+    await screen.findByRole('log', { name: 'Conversation with the customer' });
+    const box = screen.getByLabelText('Reply to the customer');
+    fireEvent.change(box, { target: { value: 'I can see the duplicate charge.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('log')).getByText('I can see the duplicate charge.'),
+      ).toBeTruthy(),
+    );
+    const sends = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/replies'));
+    expect(sends).toHaveLength(1);
+    const sent = JSON.parse(String((sends[0]?.[1] as RequestInit).body)) as Record<string, unknown>;
+    expect(sent).toMatchObject({
+      body: 'I can see the duplicate charge.',
+      then: 'awaiting_customer',
+    });
+    expect(String(sent['clientMessageId'])).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect((box as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('keeps an unsent reply when the desk is opened again', async () => {
+    const first = renderDesk();
+    await screen.findByRole('log', { name: 'Conversation with the customer' });
+    fireEvent.change(screen.getByLabelText('Reply to the customer'), {
+      target: { value: 'Half-written' },
+    });
+    first.unmount();
+    renderDesk();
+    await screen.findByRole('log', { name: 'Conversation with the customer' });
+    await waitFor(() =>
+      expect((screen.getByLabelText('Reply to the customer') as HTMLTextAreaElement).value).toBe(
+        'Half-written',
+      ),
+    );
+  });
+
+  it('asks before a status change that the customer will see', async () => {
+    renderDesk();
+    await screen.findByRole('log', { name: 'Conversation with the customer' });
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'resolved' } });
+    expect(await screen.findByRole('alertdialog')).toBeTruthy();
+    expect(
+      fetchMock.mock.calls.some(
+        ([, init]) => (init as RequestInit | undefined)?.method === 'PATCH',
+      ),
+    ).toBe(false);
+  });
+  it('marks a message that came through an emailed link', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.startsWith('/api/support/staff/tickets?')) return json(INBOX);
+      return json({
+        ...DETAIL,
+        messages: [
+          { ...DETAIL.messages[0], payload: { via: 'access_link' }, body: 'Please reset my email' },
+        ],
+      });
+    });
+    renderDesk();
+    const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+    expect(await within(thread).findByText(/Sent from an email link/)).toBeTruthy();
+  });
+});

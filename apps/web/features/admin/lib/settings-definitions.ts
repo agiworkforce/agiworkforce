@@ -1,4 +1,6 @@
 import { roleHasCapability, type Capability, type StaffRole } from './staff-capabilities';
+import { REFUND_POLICY_DEFAULTS } from '@/lib/billing/refund-requests';
+import { DEFAULT_RESPONSE_TARGETS } from '@/lib/support/sla/policy';
 import {
   STAFF_LIMIT_COUNT_MAX,
   STAFF_LIMIT_DEFINITIONS,
@@ -22,7 +24,15 @@ import {
  * `platform_settings` (0472).
  */
 
-export const SETTING_AREAS = ['staff_limits', 'routing', 'ads', 'privacy', 'admin'] as const;
+export const SETTING_AREAS = [
+  'staff_limits',
+  'routing',
+  'ads',
+  'privacy',
+  'support',
+  'billing',
+  'admin',
+] as const;
 
 export type SettingArea = (typeof SETTING_AREAS)[number];
 
@@ -31,6 +41,8 @@ export const SETTING_AREA_LABEL: Readonly<Record<SettingArea, string>> = {
   routing: 'Routing',
   ads: 'Ads',
   privacy: 'Privacy and retention',
+  support: 'Support',
+  billing: 'Billing and refunds',
   admin: 'Console',
 };
 
@@ -39,6 +51,7 @@ export const SETTING_UNITS = [
   'count',
   'count_per_day',
   'days',
+  'hours',
   'seconds',
   'ms',
   'chars',
@@ -274,6 +287,115 @@ function gateSetting<const K extends string>(
   };
 }
 
+const SUPPORT_HOURS_CONSUMER =
+  'The support case response commitment and due times (lib/support/sla)';
+
+function supportHoursSetting<const K extends string>(
+  key: K,
+  label: string,
+  description: string,
+  range: { min: number; max: number; default: number },
+  unit: SettingUnit | null,
+): IntegerSetting & { readonly key: K } {
+  return {
+    key,
+    label,
+    description,
+    area: 'support',
+    unit,
+    type: 'integer',
+    ...range,
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'tickets.manage',
+    stepUp: true,
+    auditLabel: 'support hours changed',
+    store: 'platform_settings',
+    consumer: SUPPORT_HOURS_CONSUMER,
+  };
+}
+
+const SUPPORT_PRIORITY_LABEL = {
+  urgent: 'Urgent',
+  high: 'High',
+  normal: 'Normal',
+  low: 'Low',
+} as const;
+
+/**
+ * Defaults are the SLA policy's own (DEFAULT_RESPONSE_TARGETS), which keep the
+ * published response targets at /sla, so the declared default and the engine's
+ * fallback cannot drift.
+ */
+
+const BUSINESS_TIME_NOTE =
+  'Business hours count the whole local business day unless the support day is narrowed (open and close minutes), so 24 to 48 means one to two business days; a narrower day makes the same numbers working hours.';
+
+function supportResponseSettings<const P extends keyof typeof SUPPORT_PRIORITY_LABEL>(priority: P) {
+  const label = SUPPORT_PRIORITY_LABEL[priority];
+  const defaults = DEFAULT_RESPONSE_TARGETS[priority];
+  // withCategoryFloor in lib/support/handoff/priority.ts puts every accessibility case here.
+  const accessibility =
+    priority === 'urgent'
+      ? ' Accessibility barrier reports always take this target, because /accessibility promises a reported barrier is treated as a top priority.'
+      : '';
+  return [
+    supportHoursSetting(
+      `support_response_min_hours_${priority}`,
+      `${label}: reply promised from`,
+      `The start of the reply window promised to a customer whose case is ${priority} priority, in business hours after the case opens.${accessibility} ${BUSINESS_TIME_NOTE}`,
+      { min: 1, max: 720, default: defaults.minHours },
+      'hours',
+    ),
+    supportHoursSetting(
+      `support_response_max_hours_${priority}`,
+      `${label}: reply due within`,
+      `When a reply to a ${priority} priority case is due, in business hours after the case opens or the customer last wrote. A case past it shows as overdue.${accessibility} ${BUSINESS_TIME_NOTE}`,
+      { min: 1, max: 720, default: defaults.maxHours },
+      'hours',
+    ),
+  ] as const;
+}
+
+/** Every IANA zone this runtime knows, UTC first, so the setting can name the support team's zone. */
+const SUPPORT_TIME_ZONES: readonly string[] = [
+  ...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')]),
+];
+
+const REFUND_POLICY_PUBLISHED =
+  'Changing it changes the published refund policy at /refund-policy, which states this value and is dated the day of the change.';
+export const REFUND_POLICY_CONFIRM_PHRASE = 'change the refund policy';
+
+function refundSetting<const K extends string>(
+  key: K,
+  label: string,
+  description: string,
+  range: { min: number; max: number; default: number },
+  unit: SettingUnit,
+  auditLabel: string,
+): IntegerSetting & { readonly key: K } {
+  return {
+    key,
+    label,
+    description: `${description} ${REFUND_POLICY_PUBLISHED}`,
+    area: 'billing',
+    unit,
+    type: 'integer',
+    ...range,
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'billing.refund_read',
+    stepUp: true,
+    auditLabel,
+    store: 'platform_settings',
+    consumer: 'Refund assessment (billing-refund-service.ts) and the refund policy page',
+    // Any change, either way, changes a published policy, so the CEO types that consequence.
+    confirmPhrase: () => REFUND_POLICY_CONFIRM_PHRASE,
+  };
+}
+
+export const SUPPORT_ANONYMOUS_MODEL_SHARE_KEY = 'support_anonymous_model_share_percent';
+export const SUPPORT_SIGNED_OUT_RETENTION_KEY = 'AGI_SUPPORT_HANDOFF_RETENTION_DAYS';
+export const SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY = 'support_signed_out_case_retention_days';
+
 export const PRODUCT_ANALYTICS_RETENTION_KEY = 'AGI_PRODUCT_ANALYTICS_RETENTION_DAYS';
 export const STAFF_IDENTITY_CACHE_KEY = 'staff_identity_cache_seconds';
 export const TEST_ACCOUNT_LIST_LIMIT_KEY = 'test_account_list_limit';
@@ -417,6 +539,164 @@ const STORED_SETTINGS = [
     'The topic checks the whole platform may start in any rolling 24 hours. Zero stops them all.',
     { min: 0, max: 1_000_000, default: 10_000 },
     'count',
+  ),
+  {
+    key: 'support_time_zone',
+    label: 'Support time zone',
+    description:
+      'The time zone the support team’s business days, hours and holidays are counted in.',
+    area: 'support',
+    unit: null,
+    type: 'enum',
+    options: SUPPORT_TIME_ZONES,
+    default: 'America/Chicago',
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'tickets.manage',
+    stepUp: true,
+    auditLabel: 'support hours changed',
+    store: 'platform_settings',
+    consumer: SUPPORT_HOURS_CONSUMER,
+  } satisfies EnumSetting,
+  {
+    key: 'support_business_days',
+    label: 'Support business days',
+    description:
+      'The days of the week the support team works, as sun, mon, tue, wed, thu, fri or sat.',
+    area: 'support',
+    unit: null,
+    type: 'string_list',
+    maxItems: 7,
+    maxItemLength: 3,
+    default: ['mon', 'tue', 'wed', 'thu', 'fri'],
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'tickets.manage',
+    stepUp: true,
+    auditLabel: 'support hours changed',
+    store: 'platform_settings',
+    consumer: SUPPORT_HOURS_CONSUMER,
+  } satisfies StringListSetting,
+  supportHoursSetting(
+    'support_business_open_minute',
+    'Support day opens',
+    'Minutes after local midnight the working window opens.',
+    { min: 0, max: 1439, default: 0 },
+    null,
+  ),
+  supportHoursSetting(
+    'support_business_close_minute',
+    'Support day closes',
+    'Minutes after local midnight the working window closes; 1440 is midnight.',
+    { min: 1, max: 1440, default: 1440 },
+    null,
+  ),
+  {
+    key: 'support_holidays',
+    label: 'Support holidays',
+    description:
+      'Dates the support team does not work, as YYYY-MM-DD in the support time zone. They do not count toward a reply deadline.',
+    area: 'support',
+    unit: null,
+    type: 'string_list',
+    maxItems: 100,
+    maxItemLength: 10,
+    default: [],
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'tickets.manage',
+    stepUp: true,
+    auditLabel: 'support hours changed',
+    store: 'platform_settings',
+    consumer: SUPPORT_HOURS_CONSUMER,
+  } satisfies StringListSetting,
+  ...supportResponseSettings('urgent'),
+  ...supportResponseSettings('high'),
+  ...supportResponseSettings('normal'),
+  ...supportResponseSettings('low'),
+  {
+    key: SUPPORT_SIGNED_OUT_RETENTION_KEY,
+    label: 'Signed-out support chats kept',
+    description:
+      'How many days after its last message a support conversation started while signed out, with no case, is kept before it is deleted. Conversations of signed-in customers follow the account, and a conversation a case holds is never deleted by this. Shortening deletes conversations that cannot be recovered, so it asks for a typed phrase.',
+    area: 'privacy',
+    unit: 'days',
+    type: 'integer',
+    min: 1,
+    max: 3650,
+    default: 90,
+    manageCapability: 'settings.manage_platform',
+    viewCapability: null,
+    stepUp: true,
+    auditLabel: 'support chat retention changed',
+    store: 'platform_settings',
+    envVar: SUPPORT_SIGNED_OUT_RETENTION_KEY,
+    consumer: 'The support retention sweep (cron expire-support-handoffs)',
+    confirmPhrase: (from, to) =>
+      typeof from === 'number' && typeof to === 'number' && to < from
+        ? 'delete older support chats'
+        : null,
+  } satisfies IntegerSetting,
+  {
+    key: SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY,
+    label: 'Closed signed-out cases kept',
+    description:
+      'How many days after it closes a support case raised while signed out (no account, only a contact email) is kept before the case and its conversation are deleted. Cases of signed-in customers follow the account. Shortening deletes cases that cannot be recovered, so it asks for a typed phrase.',
+    area: 'privacy',
+    unit: 'days',
+    type: 'integer',
+    min: 30,
+    max: 3650,
+    default: 365,
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'tickets.manage',
+    stepUp: true,
+    auditLabel: 'support case retention changed',
+    store: 'platform_settings',
+    consumer: 'The support retention sweep (cron expire-support-handoffs)',
+    confirmPhrase: (from, to) =>
+      typeof from === 'number' && typeof to === 'number' && to < from
+        ? 'delete older support cases'
+        : null,
+  } satisfies IntegerSetting,
+  {
+    key: SUPPORT_ANONYMOUS_MODEL_SHARE_KEY,
+    label: 'Signed-out share of support answers',
+    description:
+      'The most of the daily support-assistant ceiling that signed-out visitors may use together, as a percent. The rest stays for signed-in customers, so anonymous traffic cannot use up the assistant for them. Zero turns the assistant off for signed-out visitors.',
+    area: 'support',
+    unit: null,
+    type: 'integer',
+    min: 0,
+    max: 100,
+    default: 30,
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'tickets.manage',
+    stepUp: true,
+    auditLabel: 'support assistant share changed',
+    store: 'platform_settings',
+    consumer: 'The support model-call gate (lib/support/conversation/model-call-gate.ts)',
+  } satisfies IntegerSetting,
+  refundSetting(
+    'REFUND_UNUSED_WINDOW_DAYS',
+    'Refund window for unused purchases',
+    'How many days after a payment an unused plan or top-up is refunded automatically. Zero turns automatic discretionary refunds off. The 14-day EU, EEA and UK withdrawal right is law and is not changed by this.',
+    { min: 0, max: 30, default: REFUND_POLICY_DEFAULTS.unusedWindowDays },
+    'days',
+    'refund window changed',
+  ),
+  refundSetting(
+    'REFUND_DISCRETIONARY_PER_ACCOUNT',
+    'Discretionary refunds per account',
+    'How many unused-purchase refunds one account may receive automatically over its lifetime; later ones go to Finance for review. Statutory withdrawals and billing errors are not counted.',
+    { min: 0, max: 10, default: REFUND_POLICY_DEFAULTS.discretionaryPerAccount },
+    'count',
+    'discretionary refund count changed',
+  ),
+  refundSetting(
+    'REFUND_AUTO_CEILING_MICROUSD',
+    'Automatic refund ceiling',
+    'A refund above this amount waits for Finance review instead of settling automatically. Zero means no ceiling, which is today’s behaviour. When set, a refund in a currency other than USD always goes to review.',
+    { min: 0, max: 1_000_000_000, default: REFUND_POLICY_DEFAULTS.autoCeilingMicrousd },
+    'microusd',
+    'automatic refund ceiling changed',
   ),
 ] as const satisfies readonly SettingDefinition[];
 

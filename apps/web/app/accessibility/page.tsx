@@ -113,9 +113,10 @@ export default function AccessibilityPage() {
               Report a barrier.
             </h2>
             <Prose>
-              Signed in, open Settings, Help and choose Report an accessibility barrier; the ticket
-              and every reply stay there. Or email {CONTACT_EMAIL}. Either way we treat it as a top
-              priority.
+              Signed in, open Settings, Help and choose Report an accessibility barrier, or choose
+              it in the support messenger on the Help Centre; the conversation and every reply stay
+              listed under Support conversations in Settings, Help. Or email {CONTACT_EMAIL}. Either
+              way we treat it as a top priority.
             </Prose>
             <ButtonRow>
               <Button href="/settings/help">Report from Settings, Help</Button>

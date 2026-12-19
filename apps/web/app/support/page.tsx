@@ -14,6 +14,7 @@ import {
 } from '@/features/marketing/components/system';
 import { FactLine, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
+import { MessageSupportButton } from '@/features/support/components/MessageSupportButton';
 import { openedFromPhone, type HelpSearchParams } from '@/app/help/phone-request';
 
 type SupportProps = {
@@ -21,7 +22,7 @@ type SupportProps = {
 };
 
 const DESCRIPTION =
-  'How to reach us today, where to report bugs, and the support commitment for every plan, from a help centre with no response-time promise through a named Enterprise contact.';
+  'How to reach support: the support assistant at any time, a person from the support team when you need one, where to report bugs, and the contracted terms for Team and Enterprise.';
 
 const PHONE_DESCRIPTION = 'How to reach us today and where to report bugs.';
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ searchParams }: SupportProps) {
 }
 
 const TEAM_AND_ENTERPRISE = `${BILLING_PLAN_PRICING.team.label} and ${BILLING_PLAN_PRICING.enterprise.label}`;
-const HERO_LEDE = `The help centre and email are the published channels. ${BILLING_PLAN_PRICING.free.label} through ${BILLING_PLAN_PRICING.ultra.label} carry no response-time commitment; ${TEAM_AND_ENTERPRISE} commitments are stated below in Central Time. We do not claim 24/7 coverage.`;
+const HERO_LEDE = `Message support to reach the support assistant at any time, and a person from the support team when you need one. When you ask for a person, the messenger shows the response target for your request. ${TEAM_AND_ENTERPRISE} contracted terms are stated below and on the service level page.`;
 
 const PHONE_LEDE =
   'The help centre and email are the published channels, answered in Central Time. We do not claim 24/7 coverage.';
@@ -64,11 +65,27 @@ export default async function SupportPage({ searchParams }: SupportProps) {
           eyebrow="Support"
           title={fromPhone ? 'How to reach support.' : 'Support channels and plan commitments.'}
           lede={fromPhone ? PHONE_LEDE : HERO_LEDE}
-          ctas={[
-            { href: contactMailto(), label: `Email ${CONTACT_EMAIL}` },
-            { href: '/help', label: 'Browse the help index', variant: 'secondary' },
-          ]}
-        />
+          ctas={
+            fromPhone
+              ? [
+                  { href: contactMailto(), label: `Email ${CONTACT_EMAIL}` },
+                  { href: '/help', label: 'Browse the help index', variant: 'secondary' },
+                ]
+              : []
+          }
+        >
+          {fromPhone ? null : (
+            <ButtonRow>
+              <MessageSupportButton />
+              <Button href={contactMailto()} variant="secondary">
+                {`Email ${CONTACT_EMAIL}`}
+              </Button>
+              <Button href="/help" variant="secondary">
+                Browse the help index
+              </Button>
+            </ButtonRow>
+          )}
+        </PageHero>
 
         <FactLine facts={fromPhone ? CHANNEL_FACTS : HERO_FACTS} />
 
@@ -80,8 +97,9 @@ export default async function SupportPage({ searchParams }: SupportProps) {
                   What you can count on, by tier.
                 </h2>
                 <Prose>
-                  One table names the available channel for each tier. {TEAM_AND_ENTERPRISE} carry a
-                  stated first-response target; other tiers do not. The uptime and credit targets on{' '}
+                  One table names the channels for each tier. {TEAM_AND_ENTERPRISE} carry a
+                  contracted first-response target; for everyone else, the messenger shows the
+                  response target when you ask for a person. The uptime and credit targets on{' '}
                   <PageLink href="/sla" className="agi-ds-link">
                     /sla
                   </PageLink>{' '}
@@ -102,14 +120,20 @@ export default async function SupportPage({ searchParams }: SupportProps) {
               <Prose>
                 {fromPhone
                   ? BUG_REPORT_GUIDANCE
-                  : `${BUG_REPORT_GUIDANCE} With an account, a ticket raised from Settings, Help attaches your build, platform and the last errors your browser recorded, and the replies stay on the ticket.`}
+                  : `${BUG_REPORT_GUIDANCE} Message support to report it in a conversation: the replies, from the assistant or the support team, stay in that conversation.`}
               </Prose>
             </div>
             <ButtonRow>
-              <Button href={contactMailto()}>Email a bug report</Button>
-              <Button href="/settings/help" variant="secondary">
-                Raise a ticket
-              </Button>
+              {fromPhone ? (
+                <Button href={contactMailto()}>Email a bug report</Button>
+              ) : (
+                <>
+                  <MessageSupportButton />
+                  <Button href={contactMailto()} variant="secondary">
+                    Email a bug report
+                  </Button>
+                </>
+              )}
               <Button href="/status" variant="secondary">
                 Check service status
               </Button>

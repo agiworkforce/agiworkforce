@@ -290,8 +290,22 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteRequirement>> = {
 
   'GET /api/support/staff/tickets': 'tickets.manage',
   'GET /api/support/staff/tickets/[ticketId]': 'tickets.manage',
-  'POST /api/support/staff/tickets/[ticketId]': 'tickets.manage',
   'PATCH /api/support/staff/tickets/[ticketId]': 'tickets.manage',
+  'POST /api/support/staff/tickets/[ticketId]/replies': 'tickets.manage',
+  'POST /api/support/staff/tickets/[ticketId]/notes': 'tickets.manage',
+  'POST /api/support/staff/tickets/[ticketId]/takeover': 'tickets.manage',
+  'POST /api/support/staff/tickets/[ticketId]/return-to-assistant': 'tickets.manage',
+  // Removing a second factor or replacing an account's email is the CEO's alone.
+  'POST /api/support/staff/tickets/[ticketId]/recovery': PLATFORM_ADMIN_ONLY,
+  'GET /api/support/staff/conversations': 'tickets.manage',
+  'GET /api/support/staff/conversations/[conversationId]': 'tickets.manage',
+  'POST /api/support/staff/conversations/[conversationId]/takeover': 'tickets.manage',
+  'GET /api/support/staff/refund-reviews': 'billing.refund_read',
+  'GET /api/support/staff/refund-reviews/[ticketId]': 'billing.refund_read',
+  'POST /api/support/staff/refund-reviews/[ticketId]/decision': 'billing.refund',
+  'GET /api/support/staff/metrics': 'overview.support',
+  'GET /api/support/staff/review': 'tickets.manage',
+  'POST /api/support/staff/review/[itemId]': 'tickets.manage',
 
   [operatorViewKey('overview')]: 'overview.view',
   [operatorViewKey('kpis')]: 'overview.view',

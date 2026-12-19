@@ -3,8 +3,8 @@ id: account-security
 title: Passkeys, two-factor and active sessions
 path: /security
 category: account
-tags: passkey, two factor, 2fa, mfa, totp, authenticator, backup codes, recovery codes, advanced account security, security key, recovery key, change password, forgot password, sessions, log out all devices, revoke session, api keys
-updated: 2026-11-16
+tags: passkey, two factor, 2fa, mfa, totp, authenticator, backup codes, recovery codes, advanced account security, security key, recovery key, change password, forgot password, reset password, password reset email, cannot log in, locked out, sessions, log out all devices, revoke session, api keys
+updated: 2026-12-13
 description: How to manage passkeys, two-factor authentication, your password, active sessions and API keys.
 scope: public
 ---
