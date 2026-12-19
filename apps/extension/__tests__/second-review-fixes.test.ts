@@ -287,12 +287,14 @@ describe('the cookies API stays on our own hosts', () => {
     return found;
   }
 
+  // Parses every extension source file with the TypeScript compiler, which took
+  // 5.5 s on a loaded CI runner against the 5 s default.
   it('is reached from one module, by any spelling, and only for the sign-in sync host', () => {
     const callers = sources(SRC).filter((path) => cookieReaches(path).length > 0);
     expect(callers.map((path) => path.slice(SRC.length + 1))).toEqual([
       'features/cloud-bridge/clerkAuth.ts',
     ]);
-  });
+  }, 30_000);
 
   it('sees bracket access and destructuring, which a text search for "chrome.cookies" would miss', () => {
     const probe = (code: string): number => {

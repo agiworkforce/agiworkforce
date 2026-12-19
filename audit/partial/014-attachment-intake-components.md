@@ -24,7 +24,9 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | paste is an action in the Add-to-chat sheet, not pasting into the composer field | paste is an action in the Add-to-chat sheet, not pasting into the composer field |
+
+Code: `apps/mobile/app/(app)/chat/[id].tsx:1571-1571`, `apps/mobile/src/features/chat/components/AddToChatSheet.tsx:703-703`
 
 ## S14.04: Camera capture.
 

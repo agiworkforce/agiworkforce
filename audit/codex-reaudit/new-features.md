@@ -9,6 +9,8 @@ defer, then move it to the ledger or delete it here.
 
 Entries: 146.
 
+Checked 2026-12-12: every repository path the entries name still exists; the entries were not re-read one by one for features built since 2026-09-29, so confirm an entry is still absent before deciding on it.
+
 ## Web
 
 - **01/178**: Raise the per-file cap to at least 30 MB and the per-message count to 20 (and the combined request budget to match) across the contract, presign/put routes, composer hook and hydration, keeping the exceed-limit errors.

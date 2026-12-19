@@ -6,21 +6,9 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S46.02: Image-to-video input.
-
-- Done when: User supplies an image as the first frame or source of a video (image-to-video).
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
 ## S46.03: Video-to-video input.
 
 - Done when: User supplies a video as the input to generate a new video (video-to-video).
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
-## S46.04: Multiple reference slots.
-
-- Done when: User fills several reference slots (images, characters, styles) for one video.
 - Wave: 4
 - Build on: web, desktop, mobile, chrome
 

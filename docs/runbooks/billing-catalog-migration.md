@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-29
+Last updated: 2026-12-12
 
 The one-time move from price-id environment variables and regional prices to the
 lookup-keyed global USD catalog (`docs/decisions/2026-11-28-global-usd-catalog.md`,

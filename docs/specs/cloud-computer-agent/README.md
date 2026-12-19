@@ -1,8 +1,9 @@
 # Cloud computer agent
 
-Status: Phase 0 spike done; server built on `fin/agents-wp9a`, view and take over on `fin/agents-wp9b`, the Phase 2 safety plane on `fin/agents-wp9c`; the continuation after Return is built and not yet seen working; the flag stays off for users
+Status: Phase 0 spike done; Phase 0 server, view, take over and the Phase 2 safety plane are merged to main (2026-11-30); the continuation after Return and the safety plane are tested but not seen working; the flag stays off for users; Phases 1 (durability items), 3, 4 and 5 not built
+Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Web platform (agent runtime) with security review
-Last updated: 2026-11-30
+Last updated: 2026-12-12
 
 A persistent personal agent with its own cloud Linux computer: one thread, a browser and desktop
 the user can watch and take over, files and a terminal in the same home, and work that continues
@@ -101,6 +102,27 @@ Wake-ups enter the same loop through `cloudAgentWorkflow`.
   Deleting the agent kills the sandbox, deletes its snapshots and moves the thread to Recently
   deleted (`AGENTS.md` section 9).
 
+## Status on 2026-12-12
+
+Checked against origin/main `241fadb64b`; every file path in this spec exists. All four branches
+named below are merged (`fin/dot-p0` through `747679fa44`, then WP9a `190a94223f`, WP9b `dd8f94cdf2`,
+WP9c `227ea273d9`, all 2026-11-30).
+
+- **Open, in this order:** (1) seeing the continuation, the view, the take-over prompt and the safety
+  plane work in the running app: no record exists in `audit/ledger/verification-records.jsonl`, so
+  the level reached is "tested"; (2) the computer page does not yet show the take-over prompt, the
+  private credential form or the rules (the routes `computer/credential` and `computer/rules` exist,
+  no component in `apps/web/features/agent-computer/` calls them); (3) the Phase 1 durability items
+  (`wait_until`, follow-ups, Pause and the inbox) are owned by `docs/specs/agi-agents/README.md`
+  Phase 2 and are not built; (4) Phases 3 to 5.
+- **Closed since 2026-11-30:** deleting an agent, retiring it and erasing an account now destroy its
+  homes (`destroyAgentHomesForAgent` and `destroyAgentHomesForUser` in
+  `apps/web/lib/e2b/agent-home.ts`; commits `d3aae455da`, `89196ca582`), so "Not built" item 2 below is
+  done. The reclaim sweep stays hourly (`4ebe029421`).
+- **Release gate:** `computer.agent_home` (`apps/web/lib/feature-flags/cloud-computer.ts`) is by user
+  override only, so no user has the computer. The open founder calls are in
+  `audit/decisions/founder-actions.md`, "[Cloud computer agent]". Capability row: `CAP-106`.
+
 ## Phases
 
 | Phase | Scope                                                                                                                                                                                                                    | Acceptance                                                                                                                                                                                                                                                                            |
@@ -161,7 +183,7 @@ killed after measuring.
 - Environment variables do not survive a filesystem resume, so the executor passes the display on
   every command.
 
-## Built, on local branch `fin/dot-p0` (head `93a4f6c5d1`, three commits, not merged)
+## Built, from branch `fin/dot-p0` (merged to main; `93a4f6c5d1` is an ancestor of origin/main)
 
 - `a4940343ed`: the template definition, a template build script under `apps/web/scripts` on that branch
   (alias `agi-agent-home`, from E2B's `desktop` template, 2 vCPU / 4096 MiB), with the wake-time
@@ -175,9 +197,9 @@ killed after measuring.
   mapping is kept for re-adoption. Tests failed first.
 
 Web type checking and the touched suites passed on the branch; the guard chain and suites outside
-`apps/web` were not run there.
+`apps/web` were not run there. Branch names above are history; the code is on main.
 
-## Built on `fin/agents-wp9a` (AGI Agents WP9a, not merged)
+## Built from `fin/agents-wp9a` (AGI Agents WP9a, merged `190a94223f`)
 
 The cloud computer is the `computer` environment of an AGI agent: one home per person and agent.
 
@@ -204,7 +226,7 @@ To try it locally: set `AGI_E2B_AGENT_HOME_TEMPLATE=agi-agent-home`; name the ac
 flag overrides for `computer.agent_home`; give it a Max or Ultra plan; set an agent's `environment`
 to `computer`; open that agent's thread.
 
-## Built on `fin/agents-wp9b` (AGI Agents WP9b)
+## Built from `fin/agents-wp9b` (AGI Agents WP9b, merged `dd8f94cdf2`)
 
 - **The view** (`apps/web/features/agent-computer/`): a noVNC client (`@novnc/novnc` 1.7.0, MPL-2.0,
   unmodified and loaded in the browser only; the license is awaiting the owner's review), the
@@ -242,7 +264,7 @@ to `computer`; open that agent's thread.
   closed-tab release (whose headers may be up to 30 seconds old against a short-lived token) are
   unverified until the lead runs them.
 
-## Built on `fin/agents-wp9c` (AGI Agents WP9c, the Phase 2 safety plane, not merged)
+## Built from `fin/agents-wp9c` (AGI Agents WP9c, the Phase 2 safety plane, merged `227ea273d9`)
 
 Enforced, and described in `docs/security/security.md` section 1.1e:
 
@@ -287,9 +309,8 @@ workspace's site rules for addresses typed into Chrome's own address bar; non-En
    whose id starts `computer-takeover:`), the private credential form (GET then POST
    `/api/custom-agents/[id]/computer/credential`, showing the field and origin GET returns), and
    the rules (`/api/custom-agents/[id]/computer/rules`).
-2. Calls to `destroyAgentHome` when an agent is deleted, retired or leaves `computer` (the agent
-   service), and from account erasure (which today only drops mappings; the reclaim sweep then
-   kills the home within its next run).
+2. Done (see Status on 2026-12-12): `destroyAgentHome` is called when an agent is deleted and on
+   account and workspace erasure. Not verified: a call when an agent merely leaves `computer`.
 3. Phase 1 durability items, the Phase 2 items listed as not built under WP9c, then Phases 3 to 5.
 4. Phase 0 acceptance checks 1, 3 and 4 from the assistant's thread (lead, at integration).
 

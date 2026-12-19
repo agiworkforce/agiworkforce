@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-11",
- "built_at_commit": "5c000e7620",
+ "built_on": "2026-12-12",
+ "built_at_commit": "aeb34d5463",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1408,7 +1408,7 @@
    ],
    "on_each_app": "Web: Terms done; age check missing. Desktop: Terms done; age check missing. Mobile: Terms done (sign-in stays signed out until accepted); age gate done. Chrome: Terms partial (through the web page; a mobile-specific exemption patch is pending). CLI and VS Code: Terms accepted on the web device page; the app reports that acceptance is required and keeps polling.",
    "implementation": {
-    "web": "partial",
+    "web": "built",
     "desktop": "partial",
     "mobile": "built",
     "cli": "missing",
@@ -1434,7 +1434,7 @@
     "chrome"
    ],
    "implementation_ledger": {
-    "web": "partial",
+    "web": "built",
     "desktop": "partial",
     "mobile": "built",
     "cli": "missing",
@@ -1451,7 +1451,6 @@
    },
    "status_differs": [],
    "status_unfinished_noted": [
-    "web",
     "desktop"
    ],
    "status_quotes": {
@@ -2352,7 +2351,7 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -2366,7 +2365,7 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "built",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
@@ -2378,9 +2377,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "cli"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -2566,9 +2563,9 @@
    ],
    "on_each_app": "Brief says web, desktop and mobile missing for the manager and everyone missing for the builder, but the code has web pages and an editor and mobile screens, so the brief looks out of date. CLI manager exists.",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -2578,9 +2575,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -2591,9 +2588,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
@@ -2607,12 +2604,13 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "desktop",
-    "mobile",
     "cli"
    ],
-   "status_unfinished_noted": [],
+   "status_unfinished_noted": [
+    "web",
+    "desktop",
+    "mobile"
+   ],
    "status_quotes": {
     "web": "Brief says web, desktop and mobile missing; code has them.",
     "desktop": "Desktop: through the hosted web app (doc: AGENTS.md section 5).",
@@ -3368,7 +3366,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -3384,7 +3382,7 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "partial"
    },
    "implementation_page": {
@@ -3395,9 +3393,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "cli"
    ],
@@ -6124,7 +6120,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -6138,7 +6134,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -6148,9 +6144,7 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Chrome: date, time and zone exist in the schedule form, but the brief marks them missing"
@@ -6817,7 +6811,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -6832,7 +6826,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "built",
     "chrome": "n/a"
@@ -6845,9 +6839,7 @@
     "vscode": "partial",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "vscode"
    ],
@@ -7555,10 +7547,10 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -7571,10 +7563,10 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -7584,10 +7576,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "mobile",
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile move and duplicate are implemented, including account-ownership checks",
@@ -9869,7 +9858,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -9884,7 +9873,7 @@
     "mobile": "built",
     "cli": "built",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -9894,9 +9883,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "cli"
    ],
@@ -10099,7 +10086,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -10114,7 +10101,7 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "built",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -10124,9 +10111,7 @@
     "vscode": "built",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Brief marks Chrome missing but code restores drafts in the session."
@@ -10707,8 +10692,8 @@
     "web": "seen failing",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -10723,8 +10708,8 @@
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
+    "cli": "partial",
+    "vscode": "partial",
     "chrome": "partial"
    },
    "implementation_page": {
@@ -10735,10 +10720,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "cli",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "cli": "CLI: Ctrl-C or Esc parks the composer text in memory per session scope and Up brings it back",
@@ -10771,7 +10753,7 @@
    "implementation": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "built",
     "chrome": "missing"
@@ -10783,7 +10765,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -10798,7 +10780,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "built",
     "chrome": "missing"
@@ -10811,10 +10793,10 @@
     "vscode": "built",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "mobile"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile and Chrome have no prompt history of their own (none found)."
    },
@@ -10942,7 +10924,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -10958,7 +10940,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "partial"
@@ -10971,9 +10953,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile has no project, folder, connector, tab or agent mention."
@@ -11339,7 +11319,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -11355,7 +11335,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -11368,9 +11348,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "cli",
     "vscode",
@@ -12643,7 +12621,7 @@
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -12659,7 +12637,7 @@
     "mobile": "missing",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -12670,8 +12648,7 @@
     "chrome": "partial"
    },
    "status_differs": [
-    "mobile",
-    "chrome"
+    "mobile"
    ],
    "status_unfinished_noted": [],
    "status_quotes": {
@@ -13248,7 +13225,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "not seen by a person"
@@ -13262,7 +13239,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "partial"
@@ -13275,9 +13252,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
     "desktop",
@@ -13329,7 +13304,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -13343,7 +13318,7 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -13353,9 +13328,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Chrome: 'Copy message' button in the action row"
@@ -13676,9 +13649,9 @@
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "built",
+    "cli": "partial",
     "vscode": "partial",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
@@ -13688,9 +13661,9 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -13704,9 +13677,9 @@
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -13716,12 +13689,11 @@
     "vscode": "built",
     "chrome": "built"
    },
-   "status_differs": [
-    "cli",
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
-    "vscode"
+    "cli",
+    "vscode",
+    "chrome"
    ],
    "status_quotes": {
     "cli": "Brief says CLI lacks queue and draft, but the CLI has queued_prompts and a parked draft.",
@@ -14126,7 +14098,7 @@
    "implementation": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
@@ -14138,7 +14110,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -14151,7 +14123,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
@@ -14164,10 +14136,10 @@
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "mobile"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile works for Cloud chats only.",
     "vscode": "No follow-ups on CLI, Chrome inline row, VS Code."
@@ -15671,10 +15643,10 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -15685,10 +15657,10 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -15698,10 +15670,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "mobile",
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Brief marks mobile and Chrome as missing though both are built.",
@@ -16137,7 +16106,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -16152,7 +16121,7 @@
     "mobile": "built",
     "cli": "built",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -16162,9 +16131,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "The brief marks Chrome 'missing'; the code shows it is present."
@@ -16214,7 +16181,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -16230,7 +16197,7 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -16240,9 +16207,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "VS Code and Chrome have no download."
@@ -16428,7 +16393,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -16442,7 +16407,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "partial",
     "chrome": "missing"
@@ -16455,9 +16420,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "The brief says mobile Edit is missing, but it exists."
@@ -16654,7 +16617,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -16670,7 +16633,7 @@
     "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -16680,9 +16643,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Chrome panel with output, stderr and exit code, open by default (bubbles.ts:660-705)."
@@ -16879,9 +16840,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -16892,9 +16853,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -16907,11 +16868,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web Canvas editor opened from a code block: line numbers are on in the editor",
@@ -16963,7 +16920,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -16978,7 +16935,7 @@
     "desktop": "built",
     "mobile": "built",
     "cli": "missing",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "built"
    },
    "implementation_page": {
@@ -16989,9 +16946,7 @@
     "vscode": "partial",
     "chrome": "built"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -17040,7 +16995,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -17054,7 +17009,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -17067,9 +17022,7 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile: carousel with 'Previous' and 'Next' and gallery",
@@ -17398,10 +17351,10 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -17413,10 +17366,10 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "vscode": "partial",
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -17426,11 +17379,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "mobile",
-    "vscode",
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile email draft surface with Copy email, Edit, Open in Mail and save-back",
@@ -17559,7 +17508,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -17575,7 +17524,7 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -17585,9 +17534,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Chrome tables: allowed by the sanitizer allowlist (markdown.ts:71) so the brief's 'missing' may be wrong"
@@ -17617,7 +17564,7 @@
    "on_each_app": "Brief says missing everywhere; code shows web and mobile study views (see things that look wrong). Desktop: inherits web. CLI, VS Code, Chrome: not checked.",
    "implementation": {
     "web": "built",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
@@ -17629,7 +17576,7 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
@@ -17642,7 +17589,7 @@
    ],
    "implementation_ledger": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
@@ -17656,11 +17603,10 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
-    "web"
+    "web",
+    "desktop"
    ],
    "status_quotes": {
     "web": "Web shows study sets only for markdown documents in the artifact panel",
@@ -18027,7 +17973,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "partly seen (1 of 4)",
+    "web": "partly seen (1 of 5)",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -18258,7 +18204,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -18271,7 +18217,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -18284,9 +18230,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile can share, change access, stop sharing and list projects shared with me."
@@ -18762,7 +18706,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -18775,7 +18719,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -18788,9 +18732,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile: chips Uploads and Generated files"
@@ -18835,7 +18777,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -18846,7 +18788,7 @@
    "implementation_ledger": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -18859,9 +18801,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile: header button 'Library options' opens the sheet 'Library' with 'Select saved files'"
@@ -19317,7 +19257,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -19330,7 +19270,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "missing",
     "chrome": "missing"
@@ -19343,9 +19283,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Brief marks mobile PDF 'missing' but code has a working reader; the brief is stale.",
@@ -19463,7 +19401,7 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "partial",
-    "cli": "built",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
@@ -19474,8 +19412,8 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
-    "cli": "n/a",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -19488,8 +19426,8 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
-    "cli": "missing",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
@@ -19501,11 +19439,10 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
+   "status_differs": [],
+   "status_unfinished_noted": [
     "cli"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile Android docx and pptx: not drawn in app.",
     "cli": "CLI: show reads the same /text route, so docx, xlsx and pptx print as text [inferred, not run]"
@@ -19552,7 +19489,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -19566,7 +19503,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -19576,9 +19513,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "cli": "CLI: no image view (library show reads text only); download works.",
@@ -19629,7 +19564,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -19643,7 +19578,7 @@
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -19653,9 +19588,7 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Chrome has one for answer files only (brief says missing)."
@@ -19987,7 +19920,7 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -20001,7 +19934,7 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "partial",
-    "cli": "missing",
+    "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
    },
@@ -20013,9 +19946,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "cli"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "cli": "CLI prints a stop note when truncated (apps/cli/src/lib.rs:7329-7334)."
@@ -20634,7 +20565,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "not seen by a person"
@@ -20649,7 +20580,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "partial"
@@ -20662,9 +20593,7 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile: no Duplicate, Rename, 'Save to project' in the artifact viewer."
@@ -20698,7 +20627,7 @@
    "on_each_app": "Brief: missing on web, desktop, mobile, CLI, VS Code and Chrome. Web code exists and is wired into the viewer but gated; the other apps were not opened.",
    "implementation": {
     "web": "partial",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
@@ -20709,8 +20638,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -20722,8 +20651,8 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -20738,11 +20667,11 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "desktop",
     "mobile"
    ],
-   "status_unfinished_noted": [],
+   "status_unfinished_noted": [
+    "desktop"
+   ],
    "status_quotes": {
     "web": "There is no queue of pending selection edits: each selection request is sent immediately.",
     "desktop": "There is no queue of pending selection edits: each selection request is sent immediately.",
@@ -21019,7 +20948,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
@@ -21031,7 +20960,7 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
     "mobile": "missing",
     "cli": "n/a",
@@ -21047,7 +20976,6 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
     "desktop"
    ],
    "status_unfinished_noted": [],
@@ -21395,8 +21323,8 @@
    ],
    "on_each_app": "web: selection toolbar and Improve menu exist (code), but the brief marks the actions as missing; they are sent through the assistant chat rather than applied in place. desktop: brief says missing, code not read. mobile: missing. cli: missing. vscode: the editor action set (Refactor, Explain, Generate Tests) applies to code selections, not to document selections; the brief's 'done' is partial. chrome: translate is done through the right-click menu on selected page text, which fills the chat with a translate prompt; the other six are missing.",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "partial",
@@ -21407,8 +21335,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "not seen by a person",
@@ -21421,8 +21349,8 @@
     "chrome"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "partial",
@@ -21436,11 +21364,11 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
     "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web: toolbar, Improve menu, Edit with AI form, request building with selection",
     "desktop": "Web (and the Electron desktop window, which shows the hosted web app"
@@ -23614,7 +23542,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -23626,7 +23554,7 @@
    "implementation_ledger": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -23640,8 +23568,7 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "mobile"
+    "web"
    ],
    "status_unfinished_noted": [],
    "status_quotes": {
@@ -23685,7 +23612,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
@@ -23696,7 +23623,7 @@
     "web"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "built",
     "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
@@ -23711,9 +23638,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web: toolbar button 'Theme' (palette icon); groups 'Themes' and 'Your brands'"
@@ -23760,9 +23685,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -23772,9 +23697,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -23787,10 +23712,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Layout selection (S30.07): no layout field or menu found in web or mobile",
@@ -23967,9 +23889,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -23980,9 +23902,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -23995,11 +23917,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "No whole-deck restructuring control",
@@ -24039,8 +23957,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -24051,8 +23969,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -24066,10 +23984,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web: icon-only button in the presentation toolbar, aria-label 'Comment on slide N'",
@@ -24244,9 +24159,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -24257,9 +24172,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -24272,11 +24187,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web templates: more menu item 'Save as template' (group Keep)",
@@ -29978,7 +29889,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -29990,9 +29901,9 @@
    "verification": {
     "web": "seen failing",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -30005,9 +29916,9 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -30018,11 +29929,10 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
-    "vscode"
+   "status_differs": [],
+   "status_unfinished_noted": [
+    "mobile"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile Cloud screen, banner, service and Add-to-chat entry",
     "vscode": "VS Code output style 'Study' exists"
@@ -30064,7 +29974,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
@@ -30076,7 +29986,7 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
@@ -30091,9 +30001,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "No upload on the Study page; the person must use Projects",
@@ -30136,8 +30044,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -30148,8 +30056,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -30163,10 +30071,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Draft set per conversation via setDraftContent (StudyPage.tsx:113-120).",
@@ -30220,9 +30125,9 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -30235,9 +30140,9 @@
    "implementation_ledger": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -30248,11 +30153,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
-    "cli",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Teaching is only prompt text; no lesson sequence, hint counter or progress state.",
@@ -30302,7 +30203,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -30315,7 +30216,7 @@
    "implementation_ledger": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -30328,9 +30229,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web: quiz appears in the artifact panel for a study document",
@@ -30365,8 +30264,8 @@
    ],
    "on_each_app": "Web: quiz types and editor files found, not read. Mobile: viewer found, not read. Brief says missing for all apps and for all these items; the item-level status is probably too strict but was not verified.",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
@@ -30377,9 +30276,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -30390,9 +30289,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -30405,12 +30304,11 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
-    "desktop",
-    "mobile"
+    "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Brief marks S38.15, S38.17, S38.21 missing everywhere; web built, mobile answer-only.",
     "desktop": "Desktop: web via hosted app [inferred].",
@@ -30457,9 +30355,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -30470,9 +30368,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -30485,11 +30383,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web: parse, flip, Got it / Still learning, shuffle, review-still-learning",
@@ -30608,9 +30502,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -30622,9 +30516,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -30638,9 +30532,6 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "desktop",
-    "mobile",
     "cli"
    ],
    "status_unfinished_noted": [],
@@ -30732,8 +30623,8 @@
    ],
    "on_each_app": "Web: print helper found, not read. Other apps: missing.",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -30744,8 +30635,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -30756,8 +30647,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -30771,11 +30662,11 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
     "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Sharing a study set (link, export, send) on any app: no code found.",
     "desktop": "Desktop: shows the hosted web app"
@@ -30801,8 +30692,8 @@
    ],
    "on_each_app": "All apps: missing (brief agrees).",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
@@ -30813,9 +30704,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -30826,9 +30717,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -30841,12 +30732,11 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
-    "desktop",
-    "mobile"
+    "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web inline quiz in a message has no follow-up (onAsk omitted for non-panel variant).",
     "desktop": "Desktop: hosted web app (doc: AGENTS.md section 5).",
@@ -31409,7 +31299,7 @@
    ],
    "on_each_app": "Project-scoped (S39.24): web and desktop done; CLI done; mobile missing; VS Code and Chrome missing. Agent-specific (S39.25): missing in all six apps.",
    "implementation": {
-    "web": "partial",
+    "web": "built",
     "desktop": "partial",
     "mobile": "partial",
     "cli": "partial",
@@ -31423,7 +31313,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -31435,9 +31325,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "partial",
+    "web": "built",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
@@ -31450,10 +31340,10 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
+   "status_differs": [],
+   "status_unfinished_noted": [
+    "web"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile project settings add, list and delete project memories and toggle the global switch"
    },
@@ -32372,7 +32262,7 @@
     "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -32386,7 +32276,7 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -32397,9 +32287,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "vscode": "VS Code has create and edit (outputStyles.ts:73-74); delete is missing."
@@ -32573,7 +32461,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -32587,7 +32475,7 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -32597,9 +32485,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "the code has a temporary chat in the Chrome side panel"
@@ -32732,7 +32618,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -32746,7 +32632,7 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -32756,9 +32642,7 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -32807,7 +32691,7 @@
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -32820,7 +32704,7 @@
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -32830,9 +32714,7 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web"
    ],
@@ -32871,7 +32753,7 @@
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
@@ -32883,7 +32765,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -32897,7 +32779,7 @@
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -32907,11 +32789,10 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
-    "web"
+    "web",
+    "chrome"
    ],
    "status_quotes": {
     "web": "Web Save to Library exists for images only; no keep control found for generated video or other files in a temporary chat",
@@ -33462,7 +33343,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -33474,7 +33355,7 @@
    ],
    "implementation_ledger": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -33488,9 +33369,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Brief says S42.03 is missing but web and desktop have source switches.",
@@ -35786,7 +35665,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -35799,7 +35678,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
@@ -35812,9 +35691,7 @@
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile Library Remix exists: picks the model, enters image mode, stages the prompt and attaches the image",
@@ -35868,7 +35745,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -35881,7 +35758,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "missing"
@@ -35894,9 +35771,7 @@
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Eraser, invert, brush-size control on web; eraser and invert on mobile.",
@@ -36089,7 +35964,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -36102,7 +35977,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
@@ -36115,9 +35990,7 @@
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
     "desktop"
@@ -36511,7 +36384,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -36525,7 +36398,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -36535,9 +36408,7 @@
     "vscode": "n/a",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -36666,7 +36537,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -36680,7 +36551,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -36690,9 +36561,7 @@
     "vscode": "n/a",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
     "desktop",
@@ -36735,7 +36604,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "partial"
+    "chrome": "built"
    },
    "server": {
     "api": "n/a",
@@ -36747,7 +36616,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -36761,7 +36630,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -36771,11 +36640,10 @@
     "vscode": "n/a",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
-    "mobile"
+    "mobile",
+    "chrome"
    ],
    "status_quotes": {
     "mobile": "Mobile retry is hidden while FEATURES.videoGen=false",
@@ -36819,7 +36687,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "server": {
     "api": "n/a",
@@ -36831,7 +36699,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -36845,7 +36713,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -36855,11 +36723,10 @@
     "vscode": "n/a",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
-    "mobile"
+    "mobile",
+    "chrome"
    ],
    "status_quotes": {
     "mobile": "Mobile chat card for new clips is hidden with the video flag",
@@ -36894,8 +36761,8 @@
    ],
    "on_each_app": "Web: partly built. First-frame and reference-image input exist (ChatComposerNew.tsx:6501-6519), but the brief lists them as missing. Video-to-video (S46.03) is not in the code. Desktop: same web code. Mobile: no input code for video (the mobile video request path has no first_frame or reference field). Chrome: not present.",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -36906,8 +36773,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -36918,8 +36785,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -36933,11 +36800,11 @@
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
     "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web: first-frame and reference image input is built and connected end to end",
     "desktop": "Paid web users (and the public desktop) making clips from existing pictures.",
@@ -37584,8 +37451,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -37596,8 +37463,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -37611,10 +37478,7 @@
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Brief marks web missing though first-frame and reference inputs exist",
@@ -39045,7 +38909,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -39061,7 +38925,7 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "partial"
    },
    "implementation_page": {
@@ -39072,9 +38936,7 @@
     "vscode": "partial",
     "chrome": "built"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "cli",
     "chrome"
@@ -39126,7 +38988,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -39142,7 +39004,7 @@
     "desktop": "built",
     "mobile": "built",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "built",
     "chrome": "built"
    },
    "implementation_page": {
@@ -39153,9 +39015,7 @@
     "vscode": "built",
     "chrome": "partial"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "chrome"
    ],
@@ -39208,7 +39068,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -39224,7 +39084,7 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -39236,7 +39096,6 @@
     "chrome": "partial"
    },
    "status_differs": [
-    "vscode",
     "chrome"
    ],
    "status_unfinished_noted": [],
@@ -39285,7 +39144,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -39300,7 +39159,7 @@
     "desktop": "partial",
     "mobile": "built",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -39311,9 +39170,7 @@
     "vscode": "partial",
     "chrome": "not stated"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -39561,8 +39418,8 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -39576,8 +39433,8 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "partial",
-    "cli": "missing",
-    "vscode": "missing",
+    "cli": "partial",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -39588,10 +39445,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "cli",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "cli": "CLI exports a session as markdown or JSON",
@@ -39637,8 +39491,8 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "desktop",
@@ -39652,8 +39506,8 @@
     "desktop": "unverified",
     "mobile": "built",
     "cli": "built",
-    "vscode": "missing",
-    "chrome": "missing"
+    "vscode": "partial",
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "missing",
@@ -39663,10 +39517,7 @@
     "vscode": "partial",
     "chrome": "built"
    },
-   "status_differs": [
-    "vscode",
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web composer dictation: no notice, consent or disclosure found",
@@ -39697,7 +39548,7 @@
    "on_each_app": "Desktop: the brief says missing, but the code exists and is behind a setting; needs QA. Web, phone, Chrome extension: not applicable. Command line: not applicable.",
    "implementation": {
     "web": "n/a",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -39709,7 +39560,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -39720,7 +39571,7 @@
    ],
    "implementation_ledger": {
     "web": "n/a",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -39734,10 +39585,10 @@
     "vscode": "n/a",
     "chrome": "not stated"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "desktop": "macOS only: other platforms never get the setting and typing needs the macOS helper",
     "mobile": "Web, phone, CLI, VS Code and Chrome: not applicable.",
@@ -39851,7 +39702,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -39865,7 +39716,7 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "built",
@@ -39875,9 +39726,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Chrome: device voice only, with saved voice and rate; one reply at a time"
@@ -39927,7 +39776,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -39941,7 +39790,7 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "partial",
@@ -39951,9 +39800,7 @@
     "vscode": "missing",
     "chrome": "built"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
     "desktop",
@@ -41346,9 +41193,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41360,9 +41207,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "built",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
@@ -41375,10 +41222,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web list page with owned and shared sections, loading, error, empty and chat states",
@@ -41414,7 +41258,7 @@
    "on_each_app": "Web: brief says missing; the form and create and update routes exist (apps/web/app/api/custom-agents/route.ts:32 POST, and [id]/route.ts:59 PATCH). Desktop: brief says missing; CustomAgentEditor.tsx exists (357 lines). CLI: brief says done for create and edit. Mobile, VS Code and Chrome: brief says missing; no code found.",
    "implementation": {
     "web": "built",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "built",
     "cli": "built",
     "vscode": "missing",
@@ -41425,9 +41269,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41439,9 +41283,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
@@ -41454,12 +41298,10 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
+   "status_differs": [],
+   "status_unfinished_noted": [
+    "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web create and edit with validation, unsaved-change guard, read-only mode for non-owners and retired agents",
     "desktop": "Tauri editor writes only name, model, description, tools and body; colour, skills, budget and mode are not in its frontmatter writer",
@@ -41505,7 +41347,7 @@
     "web": "n/a",
     "desktop": "n/a",
     "mobile": "n/a",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -41516,7 +41358,7 @@
     "web": "missing",
     "desktop": "missing",
     "mobile": "missing",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
@@ -41528,9 +41370,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "cli"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "cli": "The CLI draft is a single request and reply, not a guided chat"
@@ -41574,9 +41414,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41588,9 +41428,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
@@ -41603,11 +41443,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Long description separate from the short one: none found in the schema, form or migration",
@@ -41655,9 +41491,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41669,9 +41505,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
@@ -41684,11 +41520,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Starters are saved but no code that shows them in a chat was found",
@@ -41733,9 +41565,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41745,9 +41577,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -41760,10 +41592,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Connected sources (drives, sites, repos) and source-refresh rules: no route, table or UI found on any app.",
@@ -41799,9 +41628,9 @@
    ],
    "on_each_app": "Web: switches exist in the schema (packages/contracts/cloud-contracts/src/agents.ts:99-105); brief says missing. CLI: model, tools, disallowed tools, skills and MCP servers exist; brief says done for tools, web search, code execution and connectors. Image generation is not in the CLI frontmatter (apps/cli/src/agents.rs:25-48). Desktop: file format has tools; brief says missing. Mobile, VS Code and Chrome: missing; no code found.",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
-    "mobile": "partial",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
@@ -41811,9 +41640,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41825,9 +41654,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
@@ -41840,12 +41669,12 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
     "desktop",
     "mobile"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Connectors section is hidden on Web and Mobile while the release state is 'coming_soon'",
     "desktop": "Desktop (Tauri) editor writes name, description, model and tools into a markdown file under .claude/agents that the CLI also reads",
@@ -41952,9 +41781,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41964,9 +41793,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "built",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -41979,10 +41808,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Publish: POST /api/custom-agents/[id]/publish inside a database transaction",
@@ -42027,9 +41853,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -42040,9 +41866,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
@@ -42055,10 +41881,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Public listing or directory of agents: no code found (S52.34)",
@@ -42101,9 +41924,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -42113,9 +41936,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -42128,10 +41951,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Verified publisher information: no field, table or UI found.",
@@ -42175,9 +41995,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -42189,9 +42009,9 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -42205,9 +42025,6 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "desktop",
-    "mobile",
     "cli"
    ],
    "status_unfinished_noted": [],
@@ -42265,7 +42082,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -42281,7 +42098,7 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -42291,9 +42108,7 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "chrome": "Chrome extension shows only the account's own skills, not built-in ones"
@@ -42492,7 +42307,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -42507,7 +42322,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "built",
     "vscode": "built",
     "chrome": "missing"
@@ -42520,9 +42335,7 @@
     "vscode": "built",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Brief marks mobile enable/disable as missing, but mobile has Install, Uninstall and the 'Turned on' switch."
@@ -42650,9 +42463,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -42665,9 +42478,9 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -42678,10 +42491,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Brief says mobile import is missing, but mobile has Import with a document picker.",
@@ -42727,7 +42537,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -42742,7 +42552,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "built",
     "chrome": "missing"
@@ -42755,9 +42565,7 @@
     "vscode": "built",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile only shows the file list and turns on code execution for skills that require it."
@@ -42800,8 +42608,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
@@ -42814,8 +42622,8 @@
     "vscode"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "partial",
     "vscode": "partial",
@@ -42829,10 +42637,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "but the web code can share a skill with a workspace and publish workspace plugins",
@@ -43011,8 +42816,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -43024,8 +42829,8 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -43040,8 +42845,6 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "desktop",
     "cli"
    ],
    "status_unfinished_noted": [],
@@ -43236,9 +43039,9 @@
    "verification": {
     "web": "partly seen (1 of 3)",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -43251,9 +43054,9 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "unverified",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -43264,10 +43067,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile: search, source, sort and category chips, category shelves, Show more with cursor",
@@ -43302,7 +43102,7 @@
     "desktop": "built",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "built",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "server": {
@@ -43312,9 +43112,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -43327,9 +43127,9 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -43340,11 +43140,10 @@
     "vscode": "built",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
+   "status_differs": [],
+   "status_unfinished_noted": [
     "vscode"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "the 'Add a marketplace' form exists but is hidden because FEATURES.pluginMarketplaceAdmin is false",
     "vscode": "VS Code add, refresh and remove source"
@@ -43390,7 +43189,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -43403,7 +43202,7 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -43416,9 +43215,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile lists the workspace's plugins with install and turn-on states"
@@ -43460,10 +43257,10 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -43474,10 +43271,10 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
@@ -43489,12 +43286,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile",
-    "cli"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "web has Popular only",
@@ -43536,7 +43328,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -43548,7 +43340,7 @@
    "verification": {
     "web": "partly seen (3 of 7)",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -43563,7 +43355,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -43576,10 +43368,10 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "mobile"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile detail: includes (skills, agents, MCP servers, command count"
    },
@@ -43625,9 +43417,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -43640,9 +43432,9 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -43653,10 +43445,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
     "desktop"
@@ -43696,7 +43485,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -43708,9 +43497,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -43723,9 +43512,9 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -43736,13 +43525,11 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
-    "desktop"
+    "desktop",
+    "mobile"
    ],
    "status_quotes": {
     "web": "Bundled MCP servers shipped by a plugin get no 'Connect' button in the plugin page",
@@ -43780,7 +43567,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "partial",
     "chrome": "missing"
@@ -43792,7 +43579,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -43807,7 +43594,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "partial",
     "chrome": "missing"
@@ -43820,12 +43607,11 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
-    "desktop"
+    "desktop",
+    "mobile"
    ],
    "status_quotes": {
     "web": "directory and marketplace plugins have no update or version switch in the web page",
@@ -46763,7 +46549,7 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "built",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "server": {
@@ -46775,7 +46561,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -46790,7 +46576,7 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -46801,11 +46587,10 @@
     "vscode": "built",
     "chrome": "missing"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
-    "cli"
+    "cli",
+    "vscode"
    ],
    "status_quotes": {
     "cli": "no distinct developer mode found; the CLI simply accepts localhost URLs",
@@ -46989,7 +46774,7 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "built",
-    "vscode": "partial",
+    "vscode": "built",
     "chrome": "n/a"
    },
    "server": {
@@ -47001,7 +46786,7 @@
     "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -47015,7 +46800,7 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "built",
     "chrome": "n/a"
    },
    "implementation_page": {
@@ -47026,12 +46811,11 @@
     "vscode": "partial",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
-    "desktop"
+    "desktop",
+    "vscode"
    ],
    "status_quotes": {
     "web": "Web composer connector rows are empty while connectors are not released",
@@ -47079,7 +46863,7 @@
     "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -47093,7 +46877,7 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "n/a"
    },
    "implementation_page": {
@@ -47104,9 +46888,7 @@
     "vscode": "partial",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
     "desktop"
@@ -48246,7 +48028,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -48262,7 +48044,7 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "built",
@@ -48272,9 +48054,7 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [
-    "chrome"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "mobile"
    ],
@@ -48331,7 +48111,7 @@
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -48345,7 +48125,7 @@
     "mobile": "missing",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "implementation_page": {
     "web": "partial",
@@ -48358,8 +48138,7 @@
    "status_differs": [
     "mobile",
     "cli",
-    "vscode",
-    "chrome"
+    "vscode"
    ],
    "status_unfinished_noted": [],
    "status_quotes": {
@@ -48782,7 +48561,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -48796,7 +48575,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -48810,7 +48589,6 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "mobile",
     "vscode"
    ],
    "status_unfinished_noted": [],
@@ -48854,8 +48632,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "n/a",
@@ -48868,8 +48646,8 @@
     "cli"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "partial",
     "vscode": "missing",
@@ -48884,8 +48662,6 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "desktop",
     "mobile"
    ],
    "status_unfinished_noted": [],
@@ -50967,7 +50743,7 @@
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "partial",
+    "cli": "built",
     "vscode": "built",
     "chrome": "partial"
    },
@@ -50995,7 +50771,7 @@
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "partial",
+    "cli": "built",
     "vscode": "built",
     "chrome": "partial"
    },
@@ -51009,7 +50785,6 @@
    },
    "status_differs": [],
    "status_unfinished_noted": [
-    "cli",
     "chrome"
    ],
    "status_quotes": {
@@ -51939,15 +51714,15 @@
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "partial"
+    "chrome": "built"
    },
    "server": {
     "api": "n/a",
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -51957,12 +51732,12 @@
     "chrome"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "partial"
+    "chrome": "built"
    },
    "implementation_page": {
     "web": "missing",
@@ -51972,8 +51747,13 @@
     "vscode": "missing",
     "chrome": "partial"
    },
-   "status_differs": [],
-   "status_unfinished_noted": [],
+   "status_differs": [
+    "web",
+    "desktop"
+   ],
+   "status_unfinished_noted": [
+    "chrome"
+   ],
    "status_quotes": {},
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
   },
@@ -52721,7 +52501,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
     "mobile": "n/a",
     "cli": "not seen by a person",
@@ -52735,7 +52515,7 @@
     "vscode"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
     "mobile": "missing",
     "cli": "built",
@@ -52751,7 +52531,6 @@
     "chrome": "n/a"
    },
    "status_differs": [
-    "web",
     "desktop"
    ],
    "status_unfinished_noted": [],
@@ -53999,7 +53778,7 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
@@ -54012,7 +53791,7 @@
     "vscode"
    ],
    "implementation_ledger": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "built",
     "mobile": "built",
     "cli": "built",
@@ -54028,6 +53807,7 @@
     "chrome": "n/a"
    },
    "status_differs": [
+    "web",
     "mobile"
    ],
    "status_unfinished_noted": [
@@ -57335,7 +57115,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -57346,7 +57126,7 @@
    "implementation_ledger": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -57359,9 +57139,7 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "AGI Mobile can be started from the iOS home screen widget, the iOS 18 control, Siri and Spotlight phrases, and the Android widget and icon shortcuts."
@@ -61159,9 +60937,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -61172,9 +60950,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
@@ -61187,11 +60965,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Brief says serving speed is missing everywhere, but fast mode exists on Web, Desktop (hosted), Mobile and the API.",
@@ -62586,7 +62360,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -62602,7 +62376,7 @@
     "desktop": "built",
     "mobile": "built",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "built"
    },
    "implementation_page": {
@@ -62613,9 +62387,7 @@
     "vscode": "partial",
     "chrome": "built"
    },
-   "status_differs": [
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "cli"
    ],
@@ -64274,9 +64046,9 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -64287,9 +64059,9 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "partial",
+    "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -64302,11 +64074,7 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Web client: requestUsageResetReminder enables web push then POSTs the reset time",
@@ -65743,7 +65511,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
@@ -65755,7 +65523,7 @@
    ],
    "implementation_ledger": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
@@ -65769,9 +65537,7 @@
     "vscode": "missing",
     "chrome": "missing"
    },
-   "status_differs": [
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "desktop": "Desktop Electron: agent notifications are created with silent set to the opposite of preference sound"
@@ -66996,7 +66762,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
@@ -67008,7 +66774,7 @@
    ],
    "implementation_ledger": {
     "web": "n/a",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
@@ -67022,9 +66788,7 @@
     "vscode": "missing",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "CLI, VS Code, Web, Chrome: no device wipe (brief; none found).",
@@ -67200,7 +66964,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -67213,7 +66977,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -67226,9 +66990,7 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile cannot add or rename a passkey; the list of provider passkeys on the phone is read-only and points to the web"
@@ -67670,7 +67432,7 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -67684,7 +67446,7 @@
     "web": "built",
     "desktop": "built",
     "mobile": "partial",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "n/a",
     "chrome": "missing"
    },
@@ -67696,9 +67458,7 @@
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "status_differs": [
-    "cli"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "web",
     "desktop"
@@ -69044,7 +68804,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "built",
     "chrome": "partial"
@@ -69056,7 +68816,7 @@
    "verification": {
     "web": "seen working",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -69071,7 +68831,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "built",
     "chrome": "partial"
@@ -69084,11 +68844,10 @@
     "vscode": "partial",
     "chrome": "partial"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
     "desktop",
+    "mobile",
     "vscode"
    ],
    "status_quotes": {
@@ -69446,9 +69205,9 @@
    "verification": {
     "web": "partly seen (1 of 3)",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -69460,9 +69219,9 @@
    "implementation_ledger": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_page": {
@@ -69473,10 +69232,7 @@
     "vscode": "partial",
     "chrome": "missing"
    },
-   "status_differs": [
-    "mobile",
-    "vscode"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Mobile and VS Code only link to the status page.",
@@ -69513,7 +69269,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
@@ -69525,7 +69281,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -69539,7 +69295,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
@@ -69552,10 +69308,9 @@
     "vscode": "missing",
     "chrome": "not stated"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [
+    "mobile",
     "cli"
    ],
    "status_quotes": {
@@ -74758,7 +74513,7 @@
    },
    "server": {
     "api": "n/a",
-    "platform": "missing"
+    "platform": "partial"
    },
    "verification": {
     "web": "n/a",
@@ -81523,8 +81278,8 @@
    ],
    "on_each_app": "Web: the console card. Desktop: the same screens if the hosted app is shown. CLI: no playground; use the command the form copies. Extensions: not checked.",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -81535,8 +81290,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -81547,8 +81302,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -81562,11 +81317,11 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
     "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Only one system and one user message; no multi-turn editing (buildRequestBody lines 103-119).",
     "desktop": "Desktop: the same page if the hosted app is shown",
@@ -82080,8 +81835,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82092,8 +81847,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82107,10 +81862,7 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "web",
-    "desktop"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Tool-call inspector (S105.08): shows calls the model made, with arguments, for one request; no results, no history, no streamed calls",
@@ -82561,8 +82313,8 @@
    ],
    "on_each_app": "Web: partial for Slack only; Teams and email approvals are missing. Desktop: partial, same code through the hosted web app.",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82573,8 +82325,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82585,8 +82337,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82600,11 +82352,11 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
     "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Expiry is enforced lazily: on click and when the Settings approvals list is read.",
     "desktop": "the public Electron desktop shows the hosted web app, so the same Settings screens apply"
@@ -82631,8 +82383,8 @@
    ],
    "on_each_app": "Web: partial (the brief says missing; code exists for task mode only). Desktop: partial, same code through the hosted web app.",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82643,8 +82395,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82655,8 +82407,8 @@
     "desktop"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -82670,11 +82422,11 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "web",
     "desktop"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Overall status is partial on web: task-mode channel runs only",
     "desktop": "Desktop shows the same hosted web app"
@@ -83310,7 +83062,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -83322,7 +83074,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -83336,7 +83088,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "unverified",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -83349,10 +83101,10 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
+   "status_differs": [],
+   "status_unfinished_noted": [
     "mobile"
    ],
-   "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "the code has a working 'Continue in a new chat' action in Shared with you"
    },
@@ -83394,7 +83146,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -83405,7 +83157,7 @@
    "implementation_ledger": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -83418,9 +83170,7 @@
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "status_differs": [
-    "mobile"
-   ],
+   "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
     "mobile": "Brief says block/mute is missing on mobile; a hide exists."
@@ -85757,8 +85507,8 @@
     "platform": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -85770,8 +85520,8 @@
     "mobile"
    ],
    "implementation_ledger": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "n/a",
@@ -85786,8 +85536,6 @@
     "chrome": "missing"
    },
    "status_differs": [
-    "web",
-    "desktop",
     "mobile"
    ],
    "status_unfinished_noted": [],

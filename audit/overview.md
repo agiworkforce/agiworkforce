@@ -4,7 +4,7 @@
 **Date:** 2026-09-27
 **Audience:** the founder. Plain answers to four questions: what the product can do, what it can't, what's half-built and what's left to build, and what can only be settled by using the live product.
 
-Snapshot of the code audit of `21d4395` (2026-09-26). The open work it summarises lives in `audit/blockers/`, `audit/missing/`, `audit/partial/`, `audit/flows/`, `audit/decisions/` and `audit/live-check/`; delete this file together with the last of those.
+**Historical as of 2026-09-27.** This is a snapshot of the code audit of `21d4395` (2026-09-26), not a list of open work and not the current verdict per surface: the code has moved on and the tables below were not refreshed. Open work lives in `plan/waves.md`, `registers/known-flaws.md`, `blockers/`, `missing/`, `flows/`, `decisions/` and `live-check/`; the current per-surface status is in `docs/product/` and the feature catalog in `knowledge-base/`. Delete this file together with the last of those trackers. Checked 2026-12-12: note only, body not rewritten.
 
 ## 1. How this was produced
 

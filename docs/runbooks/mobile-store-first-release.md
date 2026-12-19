@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-04
+Last updated: 2026-12-12
 
 This is the whole submission of AGI Mobile version 0.0.1 to the Apple App Store
 and to Google Play, written for the owner, who follows it himself. Work through
@@ -81,7 +81,7 @@ weight:
 
 | Blocks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Store   | Who                | Section    |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------ | ---------- |
-| The work is committed on pull request 602, which is not merged. Store builds are made by the tagged release from committed code on `main`, so the pull request must be merged first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Both    | Owner              | 9.1, 9.4   |
+| The work is committed on pull request 602, merged on 2026-11-19. Store builds are made by the tagged release from committed code on `main`, which now carries it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Both    | Owner              | 9.1, 9.4   |
 | No store build has ever succeeded. Three Android builds on 2026-10-17 and 18 failed or were cancelled; no iOS store build has been attempted. Local builds, all made with Xcode 27.1: release builds for the simulator and, on 2026-11-17, an unsigned release build for a real iPhone (arm64), which compiled and linked the app and both extensions. The store image in `apps/mobile/eas.json` (`macos-tahoe-26.5-xcode-26.6`) leaves out the iOS 27 error mapping in `apps/mobile/native/ios/AGIFoundationModels.swift` (two regions guarded by `compiler(>=6.4)`); the file also compiled with those regions switched off, on the newer toolchain. Signing, and a build on the store image itself, have never been tried | Both    | Owner, then Claude | 9          |
 | The first iOS signing credentials must be made in an interactive session signed in to Apple, unless the App Store Connect key has the role EAS needs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | iOS     | Owner              | 6.2        |
 | The built-in Apple model in Local, Help and Support against production, and the Reduce sensitive content switch have not been checked on a real iPhone. The built-in model shows ready on the simulator but cannot generate there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | iOS     | Owner              | 11.2       |
@@ -115,27 +115,27 @@ is live, and Google's release page says to set up the store listing and prepare
 the app for review before you create a release (Source, read 2026-11-15:
 https://support.google.com/googleplay/android-developer/answer/9859348).
 
-| #   | Step                                                                                       | Who                | Where                                                | Rough time               | Blocked by                                         |
-| --- | ------------------------------------------------------------------------------------------ | ------------------ | ---------------------------------------------------- | ------------------------ | -------------------------------------------------- |
-| 1   | Make the owner decisions in 4.1                                                            | Owner              | This file, section 4.1                               | 1 to 2 hours             | Nothing                                            |
-| 2   | The engineering work left in section 4.3, then merge pull request 602 once its checks pass | Claude, then owner | The repository, GitHub                               | 1 to 2 days              | Decisions D11, D12, D20, D21, D22                  |
-| 3   | Founder-actions items in 4.4 and the sales check in 4.5                                    | Owner, counsel     | Vercel, Clerk, the operator dashboard, counsel       | Varies                   | Nothing                                            |
-| 4   | Migration 0425, then the web changes the phone depends on (4.2, 4.2a)                      | Owner's go-ahead   | Vercel production                                    | 30 minutes               | Done 2026-11-21                                    |
-| 5   | Apple and Google accounts and agreements (5)                                               | Owner              | developer.apple.com, App Store Connect, Play Console | 1 hour                   | Nothing                                            |
-| 6   | Create the Play app and give the upload account access (7.1, 7.2)                          | Owner              | Play Console                                         | 20 minutes               | Step 5                                             |
-| 7   | First iOS credentials, interactively (6.2)                                                 | Owner              | Terminal, `eas credentials`                          | 30 minutes               | Steps 2, 5                                         |
-| 8   | First Android bundle by hand, rolled out to Internal testing (9.3)                         | Owner              | Terminal, Play Console                               | 1 hour plus build        | Steps 2, 6                                         |
-| 9   | App signing fingerprint into GitHub and the web (6.3)                                      | Owner              | Play Console, GitHub, Vercel                         | 20 minutes               | Step 8                                             |
-| 10  | Review account (10)                                                                        | Owner              | agiworkforce.com, Clerk, the production database     | 45 minutes               | D6, step 4                                         |
-| 11  | Screenshots, feature graphic, icon (8.8, 7.7)                                              | Owner and Claude   | Simulator and emulator, design tool                  | Half a day               | Step 2                                             |
-| 12  | Play store listing, App content, Data safety (7.4 to 7.7)                                  | Owner              | Play Console                                         | 2 hours                  | Steps 4, 6, 10, 11                                 |
-| 13  | Personal Play account only: start the 12-tester closed test (7.8)                          | Owner              | Play Console                                         | 30 minutes, then 14 days | Steps 8, 12                                        |
-| 14  | App Store version page, App Privacy, age rating, export compliance (8.1 to 8.8)            | Owner              | App Store Connect                                    | 2 hours                  | Steps 3, 10, 11                                    |
-| 15  | Tagged release: iOS to TestFlight, Android to Internal testing (9.4)                       | Owner              | GitHub, Play Console                                 | 30 minutes plus builds   | Steps 2, 7, 9                                      |
-| 16  | Emulator and real-device checks (11)                                                       | Owner              | Emulator, TestFlight, Play Internal testing          | Half a day               | Step 15                                            |
-| 17  | Submit to App Review (8.10)                                                                | Owner              | App Store Connect                                    | 15 minutes               | Steps 3, 14, 16                                    |
-| 18  | Upgrade test from build 6 (11.5), then Release to Production and review (7.10)             | Owner              | Play Console                                         | 15 minutes               | Steps 3, 12, 16, and step 13's 14 days if personal |
-| 19  | After approval (14)                                                                        | Owner, then Claude | Both consoles, the repository                        | 30 minutes               | Approval                                           |
+| #   | Step                                                                              | Who                | Where                                                | Rough time               | Blocked by                                         |
+| --- | --------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------- | ------------------------ | -------------------------------------------------- |
+| 1   | Make the owner decisions in 4.1                                                   | Owner              | This file, section 4.1                               | 1 to 2 hours             | Nothing                                            |
+| 2   | The engineering work left in section 4.3 (pull request 602 is merged, 2026-11-19) | Claude, then owner | The repository, GitHub                               | 1 to 2 days              | Decisions D11, D12, D20, D21, D22                  |
+| 3   | Founder-actions items in 4.4 and the sales check in 4.5                           | Owner, counsel     | Vercel, Clerk, the operator dashboard, counsel       | Varies                   | Nothing                                            |
+| 4   | Migration 0425, then the web changes the phone depends on (4.2, 4.2a)             | Owner's go-ahead   | Vercel production                                    | 30 minutes               | Done 2026-11-21                                    |
+| 5   | Apple and Google accounts and agreements (5)                                      | Owner              | developer.apple.com, App Store Connect, Play Console | 1 hour                   | Nothing                                            |
+| 6   | Create the Play app and give the upload account access (7.1, 7.2)                 | Owner              | Play Console                                         | 20 minutes               | Step 5                                             |
+| 7   | First iOS credentials, interactively (6.2)                                        | Owner              | Terminal, `eas credentials`                          | 30 minutes               | Steps 2, 5                                         |
+| 8   | First Android bundle by hand, rolled out to Internal testing (9.3)                | Owner              | Terminal, Play Console                               | 1 hour plus build        | Steps 2, 6                                         |
+| 9   | App signing fingerprint into GitHub and the web (6.3)                             | Owner              | Play Console, GitHub, Vercel                         | 20 minutes               | Step 8                                             |
+| 10  | Review account (10)                                                               | Owner              | agiworkforce.com, Clerk, the production database     | 45 minutes               | D6, step 4                                         |
+| 11  | Screenshots, feature graphic, icon (8.8, 7.7)                                     | Owner and Claude   | Simulator and emulator, design tool                  | Half a day               | Step 2                                             |
+| 12  | Play store listing, App content, Data safety (7.4 to 7.7)                         | Owner              | Play Console                                         | 2 hours                  | Steps 4, 6, 10, 11                                 |
+| 13  | Personal Play account only: start the 12-tester closed test (7.8)                 | Owner              | Play Console                                         | 30 minutes, then 14 days | Steps 8, 12                                        |
+| 14  | App Store version page, App Privacy, age rating, export compliance (8.1 to 8.8)   | Owner              | App Store Connect                                    | 2 hours                  | Steps 3, 10, 11                                    |
+| 15  | Tagged release: iOS to TestFlight, Android to Internal testing (9.4)              | Owner              | GitHub, Play Console                                 | 30 minutes plus builds   | Steps 2, 7, 9                                      |
+| 16  | Emulator and real-device checks (11)                                              | Owner              | Emulator, TestFlight, Play Internal testing          | Half a day               | Step 15                                            |
+| 17  | Submit to App Review (8.10)                                                       | Owner              | App Store Connect                                    | 15 minutes               | Steps 3, 14, 16                                    |
+| 18  | Upgrade test from build 6 (11.5), then Release to Production and review (7.10)    | Owner              | Play Console                                         | 15 minutes               | Steps 3, 12, 16, and step 13's 14 days if personal |
+| 19  | After approval (14)                                                               | Owner, then Claude | Both consoles, the repository                        | 30 minutes               | Approval                                           |
 
 ## 4. Before anything
 
@@ -352,7 +352,7 @@ leaving a decision alone keeps it.
   release in `apps/web/lib/changelog-entries.ts`), or stop linking release
   notes from the phone in version 1. Needed before the web deploy in 4.2.
 - **D19. Pairing links on iPhone.** Android declares no `/pair` App Link while
-  Remote Control is off. Pull request 602 drops `/pair` and `/pair/*` from
+  Remote Control is off. Pull request 602 (merged 2026-11-19) dropped `/pair` and `/pair/*` from
   the web's Apple association file
   (`apps/web/lib/server/mobile-app-association.ts`) and sets
   `EXPECTED_IOS_PATHS` in
@@ -589,7 +589,7 @@ one before it. Steps 1 and 2 were done on 2026-11-21; steps 3 and 4 are open.
 These are Claude's, not yours. Each is listed so you know what the build waits
 for.
 
-Done, committed on pull request 602 (not merged on 2026-11-16):
+Done, committed on pull request 602 (merged on 2026-11-19):
 
 - **The release workflow's build commands.** Both store jobs in
   `.github/workflows/release-mobile.yml` pass `--auto-submit` straight after
@@ -645,8 +645,8 @@ Still to do:
   guarded by `compiler(>=6.4)` (two regions). Builds 6 and 7 of 0.0.1 compiled
   on that image on 2026-12-04; it must move to Xcode 27 before April 2027
   (MOBILE-IOS-SDK-27-BY-APRIL-2027-01 in `audit/registers/known-flaws.md`).
-- **Merging.** The store builds start only after pull request 602 is merged
-  (9.1, item 3); merging is yours, once its checks pass.
+- **Merging.** Pull request 602 was merged on 2026-11-19, so the store builds
+  are cut from `main` (9.1, item 3).
 
 ### 4.4 Founder-actions items that must be done before the review builds are used
 
@@ -1537,9 +1537,8 @@ Each store build spends Expo build minutes. Nothing here starts one for you.
    (`build/evaluateConfigWithEnvVarsAsync.js` in the EAS command line source,
    version 24.8.0). Section 6.2 has the two `export` lines.
 3. **A clean, committed checkout.** `apps/mobile/eas.json` sets `requireCommit`,
-   and the preflight refuses a dirty tree. On 2026-11-16 the work is committed
-   on pull request 602 and not merged; the tagged release builds from `main`,
-   so merge first (9.4).
+   and the preflight refuses a dirty tree. Pull request 602 was merged on 2026-11-19; the tagged release builds from
+   `main`, which carries it (9.4).
 4. **The web deploy.** The tagged release checks the production association
    files (`apps/mobile/scripts/release/verify-production-associations.mjs`),
    which expect the paths on pull request 602, and production serves different

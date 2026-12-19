@@ -6,7 +6,7 @@ aliases: ["Which model answered", "Moved to <model>", "Auto chose <model>", "Rou
 area: "79 Routing and model-neutral orchestration"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "partial", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "not seen by a person"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S79.26", "S79.27", "S79.28"]
 depends_on: ["SYS-model-catalog-and-routing", "SYS-chat-turn-pipeline", "SYS-observability-and-operations", "SYS-data-model-and-migrations", "SYS-shared-ui-and-design", "F079-07", "file:packages/ui/unified-chat/src/lib/modelEscalation.ts"]
 basis: "code inspection"
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | built | built | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | partly built (this page lists unfinished parts) | built | not seen by a person |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | built | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

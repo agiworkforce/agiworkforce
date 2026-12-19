@@ -5,8 +5,8 @@ title: "Help centre and help links"
 aliases: ["Help centre", "Help center", "Searchable help center (S88.02)", "Contextual help links (S88.01)", "Get help", "HelpSearch", "HelpArticleLink", "Help Center row"]
 area: "88 Support, trust, and policy product"
 available_on: ["web", "desktop", "mobile", "vscode", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "partial", cli: "missing", vscode: "built", chrome: "partial"}
-verification: {web: "seen working", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "built", chrome: "partial"}
+verification: {web: "seen working", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S88.01", "S88.02"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:vscode", "surface:chrome", "api:GET /api/help/search", "file:apps/web/lib/support/agent/corpus.generated.json", "SYS-api-and-contracts", "SYS-shared-ui-and-design", "SYS-observability-and-operations"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | seen working |
 | Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

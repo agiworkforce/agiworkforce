@@ -5,8 +5,8 @@ title: "Hand off sign-in, human checks and takeover"
 aliases: ["Login handoff", "Human verification handoff", "Take over", "Return control to agent", "ask_user_to_take_over", "Take over button", "Continue", "Your turn"]
 area: "64 Browser-assistant experience"
 available_on: ["chrome"]
-implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "partial"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
+implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "missing", vscode: "missing", chrome: "built"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S64.21", "S64.22", "S64.23", "S64.24"]
 depends_on: ["surface:chrome", "mode:cloud", "SYS-agents-tools-and-automation", "SYS-security-and-privacy", "SYS-authentication-and-identity", "F064-08", "F064-09", "F064-12", "file:apps/extension/src/features/computer-use/agentLoop.ts", "file:apps/extension/src/background.ts"]
 basis: "code inspection"
@@ -26,14 +26,15 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | not built | not built | n/a |
-| Desktop | not built | not built | n/a |
+| Web | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
+| Desktop | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | partly built | partly built | not seen by a person |
+| Chrome | partly built (this page lists unfinished parts) | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
+Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

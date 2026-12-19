@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-09
+Last updated: 2026-12-12
 
 Canonical procedure for creating the store item once and releasing every
 version after it.
@@ -214,19 +214,25 @@ or a decision that is his; **Lead** steps can be run from this repository with
     that only the current web app has, so production must serve the commit
     from step 11, or a later one, before a reviewer can open the item. This
     is also the deploy that carries `CLERK_AUTHORIZED_PARTIES` from step 8.
-    Production serves `e822c4fda6` (released 2026-11-13) with migrations
-    applied through 0421 (`scripts/config/production-migrations-applied.json`),
+    Production has migrations applied through 0469, recorded 2026-12-09
+    (`scripts/config/production-migrations-applied.json`; the deploy it records is
+    ledger commit `0650242543`),
     so it already has `/api/page-context/read` for **Add a link** and the
     caller-tool checkpoints of `0397_caller_tool_checkpoints.sql` that browser
     tools write in a chat saved to the account. Still owed before submission:
     `CLERK_AUTHORIZED_PARTIES` with the extension origin (step 8, which needs
-    the store item id; production still runs without it) and
+    the store item id). Whether production has the variable set cannot be
+    settled from the repository as of 2026-12-12: it is a Vercel environment
+    variable, it is not among the GitHub variables or secrets listed by
+    `gh variable list` and `gh secret list`, and `audit/decisions/founder-actions.md`
+    still lists "the `CLERK_AUTHORIZED_PARTIES` check on the production web
+    deployment" as open. Check it with `vercel env ls production`. Also owed:
     `CWS_EXTENSION_ID` for the renderer (step 9). The production workflow runs
     `pnpm db:migrate -- verify` and refuses to deploy over a pending
     migration. In order, at a time the owner chooses, because a production
     apply cannot be undone:
     1. `pnpm db:migrate -- status --target production` lists what is
-       pending after 0421. When nothing is, skip to item 3.
+       pending after 0469. When nothing is, skip to item 3.
     2. Apply to staging and check it, then to production with
        `pnpm db:migrate -- apply --target production --confirm-production`
        (`docs/development/ci-and-deploys.md`, "Schema prerequisites" and

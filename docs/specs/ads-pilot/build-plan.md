@@ -1,11 +1,12 @@
 # Ads pilot: build plan
 
-Status: All waves built and verified locally on `feat/sponsored-cards-off`; every switch off; not pushed
+Status: All waves built, verified locally and merged to main; every switch off. The switch-on list below is the open work
+Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Web platform (ads module)
-Last updated: 2026-12-08
+Last updated: 2026-12-12
 
 The design is [README.md](README.md). Each wave had one writer per file and left the tree working
-with every switch off. The branch is cut from main at `f32da557fa` and is not pushed. No wave ran
+with every switch off. The work was cut from main at `f32da557fa` on the branch `feat/sponsored-cards-off`; it is now in main (`654fa37c0c` is an ancestor of origin/main), followed by the fixes `558f70cf20`, `92be108abe` and `a87d52160d` from the switched-on walk-through. No wave ran
 a production migration or a deploy. The only live model run was the classifier measurement
 (wave 5).
 
@@ -99,14 +100,13 @@ no ads suite and no live app.
 
 ## Before switching on (outside this build)
 
-- [ ] **The founder's open decisions:**
+- [ ] **The founder's open decisions** (the push question is closed, the work is merged):
   - plans (Free, or Free and Basic);
   - a no-ads Free option;
   - personalization (stays off unless decided);
   - who supplies paid ads;
   - the first region;
-  - the launch threshold;
-  - whether and when this branch is pushed.
+  - the launch threshold.
 - [ ] **Public statements, rewritten with legal review:**
   - each page that says we run no advertising: privacy, India privacy, data use, cookies, FAQ,
     DPA and the mobile legal page. The review named `apps/web/app/privacy/page.tsx:324,514-515,1008,1567`,

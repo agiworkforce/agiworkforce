@@ -24,7 +24,7 @@ The composer is the box where a person types, pastes, dictates and sends a messa
 | [F013-05](F013-05-paste-handling.md) | Paste handling | built | built | partly | partly | partly | partly |
 | [F013-06](F013-06-length-counter-and-context-warning.md) | Length counter and context warning | built | built | built | built | built | no |
 | [F013-07](F013-07-drafts-autosave-recovery-isolation.md) | Drafts: autosave, recovery, isolation | built | built | built | partly | partly | partly |
-| [F013-08](F013-08-prompt-history-and-prompt-suggestions.md) | Prompt history and prompt suggestions | partly | partly | partly | partly | built | no |
+| [F013-08](F013-08-prompt-history-and-prompt-suggestions.md) | Prompt history and prompt suggestions | partly | partly | built | partly | built | no |
 | [F013-09](F013-09-slash-commands-templates-and-skills.md) | Slash commands, templates and skills | built | built | partly | built | built | partly |
 | [F013-10](F013-10-mentions-of-projects-files-folders-apps-tabs-and-a.md) | @ mentions of projects, files, folders, apps, tabs and agents | partly | partly | partly | partly | partly | partly |
 | [F013-11](F013-11-context-chips-selected-sources-and-tools.md) | Context chips, selected sources and tools | built | built | built | partly | built | partly |

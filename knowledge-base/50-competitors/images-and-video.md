@@ -3,7 +3,8 @@ id: "COMP-images-and-video"
 type: "competitor-trace"
 title: "Images and video"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,49 +14,72 @@ Reviewed 2026-11-22. ChatGPT documents image input, generation, editing and a li
 
 **How the products divide this topic.** Claude (support.claude.com): reads images and PDFs, and draws diagrams, charts and interactive visuals as code. It says it does not make photos, illustrations, photorealistic image or video (can-claude-produce-images page; child-safety page). Claude Motion makes code-built animations and MP4 export, with no video model and no realistic footage; it is listed for Team and Enterprise. Claude Code (code.claude.com plus support pages on it) is the separate coding tool: image paste and drag only. Its chat link is the Chrome extension and Claude apps, which accept screenshots. ChatGPT (help.openai.com, chatgpt.com/pricing): image input, image creation and editing, library, GIF, stickers, try-on, provenance marks. Plans: vision limited on Free, standard on paid; image generation limited on Free, included on Go, Plus and Pro; Thinking-assisted images Plus and Pro only. Sora web and app shut down 2026-04-26 and its API 2026-09-24. Codex (learn.chatgpt.com/docs) is the separate coding tool and the Work desktop surface: --image input, an image-generation skill that burns included limits 3 to 5 times faster, and a Canvas image viewer. Codex pages are labelled Codex below. Evidence gaps: surfaces and plans are often blank in the catalogue. Claude pages rarely state per-plan image limits. Review date for all competitor claims is 2026-11-22.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-images-and-video-01](#cap-images-and-video-01) | Image input: ask about one or several images | yes | yes | partly built | seen working by a person |
-| [CAP-images-and-video-02](#cap-images-and-video-02) | Image formats, size limits and count | yes | yes | built | code inspected only |
-| [CAP-images-and-video-03](#cap-images-and-video-03) | Screenshot capture into the chat | yes | unknown | partly built | not verified |
-| [CAP-images-and-video-04](#cap-images-and-video-04) | Take a photo with the camera and attach it | yes | yes | partly built | not verified |
-| [CAP-images-and-video-05](#cap-images-and-video-05) | Documents, scans and PDFs read with their images | yes | yes | partly built | seen working by a person |
-| [CAP-images-and-video-06](#cap-images-and-video-06) | Image quality and uncertainty warnings | unknown | partly | not built | not verified |
-| [CAP-images-and-video-07](#cap-images-and-video-07) | Point at or select part of an image when asking | unknown | yes | partly built | not verified |
-| [CAP-images-and-video-08](#cap-images-and-video-08) | Image results and image search in answers | yes | yes | partly built | not verified |
-| [CAP-images-and-video-09](#cap-images-and-video-09) | Text-to-image generation | no | yes | partly built | seen failing by a person |
-| [CAP-images-and-video-10](#cap-images-and-video-10) | Generation options: aspect ratio, transparency, style, size, quality, count | no | yes | partly built | code inspected only |
-| [CAP-images-and-video-11](#cap-images-and-video-11) | Reference images and saved named references | no | yes | partly built | not verified |
-| [CAP-images-and-video-12](#cap-images-and-video-12) | Edit an image by describing the change or selecting a region | no | yes | partly built | seen failing by a person |
-| [CAP-images-and-video-13](#cap-images-and-video-13) | Image editor tools: undo, redo, versions, comments, canvas | no | yes | partly built | seen working by a person |
-| [CAP-images-and-video-14](#cap-images-and-video-14) | Images library, save, copy, share and delete | no | yes | partly built | code inspected only |
-| [CAP-images-and-video-15](#cap-images-and-video-15) | Image templates, sketch to image and prompt sharing | no | yes | off by decision | not verified |
-| [CAP-images-and-video-16](#cap-images-and-video-16) | Provenance marks on generated images | unknown | yes | partly built | not verified |
-| [CAP-images-and-video-17](#cap-images-and-video-17) | Safety, reporting and age rules for images | yes | yes | partly built | not verified |
-| [CAP-images-and-video-18](#cap-images-and-video-18) | Image generation usage limits and cost display | no | yes | partly built | seen failing by a person |
-| [CAP-images-and-video-19](#cap-images-and-video-19) | Text-to-video generation | no | no | partly built | not verified |
-| [CAP-images-and-video-20](#cap-images-and-video-20) | Video editing, extension, storyboards and likeness controls | no | no | not built | not verified |
-| [CAP-images-and-video-21](#cap-images-and-video-21) | Animate an image: GIF and image-to-video | no | yes | not built | not verified |
-| [CAP-images-and-video-22](#cap-images-and-video-22) | Video files and YouTube as input | unknown | partly | partly built | not verified |
-| [CAP-images-and-video-23](#cap-images-and-video-23) | Camera and screen sharing in voice | unknown | yes | partly built | not verified |
-| [CAP-images-and-video-24](#cap-images-and-video-24) | Code-built visuals: diagrams, charts and animations | yes | yes | partly built | code inspected only |
-| [CAP-images-and-video-25](#cap-images-and-video-25) | Images in the coding tools | yes | yes | built | code inspected only |
-| [CAP-images-and-video-26](#cap-images-and-video-26) | Virtual try-on and shopping images | unknown | yes | not built | not verified |
-| [CAP-images-and-video-27](#cap-images-and-video-27) | Image and video work in Local mode and on-device | unknown | unknown | unknown | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-images-and-video-01](#cap-images-and-video-01) | Image input: ask about one or several images | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-images-and-video-02](#cap-images-and-video-02) | Image formats, size limits and count | yes | yes | partly | built | code inspected only |  |
+| [CAP-images-and-video-03](#cap-images-and-video-03) | Screenshot capture into the chat | yes | unknown | yes | partly built | not verified |  |
+| [CAP-images-and-video-04](#cap-images-and-video-04) | Take a photo with the camera and attach it | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-images-and-video-05](#cap-images-and-video-05) | Documents, scans and PDFs read with their images | yes | yes | unknown | partly built | seen working by a person |  |
+| [CAP-images-and-video-06](#cap-images-and-video-06) | Image quality and uncertainty warnings | unknown | partly | unknown | not built | not verified |  |
+| [CAP-images-and-video-07](#cap-images-and-video-07) | Point at or select part of an image when asking | unknown | yes | yes | partly built | not verified |  |
+| [CAP-images-and-video-08](#cap-images-and-video-08) | Image results and image search in answers | yes | yes | unknown | partly built | not verified |  |
+| [CAP-images-and-video-09](#cap-images-and-video-09) | Text-to-image generation | no | yes | yes | partly built | seen failing by a person |  |
+| [CAP-images-and-video-10](#cap-images-and-video-10) | Generation options: aspect ratio, transparency, style, size, quality, count | no | yes | partly | partly built | code inspected only |  |
+| [CAP-images-and-video-11](#cap-images-and-video-11) | Reference images and saved named references | no | yes | partly | partly built | not verified |  |
+| [CAP-images-and-video-12](#cap-images-and-video-12) | Edit an image by describing the change or selecting a region | no | yes | yes | partly built | seen failing by a person |  |
+| [CAP-images-and-video-13](#cap-images-and-video-13) | Image editor tools: undo, redo, versions, comments, canvas | no | yes | partly | partly built | seen working by a person |  |
+| [CAP-images-and-video-14](#cap-images-and-video-14) | Images library, save, copy, share and delete | no | yes | partly | partly built | code inspected only |  |
+| [CAP-images-and-video-15](#cap-images-and-video-15) | Image templates, sketch to image and prompt sharing | no | yes | partly | off by decision | not verified |  |
+| [CAP-images-and-video-16](#cap-images-and-video-16) | Provenance marks on generated images | unknown | yes | yes | partly built | not verified |  |
+| [CAP-images-and-video-17](#cap-images-and-video-17) | Safety, reporting and age rules for images | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-images-and-video-18](#cap-images-and-video-18) | Image generation usage limits and cost display | no | yes | yes | partly built | seen failing by a person |  |
+| [CAP-images-and-video-19](#cap-images-and-video-19) | Text-to-video generation | no | no | yes | partly built | not verified |  |
+| [CAP-images-and-video-20](#cap-images-and-video-20) | Video editing, extension, storyboards and likeness controls | no | no | partly | not built | not verified |  |
+| [CAP-images-and-video-21](#cap-images-and-video-21) | Animate an image: GIF and image-to-video | no | yes | yes | partly built | not verified |  |
+| [CAP-images-and-video-22](#cap-images-and-video-22) | Video files and YouTube as input | unknown | partly | yes | partly built | not verified |  |
+| [CAP-images-and-video-23](#cap-images-and-video-23) | Camera and screen sharing in voice | unknown | yes | yes | partly built | not verified |  |
+| [CAP-images-and-video-24](#cap-images-and-video-24) | Code-built visuals: diagrams, charts and animations | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-images-and-video-25](#cap-images-and-video-25) | Images in the coding tools | yes | yes | partly | built | code inspected only |  |
+| [CAP-images-and-video-26](#cap-images-and-video-26) | Virtual try-on and shopping images | unknown | yes | unknown | not built | not verified |  |
+| [CAP-images-and-video-27](#cap-images-and-video-27) | Image and video work in Local mode and on-device | unknown | unknown | unknown | partly built | not verified |  |
+| [CAP-images-and-video-28](#cap-images-and-video-28) | Video Overviews | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-images-and-video-29](#cap-images-and-video-29) | Music generation | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-images-and-video-30](#cap-images-and-video-30) | Personalised images from your photo library | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-images-and-video-01 Image input: ask about one or several images
 
 The user attaches one or more images and asks questions. The image goes to a model that can read images.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8241126-upload-files-to-claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude): Supports images in JPEG, PNG, GIF and WebP; add from plus menu, drag and drop or paste; up to 20 files per chat. Apps: web, desktop, iOS, Android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq): All models accept images on Free and paid plans, subject to plan limits; add by plus button, drag-drop or paste. Plans: Free, Plus, Pro, others. Apps: web, iOS, Android.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Vision (image understanding): limited on Free; standard on Go, Plus and Pro. Plans: Free, Go, Plus, Pro. Apps: web, iOS, Android.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): You can attach up to 10 files per prompt, images included, and ask about them. Plans: all plans; Pro and Ultra get larger context.
+  - [https://support.google.com/gemini/answer/14554984](https://support.google.com/gemini/answer/14554984) (checked 2026-12-07): The add icon lets you take a photo or pick one from the gallery or files in the mobile app. Plans: not stated.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Large photos can fail with 413 (known-flaws WEB-MEDIA-REQUEST-BODY-CEILING-01) and a failed upload is only reported after Send (WEB-UPLOAD-FAILURE-AFTER-SEND-01); production live check of the upload scanner still owed.
+
+Entry point: Composer attach button Size of the work: small.
+
+- web: Image attach and model compatibility check built (model-compatibility.ts:181)
+- mobile: not checked
+- desktop: same web UI
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/model-compatibility.ts:181`; `audit/registers/known-flaws.md:20`; `audit/registers/known-flaws.md:31`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 'If a provider does not support vision, do not accept image input for that route unless AGI adds a separate vision preprocessing path and labels it'; M-FILE-005). Every app lets a user attach images to a message. Only routes whose catalogue entry says they read images may receive them. If the chosen route cannot read images, say so and do not accept the image, unless a labelled preprocessing step exists.
 
@@ -82,13 +106,17 @@ The user attaches one or more images and asks questions. The image goes to a mod
 
 The rules for which image files are accepted, how large, and how many per chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8241126-upload-files-to-claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude): 500 MB per file, up to 20 files per chat, images up to 8000x8000 pixels; images JPEG, PNG, GIF, WebP. Apps: web, desktop, iOS, Android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq): PNG, JPEG and non-animated GIF, up to 20MB per image; count per conversation depends on image size and text. Apps: web, iOS, Android.
   - [https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt](https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt): Library storage by plan; images 20 MB per file. Plans: Free, Go, Plus, Pro, Business. Apps: web.
+- **Gemini web and mobile apps: partly**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Up to 10 files per prompt and 100 MB per non-video file are stated; the page names no specific image formats. Plans: all plans.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). One shared attachment policy sets image types, size and count for every app, and every app shows a clear message when a file breaks it.
 
@@ -114,13 +142,18 @@ The rules for which image files are accepted, how large, and how many per chat.
 
 Capture the screen, a window or a tab and attach it, including by shortcut.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac](https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac): Drag-select a screen area from quick entry to attach it to the message; needs Screen recording permission. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
   - [https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome): Users share screenshots or regions and give Claude images to upload to forms or reports. Plans: Paid plans. Apps: chrome.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini Android app and Mac app: yes**
+  - [https://support.google.com/gemini/answer/14554984](https://support.google.com/gemini/answer/14554984) (checked 2026-12-07): On Android you can ask about what is on your screen when Google is the default assistant app and screen context is on. Plans: not stated.
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): On the Mac app, Add files and tools > Share window gives Gemini context from a window. Plans: personal or work account; Apple Silicon.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Desktop and the Chrome extension attach a screenshot in one action. Capture needs a stated permission and never runs silently.
 
@@ -146,13 +179,32 @@ Capture the screen, a window or a tab and attach it, including by shortcut.
 
 Open the device camera from the attach menu and attach the photo.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios](https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios): iOS widget can take a photo to share; an Analyze Photo control sends an image for analysis without opening the app. Apps: iOS.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10003026-windows-app-release-notes](https://help.openai.com/en/articles/10003026-windows-app-release-notes): Windows app: capture a photo with the webcam and attach it. Apps: desktop.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Camera Scan on iOS captures several pages and merges them into a PDF for upload (Oct 1, 2026). Apps: iOS.
+- **Gemini mobile apps: yes**
+  - [https://support.google.com/gemini/answer/14554984](https://support.google.com/gemini/answer/14554984) (checked 2026-12-07): Tap the add icon to take a photo with the camera or choose one from your gallery or files. Plans: not stated.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A web or desktop user cannot take a photo with a webcam and attach it; mobile scan gives OCR text, not a multi-page PDF.
+
+Entry point: Mobile Add to chat sheet > Camera Size of the work: medium.
+
+- web: no webcam capture (no capture= or getUserMedia video in the composer)
+- mobile: built: AddToChatSheet.tsx:697 and scan.tsx camera screen
+- desktop: no webcam capture
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697`; `apps/mobile/app/(app)/scan.tsx:15`
 
 **AGI requirement** (inferred; source: competitor parity). Mobile attaches a camera photo from the plus menu. Desktop offers webcam capture where the OS allows.
 
@@ -178,12 +230,20 @@ Open the device camera from the attach menu and attach the photo.
 
 The model reads images inside PDFs and scanned documents, not only text.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8241126-upload-files-to-claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude): PDFs of 100 pages or fewer get text and visual analysis (charts, images); 101-1000 pages are text only. Apps: web, desktop, iOS, Android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10029836-optimizing-file-uploads-in-chatgpt-enterprise](https://help.openai.com/en/articles/10029836-optimizing-file-uploads-in-chatgpt-enterprise): jpg/png use vision; PDFs in prompts get visual retrieval of embedded images; images in non-PDF files are not read. Plans: Enterprise. Apps: web.
+- **Gemini app (attachment page read for computer and Android tabs): unknown**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): The upload page does not say whether images inside PDFs are read. Plans: not stated.
+  - [https://support.google.com/gemini/answer/14903178?hl=en](https://support.google.com/gemini/answer/14903178?hl=en) (checked 2026-12-07): The attachment page says most file types are supported and large files may miss details but is silent on images inside PDFs and scans. Plans: Higher file and context limits with Pro and Ultra.
+  - [https://support.google.com/gemini/answer/14903178?hl=en&co=GENIE.Platform%3DAndroid](https://support.google.com/gemini/answer/14903178?hl=en&co=GENIE.Platform%3DAndroid) (checked 2026-12-07): The Android tab lists Photos, Camera, Files, Drive and Notebooks, up to 10 files of 100 MB, and does not describe how PDFs or scans are read; attach a scanned PDF with a chart and ask about the chart. Plans: Not stated.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Scanned pages and PDF figures are read visually on routes that can read images, with the page limit stated to the user.
 
@@ -209,12 +269,16 @@ The model reads images inside PDFs and scanned documents, not only text.
 
 The product warns when an image is too poor to read and marks uncertain readings in answers.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq): Documents limits: weak on medical scans, non-Latin text, rotated text, varied line styles in graphs, precise spatial tasks, panoramic or fisheye images; ignores metadata.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity: ChatGPT documents its limits as help text, no in-product warning is shown in the catalogue). The help text lists what image reading does badly. A warning before send for tiny or blurry images is proposed.
 
@@ -239,12 +303,16 @@ The product warns when an image is too poor to read and marks uncertain readings
 
 Mark or select a region so the question or edit applies to that area.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Sep 25, 2023: attach photos and discuss them; the mobile drawing tool highlights part of an image. Plans: Plus. Apps: mobile.
+- **Gemini app: yes**
+  - [https://blog.google/products/gemini/gemini-drop-december-2025/](https://blog.google/products/gemini/gemini-drop-december-2025/) (checked 2026-12-07): Since the December 2025 Gemini Drop you can circle, draw or annotate on an image with finger or cursor to show Gemini where a change goes. Plans: not stated in the post.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). A user can mark a region on an attached image and the question applies to it.
 
@@ -268,13 +336,20 @@ Mark or select a region so the question or edit applies to that area.
 
 Web answers show pictures with source links, and search can start from an uploaded image.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10684626-enable-and-use-web-search](https://support.claude.com/en/articles/10684626-enable-and-use-web-search): Claude can show images from Bing-powered search results with source links, no separate setting. Apps: web, desktop, iOS, Android.
   - [https://support.claude.com/en/articles/13663666-use-visual-and-interactive-content-on-team-and-enterprise-plans](https://support.claude.com/en/articles/13663666-use-visual-and-interactive-content-on-team-and-enterprise-plans): Maps and image search toggles for organizations; Team on by default, Enterprise off until owner enables. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jun 13, 2025: searching the web with an uploaded image. Plans: Free, Go, Plus, Pro. Apps: web.
+- **Gemini app (web, Android, iPhone): unknown**
+  - [https://gemini.google/overview/](https://gemini.google/overview/) (checked 2026-12-07): The overview mentions generated images but not web images with source links or searching from an uploaded image. Plans: n/a.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): No 2025-2026 entry describes web image results with source links in answers; ask a visual question with a web lookup and upload a photo to check. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Search answers can show images with their source, and an admin can turn this off for an organisation.
 
@@ -299,7 +374,7 @@ Web answers show pictures with source links, and search can start from an upload
 
 Make a new image from a written prompt inside chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): Claude does not make photos or illustrations; it builds HTML/SVG diagrams, charts and interactive visuals in conversation. Apps: web, desktop.
@@ -307,6 +382,12 @@ Make a new image from a written prompt inside chat.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Generate new images from a prompt in chat or via Explore > Images; add text, details and transparent backgrounds. Plans: All tiers. Apps: web, iOS, Android.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Image generation: limited on Free; included on Go, Plus and Pro; Pro unlimited and faster. Plans: Free, Go, Plus, Pro. Apps: web, iOS, Android.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Image generation with Nano Banana 2 is ticked for the no-plan column as well as every paid plan, while redo and editing with Nano Banana Pro has a blank no-plan cell (undefined on the page; the image help page separately says Pro redo needs a Google AI plan). Plans: Free: Nano Banana 2; Plus, Pro, Ultra: more and Pro redo.
+  - [https://gemini.google/overview/image-generation/](https://gemini.google/overview/image-generation/) (checked 2026-12-07): The Nano Banana page lists Nano Banana 2 for the free plan and a newer version plus Redo with Pro for Google AI plans; ages 18+. Plans: Free and paid.
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Open Images in the sidebar and choose a template or type a prompt; generating needs age 13+ and editing needs 18+. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Image generation column; Free plan limited media; unknown availability preserves the draft and asks for retry); experience-contract W12). Every app with a chat can request an image from a prompt through a managed route, choosing from image models the deployment can run. Free users either get the limited offer or a clear upgrade or retry message, never a silent failure.
 
@@ -333,12 +414,17 @@ Make a new image from a written prompt inside chat.
 
 Controls that shape the generated image before it is made.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): No photo or illustration generation. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Choose an aspect ratio in a picker or in the prompt; add transparent backgrounds.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Style is set through the prompt and no aspect-ratio or count controls are described on the help page. Plans: not stated.
+  - [https://gemini.google/overview/image-generation/](https://gemini.google/overview/image-generation/) (checked 2026-12-07): The product page says aspect ratios and resizing are supported, text can be rendered in many languages, and 2K output is listed. Plans: Free and paid.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W12 (unsupported configurations expose an honest disabled state)). Show only the options the chosen image model supports, and hide the rest.
 
@@ -364,13 +450,17 @@ Controls that shape the generated image before it is made.
 
 Attach images that guide a generation, and save one under a name to reuse with @name.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/4604416-get-started-with-claude-design](https://support.claude.com/en/articles/4604416-get-started-with-claude-design) (this address is not in the saved catalogue; treat as unverified): PLACEHOLDER
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Save an uploaded photo as a named reference, then type @name in later prompts to reuse it.
   - [https://learn.chatgpt.com/docs/image-generation.md](https://learn.chatgpt.com/docs/image-generation.md): Add a reference image to transform or guide; multiple reference images can be ordered and described. Apps: desktop, web, CLI, IDE.
+- **Gemini web and mobile apps: partly**
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Nano Banana 2 accepts multiple uploaded reference images, with the maximum not stated; saving a named reference is not mentioned. Plans: Nano Banana 2 on Flash or Pro; Pro model needs a Google AI plan.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Users attach reference images to a request, and may save a named reference for reuse. Saved references are private to the user and deletable.
 
@@ -396,13 +486,18 @@ Attach images that guide a generation, and save one under a name to reuse with @
 
 Change an uploaded or generated image with words, optionally limited to a selected area.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): Claude does not make photos or illustrations. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Highlight part of an image then describe the change; highlights are imprecise and edits may spill outside the area. Apps: web.
   - [https://learn.chatgpt.com/docs/image-generation.md](https://learn.chatgpt.com/docs/image-generation.md): Select a specific region and describe the change for that area. Apps: desktop, web.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Open an image from the Library or upload one, press Chat and describe the change. Plans: editing needs age 18+; Pro redo needs a Google AI plan.
+  - [https://blog.google/products/gemini/gemini-drop-december-2025/](https://blog.google/products/gemini/gemini-drop-december-2025/) (checked 2026-12-07): You can also draw or circle on the image to show where the edit goes. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity; experience-contract W12 for honest disabled states). Editing changes the chosen part and keeps the rest. When the chosen model cannot edit, say so and offer a new version instead.
 
@@ -428,13 +523,17 @@ Change an uploaded or generated image with words, optionally limited to a select
 
 A full viewer where users step through versions, comment on points, resize, remove, and compare.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): No image generation or editing. Apps: web, desktop.
 - **ChatGPT, Codex: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Image editor: select, aspect ratio, undo, redo, cancel, save; mobile has Edit, Select with size slider, comments, Resize and Remove. Apps: web, iOS, Android.
   - [https://learn.chatgpt.com/docs/image-generation.md](https://learn.chatgpt.com/docs/image-generation.md): Codex desktop: Focused and Canvas views; Canvas Comment and Multi-select send comments with edit instructions in the same chat. Apps: desktop.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Images open from a Library for follow-up edits with download and Export to Docs; undo, version history and comments are not described. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Match version choice, undo and redo; further tools only if the owner wants them.
 
@@ -460,12 +559,16 @@ A full viewer where users step through versions, comment on points, resize, remo
 
 A place listing all generated images, with copy, download, share and delete.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): No image generation, so no image library. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Every created image is auto-saved under Images on web and mobile; copy, download or share; images are removed only by deleting the conversation. Apps: web, iOS, Android.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): A Library in the sidebar stores images you can open and edit, with Download full size and Export to Docs; share and delete are not described, and copy is stated only for GIFs. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 9 (files go to Trash or Recently deleted before permanent removal)). Generated images are saved to the Library with copy, download and share, and removal goes to Recently deleted first.
 
@@ -491,13 +594,17 @@ A place listing all generated images, with copy, download, share and delete.
 
 Start from a template, draw a sketch to guide an image, or share a prompt as a link.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): No image generation. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Templates for posters and logos; on mobile type @ and choose Sketch; share a prompt as a template link. Apps: web, iOS, Android.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Personalised sticker packs for iMessage and WhatsApp (Aug 31, 2026). Plans: Free, Go, Plus, Pro. Apps: iOS, Android.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Choosing a template is one way to start an image; sketch input and prompt-link sharing are not described. Plans: not stated.
+
+**AGI status as of 2026-11-24: off by decision.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity). Not required by a project document. Candidate; owner decides.
 
@@ -522,12 +629,17 @@ Start from a template, draw a sketch to guide an image, or share a prompt as a l
 
 Generated images carry visible and machine-readable markers and can be checked.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8912793-provenance-signals-in-content-processed-by-openai-tools](https://help.openai.com/en/articles/8912793-provenance-signals-in-content-processed-by-openai-tools): Images carry C2PA Content Credentials plus a watermark; a verify page checks an uploaded image, audio or PDF. Apps: web, iOS, Android.
+- **Gemini web app and Android app: yes**
+  - [https://gemini.google/overview/image-generation/](https://gemini.google/overview/image-generation/) (checked 2026-12-07): Generated images carry an invisible SynthID mark and a visible AI mark, and Gemini can verify an uploaded file. Plans: all.
+  - [https://support.google.com/gemini/answer/16722517](https://support.google.com/gemini/answer/16722517) (checked 2026-12-07): You upload one image, video or audio file and ask whether it is AI-generated; Content Credentials (C2PA) checks work on web and Android with iOS coming; roughly 10 image checks per rolling day. Plans: personal or qualified Workspace account; paid-plan need not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; mobile Article 50 screen already claims provenance). Generated images and video are labelled as AI-made, visibly and in file metadata.
 
@@ -552,7 +664,7 @@ Generated images carry visible and machine-readable markers and can be checked.
 
 Controls that detect abuse imagery, let users report generated images, and restrict image features by age or admin setting.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9020328-csam-detection-and-reporting](https://support.claude.com/en/articles/9020328-csam-detection-and-reporting): First-party services compute perceptual hashes of uploaded images, compare with known-CSAM hashes and report matches. Apps: web.
@@ -560,6 +672,26 @@ Controls that detect abuse imagery, let users report generated images, and restr
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Report generated images; a parent of a linked teen may disable image create and edit.
   - [https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md](https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md): Role toggle for using image generation (Edu). Plans: Edu. Apps: web.
+- **Gemini apps: yes**
+  - [https://support.google.com/gemini/answer/16719589](https://support.google.com/gemini/answer/16719589) (checked 2026-12-07): A separate form lets an adult with a personal account report AI images or videos that use their likeness without consent, using selfie verification. Plans: personal account 18+; selfie-verification regions.
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Generation needs age 13+, editing needs 18+, and images may be removed when policy violations are detected. Plans: not stated.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No image hash-matching pipeline and no workspace switch to turn off image generation (WORKSPACE_FEATURES lists 14 features, none for images).
+
+Entry point: Image generation in chat Size of the work: medium.
+
+- web: Image request classifier (moderation/image-request-classifier.ts) and structure check (image-structure.ts) used by managed image and video routes; no image hash matching; WORKSPACE_FEATURES has no image or video switch
+- mobile: not checked
+- desktop: not checked
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/moderation/image-request-classifier.ts`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `packages/contracts/types/src/enterprise/workspace-controls.ts:3`
 
 **AGI requirement** (stated requirement; source: docs/decisions: 18 and over on every surface with a server-held decision (2026-11-20, R-08 in docs/decisions/2026-11-28-recorded-founder-instructions.md); admin switch inferred). Users can report a generated image. Admins can switch image generation off. All surfaces are 18 and over.
 
@@ -584,13 +716,18 @@ Controls that detect abuse imagery, let users report generated images, and restr
 
 How image use is capped, metered and shown to the user.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): No image generation to meter. Apps: web, desktop.
 - **ChatGPT, Codex: yes**
   - [https://learn.chatgpt.com/docs/pricing.md](https://learn.chatgpt.com/docs/pricing.md): Codex: image generation drains limits 3-5x faster than similar turns, then draws credits; not on Free. Plans: Plus, Pro, Business, Enterprise. Apps: web, desktop, CLI.
   - [https://help.openai.com/en/articles/11481834-chatgpt-rate-card-business-enterpriseedu-credit-based-pricing](https://help.openai.com/en/articles/11481834-chatgpt-rate-card-business-enterpriseedu-credit-based-pricing): Edu gets a daily image budget at no credit cost. Plans: Edu.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Usage is compute-based, shown under Settings > Usage Limits, with notices near and at the limit; image and video generation use more of it and Plus, Pro and Ultra raise it. Plans: all plans; Free is the standard allowance.
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Nano Banana 2 has a daily quota after which Pro redo is blocked; the number is not given. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Free plan media caps of 10 image and 5 video requests per UTC day when inventory allows; unknown availability preserves the draft); owner decision 'Free usage = Upgrade only'). Image use is metered by the one AGI Subscription. On Free, show only Upgrade, not meters. Unknown availability keeps the draft and asks for retry.
 
@@ -615,13 +752,19 @@ How image use is capped, metered and shown to the user.
 
 Make a short video clip from a prompt in a managed generation job.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/17454997-get-started-with-claude-motion](https://support.claude.com/en/articles/17454997-get-started-with-claude-motion): Claude Motion makes code-based animations; no video-generation model, no realistic footage. Plans: Team, Enterprise. Apps: web, desktop.
   - [https://support.claude.com/en/articles/15591275-child-safety-guidance-for-developers](https://support.claude.com/en/articles/15591275-child-safety-guidance-for-developers): Claude does not generate photorealistic image or video. Apps: web.
 - **ChatGPT: no**
   - [https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation](https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation): Sora web and app shut down April 26, 2026 and the Sora API September 24, 2026; content can be exported. Apps: web.
+- **Gemini web and mobile apps: yes**
+  - [https://gemini.google/overview/video-generation/](https://gemini.google/overview/video-generation/) (checked 2026-12-07): Gemini Omni makes clips up to 10 seconds with native audio from text, photos or video and replaces (model name) in the app; a Google AI subscription is required. Plans: Google AI subscription, 18+, varies by region.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Video generation is ticked for Plus, Pro and Ultra and not for the no-plan column, and is marked as high usage cost. Plans: Plus, Pro, Ultra; not Free.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2026-05-19 entry says Gemini Omni creates and edits video from text, photos and video, rolling out globally to Google AI subscribers 18+. Plans: Google AI subscribers 18+.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W12; definition.md (video generation included in paid plans, Free capped)). Where video is offered, it runs as a job with progress, cancel, retry that does not double-submit, and a cost shown first. Unsupported options show an honest disabled state.
 
@@ -648,12 +791,16 @@ Make a short video clip from a prompt in a managed generation job.
 
 Trim, extend, remix, join clips, add captions, storyboard shots, and manage consent for a person's likeness.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/17454997-get-started-with-claude-motion](https://support.claude.com/en/articles/17454997-get-started-with-claude-motion): Prompt-built animated explainers, editable by chat or editor, as code. Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: no**
   - [https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation](https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation): Sora product discontinued. Apps: web.
+- **Gemini web and mobile apps: partly**
+  - [https://gemini.google/overview/video-generation/](https://gemini.google/overview/video-generation/) (checked 2026-12-07): Omni edits video by chat (backgrounds, wardrobe, lighting, stabilising), extends a scene, and lets you make a reusable avatar you control who may use; storyboards and joining clips are not mentioned. Plans: Google AI subscription, 18+.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: docs/product/competitive-guidance.md item 132 asks to inspect video workflows, not to build them). Not required. No project document asks for video editing or likeness features; the owner decides.
 
@@ -677,12 +824,17 @@ Trim, extend, remix, join clips, add captions, storyboard shots, and manage cons
 
 Turn a still or a prompt into a looping animation or short video.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/17454997-get-started-with-claude-motion](https://support.claude.com/en/articles/17454997-get-started-with-claude-motion): Code-based animations, no video model. Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Ask for a looping GIF or animate an uploaded still; the GIF opens with playback speed, save and share controls.
+- **Gemini web and mobile apps: yes**
+  - [https://gemini.google/overview/video-generation/](https://gemini.google/overview/video-generation/) (checked 2026-12-07): Omni turns up to 5 photos into a video, and the image help page says GIF creation needs a Google AI plan and is limited to a list of countries. Plans: Google AI plan.
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): GIFs can be made in Australia, Canada, France, Germany, Japan, Korea, the UK or the US and can be copied into other apps. Plans: Google AI plan.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity). Not required. Candidate for parity.
 
@@ -706,13 +858,18 @@ Turn a still or a prompt into a looping animation or short video.
 
 Attach a video file, or ask about a video from its transcript.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT, Codex: partly**
   - [https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq): Videos can be attached, even on Free; analysis may be incomplete and may not interpret audio. Plans: Free and paid. Apps: web, iOS, Android.
   - [https://learn.chatgpt.com/docs/chrome-extension.md](https://learn.chatgpt.com/docs/chrome-extension.md): Codex Chrome extension: with captions available, side chat uses the timestamped transcript to explain or summarize a YouTube video. Apps: chrome.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Videos up to 2 GB can be attached, with total length 5 minutes without a plan and 1 hour on Pro or Ultra. Plans: Free 5 min; Pro and Ultra 1 hour.
+  - [https://support.google.com/gemini/answer/16622858](https://support.google.com/gemini/answer/16622858) (checked 2026-12-07): Gemini can find YouTube videos, playlists and channels and answer about their content; it needs Keep Activity on and is not in Live; pasting a link is not described. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity). Not required by a project document. Candidate; the owner decides.
 
@@ -736,13 +893,18 @@ Attach a video file, or ask about a video from its transcript.
 
 Show the live camera or screen during a voice conversation.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): Camera button shares live video and Share Screen shares the screen, in Advanced voice on iOS and Android; this voice mode retires Dec 11, 2026. Plans: Eligible subscribers. Apps: iOS, Android.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Voice with video: not on Free; included on Go, Plus and Pro. Plans: Go, Plus, Pro. Apps: iOS, Android.
+- **Gemini mobile apps (Android and iOS): yes**
+  - [https://support.google.com/gemini/answer/15274899](https://support.google.com/gemini/answer/15274899) (checked 2026-12-07): In Live you can turn on the camera or share your whole screen. Plans: not stated on this page.
+  - [https://blog.google/products/gemini/gemini-app-updates-io-2025/](https://blog.google/products/gemini/gemini-app-updates-io-2025/) (checked 2026-12-07): Google announced on 2025-05-20 that Live camera and screen sharing is free on Android and iOS for everyone 18+. Plans: Free.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: owner decision 2026-11-13 builds photo or file during voice). Not required. Adding photos during voice is built.
 
@@ -766,7 +928,7 @@ Show the live camera or screen during a voice conversation.
 
 The model draws diagrams, charts and interactive visuals as code, and can export them.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): Builds diagrams, charts and comparisons inline; interactive; copy as image, download SVG or HTML, or save as artifact; not rendered in iOS or Android. Plans: all users. Apps: web, desktop.
@@ -774,6 +936,25 @@ The model draws diagrams, charts and interactive visuals as code, and can export
 - **ChatGPT, Codex: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Oct 7, 2026: chat answers can mix text, diagrams and usable tools. Apps: web, iOS, Android.
   - [https://learn.chatgpt.com/docs/features.md](https://learn.chatgpt.com/docs/features.md): Codex desktop: turn ideas and information into interactive visual explanations. Apps: desktop.
+- **Gemini web app (Canvas): yes**
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas turns a doc into an infographic, custom visual, quiz, app, slides or web page, with export to Docs, Slides, PDF or Colab and a share link. Plans: not stated.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A user cannot save a Mermaid diagram as an image or SVG file, only copy its source.
+
+Entry point: Chat answer with a diagram or chart Size of the work: small.
+
+- web: Charts export PNG (ChartControls.tsx:21-37); Mermaid diagram offers Copy source only (MermaidDiagram.tsx:253); artifact download offers html, md, source (ArtifactPreview.tsx:1490)
+- mobile: not checked
+- desktop: not checked
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `packages/ui/unified-chat/src/components/markdown/MermaidDiagram.tsx:253`; `packages/ui/unified-chat/src/components/artifact-components/ChartControls.tsx:30`; `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1490`
 
 **AGI requirement** (inferred; source: competitor parity; definition.md lists artifacts as part of chat). Models can answer with a rendered diagram or chart, and the user can copy or save it as an image.
 
@@ -798,13 +979,18 @@ The model draws diagrams, charts and interactive visuals as code, and can export
 
 Paste or pass images to the coding agent, and let it generate or edit images in the workspace.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://support.claude.com/en/articles/14554922-claude-code-user-faq](https://support.claude.com/en/articles/14554922-claude-code-user-faq): Drag screenshots into the terminal or paste with Ctrl+V for error dialogs, mockups and whiteboard photos. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: CLI.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/image-inputs.md](https://learn.chatgpt.com/docs/image-inputs.md): CLI: pass PNG or JPEG files with -i or --image; desktop and IDE accept images by attach, paste or Shift-drag. Apps: CLI, desktop, IDE.
   - [https://learn.chatgpt.com/docs/image-generation.md](https://learn.chatgpt.com/docs/image-generation.md): Generate and edit images from the composer in app, web, CLI or IDE chat. Apps: desktop, web, CLI, IDE.
+- **Antigravity App and CLI (coding tools): partly**
+  - [https://antigravity.google/docs/features?tab=cli](https://antigravity.google/docs/features?tab=cli) (checked 2026-12-07): Antigravity lists screenshots as reviewable artifacts and browser-subagent screenshot capture, while pasting images into the agent or generating images in the workspace is not described. Plans: Not stated.
+  - [https://antigravity.google/docs/slash-commands/](https://antigravity.google/docs/slash-commands/) (checked 2026-12-07): The /browser command hands UI testing and screenshots to a browser subagent and /generative_ui builds charts and widgets (App only). Plans: Not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). CLI and VS Code accept image paste or file, and an agent tool can generate an image into the workspace on eligible plans.
 
@@ -830,12 +1016,16 @@ Paste or pass images to the coding agent, and let it generate or edit images in 
 
 Use a selfie and a product photo to preview clothing, and find similar products from a photo.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11128490-shopping-with-chatgpt-search](https://help.openai.com/en/articles/11128490-shopping-with-chatgpt-search): Try on button uses a selfie and ChatGPT Images; stored reference photos can be changed or deleted in Personalization. Apps: web, iOS, Android.
+- **Gemini app: unknown**
+  - [https://gemini.google/overview/image-generation/](https://gemini.google/overview/image-generation/) (checked 2026-12-07): The product page shows trying hairstyles but names no clothing try-on or shopping-from-photo feature. Plans: Free and paid.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Not required. ChatGPT-only; the owner decides.
 
@@ -859,12 +1049,16 @@ Use a selfie and a product photo to preview clothing, and find similar products 
 
 What image reading, image making and video making may run on the device and what must go to servers or outside services.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 6 (trust boundaries); docs/product/requirements.md ('If a provider does not support vision...')). Image input runs on a local model only when the model reports it. Image and video generation is a server or provider action; Local chats never route there silently. A move to managed cloud is an explicit, consented fork with a visible provider label.
 
@@ -885,6 +1079,57 @@ What image reading, image making and video making may run on the device and what
 3. No network call is made from a Local chat that has an image attached.
 
 **Verification: not verified.** No code or person result read for this.
+
+## CAP-images-and-video-28 Video Overviews
+
+Short narrated visual explainers of a topic generated on request.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Gemini app: yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2026-05-19 entry describes narrated 30 to 60 second overviews on specific topics, in English globally, using the Pro model. Plans: not stated beyond the Pro model.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-images-and-video-29 Music generation
+
+Make a short music track from a prompt inside chat.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Gemini app: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Music generation is ticked for the no-plan column and every paid plan, and uses more of the usage allowance. Plans: Free and paid.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-images-and-video-30 Personalised images from your photo library
+
+Images are generated using the person's own photos from a connected photo library.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Gemini app: yes**
+  - [https://support.google.com/gemini/answer/14286560](https://support.google.com/gemini/answer/14286560) (checked 2026-12-07): Personal Intelligence image features and connecting Google Photos need age 18+ and are US only. Plans: US, 18+; plan not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-12
 
 `pnpm dev:accounts` makes a named set of accounts on the local stack, one per
 plan and one per lane, so a feature can be tried on any plan without touching
@@ -31,6 +31,8 @@ added there gets an account.
   owns a two-seat workspace, with `team-member` holding the second seat.
 - `extra-usage`: Premium, extra usage on, the smallest top-up of usage credits as
   its cap, auto-reload off.
+- `window-full-extra-usage`: Premium with the five-hour window used up and extra usage on with the
+  smallest top-up, so the next message runs on extra usage.
 - `window-nearly-full`: Premium with the five-hour window 95% used, so the next
   turns reach the limit.
 - `stripe-premium`: Premium billed by a real Stripe test-mode subscription.

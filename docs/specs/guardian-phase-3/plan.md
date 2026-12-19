@@ -4,6 +4,8 @@ Status: Active
 Owner: Guardian
 Last updated: 2026-11-11
 
+Checked 2026-12-12 against origin/main: still true. No Guardian migration exists under `apps/web/db/neon`, `apps/web/app/api/github/webhook/webhook-router.ts` has no `merge_group` route, `packages/guardian/core/src/adapters` holds only `builder.ts`, `index.ts`, `repo-check.ts` and `types.ts`, and no evaluation corpus directory exists. The file paths in plan.md were last verified 2026-08-09 and are not re-verified.
+
 The two maps below are file-path-level design for work that is not written yet.
 They were verified against the tree on 2026-08-09; re-verify before relying on a
 path, because nothing regenerates them.

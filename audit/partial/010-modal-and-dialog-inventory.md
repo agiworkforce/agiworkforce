@@ -30,24 +30,21 @@ nothing is left.
 
 - Done when: A move dialog or menu lets the user pick a project for a conversation and files it there.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S10.04: Duplicate resource.
 
 - Done when: A duplicate action creates an independent copy of a conversation or project and says where the copy is.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S10.05: Archive confirmation.

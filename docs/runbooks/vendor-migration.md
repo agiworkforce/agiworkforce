@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-10-18
+Last updated: 2026-12-12
 
 What it takes to replace each third-party dependency, and which of them can be
 replaced today without a code change. This is the operational companion to

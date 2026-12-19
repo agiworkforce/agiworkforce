@@ -229,7 +229,7 @@ revision: "f51d16e747"
 
 **Custom output-style creation.** The user can create, name, edit and delete their own output style and use it in chats.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code partial, Chrome missing
 - Feature: [F040-09 Custom output styles](../../20-features/040-instructions-preferences-and-personal-style/F040-09-custom-output-styles.md)
 - Competitor trace: CAP-memory-and-personalization-25
 

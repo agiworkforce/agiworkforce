@@ -6,7 +6,7 @@ aliases: ["Delete everything (mobile Danger Zone)", "Delete all local data", "De
 area: "85 Personalization and data settings"
 available_on: ["desktop", "mobile"]
 implementation: {web: "n/a", desktop: "partial", mobile: "built", cli: "missing", vscode: "missing", chrome: "n/a"}
-verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S85.23", "S85.08", "S85.09", "S85.15", "S85.24"]
 depends_on: ["SYS-local-inference", "SYS-security-and-privacy", "SYS-memory-projects-and-context", "SYS-sync-and-continuity", "SYS-authentication-and-identity", "store:mobile-sqlite", "store:mobile-mmkv", "surface:mobile", "surface:desktop", "mode:local", "F085-09", "F085-11"]
 basis: "code inspection"
@@ -27,14 +27,13 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | does not apply | does not apply | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Desktop | partly built | partly built | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

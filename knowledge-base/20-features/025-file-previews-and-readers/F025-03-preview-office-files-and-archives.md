@@ -5,8 +5,8 @@ title: "Preview Office files and archives"
 aliases: ["Spreadsheet preview", "Word document preview", "Presentation preview", "Archive preview", "Office reader", "S25.08 Spreadsheet preview", "S25.09 Presentation preview", "S25.10 Document preview", "S25.11 Archive-content preview", "Download as text"]
 area: "25 File previews and readers"
 available_on: ["web", "desktop", "mobile", "cli"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "missing", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S25.08", "S25.09", "S25.10", "S25.11"]
 depends_on: ["SYS-files-artifacts-and-storage", "SYS-api-and-contracts", "SYS-security-and-privacy", "surface:web", "surface:mobile", "surface:cli", "surface:desktop", "mode:cloud", "api:GET /api/files/[id]/text", "table:project_knowledge_files"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| CLI | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
+| CLI | built (this page lists unfinished parts) | partly built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
