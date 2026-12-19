@@ -42,7 +42,7 @@
       "sourceType": "first-party",
       "audience": "developer",
       "declaredVersion": null,
-      "computedHash": "sha256-tree-v1:c725899630221fc1b1ac08aeabf9befecf719bdf1a2ab327f8c7fc8a80eff662"
+      "computedHash": "sha256-tree-v1:61bdef93272d41eb7a65993f3b4b7704c3bde82645b69ebaa94d9c69e4b9be9c"
     },
     "agiworkforce-design": {
       "path": ".agents/skills/agiworkforce-design",
