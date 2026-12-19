@@ -12,6 +12,13 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
   getRoutingSlotModel: () => 'catalog-voice-transcription-model',
 }));
 
+const toastMocks = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn(), success: vi.fn() }));
+type SonnerModule = typeof import('sonner');
+vi.mock('sonner', async (importOriginal) => ({
+  ...(await importOriginal<SonnerModule>()),
+  toast: toastMocks,
+}));
+
 vi.mock('@/lib/identity/useSessionSnapshot', () => ({
   useSessionSnapshot: () => () => ({
     userId: 'user-a',
@@ -21,9 +28,13 @@ vi.mock('@/lib/identity/useSessionSnapshot', () => ({
   }),
 }));
 
-import { useDictation } from './use-dictation';
+import { RECORDING_LIMIT_MESSAGE, useDictation } from './use-dictation';
 import { clearCsrfToken } from '@/lib/client/csrf';
-import { useVoiceInputStore, _resetRuntimeRefs } from '@features/chat/stores/voice-input-store';
+import {
+  DICTATION_RECORDING_LIMIT_BYTES,
+  useVoiceInputStore,
+  _resetRuntimeRefs,
+} from '@features/chat/stores/voice-input-store';
 import { DICTATION_STATUS } from '@features/chat/lib/dictation-machine';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -134,6 +145,7 @@ describe('useDictation', () => {
       captureStream: null,
       canRetryTranscription: false,
       allowanceRefusal: null,
+      recordingLimitReached: false,
     });
     currentRecorder = new MockMediaRecorder();
     Object.defineProperty(window, 'MediaRecorder', {
@@ -398,6 +410,32 @@ describe('useDictation', () => {
       ),
     );
     expect(onSend).not.toHaveBeenCalled();
+    expect(result.current.status).toBe(DICTATION_STATUS.idle);
+  });
+
+  it('stops at the request limit by itself, transcribes what was said and says why', async () => {
+    const { result, onInsert, onSend } = mount();
+
+    await act(async () => {
+      result.current.start();
+    });
+    await waitFor(() => expect(result.current.status).toBe(DICTATION_STATUS.recording));
+
+    await act(async () => {
+      currentRecorder.ondataavailable?.({
+        data: new Blob([new Uint8Array(DICTATION_RECORDING_LIMIT_BYTES)], { type: 'audio/webm' }),
+      });
+    });
+
+    await waitFor(() =>
+      expect(onInsert).toHaveBeenCalledWith(
+        TRANSCRIPT,
+        expect.objectContaining({ isCurrent: expect.any(Function) }),
+      ),
+    );
+    expect(currentRecorder.stop).toHaveBeenCalled();
+    expect(onSend).not.toHaveBeenCalled();
+    expect(toastMocks.info).toHaveBeenCalledWith(RECORDING_LIMIT_MESSAGE);
     expect(result.current.status).toBe(DICTATION_STATUS.idle);
   });
 

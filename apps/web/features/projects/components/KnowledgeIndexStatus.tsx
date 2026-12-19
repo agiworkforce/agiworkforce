@@ -6,6 +6,7 @@ import type { ProjectKnowledgeFile, ProjectKnowledgeIndexState } from '@agiworkf
 
 export const INDEX_POLL_INTERVAL_MS = 5_000;
 export const MAX_INDEX_POLLS = 60;
+export const RETRY_INDEX_OWNER_ONLY_NOTE = 'Only the project owner can retry indexing.';
 
 export function isIndexInProgress(file: ProjectKnowledgeFile): boolean {
   return isKnowledgeIndexInProgress(file.indexing);
@@ -15,11 +16,13 @@ export function KnowledgeIndexStatus({
   indexing,
   retrying,
   canRetry = true,
+  retryUnavailableNote,
   onRetry,
 }: {
   indexing: ProjectKnowledgeIndexState | null;
   retrying: boolean;
   canRetry?: boolean;
+  retryUnavailableNote?: string;
   onRetry: () => void;
 }) {
   if (!indexing) return null;
@@ -46,6 +49,9 @@ export function KnowledgeIndexStatus({
     >
       {inProgress ? <Spinner size="sm" aria-label="Indexing" /> : null}
       <span>{inProgress ? label : (indexing.error ?? label)}</span>
+      {!canRetry && retryUnavailableNote && !inProgress && indexing.status === 'failed' ? (
+        <span data-testid="knowledge-files-retry-index-unavailable">{retryUnavailableNote}</span>
+      ) : null}
       {canRetry && !inProgress && indexing.status === 'failed' ? (
         <button
           type="button"

@@ -3,11 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/features/projects');
 
-const shared = vi.hoisted(() => ({ isOrgShared: false }));
+const shared = vi.hoisted(() => ({
+  isOrgShared: false,
+  sharedAccess: null as 'read' | 'write' | null,
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useParams: () => ({ id: 'project-1' }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@shared/components/layout/WebAppShell', () => ({
@@ -27,6 +31,7 @@ vi.mock('@/features/projects', async (importOriginal) => {
           createdAt: '2026-07-01T00:00:00.000Z',
           updatedAt: '2026-07-01T00:00:00.000Z',
           isOrgShared: shared.isOrgShared,
+          sharedAccess: shared.sharedAccess,
         },
       ],
       status: 'ready' as const,
@@ -60,8 +65,8 @@ vi.mock('@/features/schedules', () => ({
 }));
 
 vi.mock('@/features/projects/components/SourcesPanel', () => ({
-  SourcesPanel: ({ readOnly }: { readOnly?: boolean }) => (
-    <div data-testid="sources-panel" data-read-only={String(Boolean(readOnly))} />
+  SourcesPanel: ({ access }: { access?: string }) => (
+    <div data-testid="sources-panel" data-access={access} />
   ),
 }));
 
@@ -77,6 +82,7 @@ import ProjectDetailPage from './page';
 
 beforeEach(() => {
   shared.isOrgShared = false;
+  shared.sharedAccess = null;
   vi.clearAllMocks();
 });
 
@@ -120,7 +126,18 @@ describe('project detail page on a project shared with the caller', () => {
 
     await user.click(screen.getByTestId('project-detail-tab-sources'));
 
-    expect(screen.getByTestId('sources-panel').getAttribute('data-read-only')).toBe('true');
+    expect(screen.getByTestId('sources-panel').getAttribute('data-access')).toBe('viewer');
+  });
+
+  it('gives a Can edit member the editor sources panel, not the owner one', async () => {
+    shared.isOrgShared = true;
+    shared.sharedAccess = 'write';
+    const user = userEvent.setup();
+    render(<ProjectDetailPage />);
+
+    await user.click(screen.getByTestId('project-detail-tab-sources'));
+
+    expect(screen.getByTestId('sources-panel').getAttribute('data-access')).toBe('editor');
   });
 
   it('never writes to the project while rendering a shared one', () => {
@@ -138,7 +155,7 @@ describe('project detail page on a project shared with the caller', () => {
     expect(screen.getByTestId('project-appearance-trigger')).toBeTruthy();
 
     await user.click(screen.getByTestId('project-detail-tab-sources'));
-    expect(screen.getByTestId('sources-panel').getAttribute('data-read-only')).toBe('false');
+    expect(screen.getByTestId('sources-panel').getAttribute('data-access')).toBe('owner');
 
     await user.click(screen.getByTestId('project-detail-menu-btn'));
     expect(screen.getByTestId('project-detail-menu-settings')).toBeTruthy();

@@ -303,10 +303,17 @@ function tightestGapMs(
   return tightest;
 }
 
-export function describeSweepCadence(): { cadence: string; minimum: string } {
-  const hours = SWEEP_INTERVAL_MS / (60 * 60 * 1000);
+/**
+ * `sweepIntervalMs` is how often the deployment really sweeps, which the web
+ * server reports; without it, the cron's own interval.
+ */
+export function describeSweepCadence(sweepIntervalMs: number = SWEEP_INTERVAL_MS): {
+  cadence: string;
+  minimum: string;
+} {
+  const hours = sweepIntervalMs / (60 * 60 * 1000);
   if (hours < 1) {
-    const minutes = SWEEP_INTERVAL_MS / (60 * 1000);
+    const minutes = sweepIntervalMs / (60 * 1000);
     return minutes === 1
       ? { cadence: 'once a minute', minimum: '1 minute' }
       : { cadence: `every ${minutes} minutes`, minimum: `${minutes} minutes` };
@@ -322,14 +329,18 @@ export function describeSweepCadence(): { cadence: string; minimum: string } {
     : { cadence: `every ${hours} hours`, minimum: `${hours} hours` };
 }
 
-export function assertDeliverableCadence(timing: ScheduleTiming, now: Date): void {
+export function assertDeliverableCadence(
+  timing: ScheduleTiming,
+  now: Date,
+  sweepIntervalMs: number = SWEEP_INTERVAL_MS,
+): void {
   if (timing.scheduleType === 'once' || timing.scheduleType === 'event') return;
 
-  const { cadence, minimum } = describeSweepCadence();
+  const { cadence, minimum } = describeSweepCadence(sweepIntervalMs);
 
   if (timing.scheduleType === 'interval') {
     const intervalMs = timing.intervalMs;
-    if (typeof intervalMs === 'number' && intervalMs < SWEEP_INTERVAL_MS) {
+    if (typeof intervalMs === 'number' && intervalMs < sweepIntervalMs) {
       throw new Error(
         `Scheduled tasks are swept ${cadence}, so the shortest supported interval is ${minimum}`,
       );
@@ -339,7 +350,7 @@ export function assertDeliverableCadence(timing: ScheduleTiming, now: Date): voi
 
   if (timing.scheduleType === 'rrule') {
     const gap = tightestGapMs((after) => nextRuleOccurrence(timing, after), timing.timezone, now);
-    if (gap !== null && gap < SWEEP_INTERVAL_MS) {
+    if (gap !== null && gap < sweepIntervalMs) {
       throw new Error(
         `Scheduled tasks are swept ${cadence}, so a recurrence rule cannot fire more often than that`,
       );
@@ -354,7 +365,7 @@ export function assertDeliverableCadence(timing: ScheduleTiming, now: Date): voi
     timing.timezone,
     now,
   );
-  if (gap !== null && gap < SWEEP_INTERVAL_MS) {
+  if (gap !== null && gap < sweepIntervalMs) {
     throw new Error(
       `Scheduled tasks are swept ${cadence}, so a cron expression cannot fire more often than that`,
     );

@@ -127,7 +127,10 @@ describe('settleStreamBilling call sites report client cancellation', () => {
 
   it('never persists a partial answer without settling the tokens it kept', () => {
     for (const [marker, persistCall] of [
-      ['llm_stream_threw_mid_stream', 'persistAssistantTurnSnapshot(true, request.signal.aborted)'],
+      [
+        'llm_stream_threw_mid_stream',
+        'persistAssistantTurnSnapshot(true, request.signal.aborted, thrown)',
+      ],
       ['async cancel()', 'persistAssistantTurnSnapshot(true, true)'],
     ] as const) {
       const start = STREAM_TRANSFORM.indexOf(marker);

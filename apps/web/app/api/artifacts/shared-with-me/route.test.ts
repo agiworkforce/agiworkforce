@@ -12,9 +12,11 @@ type RateLimitModule = typeof import('@/lib/rate-limit');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type IdentityModule = typeof import('@/lib/server/identity');
 type LoggerModule = typeof import('@/lib/logger');
+type ShareOwnerEligibilityModule = typeof import('@/lib/services/share-owner-eligibility');
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
+  darkOwners: new Set<string>(),
   getUser: vi.fn(),
   rateLimit: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
   scopedDb: vi.fn(async (..._args: unknown[]) => ({
@@ -37,6 +39,11 @@ vi.mock('@/lib/server/identity', async (importOriginal) => ({
   ...(await importOriginal<IdentityModule>()),
   getIdentityProvider: () => ({ getUser: (...a: unknown[]) => mocks.getUser(...a) }),
   getRequestIdentity: vi.fn(async () => ({ subject: null })),
+}));
+vi.mock('@/lib/services/share-owner-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<ShareOwnerEligibilityModule>()),
+  eligibleShareOwners: async (ids: readonly string[]) =>
+    new Set(ids.filter((id) => !mocks.darkOwners.has(id))),
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<LoggerModule>()),
@@ -76,6 +83,16 @@ describe('GET /api/artifacts/shared-with-me', () => {
     mocks.query.mockReset();
     mocks.getUser.mockReset();
     mocks.scopedDb.mockClear();
+    mocks.darkOwners.clear();
+  });
+
+  it("leaves out a suspended or erased owner's artifacts", async () => {
+    mocks.darkOwners.add('owner-1');
+    mocks.getUser.mockResolvedValueOnce(verifiedUser());
+    mocks.query.mockResolvedValueOnce([sharedRow(1)]);
+    const response = await GET(request());
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { items: unknown[] }).items).toEqual([]);
   });
 
   it('refuses a caller who is not signed in', async () => {

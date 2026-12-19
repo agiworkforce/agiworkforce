@@ -392,6 +392,11 @@ try {
   await db.query('reset check_function_bodies');
   await db.query(tableDefinition('0086_org_shared_ecosystem.sql', 'organization_shared_projects'));
   await db.query(tableDefinition('0086_org_shared_ecosystem.sql', 'organization_project_access'));
+  // Production grants app_rls read on these through default privileges (0037); the shared
+  // project scope the source routes use reads them on the row-level-security connection.
+  await db.query(
+    'grant select on organization_shared_projects, organization_project_access to app_rls',
+  );
   await db.query(helper('0200_organization_permission_grid.sql', 'app_org_resource_is_readable'));
   const legalHoldPreserves = fs.readFileSync(
     path.join(root, 'apps/web/db/neon/0416_legal_hold_preserves.sql'),
@@ -1083,6 +1088,7 @@ try {
             userId: owner,
             organizationId: org,
             fileId: row.id,
+            access: 'owner',
           }),
           true,
         );
@@ -1370,6 +1376,7 @@ try {
       userId: 'user-a',
       organizationId: null,
       fileId: shared.fileId,
+      access: 'owner',
     };
     assert.equal(
       await retireProjectKnowledgeFile(queue, { ...fileScope, userId: 'user-b' }),
@@ -1435,6 +1442,7 @@ try {
       projectId: heldSource.projectId,
       userId: 'user-a',
       organizationId: heldOrg,
+      access: 'owner',
     };
     const heldFile = await placeHold('member');
     await db.query(
