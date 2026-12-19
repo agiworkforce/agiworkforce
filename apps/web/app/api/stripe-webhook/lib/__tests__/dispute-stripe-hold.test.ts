@@ -24,10 +24,10 @@ vi.mock('@/lib/services/notification-service', async (importOriginal) => ({
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_current' ? 'pro' : null,
+    priceId === 'price_current' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'].includes(tier),
-  getTierMapping: () => ({ price_current: { tier: 'pro', interval: 'monthly' } }),
+    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+  getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -81,7 +81,7 @@ function harness(options: { disputeOpen: boolean; dispute?: Partial<DisputeState
   const subscriptionRow = {
     id: 'sub_row_1',
     user_id: 'user_123',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'past_due',
     cancel_at_period_end: true,
     stripe_subscription_id: 'sub_held1',
@@ -141,7 +141,7 @@ function liveSubscription(overrides: Record<string, unknown> = {}) {
     cancel_at_period_end: false,
     canceled_at: null,
     pause_collection: null,
-    metadata: { plan_tier: 'pro' },
+    metadata: { plan_tier: 'premium' },
     items: {
       data: [
         {
@@ -308,7 +308,7 @@ describe('the dispute outcome settles the Stripe hold', () => {
     stripeMocks.retrieveSubscription.mockResolvedValue(
       liveSubscription({
         pause_collection: { behavior: 'void' },
-        metadata: { plan_tier: 'pro', dispute_hold: 'dp_1' },
+        metadata: { plan_tier: 'premium', dispute_hold: 'dp_1' },
       }),
     );
     const { db, calls } = harness({

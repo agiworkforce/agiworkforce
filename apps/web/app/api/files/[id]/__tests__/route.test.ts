@@ -580,14 +580,17 @@ describe('GET /api/files/[id]', () => {
     );
     mockStreamObject.mockResolvedValue(streamedFile(stored, 'application/pdf'));
     mockAssertDownloadAllowance.mockRejectedValueOnce(
-      new PlanDownloadLimitError('Pro includes 2.7 GB of file downloads a month.', '2026-11-01'),
+      new PlanDownloadLimitError(
+        'Premium includes 2.7 GB of file downloads a month.',
+        '2026-11-01',
+      ),
     );
 
     const res = await GET(makeRequest(ASSET_ID), makeContext(ASSET_ID));
 
     expect(res.status).toBe(429);
     await expect(res.json()).resolves.toMatchObject({
-      error: { message: 'Pro includes 2.7 GB of file downloads a month.' },
+      error: { message: 'Premium includes 2.7 GB of file downloads a month.' },
     });
   });
 

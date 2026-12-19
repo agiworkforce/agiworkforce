@@ -30,7 +30,7 @@ type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-res
 
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro' as const),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium' as const),
 }));
 
 const mockAuth = vi.fn();

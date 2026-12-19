@@ -1,10 +1,21 @@
 # Application launch QA ledger
 
-Status: In progress: Chrome acceptance and supplied source-audit review active; CI diagnostics recorded
+Status: Historical log, Checked 2026-12-12. The 2026-11-06 to 2026-11-09 Chrome-first launch QA below is superseded; open items live in `audit/` (see Status on 2026-12-12)
 Owner: Current application implementation/QA agent + repository maintainers
 Updated: 2026-11-09 (America/Chicago)
 Objective: Historical application launch acceptance, followed by the publication request recorded below.
 Checkout HEAD at adoption: `c9973d99a41aff77173ede9fce9767e4ea6eaad5`; existing tracked and untracked user work is present and preserved.
+
+## Status on 2026-12-12
+
+Checked 2026-12-12 against `origin/main` (`241fadb64b`). Everything below this section is a dated log from 2026-11-06 to 2026-11-09 and is not re-verified line by line. Its "Resume here" text, stage gates (Chrome active, the other five apps NOT_STARTED), commit hashes, local paths and QA environment (private clone database, Redis database 15, API on port 3000, Chrome Profile1) describe a past machine state, not today's.
+
+- **Superseded:** the Chrome-first order and the "no later app may start" rule. The Chrome extension has since had 142 commits on `origin/main` since 2026-11-09 (`git log origin/main --since=2026-11-09 -- apps/extension`; latest 2026-12-11), including `9614c0d6f1` (2026-11-10, autofill and browser automation fixes with the autofill escalation tests). Current method and evidence: `docs/standards/working-method.md` and `audit/ledger/verification-records.jsonl`.
+- **Open items now tracked in `audit/registers/known-flaws.md`:** `EXT-AUTOFILL-PHANTOM-FILE-ESCALATION-01` (row 736), `EXT-MIXED-HOSTED-TOOL-HANDOFF-01` (row 738), `EXT-APPLICATION-TARGET-RETRY-01` (row 712), `EXT-SCHEDULE-TERMINAL-ACTIONS-01` (row 713). Chrome Web Store release gates: `audit/blockers/35-chrome-web-store-release-blockers.md`.
+- **Not found in any register (no owner):** the ledger's internal ids `CH-WORK-011`, `CH-CTX-009`, `CH-UI-EMPTY-PROJECTS-01`, `N8Y1` and `K5M2` appear only in this file, so their closure cannot be confirmed from the repository. Do not treat them as closed or open; re-test the behavior on the current build if it matters.
+- **Not verified here:** the claims that the autofill finding was reproduced on all four platforms, the "114 scoped cases pass" count, and every runtime result below. They were true of a build from November and need a fresh run before anyone cites them.
+- **Recovery material named below** (`refs/codex/...` refs, `/Users/siddhartha/.codex/tmp/...` archives, the audit folders awaiting Trash removal) is machine-local. Before deleting this file, confirm with the owner that none of it is still wanted.
+- **Why it is kept:** `AGENTS.md` and several agent briefs still name `QA_LEDGER.md` as the QA ledger. Delete it with those references once the owner agrees the November log has no further use.
 
 ## Resume here
 

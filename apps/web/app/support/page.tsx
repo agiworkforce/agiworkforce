@@ -35,7 +35,7 @@ export async function generateMetadata({ searchParams }: SupportProps) {
 }
 
 const TEAM_AND_ENTERPRISE = `${BILLING_PLAN_PRICING.team.label} and ${BILLING_PLAN_PRICING.enterprise.label}`;
-const HERO_LEDE = `The help centre and email are the published channels. ${BILLING_PLAN_PRICING.free.label} through ${BILLING_PLAN_PRICING.max_15x.label} carry no response-time commitment; ${TEAM_AND_ENTERPRISE} commitments are stated below in Central Time. We do not claim 24/7 coverage.`;
+const HERO_LEDE = `The help centre and email are the published channels. ${BILLING_PLAN_PRICING.free.label} through ${BILLING_PLAN_PRICING.ultra.label} carry no response-time commitment; ${TEAM_AND_ENTERPRISE} commitments are stated below in Central Time. We do not claim 24/7 coverage.`;
 
 const PHONE_LEDE =
   'The help centre and email are the published channels, answered in Central Time. We do not claim 24/7 coverage.';

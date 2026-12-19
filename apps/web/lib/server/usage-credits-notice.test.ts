@@ -9,7 +9,7 @@ vi.mock('@/lib/logger', () => ({
 import { getPlanUsageBudgetMicrousd } from '@/lib/server/managed-usage-policy';
 import { USAGE_CREDITS_NOTICE, resolveUsageCreditsNotice } from './usage-credits-notice';
 
-const PLAN = 'max_15x';
+const PLAN = 'ultra';
 const BUDGET = getPlanUsageBudgetMicrousd(PLAN);
 
 function ledger(prepaidMicrousd: number) {

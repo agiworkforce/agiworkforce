@@ -14,17 +14,17 @@ import { resolveQuotaPaywallSlot } from './quotaPaywallSlot';
 const base = {
   code: 'rolling_five_hour_limit_reached',
   message: 'Your rolling 5-hour usage limit is reached.',
-  planTier: 'max_15x',
+  planTier: 'ultra',
   subscriptionSource: 'stripe',
 };
 
 describe('resolveQuotaPaywallSlot', () => {
   it('keeps an unaffordable pick on its own turn, with the server alternative, a reset and credits', () => {
-    const alternative = getDefaultModelFor('pro', 'chat');
+    const alternative = getDefaultModelFor('premium', 'chat');
     const slot = resolveQuotaPaywallSlot({
       ...base,
       code: MODEL_EXCEEDS_REMAINING_USAGE_CODE,
-      planTier: 'pro',
+      planTier: 'premium',
       alternativeModel: alternative,
       resetAt: '2026-12-01T00:00:00.000Z',
       recovery: [{ action: 'top_up', href: '/settings/billing' }],
@@ -94,7 +94,7 @@ describe('resolveQuotaPaywallSlot', () => {
     });
 
     expect(slot?.recoveryAction).toBe('upgrade');
-    expect(slot?.requiredTier).toBe('pro');
+    expect(slot?.requiredTier).toBe('premium');
   });
 });
 
@@ -215,7 +215,7 @@ describe('resolveQuotaPaywallSlot · a reached free limit', () => {
     const imageOffering = Object.entries(getProviderOfferings()).find(
       ([, offering]) => offering.category === 'image',
     )![0];
-    for (const planTier of ['pro', 'max', 'byok']) {
+    for (const planTier of ['premium', 'max', 'byok']) {
       const slot = resolveQuotaPaywallSlot({
         code: 'free_quota_exhausted',
         message,
@@ -233,7 +233,7 @@ describe('resolveQuotaPaywallSlot · a reached free limit', () => {
     const slot = resolveQuotaPaywallSlot({
       code: 'free_allowance_exhausted',
       message,
-      planTier: 'pro',
+      planTier: 'premium',
       subscriptionSource: 'stripe',
       freeLimit: { model: limitedKey, reason: 'allowance_used', alternative_model: alternativeKey },
     });
@@ -299,7 +299,7 @@ describe('resolveQuotaPaywallSlot · a reached daily free limit', () => {
     expect(slot).toMatchObject({
       reason: chatMessage,
       showUpgradeCta: true,
-      requiredTier: 'pro',
+      requiredTier: 'premium',
       showResetTime: true,
       resetAt: resetsAt,
       suggestStandardModel: false,
@@ -326,7 +326,7 @@ describe('resolveQuotaPaywallSlot · a reached daily free limit', () => {
     });
 
     expect(slot?.freeLimit?.reason).toBe('daily_limit_reached');
-    expect(slot?.requiredTier).toBe('pro');
+    expect(slot?.requiredTier).toBe('premium');
   });
 
   it.each([

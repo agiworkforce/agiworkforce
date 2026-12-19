@@ -225,7 +225,7 @@ pub const MANAGED_PLAN_REFUSAL_CODES: [(&str, &str); 1] =
     [("developer_surface_plan_required", "developer_surfaces")];
 
 /// Parse a managed-cloud plan refusal,
-/// `{"error":{"code":"developer_surface_plan_required","message":"...","requiredTier":"pro"}}`,
+/// `{"error":{"code":"developer_surface_plan_required","message":"...","requiredTier":"premium"}}`,
 /// into the paywall it describes. `None` for any other body, and for a refusal
 /// that names no plan, so the caller keeps its generic handling.
 pub fn parse_plan_refusal_body(body: &str) -> Option<PaywallNotice> {
@@ -555,14 +555,14 @@ mod tests {
 
     #[test]
     fn managed_developer_surface_refusal_is_a_paywall_with_its_tier() {
-        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Your plan does not include Cloud in the CLI and VS Code.","requiredTier":"pro","type":"invalid_request_error"}}"#;
+        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Your plan does not include Cloud in the CLI and VS Code.","requiredTier":"premium","type":"invalid_request_error"}}"#;
         let error = classify_error_response("managed_cloud", "owned-model", 403, None, body);
         assert!(
             matches!(
                 &error,
                 LlmError::Paywall { feature, required_tier, reason }
                     if feature == "developer_surfaces"
-                        && required_tier == "pro"
+                        && required_tier == "premium"
                         && reason == "Your plan does not include Cloud in the CLI and VS Code."
             ),
             "{error}"
@@ -572,7 +572,7 @@ mod tests {
 
     #[test]
     fn a_plan_refusal_body_on_401_or_an_upstream_403_stays_an_auth_failure() {
-        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Managed coding requires a plan upgrade.","requiredTier":"pro"}}"#;
+        let body = r#"{"error":{"code":"developer_surface_plan_required","message":"Managed coding requires a plan upgrade.","requiredTier":"premium"}}"#;
         assert!(matches!(
             classify_error_response("managed_cloud", "owned-model", 401, None, body),
             LlmError::Auth { .. }
@@ -785,7 +785,7 @@ mod tests {
 
     #[test]
     fn classify_returns_paywall_for_managed_cloud_429() {
-        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"pro","reason":"Pro features require upgrade"}"#;
+        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Premium features require upgrade"}"#;
         let err = classify_error_response("agiworkforce", "m", 429, None, body);
         assert!(matches!(err, LlmError::Paywall { .. }), "got: {err}");
     }

@@ -12,12 +12,6 @@ nothing is left.
 - Wave: 5
 - Build on: web, desktop, mobile, cli, vscode, chrome, api
 
-## S110.06: Image → edited image → video.
-
-- Done when: An image (generated or uploaded) can be edited, and the edited image then used as the input to generate a video.
-- Wave: 5
-- Build on: web, desktop, mobile, cli, chrome
-
 ## S110.09: Browser page → Project source.
 
 - Done when: From a web page the user is viewing, one action saves that page (URL or captured content) as a source in a chosen Project, and later project chats are grounded on it.

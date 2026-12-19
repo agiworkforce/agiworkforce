@@ -5,7 +5,7 @@ title: "Terms acceptance and age check"
 aliases: ["Terms gate", "Terms acceptance", "Finish signing in (Terms page)", "Terms of Service acceptance", "Age gate", "Age confirmation", "Adult eligibility", "18 and over check", "AGE_GATE_PATH", "mobile-auth terms surface"]
 area: "3 Authentication and onboarding screens"
 available_on: ["web", "desktop", "mobile", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "missing", vscode: "missing", chrome: "partial"}
+implementation: {web: "built", desktop: "partial", mobile: "built", cli: "missing", vscode: "missing", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S3.19", "S3.20"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:cloud", "mode:local", "SYS-authentication-and-identity", "SYS-security-and-privacy", "SYS-data-model-and-migrations", "SYS-api-and-contracts", "table:profiles", "store:mmkv", "api:POST /api/terms/accept", "api:POST /api/eligibility", "F003-01", "F003-12"]
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built (this page lists unfinished parts) | partly built | not seen by a person |
+| Web | built | built | not seen by a person |
 | Desktop | built (this page lists unfinished parts) | partly built | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |

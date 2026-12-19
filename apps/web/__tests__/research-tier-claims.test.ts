@@ -26,6 +26,7 @@ describe('Deep Research tier claims', () => {
     for (const source of [FEATURES, DEEP_RESEARCH]) {
       expect(source).toContain("billingPlanCapabilityPlanLabels('deep_research')");
       expect(source).not.toContain('Pro plans and above');
+      expect(source).not.toContain('Premium plans and above');
     }
     expect(FEATURES).toContain(
       '`Included on ${RESEARCH_PLANS} plans; web search is on every plan`',
@@ -41,7 +42,7 @@ describe('Deep Research tier claims', () => {
 
   it('keeps the phrase true against the catalog', () => {
     expect(canUseBillingPlanCapability('free', 'deep_research')).toBe(false);
-    for (const tier of ['basic', 'pro', 'max', 'max_15x', 'team', 'enterprise']) {
+    for (const tier of ['basic', 'premium', 'max', 'ultra', 'team', 'enterprise']) {
       expect(canUseBillingPlanCapability(tier, 'deep_research')).toBe(true);
     }
   });

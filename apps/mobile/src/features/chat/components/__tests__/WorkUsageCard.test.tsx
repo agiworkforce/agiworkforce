@@ -6,7 +6,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
-let mockTier = 'pro';
+let mockTier = 'premium';
 let mockFailureCode: string | null = null;
 let mockFailedTurnRanAsWork = false;
 
@@ -140,7 +140,7 @@ import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStor
 
 beforeEach(() => {
   mockPush.mockReset();
-  mockTier = 'pro';
+  mockTier = 'premium';
   mockFailureCode = null;
   mockFailedTurnRanAsWork = false;
   useChatViewStore.setState({ styleConversationId: null, runAsTaskByConversation: {} });

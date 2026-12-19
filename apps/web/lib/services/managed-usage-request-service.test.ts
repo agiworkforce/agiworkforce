@@ -78,9 +78,9 @@ function fakeDb(rows: Record<string, unknown>[]): DatabaseAdapter {
   } as unknown as DatabaseAdapter;
 }
 
-const PRO_FIVE_HOUR_MICROUSD = 250 * MICROUSD_PER_CREDIT;
-const PRO_WEEKLY_MICROUSD = 500 * MICROUSD_PER_CREDIT;
-const PRO_FLAGSHIP_WEEKLY_MICROUSD = 250 * MICROUSD_PER_CREDIT;
+const PREMIUM_FIVE_HOUR_MICROUSD = 250 * MICROUSD_PER_CREDIT;
+const PREMIUM_WEEKLY_MICROUSD = 500 * MICROUSD_PER_CREDIT;
+const PREMIUM_FLAGSHIP_WEEKLY_MICROUSD = 250 * MICROUSD_PER_CREDIT;
 
 describe('managed usage request service', () => {
   it('serializes one shared public error envelope while callers choose the error type', () => {
@@ -152,7 +152,7 @@ describe('managed usage request service', () => {
       model: 'fixture-model',
       estimatedCostCents: 7,
       leaseToken: 'lease-1',
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: true,
     });
 
@@ -175,9 +175,9 @@ describe('managed usage request service', () => {
         70_000,
         'lease-1',
         900,
-        PRO_FIVE_HOUR_MICROUSD,
-        PRO_WEEKLY_MICROUSD,
-        PRO_FLAGSHIP_WEEKLY_MICROUSD,
+        PREMIUM_FIVE_HOUR_MICROUSD,
+        PREMIUM_WEEKLY_MICROUSD,
+        PREMIUM_FLAGSHIP_WEEKLY_MICROUSD,
         true,
       ],
     );
@@ -201,7 +201,7 @@ describe('managed usage request service', () => {
       model: 'fixture-model',
       estimatedCostCents: 7,
       leaseToken: 'ultra-lease',
-      planTier: 'max_15x',
+      planTier: 'ultra',
       isFlagship: false,
     });
     const call = vi
@@ -238,7 +238,7 @@ describe('managed usage request service', () => {
       model: 'fixture-model',
       estimatedCostCents: 7,
       leaseToken: 'lease-2',
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
     }).catch((caught) => caught);
 
@@ -300,7 +300,7 @@ describe('managed usage request service', () => {
       model: 'fixture-model',
       estimatedCostCents: 7,
       leaseToken: 'lease-4',
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: decision === 'flagship_weekly_limit',
     }).catch((caught) => caught);
 
@@ -338,7 +338,7 @@ describe('managed usage request service', () => {
       model: 'fixture-model',
       estimatedCostCents: 7,
       leaseToken: 'lease-credits',
-      planTier: 'max_15x',
+      planTier: 'ultra',
       isFlagship: false,
     });
 
@@ -346,12 +346,12 @@ describe('managed usage request service', () => {
   });
 
   const STRIPE_BILLED = {
-    plan_tier: 'max_15x',
+    plan_tier: 'ultra',
     status: 'active',
     stripe_customer_id: 'cus_fixture',
     stripe_subscription_id: 'sub_fixture',
   };
-  const MANUALLY_BILLED = { plan_tier: 'max_15x', status: 'active' };
+  const MANUALLY_BILLED = { plan_tier: 'ultra', status: 'active' };
 
   it.each([
     ['stripe', true, 0, '5-hour limit reached. Add usage credits or wait for the reset.'],
@@ -603,7 +603,7 @@ describe('managed usage request service', () => {
         model: 'fixture-model',
         estimatedCostCents: 7,
         leaseToken: 'lease-fast',
-        planTier: 'max_15x',
+        planTier: 'ultra',
         isFlagship: false,
       }).catch((caught) => caught);
 
@@ -637,7 +637,7 @@ describe('managed usage request service', () => {
         provider: 'anthropic',
         model: 'fixture-model',
         estimatedCostCents: 7,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: true,
       }),
     ).rejects.toMatchObject({ status: 503, code: 'billing_unavailable' });
@@ -657,7 +657,7 @@ describe('managed usage request service', () => {
     model: 'fixture-model',
     estimatedCostCents: 7,
     leaseToken: 'lease-1',
-    planTier: 'pro',
+    planTier: 'premium',
     isFlagship: true,
   });
   const acquired = {
@@ -934,7 +934,7 @@ describe('managed usage request service', () => {
         reservation,
         operationKey: 'provider:2',
         estimatedCostCents: 5,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: true,
       }),
     ).resolves.toEqual({
@@ -953,9 +953,9 @@ describe('managed usage request service', () => {
         'lease-5',
         'provider:2',
         50_000,
-        PRO_FIVE_HOUR_MICROUSD,
-        PRO_WEEKLY_MICROUSD,
-        PRO_FLAGSHIP_WEEKLY_MICROUSD,
+        PREMIUM_FIVE_HOUR_MICROUSD,
+        PREMIUM_WEEKLY_MICROUSD,
+        PREMIUM_FLAGSHIP_WEEKLY_MICROUSD,
         true,
       ],
     );
@@ -983,7 +983,7 @@ describe('managed usage request service', () => {
       },
       operationKey: 'provider:3',
       estimatedCostCents: 5,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
     }).catch((caught) => caught);
 
@@ -1055,7 +1055,7 @@ describe('managed usage request service', () => {
       },
       operationKey: 'provider:3',
       estimatedCostCents: 5,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
     }).catch((caught) => caught);
 
@@ -1823,7 +1823,7 @@ describe('resolveManagedQuotaRecovery', () => {
     expect(
       resolveManagedQuotaRecovery({
         code: 'rolling_weekly_limit_reached',
-        planTier: 'pro',
+        planTier: 'premium',
         billedByStripe: true,
       }),
     ).toEqual({ action: 'top_up', href: TOP_UP_HREF });
@@ -1843,7 +1843,7 @@ describe('resolveManagedQuotaRecovery', () => {
     expect(
       resolveManagedQuotaRecovery({
         code: 'rate_limit_exceeded',
-        planTier: 'max_15x',
+        planTier: 'ultra',
         billedByStripe: true,
       }),
     ).toEqual({ action: 'view_usage', href: USAGE_HREF });
@@ -1853,7 +1853,7 @@ describe('resolveManagedQuotaRecovery', () => {
     expect(
       resolveManagedQuotaRecovery({
         code: BILLING_PERIOD_NOT_RENEWED_CODE,
-        planTier: 'pro',
+        planTier: 'premium',
         billedByStripe: true,
       }),
     ).toEqual({ action: 'manage_billing', href: TOP_UP_HREF });
@@ -1863,7 +1863,7 @@ describe('resolveManagedQuotaRecovery', () => {
     expect(
       resolveManagedQuotaRecovery({
         code: BILLING_PERIOD_NOT_RENEWED_CODE,
-        planTier: 'max_15x',
+        planTier: 'ultra',
         billedByStripe: false,
       }),
     ).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
@@ -1873,7 +1873,7 @@ describe('resolveManagedQuotaRecovery', () => {
     expect(
       resolveManagedQuotaRecovery({
         code: 'not_a_real_code',
-        planTier: 'pro',
+        planTier: 'premium',
         billedByStripe: true,
       }),
     ).toBeNull();
@@ -1914,7 +1914,7 @@ describe('modelExceedsRemainingUsageRefusal', () => {
   it('keeps the Stripe-billed individual plan offer of a switch and usage credits', () => {
     const refusal = modelExceedsRemainingUsageRefusal({
       ...base,
-      planTier: 'pro',
+      planTier: 'premium',
       billedByStripe: true,
     });
     expect(refusal.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
@@ -2050,11 +2050,11 @@ describe('managedUsageRefusalFor', () => {
     upgradesOpen: true,
   });
   const stripePro = planUsageRefusalSubject({
-    subscription: { plan_tier: 'pro', stripe_subscription_id: 'stripe-sub' },
+    subscription: { plan_tier: 'premium', stripe_subscription_id: 'stripe-sub' },
     upgradesOpen: true,
   });
   const storePro = (upgradesOpen: boolean) =>
-    planUsageRefusalSubject({ subscription: { plan_tier: 'pro' }, upgradesOpen });
+    planUsageRefusalSubject({ subscription: { plan_tier: 'premium' }, upgradesOpen });
 
   it('offers a Team seat member no purchase on a spent period, wherever the reset is not shown', () => {
     const refusal = managedUsageRefusalFor(declined(), teamSeat, { resetShown: false });

@@ -43,7 +43,7 @@ export const WITHDRAWN_BILLING_PLANS: Readonly<
 export const WITHDRAWN_BILLING_INTERVALS: Readonly<
   Partial<Record<BillingPlanTier, Partial<Record<BillingInterval, { withdrawnAt: string }>>>>
 > = Object.freeze({
-  pro: Object.freeze({ yearly: Object.freeze({ withdrawnAt: '2026-09-27' }) }),
+  premium: Object.freeze({ yearly: Object.freeze({ withdrawnAt: '2026-09-27' }) }),
 });
 
 export function isGrandfatheredBillingInterval(

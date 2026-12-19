@@ -58,7 +58,7 @@ const RESERVATION = {
   model: 'template-1',
   estimatedCostMicrousd: 10_000,
   leaseToken: 'lease-1',
-  planTier: 'pro',
+  planTier: 'premium',
   isFlagship: false,
 };
 
@@ -133,7 +133,7 @@ describe("a turn's spend so far", () => {
       reservation: reservationOn(db),
       operationKey: 'provider:2',
       estimatedCostMicrousd: 10_000,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
       observedCostMicrousd: 4_321.2,
     });
@@ -159,7 +159,7 @@ describe("a turn's spend so far", () => {
       reservation: reservationOn(db),
       operationKey: 'provider:2',
       estimatedCostMicrousd: 10_000,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
       observedCostMicrousd: 4_321,
     });
@@ -184,7 +184,7 @@ describe("a turn's spend so far", () => {
         reservation: reservationOn(db),
         operationKey: 'provider:2',
         estimatedCostMicrousd: 10_000,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
         observedCostMicrousd: 4_321,
       }),

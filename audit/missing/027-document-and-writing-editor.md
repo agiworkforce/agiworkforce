@@ -6,12 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S27.02: Structured rich-text editor.
-
-- Done when: Documents open in a structured rich-text editor where formatting is edited visually (not as raw source).
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
 ## S27.04: Heading controls.
 
 - Done when: The editor offers controls to set heading levels on the current block.
@@ -41,36 +35,6 @@ nothing is left.
 - Done when: The editor shows the document's word (or character) count.
 - Wave: 4
 - Build on: web, desktop, mobile, chrome
-
-## S27.16: Rewrite selection.
-
-- Done when: The user can select text in a document and ask for that selection to be rewritten in place.
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
-## S27.17: Shorten selection.
-
-- Done when: The user can ask for a selected passage to be made shorter.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
-## S27.18: Expand selection.
-
-- Done when: The user can ask for a selected passage to be expanded.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
-## S27.19: Change tone.
-
-- Done when: The user can change the tone of a selected passage (e.g. formal, friendly).
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
-## S27.20: Adjust audience.
-
-- Done when: The user can adapt a selected passage for a chosen audience or reading level.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
 
 ## S27.22: Suggest edits.
 

@@ -159,7 +159,7 @@ beforeEach(() => {
   mocks.csrf.mockResolvedValue(null);
   mocks.auth.mockResolvedValue({ userId: 'user-1' });
   mocks.userScopedDb.mockResolvedValue({ db, userId: 'user-1', organizationId: null });
-  mocks.entitlement.mockResolvedValue({ plan: 'pro', catalogVersion: 3 });
+  mocks.entitlement.mockResolvedValue({ plan: 'premium', catalogVersion: 3 });
   mocks.readFreeSession.mockResolvedValue(null);
   mocks.grantFree.mockResolvedValue({ granted: true, grantedSeconds: 120, fresh: true });
   mocks.getSession.mockResolvedValue(activeSession());
@@ -189,7 +189,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
         LIVE_MODEL,
         getRoutingSlotModel('voice_live_backend'),
       ),
-      planTier: 'pro',
+      planTier: 'premium',
       // The delegated backend model is proprietary, so a block draws on the proprietary share.
       isFlagship: isFlagshipModel(getRoutingSlotModel('voice_live_backend')),
     });
@@ -305,7 +305,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
     expect(mocks.assertTierUnitAllowance).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
-        planTier: 'pro',
+        planTier: 'premium',
         unit: 'voice_minutes',
         requestedUnits: 2,
       }),

@@ -154,7 +154,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/tools', () => {
     mocks.getUserScopedDb.mockResolvedValue({ db, userId: 'user-1' });
     mocks.touchVoiceSession.mockResolvedValue(session);
     mocks.handleLiveVoiceToolCall.mockResolvedValue({ status: 'completed', output: 'sunny' });
-    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'pro' });
+    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'premium' });
   });
 
   it('refuses a request without a session', async () => {
@@ -263,7 +263,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/tools', () => {
     expect(input['killSwitchSubject']).toMatchObject({
       userId: 'user-1',
       workspaceId: 'org-1',
-      plan: 'pro',
+      plan: 'premium',
       country: 'DE',
     });
   });

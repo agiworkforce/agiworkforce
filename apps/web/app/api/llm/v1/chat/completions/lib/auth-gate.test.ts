@@ -380,7 +380,7 @@ describe('runAuthGate lapsed paid plans', () => {
       mocks.getSubscription.mockResolvedValue({
         id: 'subscription-123',
         status,
-        plan_tier: 'pro',
+        plan_tier: 'premium',
       });
 
       const result = await runAuthGate(makeRequest());

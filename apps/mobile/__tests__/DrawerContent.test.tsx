@@ -116,13 +116,13 @@ import {
   POST_AUTH_INTENT_PARAM,
 } from '../src/features/auth/services/postAuthIntent';
 
-function signInForImages(tier: 'pro' | 'free') {
+function signInForImages(tier: 'premium' | 'free') {
   useChatAppModeStore.setState({ appMode: 'cloud' });
   useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'images-owner' });
   mockCloudAccount = { ownerId: 'images-owner', epoch: 1 };
   useTierStore.setState(
-    tier === 'pro'
-      ? { tier: 'pro', grantedCapabilities: ['canUseImages'] }
+    tier === 'premium'
+      ? { tier: 'premium', grantedCapabilities: ['canUseImages'] }
       : { tier: 'free', grantedCapabilities: [] },
   );
 }
@@ -277,14 +277,14 @@ describe('DrawerContent', () => {
 
   it('switches to Cloud from the sidebar and opens a new Cloud chat', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     const { getByTestId } = renderDrawer();
 
     fireEvent.press(getByTestId('chat.mode-toggle.cloud'));
 
     expect(useChatAppModeStore.getState().appMode).toBe('cloud');
     expect(useModelStore.getState().selectedModel).toBe(
-      getDefaultCloudModelIdForTier('pro') ?? DEFAULT_CLOUD_MODEL_ID,
+      getDefaultCloudModelIdForTier('premium') ?? DEFAULT_CLOUD_MODEL_ID,
     );
     expect(mockCloseDrawer).toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
@@ -549,7 +549,7 @@ describe('DrawerContent', () => {
   });
 
   it('keeps account and help rows out of the panel, leaving Settings as the way in', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-1' });
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText, queryByLabelText, queryByText } = renderDrawer();
@@ -629,13 +629,13 @@ describe('DrawerContent', () => {
   });
 
   it('shows no usage in the panel for a paid account, whatever the usage store holds', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-1' });
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useCloudUsageStore.setState({
       ownerId: 'user-1',
       snapshot: {
-        planTier: 'pro',
+        planTier: 'premium',
         usagePercentage: 20,
         usageResetAt: '2026-10-01T00:00:00Z',
         hasUsageRemaining: true,
@@ -660,7 +660,7 @@ describe('DrawerContent', () => {
   });
 
   it('shows a Free plan an Upgrade row to Billing instead of a usage meter', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-1' });
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useCloudUsageStore.setState({
@@ -712,7 +712,7 @@ describe('DrawerContent', () => {
   });
 
   it('lists Images directly under Library in Cloud and opens the Images page', () => {
-    signInForImages('pro');
+    signInForImages('premium');
     const { toJSON, getByLabelText } = renderDrawer();
     const tree = JSON.stringify(toJSON());
     const at = (label: string) => tree.indexOf(`"accessibilityLabel":"${label}"`);
@@ -727,7 +727,7 @@ describe('DrawerContent', () => {
   });
 
   it('marks Images as the current place while the Images page is open', () => {
-    signInForImages('pro');
+    signInForImages('premium');
     mockPathname = '/images';
     const { getByLabelText } = renderDrawer();
 
@@ -736,7 +736,7 @@ describe('DrawerContent', () => {
   });
 
   it('leaves Images out in Local and when no image model can run', () => {
-    signInForImages('pro');
+    signInForImages('premium');
     useChatAppModeStore.setState({ appMode: 'local' });
     const local = renderDrawer();
     expect(local.queryByLabelText('Images')).toBeNull();
@@ -791,7 +791,7 @@ describe('DrawerContent', () => {
   });
 
   it('leaves Images out for a signed-out Cloud visitor', () => {
-    signInForImages('pro');
+    signInForImages('premium');
     useAuthStore.setState({ isClerkSignedIn: false, clerkUserId: null });
 
     const { queryByLabelText } = renderDrawer();

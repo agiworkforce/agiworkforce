@@ -20,7 +20,7 @@ async function stayActiveForFiveMinutes() {
 
 function summary(sessionUsagePercentage: number) {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: 10,
     usage_reset_at: new Date(Date.now() + 5 * 24 * 60 * 60_000).toISOString(),
     has_usage_remaining: true,

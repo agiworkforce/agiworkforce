@@ -1,5 +1,7 @@
 # Website QA issues
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical QA queue as of 2026-09-19, not a list of open work. Entries are dated observations. Open defects live in `audit/registers/known-flaws.md` and `audit/prior-audits/active-issues-register.md`; re-verify any entry before acting.
+
 Status: Historical working set of the September web launch preparation; not updated since 2026-09-19
 Owner: Website launch preparation
 Last updated: 2026-09-19

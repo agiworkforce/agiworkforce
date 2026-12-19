@@ -150,7 +150,7 @@ revision: "f51d16e747"
 
 **Home-screen widgets.** The user can add an AGI widget to the phone home screen that opens or starts a chat.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Mobile missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Mobile done
 - Feature: [F071-08 Home screen, lock screen and OS shortcuts](../../20-features/071-mobile-application/F071-08-home-screen-lock-screen-and-os-shortcuts.md)
 - Competitor trace: CAP-apps-and-install-21, CAP-apps-and-install-22
 
@@ -158,7 +158,7 @@ revision: "f51d16e747"
 
 **Lock-screen widgets where supported.** Where the OS supports it, the user can place an AGI widget on the lock screen.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Mobile missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Mobile partial
 - Feature: [F071-08 Home screen, lock screen and OS shortcuts](../../20-features/071-mobile-application/F071-08-home-screen-lock-screen-and-os-shortcuts.md)
 - Competitor trace: CAP-apps-and-install-21
 

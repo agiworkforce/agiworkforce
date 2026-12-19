@@ -213,7 +213,7 @@ const writers: Array<[string, () => unknown]> = [
   ],
   [
     'finishing a sign-in that was for Cloud',
-    () => applyPostAuthIntentAfterSignIn('cloud-chat', 'pro'),
+    () => applyPostAuthIntentAfterSignIn('cloud-chat', 'premium'),
   ],
   [
     'the Cloud switch',
@@ -263,7 +263,7 @@ describe.each(writers)('entering Cloud Mode through %s', (_writer, write) => {
 
 describe('the Cloud Mode door', () => {
   it('keeps the destination of a sign-in for Cloud while the question is open', async () => {
-    expect(applyPostAuthIntentAfterSignIn('cloud-chat', 'pro')).toBe(true);
+    expect(applyPostAuthIntentAfterSignIn('cloud-chat', 'premium')).toBe(true);
     expect(appMode()).toBe('local');
     await settle();
     expect(alertSpy).toHaveBeenCalledTimes(1);

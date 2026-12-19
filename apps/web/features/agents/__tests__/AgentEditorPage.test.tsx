@@ -20,7 +20,7 @@ vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => 
 }));
 vi.mock('@/shared/stores/web-auth-store', () => ({
   useBillingStore: (select: (state: { subscription: { tier: string } }) => unknown) =>
-    select({ subscription: { tier: 'pro' } }),
+    select({ subscription: { tier: 'premium' } }),
 }));
 
 import { EFFORT_LABEL, getModelEffortOptions, isAutoModeModelId } from '@agiworkforce/types';
@@ -511,7 +511,7 @@ describe('AgentEditorPage', () => {
   });
 
   it('offers only the levels a pinned model takes and hides effort for a model without any', async () => {
-    const options = getScheduleModelOptions('pro').filter((option) => !option.disabled);
+    const options = getScheduleModelOptions('premium').filter((option) => !option.disabled);
     const narrowed = options.find((option) => {
       const efforts = getModelEffortOptions(option.value);
       return efforts.includes('high') && !efforts.includes('xhigh') && !efforts.includes('max');

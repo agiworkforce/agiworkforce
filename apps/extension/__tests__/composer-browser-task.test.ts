@@ -167,7 +167,7 @@ function harness(activePersistenceEntry?: {
   const pendingDocuments: { assetId: string; mimeType: string; name: string }[] = [];
   const dependencies = {
     _ctx: context,
-    managedModelAccess: { subscriptionTier: 'pro' },
+    managedModelAccess: { subscriptionTier: 'premium' },
     callerToolsAllowedForPlan: () => true,
     refusesPageActionOnFree,
     observationToSend,

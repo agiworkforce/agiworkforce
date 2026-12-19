@@ -65,7 +65,7 @@ import {
 } from '@/lib/billing/withdrawal-consent';
 
 const BILLING_ROW = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active',
   stripe_customer_id: 'cus_123',
   stripe_subscription_id: 'sub_123',

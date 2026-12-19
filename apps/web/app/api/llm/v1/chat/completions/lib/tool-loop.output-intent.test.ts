@@ -72,7 +72,7 @@ function processed(prompt: string): ProcessedRequest {
     chatSurface: 'web',
     requestId: crypto.randomUUID(),
     requestedModel: model,
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     conversationId: crypto.randomUUID(),
     chatRequest: { model, messages, stream: true },
     llmRequest: {

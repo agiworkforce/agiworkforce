@@ -217,9 +217,9 @@ function proCloudModelExcept(...excluded: string[]): string {
   return requireMobileCloudModel(
     (model) =>
       !isAutoModeModelId(model.id) &&
-      canAccessCloudModelForTier(model.id, 'pro') &&
+      canAccessCloudModelForTier(model.id, 'premium') &&
       !excluded.includes(model.id),
-    'distinct Mobile Cloud model on the Pro plan',
+    'distinct Mobile Cloud model on the Premium plan',
   ).id;
 }
 const OWN_MODEL_ID = proCloudModelExcept();
@@ -307,7 +307,7 @@ describe('New chat started in a project', () => {
     __resetCloudAccountSessionForTests();
     activateCloudAccount(OWNER);
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: [] });
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: [] });
     useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: OWNER });
     useModelStore.setState({
       selectedModel: OWN_MODEL_ID,
@@ -503,7 +503,7 @@ describe('Model of a new chat started in a Cloud project', () => {
     __resetCloudAccountSessionForTests();
     activateCloudAccount(OWNER);
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: [] });
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: [] });
     useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: OWNER });
     useModelStore.setState({
       selectedModel: OWN_MODEL_ID,

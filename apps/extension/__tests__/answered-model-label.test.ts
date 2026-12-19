@@ -123,7 +123,7 @@ function dependencies(chunks: FreeTrialChunk[]): ChromeManagedChatDependencies {
   return {
     getAuthToken: vi.fn(async () => 'token'),
     getModelAccess: vi.fn(async () => ({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: getPickerModels().map((model) => model.id),
       allowedAutoModes: ['auto'],
     })) as unknown as ChromeManagedChatDependencies['getModelAccess'],

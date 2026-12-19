@@ -73,7 +73,7 @@ describe('Mobile Managed Cloud dispatch routing', () => {
 
   it('does not expose routing diagnostics when no Cloud route is available', () => {
     const decision = resolveMobileCloudDispatch({
-      selection: getDefaultModelFor('pro', 'chat'),
+      selection: getDefaultModelFor('premium', 'chat'),
       message: 'Help me plan tomorrow.',
       subscriptionTier: 'free',
     });
@@ -102,11 +102,11 @@ describe('Mobile Managed Cloud dispatch routing', () => {
   });
 
   it('preserves an eligible explicit model for ordinary chat', () => {
-    const modelId = getDefaultModelFor('pro', 'chat');
+    const modelId = getDefaultModelFor('premium', 'chat');
     const decision = resolveMobileCloudDispatch({
       selection: modelId,
       message: 'Help me plan tomorrow.',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
     });
 
     expect(decision).toMatchObject({
@@ -119,9 +119,9 @@ describe('Mobile Managed Cloud dispatch routing', () => {
 
   it('routes natural-language image generation to the admitted media harness', () => {
     const decision = resolveMobileCloudDispatch({
-      selection: getDefaultModelFor('pro', 'chat'),
+      selection: getDefaultModelFor('premium', 'chat'),
       message: 'Create an image of a blue observatory on Mars',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
     });
 
     expect(decision).toMatchObject({
@@ -203,7 +203,7 @@ describe('Mobile Managed Cloud dispatch routing', () => {
 
   it('fails closed before dispatching an explicit model locked for the current plan', () => {
     const proIds = new Set(
-      getModelsForTierAndSurface('pro', 'mobile/cloud-chat').map((model) => model.id),
+      getModelsForTierAndSurface('premium', 'mobile/cloud-chat').map((model) => model.id),
     );
     const maxOnly = getModelsForTierAndSurface('max', 'mobile/cloud-chat').find(
       (model) => !proIds.has(model.id),
@@ -215,7 +215,7 @@ describe('Mobile Managed Cloud dispatch routing', () => {
     const decision = resolveMobileCloudDispatch({
       selection: maxOnly.id,
       message: 'Help me plan tomorrow.',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
     });
 
     expect(decision).toMatchObject({

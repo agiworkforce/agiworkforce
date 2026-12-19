@@ -2,7 +2,10 @@ import { test, expect } from '@playwright/test';
 import { englishResources } from '@agiworkforce/i18n/en';
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
 
-const PRO_CTA = englishResources.pricing.proCta.replace('{{plan}}', BILLING_PLAN_PRICING.pro.label);
+const PREMIUM_CTA = englishResources.pricing.premiumCta.replace(
+  '{{plan}}',
+  BILLING_PLAN_PRICING.premium.label,
+);
 
 test.describe('signup gates the purchase', () => {
   test('a paid CTA sends a signed-out visitor to sign up, and signing in from there still returns to pricing', async ({
@@ -11,7 +14,7 @@ test.describe('signup gates the purchase', () => {
     await page.goto('/pricing');
     await page.waitForLoadState('networkidle');
 
-    const getPro = page.getByRole('button', { name: PRO_CTA });
+    const getPro = page.getByRole('button', { name: PREMIUM_CTA });
     await expect(getPro).toBeEnabled();
 
     await getPro.click();
@@ -30,7 +33,7 @@ test.describe('signup gates the purchase', () => {
   test('an anonymous caller cannot create a checkout session', async ({ page }) => {
     const response = await page.request.post('/api/checkout', {
       headers: { 'Content-Type': 'application/json' },
-      data: { plan: 'pro', billingInterval: 'monthly' },
+      data: { plan: 'premium', billingInterval: 'monthly' },
       failOnStatusCode: false,
     });
 

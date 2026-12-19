@@ -74,7 +74,7 @@ const service = vi.hoisted(() => ({
   registerTestAccount: vi.fn(),
   removeTestAccount: vi.fn(),
   setTestAccountPlanOverride: vi.fn(),
-  testAccountPlanOptions: vi.fn(() => [{ tier: 'pro', label: 'Premium' }]),
+  testAccountPlanOptions: vi.fn(() => [{ tier: 'premium', label: 'Premium' }]),
   TEST_ACCOUNT_REASON_MAX_LENGTH: 280,
 }));
 vi.mock('@/lib/server/test-accounts-admin', () => service);
@@ -123,7 +123,7 @@ describe('GET /api/admin/test-accounts', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(await res.json()).toEqual({
       testAccounts: [],
-      planOptions: [{ tier: 'pro', label: 'Premium' }],
+      planOptions: [{ tier: 'premium', label: 'Premium' }],
       canSetPlan: who?.kind === 'platform_admin',
     });
   });
@@ -218,7 +218,7 @@ describe('DELETE /api/admin/test-accounts', () => {
 });
 
 describe('PATCH /api/admin/test-accounts', () => {
-  const setPlan = { userId: 'user_t', planOverride: 'pro', confirm: true };
+  const setPlan = { userId: 'user_t', planOverride: 'premium', confirm: true };
 
   it('sets the plan for the CEO after a step-up bound to the account and plan', async () => {
     const res = await PATCH(req('PATCH', setPlan));
@@ -226,11 +226,11 @@ describe('PATCH /api/admin/test-accounts', () => {
     expect(state.order).toEqual(['platform-admin', 'step-up', 'write']);
     expect(state.stepUpCalls[0]).toMatchObject({
       action: 'admin.test_account_change',
-      resourceId: 'user_t:plan:pro',
+      resourceId: 'user_t:plan:premium',
     });
     expect(service.setTestAccountPlanOverride).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'actor_1', staff: { kind: 'platform_admin' } }),
-      { targetUserId: 'user_t', planOverride: 'pro' },
+      { targetUserId: 'user_t', planOverride: 'premium' },
     );
     expect((await res.json()).canSetPlan).toBe(true);
   });
@@ -272,7 +272,7 @@ describe('PATCH /api/admin/test-accounts', () => {
     ['a plan outside the self-serve individual plans', { ...setPlan, planOverride: 'enterprise' }],
     ['the Free plan', { ...setPlan, planOverride: 'free' }],
     ['no plan field', { userId: 'user_t', confirm: true }],
-    ['no confirmation', { userId: 'user_t', planOverride: 'pro' }],
+    ['no confirmation', { userId: 'user_t', planOverride: 'premium' }],
   ])('rejects %s before asking for a step-up', async (_label, body) => {
     expect((await PATCH(req('PATCH', body))).status).toBe(400);
     expect(state.stepUpCalls).toHaveLength(0);

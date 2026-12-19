@@ -150,7 +150,7 @@ fn decide(case: &str) -> String {
         ["premium_continuity", model_key] => AutoRoutingRequest {
             selection: Some("auto"),
             task_type: RoutingTaskType::SimpleChat,
-            subscription_tier: Some("pro"),
+            subscription_tier: Some("premium"),
             trust_mode: TrustMode::ManagedCloud,
             current_model_key: Some(model_key),
             previous_task_type: Some(RoutingTaskType::SimpleChat),

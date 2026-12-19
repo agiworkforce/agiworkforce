@@ -49,7 +49,7 @@ function summary(
 ): ManagedUsageSummaryResponse {
   const percentages = overrides.percentages ?? { session: 12, weekly: 30, period: 20 };
   return parseManagedUsageSummaryResponse({
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: percentages.period,
     usage_reset_at: PERIOD_RESET,
     has_usage_remaining: true,
@@ -207,7 +207,7 @@ describe('the limit that stops a send', () => {
     const [session] = usageWindowViews(
       summary({ percentages: { session: 100, weekly: 30, period: 20 } }),
     );
-    const notice = usageLimitNotice(session!, 'pro', NOW);
+    const notice = usageLimitNotice(session!, 'premium', NOW);
 
     expect(notice).toMatchObject({ bucket: 'session', severity: 'critical' });
     const text = describeUsageNotice(notice!);
@@ -239,7 +239,7 @@ describe('usage warnings before a limit', () => {
   it('warns from the percentages once a window runs low, with no credit figure', () => {
     const warning = usageWarning(
       usageWindowViews(summary({ percentages: { session: 80, weekly: 30, period: 20 } })),
-      'pro',
+      'premium',
       NOW,
     );
 
@@ -247,7 +247,7 @@ describe('usage warnings before a limit', () => {
     const text = describeUsageNotice(warning!);
     expect(text).toMatch(/80%/);
     expect(text).not.toMatch(/credit/iu);
-    expect(usageWarning(usageWindowViews(summary()), 'pro', NOW)).toBeNull();
+    expect(usageWarning(usageWindowViews(summary()), 'premium', NOW)).toBeNull();
   });
 
   it('turns the gateway quota header into a warning on the window it names', () => {
@@ -256,7 +256,7 @@ describe('usage warnings before a limit', () => {
     const weekly = quotaWarningFromSignal(
       views,
       { scope: 'rolling_weekly', usedPercent: 92 },
-      'pro',
+      'premium',
       NOW,
     );
     expect(weekly).toMatchObject({ bucket: 'weekly', severity: 'critical' });
@@ -265,10 +265,15 @@ describe('usage warnings before a limit', () => {
     expect(text).not.toMatch(/credit/iu);
 
     expect(
-      quotaWarningFromSignal(views, { scope: 'billing_period', usedPercent: 80 }, 'pro', NOW),
+      quotaWarningFromSignal(views, { scope: 'billing_period', usedPercent: 80 }, 'premium', NOW),
     ).toMatchObject({ bucket: 'period', severity: 'warning' });
     expect(
-      quotaWarningFromSignal(views, { scope: 'rolling_five_hour', usedPercent: 50 }, 'pro', NOW),
+      quotaWarningFromSignal(
+        views,
+        { scope: 'rolling_five_hour', usedPercent: 50 },
+        'premium',
+        NOW,
+      ),
     ).toBeNull();
   });
 });
@@ -301,7 +306,7 @@ describe('limit recovery by plan', () => {
 
 describe('the near-limit notice before sales open', () => {
   it('offers View usage where the exhausted state would offer a top-up', () => {
-    for (const plan of ['basic', 'pro', 'max', 'max_15x']) {
+    for (const plan of ['basic', 'premium', 'max', 'ultra']) {
       expect(planQuotaRecovery(plan), plan).toMatchObject({ action: 'top_up' });
       expect(nearLimitRecovery(plan), plan).toEqual({
         action: 'view_usage',

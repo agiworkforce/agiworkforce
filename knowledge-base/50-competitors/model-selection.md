@@ -3,7 +3,8 @@ id: "COMP-model-selection"
 type: "competitor-trace"
 title: "Model selection"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,48 +14,52 @@ Claude and ChatGPT both document a composer model picker, effort levels, plan-ba
 
 **How the products divide this topic.** Reviewed 2026-11-22 from the saved catalogue. Claude (support.claude.com) documents the chat apps: one menu for model, effort and thinking; safety fallback notices; plan notes for the largest model family; context by model. Claude Code (code.claude.com plus support articles about Claude Code) documents /model, /effort, fast mode, advisor, plan-then-execute, fallback chains, subagent models, aliases. The coding tool connects to the chat product through the same account plan and the same safety-fallback setting (Config > Model & Output) and through Remote Control from phone or browser. ChatGPT (help.openai.com) documents the chat picker with Instant, Medium, High, Extra High and Pro levels, plan limits, retirements and Enterprise controls. Codex and ChatGPT Work (learn.chatgpt.com) document a separate model line-up, a Power slider, speed tiers (Fast, Ultrafast), Ultra with subagents, and custom providers. Several newest models appear in Work and Codex but not in regular Chat. Plan limits matter: the largest Claude family is not on Free; the top ChatGPT reasoning option needs Pro or Business; Ultrafast is Pro 500, Enterprise and Edu only. AGI evidence is code reading plus the web scorecard W-6 (one person, one run each for Free and Premium). Model names are left out of this page on purpose; the catalogue owns them.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-model-selection-01](#cap-model-selection-01) | Model picker on the composer | yes | yes | built | seen working by a person |
-| [CAP-model-selection-02](#cap-model-selection-02) | Reasoning effort levels per model | yes | yes | built | code inspected only |
-| [CAP-model-selection-03](#cap-model-selection-03) | Thinking switch and always-thinking models | yes | partly | partly built | seen failing by a person |
-| [CAP-model-selection-04](#cap-model-selection-04) | Automatic model choice (Auto) | unknown | partly | built | seen working by a person |
-| [CAP-model-selection-05](#cap-model-selection-05) | Which model answered, and why Auto chose it | partly | unknown | partly built | seen failing by a person |
-| [CAP-model-selection-06](#cap-model-selection-06) | Which models each plan gets | yes | yes | built | seen working by a person |
-| [CAP-model-selection-07](#cap-model-selection-07) | Locked or unavailable model explains why | partly | yes | partly built | seen working by a person |
-| [CAP-model-selection-08](#cap-model-selection-08) | Free plan default model and what Free users can pick | partly | yes | partly built | seen failing by a person |
-| [CAP-model-selection-09](#cap-model-selection-09) | Heavier models use the allowance faster | yes | yes | partly built | seen working by a person |
-| [CAP-model-selection-10](#cap-model-selection-10) | Fast speed tier | yes | yes | partly built | code inspected only |
-| [CAP-model-selection-11](#cap-model-selection-11) | Faster Ultrafast tier above Fast | unknown | yes | not built | not verified |
-| [CAP-model-selection-12](#cap-model-selection-12) | Max effort that delegates to subagents (Ultra, Ultracode) | yes | yes | not built | not verified |
-| [CAP-model-selection-13](#cap-model-selection-13) | One-off deeper reasoning keyword | yes | unknown | not built | not verified |
-| [CAP-model-selection-14](#cap-model-selection-14) | Automatic switch to another model for safety | yes | partly | partly built | not verified |
-| [CAP-model-selection-15](#cap-model-selection-15) | Fallback to another model at a limit or outage | yes | yes | built | seen failing by a person |
-| [CAP-model-selection-16](#cap-model-selection-16) | Model cannot do what the message needs | partly | partly | partly built | not verified |
-| [CAP-model-selection-17](#cap-model-selection-17) | Retry or regenerate with a different model | unknown | yes | partly built | seen failing by a person |
-| [CAP-model-selection-18](#cap-model-selection-18) | Default model, effort and new-chat start | yes | yes | built | seen working by a person |
-| [CAP-model-selection-19](#cap-model-selection-19) | Admin controls for models and effort | yes | yes | partly built | not verified |
-| [CAP-model-selection-20](#cap-model-selection-20) | New models off until an admin enables them | partly | yes | not built | code inspected only |
-| [CAP-model-selection-21](#cap-model-selection-21) | Model retirement and replacement notices | yes | yes | partly built | not verified |
-| [CAP-model-selection-22](#cap-model-selection-22) | Older models on request | partly | yes | not built | code inspected only |
-| [CAP-model-selection-23](#cap-model-selection-23) | Context window shown per model | yes | yes | partly built | code inspected only |
-| [CAP-model-selection-24](#cap-model-selection-24) | Model guidance and recommender | partly | yes | partly built | code inspected only |
-| [CAP-model-selection-25](#cap-model-selection-25) | Advisor model second opinion | yes | unknown | partly built | code inspected only |
-| [CAP-model-selection-26](#cap-model-selection-26) | Plan with a large model, run with a smaller one | yes | unknown | not built | not verified |
-| [CAP-model-selection-27](#cap-model-selection-27) | Model and effort for subagents and agents | yes | partly | partly built | code inspected only |
-| [CAP-model-selection-28](#cap-model-selection-28) | Bring your own provider or gateway | yes | yes | partly built | code inspected only |
-| [CAP-model-selection-29](#cap-model-selection-29) | Local on-device model selection | no | no | partly built | not verified |
-| [CAP-model-selection-30](#cap-model-selection-30) | Model choice inside voice mode and other fixed-model features | yes | yes | built | seen working by a person |
-| [CAP-model-selection-31](#cap-model-selection-31) | Set model and effort from another device | yes | unknown | off by decision | not verified |
-| [CAP-model-selection-32](#cap-model-selection-32) | Compare answers from several models | unknown | unknown | partly built | code inspected only |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-model-selection-01](#cap-model-selection-01) | Model picker on the composer | yes | yes | yes | built | seen working by a person |  |
+| [CAP-model-selection-02](#cap-model-selection-02) | Reasoning effort levels per model | yes | yes | yes | built | code inspected only |  |
+| [CAP-model-selection-03](#cap-model-selection-03) | Thinking switch and always-thinking models | yes | partly | partly | partly built | seen failing by a person |  |
+| [CAP-model-selection-04](#cap-model-selection-04) | Automatic model choice (Auto) | unknown | partly | yes | built | seen working by a person |  |
+| [CAP-model-selection-05](#cap-model-selection-05) | Which model answered, and why Auto chose it | partly | unknown | unknown | partly built | seen failing by a person |  |
+| [CAP-model-selection-06](#cap-model-selection-06) | Which models each plan gets | yes | yes | yes | built | seen working by a person |  |
+| [CAP-model-selection-07](#cap-model-selection-07) | Locked or unavailable model explains why | partly | yes | yes | partly built | seen working by a person |  |
+| [CAP-model-selection-08](#cap-model-selection-08) | Free plan default model and what Free users can pick | partly | yes | partly | partly built | seen failing by a person |  |
+| [CAP-model-selection-09](#cap-model-selection-09) | Heavier models use the allowance faster | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-model-selection-10](#cap-model-selection-10) | Fast speed tier | yes | yes | no | partly built | code inspected only |  |
+| [CAP-model-selection-11](#cap-model-selection-11) | Faster Ultrafast tier above Fast | unknown | yes | unknown | not built | not verified |  |
+| [CAP-model-selection-12](#cap-model-selection-12) | Max effort that delegates to subagents (Ultra, Ultracode) | yes | yes | partly | not built | not verified |  |
+| [CAP-model-selection-13](#cap-model-selection-13) | One-off deeper reasoning keyword | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-model-selection-14](#cap-model-selection-14) | Automatic switch to another model for safety | yes | partly | unknown | partly built | not verified |  |
+| [CAP-model-selection-15](#cap-model-selection-15) | Fallback to another model at a limit or outage | yes | yes | yes | built | seen failing by a person |  |
+| [CAP-model-selection-16](#cap-model-selection-16) | Model cannot do what the message needs | partly | partly | unknown | partly built | not verified |  |
+| [CAP-model-selection-17](#cap-model-selection-17) | Retry or regenerate with a different model | unknown | yes | unknown | partly built | seen failing by a person |  |
+| [CAP-model-selection-18](#cap-model-selection-18) | Default model, effort and new-chat start | yes | yes | partly | built | seen working by a person |  |
+| [CAP-model-selection-19](#cap-model-selection-19) | Admin controls for models and effort | yes | yes | unknown | partly built | not verified |  |
+| [CAP-model-selection-20](#cap-model-selection-20) | New models off until an admin enables them | partly | yes | unknown | not built | code inspected only |  |
+| [CAP-model-selection-21](#cap-model-selection-21) | Model retirement and replacement notices | yes | yes | unknown | partly built | not verified |  |
+| [CAP-model-selection-22](#cap-model-selection-22) | Older models on request | partly | yes | unknown | not built | code inspected only |  |
+| [CAP-model-selection-23](#cap-model-selection-23) | Context window shown per model | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-model-selection-24](#cap-model-selection-24) | Model guidance and recommender | partly | yes | yes | partly built | code inspected only |  |
+| [CAP-model-selection-25](#cap-model-selection-25) | Advisor model second opinion | yes | unknown | unknown | partly built | code inspected only |  |
+| [CAP-model-selection-26](#cap-model-selection-26) | Plan with a large model, run with a smaller one | yes | unknown | unknown | not built | not verified |  |
+| [CAP-model-selection-27](#cap-model-selection-27) | Model and effort for subagents and agents | yes | partly | unknown | partly built | code inspected only |  |
+| [CAP-model-selection-28](#cap-model-selection-28) | Bring your own provider or gateway | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-model-selection-29](#cap-model-selection-29) | Local on-device model selection | no | no | unknown | partly built | not verified |  |
+| [CAP-model-selection-30](#cap-model-selection-30) | Model choice inside voice mode and other fixed-model features | yes | yes | partly | built | seen working by a person |  |
+| [CAP-model-selection-31](#cap-model-selection-31) | Set model and effort from another device | yes | unknown | unknown | off by decision | not verified |  |
+| [CAP-model-selection-32](#cap-model-selection-32) | Compare answers from several models | unknown | unknown | unknown | partly built | code inspected only |  |
+| [CAP-model-selection-33](#cap-model-selection-33) | Compute-based usage limits with 5-hour refresh and weekly cap | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-model-selection-34](#cap-model-selection-34) | Buy AI credits to continue past the plan limit | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-model-selection-35](#cap-model-selection-35) | Deep Think reasoning mode | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-model-selection-36](#cap-model-selection-36) | Separate model choice for Tasks | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-model-selection-01 Model picker on the composer
 
 A control next to the send box that names the model for the next message and lets the person switch it, also in the middle of a chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat); Claude Code for /model: yes**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): One menu next to the send button controls model, effort and thinking; changes apply from the next response; Enterprise admins may hide models or fix a default. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
@@ -62,6 +67,11 @@ A control next to the send box that names the model for the next message and let
 - **ChatGPT; Codex and Work for the second link: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): The picker sits in the composer on web and at the top on mobile; Thinking and Pro models show effort in the picker. [reviewed 2026-11-22] Plans: Enterprise, Edu. Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/models.md](https://learn.chatgpt.com/docs/models.md): Work and Codex show a control under the composer for model and reasoning effort; /model and --model in the CLI. [reviewed 2026-11-22] Apps: web, desktop, cli, ide.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): The model currently in use is shown at the bottom of the chat box and tapping it lists the models to switch to. Plans: Manual switching needs a Google AI plan per this page; the Gemini Apps help only needs sign-in.
+  - `IMG_1338` (checked 2026-11-12): The phone composer shows an Auto control next to the message box. Plans: unknown.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-04; docs/product/requirements.md M-MODEL-001). Every app shows the model the next message will use, lets the person switch it mid-chat, and applies the switch from the next message. The picker reads only the generated catalog and sits on the composer.
 
@@ -88,7 +98,7 @@ A control next to the send box that names the model for the next message and let
 
 A control that sets how hard a model thinks. Only the levels that model accepts are offered.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): Effort selector Low, Medium, High, Extra high, Max; each model has a default; higher effort uses more tokens. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
@@ -96,6 +106,11 @@ A control that sets how hard a model thinks. Only the levels that model accepts 
 - **ChatGPT and Codex: yes**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): Thinking slider with Instant, Medium, High, Extra High and a Pro option; Plus gets Medium and High, higher plans get more. [reviewed 2026-11-22] Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/models.md](https://learn.chatgpt.com/docs/models.md): Light/Low, Medium, High, Extra High levels in Work and Codex; higher effort costs time and tokens. [reviewed 2026-11-22] Apps: web, desktop, cli, ide.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): A thinking level of Low, Medium or High can be chosen after picking a model; Low is the default and the choice stays with that conversation; whether every model accepts every level is not stated. Plans: Google AI plans.
+  - `IMG_1345` (checked 2026-11-12): The phone composer shows a Thinking level control. Plans: unknown.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 8.2 (reasoning/thinking/effort controls in capability metadata); ledger S76.26). Each model's allowed effort levels come from the registry; each app offers and sends only those levels, defaults per model, and warns that higher effort uses more allowance. Levels beyond a plan's entitlement are shown as locked.
 
@@ -122,13 +137,17 @@ A control that sets how hard a model thinks. Only the levels that model accepts 
 
 A switch to turn extended thinking on or off where the model allows it. On always-thinking models the switch is absent and effort is the control.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): Thinking toggle shows an expandable Thinking section with a timer; cannot be turned off on the newest models, so lower the effort. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
   - [https://code.claude.com/docs/en/interactive-mode.md](https://code.claude.com/docs/en/interactive-mode.md): Option/Alt+T toggles extended thinking; no effect on always-thinking models. [reviewed 2026-11-22] Apps: cli.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/11989085-what-is-chatgpt-go](https://help.openai.com/en/articles/11989085-what-is-chatgpt-go): Free and Go reach a thinking option through Think or Think harder in the + menu. [reviewed 2026-11-22] Plans: Go. Apps: web, ios, android.
+- **Gemini web app and phone app: partly**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Reasoning depth is set with Low, Medium and High levels; a separate on or off thinking switch is not described. Plans: Google AI plans.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Show a thinking switch only when the model can turn thinking off; for always-on models hide it and explain that effort is the control. Show thinking text only where the route sends it.
 
@@ -154,13 +173,18 @@ A switch to turn extended thinking on or off where the model allows it. On alway
 
 A choice that lets the product pick the model for each message, instead of the person.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): The page describes picking a model and effort by hand; no automatic per-message model choice is listed for the chat apps. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Enterprise with flexible pricing can route Auto reasoning requests to a smaller thinking model; separately, automatic Instant-to-thinking switching was retired for Enterprise and Edu. [reviewed 2026-11-22] Plans: Enterprise, Edu. Apps: web.
   - [https://help.openai.com/en/articles/9624314-model-release-notes](https://help.openai.com/en/articles/9624314-model-release-notes): An earlier single auto-switching system for all logged-in users; current consumer behavior is not stated on the pages saved. [reviewed 2026-11-22] Apps: web.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Auto picks a fast model and a thinking level for each prompt while conserving usage. Plans: all, including no plan.
+  - [https://support.google.com/gemini/answer/17004136?hl=en](https://support.google.com/gemini/answer/17004136?hl=en) (checked 2026-12-07): Auto is the default for people without a Google AI plan, and turning smart model selection off gives the lightest model for every reply; this page names Flash-Lite, Flash and Pro, a naming the model page 18648722 does not use. Plans: No plan.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Multi-provider model selection; Auto aliases admitted by the managed chat API); ledger S79.01, S79.16). Auto is the default on every app. It picks a model per message from the registry using task, plan, quota, health and privacy, never picks a model the plan or mode cannot use, and a person's explicit pick is never silently swapped.
 
@@ -187,12 +211,16 @@ A choice that lets the product pick the model for each message, instead of the p
 
 Each answer shows the model that actually produced it, and says when Auto or a fallback chose it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/15363606-why-claude-switched-models-in-your-conversation-with-fable-models](https://support.claude.com/en/articles/15363606-why-claude-switched-models-in-your-conversation-with-fable-models): On a safety fallback Claude labels the answering model in the same conversation and keeps the picker on the fallback model. [reviewed 2026-11-22] Apps: web, desktop, ios, android, cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 4.3 and label rules (show provider, model and mode labels); ledger S15.32, S79.26, S79.27). Every answer discloses the serving model. When Auto chose it, or a fallback replaced the pick, the answer says so with a short reason. The label survives reload and sharing.
 
@@ -219,7 +247,7 @@ Each answer shows the model that actually produced it, and says when Auto or a f
 
 Plan decides which models and effort levels a person can pick, with the largest models on higher plans.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan): The largest model family is not on Free; Max, Ultra and premium seats can spend up to half the weekly limit on it, Pro and standard seats use credits. [reviewed 2026-11-22] Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android, cli.
@@ -227,6 +255,12 @@ Plan decides which models and effort levels a person can pick, with the largest 
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Small model on every plan; larger models start on Plus; legacy models only on Plus and Pro; context windows grow by plan. [reviewed 2026-11-22] Plans: Free, Go, Plus, Pro. Apps: web.
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): Thinking levels by plan: Plus gets Medium and High; Pro, Business and Enterprise add Extra High and Pro effort. [reviewed 2026-11-22] Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Auto and Hydrogen on AI Plus, adding Neon on AI Pro and Carbon on AI Ultra; higher-tier models show a lock; the table for the no-plan row did not read cleanly. Plans: Plus, Pro, Ultra.
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plans page lists (model name) on Plus, Neon on Pro and Carbon with Neon on Ultra. Plans: Plus, Pro, Ultra.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.10.13 names (model name) Argon as the frontier model for Pro and Ultra subscribers, a name the model page does not use. Plans: Pro, Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md; docs/product/commercial.md; ledger S15.18). Which models and effort levels each plan can pick is read from the one AGI Subscription entitlement and the catalog, identical on every app. Locked rows name the plan that unlocks them. Plan names follow the owner decision (Premium, Max, Ultra).
 
@@ -252,12 +286,18 @@ Plan decides which models and effort levels a person can pick, with the largest 
 
 A disabled model option says why: plan, workspace role, capacity, usage limit with reset time or recent plan change.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/17444146](https://support.claude.com/en/articles/17444146): Explains a model removed from the selector, where it is still available and that old chats continue on its replacement. [reviewed 2026-11-22] Plans: Free, Pro, Max. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10258669-troubleshooting-model-feature-access](https://help.openai.com/en/articles/10258669-troubleshooting-model-feature-access): A model may look disabled due to capacity, workspace permissions, usage limits with reset time, flags or recent plan changes; fixes are listed. [reviewed 2026-11-22] Apps: web.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Models above the plan carry a lock icon and need an eligible upgrade. Plans: all.
+  - [https://support.google.com/gemini/answer/16275805?hl=en](https://support.google.com/gemini/answer/16275805?hl=en) (checked 2026-12-07): The app warns when nearing a limit and again at it, with the time the limit refreshes. Plans: all.
+  - `IMG_1345` (checked 2026-11-12): The phone picker shows a plan-gated entry named Code and analysis. Plans: unknown.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A disabled model row says the reason in one short line: plan needed, admin policy, usage limit with reset time, provider outage, or model retiring. Clicking a plan-locked row opens an upgrade view and sends nothing.
 
@@ -283,13 +323,18 @@ A disabled model option says why: plan, workspace role, capacity, usage limit wi
 
 The smallest model is on every plan including Free, with the larger ones locked. Free users get a plain default.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/17444146](https://support.claude.com/en/articles/17444146): The previous small model left the selector on Free, Pro and Max and was replaced by a newer small model. [reviewed 2026-11-22] Plans: Free, Pro, Max. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): Free and Go get the small model for Instant and a Think option; no larger model. [reviewed 2026-11-22] Plans: Free, Go. Apps: web, ios, android.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): The small model is the only newest-family model on Free and Go. [reviewed 2026-11-22] Plans: Free, Go. Apps: web.
+- **Gemini web app and phone app: partly**
+  - [https://support.google.com/gemini/answer/17004136?hl=en](https://support.google.com/gemini/answer/17004136?hl=en) (checked 2026-12-07): People without a plan are on Auto by default, mostly answered by the lightest model, with the stronger ones used when a prompt needs deeper reasoning (page describes October 2026 changes and names Flash-Lite, Flash and Pro). Plans: No plan.
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): The newer model page says manual switching needs a Google AI plan, so a Free user sees Auto rather than a choice. Plans: No plan.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (provider-funded free chat models, owner decision 2026-10-04); docs/runbooks/free-quota-models.md). Free chat runs on a provider-funded free model that answers any plain question. A message that needs something the free model cannot do (web search, research, code run, Office file, skill, connected app, unreadable file) is answered by the account's Auto model for that one message with a saved note, and the chat stays on the free model.
 
@@ -315,12 +360,32 @@ The smallest model is on every plan including Free, with the larger ones locked.
 
 The picker warns that a model or effort uses limits faster, and usage pages split by model.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work): Lower effort, turning thinking off where possible and disabling unneeded connectors reduce usage. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
 - **Codex and ChatGPT Work: yes**
   - [https://help.openai.com/en/articles/20001516](https://help.openai.com/en/articles/20001516): Estimated local messages per five-hour window by model; higher effort and faster modes use more allowance. [reviewed 2026-11-22] Plans: Plus, Business. Apps: desktop, web.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Higher-tier models and higher thinking levels use more of the usage allowance. Plans: all.
+  - [https://support.google.com/gemini/answer/17004136?hl=en](https://support.google.com/gemini/answer/17004136?hl=en) (checked 2026-12-07): Heavier use named includes media generation, Deep Research, the Pro model and extended thinking or Deep Think; usage is compute-based. Plans: all.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Mobile and Chrome model pickers show no cost cue on a heavier model.
+
+Entry point: Model picker in the chat composer; Settings > Usage Size of the work: small.
+
+- web: built: picker row says 'Can use plan limits faster than other models' for premium models; Usage settings show a proprietary-share weekly bar (owner rule 2026-12-01)
+- mobile: usage bars built; no cue in picker rows (grep found none)
+- desktop: same hosted web page
+- cli: not checked
+- chrome: usage bars built; no picker cue found
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ComposerFooter.tsx:336`; `apps/web/features/chat/components/Composer/ComposerFooter.tsx:724-727`; `packages/contracts/types/src/usage-vocabulary.ts:48`; `apps/mobile/src/features/settings/cloud-usage/index.tsx`; `apps/extension/src/features/side-panel/usageWindows.ts`
 
 **AGI requirement** (inferred; source: competitor parity). Each model row and effort level shows a plain relative cost cue taken from catalog price and the plan allowance. The usage page breaks use down by model.
 
@@ -346,12 +411,17 @@ The picker warns that a model or effort uses limits faster, and usage pages spli
 
 A switch that serves the same model faster at a higher price in allowance.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (and claude.ai/code): yes**
   - [https://code.claude.com/docs/en/fast-mode.md](https://code.claude.com/docs/en/fast-mode.md): /fast runs supported models up to 2.5 times faster at higher per-token cost; falls back to standard speed at the fast rate limit. [reviewed 2026-11-22] Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli, ide, web.
 - **Codex and ChatGPT Work: yes**
   - [https://learn.chatgpt.com/docs/agent-configuration/speed.md](https://learn.chatgpt.com/docs/agent-configuration/speed.md): Standard, Fast, Ultrafast picker in Work and Codex; faster modes consume more allowance or credits. [reviewed 2026-11-22] Plans: Ultrafast: Pro, Enterprise, Edu. Apps: web, desktop, ios, android, cli, ide.
+- **Gemini app (web, Android, iPhone): no**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plan table lists different models per tier and usage multipliers, and no switch that serves the same model faster for a higher allowance cost; Google's Fast label names a separate model. Plans: Free, AI Plus, AI Pro, AI Ultra.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): The usage-limits page describes plan multipliers, a refresh every 5 hours and optional purchased credits but no priority or speed mode. Plans: All plans.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Where a route offers a faster tier, a Fast switch appears for that model, states the extra allowance cost, respects plan and workspace policy, and falls back to standard speed with a notice at a limit.
 
@@ -378,12 +448,16 @@ A switch that serves the same model faster at a higher price in allowance.
 
 A second, faster tier on the newest models, limited to top plans.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **Codex and ChatGPT Work: yes**
   - [https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex): Ultrafast low-latency mode draws allowance at a multiple; available on Pro 200 and Pro 500, eligible Enterprise and Edu; not on Plus, Pro 100 or Business. [reviewed 2026-11-22] Plans: Pro 200, Pro 500, Enterprise, Edu. Apps: web, desktop, cli.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not required until the owner decides. If built, it is a registry speed tier gated by plan and workspace policy.
 
@@ -407,13 +481,19 @@ A second, faster tier on the newest models, limited to top plans.
 
 An effort setting above the top level that lets the product plan a workflow or split work across subagents.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): Ultracode toggle has Claude orchestrate dynamic workflows at the current effort; /effort ultracode or --effort ultracode. [reviewed 2026-11-22] Apps: cli, ide.
 - **Codex and ChatGPT Work: yes**
   - [https://learn.chatgpt.com/docs/models.md](https://learn.chatgpt.com/docs/models.md): Ultra mode uses subagents to split work in parallel; not supported on the smallest model; enable in settings. [reviewed 2026-11-22] Plans: eligible accounts. Apps: web, desktop, cli, ide.
   - [https://learn.chatgpt.com/docs/agent-configuration/subagents.md](https://learn.chatgpt.com/docs/agent-configuration/subagents.md): Ultra intelligence level proactively delegates to subagents on supported models. [reviewed 2026-11-22] Plans: eligible accounts. Apps: web.
+- **Gemini app (models page showed the Android picker); Ultra only: partly**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): The models page lists thinking levels Low, Medium and High and says nothing about a higher level that delegates to subagents. Plans: Manual model and level choice needs a Google AI plan; Carbon needs Ultra.
+  - [https://antigravity.google/docs/slash-commands/](https://antigravity.google/docs/slash-commands/) (checked 2026-12-07): Antigravity's /effort sets reasoning effort, and separate commands (/boost for multi-agent deep reasoning, /teamwork, /run-workflow) delegate to many agents, with /boost and /teamwork on paid plans only, so delegation exists as commands rather than as a top effort level. Plans: /boost and /teamwork paid plans only.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The 2025.12.04 entry says Deep Think, for Ultra subscribers, uses parallel reasoning; no entry describes subagent delegation by an effort setting, so this is a near equivalent only. Plans: Ultra.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (coding tools only)). Not required until the owner decides. If built, a top effort option starts parallel workers, shows their models and cost, and obeys plan and trust boundaries.
 
@@ -437,12 +517,16 @@ An effort setting above the top level that lets the product plan a workflow or s
 
 A word in the prompt (ultrathink) raises reasoning for that one turn.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): Including ultrathink requests deeper reasoning for that turn and raises effort; can be disabled by env var. [reviewed 2026-11-22] Apps: cli, ide, desktop.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (Claude Code only)). Not required until the owner decides.
 
@@ -466,13 +550,17 @@ A word in the prompt (ultrathink) raises reasoning for that one turn.
 
 A flagged request is answered by a different model in the same chat, with a notice, and a setting decides whether to switch or pause.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/17161993-why-claude-switched-models-in-your-conversation-with-sonnet-5-5](https://support.claude.com/en/articles/17161993-why-claude-switched-models-in-your-conversation-with-sonnet-5-5): A narrow set of risky requests go to an older model in the same chat with a visible notice; the picker stays there until switched back; toggle in Settings > Capabilities. [reviewed 2026-11-22] Apps: web, desktop, ios, android, cli.
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): switchModelsOnFlag setting: Ask each time pauses; subagents fail rather than ask. [reviewed 2026-11-22] Apps: cli.
 - **ChatGPT: partly**
   - [https://learn.chatgpt.com/docs/enterprise/workspace-model-availability.md](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability.md): Tasks on the newest model can pause for review under safety monitoring. [reviewed 2026-11-22] Plans: Enterprise, Edu. Apps: web.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (inferred; source: competitor parity). If a safety rule moves a turn to another model, the answer says so and why, the person can choose switch or pause, and the choice is a setting on every app.
 
@@ -498,13 +586,18 @@ A flagged request is answered by a different model in the same chat, with a noti
 
 When the chosen model is overloaded, retired or out of allowance, the product tries another model and tells the person.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): --fallback-model or fallbackModel chain (up to three) switches for the turn when the primary is overloaded or unavailable; applies to subagents. [reviewed 2026-11-22] Apps: cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): Pro 200 falls back to a lower thinking model at the weekly limit. [reviewed 2026-11-22] Plans: Pro. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/9624314-model-release-notes](https://help.openai.com/en/articles/9624314-model-release-notes): Paid plans get a smaller thinking model as a fallback at rate limits; it is not in the picker. [reviewed 2026-11-22] Plans: Free, Go, Plus, Pro. Apps: web, ios, android.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): At the usage limit on a paid plan, chats continue on the fast lightweight model, with upgrade or buying AI credits as the ways to get the larger model back. Plans: Plus, Pro, Ultra.
+  - [https://support.google.com/gemini/answer/16275805?hl=en](https://support.google.com/gemini/answer/16275805?hl=en) (checked 2026-12-07): Subscribers who reach the limit can keep chatting with Flash-Lite until the refresh. Plans: Plus, Pro, Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: ledger S79.16, S79.20; docs/product/requirements.md section 4.3). On provider failure, quota end or retirement, a healthy eligible route is tried, the answer says which model answered and why, and an explicit pick is never silently swapped (the person is asked or told).
 
@@ -530,7 +623,7 @@ When the chosen model is overloaded, retired or out of allowance, the product tr
 
 When the chosen model lacks an ability (images, files, tools, search), the product says so, offers a switch or reroutes, and never pretends the ability exists.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): Voice mode lets you switch model family mid-call; the largest family is not available in voice. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
@@ -538,6 +631,10 @@ When the chosen model lacks an ability (images, files, tools, search), the produ
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt](https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt): Intelligent UI works at every reasoning level except Pro, and not in Work or Voice. [reviewed 2026-11-22] Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web.
   - [https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex): Newest models are selectable in Work and Codex, not regular Chat. [reviewed 2026-11-22] Plans: Paid plans. Apps: web, desktop, cli.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 4.3 (Capability Honesty), M-MODEL-005, M-FILE-002; ledger S76.03, S76.21, S79.21, S15.34, S15.35). AGI never claims a model can do something its capability metadata does not prove. Controls for files, images and tools follow the chosen model. If a model cannot serve a message, the person is offered a one-click switch or keeps or removes the attachment, and Local models that cannot call tools hide tool use.
 
@@ -564,12 +661,16 @@ When the chosen model lacks an ability (images, files, tools, search), the produ
 
 From a reply, rerun it on another model without changing the chat's model.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Retry menu simplified to regenerate with Thinking or Pro from the three-dot menu. [reviewed 2026-11-22] Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
+- **Gemini web app and phone app: unknown**
+  - [https://support.google.com/gemini/answer/14262426](https://support.google.com/gemini/answer/14262426) (checked 2026-12-07): Regenerate is offered only on the latest reply and the page does not say the model can be changed for it. Plans: not stated; sign-in required.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity (ChatGPT only)). A reply menu offers Try again with a list of eligible models; the chat's own model stays as it was.
 
@@ -595,12 +696,16 @@ From a reply, rerun it on another model without changing the chat's model.
 
 Settings that decide which model and effort a new chat starts with, plus per-project and per-conversation overrides.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): Order of precedence: /model, --model, ANTHROPIC_MODEL, settings, default; Resumed sessions keep their saved model; per-model default effort. [reviewed 2026-11-22] Apps: cli.
 - **Codex and ChatGPT Work: yes**
   - [https://learn.chatgpt.com/docs/models.md](https://learn.chatgpt.com/docs/models.md): Default local model set in config.toml shared by desktop, CLI and IDE; new Work chats start on a mid model at a light level. [reviewed 2026-11-22] Apps: desktop, cli, ide, web.
+- **Gemini web app and phone app: partly**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): A chosen model and thinking level stay with that conversation when you return; Auto is the starting choice and no setting for a different default is described. Plans: Google AI plans.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: owner decision recorded in comparison rows (new chats start on Auto, model-agnostic); ledger S15.09, S15.29, S15.30, S79.03). New chats start on Auto unless the person set a lasting default; a project can set its own default; a conversation keeps its own model. Defaults sync across apps for one account.
 
@@ -626,12 +731,20 @@ Settings that decide which model and effort a new chat starts with, plus per-pro
 
 Workspace admins allow or block models and providers, set a default model and a maximum effort, and pin Fast mode, per role.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12138966-release-notes](https://support.claude.com/en/articles/12138966-release-notes): Enterprise admins restrict which models and effort levels users can access. [reviewed 2026-11-22] Plans: Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/enterprise/workspace-model-availability.md](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability.md): Workspace model settings per workspace and role; settings do not carry over to Codex desktop, CLI, IDE or API. [reviewed 2026-11-22] Plans: Enterprise, Edu. Apps: web, desktop, cli, ide.
+- **Workspace admin console for the Gemini app and Gemini Enterprise: unknown**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Work or school accounts depend on Workspace licensing; no admin allow or block list for models is described on this page. Plans: Workspace.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app) (checked 2026-12-07): The admin overview lists service on/off, history retention and mobile blocking, and links guides for sharing and skills, but shows no model allow list, default model or effort cap. Plans: Workspace editions with the Gemini app.
+  - [https://docs.cloud.google.com/gemini/enterprise/docs/before-you-begin](https://docs.cloud.google.com/gemini/enterprise/docs/before-you-begin) (checked 2026-12-07): The Gemini Enterprise setup guide names admin roles, identity and Model Armor safety templates but no per-model allow or block control. Plans: Gemini Enterprise.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Workspace admins set allowed models and providers, a default model, a maximum effort and Fast mode, per role and person, and the same policy applies on every app.
 
@@ -657,12 +770,16 @@ Workspace admins allow or block models and providers, set a default model and a 
 
 Newly launched models start disabled in managed workspaces until an owner turns them on.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: partly**
   - [https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan): On Enterprise the newest largest-family model stays off until an admin enables it, then is added to roles after seven days unless opted out. [reviewed 2026-11-22] Plans: Enterprise. Apps: web, desktop, cli.
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/workspace-model-availability.md](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability.md): Newly launched frontier models start disabled until an admin enables them. [reviewed 2026-11-22] Plans: Enterprise, Edu. Apps: web.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: not built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor parity). Not required until the owner decides. If built, new catalog models start off in managed workspaces.
 
@@ -686,7 +803,7 @@ Newly launched models start disabled in managed workspaces until an owner turns 
 
 A model leaving soon shows its date; retired models are removed and old chats continue on a replacement.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/12738598-adapt-to-new-model-personas-after-deprecations](https://support.claude.com/en/articles/12738598-adapt-to-new-model-personas-after-deprecations): Models are retired roughly a year after release; carry style across with memory, past chat search and projects. [reviewed 2026-11-22] Apps: all chat apps.
@@ -694,6 +811,14 @@ A model leaving soon shows its date; retired models are removed and old chats co
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001053-what-to-expect-when-models-change](https://help.openai.com/en/articles/20001053-what-to-expect-when-models-change): When models are retired, prior conversations and shared background carry to newer models. [reviewed 2026-11-22] Apps: web, ios, android.
   - [https://help.openai.com/en/articles/20001051](https://help.openai.com/en/articles/20001051): Listed retired models and their replacements with dates. [reviewed 2026-11-22] Apps: web, ios, android.
+- **Gemini app (models page showed the Android picker): unknown**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Availability is subject to change without notice; no retirement date or replacement notice is described. Plans: n/a.
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): The models page lists the current models and plan access and has no retirement, deprecation or replacement notice. Plans: n/a.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release notes through November 2026 announce new models and the Gems-to-skills transition, but none says a chat model is being retired or what old chats move to; look at the model picker and an old chat in the signed-in app. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: ledger S15.20, S76.37, S91.06; docs/product/definition.md (family slots in the catalog)). The registry carries each model's lifecycle. Retiring models show a date in the picker; retired models are removed; old chats continue on a named replacement; scheduled tasks and saved defaults move automatically with a notice.
 
@@ -719,13 +844,17 @@ A model leaving soon shows its date; retired models are removed and old chats co
 
 A toggle that shows older or legacy models in the picker for people who want them.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): More models lists the other models beyond the default ones. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Older models can be selected only on Plus and Pro. [reviewed 2026-11-22] Plans: Plus, Pro. Apps: web.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Configure menu toggles legacy models and auto-switch to thinking. [reviewed 2026-11-22] Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
+- **unknown: unknown**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): The model page lists only Auto, Hydrogen, Neon and Carbon and gives no older-models toggle. Plans: n/a.
+
+**AGI status as of 2026-11-24: not built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor parity). Not required until the owner decides.
 
@@ -749,12 +878,31 @@ A toggle that shows older or legacy models in the picker for people who want the
 
 The picker or plan page shows how much a model or plan can hold.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans](https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans): Chat context by model on paid plans: 1M, 500K or 200K depending on model; Claude Code separate. [reviewed 2026-11-22] Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android, cli.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Instant context window 27K on Free, 54K on Go and Plus, 128K on Pro; reasoning window by plan. [reviewed 2026-11-22] Plans: Free, Go, Plus, Pro. Apps: web.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/16275805?hl=en](https://support.google.com/gemini/answer/16275805?hl=en) (checked 2026-12-07): Context window is stated per plan: 32k tokens with no plan, 128k on AI Plus, 1 million on AI Pro and Ultra. Plans: all.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Mobile shows the plan window only, and a long-context variant cannot be picked.
+
+Entry point: Composer model picker > model details Size of the work: small.
+
+- web: built: model catalogue detail shows 'Context ceiling' per model and is mounted in the picker; no long-context variant choice
+- mobile: model service carries contextWindow; UI shows plan window only (per study, not re-read)
+- desktop: same hosted web page
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ModelCatalogue.tsx:263`; `apps/web/features/chat/components/Composer/ComposerFooter.tsx:1675`; `apps/mobile/src/features/model-picker/service.ts:162`
 
 **AGI requirement** (stated requirement; source: ledger S15.15, S76.28). Each model row shows its context size from the registry; plan limits that cut it are stated.
 
@@ -780,12 +928,16 @@ The picker or plan page shows how much a model or plan can hold.
 
 Help choosing a model: one line per model, or a recommender that suggests model and effort for a task.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code](https://support.claude.com/en/articles/14552983-models-usage-and-limits-in-claude-code): Large model for hard problems, mid model for most work, small model for quick tasks. [reviewed 2026-11-22] Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **Codex and ChatGPT Work: yes**
   - [https://learn.chatgpt.com/docs/model-selection.md](https://learn.chatgpt.com/docs/model-selection.md): Model line-up guidance, model and effort pairings, and an interactive recommender widget. [reviewed 2026-11-22] Apps: web, desktop, cli, ide.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Each model has a one-line description (Hydrogen balanced and fast, Neon deeper analysis, Carbon strongest for coding and long problems) and each thinking level is described; no recommender is described. Plans: all.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-05). The picker may give at most one short line per model; any recommender is optional and needs an owner call.
 
@@ -810,12 +962,16 @@ Help choosing a model: one line per model, or a recommender that suggests model 
 
 A worker model consults a stronger model before acting, when stuck or before finishing.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/advisor.md](https://code.claude.com/docs/en/advisor.md): Advisor sees the full transcript; must rank at or above the main model; /advisor sets it; works on some providers only. [reviewed 2026-11-22] Plans: Subscription and API. Apps: cli, desktop.
 - **ChatGPT, Codex: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-07). Not required for chat. The owner decided not to build it for web or desktop chat because neither chat product offered it; CLI has it.
 
@@ -840,12 +996,16 @@ A worker model consults a stronger model before acting, when stuck or before fin
 
 A hybrid setting: the larger model plans, the cheaper one executes.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): opusplan uses the large model in plan mode and the mid model for execution. [reviewed 2026-11-22] Apps: cli.
 - **Codex: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (Claude Code only)). Not required until the owner decides.
 
@@ -869,12 +1029,16 @@ A hybrid setting: the larger model plans, the cheaper one executes.
 
 Each helper agent can use its own model and effort, with a global default and an admin allow list.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/sub-agents.md](https://code.claude.com/docs/en/sub-agents.md): Subagent model and effort fields; org allow list falls back with a warning; /tasks shows each subagent's model. [reviewed 2026-11-22] Plans: Team, Enterprise for the allow list. Apps: cli.
 - **Codex and ChatGPT Work: partly**
   - [https://learn.chatgpt.com/docs/agent-configuration/subagents.md](https://learn.chatgpt.com/docs/agent-configuration/subagents.md): Subagent levels and Ultra delegation depend on the selected model. [reviewed 2026-11-22] Plans: eligible accounts. Apps: web.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Agent files may set a model; a subagent never uses a model outside the plan, policy or trust mode.
 
@@ -899,12 +1063,17 @@ Each helper agent can use its own model and effort, with a global default and an
 
 The person points the tool at their own provider key or gateway and picks models from it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): A custom model option and gateway model discovery add entries to the /model picker. [reviewed 2026-11-22] Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/models.md](https://learn.chatgpt.com/docs/models.md): Codex can use a gateway or custom provider with a compatible Responses API endpoint. [reviewed 2026-11-22] Apps: desktop, cli, ide.
+- **Gemini CLI (not the consumer app, which offers only Google's own models): partly**
+  - [https://geminicli.com/docs/get-started/authentication/](https://geminicli.com/docs/get-started/authentication/) (checked 2026-12-07): The CLI signs in with Google, a Gemini API key from AI Studio, or Vertex AI credentials; the page mentions no custom base URL, other providers or gateway. Plans: Not stated on the page.
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The consumer plan table lists only Google models. Plans: All plans.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md trust modes; docs/product/requirements.md M-MODEL-004). BYOK routes in the picker are provider-labeled and gated; a move from Local to BYOK is an explicit fork with consent and a visible provider label.
 
@@ -929,12 +1098,16 @@ The person points the tool at their own provider key or gateway and picks models
 
 The person picks a model that runs on their own device, free and without sending data out.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - no page found in the saved documentation
 - **ChatGPT: no**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md M-MODEL-002, M-MODEL-003; docs/product/definition.md (Local trust mode)). Mobile and desktop offer free on-device models with clear states (installed, downloadable, unavailable, runtime offline). Auto in Local costs nothing and picks only local models. Locked cloud rows say sign-in required.
 
@@ -961,12 +1134,17 @@ The person picks a model that runs on their own device, free and without sending
 
 Voice and research have their own model rules, separate from the chat picker.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): Voice starts on the last used model family and updates to its latest; a selector switches families mid-call. [reviewed 2026-11-22] Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Deep research runs on the latest model by default; users may pick a legacy one. [reviewed 2026-11-22] Apps: web.
+- **Gemini app (models page: Android picker; Live page: Android and not on web): partly**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): Models are listed separately for chats and for tasks by plan (for example Plus gets Hydrogen for tasks, Pro adds Neon, Ultra adds Carbon), so tasks have their own model rules apart from the chat picker. Plans: Plus, Pro and Ultra differ.
+  - [https://support.google.com/gemini/answer/15274899?hl=en](https://support.google.com/gemini/answer/15274899?hl=en) (checked 2026-12-07): The Gemini Live page names no model and no model choice for voice; it only lets a conversation switch between Live and text. Plans: Not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A feature that uses a fixed or different model says which one and why. Research and voice follow the registry and the plan.
 
@@ -991,12 +1169,16 @@ Voice and research have their own model rules, separate from the chat picker.
 
 Pick the model and effort for a running session from a phone or browser.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/remote-control.md](https://code.claude.com/docs/en/remote-control.md): Model and effort picked on a connected device apply to that machine's session. [reviewed 2026-11-22] Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, ios, android.
 - **Codex: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: off by decision.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: owner decision 2026-11-14 recorded in the comparison rows (Remote Control hidden in v1)). Not required in v1; Remote Control is hidden on mobile by owner decision.
 
@@ -1020,12 +1202,16 @@ Pick the model and effort for a running session from a phone or browser.
 
 One prompt sent to several models and the answers shown side by side.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: AGI only). AGI keeps it; no competitor evidence needed.
 
@@ -1044,6 +1230,75 @@ One prompt sent to several models and the answers shown side by side.
 1. Send one prompt to two models: two attributed answers appear, each charged.
 
 **Verification: code inspected only.** No person-run result.
+
+## CAP-model-selection-33 Compute-based usage limits with 5-hour refresh and weekly cap
+
+Allowance is measured in compute, refreshes every 5 hours and is capped weekly, scaled by plan.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/16275805?hl=en](https://support.google.com/gemini/answer/16275805?hl=en) (checked 2026-12-07): No plan gets standard limits, AI Plus 2x, AI Pro 4x, AI Ultra 5x or 20x the Pro limit; the limit refreshes every 5 hours until the weekly limit. Plans: all.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-model-selection-34 Buy AI credits to continue past the plan limit
+
+Paid-plan users can buy extra usage credits when they reach a limit.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/16275805?hl=en](https://support.google.com/gemini/answer/16275805?hl=en) (checked 2026-12-07): AI Pro and AI Ultra subscribers can buy AI credits at a limit. Plans: Pro, Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-model-selection-35 Deep Think reasoning mode
+
+A prompt-bar mode for extended reasoning on hard problems.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app: yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.02.12 says an upgraded (model name) Deep Think is selected as Deep Think in the prompt bar for Ultra subscribers. Plans: Ultra.
+  - [https://support.google.com/gemini/answer/17004136?hl=en](https://support.google.com/gemini/answer/17004136?hl=en) (checked 2026-12-07): The limits page lists extended thinking or Deep Think among the heavier uses of the allowance; the model page 18648722 does not mention it, and its current status is unconfirmed. Plans: all.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-model-selection-36 Separate model choice for Tasks
+
+Background Tasks have their own model list apart from Chats.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): The model table has separate Chats and Tasks columns, with Tasks offering Hydrogen on every plan and Neon and Carbon on higher plans. Plans: Plus, Pro, Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

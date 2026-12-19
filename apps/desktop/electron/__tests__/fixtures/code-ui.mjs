@@ -84,7 +84,7 @@ import { CloudCodePage } from '@/features/code/CloudCodePage';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const api = {
   list: async () => ({
-    availability: { deploymentEnabled: true, planEntitled: true, planTier: 'pro', maxSessions: 5 },
+    availability: { deploymentEnabled: true, planEntitled: true, planTier: 'premium', maxSessions: 5 },
     sessions: [],
     runtimes: [],
   }),

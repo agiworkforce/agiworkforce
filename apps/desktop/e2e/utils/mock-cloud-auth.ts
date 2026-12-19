@@ -98,7 +98,7 @@ export async function injectMockCloudAuth(
             planDisplayName: seededPlanTier === 'max' ? 'Max' : seededPlanTier,
             subscriptionStatus: seededSubscriptionStatus,
             subscriptionFetchStatus: 'succeeded',
-            isPro: true,
+            isPaid: true,
             isEnterprise: false,
             featureFlags: {},
             lastSyncedAt: Date.now(),

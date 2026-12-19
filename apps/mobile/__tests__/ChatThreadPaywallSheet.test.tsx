@@ -117,7 +117,7 @@ import type { PaywallErrorState } from '../stores/chatStore';
 
 const IMAGE_PAYWALL: PaywallErrorState = {
   feature: 'image_generation',
-  requiredTier: 'pro',
+  requiredTier: 'premium',
   reason: 'Image generation is not part of this plan.',
   code: null,
   recoveryAction: 'upgrade',
@@ -173,7 +173,7 @@ describe('the paywall sheet of a conversation', () => {
     expect(mockPaywallProps).toMatchObject({
       openOnMount: true,
       feature: 'image_generation',
-      requiredTier: 'pro',
+      requiredTier: 'premium',
     });
   });
 

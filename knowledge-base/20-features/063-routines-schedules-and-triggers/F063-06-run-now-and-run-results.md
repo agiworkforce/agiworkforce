@@ -5,7 +5,7 @@ title: "Run now and run results"
 aliases: ["Run now", "Run History", "Latest result", "View Output", "Scheduled runs (mobile)", "Code: Run Schedule Now", "Code: Show Schedule Runs", "agi schedules run", "agi schedules runs", "Next run", "Last run", "S63.19 S63.20 S63.21 S63.22 S63.23"]
 area: "63 Routines, schedules, and triggers"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "built", chrome: "partial"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S63.19", "S63.20", "S63.21", "S63.22", "S63.23"]
 depends_on: ["F063-02", "F063-03", "F063-04", "F063-05", "surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:cloud", "table:scheduled_task_runs", "api:POST /api/schedules/{id}/runs", "api:GET /api/schedules/{id}/runs", "SYS-chat-turn-pipeline", "SYS-subscriptions-entitlements-and-usage", "SYS-model-catalog-and-routing", "SYS-inference-providers", "SYS-observability-and-operations", "SYS-agents-tools-and-automation"]
@@ -29,7 +29,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
 | Mobile | built | built | not seen by a person |
-| CLI | built (this page lists unfinished parts) | partly built | not seen by a person |
+| CLI | built | built | not seen by a person |
 | VS Code | built | built | not seen by a person |
 | Chrome | built (this page lists unfinished parts) | partly built | not seen by a person |
 

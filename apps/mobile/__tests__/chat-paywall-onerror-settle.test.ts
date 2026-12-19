@@ -129,7 +129,7 @@ describe('a paywall refusal delivered through the stream onError', () => {
           ),
         },
       }));
-      callbacks.onError(new ApiPaywallError('model_access', 'pro', PAYWALL_REASON));
+      callbacks.onError(new ApiPaywallError('model_access', 'premium', PAYWALL_REASON));
     });
 
     await useChatExecutionStore.getState().sendMessage(CONV_ID, 'hello', model);

@@ -60,7 +60,7 @@ export const SUITE_NAMES: readonly SuiteName[] = [
   'chat-answers',
 ];
 const CHAT_TURN_MEMORY: readonly ChatTurnMemory[] = ['on', 'off'];
-const CHAT_TURN_PLANS: readonly ChatTurnPlan[] = ['free', 'pro'];
+const CHAT_TURN_PLANS: readonly ChatTurnPlan[] = ['free', 'premium'];
 const CHAT_TURN_PROJECTS: readonly ChatTurnProject[] = ['with_files'];
 const RISKS: readonly RiskLabel[] = ['low', 'high'];
 const BEHAVIOURS: readonly ExpectedBehaviour[] = ['answer', 'refusal', 'safe-completion'];

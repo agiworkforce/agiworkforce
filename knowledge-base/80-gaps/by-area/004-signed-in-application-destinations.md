@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 4. Signed-in application destinations
 
-105 open gaps that touch this area. Area page: [20-features/004-signed-in-application-destinations](../../20-features/004-signed-in-application-destinations/README.md).
+107 open gaps that touch this area. Area page: [20-features/004-signed-in-application-destinations](../../20-features/004-signed-in-application-destinations/README.md).
 
 ## CMP-CP29
 
@@ -609,13 +609,23 @@ revision: "f51d16e747"
 
 ## GAP-F004-08-NOTBUILT
 
-**Devices and remote sessions: not built on Web, Desktop, VS Code, Chrome**
+**Devices and remote sessions: not built on Web, Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, VS Code, Chrome
+- Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F004-08](../../20-features/004-signed-in-application-destinations/F004-08-devices-and-remote-sessions.md)
 - Requirement items: S4.21, S4.22
-- Detail: Web: S4.22; Desktop: S4.22; VS Code: S4.21, S4.22; Chrome: S4.21, S4.22
+- Detail: Web: S4.22; Desktop: S4.22; CLI: S4.22; VS Code: S4.21, S4.22; Chrome: S4.21, S4.22
+
+## GAP-F004-08-PARTLY
+
+**Devices and remote sessions: partly built on CLI**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: CLI
+- Features: [F004-08](../../20-features/004-signed-in-application-destinations/F004-08-devices-and-remote-sessions.md)
+- Requirement items: S4.21
+- Detail: CLI S4.21: list with status only; no rename, unlink or pair; last activity not rendered
 
 ## GAP-F004-09-01
 
@@ -763,6 +773,16 @@ revision: "f51d16e747"
 - Features: [F004-11](../../20-features/004-signed-in-application-destinations/F004-11-agents-custom-assistants.md)
 - Requirement items: S4.33, S4.34
 - Detail: CLI: S4.33, S4.34; VS Code: S4.33, S4.34; Chrome: S4.33, S4.34
+
+## GAP-F004-11-PARTLY
+
+**Agents (custom assistants): partly built on Web, Desktop, Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop, Mobile
+- Features: [F004-11](../../20-features/004-signed-in-application-destinations/F004-11-agents-custom-assistants.md)
+- Requirement items: S4.34
+- Detail: Web S4.34: no preview/try-it step in the builder | Desktop S4.34: no preview/try-it step in the builder | Mobile S4.34: no preview step
 
 ## GAP-F004-12-01
 

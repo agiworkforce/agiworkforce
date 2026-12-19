@@ -83,7 +83,7 @@ vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<ScanModule8>()),
-  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'pro', subscription: null })),
+  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'premium', subscription: null })),
 }));
 vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
   ...(await importOriginal<ScanModule9>()),

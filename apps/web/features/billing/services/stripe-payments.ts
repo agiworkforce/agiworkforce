@@ -189,16 +189,16 @@ export async function openBillingPortal(
   return goToHostedBilling(result.url, 'portal');
 }
 
-export async function upgradeToProPlan(): Promise<BrowserHandoffOutcome> {
-  return upgradeToPlan({ plan: 'pro' });
+export async function upgradeToPremiumPlan(): Promise<BrowserHandoffOutcome> {
+  return upgradeToPlan({ plan: 'premium' });
 }
 
 export async function upgradeToMaxPlan(): Promise<BrowserHandoffOutcome> {
   return upgradeToPlan({ plan: 'max' });
 }
 
-export async function upgradeToMax15xPlan(): Promise<BrowserHandoffOutcome> {
-  return upgradeToPlan({ plan: 'max_15x' });
+export async function upgradeToUltraPlan(): Promise<BrowserHandoffOutcome> {
+  return upgradeToPlan({ plan: 'ultra' });
 }
 
 export async function upgradeToBasicPlan(): Promise<BrowserHandoffOutcome> {

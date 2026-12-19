@@ -64,7 +64,7 @@ describe('Create schedule template handoff', () => {
     mockSearchParams = {};
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useScheduleStore.setState({
       schedules: [],
       loading: false,

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 40. Instructions, preferences, and personal style
 
-88 open gaps that touch this area. Area page: [20-features/040-instructions-preferences-and-personal-style](../../20-features/040-instructions-preferences-and-personal-style/README.md).
+89 open gaps that touch this area. Area page: [20-features/040-instructions-preferences-and-personal-style](../../20-features/040-instructions-preferences-and-personal-style/README.md).
 
 ## CMP-C407
 
@@ -726,6 +726,16 @@ revision: "f51d16e747"
 - Features: [F040-09](../../20-features/040-instructions-preferences-and-personal-style/F040-09-custom-output-styles.md)
 - Requirement items: S40.27
 - Detail: Mobile: S40.27; Chrome: S40.27
+
+## GAP-F040-09-PARTLY
+
+**Custom output styles: partly built on VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F040-09](../../20-features/040-instructions-preferences-and-personal-style/F040-09-custom-output-styles.md)
+- Requirement items: S40.27
+- Detail: VS Code S40.27: No delete action for a custom output style.
 
 ## GAP-F040-10-01
 

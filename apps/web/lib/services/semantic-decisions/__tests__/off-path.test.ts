@@ -101,7 +101,7 @@ function scope(): SemanticDecisionScope {
     request: new Request('https://app.example/api/llm/v1/chat/completions'),
     requestId: 'request-1',
     userId: 'user-1',
-    plan: 'pro',
+    plan: 'premium',
     surface: 'web',
     privacyMode: 'managed',
     workspaceId: 'workspace-1',

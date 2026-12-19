@@ -294,7 +294,7 @@ describe('Chat tab new chat', () => {
     mockChatFeatures = { imageGen: true };
     useChatViewStore.setState({ runAsTaskByConversation: {} });
     useChatAppModeStore.setState({ appMode: 'local' });
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] });
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
     useAuthStore.setState({
       isClerkLoaded: true,
       isClerkSignedIn: true,
@@ -1152,7 +1152,7 @@ describe('Chat tab new chat', () => {
       useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
-      mockUsageSnapshot = exhaustedSnapshot('pro');
+      mockUsageSnapshot = exhaustedSnapshot('premium');
 
       const screen = render(<ChatTabScreen />);
 
@@ -1166,7 +1166,7 @@ describe('Chat tab new chat', () => {
       useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
-      mockUsageSnapshot = exhaustedSnapshot('pro', 25);
+      mockUsageSnapshot = exhaustedSnapshot('premium', 25);
 
       const screen = render(<ChatTabScreen />);
 
@@ -1180,7 +1180,7 @@ describe('Chat tab new chat', () => {
       useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
-      mockUsageSnapshot = exhaustedSnapshot('pro', 25, true);
+      mockUsageSnapshot = exhaustedSnapshot('premium', 25, true);
 
       const screen = render(<ChatTabScreen />);
 
@@ -1191,7 +1191,7 @@ describe('Chat tab new chat', () => {
     });
 
     it('reads no Cloud usage for a Local new chat', async () => {
-      mockUsageSnapshot = exhaustedSnapshot('pro');
+      mockUsageSnapshot = exhaustedSnapshot('premium');
       const { fetchUsageSnapshot } = require('@/services/usage') as {
         fetchUsageSnapshot: jest.Mock;
       };
@@ -1270,9 +1270,9 @@ describe('Chat tab new chat', () => {
       const picked = requireMobileCloudModel(
         (model) =>
           !isAutoModeModelId(model.id) &&
-          canAccessCloudModelForTier(model.id, 'pro') &&
-          model.id !== getDefaultCloudModelIdForTier('pro'),
-        'non-default Mobile Cloud model on the Pro plan',
+          canAccessCloudModelForTier(model.id, 'premium') &&
+          model.id !== getDefaultCloudModelIdForTier('premium'),
+        'non-default Mobile Cloud model on the Premium plan',
       ).id;
       act(() => useModelStore.getState().setModel(picked));
       render(<ChatTabScreen />);

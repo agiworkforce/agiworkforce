@@ -4,6 +4,8 @@ Status: Current
 Owner: Founder
 Last updated: 2026-10-18
 
+Checked 2026-12-12: no step in the shortest path below is recorded as done in the repository, and the verdicts stand as written. Not re-verified criterion by criterion; the 2026-10-18 gap matrix and dates (Type 1 controls by 2027-01-15) assume founder-only steps started the week of 2026-10-19, which this check could not confirm. Founder selection of an auditor and platform is tracked in `audit/decisions/founder-actions.md`.
+
 Whether AGI Workforce (AGI Automation LLC) can engage a CPA firm today for a
 SOC 2 Type 1 report, a SOC 2 Type 2 report, or a SOC 1 report, measured
 criterion by criterion against the 2017 Trust Services Criteria. Written for the

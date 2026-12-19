@@ -306,7 +306,11 @@ describe('POST /api/voice/live/sessions', () => {
     vi.stubGlobal('fetch', mocks.fetch);
     mocks.requireEnv.mockReturnValue('sk-test-openai-key');
     withSessionStore();
-    mocks.entitlement.mockResolvedValue({ plan: 'pro', catalogVersion: null, subscription: null });
+    mocks.entitlement.mockResolvedValue({
+      plan: 'premium',
+      catalogVersion: null,
+      subscription: null,
+    });
     budget();
     mocks.reserve.mockImplementation(async (input: Record<string, unknown>) => ({
       ...input,
@@ -368,7 +372,7 @@ describe('POST /api/voice/live/sessions', () => {
       model: LIVE_MODEL.id,
       estimatedCostMicrousd: PAID_BLOCK,
       leaseSeconds: LIVE_VOICE_LEASE_SECONDS,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: true,
       quotaFeature: 'voice_live',
       conversationId: CONVERSATION_ID,
@@ -702,7 +706,7 @@ describe('POST /api/voice/live/sessions', () => {
     await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID }));
 
     expect(mocks.assertTierUnitAllowance).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-1', planTier: 'pro', unit: 'voice_minutes' }),
+      expect.objectContaining({ userId: 'user-1', planTier: 'premium', unit: 'voice_minutes' }),
     );
     expect(mocks.assertTierUnitAllowance.mock.invocationCallOrder[0]!).toBeLessThan(
       mocks.reserve.mock.invocationCallOrder[0]!,
@@ -712,7 +716,7 @@ describe('POST /api/voice/live/sessions', () => {
     });
   });
 
-  it('refuses a Pro session once the monthly voice minutes are used and reserves nothing', async () => {
+  it('refuses a Premium session once the monthly voice minutes are used and reserves nothing', async () => {
     mocks.assertTierUnitAllowance.mockRejectedValue(
       new ManagedUsageRequestError(
         'Your plan’s monthly voice allowance is used up.',

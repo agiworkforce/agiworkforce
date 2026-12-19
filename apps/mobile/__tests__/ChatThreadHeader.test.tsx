@@ -317,7 +317,7 @@ describe('Thread header', () => {
   });
 
   it('keeps the title in the header with no separate Chat or Work switch', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     seedThread({ executionMode: 'cloud' });
     const screen = render(<ChatScreen />);
 
@@ -327,7 +327,7 @@ describe('Thread header', () => {
   });
 
   it('shows only the error, not a blank new chat, when the history did not load', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     seedThread({ executionMode: 'cloud' });
     useChatStore.setState({
       isLoadingMessages: false,
@@ -341,7 +341,7 @@ describe('Thread header', () => {
   });
 
   it('says a chat that no longer exists is not available and offers a new chat instead of a composer', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     seedThread({ executionMode: 'cloud' });
     useChatStore.setState({
       isLoadingMessages: false,
@@ -528,7 +528,7 @@ describe('Thread header', () => {
 
     beforeEach(() => {
       activateCloudAccount('header-owner');
-      useTierStore.setState({ tier: 'pro' });
+      useTierStore.setState({ tier: 'premium' });
       seedThread({ executionMode: 'cloud' });
       loadMessages = jest.fn((_conversationId: string) => Promise.resolve());
       useChatStore.setState({ loadMessages } as never);
@@ -667,7 +667,7 @@ describe('Thread header', () => {
       withdrawCloudProviderConsent();
       useChatAppModeStore.setState({ appMode: 'local' });
       uninstallDoor = installCloudModeDoor();
-      useTierStore.setState({ tier: 'pro' });
+      useTierStore.setState({ tier: 'premium' });
       seedThread({ executionMode: 'cloud' });
       alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     });

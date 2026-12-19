@@ -27,7 +27,7 @@ async function loadStartWork() {
     useModelStore: { getState: () => modelState },
   }));
   jest.doMock('@/src/features/billing/store', () => ({
-    useTierStore: { getState: () => ({ tier: 'pro' }) },
+    useTierStore: { getState: () => ({ tier: 'premium' }) },
   }));
 
   // eslint-disable-next-line @typescript-eslint/no-require-imports

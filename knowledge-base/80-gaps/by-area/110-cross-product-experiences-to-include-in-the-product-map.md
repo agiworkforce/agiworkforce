@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 110. Cross-product experiences to include in the product map
 
-106 open gaps that touch this area. Area page: [20-features/110-cross-product-experiences-to-include-in-the-product-map](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/README.md).
+107 open gaps that touch this area. Area page: [20-features/110-cross-product-experiences-to-include-in-the-product-map](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/README.md).
 
 ## CMP-C113
 
@@ -511,6 +511,16 @@ revision: "f51d16e747"
 - Features: [F110-04](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-04-image-to-video.md)
 - Requirement items: S110.06
 - Detail: CLI: S110.06; Chrome: S110.06
+
+## GAP-F110-04-PARTLY
+
+**Image to video: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F110-04](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-04-image-to-video.md)
+- Requirement items: S110.06
+- Detail: Web S110.06: image edit and image-to-video both exist, but no direct hand-off of an edited/generated image into video generation; user must re-attach | Desktop S110.06: image edit and image-to-video both exist, but no direct hand-off of an edited/generated image into video generation; user must re-attach
 
 ## GAP-F110-05-01
 

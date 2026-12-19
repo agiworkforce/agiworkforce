@@ -211,9 +211,9 @@ describe('where Auto starts its effort', () => {
     const model = listChatModels().find((candidate) =>
       getModelEffortOptions(candidate.id).includes('medium'),
     )!;
-    const state = getManagedEffortControlState('auto', model.id, undefined, 'max_15x');
+    const state = getManagedEffortControlState('auto', model.id, undefined, 'ultra');
     expect(state.status).toBe('ready');
-    if (state.status === 'ready' && getEffortLadder(model.id, 'max_15x').levels.includes('medium'))
+    if (state.status === 'ready' && getEffortLadder(model.id, 'ultra').levels.includes('medium'))
       expect(state.effort).toBe('medium');
   });
 
@@ -221,7 +221,7 @@ describe('where Auto starts its effort', () => {
     const model = listChatModels().find((candidate) =>
       getModelEffortOptions(candidate.id).includes('low'),
     )!;
-    const state = getManagedEffortControlState('auto', model.id, 'low', 'max_15x');
+    const state = getManagedEffortControlState('auto', model.id, 'low', 'ultra');
     if (state.status === 'ready') expect(state.effort).toBe('low');
   });
 
@@ -287,12 +287,14 @@ describe('the cookies API stays on our own hosts', () => {
     return found;
   }
 
+  // Parses every extension source file with the TypeScript compiler, which took
+  // 5.5 s on a loaded CI runner against the 5 s default.
   it('is reached from one module, by any spelling, and only for the sign-in sync host', () => {
     const callers = sources(SRC).filter((path) => cookieReaches(path).length > 0);
     expect(callers.map((path) => path.slice(SRC.length + 1))).toEqual([
       'features/cloud-bridge/clerkAuth.ts',
     ]);
-  });
+  }, 30_000);
 
   it('sees bracket access and destructuring, which a text search for "chrome.cookies" would miss', () => {
     const probe = (code: string): number => {

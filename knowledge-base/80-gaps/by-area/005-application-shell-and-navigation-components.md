@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 5. Application shell and navigation components
 
-59 open gaps that touch this area. Area page: [20-features/005-application-shell-and-navigation-components](../../20-features/005-application-shell-and-navigation-components/README.md).
+60 open gaps that touch this area. Area page: [20-features/005-application-shell-and-navigation-components](../../20-features/005-application-shell-and-navigation-components/README.md).
 
 ## GAP-AREA005-LW04
 
@@ -348,13 +348,23 @@ revision: "f51d16e747"
 
 ## GAP-F005-06-NOTBUILT
 
-**Row actions: menu, rename, reorder and move: not built on Web, Desktop, Mobile, Chrome**
+**Row actions: menu, rename, reorder and move: not built on Web, Desktop, Mobile, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, Chrome
+- Apps: Web, Desktop, Mobile, VS Code, Chrome
 - Features: [F005-06](../../20-features/005-application-shell-and-navigation-components/F005-06-row-actions-menu-rename-reorder-and-move.md)
 - Requirement items: S5.21, S5.22, S5.23
-- Detail: Web: S5.22, S5.23; Desktop: S5.22, S5.23; Mobile: S5.22, S5.23; Chrome: S5.21, S5.22, S5.23
+- Detail: Web: S5.22, S5.23; Desktop: S5.22, S5.23; Mobile: S5.22, S5.23; VS Code: S5.21, S5.22, S5.23; Chrome: S5.21, S5.22, S5.23
+
+## GAP-F005-06-PARTLY
+
+**Row actions: menu, rename, reorder and move: partly built on VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F005-06](../../20-features/005-application-shell-and-navigation-components/F005-06-row-actions-menu-rename-reorder-and-move.md)
+- Requirement items: S5.20
+- Detail: VS Code S5.20: no overflow menu; row buttons only (pin, move to group, mark unread); no share, rename, delete in row
 
 ## GAP-F005-07-01
 

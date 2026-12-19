@@ -16,7 +16,7 @@ vi.mock('@/lib/security-audit', () => ({ recordAuditEvent, logSecurityEvent }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: () => true,
-  resolvePlanTier: () => 'pro',
+  resolvePlanTier: () => 'premium',
   isValidPlanTier: () => true,
   getTierMapping: () => ({}),
   getEnterpriseProductId: () => null,

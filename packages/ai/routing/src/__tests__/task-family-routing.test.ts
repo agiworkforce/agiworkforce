@@ -366,7 +366,7 @@ describe('resolveAutoRoute integration · admission is never widened', () => {
   it('changes nothing while the stage is off', () => {
     for (const family of TASK_FAMILIES) {
       for (const taskType of taskFamilyPolicy(family)!.appliesToTaskTypes) {
-        for (const subscriptionTier of ['free', 'pro', 'max']) {
+        for (const subscriptionTier of ['free', 'premium', 'max']) {
           const off = resolveAutoRoute({
             selection: 'auto',
             taskType,
@@ -394,7 +394,7 @@ describe('resolveAutoRoute integration · admission is never widened', () => {
   it('never selects a model the tier could not already reach', () => {
     for (const family of TASK_FAMILIES) {
       for (const taskType of taskFamilyPolicy(family)!.appliesToTaskTypes) {
-        for (const subscriptionTier of ['free', 'pro', 'max']) {
+        for (const subscriptionTier of ['free', 'premium', 'max']) {
           const on = resolveAutoRoute({
             selection: 'auto',
             taskType,
@@ -420,7 +420,7 @@ describe('resolveAutoRoute integration · admission is never widened', () => {
   });
 
   it('never turns an unavailable route into an available one', () => {
-    for (const subscriptionTier of ['free', 'pro', 'max']) {
+    for (const subscriptionTier of ['free', 'premium', 'max']) {
       const off = resolveAutoRoute({
         selection: 'auto',
         taskType: 'computer-use',
@@ -471,7 +471,7 @@ describe('resolveAutoRoute integration · admission is never widened', () => {
     const decision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       ...managed,
     });
     expect(decision.status).toBe('selected');

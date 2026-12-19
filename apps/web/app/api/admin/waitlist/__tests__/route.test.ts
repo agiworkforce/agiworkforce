@@ -252,7 +252,7 @@ beforeEach(() => {
       id: uuid(50),
       user_id: 'user_upgrade_1',
       email: 'pseudonym-of-an-address',
-      plan: 'pro',
+      plan: 'premium',
       joined_at: '2026-10-02T09:00:00.000Z',
       page_sort_key: '2026-10-02T09:00:00.000000Z',
     },
@@ -436,8 +436,10 @@ describe('GET /api/admin/waitlist', () => {
     expect(body).toMatchObject({
       list: 'upgrade',
       total: 1,
-      byPlan: [{ key: 'pro', count: 1 }],
-      entries: [{ userId: 'user_upgrade_1', plan: 'pro', joinedAt: '2026-10-02T09:00:00.000Z' }],
+      byPlan: [{ key: 'premium', count: 1 }],
+      entries: [
+        { userId: 'user_upgrade_1', plan: 'premium', joinedAt: '2026-10-02T09:00:00.000Z' },
+      ],
     });
     expect(JSON.stringify(body)).not.toContain('pseudonym-of-an-address');
     expect(Object.keys(body.entries[0])).not.toContain('email');
@@ -472,9 +474,9 @@ describe('upgrade demand is counted by the database, not over a page', () => {
 
   beforeEach(() => {
     db.upgradeRows = [
-      upgradeRow(1, 'user_a', 'pro', 'monthly', '2026-10-05'),
-      upgradeRow(2, 'user_a', 'max_15x', 'monthly', '2026-10-05'),
-      upgradeRow(3, 'user_b', 'pro', 'monthly', '2026-10-04'),
+      upgradeRow(1, 'user_a', 'premium', 'monthly', '2026-10-05'),
+      upgradeRow(2, 'user_a', 'ultra', 'monthly', '2026-10-05'),
+      upgradeRow(3, 'user_b', 'premium', 'monthly', '2026-10-04'),
       upgradeRow(4, 'user_c', 'team', 'yearly', '2026-10-03'),
     ];
   });
@@ -497,8 +499,8 @@ describe('upgrade demand is counted by the database, not over a page', () => {
     });
     expect(body.byPlan).toEqual(
       expect.arrayContaining([
-        { key: 'pro', count: 2 },
-        { key: 'max_15x', count: 1 },
+        { key: 'premium', count: 2 },
+        { key: 'ultra', count: 1 },
         { key: 'team', count: 1 },
       ]),
     );
@@ -518,9 +520,9 @@ describe('upgrade demand is counted by the database, not over a page', () => {
 
   it('counts each entry joined without an account as one person', async () => {
     db.upgradeRows = [
-      upgradeRow(1, 'user_a', 'pro', 'monthly', '2026-10-05'),
-      upgradeRow(2, 'user_a', 'max_15x', 'monthly', '2026-10-05'),
-      upgradeRow(3, null, 'pro', 'monthly', '2026-10-04'),
+      upgradeRow(1, 'user_a', 'premium', 'monthly', '2026-10-05'),
+      upgradeRow(2, 'user_a', 'ultra', 'monthly', '2026-10-05'),
+      upgradeRow(3, null, 'premium', 'monthly', '2026-10-04'),
     ];
 
     const response = await listGet(get('/api/admin/waitlist?list=upgrade&limit=1'));

@@ -49,11 +49,11 @@ beforeEach(() => {
   resetSendPendingFlagForTests();
   useBillingStore.setState({
     subscription: {
-      tier: 'pro',
-      display_name: 'Pro',
+      tier: 'premium',
+      display_name: 'Premium',
       status: 'active',
       current_period_end: null,
-      plan_name: 'Pro',
+      plan_name: 'Premium',
     },
     featureFlags: { generic_web_search: true, advanced_model_access: true },
   });

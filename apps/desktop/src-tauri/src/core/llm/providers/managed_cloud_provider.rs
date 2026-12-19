@@ -738,7 +738,7 @@ mod tests {
             let message = plan_limit_message(body, now).to_lowercase();
             assert!(!message.contains("credit"), "{message}");
             assert!(
-                !message.contains("pro") && !message.contains("max"),
+                !message.contains("premium") && !message.contains("max"),
                 "{message}"
             );
         }

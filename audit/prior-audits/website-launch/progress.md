@@ -1,5 +1,7 @@
 # Website launch working ledger
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical ledger as of 2026-09-23. It is no longer the entry point for current work, despite the wording below. Current work is ordered by `audit/plan/waves.md`, open defects are in `audit/registers/known-flaws.md`, and open checks in `audit/live-check/`.
+
 Status: Historical working set of the September web launch preparation; not updated since 2026-09-23
 Owner: Website launch preparation
 Last updated: 2026-09-23

@@ -54,7 +54,7 @@ function plan(untrustedContent: boolean) {
     db: {} as never,
     userId: 'user-owner',
     organizationId: null,
-    planTier: 'pro',
+    planTier: 'premium',
     provider: 'anthropic',
     model: MODEL,
     webAllowed: true,
@@ -63,7 +63,7 @@ function plan(untrustedContent: boolean) {
     killSwitchSubject: unattendedKillSwitchSubject({
       userId: 'user-owner',
       organizationId: null,
-      plan: 'pro',
+      plan: 'premium',
     }),
   });
 }

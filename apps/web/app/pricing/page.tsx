@@ -48,10 +48,10 @@ import {
   isPerSeatBillingPlan,
   isFreeBillingPlanTier,
   isBasicPlanTier,
-  isProPlanTier,
+  isPremiumPlanTier,
   isEnterprisePlanTier,
   isMaxPlanTier,
-  isMax15xPlanTier,
+  isUltraPlanTier,
   isSelfServeIndividualPlanTier,
   MAX_PURCHASABLE_SEATS,
   MIN_PURCHASABLE_SEATS,
@@ -71,9 +71,9 @@ import { formatBytes } from '@shared/utils/format';
 import {
   UpgradeAccessRequiredError,
   upgradeToBasicPlan,
-  upgradeToProPlan,
+  upgradeToPremiumPlan,
   upgradeToMaxPlan,
-  upgradeToMax15xPlan,
+  upgradeToUltraPlan,
   upgradeToTeamPlan,
   openBillingPortal,
 } from '@features/billing/services/stripe-payments';
@@ -231,7 +231,7 @@ function contextWindowCell(plan: BillingPlanTier, t: TFunction<'pricing'>): Plan
 const MODEL_TIER_LABEL_KEYS = {
   free: 'compareModelsFree',
   basic: 'compareModelsFast',
-  pro: 'compareModelsBalanced',
+  premium: 'compareModelsBalanced',
   max: 'compareModelsFlagship',
 } as const satisfies Record<NonNullable<ReturnType<typeof getMinimumRequiredTier>>, string>;
 
@@ -240,7 +240,7 @@ type ModelTierFloor = keyof typeof MODEL_TIER_LABEL_KEYS;
 const PLAN_ROSTER_MODEL_IDS = Array.from(
   new Set([
     ...getAllowedModelsForTier('economy'),
-    ...getAllowedModelsForTier('pro_additions'),
+    ...getAllowedModelsForTier('premium_additions'),
     ...getAllowedModelsForTier('flagship_additions'),
   ]),
 );
@@ -328,15 +328,15 @@ export default function PricingPage() {
   const localLabel = formatPrivacyModeLabel('local');
   const byokLabel = formatPrivacyModeLabel('byok');
 
-  const pro = BILLING_PLAN_PRICING.pro;
+  const pro = BILLING_PLAN_PRICING.premium;
   const team = BILLING_PLAN_PRICING.team;
 
   const localizedPlans = localizedPricing?.plans;
-  const proPrice = localizedPricePerMonth(localizedPlans, 'pro', 'monthly', priceLocale);
+  const premiumPrice = localizedPricePerMonth(localizedPlans, 'premium', 'monthly', priceLocale);
   const freePrice = localizedFreePrice(localizedPlans, priceLocale);
   const basicPrice = localizedPricePerMonth(localizedPlans, 'basic', 'monthly', priceLocale);
   const maxPrice = localizedPricePerMonth(localizedPlans, 'max', 'monthly', priceLocale);
-  const max15xPrice = localizedPricePerMonth(localizedPlans, 'max_15x', 'monthly', priceLocale);
+  const ultraPrice = localizedPricePerMonth(localizedPlans, 'ultra', 'monthly', priceLocale);
   const teamSeatPrice = localizedPricePerMonth(localizedPlans, 'team', 'monthly', priceLocale);
   const teamTotalPrice = formatLocalizedAmount(
     localizedPlans?.team.monthly,
@@ -672,12 +672,12 @@ export default function PricingPage() {
     try {
       if (isBasicPlanTier(request.plan)) {
         await upgradeToBasicPlan();
-      } else if (isProPlanTier(request.plan)) {
-        await upgradeToProPlan();
+      } else if (isPremiumPlanTier(request.plan)) {
+        await upgradeToPremiumPlan();
       } else if (isMaxPlanTier(request.plan)) {
         await upgradeToMaxPlan();
-      } else if (isMax15xPlanTier(request.plan)) {
-        await upgradeToMax15xPlan();
+      } else if (isUltraPlanTier(request.plan)) {
+        await upgradeToUltraPlan();
       } else if (isPerSeatBillingPlan(request.plan)) {
         await upgradeToTeamPlan({
           seats: request.seats ?? MIN_PURCHASABLE_SEATS,
@@ -714,9 +714,9 @@ export default function PricingPage() {
   const individualPrices: Record<IndividualPlanCard, string> = {
     free: freePrice,
     basic: basicPrice,
-    pro: proPrice,
+    premium: premiumPrice,
     max: maxPrice,
-    max_15x: max15xPrice,
+    ultra: ultraPrice,
   };
 
   const comparedPlanIds = COMPARED_PLANS.filter(
@@ -730,20 +730,72 @@ export default function PricingPage() {
   const comparedPlanPrices: Record<ComparedPlan, Pick<PlanComparisonPlan, 'price' | 'billing'>> = {
     free: { price: perMonthPrice(freePrice) },
     basic: { price: perMonthPrice(basicPrice) },
-    pro: { price: perMonthPrice(proPrice) },
+    premium: { price: perMonthPrice(premiumPrice) },
     max: { price: perMonthPrice(maxPrice) },
-    max_15x: { price: perMonthPrice(max15xPrice) },
+    ultra: { price: perMonthPrice(ultraPrice) },
     team: {
       price: `${teamInterval === 'yearly' ? teamYearlySeatPricePerMonth : teamSeatPrice} ${t('perSeatPricingSub')}`,
       billing: `${t('seatStandardName')} · ${teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}`,
     },
     enterprise: { price: t('custom') },
   };
+  function comparisonAction(plan: ComparedPlan): PlanComparisonPlan['action'] {
+    if (isEnterprisePlanTier(plan)) return { href: '/contact-sales', label: t('contactSalesCta') };
+    if (isFreeBillingPlanTier(plan)) return { href: freeHref, label: t('freeCta') };
+    if (!authInitialized || paymentOverdue || !CHECKOUT_ENABLED) return undefined;
+    if (planRelationship(plan) !== 'upgrade' || upgradesWaitlisted) return undefined;
+    if (hasActivePaidPlan && accountSubscription?.subscription_source !== 'stripe')
+      return undefined;
+    if (!isPlanCheckoutReady(plan)) return undefined;
+    return {
+      href: isPerSeatBillingPlan(plan) ? '#pricing-team-title' : `/upgrade/${plan}`,
+      label: planCtaLabel(plan, t),
+    };
+  }
   const comparisonPlans: PlanComparisonPlan[] = comparedPlanIds.map((plan) => ({
     planId: plan,
     label: BILLING_PLAN_PRICING[plan].label,
     ...comparedPlanPrices[plan],
+    action: comparisonAction(plan),
   }));
+
+  const enterpriseFeatures = [
+    ...(planCapabilityReleased('enterprise_controls')
+      ? [t('enterpriseIncludesSso'), t('enterpriseIncludesAudit'), t('enterpriseIncludesRetention')]
+      : []),
+    t('enterpriseIncludesContract'),
+  ];
+
+  const faqEntries = [
+    {
+      id: 'free',
+      question: t('faqFreeQuestion'),
+      answers: [
+        t('freeTierBody'),
+        t('freeLocalByok', { surface: SURFACE_NAMES.cli, status: pricingSurfaceStatus('cli', t) }),
+      ],
+    },
+    {
+      id: 'billing',
+      question: t('faqBillingQuestion'),
+      answers: [
+        t('faqBillingAnswer', {
+          basic: BILLING_PLAN_PRICING.basic.label,
+          premium: BILLING_PLAN_PRICING.premium.label,
+          max: BILLING_PLAN_PRICING.max.label,
+          ultra: BILLING_PLAN_PRICING.ultra.label,
+          team: team.label,
+        }),
+      ],
+    },
+    { id: 'change', question: t('faqChangeQuestion'), answers: [t('faqChangeAnswer')] },
+    {
+      id: 'seats',
+      question: t('faqSeatsQuestion', { team: team.label }),
+      answers: [t('faqSeatsAnswer', { team: team.label, seats: MIN_PURCHASABLE_SEATS })],
+    },
+    { id: 'training', question: t('faqTrainingQuestion'), answers: [t('faqTrainingAnswer')] },
+  ];
 
   const comparisonRow = (
     id: string,
@@ -892,7 +944,7 @@ export default function PricingPage() {
 
   function renderIndividualCard(plan: IndividualPlanCard, index: number) {
     const lead = planFeatureLead(plan, t);
-    const hasUsageFootnote = isMax15xPlanTier(plan);
+    const hasUsageFootnote = isUltraPlanTier(plan);
     const usageFootnote = hasUsageFootnote ? 'pricing-ultra-usage-note' : undefined;
     return (
       <Reveal
@@ -903,14 +955,19 @@ export default function PricingPage() {
         aria-describedby={usageFootnote}
       >
         <h2 className="agi-tier-name">{BILLING_PLAN_PRICING[plan].label}</h2>
-        <div className="agi-tier-price">
-          <span className="agi-tier-price-num">{individualPrices[plan]}</span>
-          <span className="agi-tier-price-sub">{t('perMonth')}</span>
-        </div>
         <p className="agi-tier-body">
           {planTierBody(plan, t)}
           {hasUsageFootnote ? <span aria-hidden="true">*</span> : null}
         </p>
+        <div className="agi-tier-price-block">
+          <p className="agi-tier-price">
+            <span className="agi-tier-price-num">{individualPrices[plan]}</span>
+            <span className="agi-tier-price-sub">{t('perMonth')}</span>
+          </p>
+          <p className="agi-tier-price-note">
+            {isFreeBillingPlanTier(plan) ? t('freeNote') : t('billedMonthlyNote')}
+          </p>
+        </div>
         <div className="agi-tier-cta-group">
           {isFreeBillingPlanTier(plan) ? (
             <Link href={freeHref} className="agi-tier-cta agi-tier-cta--ghost">
@@ -957,6 +1014,7 @@ export default function PricingPage() {
           <h1 id="pricing-hero-title" className="agi-pricing-title">
             {t('pageTitle')}
           </h1>
+          <p className="agi-fl-section-lede">{t('pageSubline')}</p>
           {!CHECKOUT_ENABLED ? (
             <p role="status" className="agi-fl-section-lede">
               {CHECKOUT_DISABLED_NOTICE}
@@ -1192,42 +1250,51 @@ export default function PricingPage() {
               </div>
             </Reveal>
             <Reveal as="article" className="agi-tier agi-pricing-enterprise">
-              <div>
-                <h2 id="pricing-enterprise-title" className="agi-tier-name">
-                  {BILLING_PLAN_PRICING.enterprise.label}
-                </h2>
-                <p className="agi-tier-price">
-                  <span className="agi-tier-price-num">{t('custom')}</span>
-                  <span className="agi-tier-price-sub">{t('customPricingSub')}</span>
-                </p>
-              </div>
-              <div className="agi-tier-band-offer">
-                <p className="agi-tier-body">{planTierBody('enterprise', t)}</p>
+              <h2 id="pricing-enterprise-title" className="agi-tier-name">
+                {BILLING_PLAN_PRICING.enterprise.label}
+              </h2>
+              <p className="agi-tier-body">{t('enterpriseTagline')}</p>
+              <p className="agi-tier-price">
+                <span className="agi-tier-price-num">{t('custom')}</span>
+                <span className="agi-tier-price-sub">{t('customPricingSub')}</span>
+              </p>
+              <div className="agi-tier-cta-group">
                 <Link href="/contact-sales" className="agi-tier-cta">
                   {t('contactSalesCta')}
                 </Link>
               </div>
+              <ul className="agi-tier-features">
+                <li className="agi-tier-features-lead">
+                  {t('everythingInPlan', { plan: team.label })}
+                </li>
+                {enterpriseFeatures.map((feature) => (
+                  <li key={feature}>
+                    <CheckIcon />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
             </Reveal>
           </div>
 
-          <p className="agi-fl-section-lede">
-            <Link href="#pricing-compare-title" className="agi-ds-link">
-              {t('compareHeading')}
-            </Link>
-          </p>
-          <p className="agi-fl-section-lede">{PAID_UPGRADE_ACCESS_NOTE}</p>
-          <p className="agi-fl-section-lede">
-            <Link href={SUBSCRIPTION_GUIDE.path} className="agi-ds-link">
-              Compare a multi-model plan with separate AI subscriptions
-            </Link>
-          </p>
-          <p className="agi-fl-section-lede agi-pricing-note">{usageExplainer}</p>
-          <p className="agi-fl-section-lede">
-            {t('pricingFootnote')}{' '}
-            <Link href="/refund-policy" className="agi-ds-link">
-              {t('refundPolicyLink')}
-            </Link>
-          </p>
+          <div className="agi-pricing-notes">
+            <p className="agi-pricing-note">{usageExplainer}</p>
+            <p>
+              {t('pricingFootnote')}{' '}
+              <Link href="/refund-policy" className="agi-ds-link">
+                {t('refundPolicyLink')}
+              </Link>
+            </p>
+            <p>{PAID_UPGRADE_ACCESS_NOTE}</p>
+            <p className="agi-pricing-notes-links">
+              <Link href="#pricing-compare-title" className="agi-ds-link">
+                {t('compareHeading')}
+              </Link>
+              <Link href={SUBSCRIPTION_GUIDE.path} className="agi-ds-link">
+                Compare a multi-model plan with separate AI subscriptions
+              </Link>
+            </p>
+          </div>
         </section>
 
         <section className="agi-fl-section" aria-labelledby="pricing-compare-title">
@@ -1263,11 +1330,18 @@ export default function PricingPage() {
 
         <section className="agi-fl-section" aria-labelledby="pricing-faq-title">
           <h2 id="pricing-faq-title" className="agi-fl-h2">
-            Have a question about a plan?
+            {t('faqHeading')}
           </h2>
-          <p className="agi-fl-section-lede">
-            Find answers about billing, plan changes, invoices and what happens to your data.
-          </p>
+          <div className="agi-pricing-faq">
+            {faqEntries.map((entry) => (
+              <details key={entry.id} className="agi-pricing-faq-item">
+                <summary>{entry.question}</summary>
+                {entry.answers.map((answer) => (
+                  <p key={answer}>{answer}</p>
+                ))}
+              </details>
+            ))}
+          </div>
           <Link href="/faq" className="agi-ds-link agi-pricing-faq-link">
             Read the FAQ
           </Link>

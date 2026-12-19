@@ -205,7 +205,7 @@ describe('Chat tab new chat video request duration', () => {
     mockChatInputOnSend = undefined;
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseVideoGeneration'] });
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseVideoGeneration'] });
     useAuthStore.setState({
       isClerkLoaded: true,
       isClerkSignedIn: true,
