@@ -2027,8 +2027,12 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
   }, [accountUsageBlock, handleOpenUpgradeDialog, openSettings, openSupport, subscription?.tier]);
 
-  const { usage: managedUsageSummary, refresh: refreshManagedUsageSummary } =
-    useManagedUsageSummary();
+  const {
+    usage: managedUsageSummary,
+    error: managedUsageError,
+    refresh: refreshManagedUsageSummary,
+  } = useManagedUsageSummary();
+  const managedUsageRead = managedUsageSummary !== null || Boolean(managedUsageError);
   useFreeLimitHydration(managedUsageSummary, {
     enabled:
       isWebsiteFreeTrial &&
@@ -7313,21 +7317,29 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     composerToggles?.workMode !== AGI_WORK_MODE &&
     !isUserTyping &&
     !cloudUsageBlock;
+  const homeStarters = showHomeStarters ? (
+    <HomeStarters
+      layout={isNarrowViewport ? 'list' : 'pills'}
+      isFreeTrial={isWebsiteFreeTrial}
+      hostCanGenerateImage
+      onPrefill={setComposerPrefill}
+      onRequest={handleStarterRequest}
+      composerNoticesSettled={!isNarrowViewport || managedUsageRead}
+    />
+  ) : null;
+  // On a phone the rows sit directly on the composer block, so the active list goes above them.
   const emptyStateExtras =
-    !compact && !voiceModeActive ? (
+    compact || voiceModeActive ? null : isNarrowViewport ? (
       <>
-        {showHomeStarters && (
-          <HomeStarters
-            layout={isNarrowViewport ? 'list' : 'pills'}
-            isFreeTrial={isWebsiteFreeTrial}
-            hostCanGenerateImage
-            onPrefill={setComposerPrefill}
-            onRequest={handleStarterRequest}
-          />
-        )}
+        {canUseAgiWorkHome && <HomeActiveTasks className="mt-0" />}
+        {homeStarters}
+      </>
+    ) : (
+      <>
+        {homeStarters}
         {canUseAgiWorkHome && <HomeActiveTasks />}
       </>
-    ) : null;
+    );
   const voiceFocusMode = useVoiceSessionStore((state) => state.focusMode);
   const voiceActivityMessageId = useVoiceSessionStore((state) => state.activityMessageId);
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
@@ -8554,7 +8566,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 >
                   <div className="mx-auto w-full max-w-3xl px-gutter-compact">
                     {isEmptyChat && isNarrowViewport && (
-                      <div className="mb-3 empty:hidden">{emptyStateExtras}</div>
+                      <div className="mb-3 flex flex-col gap-6 empty:hidden">
+                        {emptyStateExtras}
+                      </div>
                     )}
                     {unavailableModelNotice}
                     <AgiWorkAutonomyNotice

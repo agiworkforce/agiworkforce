@@ -44,38 +44,67 @@ test.describe('chat surface layout', () => {
     expect(Math.abs(edges.composer!.right - edges.message!.right)).toBeLessThanOrEqual(1);
   });
 
+  // The rows sit directly on the composer block: the composer card and the notices attached above
+  // it (usage, model, autonomy, study). The active list and anything else on the home go above the
+  // rows, and a notice that lands after load must not move them.
   test('the empty home shows three starters as rows above the composer on a phone', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    const usageRead = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/api/usage',
+      { timeout: 30000 },
+    );
     await page.goto('/chat');
     const list = page.getByRole('list', { name: 'Suggestions' });
     await expect(list).toBeVisible({ timeout: 20000 });
     const rows = list.getByRole('button');
     await expect(rows).toHaveCount(3);
+    const firstTop = await list.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await usageRead;
     await page.waitForLoadState('networkidle').catch(() => undefined);
-    let lastBottom = Number.NaN;
+
+    const readStack = () =>
+      page.evaluate(() => {
+        const list = document.querySelector('ul[aria-label="Suggestions"]');
+        const block = list?.parentElement?.nextElementSibling;
+        const composer = document.querySelector('#chat-composer');
+        const active = document.querySelector('[data-testid^="home-active-tasks"]');
+        return {
+          listTop: Math.round(list?.getBoundingClientRect().top ?? NaN),
+          listBottom: list?.getBoundingClientRect().bottom ?? NaN,
+          blockTop: block?.getBoundingClientRect().top ?? NaN,
+          composerTop: composer?.getBoundingClientRect().top ?? NaN,
+          blockHoldsComposer: Boolean(
+            composer &&
+            block &&
+            (block.contains(composer) ||
+              block.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING),
+          ),
+          activeBottom: active ? active.getBoundingClientRect().bottom : null,
+        };
+      });
+    let previous = '';
+    let steadyReadings = 0;
     await expect
       .poll(
         async () => {
-          const bottom = await list.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
-          const steady = bottom === lastBottom;
-          lastBottom = bottom;
-          return steady;
+          const reading = JSON.stringify(await readStack());
+          steadyReadings = reading === previous ? steadyReadings + 1 : 0;
+          previous = reading;
+          return steadyReadings;
         },
         { intervals: [500], timeout: 15000 },
       )
-      .toBe(true);
+      .toBeGreaterThanOrEqual(2);
 
+    const stack = await readStack();
     const geometry = await page.evaluate(() => {
       const list = document.querySelector('ul[aria-label="Suggestions"]');
-      const composer = document.querySelector('#chat-composer');
       const rows = Array.from(list?.querySelectorAll('button') ?? []).map((row) =>
         row.getBoundingClientRect(),
       );
       return {
-        listBottom: list?.getBoundingClientRect().bottom ?? NaN,
-        composerTop: composer?.getBoundingClientRect().top ?? NaN,
         rowHeights: rows.map((row) => Math.round(row.height)),
         rowTops: rows.map((row) => Math.round(row.top)),
         pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -83,8 +112,15 @@ test.describe('chat surface layout', () => {
     });
     for (const height of geometry.rowHeights) expect(height).toBeGreaterThanOrEqual(44);
     expect(geometry.rowTops).toEqual([...geometry.rowTops].sort((a, b) => a - b));
-    expect(geometry.composerTop - geometry.listBottom).toBeGreaterThanOrEqual(0);
-    expect(geometry.composerTop - geometry.listBottom).toBeLessThanOrEqual(24);
+    expect(stack.blockHoldsComposer).toBe(true);
+    expect(stack.composerTop).toBeGreaterThanOrEqual(stack.blockTop);
+    expect(stack.blockTop - stack.listBottom).toBeGreaterThanOrEqual(0);
+    expect(stack.blockTop - stack.listBottom).toBeLessThanOrEqual(24);
+    if (stack.activeBottom !== null) {
+      expect(stack.activeBottom).toBeLessThanOrEqual(stack.listTop);
+    }
+    expect(Math.abs(stack.listTop - firstTop)).toBeLessThanOrEqual(1);
+    await expect(page.locator('#chat-composer')).toBeInViewport();
     expect(geometry.pageOverflow).toBeLessThanOrEqual(0);
   });
 

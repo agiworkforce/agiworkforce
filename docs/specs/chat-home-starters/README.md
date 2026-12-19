@@ -83,8 +83,10 @@ without history see the same starters. No recent-work row in this change.
     box and choosing it again does nothing today. The page passes a fresh request each time (reset
     the ref after a consumed prefill is cleared, or carry a request id); this is an acceptance item.
 - **One slot.** The starters replace `NewChatConnectorSuggestions` (its job becomes the `connect`
-  starter) and render first inside `emptyStateExtras` (`WebChatPage.tsx:7052-7061`), before
-  `HomeActiveTasks`. The old component's `show` gate (no conversations yet,
+  starter) and render inside `emptyStateExtras` next to `HomeActiveTasks`, on the composer side of
+  it: on a phone the active list comes first and the starters last, so they touch the composer
+  block; from the tablet tier up the starters come first, under the composer, and the active list
+  follows. The old component's `show` gate (no conversations yet,
   `WebChatPage.tsx:7056-7060`) is dropped: an account with history can see the `connect` starter
   too, as ChatGPT shows its connector row to long-time users. A user who dismissed the old connector
   link (localStorage key `agi-new-chat-connector-suggestions-dismissed`) never sees the `connect`
@@ -222,12 +224,21 @@ and pressed fills, `--chat-border` for pill borders, `--chat-focus-ring` for foc
 - Header 48: menu at the start; at the end, for Free on the empty home, the Upgrade pill then
   Panels. Targets 44 on coarse pointers (the cluster's existing `pointer-coarse:` rule).
 - Greeting centred in the free space (unchanged, `BrandedGreeting`, `text-display`).
-- Starters: a `ul` of three rows directly above the composer, inside the existing
-  `mb-3 empty:hidden` wrapper (`WebChatPage.tsx:8265-8267`), so 12 between the last row and the
-  composer card. Each row is a full-width `button`, `min-h-11` (44), `px-3`, `gap-3`, icon `h-4 w-4`
-  in `--chat-text-muted`, label `text-base` in `--chat-text-secondary`, start-aligned, no border,
-  no fill at rest, `rounded-lg` fill `--chat-surface-hover` on hover and press. Rows touch (no gap):
-  132 tall in all.
+- Starters: a `ul` of three rows directly above the composer block, last inside the existing
+  `mb-3 empty:hidden` wrapper (now also `flex flex-col gap-6`), so 12 between the last row and the
+  top of the composer block. The composer block is the composer card with the notices stacked on
+  it (usage warning, unavailable model, Work autonomy, study), as Claude puts its usage notice
+  immediately above the composer (`docs/research/claude-chrome-ui-reference-2026-10-13.md:223`);
+  with no notice its top is the card's. `HomeActiveTasks`, when it shows, sits above the rows
+  with 24 (`gap-6`) between them, so nothing comes between the rows and the composer block. Below
+  768 wide the block is anchored to the bottom (`max-md:[&>*]:mt-auto`), so a late active list
+  grows upward and the rows stay put while the home fits the screen; a late usage warning would
+  push them up, so in the drawer layout the rows keep their reserved height hidden until the
+  first usage read answers or fails, or `COMPOSER_NOTICE_WAIT_MS` (3 s) passes, so a read that never
+  answers cannot hide them. Each row is a full-width `button`, `min-h-11` (44), `px-3`,
+  `gap-3`, icon `h-4 w-4` in `--chat-text-muted`, label `text-base` in `--chat-text-secondary`,
+  start-aligned, no border, no fill at rest, `rounded-lg` fill `--chat-surface-hover` on hover and
+  press. Rows touch (no gap): 132 tall in all.
 - Composer card unchanged. Row under it: Project (glyph and word) at the start, approvals (glyph,
   word, chevron) at the end.
 
@@ -272,8 +283,9 @@ Same pills as 1440.
 
 - The starters are a `ul` with `aria-label` from `chat:homeStarters.label`; each item is a native
   `button` whose name is its visible label; icons are `aria-hidden`.
-- Focus order on the home: header (menu, Upgrade, Panels), then on a phone the starters and then
-  the composer, and on wider screens the composer then the starters. DOM order matches visual order.
+- Focus order on the home: header (menu, Upgrade, Panels), then on a phone the active list (when
+  shown), the starters and then the composer, and on wider screens the composer, the starters and
+  then the active list. DOM order matches visual order.
 - After a starter acts, focus moves to the composer text box (prefill, image) or the file chooser
   (attach); after Connect, Settings takes focus as today.
 - Targets: 44 high on coarse pointers for rows, pills, Upgrade, Project and approvals; 36 high pills

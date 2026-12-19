@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
@@ -35,7 +35,7 @@ vi.mock('@/features/settings/components/SettingsModalProvider', async (importOri
   }),
 }));
 
-import { HomeStarters, type HomeStartersLayout } from '../HomeStarters';
+import { COMPOSER_NOTICE_WAIT_MS, HomeStarters, type HomeStartersLayout } from '../HomeStarters';
 
 function renderWithLocale(ui: ReactElement, lng = 'en') {
   const instance = createInstance();
@@ -164,6 +164,65 @@ describe('HomeStarters', () => {
     expect(reserved).not.toBeNull();
     expect(reserved!.className).toContain('invisible');
     expect(reserved!.querySelectorAll('li')).toHaveLength(3);
+  });
+
+  it('keeps the reserved height hidden until the composer notices have settled, then shows the rows in it', () => {
+    const props = {
+      layout: 'list' as const,
+      isFreeTrial: true,
+      hostCanGenerateImage: true,
+      onPrefill: vi.fn(),
+      onRequest: vi.fn(),
+    };
+    const instance = createInstance();
+    void instance.use(initReactI18next).init({ ...baseInitOptions, lng: 'en' });
+    const at = (composerNoticesSettled: boolean) => (
+      <I18nextProvider i18n={instance}>
+        <HomeStarters {...props} composerNoticesSettled={composerNoticesSettled} />
+      </I18nextProvider>
+    );
+    const view = render(at(false));
+    expect(screen.queryByRole('list', { name: 'Suggestions' })).toBeNull();
+    const reserved = document.querySelector('ul[aria-hidden="true"]');
+    expect(reserved!.className).toContain('invisible');
+    expect(reserved!.querySelectorAll('li')).toHaveLength(3);
+
+    view.rerender(at(true));
+    expect(labels()).toEqual(['Help me write', 'Summarize a file', 'Explain a topic']);
+    expect(document.querySelector('ul[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('shows the rows once the notice wait runs out, so a read that never answers cannot hide them', () => {
+    vi.useFakeTimers();
+    try {
+      const instance = createInstance();
+      void instance.use(initReactI18next).init({ ...baseInitOptions, lng: 'en' });
+      render(
+        <I18nextProvider i18n={instance}>
+          <HomeStarters
+            layout="list"
+            isFreeTrial
+            hostCanGenerateImage
+            onPrefill={vi.fn()}
+            onRequest={vi.fn()}
+            composerNoticesSettled={false}
+          />
+        </I18nextProvider>,
+      );
+      expect(screen.queryByRole('list', { name: 'Suggestions' })).toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(COMPOSER_NOTICE_WAIT_MS - 1);
+      });
+      expect(screen.queryByRole('list', { name: 'Suggestions' })).toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(labels()).toEqual(['Help me write', 'Summarize a file', 'Explain a topic']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fades in by opacity only and not at all under reduced motion', () => {
