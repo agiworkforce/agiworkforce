@@ -108,9 +108,10 @@ Its undecided calls were answered on 2026-11-28 in
   the Google Cloud console so the project's MCP services, OAuth client and test users can be checked
   (`docs/work/connectors-readiness/README.md`). Done 2026-12-19: you signed in, the four connectors
   completed consent, and the Google app's logo and name are current, verified and published.
-- Action now, for Google to verify the app's data access: upload the demo video to YouTube as
-  Unlisted once it is recorded (`docs/work/connectors-readiness/google-verification-demo-video.md`),
-  then approve submitting. Google then asks for a yearly security assessment of the restricted Gmail
+- Action now, for Google to verify the app's data access: the demo video is recorded
+  (`tmp/google-verification-demo/agiworkforce-google-oauth-demo.mp4` on your Mac; notes in
+  `docs/work/connectors-readiness/google-verification-demo-video.md`). Watch it, upload it to
+  YouTube as Unlisted, give the link, then approve submitting. Google then asks for a yearly security assessment of the restricted Gmail
   and Drive scopes by an assessor it authorises; Google charges nothing, the assessor's price is
   agreed with the assessor. Until verified, Google warns every user before consent and caps the
   project at 100 users for its lifetime (2 used).
