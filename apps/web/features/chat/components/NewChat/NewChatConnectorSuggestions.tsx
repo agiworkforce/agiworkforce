@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from '@agiworkforce/icons';
+import { useCapability } from '@agiworkforce/unified-chat';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { useConnectors } from '@/features/connectors/hooks/use-connectors';
 import { buildSettingsBrowseHash } from '@/features/directory';
@@ -36,6 +37,9 @@ function writeDismissed(): void {
 export function NewChatConnectorSuggestions({ show }: { show: boolean }) {
   const { t } = useTranslation('common');
   const { connectedIds, availableIds, loading, error } = useConnectors();
+  // The shared entitlement decides, so a plan without connectors is never
+  // invited to connect apps it cannot use.
+  const connectorsAllowed = useCapability('canUseConnectors');
   const { openSettings } = useSettingsModal();
   const [dismissed, setDismissed] = useState(readDismissed);
 
@@ -51,7 +55,8 @@ export function NewChatConnectorSuggestions({ show }: { show: boolean }) {
     [availableIds, connectedIds],
   );
 
-  if (!show || dismissed || loading || error || connectedIds.size >= CONNECTED_ENOUGH) return null;
+  if (!show || !connectorsAllowed || dismissed || loading || error) return null;
+  if (connectedIds.size >= CONNECTED_ENOUGH) return null;
   if (!hasConnectableApp) return null;
 
   const openConnectors = () => {
