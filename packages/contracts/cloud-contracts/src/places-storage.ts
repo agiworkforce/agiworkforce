@@ -1,6 +1,8 @@
 import {
   GOOGLE_MAPS_ATTRIBUTION,
   GOOGLE_PLACES_PROVIDER_ID,
+  ITINERARY_TOOL_NAME,
+  PLACES_SEARCH_TOOL_NAME,
   placeIdentityLabel,
   type InteractiveCard,
   type ItineraryCardBody,
@@ -128,4 +130,25 @@ export function cardForStorage(card: InteractiveCard): InteractiveCard {
   if (card.kind === 'places.v1') return placesCardForStorage(card, card.body);
   if (card.kind === 'itinerary.v1') return itineraryCardForStorage(card, card.body);
   return card;
+}
+
+/** What a store that keeps a Places tool's result holds in place of the words the model read. */
+export const PLACES_RESULT_NOT_SAVED_TEXT =
+  'Place details are not saved; search again to see them.';
+
+/**
+ * Whether a tool is one whose result carries Google Places content, so a store that keeps tool
+ * results for replay must reduce what it keeps (WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01).
+ */
+export function isPlacesContentTool(toolName: string): boolean {
+  return toolName === PLACES_SEARCH_TOOL_NAME || toolName === ITINERARY_TOOL_NAME;
+}
+
+/**
+ * The form of a Places tool's output a store may keep for replay. The output is the words the
+ * model read, which hold names, addresses and ratings the place ID is the only part of that a
+ * store may keep; a tool that returns no Places content is returned as it came.
+ */
+export function toolOutputForStorage<T>(toolName: string, output: T): T | string {
+  return isPlacesContentTool(toolName) ? PLACES_RESULT_NOT_SAVED_TEXT : output;
 }

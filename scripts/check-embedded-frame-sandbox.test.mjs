@@ -220,3 +220,92 @@ test('the origin exception needs the src bound to the configured sandbox origin'
     assert.match(result.output, /combines allow-scripts with allow-same-origin/);
   }
 });
+
+test('a binding written only in a comment or a string is no binding for the sandbox (AUDIT-FRAME-DYNAMIC-SANDBOX-CREDIT-01)', () => {
+  for (const decoy of [
+    '// const tokens = "allow-scripts";',
+    '/* const tokens = "allow-scripts"; */',
+    'const note = \'const tokens = "allow-scripts";\';',
+  ]) {
+    const [frame] = findEmbeddedFrames(
+      `${decoy}\nexport const Doc = ({ tokens }) => <iframe title="doc" sandbox={tokens} srcDoc={x} />;`,
+    );
+    assert.equal(frame.dynamicSandbox, true, decoy);
+    assert.equal(frame.tokens, null, decoy);
+  }
+});
+
+test('a real binding is still read when a comment above it names another value', () => {
+  const [frame] = findEmbeddedFrames(
+    '// const tokens = "allow-forms";\nconst tokens = "allow-scripts allow-same-origin";\nexport const Doc = () => <iframe title="doc" sandbox={tokens} srcDoc={x} />;',
+  );
+  assert.equal(frame.dynamicSandbox, false);
+  assert.deepEqual(frame.tokens, ['allow-scripts', 'allow-same-origin']);
+});
+
+test('a commented sandbox write above the real one does not stand in for it (AUDIT-FRAME-DYNAMIC-SANDBOX-CREDIT-01)', () => {
+  const [created] = findCreatedFrames(
+    "const f = document.createElement('iframe');\n// f.setAttribute('sandbox', 'allow-scripts');\nf.setAttribute('sandbox', 'allow-scripts allow-same-origin');",
+  );
+  assert.equal(escapesItsSandbox(created.tokens), true);
+
+  const [referenced] = findEmbeddedFrames(
+    "const frameRef = useRef(null);\n/* frameRef.current.setAttribute('sandbox', 'allow-scripts'); */\nframeRef.current.setAttribute('sandbox', 'allow-scripts allow-same-origin');\nexport const Card = () => <iframe ref={frameRef} title=\"app\" />;",
+  );
+  assert.equal(referenced.declared, true);
+  assert.equal(escapesItsSandbox(referenced.tokens), true);
+});
+
+test('a sandbox write that exists only in a comment declares nothing', () => {
+  const [frame] = findEmbeddedFrames(
+    "const frameRef = useRef(null);\n// frameRef.current.setAttribute('sandbox', '');\nexport const Card = () => <iframe ref={frameRef} title=\"app\" />;",
+  );
+  assert.equal(frame.declared, false);
+});
+
+test('a frame written only in a comment is not a frame', () => {
+  assert.deepEqual(findEmbeddedFrames('// <iframe src={url} />\nexport const x = 1;'), []);
+  assert.deepEqual(
+    findCreatedFrames("// document.createElement('iframe');\nexport const x = 1;"),
+    [],
+  );
+});
+
+test('a name that is also written elsewhere is not a fixed sandbox (AUDIT-FRAME-DYNAMIC-SANDBOX-CREDIT-01)', () => {
+  for (const source of [
+    'let tokens = "allow-scripts";\ntokens = "allow-scripts allow-same-origin";\nexport const Doc = () => <iframe title="doc" sandbox={tokens} srcDoc={x} />;',
+    'var tokens = "allow-scripts";\nexport const Doc = () => <iframe title="doc" sandbox={tokens} srcDoc={x} />;',
+    'const { tokens } = props;\nexport const Doc = () => <iframe title="doc" sandbox={tokens} srcDoc={x} />;',
+    'const tokens = "allow-scripts";\nexport const Doc = ({ tokens }) => <iframe title="doc" sandbox={tokens} srcDoc={x} />;',
+  ]) {
+    const [frame] = findEmbeddedFrames(source);
+    assert.equal(frame.dynamicSandbox, true, source);
+    assert.equal(frame.tokens, null, source);
+  }
+});
+
+test('a comment before a closing brace, parenthesis or tag end, or after a statement on its line, declares nothing (AUDIT-FRAME-DYNAMIC-SANDBOX-CREDIT-01)', () => {
+  for (const source of [
+    "function open() {\n  const f = document.createElement('iframe');\n  f.src = url;\n  // f.setAttribute('sandbox', '')\n}",
+    "function open() {\n  const f = document.createElement('iframe'); // f.setAttribute('sandbox', '')\n}",
+    "function open() {\n  const f = document.createElement('iframe');\n  /* f.setAttribute('sandbox', '') */}",
+  ]) {
+    const [frame] = findCreatedFrames(source);
+    assert.equal(frame.declared, false, source);
+  }
+  for (const source of [
+    'export const Doc = () => <iframe src={url} // sandbox=""\n />;',
+    'export const Doc = () => <iframe src={url} /* sandbox="" */ />;',
+    'export const Doc = () => (\n  <iframe src={url} sandbox={undefined} /> // sandbox=""\n);',
+  ]) {
+    const [frame] = findEmbeddedFrames(source);
+    assert.notDeepEqual(frame.tokens, [], source);
+  }
+});
+
+test('a double slash in JSX text is text, not a comment', () => {
+  const [frame] = findEmbeddedFrames(
+    'export const Doc = () => <p>see http://a.example <iframe title="d" srcDoc={x} /></p>;',
+  );
+  assert.equal(frame.declared, false);
+});

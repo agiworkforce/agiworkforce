@@ -332,10 +332,10 @@ describe('a build that sells nothing', () => {
     expect(billingPlanCapabilities('max')).toEqual(
       expect.arrayContaining(['remote_control', 'managed_api', 'projects']),
     );
-    expect(screen.getByText(`• ${BILLING_PLAN_CAPABILITY_LABELS.projects}`)).toBeTruthy();
-    expect(screen.queryByText(`• ${BILLING_PLAN_CAPABILITY_LABELS.remote_control}`)).toBeNull();
-    expect(screen.queryByText(`• ${BILLING_PLAN_CAPABILITY_LABELS.managed_api}`)).toBeNull();
-    expect(screen.queryByText(`• ${BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces}`)).toBeNull();
+    expect(text).toContain(BILLING_PLAN_CAPABILITY_LABELS.projects);
+    expect(text).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.remote_control);
+    expect(text).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.managed_api);
+    expect(text).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
     expect(managedUsageComparisonLines('max').length).toBeGreaterThan(0);
     for (const line of managedUsageComparisonLines('max')) {
       expect(text).not.toContain(line);

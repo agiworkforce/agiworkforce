@@ -540,3 +540,139 @@ for (const [label, usingClause] of [
     assert.match(output, /no write policy that asks the grid/);
   });
 }
+
+// AUDIT-ENTERPRISE-ROUTE-TEXT-CREDIT-01: a handler is a handler however it is exported,
+// and naming a check as a value is not running it.
+for (const [label, route] of [
+  ['a destructured export', 'export const { PUT } = handlers;\n'],
+  ['a re-export from another module', "export { PUT } from './impl';\n"],
+  [
+    'an aliased export list',
+    'async function handle() { return null; }\nexport { handle as PUT };\n',
+  ],
+]) {
+  test(`a mutating handler exported as ${label} that checks nothing is measured`, () => {
+    const root = fixture();
+    writeFile(root, SPEND_LIMIT, route);
+    if (label === 'a re-export from another module') {
+      writeFile(
+        root,
+        SPEND_LIMIT.replace('route.ts', 'impl.ts'),
+        'export const PUT = async () => null;\n',
+      );
+    }
+    const { status, output } = run(root);
+    assert.equal(status, 1, output);
+    assert.match(output, /reach no permission check/);
+    assert.match(output, /spend-limit/);
+  });
+}
+
+test('a handler exported as a re-export reaches the check the other module runs', () => {
+  const root = fixture();
+  writeFile(root, SPEND_LIMIT, "export { PUT } from './impl';\n");
+  writeFile(
+    root,
+    SPEND_LIMIT.replace('route.ts', 'impl.ts'),
+    `
+import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+export async function PUT() {
+  await requireMemberPermission('org', 'user', 'policy.manage', 'no');
+}
+`,
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 0, output);
+});
+
+test('a permission check passed to String or logged is not a permission check', () => {
+  for (const inert of [
+    'String(requireMemberPermission)',
+    'console.log(requireMemberPermission)',
+    'logger.info(requireMemberPermission)',
+    'JSON.stringify({ check: requireMemberPermission })',
+  ]) {
+    const root = fixture();
+    writeFile(
+      root,
+      SPEND_LIMIT,
+      `
+import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+async function handle() {
+  const label = ${inert};
+  return label;
+}
+export const PUT = handle;
+`,
+    );
+    const { status, output } = run(root);
+    assert.equal(status, 1, `${inert}\n${output}`);
+    assert.match(output, /reach no permission check/);
+  }
+});
+
+test('a local function that asks the grid, handed only to String, is not a check that ran', () => {
+  const root = fixture();
+  writeFile(
+    root,
+    SPEND_LIMIT,
+    `
+import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+async function check() {
+  await requireMemberPermission('org', 'user', 'policy.manage', 'no');
+}
+async function handle() {
+  return String(check);
+}
+export const PUT = handle;
+`,
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 1, output);
+  assert.match(output, /reach no permission check/);
+});
+
+test('a local check handed to a wrapper that runs it still counts', () => {
+  const root = fixture();
+  writeFile(
+    root,
+    SPEND_LIMIT,
+    `
+import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+async function handle() {
+  await requireMemberPermission('org', 'user', 'policy.manage', 'no');
+}
+export const PUT = withErrorHandler(handle);
+`,
+  );
+  const { status, output } = run(root);
+  assert.equal(status, 0, output);
+});
+
+test('a star re-export hands on the handlers its target reaches, and is judged by them', () => {
+  const unchecked = fixture();
+  writeFile(unchecked, SPEND_LIMIT, "export * from './impl';\n");
+  writeFile(
+    unchecked,
+    SPEND_LIMIT.replace('route.ts', 'impl.ts'),
+    'export const PUT = async () => null;\n',
+  );
+  const refused = run(unchecked);
+  assert.equal(refused.status, 1, refused.output);
+  assert.match(refused.output, /reach no permission check/);
+
+  const checked = fixture();
+  writeFile(checked, SPEND_LIMIT, "export * from './impl';\n");
+  writeFile(
+    checked,
+    SPEND_LIMIT.replace('route.ts', 'impl.ts'),
+    `
+import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+export async function PUT() {
+  await requireMemberPermission('org', 'user', 'policy.manage', 'no');
+}
+`,
+  );
+  const admitted = run(checked);
+  assert.equal(admitted.status, 0, admitted.output);
+});

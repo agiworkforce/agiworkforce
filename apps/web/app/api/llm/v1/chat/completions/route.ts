@@ -74,12 +74,17 @@ import {
   PROVIDER_STREAM_DEADLINE_MS,
   nestedDeadlineMs,
 } from '@/lib/deadline-policy';
+import { getRun } from 'workflow/api';
 import {
+  CloudAgentWorkflowUncertainStartError,
   handOverStalledCloudAgentWorkflow,
   startCloudAgentWorkflowExecution,
 } from '@/lib/workflows/start-cloud-agent-workflow';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
-import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
+import {
+  boundDurableTurnStream,
+  buildRunDetachedStream,
+} from '@/lib/workflows/durable-stream-bounds';
 import {
   claimDurableStreamWithinBudget,
   claimLiveDurableStream,
@@ -152,6 +157,7 @@ import { getVerifiedBearerUserScopedDb } from '@/lib/server/rls-db';
 import { runWithPhaseTimer, timePhase } from '@/lib/observability/phase-timer';
 import { annotateActiveSpan, withSpan } from '@/lib/observability/span';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
+import { recordFailure } from '@/lib/observability/metrics';
 import { CHAT_TURN_PHASE, CHAT_TURN_SPAN } from './lib/turn-phases';
 import {
   createTurnTiming,
@@ -271,13 +277,19 @@ function resolveAgentOriginSurface(surface: CloudChatSurface): CloudAgentOriginS
 
 const CONVERSATION_RUN_CONFLICT_STATUS = 409;
 
-const DURABLE_TURN_UNREACHABLE_STATUS = 503;
+// The turn is held by a run that is still going, as with a conversation run
+// conflict. A 5xx here was resent by the CLI with a new Idempotency-Key, which
+// starts the turn a second time when no conversation id ties it to this run.
+const DURABLE_TURN_UNREACHABLE_STATUS = 409;
 
 /**
  * The answer when a durable turn stayed silent and could not be told the turn
  * is no longer its own (WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01). The turn may
  * still be running there and settles its own reservation, so nothing is
- * refunded and nothing runs here; the run headers let the reader follow it.
+ * refunded and nothing runs here. A surface that reattaches to runs gets the
+ * detach frame the workflow starter sends for an admitted turn it cannot stop
+ * (start-cloud-agent-workflow.ts) and follows the run in its journal; any
+ * other caller cannot read that frame and is told the turn is still running.
  */
 function durableTurnUnreachableResponse(
   request: NextRequest,
@@ -289,11 +301,27 @@ function durableTurnUnreachableResponse(
     { requestId: processed.requestId, runId: run.id, workflowRunId: workflow.workflowRunId },
     'Durable turn stayed silent and kept the turn; not running it request-scoped',
   );
+  // The 409 is not a 5xx and the detach reply is a 200, so neither reaches the
+  // error-rate panels through the response status.
+  recordFailure('worker', 'durable_turn_unreachable');
   const headers: Record<string, string> = {
     ...getCorsHeaders(request),
     ...getSecurityHeaders(),
   };
   addAgentRunHeaders(headers, run);
+  if (REATTACHING_CHAT_SURFACES.has(processed.chatSurface)) {
+    return new NextResponse(buildRunDetachedStream(run.id), {
+      headers: {
+        ...SSE_RESPONSE_HEADERS,
+        ...headers,
+        'X-AGI-Tool-Loop': 'durable',
+        'X-AGI-Workflow-Run-Id': workflow.workflowRunId,
+      },
+    });
+  }
+  // OpenAI-compatible SDKs retry a 409 unless told not to, and a resend starts
+  // the turn again.
+  headers['x-should-retry'] = 'false';
   return NextResponse.json(
     {
       error: {
@@ -309,6 +337,30 @@ function durableTurnUnreachableResponse(
 }
 
 const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
+
+/**
+ * Follows a durable turn that kept the turn after its first claim timed out.
+ * That claim cancelled its reader and still holds the lock on the start-time
+ * stream, so the run's stream is opened again from its first chunk.
+ */
+function followDurableTurn(workflowRunId: string): Promise<ReadableStream<Uint8Array> | null> {
+  return claimLiveDurableStream(getRun(workflowRunId).getReadable<Uint8Array>());
+}
+
+/**
+ * The durable run that still owns this turn once it could not be stopped (the
+ * handover mark was not written, or the start could not be undone). Past that
+ * point nothing in this request may run the turn, whatever throws next.
+ */
+function durableRunKeepingTurn(
+  error: unknown,
+  kept: { workflowRunId: string } | null,
+): { workflowRunId: string } | null {
+  if (kept) return kept;
+  return error instanceof CloudAgentWorkflowUncertainStartError
+    ? { workflowRunId: error.workflowRunId }
+    : null;
+}
 
 async function conversationRunConflictResponse(
   userId: string,
@@ -709,6 +761,7 @@ async function dispatchChatCompletions(
         areDurableInitialTurnsEnabled() &&
         !(await isDurableTransportCoolingDown())
       ) {
+        let researchKeptBy: { workflowRunId: string } | null = null;
         try {
           const workflow = await timePhase(CHAT_TURN_PHASE.durableStart, () =>
             startCloudAgentWorkflowExecution({
@@ -739,7 +792,8 @@ async function dispatchChatCompletions(
             }))
           ) {
             // The durable research run could not be told to stop; follow it.
-            live = await claimLiveDurableStream(workflow.readable);
+            researchKeptBy = workflow;
+            live = await followDurableTurn(workflow.workflowRunId);
             // Still silent, and still its own: running it here would run it twice.
             if (!live) return durableTurnUnreachableResponse(request, processed, run, workflow);
           }
@@ -769,6 +823,14 @@ async function dispatchChatCompletions(
           });
           return new NextResponse(withSseHeartbeat(bounded), { headers: durableResearchHeaders });
         } catch (error) {
+          const keptBy = durableRunKeepingTurn(error, researchKeptBy);
+          if (keptBy) {
+            logger.error(
+              { error, userId, requestId: processed.requestId, runId: run.id },
+              'Durable research run still owns the turn; not running it request-scoped',
+            );
+            return durableTurnUnreachableResponse(request, processed, run, keptBy);
+          }
           const unreserved = error instanceof CloudAgentWorkflowBillingUnavailableError;
           const details = { error, userId, requestId: processed.requestId, runId: run.id };
           if (unreserved) {
@@ -1057,6 +1119,7 @@ async function dispatchChatCompletions(
         ((await isDurableTransportCoolingDown()) ||
           (durableBudgetApplies && (await isDurableFirstEventBudgetCoolingDown())));
       if (durableTurnsEnabled && !durableBreakerOpen) {
+        let agentTurnKeptBy: { workflowRunId: string } | null = null;
         try {
           const workflow = await timePhase(CHAT_TURN_PHASE.durableStart, () =>
             startCloudAgentWorkflowExecution({
@@ -1095,7 +1158,8 @@ async function dispatchChatCompletions(
             if (!handedOver) {
               // The durable step may still be running and cannot be told to
               // stop, so the turn is followed there rather than run twice.
-              live = await claimLiveDurableStream(workflow.readable);
+              agentTurnKeptBy = workflow;
+              live = await followDurableTurn(workflow.workflowRunId);
               // Still silent, and still its own: the inline turn below would be
               // the second run of it, so the reader is pointed at the run instead.
               if (!live) return durableTurnUnreachableResponse(request, processed, run, workflow);
@@ -1122,6 +1186,14 @@ async function dispatchChatCompletions(
           if (error instanceof CloudAgentCapabilityRefusedError) {
             await closeRefusedAgentRun(userId, processed, run.id, runDb);
             throw error.refusal;
+          }
+          const keptBy = durableRunKeepingTurn(error, agentTurnKeptBy);
+          if (keptBy) {
+            logger.error(
+              { error, userId, requestId: processed.requestId, runId: run.id },
+              'Durable agent turn still owns the turn; not running it request-scoped',
+            );
+            return durableTurnUnreachableResponse(request, processed, run, keptBy);
           }
           // Degrade, do not fail: the inline path below produces the same SSE
           // wire and the same journal. The turn is merely no longer detachable.

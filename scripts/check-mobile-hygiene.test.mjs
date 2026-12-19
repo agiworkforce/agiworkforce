@@ -43,6 +43,9 @@ test('a fetch alias or member in a UI file is the same direct call (AUDIT-DESKTO
     'const { fetch: send } = globalThis;\n    return send(url);',
     'return globalThis.fetch(url);',
     'const send = globalThis.fetch.bind(globalThis);\n    return send(url);',
+    'const a = fetch;\n    const b = a;\n    return b(url);',
+    'return fetch.apply(globalThis, [url]);',
+    "return globalThis['fetch'](url);",
   ]) {
     const root = tree({ [SCREEN]: screenFetching(body) });
     const errors = checkMobileHygiene(root);

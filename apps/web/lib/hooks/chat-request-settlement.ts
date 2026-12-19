@@ -1,3 +1,5 @@
+'use client';
+
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 
 export interface ChatRequestSettlement {

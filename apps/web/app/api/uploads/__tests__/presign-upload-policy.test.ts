@@ -23,6 +23,10 @@ vi.mock('@/lib/server/attachment-allowance', async (importOriginal) => ({
   admitAttachmentUpload: (input: unknown) => mockAdmitAttachmentUpload(input),
 }));
 
+vi.mock('@/app/api/uploads/presign/avatar-allowance', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  admitAvatarUpload: vi.fn(async () => undefined),
+}));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/logger', () => ({

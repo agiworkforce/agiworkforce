@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { INTERACTIVE_CARDS_METADATA_KEY } from '@agiworkforce/types';
 import {
+  PLACES_RESULT_NOT_SAVED_TEXT,
   cardForStorage,
+  isPlacesContentTool,
+  toolOutputForStorage,
   googleMapsPlaceUrl,
   isAllowedItineraryRouteUrl,
   isGoogleMapsLinkUrl,
@@ -219,5 +222,19 @@ describe('isGoogleMapsLinkUrl', () => {
     'not a url',
   ])('refuses %s', (url) => {
     expect(isGoogleMapsLinkUrl(url)).toBe(false);
+  });
+});
+
+describe('a Places tool output kept for replay', () => {
+  it('is replaced by the note, and any other tool output is kept', () => {
+    expect(isPlacesContentTool('search_places')).toBe(true);
+    expect(isPlacesContentTool('plan_itinerary')).toBe(true);
+    expect(isPlacesContentTool('search_files')).toBe(false);
+
+    expect(toolOutputForStorage('search_places', '1. Ichiran Shibuya (rated 4.4)')).toBe(
+      PLACES_RESULT_NOT_SAVED_TEXT,
+    );
+    const other = { rows: ['Ichiran'] };
+    expect(toolOutputForStorage('search_files', other)).toBe(other);
   });
 });

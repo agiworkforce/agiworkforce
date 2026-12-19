@@ -502,6 +502,28 @@ describe('notifyScheduleCompleted, a paused schedule or a skipped run', () => {
     );
   });
 
+  it('says a schedule past the plan allowance is paused and how to run it again', async () => {
+    preferences({});
+
+    await notifyScheduleCompleted(callerDb, {
+      ...notice,
+      status: 'skipped',
+      reason: 'plan_schedule_limit',
+      runId: 'run-9',
+    });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({
+        title: 'Scheduled task skipped',
+        message: expect.stringMatching(
+          /more active scheduled tasks than your plan allows.*paused.*Pause or delete another schedule/,
+        ),
+        dedupeKey: 'schedule-run:run-9',
+      }),
+    );
+  });
+
   it('judges a pause and a skip against quiet hours as failures', () => {
     expect(scheduleQuietHoursType('paused')).toBe('agent_failed');
     expect(scheduleQuietHoursType('skipped')).toBe('agent_failed');

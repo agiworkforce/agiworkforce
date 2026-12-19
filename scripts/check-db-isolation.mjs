@@ -37,12 +37,19 @@ const SCOPE_TOKENS = [
 // list, a RETURNING list, a quoted value or a SQL comment it constrains nothing.
 function constrainsByScope(sql, table) {
   if (sqlConstrainsColumn(sql, SCOPE_TOKENS)) return true;
+  // Read from the regions the statement evaluates (WHERE, JOIN ON, HAVING) and
+  // from the insert it writes, never from the raw text: a comment, a projection
+  // or a SET list that names the column constrains no row.
   const conditions = sqlPredicateRegions(sql).join('\n');
-  if (SELF_ID_TABLES.has(table) && SELF_ID_PREDICATE_RE.test(conditions)) return true;
-  const ownerColumn = TABLE_OWNER_COLUMNS.get(table);
-  return Boolean(
-    ownerColumn && (ownerColumn.test(conditions) || ownerColumn.test(maskSqlText(sql))),
-  );
+  const code = maskSqlText(sql);
+  if (
+    SELF_ID_TABLES.has(table) &&
+    (SELF_ID_PREDICATE_RE.test(conditions) || upsertsOwnRow(code, table))
+  ) {
+    return true;
+  }
+  const owner = TABLE_OWNER_COLUMNS.get(table);
+  return Boolean(owner && (owner.predicate.test(conditions) || owner.insert?.test(code)));
 }
 
 // profiles has no user_id column, its primary key IS the tenant id
@@ -52,12 +59,20 @@ function constrainsByScope(sql, table) {
 const SELF_ID_TABLES = new Set(['profiles']);
 const SELF_ID_PREDICATE_RE = /\bid\s*(?:=|in\s*\()|\(\s*id\s*[,)]/i;
 
-function mentionsSelfIdPredicate(sql, tables) {
-  return (
-    tables.length > 0 &&
-    tables.every((t) => SELF_ID_TABLES.has(t)) &&
-    SELF_ID_PREDICATE_RE.test(sql)
+// An insert that writes the row's own id, or an upsert keyed on it, can only
+// create or change the account whose id it names.
+function upsertsOwnRow(code, table) {
+  // Only an insert of literal values names the row it writes. `insert ... select
+  // ... from profiles` copies or rewrites rows the caller never named.
+  const writesId = new RegExp(
+    `\\binsert\\s+into\\s+(?:public\\s*\\.\\s*)?${table}\\s*\\(\\s*(?:[^)]*,\\s*)?id\\s*(?:,[^)]*)?\\)\\s*values\\b`,
+    'i',
   );
+  const conflictsOnId = new RegExp(
+    `\\binsert\\s+into\\s+(?:public\\s*\\.\\s*)?${table}\\b[^;]*?\\)\\s*values\\b(?:(?!\\binsert\\s+into\\b)[\\s\\S])*?\\bon\\s+conflict\\s*\\(\\s*id\\s*\\)\\s*do\\s+update\\b`,
+    'i',
+  );
+  return writesId.test(code) || conflictsOnId.test(code);
 }
 
 // A referral row names two accounts, so either column is its owner, a Slack installation
@@ -67,24 +82,24 @@ function mentionsSelfIdPredicate(sql, tables) {
 // Restricted to these tables:
 // a column spelled like an owner elsewhere proves nothing about who owns the row.
 const TABLE_OWNER_COLUMNS = new Map([
-  ['referrals', /\b(?:referrer_id|referred_user_id)\s*=/i],
-  ['slack_installations', /\binstalled_by_user_id\s*=/i],
+  ['referrals', { predicate: /\b(?:referrer_id|referred_user_id)\s*=/i }],
+  ['slack_installations', { predicate: /\binstalled_by_user_id\s*=/i }],
   [
     'device_installations',
-    /\baccount_id\s*=|\binsert\s+into\s+(?:public\.)?device_installations\s*\([^)]*\baccount_id\b/i,
+    {
+      predicate: /\baccount_id\s*=/i,
+      insert: /\binsert\s+into\s+(?:public\.)?device_installations\s*\([^)]*\baccount_id\b/i,
+    },
   ],
   [
     'published_artifact_viewers',
-    /\binvited_by_user_id\s*=|\binsert\s+into\s+(?:public\.)?published_artifact_viewers\s*\([^)]*\binvited_by_user_id\b/i,
+    {
+      predicate: /\binvited_by_user_id\s*=/i,
+      insert:
+        /\binsert\s+into\s+(?:public\.)?published_artifact_viewers\s*\([^)]*\binvited_by_user_id\b/i,
+    },
   ],
 ]);
-
-function mentionsTableOwnerColumn(sql, tables) {
-  return (
-    tables.length > 0 &&
-    tables.every((t) => TABLE_OWNER_COLUMNS.has(t) && TABLE_OWNER_COLUMNS.get(t).test(sql))
-  );
-}
 
 // 0110 made Personal (organization_id IS NULL) and each organization mutually
 // exclusive scopes for these tables. The owner role has BYPASSRLS, so on the
@@ -201,6 +216,14 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
     reason:
       'the scheduler worker writes back to the task id it claimed from the due-set; there is no ' +
       'request workspace to constrain by',
+  },
+  {
+    match: /lib\/services\/schedule-service-plan-allowance\.ts$/,
+    functions: ['scheduleRunOverPlanAllowance'],
+    reason:
+      'a plan allowance counts every schedule the account holds, in every workspace, the same ' +
+      'measure countSchedules uses when one is added or resumed; the scheduler worker asks it ' +
+      'for a task it already claimed and has no request workspace to constrain by',
   },
   {
     match: /lib\/connectors\/google-user-data\.ts$/,
@@ -1133,7 +1156,7 @@ const ALLOWLIST = [
   },
   {
     match: /features\/admin\/services\/product-metrics\.ts$/,
-    tables: ['subscriptions', 'product_analytics_events'],
+    tables: ['subscriptions', 'product_analytics_events', 'profiles'],
     reason:
       'imported by app/api/admin/product-metrics/route.ts, which calls requirePlatformAdmin() ' +
       'before the read, and by the daily rollup cron, which admits only the scheduler ' +
@@ -1144,7 +1167,9 @@ const ALLOWLIST = [
       'counts, the cohort retention and the quality rates are distinct-user counts and ratios ' +
       'over every account, and the retention purge deletes by age across the whole stream. No ' +
       'row leaves the aggregate: the response carries counts and summed microUSD per metric, ' +
-      'never a user id',
+      'never a user id. The two signup-cohort statements read the id and creation time on ' +
+      'profiles only to count signups and join them to the event stream and to subscriptions, ' +
+      'never to return a row',
   },
   {
     match: /features\/admin\/services\/economics-summary\.ts$/,
@@ -2247,8 +2272,6 @@ for (const file of files) {
     }
 
     if (sqlUnscopedRelations(sql, tables, constrainsByScope).length === 0) continue;
-    if (mentionsSelfIdPredicate(sql, tables)) continue;
-    if (mentionsTableOwnerColumn(sql, tables)) continue;
     const interpolated = scopingInterpolations(sql, lower);
     const resolvedByVariable = interpolated.some((name) => resolvesToScope(source, name, 2));
     if (resolvedByVariable) continue;

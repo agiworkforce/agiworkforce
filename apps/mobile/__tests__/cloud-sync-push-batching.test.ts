@@ -227,6 +227,87 @@ describe('MOB-SYNC-PUSH-HEAD-OF-LINE-01, a refused item', () => {
   });
 });
 
+describe('MOB-SYNC-PUSH-HEAD-OF-LINE-01, when a refusal is about the item and when it is not', () => {
+  const POISON_CONVERSATION = uuid(1);
+  const GOOD_MESSAGE = uuid(2);
+
+  function seedOneConversationAndOneMessage(): void {
+    seedConversation(POISON_CONVERSATION);
+    seedConversation(uuid(9));
+    seedMessages(uuid(9), [GOOD_MESSAGE]);
+    markConversationForSync(POISON_CONVERSATION);
+    markMessageForSync(uuid(9), GOOD_MESSAGE);
+  }
+
+  function refuseThePoisonConversationOnly(): void {
+    mockPost.mockImplementation((async (_path: string, body: PushBody) => {
+      if (body.conversations.some((c) => c.id === POISON_CONVERSATION)) {
+        throw refuse(400, 'Invalid sync payload');
+      }
+      return acknowledge(body);
+    }) as never);
+  }
+
+  it('sends a lone refused item again next cycle while no other request was accepted', async () => {
+    seedConversation(POISON_CONVERSATION);
+    markConversationForSync(POISON_CONVERSATION);
+    mockPost.mockRejectedValue(refuse(400, 'Sync protocol is not readable'));
+
+    await syncNow();
+    const postsAfterFirstCycle = pushBodies().length;
+    await syncNow();
+
+    expect(postsAfterFirstCycle).toBe(1);
+    expect(pushBodies()).toHaveLength(2);
+    expect(useCloudSyncStateStore.getState().dirtyConversationIds).toEqual([POISON_CONVERSATION]);
+
+    mockPost.mockImplementation((async (_path: string, body: PushBody) =>
+      acknowledge(body)) as never);
+    await syncNow();
+
+    expect(useCloudSyncStateStore.getState().dirtyConversationIds).toEqual([]);
+    expect(useCloudSyncStateStore.getState().status).toBe('idle');
+  });
+
+  it('holds a lone refused item back when a request sent after it was accepted', async () => {
+    seedOneConversationAndOneMessage();
+    refuseThePoisonConversationOnly();
+
+    await syncNow();
+    const postsAfterFirstCycle = pushBodies().length;
+    await syncNow();
+
+    const sync = useCloudSyncStateStore.getState();
+    expect(sync.dirtyMessages).toEqual([]);
+    expect(sync.dirtyConversationIds).toEqual([POISON_CONVERSATION]);
+    expect(pushBodies()).toHaveLength(postsAfterFirstCycle);
+  });
+
+  it('sends a held item again once the hold has lapsed', async () => {
+    const now = jest.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(1_000_000);
+      seedOneConversationAndOneMessage();
+      refuseThePoisonConversationOnly();
+      await syncNow();
+      const postsAfterFirstCycle = pushBodies().length;
+
+      now.mockReturnValue(1_000_000 + 9 * 60_000);
+      await syncNow();
+      expect(pushBodies()).toHaveLength(postsAfterFirstCycle);
+
+      now.mockReturnValue(1_000_000 + 10 * 60_000 + 1);
+      await syncNow();
+      const resent = pushBodies().slice(postsAfterFirstCycle);
+      expect(resent.flatMap((body) => body.conversations.map((c) => c.id))).toContain(
+        POISON_CONVERSATION,
+      );
+    } finally {
+      now.mockRestore();
+    }
+  });
+});
+
 describe('MOB-SYNC-PUSH-HEAD-OF-LINE-01, a refused push', () => {
   it('still pulls when the whole push is refused, such as the Free daily write allowance', async () => {
     seedConversation(uuid(1));

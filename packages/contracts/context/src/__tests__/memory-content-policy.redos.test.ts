@@ -20,6 +20,8 @@ const ADVERSARIAL: Record<string, string> = {
   'noun phrases without a condition': repeated('user is a vet with '),
   'digit runs': repeated('12345 '),
   'credential names without a value': repeated('token is '),
+  'credential topics without a value': repeated('password vault pin is '),
+  'credential values without a boundary': `password is ${repeated('a1')}`,
   'descriptor runs without a value': repeated('user is a 34 year old '),
   'conjunctions without a value': repeated('user is a nurse and a '),
   'relative clauses without a value': repeated('she is a nurse who is '),

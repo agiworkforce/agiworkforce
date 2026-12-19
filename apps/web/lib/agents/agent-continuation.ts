@@ -93,7 +93,10 @@ async function start(
   if (!thread) return { started: false, reason: 'no-thread' };
   const conversationId = thread.conversationId;
 
-  if (await gateAgentTurn(request, authResult)) return { started: false, reason: 'refused' };
+  // No client is in the loop: the platform starts this turn for the person, with no token.
+  if (await gateAgentTurn(request, authResult, 'automation')) {
+    return { started: false, reason: 'refused' };
+  }
 
   const history = await loadThreadModelMessages(db, conversationId);
 

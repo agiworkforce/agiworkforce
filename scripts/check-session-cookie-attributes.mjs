@@ -11,6 +11,10 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
+import { cookieWrites, isClearing } from './check-auth-surface.mjs';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const COOKIE_ROOTS = [
@@ -27,30 +31,23 @@ export const MINIMUM_COOKIE_WRITES = 5;
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 const SKIP_DIRECTORIES = new Set(['node_modules', '.next', 'dist', '__tests__', '__mocks__']);
 
-const OBJECT_WRITE = /(?:cookieStore|cookies\(\)|\.cookies)\s*\.set\s*\(/g;
-const STRING_LITERAL = /(['"`])((?:(?!\1)[^\n])*)\1/g;
 const COOKIE_ATTRIBUTE = /;\s*(Path|HttpOnly|Secure|SameSite|Max-Age|Domain|Expires)\b/i;
 
 /** `<name>=<value>` before the first attribute is what makes a string a Set-Cookie value. */
 const COOKIE_HEADER_SHAPE = /^[^;]*=[^;]*;/;
 
 const REQUIRED = [
-  { name: 'HttpOnly', match: /\bhttpOnly\s*:|;\s*HttpOnly\b/i },
-  { name: 'Secure', match: /\bsecure\s*:|;\s*Secure\b/i },
-  { name: 'SameSite', match: /\bsameSite\s*:|;\s*SameSite\s*=/i },
-  { name: 'Path', match: /\bpath\s*:|;\s*Path\s*=/i },
+  { name: 'HttpOnly', key: 'httpOnly', match: /;\s*HttpOnly\b/i },
+  { name: 'Secure', key: 'secure', match: /;\s*Secure\b/i },
+  { name: 'SameSite', key: 'sameSite', match: /;\s*SameSite\s*=/i },
+  { name: 'Path', key: 'path', match: /;\s*Path\s*=/i },
 ];
 
-const WEAKENED = [
-  { name: 'httpOnly: false', match: /\bhttpOnly\s*:\s*false\b/ },
-  { name: 'secure: false', match: /\bsecure\s*:\s*false\b/ },
-  { name: "sameSite: 'none'", match: /\bsameSite\s*:\s*['"]none['"]/i },
-  { name: 'SameSite=None', match: /;\s*SameSite\s*=\s*None\b/i },
-];
+const WEAKENED_HEADER = [{ name: 'SameSite=None', match: /;\s*SameSite\s*=\s*None\b/i }];
 
-const WIDENED = /\bdomain\s*:|;\s*Domain\s*=/i;
+const WIDENED_HEADER = /;\s*Domain\s*=/i;
 
-const DELETION = /\bmaxAge\s*:\s*0\b|;\s*Max-Age\s*=\s*0\b/;
+const DELETION_HEADER = /;\s*Max-Age\s*=\s*0\b/;
 
 function isTestPath(relativePath) {
   return (
@@ -85,59 +82,123 @@ export function sourceFiles(repoRoot, roots) {
   return found;
 }
 
-function balanced(source, start, open, close) {
-  let depth = 0;
-  for (let index = start; index < source.length; index += 1) {
-    if (source[index] === open) depth += 1;
-    else if (source[index] === close) {
-      depth -= 1;
-      if (depth === 0) return source.slice(start, index + 1);
-    }
+/** The text of a string or template as it is read: its holes are one placeholder each. */
+function literalText(node) {
+  if (ts.isTemplateExpression(node)) {
+    return node.templateSpans.reduce(
+      (text, span) => `${text}\u0000${span.literal.text}`,
+      node.head.text,
+    );
   }
-  return source.slice(start);
+  return node.text;
+}
+
+/** A value that is not there: unset, `undefined`, `null`, `0` or an empty string. */
+function isAbsent(value) {
+  if (value === undefined) return true;
+  return (
+    value.kind === ts.SyntaxKind.NullKeyword ||
+    (ts.isIdentifier(value) && value.text === 'undefined') ||
+    (ts.isNumericLiteral(value) && Number(value.text) === 0) ||
+    (ts.isStringLiteralLike(value) && value.text === '')
+  );
 }
 
 /**
- * Almost no cookie carries its attributes at the call site: they live in a
- * shared options object one line above. Inlining that object is what makes the
- * per-write measurement honest instead of a search of the whole file.
+ * Every cookie this module sets, read from the parse: the options of each
+ * `cookies().set` call with the values they take effect with, and each string
+ * that is a Set-Cookie header value. A comment, or a string that merely says
+ * what a flag is, is not a flag, a write or a header.
  */
-function inlineLocalObjects(fragment, source, depth = 0) {
-  if (depth >= 3) return fragment;
-  let resolved = fragment;
-  const names = new Set();
-  for (const match of fragment.matchAll(
-    /(?:\.{3}|,\s*|\(\s*)([A-Z][A-Za-z0-9_]*|[a-z][A-Za-z0-9_]*)\s*(?=[,)}\s])/g,
-  )) {
-    names.add(match[1]);
-  }
-  for (const name of names) {
-    const declaration = new RegExp(`\\bconst\\s+${name}\\s*(?::[^=]+)?=\\s*\\{`).exec(source);
-    if (!declaration) continue;
-    const body = balanced(source, declaration.index + declaration[0].length - 1, '{', '}');
-    resolved = resolved.split(name).join(body);
-  }
-  return resolved === fragment ? fragment : inlineLocalObjects(resolved, source, depth + 1);
-}
+export function cookieWritesIn(source, fileName = 'module.ts') {
+  const writes = cookieWrites(source, fileName).map((write) => ({ kind: 'object', ...write }));
 
-export function cookieWritesIn(source) {
-  const writes = [];
-
-  for (const match of source.matchAll(OBJECT_WRITE)) {
-    const start = match.index + match[0].length - 1;
-    writes.push({
-      kind: 'object',
-      text: inlineLocalObjects(balanced(source, start, '(', ')'), source),
-    });
-  }
-
-  for (const match of source.matchAll(STRING_LITERAL)) {
-    const literal = match[2];
-    if (!COOKIE_ATTRIBUTE.test(literal) || !COOKIE_HEADER_SHAPE.test(literal)) continue;
-    writes.push({ kind: 'header', text: literal });
-  }
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const visit = (node) => {
+    if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
+      const literal = literalText(node);
+      if (COOKIE_ATTRIBUTE.test(literal) && COOKIE_HEADER_SHAPE.test(literal)) {
+        writes.push({ kind: 'header', text: literal });
+      }
+      if (!ts.isTemplateExpression(node)) return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
 
   return writes;
+}
+
+function objectErrors(write, where, report) {
+  const errors = [];
+  if (write.unreadable) {
+    return [
+      `${where}: sets a cookie with options this check cannot read, so its HttpOnly, Secure, ` +
+        'SameSite and Path cannot be confirmed.',
+    ];
+  }
+  const option = (key) => write.options.get(key);
+
+  if (option('domain') !== undefined && !isAbsent(option('domain'))) {
+    errors.push(
+      `${where}: widens the cookie to a Domain, so every sibling host of this deployment receives it.`,
+    );
+  }
+
+  if (isClearing(write)) {
+    report.deletions += 1;
+    if (isAbsent(option('path'))) {
+      errors.push(`${where}: clears a cookie without naming its Path, so the cookie survives.`);
+    }
+    return errors;
+  }
+
+  const missing = REQUIRED.filter((flag) => isAbsent(option(flag.key))).map((flag) => flag.name);
+  if (missing.length > 0) errors.push(`${where}: sets a cookie without ${missing.join(', ')}.`);
+
+  const weakened = [];
+  for (const key of ['httpOnly', 'secure']) {
+    const value = option(key);
+    if (value && value.kind === ts.SyntaxKind.FalseKeyword) weakened.push(`${key}: false`);
+  }
+  const sameSite = option('sameSite');
+  if (sameSite && ts.isStringLiteralLike(sameSite) && sameSite.text.toLowerCase() === 'none') {
+    weakened.push("sameSite: 'none'");
+  }
+  for (const name of weakened) {
+    errors.push(`${where}: sets ${name}, which is the attribute turned off, not set.`);
+  }
+  return errors;
+}
+
+function headerErrors(write, where, report) {
+  const errors = [];
+  if (WIDENED_HEADER.test(write.text)) {
+    errors.push(
+      `${where}: widens the cookie to a Domain, so every sibling host of this deployment receives it.`,
+    );
+  }
+  if (DELETION_HEADER.test(write.text)) {
+    report.deletions += 1;
+    if (!/;\s*Path\s*=/i.test(write.text)) {
+      errors.push(`${where}: clears a cookie without naming its Path, so the cookie survives.`);
+    }
+    return errors;
+  }
+  const missing = REQUIRED.filter((flag) => !flag.match.test(write.text)).map((flag) => flag.name);
+  if (missing.length > 0) errors.push(`${where}: sets a cookie without ${missing.join(', ')}.`);
+  for (const weak of WEAKENED_HEADER) {
+    if (weak.match.test(write.text)) {
+      errors.push(`${where}: sets ${weak.name}, which is the attribute turned off, not set.`);
+    }
+  }
+  return errors;
 }
 
 export function checkSessionCookieAttributes(repoRoot = REPO_ROOT, options = {}) {
@@ -148,40 +209,18 @@ export function checkSessionCookieAttributes(repoRoot = REPO_ROOT, options = {})
 
   for (const relativePath of sourceFiles(repoRoot, roots)) {
     const source = readFileSync(path.join(repoRoot, relativePath), 'utf8');
-    const writes = cookieWritesIn(source);
+    const writes = cookieWritesIn(source, relativePath);
     if (writes.length === 0) continue;
     report.files += 1;
 
     for (const write of writes) {
       report.writes += 1;
       const where = `${relativePath}: ${write.text.replace(/\s+/g, ' ').slice(0, 90)}`;
-
-      if (WIDENED.test(write.text)) {
-        errors.push(
-          `${where}: widens the cookie to a Domain, so every sibling host of this deployment receives it.`,
-        );
-      }
-
-      if (DELETION.test(write.text)) {
-        report.deletions += 1;
-        if (!/\bpath\s*:|;\s*Path\s*=/i.test(write.text)) {
-          errors.push(`${where}: clears a cookie without naming its Path, so the cookie survives.`);
-        }
-        continue;
-      }
-
-      const missing = REQUIRED.filter((flag) => !flag.match.test(write.text)).map(
-        (flag) => flag.name,
+      errors.push(
+        ...(write.kind === 'object'
+          ? objectErrors(write, where, report)
+          : headerErrors(write, where, report)),
       );
-      if (missing.length > 0) {
-        errors.push(`${where}: sets a cookie without ${missing.join(', ')}.`);
-      }
-
-      for (const weak of WEAKENED) {
-        if (weak.match.test(write.text)) {
-          errors.push(`${where}: sets ${weak.name}, which is the attribute turned off, not set.`);
-        }
-      }
     }
   }
 

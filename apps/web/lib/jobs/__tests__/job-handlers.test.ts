@@ -218,6 +218,8 @@ describe('notifications.schedule-completed', () => {
   it.each([
     ['paused', 'credit_cap_reached', 'schedule-email:run-1:paused'],
     ['skipped', 'secret_handling_blocked', 'schedule-email:run-1'],
+    // A schedule past the plan's allowance is skipped and paused by schedule-service.
+    ['skipped', 'plan_schedule_limit', 'schedule-email:run-1'],
   ] as const)(
     'tells the person a schedule was %s, as a failure, with its own email',
     async (status, reason, emailKey) => {

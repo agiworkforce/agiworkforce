@@ -56,7 +56,11 @@ import {
 import { listPermittedPluginIds, resolvePluginUse } from '@/lib/services/workspace-plugin-access';
 import { listInstalledDirectorySkills } from '@/features/plugins/server/directory/installed-skills';
 import { loadSkillOrigins } from '@/lib/services/skill-origin-service';
-import { refuseUnsafeUpload } from '@/lib/security/upload-scan';
+import { scanUploadBytes } from '@/lib/security/upload-scan';
+import {
+  refuseUnsafeArchiveEntries,
+  refuseUnsafeWholeUpload,
+} from '@/lib/security/upload-scan-whole';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace-audit';
 
@@ -94,10 +98,12 @@ async function readUploadedSkillDraft(request: NextRequest): Promise<UploadedSki
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fileName = 'name' in file && typeof file.name === 'string' ? file.name : undefined;
-  await refuseUnsafeUpload(bytes, isZipArchive(bytes) ? ZIP_MIME : MARKDOWN_MIME, {
-    leadsObject: true,
-    filename: fileName,
-  });
+  const mimeType = isZipArchive(bytes) ? ZIP_MIME : MARKDOWN_MIME;
+  await refuseUnsafeWholeUpload(
+    await scanUploadBytes(bytes, mimeType, { leadsObject: true, filename: fileName }),
+    bytes,
+    { fileName: fileName ?? '', mimeType },
+  );
 
   let source: string;
   let folder: string | null = null;
@@ -109,6 +115,10 @@ async function readUploadedSkillDraft(request: NextRequest): Promise<UploadedSki
       const layout = skillArchiveFolder(skill.archivePath);
       if ('problem' in layout) throw createError.validation(layout.problem);
       folder = layout.folder;
+      await refuseUnsafeArchiveEntries([
+        { path: skill.archivePath, content: skill.content },
+        ...skill.files,
+      ]);
       source = skill.content;
       files = skill.files;
       omittedFiles = skill.omittedFiles;

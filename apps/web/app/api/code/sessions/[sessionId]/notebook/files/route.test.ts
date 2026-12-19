@@ -166,6 +166,34 @@ describe('POST /notebook/files (upload)', () => {
     expect(mockWriteFile).not.toHaveBeenCalled();
   });
 
+  // WEB-LARGE-FILE-DLP-HEAD-ONLY-01: the scan read the part's own name and type, while the sandbox
+  // stores the bytes at the form's path, so a part named `blob` passed unread.
+  it('reads the file as the stored path names it, whatever the part is called', async () => {
+    const leaked = Buffer.from(`notes\nSTRIPE_SECRET_KEY=sk_live_${'EXAMPLE'.repeat(4)}\n`);
+    const key = `sk_live_${'EXAMPLE'.repeat(4)}`;
+    const notebook = Buffer.from(
+      `{"cells":[{"cell_type":"code","source":["client = connect('\\u0073${key.slice(1)}')\\n"],"outputs":[]}],"metadata":{},"nbformat":4,"nbformat_minor":5}`,
+    );
+    expect(notebook.toString('utf8')).not.toContain(key);
+
+    for (const [bytes, path] of [
+      [leaked, 'keys.txt'],
+      [leaked, ' notes/keys.txt '],
+      [notebook, 'work/nb.ipynb'],
+      [Buffer.from('placeholder\n'), 'work/.env'],
+      [Buffer.from('placeholder\n'), 'id_rsa'],
+    ] as const) {
+      const formData = new FormData();
+      formData.set('file', new File([bytes], 'blob', { type: 'application/octet-stream' }));
+      formData.set('path', path);
+
+      const response = await POST(uploadRequest(formData), context);
+
+      expect({ path, status: response.status }).toEqual({ path, status: 400 });
+    }
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
   it('rejects a request with no file', async () => {
     const formData = new FormData();
     formData.set('path', 'data.csv');

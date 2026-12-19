@@ -13,7 +13,6 @@ import {
   type UploadScanFinding,
   inspectUploadBytes,
   inspectUploadHead,
-  refuseUnsafeUpload,
   scanUploadBytes,
   scanUploadForCredentials,
   scanUploadRangeForCredentials,
@@ -21,6 +20,7 @@ import {
   uploadRefusalMessage,
   uploadScannerStatus,
 } from './upload-scan';
+import { refuseUnsafeWholeUpload } from './upload-scan-whole';
 
 /**
  * Uploads reached a publicly-servable URL after only three checks, path
@@ -332,11 +332,12 @@ describe('scanUploadBytes, external scanner requirement', () => {
       ),
     );
     try {
-      const { refuseUnsafeUpload } = await import('./upload-scan');
-      const refusal = await refuseUnsafeUpload(PDF, 'application/pdf', {
-        leadsObject: true,
-        filename: 'statement.pdf',
-      }).catch((error: unknown) => error);
+      const { scanUploadBytes: scan } = await import('./upload-scan');
+      const refusal = await refuseUnsafeWholeUpload(
+        await scan(PDF, 'application/pdf', { leadsObject: true, filename: 'statement.pdf' }),
+        PDF,
+        { fileName: 'statement.pdf', mimeType: 'application/pdf' },
+      ).catch((error: unknown) => error);
       expect((refusal as Error).message).toContain('Remove the password and upload it again.');
     } finally {
       vi.unstubAllEnvs();
@@ -558,11 +559,16 @@ describe('external scanner requirement', () => {
   });
 });
 
-describe('refuseUnsafeUpload, the gate the single-request routes call', () => {
+describe('refuseUnsafeWholeUpload, the gate the single-request routes call', () => {
+  const refuse = async (data: Uint8Array, mimeType: string, fileName: string) =>
+    refuseUnsafeWholeUpload(
+      await scanUploadBytes(data, mimeType, { leadsObject: true, filename: fileName }),
+      data,
+      { fileName, mimeType },
+    );
+
   it('returns the scan when the bytes are what they claim to be', async () => {
-    await expect(
-      refuseUnsafeUpload(PNG, 'image/png', { leadsObject: true, filename: 'logo.png' }),
-    ).resolves.toMatchObject({
+    await expect(refuse(PNG, 'image/png', 'logo.png')).resolves.toMatchObject({
       ok: true,
     });
   });
@@ -570,10 +576,9 @@ describe('refuseUnsafeUpload, the gate the single-request routes call', () => {
   it('refuses an executable wearing an image name', async () => {
     const executable = bytes(0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00);
 
-    const refusal = await refuseUnsafeUpload(executable, 'image/png', {
-      leadsObject: true,
-      filename: 'avatar.png',
-    }).catch((error: unknown) => error);
+    const refusal = await refuse(executable, 'image/png', 'avatar.png').catch(
+      (error: unknown) => error,
+    );
 
     expect(refusal).toBeInstanceOf(Error);
     expect((refusal as Error).message).toBe(UPLOAD_REJECTED_MESSAGE);
@@ -582,10 +587,9 @@ describe('refuseUnsafeUpload, the gate the single-request routes call', () => {
   it('refuses a bundle carrying a live key and never names the key back', async () => {
     const bundle = utf8('---\nname: helper\n---\nuse AWS_SECRET_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE\n');
 
-    const refusal = await refuseUnsafeUpload(bundle, 'text/markdown', {
-      leadsObject: true,
-      filename: 'skill.md',
-    }).catch((error: unknown) => error);
+    const refusal = await refuse(bundle, 'text/markdown', 'skill.md').catch(
+      (error: unknown) => error,
+    );
 
     expect(refusal).toBeInstanceOf(Error);
     expect((refusal as Error).message).toBe(UPLOAD_REJECTED_MESSAGE);

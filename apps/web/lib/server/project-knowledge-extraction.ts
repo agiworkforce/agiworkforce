@@ -6,12 +6,12 @@ import {
   MAX_FILE_TEXT_CHARS,
 } from '@agiworkforce/types';
 import { matchDenylistedUpload } from '@/lib/moderation';
-import { extendUploadScan } from '@/lib/security/inline-upload-scan';
 import {
   scanUploadBytes,
   uploadRefusalMessage,
   type UploadScanFinding,
 } from '@/lib/security/upload-scan';
+import { scanWholeUpload } from '@/lib/security/upload-scan-whole';
 import { objectKeyFromStorageUri, StoredObjectTooLargeError } from './object-storage';
 import {
   extractOfficeDocumentText,
@@ -362,7 +362,7 @@ export async function extractProjectKnowledgeFile(
     );
   }
 
-  const scan = await extendUploadScan(
+  const scan = await scanWholeUpload(
     await scanUploadBytes(object.data, declaredMimeType, {
       leadsObject: true,
       filename: input.fileName,

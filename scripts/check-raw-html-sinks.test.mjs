@@ -366,3 +366,69 @@ export const cleanHtml = (dirty: string): string => DOMPurify.sanitize(dirty);
   });
   assert.deepEqual(checkRawHtmlSinks(root).failures, []);
 });
+
+const DIRTY_PANEL = 'export function paint(node, html) {\n  node.innerHTML = html;\n}\n';
+const PANEL_REASON =
+  'The value is built by the caller from fixed markup; the fixture only needs a reason long enough.';
+
+function panelEntry(overrides = {}) {
+  return {
+    file: 'apps/extension/src/panel.ts',
+    kind: 'inner-html-assignment',
+    count: 1,
+    reason: PANEL_REASON,
+    ...overrides,
+  };
+}
+
+test('a count that is not a nonnegative integer never admits a sink (AUDIT-HTML-INVENTORY-COUNT-VALIDATION-01)', () => {
+  const omitted = panelEntry();
+  delete omitted.count;
+  for (const entry of [
+    omitted,
+    panelEntry({ count: '1' }),
+    panelEntry({ count: 'many' }),
+    panelEntry({ count: null }),
+    panelEntry({ count: {} }),
+    panelEntry({ count: [1] }),
+    panelEntry({ count: true }),
+    panelEntry({ count: 1.5 }),
+    panelEntry({ count: -1 }),
+  ]) {
+    const root = fixture({
+      'apps/extension/src/panel.ts': DIRTY_PANEL,
+      [INVENTORY_PATH]: inventory([entry]),
+    });
+    const { failures, totals } = checkRawHtmlSinks(root);
+    assert.match(failures.join('\n'), /count .* nonnegative integer/, JSON.stringify(entry));
+    assert.equal(Number.isInteger(totals.inventoried), true, JSON.stringify(entry));
+  }
+});
+
+test('a stale entry with a malformed count is refused too, not read as no change', () => {
+  const root = fixture({
+    'apps/extension/src/panel.ts': 'export const nothing = 1;\n',
+    [INVENTORY_PATH]: inventory([panelEntry({ count: '1' })]),
+  });
+  assert.match(checkRawHtmlSinks(root).failures.join('\n'), /nonnegative integer/);
+});
+
+test('one file and kind listed twice is refused, so the census is not counted twice (AUDIT-HTML-INVENTORY-COUNT-VALIDATION-01)', () => {
+  const root = fixture({
+    'apps/extension/src/panel.ts': DIRTY_PANEL,
+    [INVENTORY_PATH]: inventory([panelEntry(), panelEntry()]),
+  });
+  const { failures, totals } = checkRawHtmlSinks(root);
+  assert.match(failures.join('\n'), /lists inner-html-assignment more than once/);
+  assert.equal(totals.inventoried, 1);
+});
+
+test('an integer count that matches still passes', () => {
+  const root = fixture({
+    'apps/extension/src/panel.ts': DIRTY_PANEL,
+    [INVENTORY_PATH]: inventory([panelEntry()]),
+  });
+  const { failures, totals } = checkRawHtmlSinks(root);
+  assert.deepEqual(failures, []);
+  assert.equal(totals.inventoried, 1);
+});

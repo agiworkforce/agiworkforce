@@ -7,7 +7,11 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 import { PayloadCeilingExceededError } from '@/lib/payload-ceiling';
-import { refuseUnsafeUpload } from '@/lib/security/upload-scan';
+import { scanUploadBytes } from '@/lib/security/upload-scan';
+import {
+  refuseUnsafeArchiveEntries,
+  refuseUnsafeWholeUpload,
+} from '@/lib/security/upload-scan-whole';
 import {
   PluginArchiveError,
   readPluginArchive,
@@ -88,14 +92,30 @@ export async function readArchiveUpload(
     return invalidUploadResponse(UPLOAD_NOT_AN_ARCHIVE_MESSAGE);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fileName = 'name' in file && typeof file.name === 'string' ? file.name : '';
-  await refuseUnsafeUpload(bytes, PLUGIN_ARCHIVE_MIME, {
-    leadsObject: true,
-    filename: fileName || undefined,
-  });
+  await refuseUnsafeWholeUpload(
+    await scanUploadBytes(bytes, PLUGIN_ARCHIVE_MIME, {
+      leadsObject: true,
+      filename: fileName || undefined,
+    }),
+    bytes,
+    { fileName, mimeType: PLUGIN_ARCHIVE_MIME },
+  );
   const provided = form.get(PLUGIN_UPLOAD_NAME_FIELD);
   const name = typeof provided === 'string' ? provided : null;
   try {
     const read = await readArchive(bytes, fallbackName(fileName, name), options);
+    await refuseUnsafeArchiveEntries(
+      read.archive.plugins.flatMap((plugin) => [
+        ...plugin.skills.flatMap((skill) => [
+          { path: skill.path, content: skill.content },
+          ...skill.files,
+        ]),
+        // A server address is stored and shown, and a key can ride in its query string.
+        ...plugin.mcpServers.flatMap((server) =>
+          server.url ? [{ path: `${plugin.key}/${server.name}`, content: server.url }] : [],
+        ),
+      ]),
+    );
     return {
       ...read,
       name: name?.trim() || null,

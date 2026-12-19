@@ -12,6 +12,7 @@ type AdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admissi
 type EntitlementModule = typeof import('@/lib/services/entitlement-resolution');
 type TierQuotaModule = typeof import('@/lib/services/tier-unit-quota-service');
 type CompactionModule = typeof import('@/app/api/llm/v1/chat/completions/lib/context-compaction');
+type ConversationIdHolderModule = typeof import('@/lib/server/conversation-id-holder');
 type ContinuationModule =
   typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-continuation');
 
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   freeDaily: vi.fn(),
   query: vi.fn(),
   holdsId: vi.fn(),
+  foreignHoldsId: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -33,8 +35,10 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: (...args: unknown[]) => mocks.getUserScopedDb(...args),
 }));
-vi.mock('@/lib/server/conversation-id-holder', () => ({
+vi.mock('@/lib/server/conversation-id-holder', async (importOriginal) => ({
+  ...(await importOriginal<ConversationIdHolderModule>()),
   accountHoldsConversationId: (...args: unknown[]) => mocks.holdsId(...args),
+  anotherAccountHoldsConversationId: (...args: unknown[]) => mocks.foreignHoldsId(...args),
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
@@ -196,6 +200,8 @@ describe('POST /api/chat/conversations/[id]/continuations', () => {
     // The account-wide probe sees every chat of the caller's, deleted or in
     // another workspace.
     mocks.holdsId.mockImplementation(async () => state.existing !== null);
+    // No other account holds the id unless a case says so.
+    mocks.foreignHoldsId.mockResolvedValue(false);
     mocks.getUserScopedDb.mockResolvedValue({
       db: { query: mocks.query },
       userId: 'user-1',
@@ -549,7 +555,20 @@ describe('POST /api/chat/conversations/[id]/continuations', () => {
     expect(mocks.absorb).not.toHaveBeenCalled();
   });
 
-  it('charges nothing when a row the caller cannot read already holds the id', async () => {
+  it('refuses an id another account holds before anything is summarised', async () => {
+    mocks.foreignHoldsId.mockResolvedValue(true);
+
+    const response = await POST(request({ id: NEW_ID }), context);
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe('idempotency_conflict');
+    expect(mocks.foreignHoldsId).toHaveBeenCalledWith('user-1', NEW_ID);
+    expect(mocks.summarize).not.toHaveBeenCalled();
+    expect(mocks.absorb).not.toHaveBeenCalled();
+    expect(mocks.completed).not.toHaveBeenCalled();
+  });
+
+  it('charges nothing when a row the caller cannot read takes the id while the summary is written', async () => {
     // Another account's chat: no read here is keyed to it.
     state.insert = () => [];
 

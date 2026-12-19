@@ -79,8 +79,9 @@ function tree(overrides = {}) {
   const files = {
     'lib/api-auth.ts': GATE,
     'lib/session-policy.ts': POLICY,
-    'lib/api-key-service.ts': "const SQL = 'expires_at IS NULL OR expires_at > now()';\n",
-    'lib/developer-token.ts': "const SQL = 'expires_at > now()';\n",
+    'lib/api-key-service.ts':
+      "export const row = db.query('expires_at IS NULL OR expires_at > now()');\n",
+    'lib/developer-token.ts': "export const row = db.query('expires_at > now()');\n",
     'lib/session-age.ts': 'export const past = hasOutlivedAbsoluteLifetime(startedAt, now);\n',
     ...overrides,
   };
@@ -147,7 +148,9 @@ test('a fifth way in that nobody classified fails', () => {
 });
 
 test('a bound that its own module no longer proves fails', () => {
-  const { errors } = check({ 'lib/developer-token.ts': "const SQL = 'select 1';\n" });
+  const { errors } = check({
+    'lib/developer-token.ts': "export const row = db.query('select 1');\n",
+  });
   assert.equal(errors.length, 1);
   assert.match(errors[0], /no longer bounds a device access token/);
 });
@@ -275,4 +278,149 @@ test('an unrelated local of the same name does not hide a member verifier (AUDIT
 
 test('a bare call to the gate own wrapper is not a credential class of its own', () => {
   assert.equal(credentialVerifiers(GATE).includes('verifyBearerToken'), false);
+});
+
+const REAL_SESSION_BOUNDS = CREDENTIAL_AGE_BOUNDS.filter(
+  (entry) =>
+    entry.calledFromGate && ['verifySessionToken', 'getRequestIdentity'].includes(entry.verifier),
+).map((entry) => ({ ...entry, boundedIn: 'lib/session-age.ts' }));
+
+function checkWithRealSessionBounds(overrides) {
+  return check(overrides, { bounds: [...BOUNDS, ...REAL_SESSION_BOUNDS] });
+}
+
+test('a bound written as a string nothing uses proves nothing (AUDIT-SESSION-LIFETIME-INERT-PROOF-CREDIT-01)', () => {
+  const { errors } = check({
+    'lib/api-key-service.ts':
+      "const UNUSED = 'expires_at IS NULL OR expires_at > now()';\nexport {};\n",
+    'lib/developer-token.ts': "export const NOTE = 'expires_at > now()';\n",
+  });
+  assert.match(errors.join('\n'), /no longer bounds an API key/);
+  assert.match(errors.join('\n'), /no longer bounds a device access token/);
+});
+
+test('a bound is proved by a statement a call is handed, directly, through a template or through a name it is read by', () => {
+  for (const source of [
+    "export const row = db.query('expires_at > now()');\n",
+    'export const row = sql`select 1 where expires_at > now()`;\n',
+    "const SQL = 'select 1 where expires_at > now()';\nexport const row = () => db.query(SQL);\n",
+    'export const row = db.query(`select 1 ${table} where expires_at > now()`);\n',
+    "export const row = db.query({ text: 'select 1 where expires_at > now()', values: [] });\n",
+  ]) {
+    const { errors } = check({ 'lib/developer-token.ts': source });
+    assert.deepEqual(errors, [], source);
+  }
+});
+
+test('a bound in a function nothing calls is on another path (AUDIT-SESSION-LIFETIME-INERT-PROOF-CREDIT-01)', () => {
+  const dead = [
+    "function unused() { return db.query('expires_at > now()'); }\nexport {};\n",
+    "const unused = () => db.query('expires_at > now()');\nexport {};\n",
+  ];
+  for (const source of dead) {
+    const { errors } = check({ 'lib/developer-token.ts': source });
+    assert.match(errors.join('\n'), /no longer bounds a device access token/, source);
+  }
+  const live = [
+    "export function used() { return db.query('expires_at > now()'); }\n",
+    "function inner() { return db.query('expires_at > now()'); }\nexport const used = () => inner();\n",
+    "function inner() { return db.query('expires_at > now()'); }\ninner();\n",
+    "function inner() { return db.query('expires_at > now()'); }\nexport { inner };\n",
+    "export class Store { read() { return db.query('expires_at > now()'); } }\n",
+  ];
+  for (const source of live) {
+    const { errors } = check({ 'lib/developer-token.ts': source });
+    assert.deepEqual(errors, [], source);
+  }
+});
+
+test('a call in a function nested where nothing runs it, or a string only logged or returned unread, proves nothing (AUDIT-SESSION-LIFETIME-INERT-PROOF-CREDIT-01)', () => {
+  const dead = [
+    "export function used() { const later = () => db.query('expires_at > now()'); return 1; }\n",
+    "export function used() { function later() { return db.query('expires_at > now()'); } return 1; }\n",
+    "export function used() { logger.info('expires_at > now()'); }\n",
+    "export function used() { console.warn('expires_at > now()'); }\n",
+    "function statement() { return 'expires_at > now()'; }\nexport function used() { const unread = statement(); return 1; }\n",
+  ];
+  for (const source of dead) {
+    const { errors } = check({ 'lib/developer-token.ts': source });
+    assert.match(errors.join('\n'), /no longer bounds a device access token/, source);
+  }
+  const live = [
+    "export function used() { const later = () => db.query('expires_at > now()'); return later(); }\n",
+    "export function used() { return rows.map(() => db.query('expires_at > now()')); }\n",
+    "export function used() { return (() => db.query('expires_at > now()'))(); }\n",
+    "function statement() { return 'expires_at > now()'; }\nexport function used() { return db.query(statement()); }\n",
+  ];
+  for (const source of live) {
+    const { errors } = check({ 'lib/developer-token.ts': source });
+    assert.deepEqual(errors, [], source);
+  }
+});
+
+test('the lifetime check on another object, or in a function nothing calls, is not this credential check', () => {
+  assert.ok(REAL_SESSION_BOUNDS.length >= 1);
+  for (const source of [
+    'export const past = other.hasOutlivedAbsoluteLifetime(startedAt, now);\n',
+    'function unused() { return hasOutlivedAbsoluteLifetime(startedAt, now); }\nexport {};\n',
+  ]) {
+    const { errors } = checkWithRealSessionBounds({ 'lib/session-age.ts': source });
+    assert.match(errors.join('\n'), /no longer bounds a provider session token/, source);
+  }
+  assert.deepEqual(
+    checkWithRealSessionBounds({
+      'lib/session-age.ts': 'export const past = hasOutlivedAbsoluteLifetime(startedAt, now);\n',
+    }).errors,
+    [],
+  );
+});
+
+test('a gate that asks the lifetime check only on a path nothing runs does not ask it', () => {
+  const gate = GATE.replace(
+    '  await assertSessionWithinAbsoluteLifetime(sessionId, subject);\n',
+    '',
+  ).concat(
+    '\nfunction neverCalled(sessionId, subject) { return assertSessionWithinAbsoluteLifetime(sessionId, subject); }\n',
+  );
+  const { errors } = check({ 'lib/api-auth.ts': gate });
+  assert.match(errors.join('\n'), /the gate no longer asks it/);
+});
+
+test('an imported verifier is a credential class whatever a local of the same name does elsewhere (AUDIT-CREDENTIAL-VERIFIER-LOCAL-NAME-EXEMPTION-01)', () => {
+  const gate = `${GATE}
+import { verifySignedLinkToken } from '@/lib/signed-links';
+function unrelated() {
+  const verifySignedLinkToken = (value) => value;
+  return verifySignedLinkToken('x');
+}
+export async function link(token) {
+  return verifySignedLinkToken(token);
+}
+`;
+  assert.ok(credentialVerifiers(gate).includes('verifySignedLinkToken'));
+  const { errors } = check({ 'lib/api-auth.ts': gate });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /authenticates through verifySignedLinkToken/);
+});
+
+test('a verifier the gate declares for itself, at the top or in the function that calls it, is its own wrapper', () => {
+  for (const gate of [
+    `${GATE}\nfunction verifyLocal(token) { return token; }\nexport const a = (t) => verifyLocal(t);\n`,
+    `${GATE}\nexport function b(t) { const verifyLocal = (v) => v; return verifyLocal(t); }\n`,
+  ]) {
+    assert.equal(credentialVerifiers(gate).includes('verifyLocal'), false, gate);
+  }
+});
+
+test('a verifier handed in as a parameter, destructured or read from a module is still a credential class (AUDIT-CREDENTIAL-VERIFIER-LOCAL-NAME-EXEMPTION-01)', () => {
+  for (const gate of [
+    `${GATE}\nexport function c(verifyLocal, t) { return verifyLocal(t); }\n`,
+    `${GATE}\nexport async function d(t) { const { verifyLocal } = await import('@/lib/signed-links'); return verifyLocal(t); }\n`,
+    `${GATE}\nexport function e(t) { const { verifyLocal } = require('@/lib/signed-links'); return verifyLocal(t); }\n`,
+    `${GATE}\nexport function f(t, links) { const { verifyLocal } = links; return verifyLocal(t); }\n`,
+    `${GATE}\nexport function g(t) { const verifyLocal = require('@/lib/signed-links').verifyLocal; return verifyLocal(t); }\n`,
+    `${GATE}\nconst verifyLocal = makeVerifier();\nexport const h = (t) => verifyLocal(t);\n`,
+  ]) {
+    assert.ok(credentialVerifiers(gate).includes('verifyLocal'), gate);
+  }
 });

@@ -118,21 +118,157 @@ function endsTheExpression(node) {
  * on its own. Two literals elsewhere in the module are two policies.
  */
 function policyOf(node) {
+  let element = node;
   for (
     let current = node.parent;
     current && !endsTheExpression(current);
     current = current.parent
   ) {
-    if (ts.isArrayLiteralExpression(current)) return current;
+    if (ts.isArrayLiteralExpression(current)) {
+      return { unit: current, index: current.elements.indexOf(element) };
+    }
+    element = current;
   }
-  return node;
+  return { unit: node, index: null };
+}
+
+function throughWrappers(node) {
+  let current = node;
+  while (
+    current.parent &&
+    (ts.isParenthesizedExpression(current.parent) ||
+      ts.isAsExpression(current.parent) ||
+      ts.isSatisfiesExpression(current.parent) ||
+      ts.isNonNullExpression(current.parent))
+  ) {
+    current = current.parent;
+  }
+  return current;
+}
+
+function literalIndex(node) {
+  const expression = node && ts.isParenthesizedExpression(node) ? node.expression : node;
+  return expression && ts.isNumericLiteral(expression) ? Number(expression.text) : null;
+}
+
+/** A whole number a bound is written as, or null when it is anything else. */
+function literalBound(node) {
+  const index = literalIndex(node);
+  return index !== null && Number.isInteger(index) ? index : null;
+}
+
+/**
+ * The elements of an array that one use of it reaches: `TABLE[1]` and
+ * `TABLE.at(1)` read element 1 and nothing else, `const [, second] = TABLE`
+ * reads the positions it names, `TABLE.slice(1, 3)` the elements it keeps, and
+ * `TABLE.length` none. Any other use (a join, a spread, a rest element, a
+ * computed index) reads them all, and answers null.
+ */
+function elementsReadBy(use, length) {
+  const value = throughWrappers(use);
+  const parent = value.parent;
+  if (parent && ts.isElementAccessExpression(parent) && parent.expression === value) {
+    const index = literalIndex(parent.argumentExpression);
+    return index === null ? null : new Set([index]);
+  }
+  if (
+    parent &&
+    ts.isPropertyAccessExpression(parent) &&
+    parent.expression === value &&
+    parent.name.text === 'length' &&
+    !(ts.isBinaryExpression(parent.parent) && parent.parent.left === parent)
+  ) {
+    return new Set();
+  }
+  if (
+    parent &&
+    ts.isPropertyAccessExpression(parent) &&
+    parent.expression === value &&
+    ts.isCallExpression(parent.parent) &&
+    parent.parent.expression === parent
+  ) {
+    const call = parent.parent;
+    if (parent.name.text === 'at') {
+      const index = literalIndex(call.arguments[0]);
+      return index === null ? null : new Set([index]);
+    }
+    if (parent.name.text === 'slice' && length !== null) {
+      const start = call.arguments.length === 0 ? 0 : literalBound(call.arguments[0]);
+      const end = call.arguments.length < 2 ? length : literalBound(call.arguments[1]);
+      if (start === null || end === null || start < 0 || end < 0) return null;
+      // What the slice keeps is read by whatever the result goes to, which this
+      // does not follow: every element it keeps counts as read.
+      const kept = new Set();
+      for (let index = start; index < Math.min(end, length); index += 1) kept.add(index);
+      return kept;
+    }
+  }
+  if (
+    parent &&
+    ts.isVariableDeclaration(parent) &&
+    parent.initializer === value &&
+    ts.isArrayBindingPattern(parent.name)
+  ) {
+    const positions = new Set();
+    for (const [position, element] of parent.name.elements.entries()) {
+      if (ts.isOmittedExpression(element)) continue;
+      if (element.dotDotDotToken) return null;
+      positions.add(position);
+    }
+    return positions;
+  }
+  return null;
+}
+
+/**
+ * The elements of a policy array the module emits: a set of indexes, or null
+ * when every element is. An array bound to a name is read through the uses of
+ * that name; one used nowhere and not exported reaches no response at all.
+ */
+function emittedElements(array, sourceFile) {
+  const hasSpread = array.elements.some((element) => ts.isSpreadElement(element));
+  const length = hasSpread ? null : array.elements.length;
+  const own = elementsReadBy(array, length);
+  if (own) return own;
+  const holder = throughWrappers(array).parent;
+  if (!holder || !ts.isVariableDeclaration(holder) || !ts.isIdentifier(holder.name)) return null;
+  const name = holder.name.text;
+  const statement = holder.parent?.parent;
+  const exported =
+    Boolean(statement) &&
+    ts.isVariableStatement(statement) &&
+    (ts.getCombinedModifierFlags(statement) & ts.ModifierFlags.Export) !== 0;
+  const reached = new Set();
+  let uses = 0;
+  let everything = exported;
+  const visit = (node) => {
+    if (everything) return;
+    if (ts.isIdentifier(node) && node.text === name && node !== holder.name) {
+      const parent = node.parent;
+      const isNamePosition =
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        (ts.isPropertyAssignment(parent) && parent.name === node);
+      if (!isNamePosition) {
+        uses += 1;
+        const read = elementsReadBy(node, length);
+        if (read === null) everything = true;
+        else for (const index of read) reached.add(index);
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  if (everything) return null;
+  return uses === 0 ? new Set() : reached;
 }
 
 /**
  * Every policy a module writes in code, each as the directive-carrying literals
  * it is assembled from, and whether the module emits the header at all. Only parsed literals count: a policy quoted in a comment
  * is no policy, and a default-src 'none' in some other literal does not sandbox
- * this one.
+ * this one. A literal sandboxes its policy only when it is an element the
+ * module emits, so a table whose sandbox entry is never read sandboxes nothing.
  */
 export function policies(source, fileName = 'module.tsx') {
   const kind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -144,16 +280,29 @@ export function policies(source, fileName = 'module.tsx') {
       const body = literalBody(node, sourceFile);
       if (HEADER_NAME.test(body) || META_HEADER.test(body)) namesHeader = true;
       if (/-src|frame-ancestors/.test(body)) {
-        const unit = policyOf(node);
+        const { unit, index } = policyOf(node);
         if (!units.has(unit)) units.set(unit, []);
-        units.get(unit).push(body);
+        units.get(unit).push({ body, index });
       }
       if (!ts.isTemplateExpression(node)) return;
     }
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
-  return { namesHeader, policies: [...units.values()] };
+  const found = [...units].map(([unit, items]) => {
+    const emitted = ts.isArrayLiteralExpression(unit) ? emittedElements(unit, sourceFile) : null;
+    return {
+      literals: items.map((item) => item.body),
+      sandboxed: items.some(
+        (item) => SANDBOXED.test(item.body) && (emitted === null || emitted.has(item.index)),
+      ),
+    };
+  });
+  return {
+    namesHeader,
+    policies: found.map((unit) => unit.literals),
+    sandboxed: found.map((unit) => unit.sandboxed),
+  };
 }
 
 /** Every directive-carrying literal in a module, in the order written. */
@@ -185,8 +334,8 @@ function main() {
     const emitted = CSP_HEADER.test(source) ? policies(source, rel) : null;
     if (emitted?.namesHeader) {
       cspFiles += 1;
-      for (const literals of emitted.policies) {
-        const sandboxed = literals.some((literal) => SANDBOXED.test(literal));
+      for (const [unit, literals] of emitted.policies.entries()) {
+        const sandboxed = emitted.sandboxed[unit];
         for (const policy of literals) {
           for (const { directive, source } of everyHostSources(policy)) {
             failures.push(

@@ -253,3 +253,39 @@ test('the unique keys and the deduplicated tables are read from the migrations',
   });
   assert.deepEqual([...found.keys()], ['charges']);
 });
+
+// AUDIT-IDEMPOTENCY-INERT-FENCE-CREDIT-01: an identifier is a name, not a refusal.
+test('an identifier that merely carries the fence word claims no key', () => {
+  for (const fence of [
+    'const idempotent = 1;\nexport function charge(db) { return db.query(`insert into charges values ($1)`); }',
+    'export function alwaysRunIdempotently(db) { return db.query(`insert into charges values ($1)`); }',
+    'const notes = { idempotency: 1 };\nexport function charge(db) { return db.query(`insert into charges values ($1)`); }',
+  ]) {
+    const { errors } = checkIdempotency(fixture({}, { 'apps/web/lib/fence.ts': fence }));
+    assert.ok(
+      errors.some((error) => error.includes('claims no key')),
+      `${fence}\n${errors.join('\n')}`,
+    );
+  }
+});
+
+test('a key handed to the call that refuses the repeat claims its key', () => {
+  const fence =
+    'export function charge(db, key) {\n  return db.reserve({ idempotencyKey: key, table: "charges" });\n}';
+  assert.deepEqual(checkIdempotency(fixture({}, { 'apps/web/lib/fence.ts': fence })).errors, []);
+});
+
+test('a constant key, a returned flag and a logged key hand nothing to a fence', () => {
+  for (const fence of [
+    'export function charge(db) {\n  console.log({ idempotencyKey: 1 });\n  return db.query(`insert into charges values ($1)`);\n}',
+    'export function charge(db) {\n  db.query(`insert into charges values ($1)`);\n  return { idempotent: true };\n}',
+    'export function charge(db, key) {\n  logger.info({ idempotencyKey: key });\n  return db.query(`insert into charges values ($1)`);\n}',
+    'export function charge(db) {\n  return db.reserve({ idempotencyKey: 1, table: "charges" });\n}',
+  ]) {
+    const { errors } = checkIdempotency(fixture({}, { 'apps/web/lib/fence.ts': fence }));
+    assert.ok(
+      errors.some((error) => error.includes('claims no key')),
+      `${fence}\n${errors.join('\n')}`,
+    );
+  }
+});

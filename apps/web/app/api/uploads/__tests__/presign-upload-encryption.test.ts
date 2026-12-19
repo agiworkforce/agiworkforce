@@ -14,6 +14,10 @@ vi.mock('@/lib/server/attachment-allowance', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   admitAttachmentUpload: vi.fn(async () => undefined),
 }));
+vi.mock('@/app/api/uploads/presign/avatar-allowance', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  admitAvatarUpload: vi.fn(async () => undefined),
+}));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
   withRateLimit: vi.fn().mockResolvedValue(null),

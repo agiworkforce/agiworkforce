@@ -13,6 +13,7 @@ import {
   type DirtyMessageRef,
 } from '@/stores/chat/cloudSyncStateStore';
 import { persistedAttachmentMetadata } from '@/stores/chat/messageAttachments';
+import { isStoppedFinishReason } from '@/src/features/chat/utils/agentActivity';
 import { persistedSourcesForSync } from '@/src/features/chat/utils/messageSources';
 import { keepShownOrder } from '@/stores/chat/reconcileCloudMessages';
 import { hydrateStoredCloudMessage } from '@/stores/chat/hydrateCloudMessage';
@@ -336,6 +337,22 @@ function messageMetadataForSync(message: ChatMessage): Record<string, unknown> |
   return Object.keys(base).length > 0 ? base : null;
 }
 
+/**
+ * A finished answer, as opposed to the partial text of an interrupted or failed turn: those take
+ * the server's row, which may hold the complete reply the phone never received.
+ */
+function isSettledAssistantTurn(message: SyncMessageRecord): boolean {
+  if (message.role !== 'assistant') return false;
+  const metadata = message.metadata;
+  if (!metadata) return false;
+  const finishReason = metadata['finishReason'];
+  return (
+    typeof finishReason === 'string' &&
+    !isStoppedFinishReason(finishReason) &&
+    metadata['streamError'] === undefined
+  );
+}
+
 function getMessageRecord(
   conversationId: string,
   messageId: string,
@@ -536,10 +553,16 @@ function isPushItemRefusal(error: unknown): error is ApiHttpError {
 
 /**
  * Items the server refused on their own. They stay dirty, so no edit is lost, but an unchanged
- * item is not sent again each cycle, which would cost a bisection every thirty seconds.
+ * item is not sent again each cycle, which would cost a bisection every thirty seconds. A hold
+ * lapses after PUSH_QUARANTINE_MS so a refusal that was about the server's state at that moment,
+ * not the item, cannot park an item until the app restarts.
  */
+const PUSH_QUARANTINE_MS = 10 * 60_000;
 let quarantineAccountKey: string | null = null;
-const quarantinedPushItems = new Map<string, { signature: string; error: ApiHttpError }>();
+const quarantinedPushItems = new Map<
+  string,
+  { signature: string; error: ApiHttpError; expiresAt: number }
+>();
 
 export function __resetCloudSyncQuarantineForTests(): void {
   quarantineAccountKey = null;
@@ -561,6 +584,10 @@ function withoutQuarantined<T extends { id: string }>(
     const key = `${kind}:${item.id}`;
     const held = quarantinedPushItems.get(key);
     if (!held) return true;
+    if (held.expiresAt <= Date.now()) {
+      quarantinedPushItems.delete(key);
+      return true;
+    }
     if (held.signature === JSON.stringify(item)) {
       onSkipped(held.error);
       return false;
@@ -715,6 +742,26 @@ async function push(account: CloudAccountEpoch): Promise<void> {
         applyMessageDeltasCore(messagePort, [conflict.current], [ref]);
         continue;
       }
+      if (
+        !conflict.current.deleted_at &&
+        sent &&
+        latest &&
+        sent.serverVersion === undefined &&
+        isSettledAssistantTurn(latest)
+      ) {
+        // The server wrote this finished answer itself while the phone's first push was on its
+        // way, so the row exists without the metadata only the phone has (requested and resolved
+        // model, thinking time, tool timeline). The server's text, version and own metadata keys
+        // are taken, the phone's metadata is laid over them, and the message stays dirty so the
+        // next push sends it.
+        applyMessageDeltasCore(messagePort, [
+          {
+            ...conflict.current,
+            metadata: { ...conflict.current.metadata, ...latest.metadata },
+          },
+        ]);
+        continue;
+      }
       applyMessageDeltasCore(messagePort, [conflict.current]);
       resolvedMessageIds.add(conflict.id);
     }
@@ -727,6 +774,12 @@ async function push(account: CloudAccountEpoch): Promise<void> {
   >;
   let refusedItem = null as ApiHttpError | null;
   let isolationRequestsLeft = PUSH_ISOLATION_REQUEST_BUDGET;
+  // A lone item is held back only once the same cycle shows the server accepting another request:
+  // a request-level 400, 413 or 422 refuses every item alone too, and would otherwise park items
+  // that are valid. The decision waits for the end of the cycle because the accepted request may
+  // be sent after the refused one.
+  let acceptedRequests = 0;
+  const refusedAlone: Array<{ key: string; signature: string; error: ApiHttpError }> = [];
   const sendBatch = async (batch: PushBatch): Promise<void> => {
     let raw: unknown;
     try {
@@ -753,7 +806,8 @@ async function push(account: CloudAccountEpoch): Promise<void> {
           ? (['message', batch.messages[0]] as const)
           : (['artifact', batch.artifacts[0]] as const);
       if (item) {
-        quarantinedPushItems.set(`${kind}:${item.id}`, {
+        refusedAlone.push({
+          key: `${kind}:${item.id}`,
           signature: JSON.stringify(item),
           error,
         });
@@ -763,6 +817,7 @@ async function push(account: CloudAccountEpoch): Promise<void> {
     }
     assertCloudAccountEpochCurrent(account);
     applyPushResponse(ChatSyncPushResponseSchema.parse(raw));
+    acceptedRequests += 1;
   };
 
   let pushFailure: unknown = null;
@@ -777,6 +832,12 @@ async function push(account: CloudAccountEpoch): Promise<void> {
   }
   // Whatever the server accepted is settled even when a later request failed.
   assertCloudAccountEpochCurrent(account);
+  if (acceptedRequests > 0) {
+    const expiresAt = Date.now() + PUSH_QUARANTINE_MS;
+    for (const { key, signature, error } of refusedAlone) {
+      quarantinedPushItems.set(key, { signature, error, expiresAt });
+    }
+  }
 
   const clearedMessageRefs = [
     ...deadRefs,

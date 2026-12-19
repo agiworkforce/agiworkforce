@@ -55,6 +55,7 @@ import {
   type ScheduledExecutionResult,
   type ScheduledTaskExecutor,
 } from './schedule-service';
+import { scheduleHoldsPlanPlaceSql } from './schedule-service-plan-allowance';
 import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
 
 /** A plan with a published schedule allowance, and the contract plan that has none. */
@@ -343,16 +344,17 @@ describe('schedule service persistence', () => {
   });
 
   // WEB-INACTIVE-SCHEDULES-COUNT-TOWARD-CAP-01: only schedules that will run
-  // hold a place in the plan.
+  // hold a place in the plan, by the predicate the run-time check shares.
   it('counts only the schedules that will run toward the plan', async () => {
     const query = vi.fn().mockResolvedValue([{ count: '2' }]);
 
     await countSchedules(database(query), 'user-1');
 
     const sql = String(query.mock.calls[0]?.[0]).replace(/\s+/g, ' ');
-    expect(sql).toContain(
-      "count(*) filter ( where status = 'active' or (status = 'paused' and paused_reason = 'approval_required') )::text as count",
+    expect(scheduleHoldsPlanPlaceSql()).toBe(
+      "(status = 'active' or (status = 'paused' and paused_reason = 'approval_required'))",
     );
+    expect(sql).toContain(`count(*) filter (where ${scheduleHoldsPlanPlaceSql()})::text as count`);
   });
 
   it('leaves completed and expired schedules out of the plan count', async () => {
@@ -1424,6 +1426,67 @@ describe('schedule run lifecycle', () => {
       ...claim.scope,
       db: scopedDb,
     });
+  });
+
+  // WEB-SCHEDULE-RESUME-PLAN-QUOTA-01: a schedule past a downgraded plan's
+  // allowance stops coming due instead of running again at the next occurrence.
+  it('pauses a schedule the executor refused as past the plan allowance', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([taskRow])
+      .mockResolvedValueOnce([runRow('cancelled', 'Past the plan allowance.')])
+      .mockResolvedValueOnce([{ id: 'task-1' }]);
+    const execute = vi.fn().mockResolvedValue({
+      text: 'Scheduled execution skipped: Past the plan allowance.',
+      model: 'auto',
+      billingStatus: 'schedule_limit_reached',
+      cancellation: {
+        reason: 'plan_schedule_limit',
+        code: 'schedule_limit_reached',
+        message: 'Past the plan allowance.',
+      },
+    });
+    const writes = vi.fn();
+
+    const result = await processClaimedScheduleRun(database(query, writes), claim, execute, {
+      timeoutMs: 1000,
+      now: () => new Date('2026-07-15T12:00:02.000Z'),
+    });
+
+    expect(result.status).toBe('cancelled');
+    const pause = writes.mock.calls.find(([sql]) => String(sql).includes("status = 'paused'"));
+    expect(pause?.[0]).toContain('paused_reason = null');
+    expect(pause?.[1]).toEqual(['task-1', 'user-1']);
+    expect(
+      writes.mock.calls.some(([sql]) => String(sql).includes('execution_count = greatest')),
+    ).toBe(true);
+  });
+
+  it('leaves a schedule active after any other refusal', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([taskRow])
+      .mockResolvedValueOnce([runRow('cancelled', 'Not allowed.')])
+      .mockResolvedValueOnce([{ id: 'task-1' }]);
+    const execute = vi.fn().mockResolvedValue({
+      text: 'Scheduled execution skipped: Not allowed.',
+      model: 'auto',
+      cancellation: {
+        reason: 'managed_compute_access_denied',
+        code: 'subscription_inactive',
+        message: 'Not allowed.',
+      },
+    });
+    const writes = vi.fn();
+
+    await processClaimedScheduleRun(database(query, writes), claim, execute, {
+      timeoutMs: 1000,
+      now: () => new Date('2026-07-15T12:00:02.000Z'),
+    });
+
+    expect(writes.mock.calls.some(([sql]) => String(sql).includes("status = 'paused'"))).toBe(
+      false,
+    );
   });
 
   it('records executor failures and still advances a recurring task', async () => {

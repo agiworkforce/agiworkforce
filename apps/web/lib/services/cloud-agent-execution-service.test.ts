@@ -1064,8 +1064,89 @@ describe('Places content in the operation store', () => {
     expect(JSON.stringify(storedResult(db))).not.toMatch(PLACES_TEXT);
   });
 
+  it.each([
+    ['a newer schema version', { schemaVersion: 99 }],
+    [
+      'a body that fails the card schema',
+      { body: { query: 'best coffee', places: 'Blue Bottle' } },
+    ],
+  ])('drops a Places card it cannot reduce, %s, instead of storing it whole', (_why, change) => {
+    const unreadable = {
+      content: liveResult.content,
+      isError: false,
+      interactiveCard: { ...placesCard, ...change },
+    };
+    expect(parseInteractiveCardDelta({ card: unreadable.interactiveCard })).toMatchObject({
+      recognized: false,
+    });
+
+    const stored = cloudAgentOperationResultForStorage(unreadable);
+
+    expect(JSON.stringify(stored)).not.toMatch(PLACES_TEXT);
+    expect(stored).not.toHaveProperty('interactiveCard');
+    expect(stored['content']).toBe('Place details are not saved; search again to see them.');
+    expect(stored['isError']).toBe(false);
+  });
+
   it('stores a result with no Places card as it came', () => {
     const result = { content: 'Blue Bottle Coffee is on Mint St', isError: false };
     expect(cloudAgentOperationResultForStorage(result)).toBe(result);
+  });
+
+  // `buildPlacesCard` returns null for a payload it cannot shape, and the tool then returns its
+  // text with no card; the card is not the only place the content sits.
+  it.each(['search_places', 'plan_itinerary'])(
+    'keeps a note in place of the text a %s result returns with no card',
+    (toolName) => {
+      const stored = cloudAgentOperationResultForStorage(
+        { content: liveResult.content, isError: false },
+        toolName,
+      );
+
+      expect(JSON.stringify(stored)).not.toMatch(PLACES_TEXT);
+      expect(stored).toEqual({
+        content: 'Place details are not saved; search again to see them.',
+        isError: false,
+      });
+    },
+  );
+
+  it('keeps a Places tool error as it came, because it holds no Places content', () => {
+    const failure = { content: 'Places search is unavailable right now.', isError: true };
+    expect(cloudAgentOperationResultForStorage(failure, 'search_places')).toBe(failure);
+  });
+
+  it('keeps the text of a tool that is not a Places tool, whatever it names', () => {
+    const result = { content: 'Blue Bottle Coffee is on Mint St', isError: false };
+    expect(cloudAgentOperationResultForStorage(result, 'web_search')).toBe(result);
+  });
+
+  it('applies the tool name when a completed operation is stored and when one is reconciled', async () => {
+    const cardless = { content: liveResult.content, isError: false };
+    const settled = { ...RUNNING_ROW, operation_kind: 'tool', status: 'completed', result: {} };
+    const completeDb = database();
+    vi.mocked(completeDb.query).mockResolvedValueOnce([{ ...settled, lease_token: null }]);
+    await completeCloudAgentExecutionOperation(completeDb, {
+      userId: 'user-1',
+      operationId: OPERATION_ID,
+      leaseToken: LEASE_TOKEN,
+      result: cardless,
+      toolName: 'search_places',
+    });
+    const reconcileDb = database();
+    vi.mocked(reconcileDb.query).mockResolvedValueOnce([{ ...settled, lease_token: null }]);
+    await reconcileCloudAgentExecutionOperation(reconcileDb, {
+      userId: 'user-1',
+      runId: RUN_ID,
+      operationKey: 'tool:places:2',
+      observed: { outcome: 'completed', result: cardless },
+      toolName: 'search_places',
+    });
+
+    for (const db of [completeDb, reconcileDb]) {
+      const params = vi.mocked(db.query).mock.calls[0]![1] as unknown[];
+      expect(JSON.stringify(params)).not.toMatch(PLACES_TEXT);
+      expect(JSON.stringify(params)).toContain('Place details are not saved');
+    }
   });
 });

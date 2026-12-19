@@ -175,6 +175,58 @@ function objectBinding(identifier) {
 }
 
 /**
+ * What a flag's value stands for. A name that is a `const` of the module or of
+ * an enclosing scope is the value it was given, so `const httpOnly = false;
+ * set({ httpOnly })` turns the flag off as `httpOnly: false` does. Any other
+ * name, a parameter or a `let`, is written somewhere this does not follow and
+ * is left as the name.
+ */
+function flagValue(node, depth = 0) {
+  const value = unwrap(node);
+  if (!value || !ts.isIdentifier(value) || depth > 3 || value.text === 'undefined') return value;
+  for (let scope = value.parent; scope; scope = scope.parent) {
+    if (
+      ts.isFunctionLike(scope) &&
+      scope.parameters.some((p) => bindsParameter(p.name, value.text))
+    ) {
+      return value;
+    }
+    const statements = ts.isSourceFile(scope) || ts.isBlock(scope) ? scope.statements : null;
+    if (!statements) continue;
+    for (const statement of statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (!bindsParameter(declaration.name, value.text)) continue;
+        const isConst = Boolean(statement.declarationList.flags & ts.NodeFlags.Const);
+        return isConst && ts.isIdentifier(declaration.name) && declaration.initializer
+          ? flagValue(declaration.initializer, depth + 1)
+          : value;
+      }
+    }
+  }
+  return value;
+}
+
+/** The attributes a cookie write is judged by. */
+const FLAG_KEYS = new Set(['httpOnly', 'secure', 'sameSite']);
+
+/**
+ * A flag set to a name this cannot resolve, a parameter or a `let`, could be
+ * `false` at run time, so the write is unreadable rather than credited.
+ */
+function isUnresolvedName(value) {
+  return Boolean(value) && ts.isIdentifier(value) && value.text !== 'undefined';
+}
+
+/** Whether a parameter or declaration name, or a pattern it destructures, binds `name`. */
+function bindsParameter(binding, name) {
+  if (ts.isIdentifier(binding)) return binding.text === name;
+  return binding.elements.some(
+    (element) => !ts.isOmittedExpression(element) && bindsParameter(element.name, name),
+  );
+}
+
+/**
  * The options a cookie write takes effect with: every property the literal and
  * the literals it spreads assign, the last one winning as it does at runtime.
  * A spread this check cannot follow makes the result `unreadable`.
@@ -203,9 +255,15 @@ function effectiveOptions(object, depth = 0) {
     if (ts.isPropertyAssignment(property)) {
       const name = propertyName(property.name);
       if (name === null) unreadable = true;
-      else options.set(name, unwrap(property.initializer));
+      else {
+        const value = flagValue(property.initializer);
+        if (FLAG_KEYS.has(name) && isUnresolvedName(value)) unreadable = true;
+        options.set(name, value);
+      }
     } else if (ts.isShorthandPropertyAssignment(property)) {
-      options.set(property.name.text, property.name);
+      const value = flagValue(property.name);
+      if (FLAG_KEYS.has(property.name.text) && isUnresolvedName(value)) unreadable = true;
+      options.set(property.name.text, value);
     }
   }
   return { options, unreadable };
@@ -274,7 +332,7 @@ function disables(flag, value) {
   );
 }
 
-function isClearing(write) {
+export function isClearing(write) {
   const maxAge = write.options.get('maxAge');
   return Boolean(maxAge) && ts.isNumericLiteral(maxAge) && Number(maxAge.text) === 0;
 }
