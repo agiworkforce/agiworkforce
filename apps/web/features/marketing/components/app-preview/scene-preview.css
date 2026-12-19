@@ -814,7 +814,7 @@
 }
 
 [data-design='agi'] .agi-scene-settings-dialog {
-  inline-size: calc(var(--u) * 860);
+  inline-size: calc(var(--u) * 1024);
   block-size: calc(var(--u) * 620);
   border-radius: calc(var(--u) * 12);
 }

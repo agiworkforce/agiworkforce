@@ -15651,7 +15651,7 @@
           {
             "id": "S86.26",
             "reachable": "yes",
-            "where": "Web app Settings > Security > Advanced Account Security > Turn on Advanced Account Security",
+            "where": "Web app Settings > Account > Security > Advanced Account Security > Turn on Advanced Account Security",
             "steps": [
               "In the web app (not the Chrome side panel), open Settings and open the Security section.",
               "Find the Advanced Account Security panel and read its text.",

@@ -18,12 +18,12 @@
   "note": "Per the plan, the Google Gmail OAuth client is not yet set up on the owner side, so Connect may not complete; the search code is in place.",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Gmail card and sign in with Google.",
    "Go back to the chat and type: Find my emails from a sender you know.",
    "Compare the listed messages with the sender and subject shown in Gmail."
   ],
-  "where": "Settings > Connectors > Gmail > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Gmail > Connect, then ask in the chat"
  },
  "S56.02": {
   "labels": [
@@ -49,7 +49,7 @@
    "In the chat type: Open my latest email from that sender and give me the full text.",
    "Compare the full body in the chat with the body in Gmail."
   ],
-  "where": "Settings > Connectors > Gmail > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Gmail > Connect, then ask in the chat"
  },
  "S56.03": {
   "labels": [
@@ -75,7 +75,7 @@
    "Read the draft the assistant shows in the chat.",
    "Open Gmail Drafts and check the draft exists and was not sent."
   ],
-  "where": "Settings > Connectors > Gmail > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Gmail > Connect, then ask in the chat"
  },
  "S56.04": {
   "labels": [
@@ -136,12 +136,12 @@
   "note": "The plan says the owner still must create the Google Calendar OAuth client.",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Google Calendar card and sign in with Google.",
    "In the chat type: What events do I have next week with the word review in the title?",
    "Compare the events listed with the Google Calendar view for next week."
   ],
-  "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat"
  },
  "S56.08": {
   "labels": [
@@ -167,7 +167,7 @@
    "Read the open slots the assistant gives.",
    "Compare them with the busy blocks in Google Calendar for that day."
   ],
-  "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat"
  },
  "S56.09": {
   "labels": [
@@ -189,7 +189,7 @@
    "On the approval card, click Allow once.",
    "Open Google Calendar and check the Planning event is at the time asked."
   ],
-  "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat and approve"
  },
  "S56.10": {
   "labels": [
@@ -211,7 +211,7 @@
    "On the approval card, click Allow once.",
    "Open Google Calendar and check the event moved; then ask to cancel it and check it is gone."
   ],
-  "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat and approve"
  },
  "S56.11": {
   "labels": [
@@ -233,7 +233,7 @@
    "On the approval card, click Allow once.",
    "Check the second address received the invitation in its mailbox."
   ],
-  "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat and approve"
  },
  "S56.12": {
   "labels": [
@@ -254,12 +254,12 @@
   "note": "The plan says the People API must be enabled in Google Cloud by the owner first.",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Google Contacts card and sign in with Google.",
    "In the chat type: What is the email address for a person in my contacts?",
    "Compare the address with the one shown in Google Contacts."
   ],
-  "where": "Settings > Connectors > Google Contacts > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Google Contacts > Connect, then ask in the chat"
  },
  "S56.13": {
   "labels": [
@@ -280,12 +280,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Google Drive card and sign in with Google.",
    "In the chat type: Find my Drive files with a word from a file name you know.",
    "Compare the files listed with the results in Google Drive search."
   ],
-  "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat"
  },
  "S56.14": {
   "labels": [
@@ -311,7 +311,7 @@
    "Read the summary the assistant gives.",
    "Open the file in Google Drive and check the summary matches its content."
   ],
-  "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat"
  },
  "S56.15": {
   "labels": [
@@ -333,7 +333,7 @@
    "On the approval card, click Allow once.",
    "Open Google Drive and check the new file exists with that name and text."
   ],
-  "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat and approve"
  },
  "S56.16": {
   "labels": [
@@ -355,7 +355,7 @@
    "On the approval card, click Allow once.",
    "Open the file in Google Drive and check the new line is at the end."
   ],
-  "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat and approve"
  },
  "S56.17": {
   "labels": [],
@@ -389,7 +389,7 @@
    "On the approval card, click Allow once.",
    "Open the document and check the new paragraph is at the end."
   ],
-  "where": "Settings > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve"
  },
  "S56.19": {
   "labels": [
@@ -415,7 +415,7 @@
    "On the approval card, click Allow once.",
    "Open the sheet and check cell A1 shows Total."
   ],
-  "where": "Settings > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve"
  },
  "S56.20": {
   "labels": [
@@ -436,12 +436,12 @@
   "note": "The evidence line cited in the plan for this item could not be matched to a named card, so the path is inferred from the Microsoft 365 card.",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Microsoft 365 card and sign in.",
    "In the chat type: Add a slide titled Agenda to my presentation named [a deck name you know].",
    "On the approval card, click Allow once, then open the deck and check the new slide."
   ],
-  "where": "Settings > Connectors > Microsoft 365 > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Microsoft 365 > Connect, then ask in the chat and approve"
  },
  "S56.21": {
   "labels": [
@@ -462,12 +462,12 @@
   "note": "The plan says the owner must register the Slack connector app first; Teams is out of scope.",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Slack card and sign in to Slack.",
    "In the chat type: Search Slack for messages that mention a word you used recently.",
    "Compare the results with a Slack search for the same word."
   ],
-  "where": "Settings > Connectors > Slack > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Slack > Connect, then ask in the chat"
  },
  "S56.22": {
   "labels": [],
@@ -496,12 +496,12 @@
   "note": "A Confluence card is also listed as an alternative knowledge base.",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Notion card and sign in to Notion.",
    "In the chat type: Search Notion for a topic you have a page about.",
    "Compare the pages listed with the pages in Notion search."
   ],
-  "where": "Settings > Connectors > Notion > Connect, then ask in the chat"
+  "where": "Settings > Plugins > Connectors > Notion > Connect, then ask in the chat"
  },
  "S56.24": {
   "labels": [
@@ -527,7 +527,7 @@
    "On the approval card, click Allow once.",
    "Open Notion and check the Test page exists with that text."
   ],
-  "where": "Settings > Connectors > Notion > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Notion > Connect, then ask in the chat and approve"
  },
  "S56.25": {
   "labels": [
@@ -548,12 +548,12 @@
   "note": "Jira is an operator-enabled remote connector, so the Connect step depends on the deployment setup.",
   "reachable": "yes",
   "steps": [
-   "Press \u2318, to open Settings, then click Connectors.",
+   "Press \u2318, to open Settings, then click Plugins, then the Connectors filter.",
    "Click Connect on the Jira card and sign in to Jira.",
    "In the chat type: Create an issue in my project called Test issue.",
    "On the approval card, click Allow once, then open Jira and check the new issue."
   ],
-  "where": "Settings > Connectors > Jira > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Jira > Connect, then ask in the chat and approve"
  },
  "S56.26": {
   "labels": [
@@ -579,7 +579,7 @@
    "On the approval card, click Allow once.",
    "Open Jira and check the issue status now reads Done."
   ],
-  "where": "Settings > Connectors > Jira > Connect, then ask in the chat and approve"
+  "where": "Settings > Plugins > Connectors > Jira > Connect, then ask in the chat and approve"
  },
  "S56.27": {
   "labels": [
@@ -600,13 +600,13 @@
   "note": "Monday.com is also listed as a board tool in the same directory file; only Asana was walked through.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Click Add, then click Browse connectors.",
    "Click Asana, click Connect, and sign in to your Asana account.",
    "Start a new chat and type: show my Asana projects and the tasks on one board.",
    "Compare with Expected: the chat lists the projects and board tasks from Asana."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > Asana > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > Asana > Connect"
  },
  "S56.28": {
   "labels": [
@@ -627,12 +627,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Click HubSpot, then Connect, and sign in to your HubSpot account.",
    "Start a new chat and type: find the HubSpot contact named [a name you know] and give me their email and company.",
    "Compare with Expected: the chat returns the contact's details from HubSpot."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > HubSpot > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > HubSpot > Connect"
  },
  "S56.29": {
   "labels": [
@@ -654,7 +654,7 @@
    "When the assistant asks for approval, read the request and approve it.",
    "Compare with Expected: the deal stage changes in HubSpot after approval, and not before."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > HubSpot > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > HubSpot > Connect"
  },
  "S56.30": {
   "labels": [
@@ -671,12 +671,12 @@
   "note": "Intercom is the only help-desk style entry found in the directory. Zendesk and Freshdesk appear only in apps/web/lib/connectors/catalog.ts as API-key connectors and were not found in the directory list.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Click Intercom, then Connect, and sign in to your Intercom workspace.",
    "Start a new chat and type: find the open conversations about billing and summarise the newest one.",
    "Compare with Expected: the chat lists the matching conversations and summarises one."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > Intercom > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > Intercom > Connect"
  },
  "S56.31": {
   "labels": [
@@ -693,12 +693,12 @@
   "note": "The ledger says the GitHub client id and secret are not yet set up for GitHub MCP, so Connect may fail until the owner finishes setup.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Click GitHub MCP, then Connect, and sign in to GitHub.",
    "Start a new chat and type: search my repository [repo name] for the word retry.",
    "Compare with Expected: the chat lists matching code with file paths from the repository."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > GitHub MCP > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > GitHub MCP > Connect"
  },
  "S56.32": {
   "labels": [
@@ -715,13 +715,13 @@
   "note": "The directory name for the GitHub entry (id github in apps/web/features/connectors/data/connectors.ts) was not confirmed as a visible label, so the tester may see a different name.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Find the GitHub entry, click it, then Connect, and sign in to GitHub.",
    "Start a new chat and type: review pull request #[number] in [repo] and list the main issues.",
    "Compare with Expected: the chat reads the pull request diff and summarises its issues.",
    "Ask it to post a review comment, approve the action when asked, then check the comment on GitHub."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > GitHub > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > GitHub > Connect"
  },
  "S56.33": {
   "labels": [
@@ -742,7 +742,7 @@
    "Start a new chat and type: what is the CI status of the latest run in [repo]? Show the failing build log if there is one.",
    "Compare with Expected: the chat reports the run status and shows log lines from the build."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > GitHub MCP > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > GitHub MCP > Connect"
  },
  "S56.34": {
   "labels": [
@@ -759,12 +759,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Click Figma, then Connect, and sign in to Figma.",
    "Start a new chat and paste a Figma file link, then type: describe the frames and components in this file.",
    "Compare with Expected: the chat lists the frames, components and file metadata."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > Figma > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > Figma > Connect"
  },
  "S56.35": {
   "labels": [
@@ -785,7 +785,7 @@
    "Start a new chat, paste a Figma link to a frame, then type: give me the code context for this frame.",
    "Compare with Expected: the chat returns code references or dev resources for the frame."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > Figma > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > Figma > Connect"
  },
  "S56.36": {
   "labels": [
@@ -802,12 +802,12 @@
   "note": "The Neon directory entry declares no tool names, so the query tools depend on what the Neon server offers at sign-in. Supabase is listed in the same file.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Click Neon, then Connect, and sign in to Neon.",
    "Start a new chat and type: list my Neon projects, then run SELECT 1 on one of them.",
    "Compare with Expected: the chat lists the projects and shows the query result."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > Neon > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > Neon > Connect"
  },
  "S56.37": {
   "labels": [
@@ -828,13 +828,13 @@
   "note": "The ledger says the owner's Snowflake and Databricks live check is still pending. The URL formats are in apps/web/lib/connectors/account-url-connectors.ts; whether the custom connector form accepts them was not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, then click Add.",
+   "Open Settings, click Plugins, then the Connectors filter, then click Add.",
    "Click Add custom connector.",
    "Enter your Snowflake MCP server URL in the form, in the format https://<account>.snowflakecomputing.com/api/v2/databases/<database>/schemas/<schema>/mcp-servers/<server>, then sign in.",
    "Start a new chat and type: run a query on my warehouse for last month's total sales.",
    "Compare with Expected: the chat returns the query result from the warehouse."
   ],
-  "where": "Settings > Connectors > Add > Add custom connector"
+  "where": "Settings > Plugins > Connectors > Add > Add custom connector"
  },
  "S56.38": {
   "labels": [],
@@ -859,12 +859,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Click Vercel, then Connect, and sign in to Vercel.",
    "Start a new chat and type: list my latest Vercel deployments and show the status of each.",
    "Compare with Expected: the chat lists deployments with their status and can show one deployment's details."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > Vercel > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > Vercel > Connect"
  },
  "S56.40": {
   "labels": [],
@@ -909,11 +909,11 @@
   "note": "The owner has said Health stays off, the ledger says HealthEx needs legal sign-off and a registered client, and the entry is US only (apps/web/lib/connectors/sensitive-data-connectors.ts). Not confirmed whether the entry is hidden in the Browse list.",
   "reachable": "unsure",
   "steps": [
-   "Open Settings, click Connectors, click Add, then click Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
    "Look for HealthEx (beta) in the list and open it.",
    "Compare with Expected: the entry should show a read-only health records connection, if it is shown at all."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > HealthEx (beta)"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > HealthEx (beta)"
  },
  "S56.47": {
   "labels": [
@@ -935,7 +935,7 @@
   "reachable": "yes",
   "steps": [
    "Type /chat/finance in the browser address bar, since no sidebar entry for Finances was found.",
-   "Click Connect a bank account. It opens Settings > Connectors.",
+   "Click Connect a bank account. It opens Settings > Plugins > Connectors.",
    "Connect a US bank through the Plaid window and finish the sign-in.",
    "Look at Linked banks: the bank name appears with a Remove bank button. Compare balances and transactions with Expected."
   ],

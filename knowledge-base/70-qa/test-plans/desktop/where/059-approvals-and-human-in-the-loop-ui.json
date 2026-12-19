@@ -84,12 +84,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Connectors.",
+   "Open Settings and choose Plugins, then the Connectors filter.",
    "Click the connector, then Tool permissions.",
    "Pick Allow, Ask or Deny for a tool or a group such as Read-only tools.",
    "Look: the choice shows as selected, and the next run of that tool follows it (runs without asking, asks each time, or never runs)."
   ],
-  "where": "Settings > Connectors > (connector row) > Tool permissions > Allow, Ask or Deny for each tool or group"
+  "where": "Settings > Plugins > Connectors > (connector row) > Tool permissions > Allow, Ask or Deny for each tool or group"
  },
  "S59.05": {
   "labels": [
@@ -182,7 +182,7 @@
  "S59.09": {
   "labels": [],
   "needs": "a connected app with write tools",
-  "note": "No single read-only mode that refuses writes was found in the UI; the nearest control is Settings > Connectors > Tool permissions, where a whole write category can be set to Deny. Searched for read-only mode and read-only tools in ToolPermissionsPanel.tsx and tool-approval-policy.ts.",
+  "note": "No single read-only mode that refuses writes was found in the UI; the nearest control is Settings > Plugins > Connectors > Tool permissions, where a whole write category can be set to Deny. Searched for read-only mode and read-only tools in ToolPermissionsPanel.tsx and tool-approval-policy.ts.",
   "reachable": "unsure",
   "steps": [],
   "where": ""
@@ -462,12 +462,12 @@
   "note": "Web offers reset for all tools of a connector, not one tool; the per-folder revoke is in the Desktop Permissions list.",
   "reachable": "yes",
   "steps": [
-   "Set a tool to Always run without asking under Settings > Connectors > Tool permissions.",
+   "Set a tool to Always run without asking under Settings > Plugins > Connectors > Tool permissions.",
    "Click Reset all to default and confirm.",
    "Trigger that tool again and look: it asks again.",
    "On the Desktop app, open Settings > Desktop app > General > Permissions, click Remove on a saved answer, and check it asks next time."
   ],
-  "where": "Settings > Connectors > (connector) > Tool permissions > Reset all to default; Desktop: Settings > Desktop app > General > Permissions > Remove or Ask again"
+  "where": "Settings > Plugins > Connectors > (connector) > Tool permissions > Reset all to default; Desktop: Settings > Desktop app > General > Permissions > Remove or Ask again"
  },
  "S59.26": {
   "labels": [

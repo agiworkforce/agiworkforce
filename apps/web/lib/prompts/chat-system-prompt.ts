@@ -2225,6 +2225,29 @@ const V37_SECTIONS: ChatSystemPromptSections = {
   inline_blocks_without_artifacts: withV37Fences(V36_SECTIONS['inline_blocks_without_artifacts']),
 };
 
+/**
+ * v38 is v37 with the web and account Settings guidance naming the entries web Settings has
+ * since skills, connectors and plugins became one Plugins entry (D-2026-12-09-05): connected
+ * apps, skills and plugins are all under Plugins, and Connectors and Skills are no longer
+ * entries. The phone keeps its own Connectors screen, so its guidance is unchanged. Every
+ * other section renders as v37.
+ */
+const V38_SECTIONS: ChatSystemPromptSections = {
+  ...V37_SECTIONS,
+  settings_help_web:
+    'You cannot change settings or connect apps. Point the user to Settings: Personalization ' +
+    'for memory, past-chat search, custom instructions and style; General under Settings for ' +
+    'profile, appearance and language; Plugins for connected apps, skills and plugins; ' +
+    'Capabilities for code execution and tool approvals; Privacy for data and training. The ' +
+    'composer turns on Deep Research or Run code where the plan has them.',
+  settings_help_account:
+    'You cannot change settings, connect apps or install anything yourself. These are account ' +
+    'settings the user changes in Settings in the AGI Workforce web app: Personalization for ' +
+    'memory and past-chat search, custom instructions and response style; General for their ' +
+    'profile, appearance and language; Plugins for connected apps and skills; and Privacy for ' +
+    'data and training controls.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2263,6 +2286,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 35, sections: V35_SECTIONS },
   { version: 36, sections: V36_SECTIONS },
   { version: 37, sections: V37_SECTIONS },
+  { version: 38, sections: V38_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

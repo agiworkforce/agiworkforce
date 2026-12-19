@@ -90,6 +90,7 @@
     "notifications": "सूचनाएं",
     "reflect": "Reflect",
     "time-focus": "समय और फ़ोकस",
+    "wellbeing": "कल्याण",
     "help": "सहायता",
     "skills": "स्किल",
     "connectors": "कनेक्टर",
@@ -104,7 +105,12 @@
     "storage": "स्टोरेज",
     "groupSettings": "सेटिंग्स",
     "groupCustomize": "कस्टमाइज़",
-    "groupDesktop": "डेस्कटॉप ऐप"
+    "groupDesktop": "डेस्कटॉप ऐप",
+    "groupAccount": "खाता और बिलिंग",
+    "groupAddons": "कार्यक्षेत्र और ऐड-ऑन"
+  },
+  "stacked": {
+    "show": "{{name}} दिखाएं"
   },
   "counts": {
     "customCommands_one": "{{count}} कस्टम कमांड",

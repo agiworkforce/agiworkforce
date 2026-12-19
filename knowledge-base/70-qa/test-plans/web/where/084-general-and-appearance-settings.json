@@ -36,12 +36,12 @@
   "note": "Persistence across reload is handled by the useAppTheme hook; the code was not run.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Appearance in the settings list.",
+   "Open Settings and click General, then scroll to Appearance in the settings list.",
    "Under Theme, click Light, then Dark, then System.",
    "After each click, look at the whole page colours and check the chosen button is marked active.",
    "Reload the page and check the same theme is still selected."
   ],
-  "where": "Settings > Appearance > Theme"
+  "where": "Settings > General > Appearance > Theme"
  },
  "S84.04": {
   "labels": [
@@ -58,12 +58,12 @@
   "note": "The web app always shows the swatches; no per-plan gate was found in the row.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Appearance.",
+   "Open Settings > General > Appearance.",
    "Find the Accent colour row of colour circles.",
    "Click one circle (each is labelled with its colour name followed by accent).",
    "Look for the check mark on the chosen circle and for buttons, links and highlights to take that colour. Click another circle and compare."
   ],
-  "where": "Settings > Appearance > Accent colour"
+  "where": "Settings > General > Appearance > Accent colour"
  },
  "S84.05": {
   "labels": [
@@ -76,12 +76,12 @@
   "note": "The size is applied through a data attribute on the root element (AppearancePreferences.tsx).",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Appearance.",
+   "Open Settings > General > Appearance.",
    "Choose Large in the Chat text size dropdown.",
    "Open a chat that has several replies.",
    "Compare message text with Small and Default; the size should change across messages."
   ],
-  "where": "Settings > Appearance > Chat text size"
+  "where": "Settings > General > Appearance > Chat text size"
  },
  "S84.07": {
   "labels": [
@@ -98,12 +98,12 @@
   "note": "The code offers System and Reduced only. Honouring the OS reduce-motion setting is not verified in code here; the OS-level CSS query was not searched.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Appearance.",
+   "Open Settings > General > Appearance.",
    "Under Motion, click Reduced.",
    "Look at the interface and replies for less animation, for example while a reply streams or a menu opens.",
    "Click System and compare the motion again."
   ],
-  "where": "Settings > Appearance > Motion"
+  "where": "Settings > General > Appearance > Motion"
  },
  "S84.08": {
   "labels": [
@@ -116,12 +116,12 @@
   "note": "The theme list comes from CODE_THEMES; the individual theme names were not listed here.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Appearance.",
+   "Open Settings > General > Appearance.",
    "Choose a theme in the Code theme dropdown.",
    "Open a chat that shows a code block, or ask for a short code sample.",
    "Compare code colours; the hint says the colours apply in dark mode and light mode keeps high contrast."
   ],
-  "where": "Settings > Appearance > Code theme"
+  "where": "Settings > General > Appearance > Code theme"
  },
  "S84.09": {
   "labels": [
@@ -134,12 +134,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Appearance.",
+   "Open Settings > General > Appearance.",
    "Turn on the switch labelled Wrap long code lines.",
    "Open a chat with a code block that has a very long line.",
    "Check the long line wraps onto new lines; turn the switch off and check it no longer wraps."
   ],
-  "where": "Settings > Appearance > Wrap long code lines"
+  "where": "Settings > General > Appearance > Wrap long code lines"
  },
  "S84.10": {
   "labels": [
@@ -248,12 +248,12 @@
   "note": "Only shortcuts the code marks rebindable get a Change keys button. Restore defaults asks for confirmation first.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Keyboard (or open General and click View shortcuts).",
+   "Open Settings and click General, then scroll to Keyboard (or open General and click View shortcuts).",
    "Find a shortcut with a Change keys for button and click it, then press a new key combination.",
    "Turn that shortcut's switch off and check it is marked off in the list.",
    "Click Restore defaults and confirm; check the keys and switches return to their defaults."
   ],
-  "where": "Settings > Keyboard, or Settings > General > Preferences > Keyboard shortcuts > View shortcuts"
+  "where": "Settings > General > Keyboard, or Settings > General > Preferences > Keyboard shortcuts > View shortcuts"
  },
  "S84.18": {
   "labels": [
@@ -296,12 +296,12 @@
   "note": "The switch has aria-label Enable quiet hours. The save control label was not located, and the switch is disabled while loading or saving. Holding of notifications is not checked here.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Time and focus.",
+   "Open Settings and click Wellbeing, then scroll to Time and focus.",
    "Turn on the switch next to Quiet hours, then set Start, End and Days.",
    "Click the save control on the page (its visible label was not found in code) and wait for the status text.",
    "Reload the page and check Quiet hours still shows your times and days."
   ],
-  "where": "Settings > Time and focus > Quiet hours"
+  "where": "Settings > Wellbeing > Time and focus > Quiet hours"
  },
  "S84.23": {
   "labels": [

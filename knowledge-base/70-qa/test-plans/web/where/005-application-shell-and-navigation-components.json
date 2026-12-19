@@ -449,7 +449,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in and click your account row at the bottom of the sidebar.",
-   "Hover or click Get help, then click Keyboard shortcuts.",
+   "Hover or click Get help, then click General, then scroll to Keyboard shortcuts.",
    "Look for a dialog titled Keyboard Shortcuts listing grouped shortcuts.",
    "Press Escape to close it and compare with Expected."
   ],

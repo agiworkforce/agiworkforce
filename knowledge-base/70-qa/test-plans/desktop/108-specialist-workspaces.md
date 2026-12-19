@@ -26,9 +26,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user links bank/card/investment accounts so the assistant can read balances and transactions.
 - **Code:** partial. Evidence present: apps/web/lib/connectors/plaid-config.ts:46
 - **Known to be unfinished:** owner: sign Plaid's agreement, get production transactions access, finish the Dashboard compliance center and GLBA Safeguards legal review, then set PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV (apps/web/lib/connectors/plaid-config.ts:32); owner has said bank stays off for now
-- **Where to find it:** Settings > Connectors > Bank accounts (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Bank accounts (labels found in the code)
 - **Steps:**
-  1. Open Settings and click Connectors in the list on the left.
+  1. Open Settings and click Plugins, then the Connectors filter in the list on the left.
   2. Find the card named Bank accounts.
   3. Look at its button: it reads Coming soon and does not start a link. Expected says the user links accounts, which cannot be done yet.
 
@@ -207,4 +207,4 @@ The line **Code** says what the code audit found and whether the code it pointed
   1. In a new chat, type 'Plan a day trip in Rome' and send.
   2. Wait for an itinerary card with numbered stops on a map and a route.
   3. Open a route link: the labels read Walking directions in Google Maps or Driving directions in Google Maps.
-  4. Compare with Expected: itinerary, places and routes. Reservations are not made here; the assistant only points to Settings, under Connectors, to connect a booking connector (Booking.com and Expedia show Coming soon).
+  4. Compare with Expected: itinerary, places and routes. Reservations are not made here; the assistant only points to their connector settings, to connect a booking connector (Booking.com and Expedia show Coming soon).

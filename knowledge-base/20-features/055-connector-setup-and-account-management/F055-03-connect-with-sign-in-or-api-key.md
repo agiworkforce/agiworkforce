@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).
+- Web and Desktop: Settings, Plugins, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).
 - Mobile: Settings, Connectors, open connector, button 'Connect' (shows 'Connecting...' while working) (ConnectorDetailScreen.tsx:1250-1280).
 - CLI: `agi mcp add <name> --url <URL> --header "Name: value"` registers a remote MCP server with a key header; `agi mcp login <name>` runs OAuth; the CLI cloud list only prints a browser link to connect (apps/cli/src/lib.rs:2126-2160,5359-5367; apps/cli/src/cloud/connectors.rs:169-176,205-210).
 - VS Code: Manage Connectors opens the web app; connecting happens in the browser (connectorPresentation.ts:68-69).

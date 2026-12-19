@@ -62,7 +62,7 @@
    "Go back to the chat, click Start voice input, speak in that language, then stop.",
    "Look: the transcript is written in the chosen language, as Expected."
   ],
-  "where": "Settings > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced)"
+  "where": "Settings > Capabilities > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced)"
  },
  "S49.05": {
   "labels": [

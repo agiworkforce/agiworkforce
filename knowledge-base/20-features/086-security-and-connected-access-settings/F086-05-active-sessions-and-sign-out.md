@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Account, section 'Active sessions' (apps/web/features/settings/sections/AccountSection.tsx:632); Settings, Security, panel 'Sessions' with rows 'Active sessions' and 'Log out of all devices' (SecuritySection.tsx:83-168).
+- Web and Desktop: Settings, Account, section 'Active sessions' (apps/web/features/settings/sections/AccountSection.tsx:632); Settings, Account, Security, panel 'Sessions' with rows 'Active sessions' and 'Log out of all devices' (SecuritySection.tsx:83-168).
 - Mobile: Account security, 'Sessions' group with 'Session timeout', device rows, and 'Log out of all devices'; Profile has 'Log Out' (account-security/index.tsx:358-380; apps/mobile/app/(app)/profile/index.tsx:117-125).
 - CLI: command 'agi logout' (apps/cli/src/lib.rs:993-1000, 7274-7296).
 - VS Code: command 'agi-workforce.signOut' and menu item 'Sign out of AGI Cloud' (extension-vscode/src/core/commandSetup.ts:1243, 2389).

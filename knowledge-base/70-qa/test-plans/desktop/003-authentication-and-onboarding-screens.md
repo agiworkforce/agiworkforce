@@ -129,10 +129,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A signed-in user can register a passkey for their account and see it listed (with rename/removal).
 - **Code:** unverified. Evidence none: the ledger gives no code location
 - **Needs:** electron-build
-- **Where to find it:** Settings > Security > Passkeys > Add a passkey (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Passkeys > Add a passkey (labels found in the code)
 - **Needs:** a signed-in account and a Mac or device that supports passkeys
 - **Steps:**
-  1. Sign in, then open Settings and click Security.
+  1. Sign in, then open Settings and click Account, then scroll to Security.
   2. Scroll to the Passkeys section.
   3. Click Add a passkey and complete the system passkey prompt.
   4. Look for the new passkey in the list, with its own rename and remove controls.
@@ -156,10 +156,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can enroll an authenticator (QR + setup key, confirm code, backup codes) and from then on sign-in asks for that second factor.
 - **Code:** done. Evidence moved: apps/web/app/api/settings/2fa/verify/route.ts:26 (quoted code not found in the file now); apps/web/lib/mfa-policy-gate.ts:79
-- **Where to find it:** Settings > Security > Authenticator app > Set up authenticator app (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Authenticator app > Set up authenticator app (labels found in the code)
 - **Needs:** a signed-in account and an authenticator app on a phone
 - **Steps:**
-  1. Open Settings, click Security, and find the Authenticator app block.
+  1. Open Settings, click Account, then scroll to Security, and find the Authenticator app block.
   2. Click Set up authenticator app.
   3. Add the shown key or QR code to an authenticator app on your phone, then type the six-digit code.
   4. Click Enable two-factor to confirm.
@@ -181,7 +181,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When MFA is enabled (or codes are regenerated) the user is shown one-time recovery codes once and can copy, print or download them.
 - **Code:** done. Evidence moved: apps/web/features/settings/components/Settings/TwoFactorEnrollment.tsx:448; apps/web/app/api/settings/2fa/backup-codes/route.ts:45 (quoted code not found in the file now)
-- **Where to find it:** Settings > Security > Authenticator app > Set up authenticator app (codes appear after the code is accepted) (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Authenticator app > Set up authenticator app (codes appear after the code is accepted) (labels found in the code)
 - **Needs:** an account where two-factor is being set up, and an authenticator app
 - **Steps:**
   1. Finish the two-factor setup in S3.13 by entering a valid code.
@@ -206,10 +206,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A signed-in user can link another sign-in method (e.g. Google, GitHub) to the same account and see or unlink linked methods.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/SecuritySection.tsx:126 (quoted code not found in the file now); apps/web/features/settings/components/Settings/SignInMethodsPanel.tsx:216 (quoted code not found in the file now)
-- **Where to find it:** Settings > Security > Sign-in methods > Connect (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Sign-in methods > Connect (labels found in the code)
 - **Needs:** an outside account (Google or GitHub) to link
 - **Steps:**
-  1. Sign in, open Settings, and click Security.
+  1. Sign in, open Settings, and click Account, then scroll to Security.
   2. Find the Sign-in methods block.
   3. Click Connect on a provider such as Google, and finish the outside sign-in.
   4. Check that the row now shows the account and a Disconnect button.

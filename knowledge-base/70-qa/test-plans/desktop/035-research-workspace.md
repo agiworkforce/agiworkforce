@@ -91,9 +91,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can add connected work apps (Drive, Slack...) as sources for a research run.
 - **Code:** done. Evidence moved: apps/web/app/api/llm/v1/chat/completions/route.ts:661 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts:3175; apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts:2818; apps/web/lib/services/research-connector-source-service.ts:125; apps/web/lib/services/research-connector-source-service.ts:138; apps/web/app/api/llm/v1/chat/completions/lib/research-sources.ts:216; apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts:2864
 - **Where to find it:** "Research plan" card > "Add a source" > "Connected app" > "Choose an app" (labels found in the code)
-- **Needs:** a connected work app account (for example one connected under Settings > Connectors)
+- **Needs:** a connected work app account (for example one connected under Settings > Plugins > Connectors)
 - **Steps:**
-  1. In Settings, open "Connectors" and connect a work app.
+  1. In Settings, open Plugins, then the Connectors filter and connect a work app.
   2. Send a Deep Research question and wait for the plan card.
   3. In "Add a source", choose "Connected app", then pick the app in "Choose an app" and click "Add".
   4. Press "Start research" and check the app's name appears in the run's sources.
@@ -209,7 +209,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A finished report opens in a dedicated reader (title, summary, body, sources).
 - **Code:** done. Evidence moved: apps/web/features/chat/components/research/ResearchReportView.tsx:599; apps/web/features/chat/components/research/ResearchPanel.tsx:261; apps/web/app/api/research/reports/route.ts:48 (quoted code not found in the file now)
-- **Where to find it:** "Sources" button under the answer > side panel "Report" tab (or "Library" tab > click a report) (labels found in the code)
+- **Where to find it:** "Sources" button under the answer > side panel "Report" tab (or "Library" tab > click a report) (some labels not found in the code; trust the screen)
 - **Needs:** a finished research run
 - **Steps:**
   1. Finish a research run and click the "Sources" button under the answer.
@@ -317,7 +317,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see how much research allowance (runs/credits) remains before starting.
 - **Code:** done. Evidence present: apps/web/features/chat/components/research/ResearchActivity.tsx:805
-- **Where to find it:** Chat > attachment menu > Research > send a research question > read the line that starts "Estimated cost" on the research plan card, just above "Start research" (labels found in the code)
+- **Where to find it:** Chat > attachment menu > Research > send a research question > read the line that starts "Estimated cost" on the research plan card, just above "Start research" (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account; the "You have ... available right now" line appears only when usage data loads, and a line saying the estimate is not available appears for models with no estimate
 - **Steps:**
   1. Sign in and open a new chat.

@@ -77,7 +77,7 @@
     "runtimeAllow": "허용",
     "runtimeDecline": "허용 안 함",
     "runtimeConnectorsLoading": "연결된 앱을 확인하는 중",
-    "runtimeConnectorNotConnected": "연결되지 않았습니다. 이 앱의 이 부분을 사용하려면 설정의 커넥터에서 연결하세요.",
+    "runtimeConnectorNotConnected": "연결되지 않았습니다. 이 앱의 이 부분을 사용하려면 설정의 플러그인, 커넥터에서 연결하세요.",
     "runtimeToolNeedsApproval": "사용할 때마다 확인을 요청하므로 이 앱에서는 사용할 수 없습니다.",
     "runtimeToolBlocked": "설정에서 차단되었습니다.",
     "runtimeManageConnectors": "연결된 앱",

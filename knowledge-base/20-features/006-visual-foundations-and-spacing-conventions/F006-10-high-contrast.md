@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web (and Desktop): Settings > Appearance > Contrast, a dropdown with System and High; hint 'System follows your device setting.' (AppearanceSection.tsx:155-173)
+- Web (and Desktop): Settings > General > Appearance > Contrast, a dropdown with System and High; hint 'System follows your device setting.' (AppearanceSection.tsx:155-173)
 - Mobile: device accessibility setting (iOS darker system colours; Android high text contrast). No in-app toggle. (apps/mobile/src/ui/theme/useSystemHighContrast.ts:36-50)
 - Chrome: OS forced-colours. No in-app toggle. (apps/extension/src/tokens.ts:36-60)
 - CLI: /theme then High Contrast Dark or High Contrast Light. (theme_picker.rs:41-70)
@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Web: open Settings, Appearance, choose High under Contrast.
+1. Web: open Settings, General, Appearance, choose High under Contrast.
 2. Muted text and borders darken (or lighten in dark mode) and focus outlines thicken.
 3. Choose System to follow the device again.
 

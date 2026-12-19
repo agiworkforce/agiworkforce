@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
 import { CapabilityProvider } from '@agiworkforce/unified-chat';
 import { WebSettingsModal } from './WebSettingsModal';
+import i18n from '@/app/i18n/index';
 import { invalidateSkillsCatalog } from '@features/skills/services/skills-catalog';
 
 type TypesModule = typeof import('@agiworkforce/types');
@@ -77,7 +78,7 @@ vi.mock('@agiworkforce/ui', async (original) => {
     SettingsModal: (props: ComponentProps<typeof actual.SettingsModal>) =>
       retainedSettings.enabled ? (
         <>
-          {props.sectionContent[retainedSettings.retainSecurity ? 'security' : props.activeSection]}
+          {props.sectionContent[retainedSettings.retainSecurity ? 'account' : props.activeSection]}
         </>
       ) : (
         <actual.SettingsModal {...props} />
@@ -123,9 +124,24 @@ vi.mock('../sections/PersonalizationSection', () => ({
   PersonalizationSection: () => <div>Personalization settings content</div>,
 }));
 vi.mock('../sections/NotificationsSection', () => ({ NotificationsSection: () => null }));
-vi.mock('../sections/TimeFocusSection', () => ({
-  TimeFocusSection: () => <div>Time and focus settings content</div>,
-}));
+const unsavedEdits = vi.hoisted(() => ({ dirty: false }));
+vi.mock('../sections/TimeFocusSection', async () => {
+  const ui = await import('@agiworkforce/ui');
+  const { SettingsSectionLink } = await import('./SettingsSectionLink');
+  return {
+    TimeFocusSection: () => {
+      const { dialog } = ui.useUnsavedChangesGuard({ dirty: unsavedEdits.dirty });
+      return (
+        <div>
+          {dialog}
+          Time and focus settings content
+          <SettingsSectionLink section="reflect">Set breaks</SettingsSectionLink>
+          <SettingsSectionLink section="billing">Go to billing</SettingsSectionLink>
+        </div>
+      );
+    },
+  };
+});
 vi.mock('../sections/ReflectSection', () => ({
   ReflectSection: () => <div>Reflect settings content</div>,
 }));
@@ -136,9 +152,31 @@ function settingsPane(): HTMLElement {
   return pane;
 }
 
+/** The list shows the first of a long Not active section; the filter reaches the rest. */
+async function filterPlugins(text: string) {
+  const input = await within(settingsPane()).findByRole('searchbox', {
+    name: 'Filter your plugins',
+  });
+  fireEvent.change(input, { target: { value: text } });
+}
+
+/** The Add menu may offer plugin and skill entries, but never a custom connector. */
+function expectNoCustomConnectorEntry() {
+  const add = screen.queryByRole('button', { name: /^Add$/ });
+  if (!add) return;
+  fireEvent.click(add);
+  expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
+  fireEvent.keyDown(document, { key: 'Escape' });
+}
+
+/** A connection that works sits in the Active section of the Plugins list. */
 async function findConnectedGlyph(name: string) {
-  const card = (await screen.findByRole('button', { name })).closest('.group') as HTMLElement;
-  return within(card).findByRole('img', { name: 'Connected' });
+  const row = (await screen.findByRole('button', { name })).closest(
+    '[data-testid="plugins-row"]',
+  ) as HTMLElement;
+  const region = row.closest('section') as HTMLElement;
+  expect(region.getAttribute('aria-labelledby')).toBe('plugins-group-active');
+  return row;
 }
 
 function stubFetch({
@@ -330,11 +368,13 @@ async function settleParentConnectorState() {
 
 function openConnectorsSection() {
   const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
-  fireEvent.click(within(nav).getByRole('button', { name: 'Connectors' }));
+  fireEvent.click(within(nav).getByRole('button', { name: 'Plugins' }));
+  fireEvent.click(within(settingsPane()).getByRole('button', { name: 'Connectors' }));
 }
 
 describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/chat');
     vi.unstubAllGlobals();
     // The skills catalogue is deduped in module state, so without this a later
     // test reads the previous test's cached result instead of its own mock.
@@ -349,10 +389,10 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(await screen.findByText('Connected')).toBeTruthy();
   });
 
-  // The Connectors nav row carries a red count badge for connectors needing
-  // reauthorization (title/aria-label explain the count), but nothing named
-  // which connector it was about once you opened the panel it points at.
-  it('names the connector a reconnect badge is about, on its own card', async () => {
+  // The Plugins nav row carries a red count badge for connectors needing
+  // reauthorization (title/aria-label explain the count), and the list names
+  // which connector it is about under Needs attention.
+  it('names the connector a reconnect badge is about, under Needs attention', async () => {
     stubFetch({
       connectors: [
         { connectorId: 'notion', connectedAt: '2026-07-01T00:00:00Z', needsReauthorization: true },
@@ -362,15 +402,17 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     await settleParentConnectorState();
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
-    const connectorsNavButton = within(nav)
+    const pluginsNavButton = within(nav)
       .getByTitle('1 connector needs to be reconnected')
       .closest('button')!;
-    expect(connectorsNavButton).toHaveTextContent('Connectors');
+    expect(pluginsNavButton).toHaveTextContent('Plugins');
 
-    fireEvent.click(connectorsNavButton);
+    fireEvent.click(pluginsNavButton);
 
-    expect(await screen.findByRole('button', { name: 'Notion' })).toBeTruthy();
-    expect(await screen.findByText('Needs to be reconnected.')).toBeTruthy();
+    const attention = await screen.findByRole('region', { name: 'Needs attention' });
+    expect(await within(attention).findByRole('button', { name: 'Notion' })).toBeTruthy();
+    expect(within(attention).getByText('Sign-in expired')).toBeTruthy();
+    expect(within(attention).getByRole('button', { name: 'Reconnect Notion' })).toBeTruthy();
   });
 
   it('leaves a healthy connector without a reconnect message', async () => {
@@ -378,7 +420,8 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="connectors" />);
 
     expect(await screen.findByRole('button', { name: 'Notion' })).toBeTruthy();
-    expect(screen.queryByText('Needs to be reconnected.')).toBeNull();
+    expect(screen.queryByText('Sign-in expired')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Needs attention' })).toBeNull();
   });
 
   it('keeps a no-endpoint, unconfigured connector out of the table instead of ever labeling it "Coming soon"', async () => {
@@ -386,6 +429,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="connectors" />);
 
     expect(await findConnectedGlyph('Notion')).toBeTruthy();
+    await filterPlugins('Slack');
     expect(await within(settingsPane()).findByRole('button', { name: 'Slack' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Connect Slack' })).toBeNull();
     expect(screen.queryByText('Coming soon')).toBeNull();
@@ -431,14 +475,13 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /^Add$/ }));
     expect(await screen.findByRole('menuitem', { name: 'Add custom connector' })).toBeTruthy();
-    expect(await screen.findByRole('menuitem', { name: 'Browse connectors' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(await screen.findByPlaceholderText('Search connectors')).toBeTruthy();
+    expect(await screen.findByRole('searchbox', { name: 'Filter your plugins' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
-    expect(await screen.findByRole('button', { name: 'Notion' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Connect Notion' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Connect Slack' })).toBeNull();
+    expect(
+      (await screen.findAllByText('Needs setup', {}, { timeout: 5_000 })).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('button', { name: /^Connect / })).toHaveLength(0);
     expect(screen.queryByText('Coming soon')).toBeNull();
     expect(screen.queryByText('Local Filesystem')).toBeNull();
     expect(screen.queryByText('Terminal / Shell')).toBeNull();
@@ -517,6 +560,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     fireEvent.click(within(failure.parentElement!).getByRole('button', { name: 'Try again' }));
 
+    await filterPlugins('Notion');
     expect(await within(settingsPane()).findByRole('button', { name: 'Notion' })).toBeTruthy();
     expect(
       screen.queryByText(
@@ -735,6 +779,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     const fetchMock = stubFetch({});
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="connectors" />);
 
+    await filterPlugins('Notion');
     await screen.findByRole('button', { name: 'Notion' });
     for (const path of ['/api/connectors', '/api/github/installations', '/api/connectors/custom']) {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -758,20 +803,17 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
       ],
     });
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="skills" />);
-    const { fireEvent } = await import('@testing-library/react');
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Browse' }))[0]!);
-    await screen.findByText('/fixture-reviewed-skill');
+    expect(await screen.findByRole('button', { name: 'Fixture reviewed skill' })).toBeTruthy();
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
     fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
-    fireEvent.click(within(nav).getByRole('button', { name: 'Skills' }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'Plugins' }));
 
     expect(await screen.findByText('Skills are unavailable right now.')).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]!);
 
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Browse' }))[0]!);
-    expect(await screen.findByText('/fixture-reviewed-skill')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Fixture reviewed skill' })).toBeTruthy();
     expect(screen.queryByText('Skills are unavailable right now.')).toBeNull();
   });
 
@@ -792,13 +834,19 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
       ],
     });
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="skills" />);
-    const { fireEvent } = await import('@testing-library/react');
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Browse' }))[0]!);
 
-    await screen.findByText('/fixture-authored-skill');
-    expect(screen.queryByRole('button', { name: 'New skill' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Settings fixture-authored-skill' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Manage fixture-authored-skill' })).toBeTruthy();
+    const row = (await screen.findByRole('button', { name: 'Fixture authored skill' })).closest(
+      '[data-testid="plugins-row"]',
+    ) as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: /^Add$/ }));
+    expect(screen.queryByRole('menuitem', { name: /^Create a skill/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Upload a skill' })).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(
+      within(row).getByRole('button', { name: 'More actions for Fixture authored skill' }),
+    );
+    expect(screen.getByRole('menuitem', { name: 'Open details' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Edit skill' })).toBeNull();
   });
 
   it('shows New skill when the server enables skill authoring', async () => {
@@ -819,35 +867,36 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
       ],
     });
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="skills" />);
-    const { fireEvent } = await import('@testing-library/react');
-    fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
-    expect(await screen.findByRole('menuitem', { name: /^Create a skill/ })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: /^Create with AGI/ })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: /^Add from the catalog/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Add$/ }));
+    expect(await screen.findByRole('menuitem', { name: 'Create a skill' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Create a skill with AGI' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Upload a skill' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
-    await screen.findByText('/fixture-authored-skill');
-    expect(await screen.findByRole('button', { name: 'New skill' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Settings fixture-authored-skill' })).toBeTruthy();
+    const row = (await screen.findByRole('button', { name: 'Fixture authored skill' })).closest(
+      '[data-testid="plugins-row"]',
+    ) as HTMLElement;
+    fireEvent.click(
+      within(row).getByRole('button', { name: 'More actions for Fixture authored skill' }),
+    );
+    expect(screen.getByRole('menuitem', { name: 'Edit skill' })).toBeTruthy();
   });
 
   it('shows a plugin loading failure and retries instead of presenting a fake directory', async () => {
     stubFetch({ pluginCatalogFailAttempts: [2] });
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="plugins" />);
-    const { fireEvent } = await import('@testing-library/react');
-    fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
+    await filterPlugins('GitHub Automation');
     await screen.findByText('GitHub Automation');
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
     fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
     fireEvent.click(within(nav).getByRole('button', { name: 'Plugins' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
 
     expect(await screen.findByText('The plugin catalog is unavailable right now.')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]!);
 
+    await filterPlugins('GitHub Automation');
     expect(await screen.findByText('GitHub Automation')).toBeTruthy();
     expect(screen.queryByText('The plugin catalog is unavailable right now.')).toBeNull();
   });
@@ -931,14 +980,16 @@ describe('WebSettingsModal connectors while connectors are coming soon', () => {
         'Connecting Gmail, Google Drive, Calendar and other apps is coming soon.',
       ),
     ).toBeTruthy();
-    expect(
-      (await screen.findByRole('button', { name: 'GitHub, Coming soon' })).hasAttribute('disabled'),
-    ).toBe(true);
+    await filterPlugins('GitHub');
+    const github = (await screen.findByRole('button', { name: 'GitHub' })).closest(
+      '[data-testid="plugins-row"]',
+    ) as HTMLElement;
+    expect(within(github).getByText('Coming soon')).toBeTruthy();
+    expect(within(github).queryByRole('button', { name: /^Connect/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
     expect(screen.queryByText('Connectors are unavailable right now')).toBeNull();
 
-    expect(screen.queryByRole('button', { name: /^Add$/ })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
+    expectNoCustomConnectorEntry();
   }, 15_000);
 });
 
@@ -980,7 +1031,7 @@ describe('WebSettingsModal connectors on a plan that does not include them', () 
       billingPlanCapabilityUpgradeMessage('connectors'),
     );
     expect(within(pane).getByRole('button', { name: 'Upgrade' })).toBeTruthy();
-    expect(within(pane).queryByRole('button', { name: /^Add$/ })).toBeNull();
+    expectNoCustomConnectorEntry();
     expect(within(pane).queryByText('Needs setup')).toBeNull();
 
     fireEvent.click(within(pane).getByRole('button', { name: 'Notion' }));
@@ -1004,7 +1055,7 @@ describe('WebSettingsModal connectors on a plan that does not include them', () 
     expect(within(settingsPane()).getByRole('button', { name: 'Upgrade' })).toBeTruthy();
     expect(screen.queryByText('Needs setup')).toBeNull();
     expect(screen.queryByText(/needs credentials this deployment/)).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Add$/ })).toBeNull();
+    expectNoCustomConnectorEntry();
   }, 15_000);
 });
 
@@ -1120,21 +1171,294 @@ it('composes TOTP admission from open and the selected section without changing 
 });
 
 describe('WebSettingsModal keyboard section', () => {
-  it('shows the shortcut list when Keyboard is the open settings section', async () => {
+  it('shows the shortcut list under General when Keyboard is the open settings section', async () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="keyboard" />);
 
-    expect(await screen.findByRole('heading', { name: 'Keyboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Keyboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Keyboard', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Copy last message')).toBeInTheDocument();
     expect(screen.getByText('Send message')).toBeInTheDocument();
   });
 
-  it('shows Dictation when Voice is the open settings section', async () => {
+  it('shows Dictation under Capabilities when Voice is the open settings section', async () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="voice" />);
 
     expect(await screen.findByRole('switch', { name: 'Dictation' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Voice' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Voice', level: 2 })).toBeInTheDocument();
+  });
+});
+
+describe('WebSettingsModal entries that hold several sections', () => {
+  beforeEach(() => {
+    stubFetch();
+    window.history.replaceState(null, '', '/chat');
+  });
+
+  const current = () =>
+    within(screen.getByRole('navigation', { name: 'Settings navigation' }))
+      .getAllByRole('button')
+      .find((button) => button.getAttribute('aria-current') === 'page')?.textContent;
+
+  const sectionHeadings = () =>
+    within(settingsPane())
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent)
+      .filter((name): name is string => STACKED_NAMES.has(name ?? ''));
+
+  const STACKED_NAMES = new Set([
+    'Account',
+    'Security',
+    'Billing',
+    'Referrals',
+    'General',
+    'Appearance',
+    'Keyboard',
+    'Capabilities',
+    'Voice',
+    'Privacy',
+    'Safety',
+    'Time and focus',
+    'Reflect',
+  ]);
+
+  it.each([
+    ['account', 'Account', ['Account', 'Security']],
+    ['security', 'Account', ['Account', 'Security']],
+    ['billing', 'Billing', ['Billing', 'Referrals']],
+    ['referrals', 'Billing', ['Billing', 'Referrals']],
+    ['general', 'General', ['General', 'Appearance', 'Keyboard']],
+    ['appearance', 'General', ['General', 'Appearance', 'Keyboard']],
+    ['keyboard', 'General', ['General', 'Appearance', 'Keyboard']],
+    ['capabilities', 'Capabilities', ['Capabilities', 'Voice']],
+    ['voice', 'Capabilities', ['Capabilities', 'Voice']],
+    ['privacy', 'Privacy', ['Privacy', 'Safety']],
+    ['safety', 'Privacy', ['Privacy', 'Safety']],
+    ['time-focus', 'Wellbeing', ['Time and focus', 'Reflect']],
+    ['reflect', 'Wellbeing', ['Time and focus', 'Reflect']],
+  ])(
+    'opens %s on the %s entry with its sections stacked in order',
+    async (address, entry, headings) => {
+      render(<WebSettingsModal open onClose={vi.fn()} initialSection={address} />);
+
+      await waitFor(() => expect(sectionHeadings()).toEqual(headings));
+      expect(current()).toBe(entry);
+    },
+  );
+
+  it('scrolls to the heading of the section an old address names, and to the top for the entry itself', async () => {
+    const scrolled: string[] = [];
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      scrolled.push(this.id);
+    });
+    try {
+      const { unmount } = render(
+        <WebSettingsModal open onClose={vi.fn()} initialSection="security" />,
+      );
+      await waitFor(() => expect(scrolled).toContain('settings-section-security'));
+      unmount();
+      scrolled.length = 0;
+
+      render(<WebSettingsModal open onClose={vi.fn()} initialSection="account" />);
+      await screen.findByRole('region', { name: 'Security' });
+      expect(scrolled).not.toContain('settings-section-security');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps Help as a link under the rail that opens its pane, and not as an entry', async () => {
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="general" />);
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    const footer = within(nav).getByTestId('settings-nav-footer');
+    const entries = within(nav).getByTestId('settings-nav-scroll-region');
+    expect(within(entries).queryByRole('button', { name: 'Help' })).toBeNull();
+
+    fireEvent.click(within(footer).getByRole('button', { name: 'Help' }));
+
+    expect(within(footer).getByRole('button', { name: 'Help' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(window.location.hash).toBe('#settings/help');
+  });
+
+  it('opens Help from its old address', async () => {
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="help" />);
+    const footer = within(
+      screen.getByRole('navigation', { name: 'Settings navigation' }),
+    ).getByTestId('settings-nav-footer');
+    expect(within(footer).getByRole('button', { name: 'Help' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 });
 
 type ImportedModule0 = typeof import('@agiworkforce/ui');
 type ImportedModule1 = typeof import('../sections/SecuritySection');
+
+describe('WebSettingsModal links between sections', () => {
+  beforeEach(() => {
+    stubFetch();
+    window.history.replaceState(null, '', '/chat');
+    unsavedEdits.dirty = true;
+  });
+  afterEach(() => {
+    unsavedEdits.dirty = false;
+  });
+
+  it('only scrolls for a link to a section of the pane that is open, and keeps its unsaved edits', async () => {
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="wellbeing" />);
+
+    fireEvent.click(
+      await screen
+        .findByRole('link', { name: 'Set breaks' })
+        .catch(() => screen.findByText('Set breaks')),
+    );
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(window.location.hash).toBe('#settings/reflect');
+    expect(await screen.findByRole('heading', { name: 'Reflect', level: 2 })).toBeInTheDocument();
+  });
+
+  it('still asks before a link to another pane discards them', async () => {
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="wellbeing" />);
+
+    fireEvent.click(await screen.findByText('Go to billing'));
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(window.location.hash).not.toBe('#settings/billing');
+  });
+});
+
+describe('WebSettingsModal sections that do something when they open', () => {
+  const referralCalls = (fetchMock: ReturnType<typeof stubFetch>) =>
+    (fetchMock.mock.calls as unknown[][]).filter(([input]) =>
+      String(input).includes('/api/referrals'),
+    );
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/chat');
+  });
+
+  it('does not create a referral code, or record anything, when Billing opens', async () => {
+    const fetchMock = stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="billing" />);
+
+    expect(await screen.findByRole('button', { name: 'Show Referrals' })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(referralCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it('asks for Referrals only when the person presses its button', async () => {
+    const fetchMock = stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="billing" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Show Referrals' }));
+
+    await waitFor(() => expect(referralCalls(fetchMock).length).toBeGreaterThan(0));
+  });
+
+  it('opens Referrals from its own address without a button', async () => {
+    const fetchMock = stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="referrals" />);
+
+    await waitFor(() => expect(referralCalls(fetchMock).length).toBeGreaterThan(0));
+    expect(screen.queryByRole('button', { name: 'Show Referrals' })).toBeNull();
+  });
+
+  it('does not build the Reflect recap when Wellbeing opens, only when Reflect is asked for', async () => {
+    stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="wellbeing" />);
+
+    expect(await screen.findByRole('button', { name: 'Show Reflect' })).toBeInTheDocument();
+    expect(screen.queryByText('Reflect settings content')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show Reflect' }));
+    expect(await screen.findByText('Reflect settings content')).toBeInTheDocument();
+  });
+});
+
+describe('WebSettingsModal settings search for a kind of Plugins', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+    window.history.replaceState(null, '', '/chat');
+  });
+
+  it.each([
+    ['en', 'connectors', '#settings/customize-connectors'],
+    ['en', 'skills', '#settings/customize-skills'],
+    ['de', 'Konnektoren', '#settings/customize-connectors'],
+  ])('in %s, "%s" opens Plugins on that kind', async (language, query, hash) => {
+    stubFetch();
+    window.history.replaceState(null, '', '/chat');
+    await i18n.changeLanguage(language);
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="usage" />);
+    const field = screen.getAllByRole('searchbox')[0];
+    if (!field) throw new Error('The settings search field is not rendered.');
+    fireEvent.change(field, { target: { value: query } });
+    const nav = field.closest('nav') as HTMLElement;
+
+    fireEvent.click(within(nav).getAllByRole('button', { name: /^(Plugins|Complementos)/ })[0]!);
+
+    await waitFor(() => expect(window.location.hash).toBe(hash));
+  });
+});
+
+describe('WebSettingsModal settings search for a stacked section', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  const searchFor = (query: string) => {
+    // The rail's field comes first in the dialog; its name is translated.
+    const field = screen.getAllByRole('searchbox')[0];
+    if (!field) throw new Error('The settings search field is not rendered.');
+    fireEvent.change(field, { target: { value: query } });
+    return field.closest('nav') as HTMLElement;
+  };
+
+  it('opens the entry that holds a section at the section, and focuses its heading', async () => {
+    stubFetch();
+    window.history.replaceState(null, '', '/chat');
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="usage" />);
+
+    const nav = searchFor('security');
+    fireEvent.click(within(nav).getByRole('button', { name: /^Account/ }));
+
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Security' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it('finds a section by its name in the reader language', async () => {
+    stubFetch();
+    window.history.replaceState(null, '', '/chat');
+    await i18n.changeLanguage('de');
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="usage" />);
+
+    const nav = searchFor('Sicherheit');
+    fireEvent.click(within(nav).getByRole('button', { name: /^Konto/ }));
+
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Sicherheit' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it.each([
+    ['de', 'Konnektoren', /^Plugins/],
+    ['fr', 'Connecteurs', /^Plugins/],
+    ['fr', 'Compétences', /^Plugins/],
+    ['es', 'Conectores', /^Complementos/],
+    ['pt', 'Habilidades', /^Plugins/],
+  ])('finds Plugins in %s by the name of its kind, %s', async (language, query, entry) => {
+    stubFetch();
+    window.history.replaceState(null, '', '/chat');
+    await i18n.changeLanguage(language);
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="usage" />);
+
+    const nav = searchFor(query);
+
+    expect(within(nav).getByRole('button', { name: entry })).toBeInTheDocument();
+    expect(within(nav).queryByText('No matches.')).toBeNull();
+  });
+});

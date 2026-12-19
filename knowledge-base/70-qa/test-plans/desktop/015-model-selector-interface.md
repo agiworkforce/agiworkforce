@@ -101,7 +101,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose Auto so the product picks a model per message.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1636; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1171
-- **Where to find it:** New chat > composer model button > Models panel > top row Auto (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > top row Auto (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account; a Free account sees Auto (free) instead
 - **Steps:**
   1. Open the Models panel from the composer.
@@ -288,7 +288,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set a preferred response length (shorter or longer answers).
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/StyleSelector.tsx:258; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3923
-- **Where to find it:** New chat > composer Style control (labelled Style) > Response Length row of buttons (labels found in the code)
+- **Where to find it:** New chat > composer Style control (labelled Style) > Response Length row of buttons (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap the Style control in the composer.

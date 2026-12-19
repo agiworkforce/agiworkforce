@@ -58,7 +58,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Appearance, row 'Accent colour' with round swatches (apps/web/features/settings/sections/AppearanceSection.tsx:87-114).
+- Web and Desktop: Settings, General, Appearance, row 'Accent colour' with round swatches (apps/web/features/settings/sections/AppearanceSection.tsx:87-114).
 - Mobile: Settings, group 'Device', row 'Accent Color', screen 'Accent Color' (apps/mobile/src/features/settings/index.tsx:678-684; apps/mobile/src/features/settings/accent-color/index.tsx:39).
 - CLI, VS Code, Chrome: none.
 
