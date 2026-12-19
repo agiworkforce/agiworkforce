@@ -44,6 +44,8 @@ import {
   currentConnectorReturnPath,
   settingsConnectorReturnPath,
 } from '../use-connectors';
+import type { ReactNode } from 'react';
+import { CapabilityProvider } from '@agiworkforce/unified-chat';
 
 function stubLocation(href: string): { current: string } {
   const url = new URL(href);
@@ -757,5 +759,79 @@ describe('settingsConnectorReturnPath', () => {
     expect(settingsConnectorReturnPath(null)).toBe(
       '/chat/abc?tab=all#settings/customize-connectors',
     );
+  });
+});
+
+describe('a connector sign-in the server refused before it began', () => {
+  const replaceState = vi.fn();
+  const originalReplaceState = window.history.replaceState;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState = replaceState as typeof window.history.replaceState;
+  });
+
+  afterEach(() => {
+    window.history.replaceState = originalReplaceState;
+    if (originalLocation) Object.defineProperty(window, 'location', originalLocation);
+  });
+
+  function lastRefusal(): { message: string; action: { label: string; onClick: () => void } } {
+    const call = toastError.mock.calls.at(-1) as [
+      string,
+      { action: { label: string; onClick: () => void } },
+    ];
+    return { message: call[0], action: call[1].action };
+  }
+
+  it('names the plan as the reason and offers Upgrade', () => {
+    stubLocation('https://app.example.com/chat?connector=notion&status=policy_blocked');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <CapabilityProvider
+        platform="web"
+        document={{
+          granted: [],
+          deniedBy: { canUseConnectors: ['tier'] },
+          sources: { model: 'm', tier: 'tier:free', surface: 'surface:web', settings: 's' },
+        }}
+      >
+        {children}
+      </CapabilityProvider>
+    );
+
+    renderHook(() => useBrokerOutcome(vi.fn()), { wrapper });
+
+    const refusal = lastRefusal();
+    expect(refusal.message).toContain('Notion was not connected.');
+    expect(refusal.message).toContain('Your current plan does not include this.');
+    expect(refusal.action.label).toBe('Upgrade');
+  });
+
+  it('says a connector that is not open yet is coming soon and offers the others', () => {
+    stubLocation('https://app.example.com/chat?connector=box&status=policy_blocked');
+
+    renderHook(() => useBrokerOutcome(vi.fn()));
+
+    const refusal = lastRefusal();
+    expect(refusal.message).toContain('cannot be connected yet');
+    expect(refusal.action.label).toBe('Browse connectors');
+  });
+
+  it('points to the connector page for a workspace rule or an unconfirmed email', () => {
+    const location = stubLocation(
+      'https://app.example.com/chat?connector=notion&status=policy_blocked',
+    );
+
+    renderHook(() => useBrokerOutcome(vi.fn()));
+
+    const refusal = lastRefusal();
+    expect(refusal.message).toContain('unconfirmed email address');
+    expect(refusal.action.label).toBe('See why');
+    refusal.action.onClick();
+    expect((window.location as unknown as { hash: string }).hash).toBe(
+      '#settings/customize-connectors/browse/notion',
+    );
+    expect(location).toBeDefined();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');
   });
 });
