@@ -1688,6 +1688,16 @@
             "apps/web/lib/tool-copy.ts"
           ],
           "note": "Substantive, recorded 2026-12-02, amending the 2026-11-30 version before it ships (the last production read, 2026-11-30, still serves 2026-11-13), so the date stays under the owner's rule that it moves to the day this text ships. E29 (docs/decisions/2026-12-02-engineering-decisions.md): the Run actions without asking row now says sends, changes in connected apps and payments ask; the escalation now covers a saved Always allow and a task an outside event started; a scheduled or triggered task pauses for the person instead of being refused. From this version the digest also covers the shared modules the page renders its approval rows from (copySources), so a change there is a new version; the earlier versions keep page-only digests. Needs owner and human legal review before release. Re-dated to 2026-12-04, the day it is first deployed to production, under the owner's standing rule that a release carrying policy text moves the date to the ship day. The text is unchanged (same digest). Production served the 2026-11-21 build (application commit 22649ece43) until this release, so the version under the earlier date was never published by this site."
+        },
+        {
+          "date": "2026-12-04",
+          "digest": "4d4f872ceefea02f",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ],
+          "note": "Editorial, recorded 2026-12-19, so the date stays. The description of the Offer to reconnect an app tool now also says it appears when a connected app lacks a permission an action needs, or explains that this app does not ask for that permission, because since 2026-12-19 a chat offers only the tools a connection's granted scopes can run and that tool stands in for the rest. No approval rule changes."
         }
       ]
     },
