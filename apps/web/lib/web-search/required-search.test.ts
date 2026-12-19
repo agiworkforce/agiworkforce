@@ -161,6 +161,33 @@ describe('resolveWebSearchRequirement', () => {
     });
   });
 
+  // A search verb aimed at the person's own mail, calendar, files or contacts is answered by a
+  // connected app. Forcing a web search there sent the mailbox search terms to the web.
+  it.each([
+    'Use Gmail to search for messages whose subject contains the word invoice and tell me only how many you found, as one number.',
+    'search Gmail for the receipt from Stripe',
+    'Search my inbox for anything from the recruiter',
+    'search for the invoice in my inbox',
+    'look up when my next meeting is',
+    'search in Google Drive for the Q3 planning deck',
+  ])('does not require a web search for %j', (userMessage) => {
+    expect(resolveWebSearchRequirement({ ...base, webSearchEnabled: true, userMessage })).toEqual({
+      required: false,
+      source: null,
+    });
+  });
+
+  it.each([
+    'search the web and my inbox for the invoice number',
+    'search for flights to Chicago and put them on my calendar',
+    'search for calendar apps for mac',
+  ])('still requires the web search that %j asks for', (userMessage) => {
+    expect(resolveWebSearchRequirement({ ...base, webSearchEnabled: true, userMessage })).toEqual({
+      required: true,
+      source: 'explicit_intent',
+    });
+  });
+
   describe('a message that carries the current year', () => {
     const now = new Date('2026-10-12T00:00:00Z');
     const datedTask =
@@ -365,6 +392,25 @@ describe('resolveWebSearchRequirement, a request that carries material', () => {
 describe('shouldOfferWebSearchForTurn', () => {
   const optional = { required: false, source: null } as const;
   const required = { required: true, source: 'explicit_intent' } as const;
+
+  it('does not offer the web search tool for a search of the person’s own mail', () => {
+    const userMessage = 'search Gmail for the receipt from Stripe';
+    const requirement = resolveWebSearchRequirement({
+      webSearchEnabled: true,
+      agiWorkRun: false,
+      researchTask: false,
+      userMessage,
+    });
+    expect(
+      shouldOfferWebSearchForTurn({
+        webSearchEnabled: true,
+        requirement,
+        modelPolicy: undefined,
+        surface: 'web',
+        userMessage,
+      }),
+    ).toBe(false);
+  });
 
   it('keeps an optional search tool off the Free plan model on website chat', () => {
     expect(
