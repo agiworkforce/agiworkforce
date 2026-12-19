@@ -273,3 +273,18 @@ Legal and compliance review:
     and hosted search, but did not change the settlement. Options: (A) keep
     absorbing the excess, which is today's behaviour; (B) settle the excess
     against the person's balance and show it as its own visible line.
+
+## From the MCP runtime upgrade of 2026-12-19
+
+Founder business decisions:
+
+40. **A model turn started by a finished background task.** When a connector
+    tool call that ran as an MCP background task finishes after its chat turn
+    ended, the host retrieves and stores the result and hands it to the
+    conversation's next turn (`docs/specs/mcp-runtime-upgrade/README.md`,
+    `apps/web/lib/connectors/mcp-background-tasks.ts`). It does not start a
+    model turn by itself, because that turn is paid for with nobody present.
+    Options: (A) keep today's behaviour, the default until this is answered;
+    (B) start a turn when a result arrives, within the person's plan and with a
+    notification, at the cost of model spend the person did not ask for in that
+    moment.
