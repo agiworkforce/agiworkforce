@@ -2380,7 +2380,7 @@ export function SettingsModal({
       >
         <nav
           aria-label={t('modal.navigation', 'Settings navigation')}
-          className="relative flex w-full shrink-0 flex-col border-b border-border/60 py-3 cramped:pt-0 roomy:w-[220px] roomy:border-b-0 roomy:border-e roomy:pb-5 roomy:pt-7"
+          className="relative flex w-full shrink-0 flex-col border-b border-border/60 py-3 cramped:pt-0 roomy:w-56 roomy:border-b-0 roomy:border-e roomy:pb-5 roomy:pt-7"
         >
           {/* Title */}
           <DialogTitle className="mb-3 px-4 pe-12 text-base font-semibold text-foreground cramped:mb-1 cramped:flex cramped:h-12 cramped:items-center roomy:pe-4">
@@ -2486,10 +2486,7 @@ export function SettingsModal({
           id="settings-pane"
           tabIndex={-1}
         >
-          {/* Bound the measure: without it the same pane renders 576px wide in
-              the Cloud shell and 720px in the Local one, and grows unbounded
-              with the window. */}
-          <div ref={paneRef} className="mx-auto w-full max-w-[672px]">
+          <div ref={paneRef} className="w-full">
             {renderSection()}
           </div>
         </section>
