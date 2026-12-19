@@ -59,6 +59,22 @@ vi.mock('@/lib/server/claimed-user-scope-db', () => ({ createClaimedUserScopedDb
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule5>()),
   resolveEntitledPlanTier: async () => 'premium',
+  resolveEntitlementBundle: async () => ({ plan: 'premium', subscription: null }),
+}));
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
+  ...(await importOriginal<ManagedComputeAccessModule>()),
+  evaluateManagedComputeAccess: async () => ({
+    allowed: true,
+    code: 'allowed',
+    reason: '',
+    organizationId: null,
+  }),
+}));
+// The installer's active workspace, which the GitHub Code gate resolves when
+// the workspace saved no Code controls.
+vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
+  ...(await importOriginal<ActiveWorkspaceModule>()),
+  resolveActiveOrganizationId: async () => null,
 }));
 vi.mock('@/lib/services/organization-policy-code-gate', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
@@ -346,3 +362,5 @@ type ImportedModule3 = typeof import('@/lib/services/organization-policy-gate');
 type ImportedModule2 = typeof import('@/lib/managed-compute-gate');
 type ImportedModule1 = typeof import('@/lib/triggers/trigger-ingest');
 type ImportedModule0 = typeof import('@/lib/github-app');
+type ManagedComputeAccessModule = typeof import('@/lib/services/managed-compute-access');
+type ActiveWorkspaceModule = typeof import('@/lib/services/active-workspace-service');

@@ -122,6 +122,7 @@
     "moreOptions": "その他のオプション",
     "moreOptionsFor": "{{name}} のその他のオプション",
     "moveToProject": "プロジェクトに移動",
+    "removeFromProject": "プロジェクトから削除",
     "codeAction": "AGI コード",
     "newChatAction": "新しいチャット",
     "newChatInProject": "プロジェクト内に新しいチャット",

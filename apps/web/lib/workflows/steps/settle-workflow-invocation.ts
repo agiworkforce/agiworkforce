@@ -20,9 +20,12 @@ import { logger } from '@/lib/logger';
 import {
   canPersistAssistantTurn,
   continuesSavedAnswer,
+  FAILED_ASSISTANT_TURN_REASON,
   persistAssistantTurn,
+  TRUNCATED_ASSISTANT_TURN_REASON,
   type AssistantTurnSnapshot,
   type DurableAdTurnFacts,
+  type PersistedTurnStreamError,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import { unfinishedStepCopy } from '@/app/api/llm/v1/chat/completions/lib/upstream-error-copy';
@@ -115,14 +118,15 @@ const FINISH_REASON_BY_STOP_REASON: Readonly<Partial<Record<AgentEventStopReason
 /**
  * `undefined` when the turn has no final reason to record (cancelled, parked on
  * an approval, or the journal holds no closing stop), which leaves the value a
- * client already saved on the row alone. `null` for a turn that failed.
+ * client already saved on the row alone. A turn that failed ended on `error`,
+ * the finish the live stream closed it with, so a reload still reads it as failed.
  */
 async function workflowFinishReason(
   db: ReturnType<typeof getNeonDb>,
   input: CloudAgentWorkflowInput,
   outcome: WorkflowTerminalOutcome,
-): Promise<string | null | undefined> {
-  if (outcome === 'failed') return null;
+): Promise<string | undefined> {
+  if (outcome === 'failed') return 'error';
   if (outcome !== 'completed') return undefined;
   let reason: string | null | undefined;
   try {
@@ -147,6 +151,29 @@ async function workflowFinishReason(
   return typeof reason === 'string'
     ? FINISH_REASON_BY_STOP_REASON[reason as AgentEventStopReason]
     : undefined;
+}
+
+/**
+ * The failure the run last journalled, in the `streamError` shape the chat
+ * stream stores: the same sentence the live `error` event showed the reader.
+ */
+function journalledFailure(
+  envelopes: readonly AgentEventEnvelope[],
+): PersistedTurnStreamError | undefined {
+  for (let index = envelopes.length - 1; index >= 0; index -= 1) {
+    const event = envelopes[index]?.event;
+    if (event?.type !== 'error') continue;
+    return {
+      message: event.message,
+      ...(event.code ? { code: event.code } : {}),
+      ...(typeof event.retryable === 'boolean' ? { retryable: event.retryable } : {}),
+      ...(typeof event.retryAfterSeconds === 'number'
+        ? { retryAfterSeconds: event.retryAfterSeconds }
+        : {}),
+      ...(event.requestId ? { requestId: event.requestId } : {}),
+    };
+  }
+  return undefined;
 }
 
 // The run's own receipts, across every leg and resume of it: a step that
@@ -327,6 +354,7 @@ async function readRunStreamEvidence(
 ): Promise<{
   streamEvidence: AssistantTurnSnapshot['streamEvidence'];
   adEvidence: DurableAdTurnFacts | undefined;
+  failure: PersistedTurnStreamError | undefined;
 }> {
   try {
     const scopedDb = createClaimedUserScopedDb(db, {
@@ -343,7 +371,8 @@ async function readRunStreamEvidence(
     });
     const folded = foldTurnEvidence(envelopes);
     const adEvidence = adJournalEvidence(envelopes, folded.searchResults.length, providerToolRan);
-    if (!folded.agentActivity) return { streamEvidence: undefined, adEvidence };
+    const failure = journalledFailure(envelopes);
+    if (!folded.agentActivity) return { streamEvidence: undefined, adEvidence, failure };
     const close = OPEN_ACTIVITY_CLOSE_STATUS[outcome];
     const agentActivity = close
       ? finishOpenTurnActivity(folded.agentActivity, {
@@ -357,13 +386,14 @@ async function readRunStreamEvidence(
         searchResults: citedSourcesFirst(answerText, folded.searchResults),
       },
       adEvidence,
+      failure,
     };
   } catch (error) {
     logger.warn(
       { error, runId: input.runId },
       "The run's steps and sources could not be rebuilt; the turn is saved without them",
     );
-    return { streamEvidence: undefined, adEvidence: undefined };
+    return { streamEvidence: undefined, adEvidence: undefined, failure: undefined };
   }
 }
 
@@ -403,7 +433,7 @@ async function persistWorkflowAssistantTurn(
       ? 'stop'
       : await workflowFinishReason(db, input, outcome);
   const generatedFiles = await readRunGeneratedFiles(db, input);
-  const { streamEvidence, adEvidence } = await readRunStreamEvidence(
+  const { streamEvidence, adEvidence, failure } = await readRunStreamEvidence(
     db,
     input,
     outcome,
@@ -423,6 +453,8 @@ async function persistWorkflowAssistantTurn(
     settlement.state === 'ready_for_review' &&
     !continuationLeg &&
     !input.research;
+  const legFailed = outcome === 'failed' || finishReason === 'error';
+  const cutShort = legFailed || outcome === 'cancelled';
   // A continuation leg always saves facts (the merge moves the earlier row
   // towards ineligible); a first leg the safety layer stopped saves none.
   const adFacts: DurableAdTurnFacts | undefined = continuationLeg
@@ -440,8 +472,19 @@ async function persistWorkflowAssistantTurn(
       provider: serving.provider,
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
-      truncated: outcome === 'cancelled' || finishReason === 'error',
+      truncated: cutShort,
+      ...(cutShort
+        ? {
+            truncationReason: legFailed
+              ? FAILED_ASSISTANT_TURN_REASON
+              : TRUNCATED_ASSISTANT_TURN_REASON,
+          }
+        : {}),
       ...(finishReason === undefined ? {} : { finishReason }),
+      // Stored as the chat stream stores a provider failure, so a reload shows
+      // why the answer failed rather than an answer that looks finished. A leg
+      // whose journal holds no failure keeps the `error` finish, never a made-up one.
+      ...(legFailed && failure ? { streamError: failure } : {}),
       interactiveCards: journal.interactiveCards,
       ...(generatedFiles ? { generatedFiles } : {}),
       ...(streamEvidence ? { streamEvidence } : {}),

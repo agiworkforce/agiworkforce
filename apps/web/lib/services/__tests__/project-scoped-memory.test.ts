@@ -21,6 +21,7 @@ import {
   loadProjectMemoryScope,
   type ManagedMemoryPolicy,
 } from '../managed-memory-context-service';
+import { LOADABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
 
 // These cases measure the scoping SQL, so the policy is handed in rather than
 // read back from the fake: whether memory is on is its own test.
@@ -33,6 +34,7 @@ const MEMORY_ON: ManagedMemoryPolicy = {
 
 const PROJECT = '11111111-2222-4333-8444-555555555555';
 const HEALTH_PROJECT = '11111111-2222-4333-8444-5555555500e1';
+const ORG = '99999999-2222-4333-8444-555555555555';
 
 function db(rows: unknown[] = []) {
   const query = vi.fn(async () => rows);
@@ -113,14 +115,18 @@ describe('reading a project memory posture', () => {
   it('defaults to global when the conversation has no project', async () => {
     const d = db();
     await expect(
-      loadProjectMemoryScope(d as never, { userId: 'u1', projectId: null }),
+      loadProjectMemoryScope(d as never, { userId: 'u1', organizationId: null, projectId: null }),
     ).resolves.toEqual(GLOBAL_MEMORY_SCOPE);
     expect(d.calls).not.toHaveBeenCalled();
   });
 
   it('falls back to global, not to the project, when the project cannot be read', async () => {
     const d = db([]);
-    const scope = await loadProjectMemoryScope(d as never, { userId: 'u1', projectId: PROJECT });
+    const scope = await loadProjectMemoryScope(d as never, {
+      userId: 'u1',
+      organizationId: null,
+      projectId: PROJECT,
+    });
 
     // Guessing the project exists would surface rows the caller may not own.
     expect(scope).toEqual(GLOBAL_MEMORY_SCOPE);
@@ -128,24 +134,53 @@ describe('reading a project memory posture', () => {
 
   it('honours a project that turned global memory off', async () => {
     const d = db([{ uses_global_memory: false }]);
-    const scope = await loadProjectMemoryScope(d as never, { userId: 'u1', projectId: PROJECT });
+    const scope = await loadProjectMemoryScope(d as never, {
+      userId: 'u1',
+      organizationId: null,
+      projectId: PROJECT,
+    });
 
     expect(scope).toEqual({ projectId: PROJECT, usesGlobalMemory: false });
   });
 
-  it('scopes the lookup to the owner', async () => {
+  it('scopes the lookup the way a turn loads its project: owner anywhere, members of a share', async () => {
     const d = db([{ uses_global_memory: true }]);
-    await loadProjectMemoryScope(d as never, { userId: 'u1', projectId: PROJECT });
+    await loadProjectMemoryScope(d as never, {
+      userId: 'u1',
+      organizationId: null,
+      projectId: PROJECT,
+    });
 
     const [sql, params] = d.calls.mock.calls[0] as unknown as [string, unknown[]];
-    expect(sql).toContain('user_id = $2');
-    expect(params).toEqual([PROJECT, 'u1']);
+    expect(sql).toContain(LOADABLE_PROJECT_SCOPE_SQL);
+    // As the owner-only read did, the owner branch names no workspace.
+    expect(sql).toMatch(/and \(\s*p\.user_id = \$2\s*or \(/);
+    expect(params).toEqual([PROJECT, 'u1', null]);
+  });
+
+  // WEB-SHARED-PROJECT-MEMORY-AND-UPLOAD-01: a member's chat in a shared project
+  // writes project memory, so the posture read must reach the shared project too,
+  // or those rows are written and never read back there.
+  it('reads a shared project for a member under its own global-memory choice', async () => {
+    const d = db([{ uses_global_memory: false }]);
+    const scope = await loadProjectMemoryScope(d as never, {
+      userId: 'member-1',
+      organizationId: ORG,
+      projectId: PROJECT,
+    });
+
+    expect(scope).toEqual({ projectId: PROJECT, usesGlobalMemory: false });
+    const [sql, params] = d.calls.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toContain('from public.organization_shared_projects s');
+    expect(sql).toContain("coalesce(a.access, s.default_access) in ('read', 'write')");
+    expect(params).toEqual([PROJECT, 'member-1', ORG]);
   });
 
   it('lets a Health chat draw on account memory when its setting allows, like any project', async () => {
     const d = db([{ uses_global_memory: true, space_kind: 'health', health_space: true }]);
     const scope = await loadProjectMemoryScope(d as never, {
       userId: 'u1',
+      organizationId: null,
       projectId: HEALTH_PROJECT,
     });
 

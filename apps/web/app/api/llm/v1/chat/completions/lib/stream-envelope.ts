@@ -2,6 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 import { STREAM_ENVELOPE_SCHEMA_VERSION, type StreamEnvelope } from '@agiworkforce/types';
+import type { PersistedTurnStreamError } from './assistant-turn-persistence';
 
 export const STREAM_ENVELOPE_WIRE_KEY = 'envelope';
 
@@ -163,6 +164,11 @@ export interface TurnResumeFrameInput {
   model: string;
   completionId: string;
   finishReason: string;
+  /**
+   * Why the turn failed, sent under the `x_stream_error` delta key the live
+   * error frame uses, on the finish frame as the live stream sends it.
+   */
+  streamError?: PersistedTurnStreamError | null | undefined;
   conversationId: string;
   turnId: string;
   startSequence: number;
@@ -173,7 +179,8 @@ export interface TurnResumeFrameInput {
 
 /**
  * The replay leg of a dropped stream: the text the client has not seen, then a
- * finish frame, both stamped so the reader's sequence continues unbroken.
+ * finish frame carrying the stored failure, if any, all stamped so the reader's
+ * sequence continues unbroken.
  */
 export function buildTurnResumeStream(input: TurnResumeFrameInput): ReadableStream<Uint8Array> {
   const stamper = createStreamEnvelopeStamper({
@@ -202,7 +209,8 @@ export function buildTurnResumeStream(input: TurnResumeFrameInput): ReadableStre
       if (input.content) {
         controller.enqueue(encoder.encode(`data: ${frame({ content: input.content }, null)}\n\n`));
       }
-      controller.enqueue(encoder.encode(`data: ${frame({}, input.finishReason)}\n\n`));
+      const finish = input.streamError ? { x_stream_error: input.streamError } : {};
+      controller.enqueue(encoder.encode(`data: ${frame(finish, input.finishReason)}\n\n`));
       controller.enqueue(encoder.encode('data: [DONE]\n\n'));
       controller.close();
     },

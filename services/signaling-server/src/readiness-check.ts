@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.js';
 
 import { checkReadiness, formatReadinessReport } from './readiness.js';
 import { probeEndpoints } from './release.js';

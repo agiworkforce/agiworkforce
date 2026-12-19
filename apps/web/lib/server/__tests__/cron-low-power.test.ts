@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 import {
   LOW_POWER_CRON_WINDOW_MINUTES,
   dbLowPowerEnabled,
+  lowPowerCronIntervalMs,
   lowPowerCronSkip,
 } from '@/lib/server/cron-low-power';
 
@@ -35,5 +36,25 @@ describe('database low-power cron gate', () => {
 
     expect(skipped?.status).toBe(200);
     await expect(skipped?.json()).resolves.toEqual({ skipped: 'db_low_power' });
+  });
+});
+
+describe('how far apart a gated cron really runs', () => {
+  const MINUTE = 60_000;
+  const on = { AGI_DB_LOW_POWER: '1' };
+
+  it('keeps the cron interval while the mode is off', () => {
+    expect(lowPowerCronIntervalMs(15 * MINUTE, {})).toBe(15 * MINUTE);
+  });
+
+  it('is the widest gap between the runs the window lets through', () => {
+    expect(LOW_POWER_CRON_WINDOW_MINUTES).toBe(15);
+    expect(lowPowerCronIntervalMs(15 * MINUTE, on)).toBe(60 * MINUTE);
+    expect(lowPowerCronIntervalMs(5 * MINUTE, on)).toBe(50 * MINUTE);
+  });
+
+  it('leaves an hourly or slower cron alone', () => {
+    expect(lowPowerCronIntervalMs(60 * MINUTE, on)).toBe(60 * MINUTE);
+    expect(lowPowerCronIntervalMs(24 * 60 * MINUTE, on)).toBe(24 * 60 * MINUTE);
   });
 });

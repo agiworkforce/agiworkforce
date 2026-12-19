@@ -43,6 +43,7 @@ import {
 import {
   classifyEmptyTurn,
   isBlockedFinishReason,
+  isCancelledFinishReason,
   isEmptyTurnOutput,
   isTurnTruncated,
 } from './turn-completeness';
@@ -54,9 +55,12 @@ const SAFETY_DECLINED_ERROR_CLASS = 'content_blocked';
 import {
   canPersistAssistantTurn,
   continuesSavedAnswer,
+  FAILED_ASSISTANT_TURN_REASON,
   patchAssistantTurnSourceUrls,
   persistAssistantTurn,
+  TRUNCATED_ASSISTANT_TURN_REASON,
   wireFinishReason,
+  type PersistedTurnStreamError,
   type StreamAdTurnFacts,
 } from './assistant-turn-persistence';
 import { AssistantTurnSourceCollector } from './assistant-turn-sources';
@@ -647,6 +651,19 @@ function presentStreamError(
   return { ...chunk, ...streamErrorFrame(mapped, classified.retryable) };
 }
 
+function presentedStreamError(chunk: StreamErrorChunk): PersistedTurnStreamError | null {
+  if (!chunk.message) return null;
+  return {
+    message: chunk.message,
+    ...(chunk.code ? { code: chunk.code } : {}),
+    ...(typeof chunk.retryable === 'boolean' ? { retryable: chunk.retryable } : {}),
+    ...(typeof chunk.retryAfterSeconds === 'number'
+      ? { retryAfterSeconds: chunk.retryAfterSeconds }
+      : {}),
+    ...(chunk.requestId ? { requestId: chunk.requestId } : {}),
+  };
+}
+
 export async function buildAdapterStreamResponse(
   request: NextRequest,
   chunks: AsyncIterable<StreamChunk>,
@@ -681,6 +698,9 @@ export async function buildAdapterStreamResponse(
   let lastStopReason: string | null = null;
   let lastWireFinishReason: string | null = null;
   let lastErrorCode: string | undefined;
+  // The failure as the reader was shown it, already in gateway copy, so a
+  // resumed or reloaded partial answer says the same thing the live one did.
+  let presentedFailure: PersistedTurnStreamError | null = null;
   const adToolActivity = new StreamToolActivity();
 
   /**
@@ -757,14 +777,49 @@ export async function buildAdapterStreamResponse(
       emptyOutput: turnDeliveredNothing(),
     });
 
+  /** A provider stream that threw, in the copy a reported failure is shown in. */
+  const thrownFailure = (error: unknown): StreamErrorFrame => {
+    const classified = classifyError(error);
+    return streamErrorFrame(
+      mapClassifiedUpstreamError(classified, providerUsed, {
+        requestedModel: processed.requestedModel,
+        answerStarted: assembler.canonicalText().trim().length > 0,
+        isolatedCredential: servedOnIsolatedPromotionCredential(processed),
+      }),
+      classified.retryable,
+    );
+  };
+
+  /**
+   * Why a turn that did not finish failed. A reader that went away (a Stop or a
+   * dropped connection) is no failure of the turn; a partial answer keeps the
+   * provider's reason as much as an empty one does.
+   */
+  const truncatedTurnFailure = (
+    stoppedByReader: boolean,
+    thrown: StreamErrorFrame | undefined,
+  ): PersistedTurnStreamError | undefined => {
+    if (stoppedByReader) return undefined;
+    if (thrown) return thrown;
+    if (presentedFailure) return presentedFailure;
+    return turnDeliveredNothing() ? emptyTurnFailure() : undefined;
+  };
+
   const assistantTurnPersistable = canPersistAssistantTurn(processed);
   let assistantTurnPersisted = false;
   const persistAssistantTurnSnapshot = async (
     truncated: boolean,
     stoppedByReader = false,
+    thrown?: StreamErrorFrame,
   ): Promise<void> => {
     if (!assistantTurnPersistable || assistantTurnPersisted) return;
     assistantTurnPersisted = true;
+    // A provider stop that reports cancellation is the reader's abort reaching
+    // the adapter, not a failure of the turn.
+    const readerWentAway =
+      stoppedByReader || request.signal.aborted || isCancelledFinishReason(lastStopReason);
+    const failure = truncated ? truncatedTurnFailure(readerWentAway, thrown) : undefined;
+    const citationOffsets = sourceCollector.citationOffsetSnapshot(assembler.canonicalText());
     await persistAssistantTurn({
       processed,
       userId,
@@ -781,11 +836,16 @@ export async function buildAdapterStreamResponse(
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
         truncated,
-        // A turn that ended with nothing the reader can keep is stored as the
-        // failure it was, never as an empty reply that merely ran short.
-        ...(truncated && !stoppedByReader && turnDeliveredNothing()
-          ? { streamError: emptyTurnFailure() }
+        ...(truncated
+          ? {
+              truncationReason: readerWentAway
+                ? TRUNCATED_ASSISTANT_TURN_REASON
+                : FAILED_ASSISTANT_TURN_REASON,
+            }
           : {}),
+        // A turn that failed is stored as the failure it was, with the reason
+        // the reader was shown, whether or not it delivered text first.
+        ...(failure ? { streamError: failure } : {}),
         ...(lastWireFinishReason !== null || !stoppedByReader
           ? { finishReason: lastWireFinishReason }
           : {}),
@@ -795,6 +855,7 @@ export async function buildAdapterStreamResponse(
         ...(sourceCollector.citationSnapshot()
           ? { citations: sourceCollector.citationSnapshot() }
           : {}),
+        ...(citationOffsets ? { citationOffsets } : {}),
         ...(sourceCollector.codeExecutionSnapshot()
           ? { codeExecutionResult: sourceCollector.codeExecutionSnapshot() }
           : {}),
@@ -904,7 +965,10 @@ export async function buildAdapterStreamResponse(
           }
           if (chunk.type === 'tool-use-start') toolCallsSeen += 1;
           if (chunk.type === 'stop') lastStopReason = chunk.reason;
-          if (chunk.type === 'error') lastErrorCode = chunk.code;
+          if (chunk.type === 'error') {
+            lastErrorCode = chunk.code;
+            presentedFailure ??= presentedStreamError(chunk);
+          }
           try {
             collectGeneratedFileRefs(chunk, generatedFileRefs);
           } catch {
@@ -1004,7 +1068,8 @@ export async function buildAdapterStreamResponse(
             'CRITICAL: Credit reconciliation failed after stream threw - may require manual adjustment',
           );
         }
-        await persistAssistantTurnSnapshot(true, request.signal.aborted);
+        const thrown = request.signal.aborted ? undefined : thrownFailure(streamError);
+        await persistAssistantTurnSnapshot(true, request.signal.aborted, thrown);
         controller.error(streamError);
         return;
       }

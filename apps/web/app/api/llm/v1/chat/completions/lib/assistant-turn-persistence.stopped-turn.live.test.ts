@@ -143,3 +143,97 @@ describe.skipIf(!live)('the server write of a turn the reader stopped', () => {
     expect(row.metadata).toMatchObject({ finishReason: 'stop' });
   });
 });
+
+const PARTIAL_ANSWER = 'The lighthouse keeper climbed the stairs and';
+const FAILED_LEG = {
+  message: 'The model provider stopped responding. Try again.',
+  code: 'upstream_timeout',
+};
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('the server write of a Continue after a failed partial answer', () => {
+  it('drops the failed leg’s streamError once the continued answer finishes whole', async () => {
+    const row = await serverWriteOver(
+      {
+        content: PARTIAL_ANSWER,
+        metadata: { truncated: true, truncationReason: 'stream_failed', streamError: FAILED_LEG },
+      },
+      {
+        content: RUN_KEPT_GOING,
+        metadata: { truncated: false, finishReason: 'stop' },
+        extendsStoppedTurn: true,
+      },
+    );
+
+    expect(row.content).toBe(RUN_KEPT_GOING);
+    expect(row.metadata).toMatchObject({ truncated: false, finishReason: 'stop' });
+    expect(row.metadata).not.toHaveProperty('streamError');
+  });
+
+  it('keeps the stored reason when the write is itself truncated and names none', async () => {
+    const row = await serverWriteOver(
+      {
+        content: PARTIAL_ANSWER,
+        metadata: { truncated: true, truncationReason: 'stream_failed', streamError: FAILED_LEG },
+      },
+      {
+        content: PARTIAL_ANSWER,
+        metadata: { truncated: true, truncationReason: 'stream_cancelled' },
+        extendsStoppedTurn: false,
+      },
+    );
+
+    expect(row.metadata).toMatchObject({ truncated: true, streamError: FAILED_LEG });
+  });
+
+  it('keeps the stored failure when an untruncated write names no finish reason', async () => {
+    const row = await serverWriteOver(
+      {
+        content: PARTIAL_ANSWER,
+        metadata: { truncated: true, truncationReason: 'stream_failed', streamError: FAILED_LEG },
+      },
+      {
+        content: PARTIAL_ANSWER,
+        metadata: { truncated: false, finishReason: null },
+        extendsStoppedTurn: false,
+      },
+    );
+
+    expect(row.metadata).toMatchObject({ streamError: FAILED_LEG });
+  });
+
+  it('stores the failure a Continue that failed again carries', async () => {
+    const again = { message: 'The model provider is busy. Try again.', code: 'rate_limited' };
+    const row = await serverWriteOver(
+      {
+        content: PARTIAL_ANSWER,
+        metadata: { truncated: true, truncationReason: 'stream_failed', streamError: FAILED_LEG },
+      },
+      {
+        content: PARTIAL_ANSWER,
+        metadata: { truncated: true, truncationReason: 'stream_failed', streamError: again },
+        extendsStoppedTurn: false,
+      },
+    );
+
+    expect(row.metadata).toMatchObject({ streamError: again });
+  });
+
+  it('leaves a finished row with no failure as it was', async () => {
+    const row = await serverWriteOver(
+      { content: ON_SCREEN, metadata: { followUpSuggestions: ['Why?'] } },
+      {
+        content: RUN_KEPT_GOING,
+        metadata: { truncated: false, finishReason: 'stop' },
+        extendsStoppedTurn: false,
+      },
+    );
+
+    expect(row.metadata).toMatchObject({
+      followUpSuggestions: ['Why?'],
+      truncated: false,
+      finishReason: 'stop',
+    });
+    expect(row.metadata).not.toHaveProperty('streamError');
+  });
+});
