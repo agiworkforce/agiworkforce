@@ -10,6 +10,13 @@ on screen, what to do, and the words to speak. The same words work as on-screen 
 video has no voice. State of the submission and what is still open:
 [README.md](README.md). Setup of the Google project: `docs/development/connectors-setup.md`.
 
+**Recorded on 2026-12-19.** The video exists: 8 minutes 31 seconds, 1920 by 1424, narrated and
+captioned, cut from screen recordings of the real flows in the local test build with the founder's
+Google account. It follows this script except shot 7, which was not recorded (see "Decided before
+recording"). It is not in the repository: it is on the founder's Mac at
+`tmp/google-verification-demo/agiworkforce-google-oauth-demo.mp4` in the main checkout, with the
+edit list (`edit.json`) beside it. What is left is under "After recording", from step 2.
+
 ## What Google checks
 
 Read on 2026-12-19 from Google's own pages
@@ -38,7 +45,6 @@ shows an unverified app ("Google hasn't verified this app") is expected and must
 | -------------------- | ---------------------------------------------------------------------------------------- | ------------- | ------ |
 | `gmail.readonly`     | View your email messages and settings                                                    | Restricted    | 3, 4   |
 | `gmail.compose`      | Manage drafts and send emails                                                            | Restricted    | 3, 5-6 |
-| `gmail.send`         | Send email on your behalf                                                                | Sensitive     | 7      |
 | `drive.readonly`     | See and download all your Google Drive files                                             | Restricted    | 8, 9   |
 | `drive.file`         | See, edit, create, and delete only the specific Google Drive files you use with this app | Not sensitive | 8, 10  |
 | `calendar.readonly`  | See and download any calendar you can access using your Google Calendar                  | Sensitive     | 11, 12 |
@@ -49,15 +55,19 @@ shows an unverified app ("Google hasn't verified this app") is expected and must
 The sign-in scopes (`openid`, `userinfo.email`, `userinfo.profile`) appear on every consent screen
 and need no demonstration.
 
-## Decide before recording
+## Decided before recording
 
-- **`gmail.send`.** The Gmail connect flow asks for `gmail.compose`, which already covers sending.
-  The app asks for `gmail.send` only when a user left the compose permission unticked and then
-  presses Send. Either record shot 7, which shows that second consent flow, or remove `gmail.send`
-  from Data Access before submitting. Google rejects a scope the video does not show.
-- **The scopes requested must equal the scopes submitted.** On 2026-12-19 the local Drive connect
-  flow also asked for `drive.metadata.readonly`, which is not in the submission. Remove it from
-  the Drive provider's scope list before recording, so the consent screen in the video matches.
+- **`gmail.send` left the submission.** The Gmail connect flow asks for `gmail.compose`, which
+  already covers sending, and no flow in the app asks for `gmail.send`: the connect dialog and the
+  reconnect link both send `gmail.readonly` and `gmail.compose` (authorize URLs read on
+  2026-12-19). The send-only consent flow shot 7 describes does not exist, and trying it found
+  `WEB-MAIL-CARD-RECONNECT-NO-ACTION-01` and `WEB-CONNECTOR-STEPUP-SCOPE-LIST-WRONG-01`. Google
+  rejects a scope the video does not show, so `gmail.send` was removed from Data Access on
+  2026-12-19 and its sentence taken out of the sensitive-scope justification. The submission now
+  lists eleven scopes. The code side is `CONNECTOR-GOOGLE-GMAIL-SEND-SCOPE-UNUSED-01`.
+- **The scopes requested equal the scopes submitted.** `drive.metadata.readonly` was taken out of
+  the local Drive scope list before recording; the Drive consent screen in the video shows
+  `drive.readonly` and `drive.file` only.
 - **The account in the video.** Everything on screen goes to Google's reviewers. Use a Google
   account whose inbox, Drive, calendar and contacts you are content to show, and keep every
   request in the video narrow enough to return only the sample items below.
@@ -176,21 +186,10 @@ the budget sheet.` Press Allow once on the approval card. When the email card ap
 - **Say:** "A message is sent only when the user presses Send on the card and confirms the
   recipient. The app never sends on its own. The message is now in Gmail's Sent folder."
 
-### Shot 7. Use of `gmail.send`: the send-only consent flow
+### Shot 7. Not recorded
 
-Record this shot only if `gmail.send` stays in the submission.
-
-- **Screen:** Gmail disconnected and connected again, this time with only "View your email
-  messages and settings" ticked on the consent screen. Then a chat where the user presses Send on
-  an email card, the app's notice that Gmail needs permission to send, and Google's consent screen
-  asking for "Send email on your behalf". Then the card reading "Sent to".
-- **Action:** Disconnect Gmail. Connect it and leave "Manage drafts and send emails" unticked. In
-  a chat send: `Write an email to my own address with the subject "AGI send demo" and the body
-"Sent with the send permission only."` Press Send on the card, follow the notice to grant
-  access, tick "Send email on your behalf", press Continue, then press Send again.
-- **Say:** "A user can decline the drafts permission. If they later press Send, the app asks for
-  the narrowest scope that can send, gmail dot send, and nothing more. This is the second consent
-  flow of the Gmail connector."
+`gmail.send` is not in the submission (see "Decided before recording"), so there is no send-only
+consent flow to show. The number is kept so the later shots keep theirs.
 
 ### Shot 8. Connect Google Drive: consent for `drive.readonly` and `drive.file`
 
@@ -316,7 +315,10 @@ directory.`
 ## After recording
 
 1. Watch the whole video once against "What Google checks". Every consent screen must be complete
-   and every scope in the table must have its shot.
+   and every scope in the table must have its shot. Checked on 2026-12-19 from frames of each cut:
+   four consent screens complete and in English, the OAuth client ID readable in the address bar,
+   one use shown for each of the nine scopes, no mail, file or event on screen other than the
+   sample items. The founder should still watch it once before uploading.
 2. Upload it to YouTube with visibility Unlisted. Title: `AGIWORKFORCE: Google OAuth verification
 demo`.
 3. In the Google Auth Platform open Data Access, paste the link into "YouTube link" and press
