@@ -23,6 +23,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
+import { buildSettingsBrowseHash } from '@/features/directory/routing';
 import {
   connectBankAccountsWithPlaid,
   plaidLinkRoutesOf,
@@ -346,6 +347,16 @@ export function currentConnectorReturnPath(): string {
   const query = params.toString();
   const path = `${window.location.pathname}${query ? `?${query}` : ''}`;
   return /^\/[^/\\]/.test(path) ? path : '/connectors';
+}
+
+/**
+ * Where a sign-in started from Settings comes back to: the same page with
+ * Settings open on the connector it connected (or on Connectors, for a
+ * connector the directory addresses by another id), so the person lands where
+ * they started and sees its new state.
+ */
+export function settingsConnectorReturnPath(entryId: string | null): string {
+  return `${currentConnectorReturnPath()}${buildSettingsBrowseHash('connectors', entryId)}`;
 }
 
 export function withConnectorReturnPath(startPath: string, returnPath: string): string | null {

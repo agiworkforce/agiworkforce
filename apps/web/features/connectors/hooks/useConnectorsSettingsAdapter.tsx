@@ -62,7 +62,7 @@ import {
 import {
   announceVendorNotice,
   brokerOutcomeMessage,
-  currentConnectorReturnPath,
+  settingsConnectorReturnPath,
   withConnectorReturnPath,
 } from '@/features/connectors/hooks/use-connectors';
 import {
@@ -78,7 +78,6 @@ import {
   CONNECTOR_REAUTHORIZATION_COPY,
   useDirectoryAdapter,
 } from '@/features/directory';
-import { buildSettingsBrowseHash } from '@/features/directory/routing';
 import {
   readRequestedPermissions,
   type RequestedConnectorPermissions,
@@ -402,16 +401,6 @@ function toolPermissionsTargetFor(
     iconText: (detail.monogram ?? detail.name.slice(0, MONOGRAM_LENGTH)).toUpperCase(),
     iconBg: DIRECTORY_CONNECTOR_ICON_BG,
   };
-}
-
-/**
- * Where a sign-in started from Settings comes back to: the same page with
- * Settings open on the connector it connected (or on Connectors, for a
- * connector the directory addresses by another id), so the person lands where
- * they started and sees its new state.
- */
-export function settingsConnectorReturnPath(entryId: string | null): string {
-  return `${currentConnectorReturnPath()}${buildSettingsBrowseHash('connectors', entryId)}`;
 }
 
 export const CONNECTOR_TOOL_PERMISSIONS_TESTID = 'connector-tool-permissions';
@@ -1393,6 +1382,7 @@ export function useConnectorsSettingsAdapter({
     onRetryConnectors: loadConnectors,
     onConnectConnector: connectConnector,
     onDisconnectConnector: disconnectConnector,
+    requestedPermissions,
   });
   reloadDirectoryConnectors.current = () => releasedDirectoryAdapter.loadSection?.('connectors');
   const directoryAdapter = useMemo(() => {
