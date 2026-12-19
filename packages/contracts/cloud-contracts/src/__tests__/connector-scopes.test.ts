@@ -53,4 +53,23 @@ describe('connector scope tables from the package root', () => {
       },
     ]);
   });
+
+  it('lists a permission granted under two spellings once', () => {
+    const described = describeGrantedConnectorScopes([
+      'openid',
+      'email',
+      'profile',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+      'https://www.googleapis.com/auth/calendar.readonly',
+    ]);
+
+    expect(described.map((entry) => entry.scope)).toEqual([
+      'openid',
+      'email',
+      'profile',
+      'https://www.googleapis.com/auth/calendar.readonly',
+    ]);
+    expect(new Set(described.map((entry) => entry.sentence)).size).toBe(described.length);
+  });
 });
