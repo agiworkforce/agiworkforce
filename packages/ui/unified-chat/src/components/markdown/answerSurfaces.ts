@@ -182,7 +182,7 @@ export interface TimelineStep {
 export interface CitationSpec {
   title: string;
   source: string;
-  /** An absolute http(s) address with tracking parameters removed, or null when none is safe to open. */
+  /** An http(s) address with tracking parameters removed, a mailto address, or null when none is safe to open. */
   href: string | null;
   summary: string;
 }
@@ -741,8 +741,9 @@ export function checklistProgress(items: readonly CheckItem[]): string {
   return `${done} of ${items.length}`;
 }
 
-const CITATION_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+const CITATION_WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
 
+// The same schemes assistantFence's safeHref admits: mobile asks before handing a mailto citation to Mail.
 function citationHref(raw: string): string | null {
   let parsed: URL;
   try {
@@ -750,7 +751,8 @@ function citationHref(raw: string): string | null {
   } catch {
     return null;
   }
-  return CITATION_PROTOCOLS.has(parsed.protocol) ? stripTrackingParams(parsed.href) : null;
+  if (CITATION_WEB_PROTOCOLS.has(parsed.protocol)) return stripTrackingParams(parsed.href);
+  return parsed.protocol === 'mailto:' ? parsed.href : null;
 }
 
 export function parseCitation(source: string): CitationSpec | null {
