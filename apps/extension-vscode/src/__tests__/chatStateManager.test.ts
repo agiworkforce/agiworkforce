@@ -51,6 +51,12 @@ import { SYNTHETIC_LOCAL_MODEL_ID, requireCatalogModel } from './catalogModelFix
 import { getTokenCounter } from '../data/tokenCounter';
 import { modelDisplayNameById, PRODUCT_NAMES } from '@agiworkforce/types';
 import * as api from '../utils/api';
+import {
+  accountStandingFromBody,
+  clearAccountStanding,
+  currentAccountStanding,
+  reportAccountStanding,
+} from '../features/account-notice/accountStanding';
 import { Config } from '../platform/config';
 import * as accountAccess from '../features/surfaces/accountAccess';
 import * as proposedChangeReview from '../features/permissions/proposedChangeReview';
@@ -3128,6 +3134,222 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted).toContainEqual({
       type: 'error',
       payload: presentChatError('[deepseek] API error (HTTP 429): slow down'),
+    });
+  });
+
+  describe('an account the server refuses', () => {
+    const suspendedBody = JSON.stringify({
+      error: {
+        code: 'ACCOUNT_UNAVAILABLE',
+        message: 'Your account has been suspended.',
+        details: { reason: 'suspended', recoveryPath: '/appeal' },
+      },
+    });
+
+    afterEach(() => clearAccountStanding());
+
+    async function failTurn(
+      harness: ReturnType<typeof makeHarness>,
+      failure: unknown,
+      error: string,
+    ) {
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Run tests' },
+      });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      harness.emit({
+        type: 'turn_failed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'failed',
+        response: '',
+        inputTokens: 0,
+        outputTokens: 0,
+        error,
+        ...(failure === undefined ? {} : { failure }),
+      } as LocalRuntimeEvent);
+      await send;
+    }
+
+    it('shows the notice in place of the composer when a turn fails with the refusal body', async () => {
+      const harness = makeHarness();
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: `[agi-cloud] API error (HTTP 403): ${suspendedBody}`,
+          provider: 'agi-cloud',
+          retryable: false,
+          action: 'none',
+        },
+        'refused',
+      );
+
+      expect(harness.posted).toContainEqual({
+        type: 'accountNotice',
+        payload: {
+          title: 'This account is suspended',
+          message: 'Your account has been suspended.',
+          actionLabel: 'Appeal this suspension',
+          action: 'open-recovery',
+        },
+      });
+      expect(harness.posted).toContainEqual({
+        type: 'error',
+        payload: {
+          category: 'permission',
+          headline: 'This account is suspended',
+          retryable: false,
+        },
+      });
+    });
+
+    it('reads the account when the runtime reduced the refusal to its sentence', async () => {
+      const harness = makeHarness();
+      const identity = vi.spyOn(api, 'fetchAccountIdentity').mockImplementationOnce(async () => {
+        reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+        return undefined;
+      });
+
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: 'Your account has been suspended.',
+          provider: 'agi-cloud',
+          retryable: false,
+          action: 'none',
+        },
+        'Your account has been suspended.',
+      );
+
+      expect(identity).toHaveBeenCalledOnce();
+      expect(harness.posted).toContainEqual(
+        expect.objectContaining({
+          type: 'accountNotice',
+          payload: expect.objectContaining({ title: 'This account is suspended' }),
+        }),
+      );
+    });
+
+    it('reads the account for the CLI refusal, which names no provider and carries its page', async () => {
+      const harness = makeHarness();
+      const identity = vi.spyOn(api, 'fetchAccountIdentity').mockImplementationOnce(async () => {
+        reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+        return undefined;
+      });
+
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: 'This account is suspended\nYour account has been suspended.',
+          retryable: false,
+          action: 'none',
+          recoveryHref: 'https://agiworkforce.com/appeal',
+        },
+        'refused',
+      );
+
+      expect(identity).toHaveBeenCalledOnce();
+      expect(harness.posted).toContainEqual({
+        type: 'accountNotice',
+        payload: expect.objectContaining({ title: 'This account is suspended' }),
+      });
+    });
+
+    it('keeps the error row, with its recovery page, when the account read finds no refusal', async () => {
+      const harness = makeHarness();
+      vi.spyOn(api, 'fetchAccountIdentity').mockResolvedValue(undefined);
+
+      await failTurn(
+        harness,
+        {
+          code: 'invalid_request',
+          message: 'Review the policy named.',
+          retryable: false,
+          action: 'none',
+          recoveryHref: 'https://agiworkforce.com/appeal',
+        },
+        'refused',
+      );
+
+      expect(harness.posted.some((message) => message.type === 'accountNotice')).toBe(false);
+      expect(harness.posted).toContainEqual({
+        type: 'error',
+        payload: expect.objectContaining({
+          action: expect.objectContaining({ kind: 'open-recovery' }),
+        }),
+      });
+    });
+
+    it('leaves another provider failure as the error row it was', async () => {
+      const harness = makeHarness();
+      const identity = vi.spyOn(api, 'fetchAccountIdentity');
+      await failTurn(
+        harness,
+        {
+          code: 'provider_auth_missing',
+          message: 'No key.',
+          provider: 'deepseek',
+          retryable: false,
+          action: 'sign_in_provider',
+        },
+        'No key.',
+      );
+
+      expect(identity).not.toHaveBeenCalled();
+      expect(harness.posted.some((message) => message.type === 'accountNotice')).toBe(false);
+    });
+
+    it('replays the notice to a webview that loads after it was raised, and clears it when lifted', async () => {
+      const harness = makeHarness();
+      reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+      expect(harness.posted.at(-1)).toMatchObject({ type: 'accountNotice' });
+
+      harness.posted.length = 0;
+      await harness.manager.handleMessage({ type: 'ready' });
+      expect(harness.posted[0]).toMatchObject({
+        type: 'accountNotice',
+        payload: { title: 'This account is suspended' },
+      });
+
+      clearAccountStanding();
+      expect(harness.posted.at(-1)).toEqual({ type: 'accountNotice', payload: null });
+    });
+
+    it('opens the appeal page on the configured web origin, and signs out for a deleted account', async () => {
+      const harness = makeHarness();
+      reportAccountStanding(accountStandingFromBody(JSON.parse(suspendedBody))!);
+
+      await harness.manager.handleMessage({
+        type: 'resolveAccountNotice',
+        payload: { kind: 'primary' },
+      });
+      expect(vscode.env.openExternal).toHaveBeenCalledOnce();
+      const opened = String(vi.mocked(vscode.env.openExternal).mock.calls[0]?.[0]);
+      expect(new URL(opened).pathname).toBe('/appeal');
+      expect(new URL(opened).origin).toBe(api.getCloudWebOrigin());
+
+      reportAccountStanding({ reason: 'deleted', message: 'Deleted.', recovery: null });
+      await harness.manager.handleMessage({
+        type: 'resolveAccountNotice',
+        payload: { kind: 'primary' },
+      });
+      expect(vscode.commands.executeCommand).toHaveBeenCalledWith('agi-workforce.signOut');
+    });
+
+    it('lets a signed-out person dismiss the notice', async () => {
+      const harness = makeHarness();
+      reportAccountStanding({ reason: null, message: 'Held.', recovery: null });
+
+      await harness.manager.handleMessage({
+        type: 'resolveAccountNotice',
+        payload: { kind: 'dismiss' },
+      });
+
+      expect(currentAccountStanding()).toBeUndefined();
     });
   });
 

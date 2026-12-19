@@ -29,24 +29,11 @@ export interface AccountAccessDenied {
 export const LOCKOUT_RECOVERY_PATH = '/auth/reset-password';
 export const SUSPENSION_APPEAL_PATH = '/appeal';
 
-/** A denial needs a heading and a control, not only the sentence a 403 carries. */
-export interface AccountDenialNotice {
-  title: string;
-  action: string;
-}
-
-export const ACCOUNT_DENIAL_NOTICE: Readonly<Record<AccountDenialReason, AccountDenialNotice>> = {
-  locked: { title: 'This account is locked', action: 'Reset your password' },
-  recovery: { title: 'Finish recovering this account', action: 'Continue recovery' },
-  suspended: { title: 'This account is suspended', action: 'Appeal this suspension' },
-  deleted: { title: 'This account has been deleted', action: 'Back to sign-in' },
-};
-
-/** A reason this build does not know yet still gets a heading and a way to help. */
-export const UNRECOGNISED_DENIAL_NOTICE: AccountDenialNotice = {
-  title: 'This account can’t be used right now',
-  action: 'Get help',
-};
+export {
+  ACCOUNT_DENIAL_NOTICE,
+  UNRECOGNISED_DENIAL_NOTICE,
+  type AccountDenialNotice,
+} from '@agiworkforce/cloud-contracts';
 
 export type AccountAccessDecision = AccountAccessAllowed | AccountAccessDenied;
 
