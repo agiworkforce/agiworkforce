@@ -78,7 +78,7 @@ Entry point: Composer Work switch (Premium and up) Size of the work: large.
 - chrome: panel does not run as a full Work session
 - vscode: not checked
 
-- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2956`; `packages/contracts/types/src/billing-catalog.ts:346`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20`; `docs/product/requirements.md:474`
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2956`; `packages/contracts/types/src/billing-catalog.ts:346`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20` (not found); `docs/product/requirements.md:474`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md says AGI keeps the one-home Chat and Work escalation). A Work mode on every app that has a cloud account lets the user start an agent run from an outcome and receive deliverables.
 
