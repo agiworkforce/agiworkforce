@@ -1,5 +1,9 @@
 import { normalizeToolStatus, type ToolStatus } from '@agiworkforce/types';
-import { settledActivityStatus } from '@agiworkforce/unified-chat';
+import {
+  hasStreamError,
+  settledActivityStatus,
+  type StreamErrorMessageLike,
+} from '@agiworkforce/unified-chat';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
 
 export interface AnnouncedMessage {
@@ -23,6 +27,16 @@ export function readAgentActivityStatus(message: AnnouncedMessage | undefined | 
 }
 
 export const RESPONSE_STOPPED_MESSAGE = 'Response stopped.';
+
+/**
+ * The reply has stopped streaming but has not recorded how its turn ended: a
+ * Stop with no server run hands the composer back before the aborted request
+ * stamps the turn stopped. An outcome read in that gap says "Response
+ * complete", so the announcement waits for the activity to settle.
+ */
+export function awaitsTurnOutcome(message: AnnouncedMessage | undefined | null): boolean {
+  return message?.role === 'assistant' && readAgentActivityStatus(message) === 'running';
+}
 export const NO_RESPONSE_MESSAGE = 'No response was generated';
 
 export function buildStreamAnnouncement(message: AnnouncedMessage | undefined): string {
@@ -46,5 +60,9 @@ export function buildStreamAnnouncement(message: AnnouncedMessage | undefined): 
     return 'Response finished with errors';
   }
   if (metadataField(message, 'finishReason') === 'stopped') return RESPONSE_STOPPED_MESSAGE;
+  // Same order as the transcript: a Stop outranks a failure that reached it first.
+  if (hasStreamError({ metadata: message.metadata } as StreamErrorMessageLike)) {
+    return 'Response failed';
+  }
   return 'Response complete';
 }

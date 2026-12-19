@@ -122,6 +122,7 @@ async function persistTurnCandidates(
     const agentMemory = conversationId
       ? await conversationAgentMemory(db, {
           userId: params.userId,
+          organizationId: params.processed.organizationId ?? null,
           conversationId,
           projectId: conversationProject,
         })

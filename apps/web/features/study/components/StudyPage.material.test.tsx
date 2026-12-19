@@ -6,7 +6,11 @@ const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/lib/hooks/useConversations', () => ({
-  useConversations: () => ({ conversations: [], deleteConversation: vi.fn() }),
+  useConversations: () => ({
+    conversations: [],
+    deleteConversation: vi.fn(),
+    updateConversation: vi.fn(),
+  }),
 }));
 
 import { useChatProjectStore } from '@agiworkforce/unified-chat';

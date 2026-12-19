@@ -2,7 +2,7 @@ import 'server-only';
 
 import {
   cloudCodeSessionPagePath,
-  planIncludesAgiCode,
+  PRODUCT_NAMES,
   resolveCloudCodeAgentModel,
 } from '@agiworkforce/types';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
@@ -37,10 +37,13 @@ import {
   readCloudCodeSessionChanges,
   type CloudCodeOwner,
 } from './cloud-code-session-service';
-import { CloudCodeModelMayTrainError } from './cloud-code-agent-service';
+import { CloudCodeModelMayTrainError, cloudCodeTurnSwitchedOff } from './cloud-code-agent-service';
 import { CloudCodeTurnStillRunningError, runCloudCodeTurn } from './cloud-code-turn-transport';
-import { resolveEntitledPlanTier } from './entitlement-resolution';
-import { assertWorkspaceCodeAccess } from './organization-policy-code-gate';
+import {
+  authorizeGitHubCodeWork,
+  reauthorizeGitHubCodeWork,
+  type GitHubCodeAccess,
+} from './github-code-access';
 
 const GITHUB_CODE_TASK_MENTION = '@agi-workforce';
 
@@ -63,26 +66,41 @@ const TASK_COPY = {
     'AGI Code cannot take coding tasks from GitHub right now, because managed Code sessions are not available on this deployment.',
   noPlan:
     'AGI Code could not start: the account that installed this GitHub App has no plan that includes managed Code sessions.',
+  // Fixed sentences: a refusal's own reason names billing state or an
+  // administrator's wording, and this thread may be public.
+  refused: `${PRODUCT_NAMES.code} cannot take this task: the account that installed this GitHub App is not allowed to run ${PRODUCT_NAMES.code} in the cloud right now.`,
+  refusedBeforePush: `${PRODUCT_NAMES.code} did not push these changes: the account that installed this GitHub App is no longer allowed to run ${PRODUCT_NAMES.code} in the cloud. The work stays in the session:`,
   fork: 'AGI Code cannot work on this pull request: its branch lives in a fork, which the installation cannot push to.',
   started: 'AGI Code is working on this. Follow along or step in here:',
   stillRunning: 'AGI Code is still working on this. The session shows its progress:',
   paused: 'AGI Code paused for your approval before its next step. Approve or decline it here:',
-  stopped: 'AGI Code stopped before it finished:',
+  stopped: 'AGI Code stopped before it finished. The session shows why:',
   noChanges: 'AGI Code finished without changing any files.',
   openedPrefix: 'AGI Code opened',
   openedSuffix: 'with the changes.',
   session: 'Session:',
   failed: 'AGI Code could not finish this task.',
+  failedLimit: 'The account that installed this GitHub App has reached a limit on Code sessions.',
+  failedBusy: 'The session was busy with other work.',
+  failedRequest: 'The session could not accept this request.',
+  failedUnavailable: 'Managed Code was not available to run it.',
+  failedModel:
+    "The model's provider may train on what it is sent, which the installing account does not allow.",
 } as const;
 
+/**
+ * A fixed sentence for each failure a reader can act on. Never the error's own
+ * message: a session or turn error can carry an operator's kill-switch or
+ * lockdown wording, a plan's session count or a provider's refusal, and this
+ * thread may be public. The session link carries the detail to its owner.
+ */
 function userFacingFailure(error: unknown): string | null {
-  const known =
-    error instanceof CloudCodeValidationError ||
-    error instanceof CloudCodeLimitError ||
-    error instanceof CloudCodeConflictError ||
-    error instanceof CloudCodeUnavailableError ||
-    error instanceof CloudCodeModelMayTrainError;
-  return known && error.message ? error.message : null;
+  if (error instanceof CloudCodeLimitError) return TASK_COPY.failedLimit;
+  if (error instanceof CloudCodeConflictError) return TASK_COPY.failedBusy;
+  if (error instanceof CloudCodeValidationError) return TASK_COPY.failedRequest;
+  if (error instanceof CloudCodeUnavailableError) return TASK_COPY.failedUnavailable;
+  if (error instanceof CloudCodeModelMayTrainError) return TASK_COPY.failedModel;
+  return null;
 }
 
 export interface GitHubCodeTaskRequest {
@@ -192,6 +210,22 @@ function commitSubject(task: string): string {
     : subject;
 }
 
+function logRefusal(
+  request: GitHubCodeTaskRequest,
+  access: Extract<GitHubCodeAccess, { allowed: false }>,
+): void {
+  logger.info(
+    {
+      installationId: request.installationId,
+      owner: request.owner,
+      repo: request.repo,
+      refusal: access.refusal,
+      code: access.code,
+    },
+    '[code-task] Code access refused; task skipped',
+  );
+}
+
 async function readTaskInstallation(installationId: number): Promise<TaskInstallation | null> {
   const rows = await getNeonDb()
     .query<TaskInstallation>(
@@ -249,24 +283,31 @@ export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise
   }
 
   const serviceDb = getNeonDb();
-  const gate = await assertWorkspaceCodeAccess(serviceDb, installation.user_id, {
+  const access = await authorizeGitHubCodeWork(serviceDb, installation.user_id, {
     act: 'open_cloud_session',
     surface: 'api',
   });
-  if (!gate.allowed) {
-    await reply(gate.reason);
+  if (!access.allowed) {
+    logRefusal(request, access);
+    await reply(access.refusal === 'no_plan' ? TASK_COPY.noPlan : TASK_COPY.refused);
     return;
   }
-  const planTier = await resolveEntitledPlanTier(serviceDb, installation.user_id);
-  if (!planIncludesAgiCode(planTier)) {
-    await reply(TASK_COPY.noPlan);
-    return;
-  }
+  const { planTier } = access;
 
   const owner: CloudCodeOwner = {
     userId: installation.user_id,
-    organizationId: gate.organizationId,
+    organizationId: access.organizationId,
   };
+  // The turn reads the operator switches itself, but only after a sandbox is
+  // provisioned; a locked-down or switched-off tenant gets none.
+  if (await cloudCodeTurnSwitchedOff(owner, planTier)) {
+    logger.info(
+      { installationId: request.installationId, owner: request.owner, repo: request.repo },
+      '[code-task] operator switches refuse Code turns; task skipped',
+    );
+    await reply(TASK_COPY.refused);
+    return;
+  }
   const db = createClaimedUserScopedDb(serviceDb, owner);
   const fullName = `${request.owner}/${request.repo}`;
   let sessionId: string | null = null;
@@ -341,17 +382,43 @@ export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise
       return;
     }
     if (outcome.stopReason !== 'done') {
-      await reply(
-        `${TASK_COPY.stopped} ${outcome.errorMessage ?? outcome.stopReason}\n\n${TASK_COPY.session} ${sessionUrl(session.id)}`,
+      // The stop text can quote a provider refusal, which carries the reason.
+      logger.info(
+        { ...request, stopReason: outcome.stopReason },
+        '[code-task] turn stopped before it finished',
       );
+      await reply(`${TASK_COPY.stopped} ${sessionUrl(session.id)}`);
       return;
     }
 
+    // A switch that closed mid-turn reached the model as tool output, so its
+    // final message may quote it: the switches are read before anything the
+    // model wrote is posted, and before a push.
+    if (await cloudCodeTurnSwitchedOff(owner, planTier)) {
+      logger.info(
+        { ...request },
+        '[code-task] operator switches closed during the turn; not pushed',
+      );
+      await reply(`${TASK_COPY.refusedBeforePush} ${sessionUrl(session.id)}`);
+      return;
+    }
     const changes = await readCloudCodeSessionChanges(db, owner, session.id, planTier);
     if (changes.files.length === 0 && changes.diff.trim().length === 0) {
       await reply(
         `${outcome.finalMessage || TASK_COPY.noChanges}\n\n${TASK_COPY.session} ${sessionUrl(session.id)}`,
       );
+      return;
+    }
+    // The turn can run for minutes, so access is asked again before anything
+    // leaves the sandbox, against the workspace the session belongs to.
+    const stillAllowed = await reauthorizeGitHubCodeWork(
+      serviceDb,
+      owner.userId,
+      owner.organizationId,
+    );
+    if (!stillAllowed.allowed) {
+      logRefusal(request, stillAllowed);
+      await reply(`${TASK_COPY.refusedBeforePush} ${sessionUrl(session.id)}`);
       return;
     }
     if (changes.files.length > 0) {

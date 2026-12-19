@@ -84,8 +84,19 @@ const successfulRun: ScheduleRun = {
   attemptCount: 1,
 };
 
-function page(schedules: ScheduleTask[] = []) {
-  return { schedules, pagination: { limit: 50, offset: 0 }, hasMore: false };
+/**
+ * A unit is offered while the sweep allows an interval shorter than the next larger unit,
+ * so a 15-minute sweep offers Minutes for its 15-minute floor and an hourly one does not.
+ */
+function unitsOfferedAt(sweepIntervalMs: number): string[] {
+  const nextLargerUnitMs = { minutes: 60 * 60_000, hours: 24 * 60 * 60_000 };
+  return (['minutes', 'hours', 'days'] as const).filter(
+    (unit) => unit === 'days' || sweepIntervalMs < nextLargerUnitMs[unit],
+  );
+}
+
+function page(schedules: ScheduleTask[] = [], sweepIntervalMs: number | null = null) {
+  return { schedules, pagination: { limit: 50, offset: 0 }, hasMore: false, sweepIntervalMs };
 }
 
 function runsPage(runs: ScheduleRun[] = [], hasMore = false, offset = 0) {
@@ -223,9 +234,18 @@ describe('SchedulesPage', () => {
   it('opens a prefilled create dialog for a prompt handed over from a chat, and creates nothing yet', async () => {
     const api = createApi();
     const prompt = 'Summarise the overnight support tickets\nand list the three most urgent.';
-    render(<SchedulesPage api={api} onOpenChat={() => undefined} draftPrompt={prompt} />);
+    const onDraftPromptSeeded = vi.fn();
+    render(
+      <SchedulesPage
+        api={api}
+        onOpenChat={() => undefined}
+        draftPrompt={prompt}
+        onDraftPromptSeeded={onDraftPromptSeeded}
+      />,
+    );
 
     const dialog = await screen.findByRole('dialog', { name: 'Create schedule' });
+    expect(onDraftPromptSeeded).toHaveBeenCalledTimes(1);
     expect(within(dialog).getByLabelText('Schedule name')).toHaveValue(
       'Summarise the overnight support tickets',
     );
@@ -325,12 +345,14 @@ describe('SchedulesPage', () => {
         schedules: [schedule],
         pagination: { limit: 50, offset: 0 },
         hasMore: true,
+        sweepIntervalMs: null,
       })
       .mockRejectedValueOnce(new Error('The next schedule page failed.'))
       .mockResolvedValueOnce({
         schedules: [secondSchedule],
         pagination: { limit: 50, offset: 50 },
         hasMore: false,
+        sweepIntervalMs: null,
       });
     const api = createApi({ listSchedules });
     const user = userEvent.setup();
@@ -458,16 +480,8 @@ describe('SchedulesPage', () => {
 
     const unitSelect = within(dialog).getByLabelText<HTMLSelectElement>('Interval unit');
     const offered = [...unitSelect.options].map((option) => option.value);
-    // Derived from the sweep, not pinned to a literal list: the form used to
-    // offer a list that disagrees with either the deployed cadence or the
-    // default draft, which leaves the select showing a value it does not hold.
-    expect(offered).toEqual(
-      ['minutes', 'hours', 'days'].filter(
-        (unit) =>
-          ({ minutes: 60_000, hours: 60 * 60_000, days: 24 * 60 * 60_000 })[unit]! >=
-          SWEEP_INTERVAL_MS,
-      ),
-    );
+    // Derived from the sweep, not pinned to a literal list.
+    expect(offered).toEqual(unitsOfferedAt(SWEEP_INTERVAL_MS));
     expect(offered).toContain(unitSelect.value);
     expect(
       within(dialog).getByText(new RegExp(`swept ${describeSweepCadence().cadence}`)),
@@ -479,7 +493,33 @@ describe('SchedulesPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps an existing sub-daily interval editable without advertising it for new schedules', async () => {
+  // WEB-SCHEDULE-SWEEP-CADENCE-COPY-01
+  it('states and enforces the sweep cadence the server reports', async () => {
+    const api = createApi({ listSchedules: vi.fn(async () => page([], 60 * 60_000)) });
+    const user = userEvent.setup();
+    render(
+      <SchedulesPage
+        api={api}
+        now={() => new Date('2026-07-15T12:00:00.000Z')}
+        onOpenChat={() => undefined}
+      />,
+    );
+    await screen.findByText('No schedules yet');
+
+    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
+    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await user.selectOptions(within(dialog).getByLabelText('Frequency'), 'interval');
+
+    expect(
+      within(dialog).getByText(
+        'Scheduled tasks are swept once an hour, so the shortest supported interval is 1 hour.',
+      ),
+    ).toBeInTheDocument();
+    const unitSelect = within(dialog).getByLabelText<HTMLSelectElement>('Interval unit');
+    expect([...unitSelect.options].map((option) => option.value)).not.toContain('minutes');
+  });
+
+  it('keeps an existing hourly interval through an unrelated edit', async () => {
     const legacySchedule: ScheduleTask = {
       ...schedule,
       name: 'Legacy hourly brief',
@@ -511,7 +551,9 @@ describe('SchedulesPage', () => {
     const dialog = screen.getByRole('dialog', { name: 'Edit schedule' });
     const unitSelect = within(dialog).getByLabelText<HTMLSelectElement>('Interval unit');
     expect(unitSelect).toHaveValue('hours');
-    expect([...unitSelect.options].map((option) => option.value)).toEqual(['hours', 'days']);
+    expect([...unitSelect.options].map((option) => option.value)).toEqual(
+      unitsOfferedAt(SWEEP_INTERVAL_MS),
+    );
 
     const name = within(dialog).getByLabelText('Schedule name');
     await user.clear(name);
@@ -563,6 +605,69 @@ describe('SchedulesPage', () => {
       'Schedule created.',
     );
     expect(screen.queryByRole('dialog', { name: 'Create schedule' })).not.toBeInTheDocument();
+  });
+
+  async function submitRefusedSchedule(error: ScheduleApiError) {
+    const api = createApi({
+      createSchedule: vi.fn(async () => {
+        throw error;
+      }),
+    });
+    const user = userEvent.setup();
+    render(
+      <SchedulesPage
+        api={api}
+        now={() => new Date('2026-07-15T12:00:00.000Z')}
+        onOpenChat={() => undefined}
+      />,
+    );
+    await screen.findByText('No schedules yet');
+    await user.click(screen.getByRole('button', { name: 'Create your first schedule' }));
+    const dialog = screen.getByRole('dialog', { name: 'Create schedule' });
+    await user.type(
+      within(dialog).getByLabelText('Task instructions'),
+      'Prepare a concise plan for the day.',
+    );
+    fireEvent.change(within(dialog).getByLabelText('Run at'), {
+      target: { value: '2026-07-16T09:00' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Create schedule' }));
+    await waitFor(() => expect(api.createSchedule).toHaveBeenCalledTimes(1));
+    return within(dialog).findByRole('alert');
+  }
+
+  it('shows a plan-limit refusal with only what the user can do about it', async () => {
+    const message =
+      'Premium plans can have up to 10 active scheduled tasks. You have 10. Pause or delete one, or upgrade to add another.';
+
+    const alert = await submitRefusedSchedule(
+      new ScheduleApiError(message, 403, 'SUBSCRIPTION_REQUIRED'),
+    );
+
+    expect(alert.textContent).toBe(message);
+  });
+
+  it('shows the saved-schedule ceiling without pointing at the fields', async () => {
+    const message =
+      'You have 200 saved schedules, the most one account can keep. Delete one you no longer need to add another.';
+
+    const alert = await submitRefusedSchedule(new ScheduleApiError(message, 409, 'CONFLICT'));
+
+    expect(alert.textContent).toBe(message);
+  });
+
+  it('points at the fields when the server refuses a value in them', async () => {
+    const alert = await submitRefusedSchedule(
+      new ScheduleApiError(
+        'Scheduled tasks are swept every 15 minutes, so faster ones are rejected.',
+        400,
+        'VALIDATION_ERROR',
+      ),
+    );
+
+    expect(alert.textContent).toBe(
+      'Scheduled tasks are swept every 15 minutes, so faster ones are rejected. Review the fields below or retry.',
+    );
   });
 
   it('edits the selected routine notification policy from its own menu', async () => {
@@ -819,6 +924,7 @@ describe('SchedulesPage', () => {
         schedules: [schedule],
         pagination: { limit: 50, offset: 0 },
         hasMore: true,
+        sweepIntervalMs: null,
       })
       .mockImplementationOnce(() => nextPage.promise);
     const api = createApi({ listSchedules });
@@ -838,6 +944,7 @@ describe('SchedulesPage', () => {
         schedules: [schedule, evening],
         pagination: { limit: 50, offset: 50 },
         hasMore: false,
+        sweepIntervalMs: null,
       }),
     );
 

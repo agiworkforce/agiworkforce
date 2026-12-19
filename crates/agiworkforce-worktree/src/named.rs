@@ -270,10 +270,29 @@ pub async fn remove_named_worktree(
         ));
     }
 
+    let git = Git::at(&repository.runner, &repository.top);
+    let branch_ref = format!("refs/heads/{branch}");
+    let branch_exists = delete_branch
+        && git
+            .succeeds(["show-ref", "--verify", "--quiet", branch_ref.as_str()])
+            .await?;
+    // Deleting the branch loses every commit on it that HEAD does not hold, so
+    // that is a loss the user approves with force, like uncommitted changes.
+    // Asked before anything is removed, so a refusal leaves the worktree whole.
+    if branch_exists
+        && !force
+        && !git
+            .succeeds(["merge-base", "--is-ancestor", branch_ref.as_str(), "HEAD"])
+            .await?
+    {
+        return Err(anyhow!(
+            "branch {branch} has commits that are not merged into HEAD; pass force=true only after user approval"
+        ));
+    }
+
     // Git is always told `--force`: either the user approved losing what is
     // there, or the check above found nothing to lose, and either way git
     // runs no status of its own in the checkout.
-    let git = Git::at(&repository.runner, &repository.top);
     let args = [
         OsStr::new("worktree"),
         OsStr::new("remove"),
@@ -288,16 +307,10 @@ pub async fn remove_named_worktree(
         ));
     }
 
-    if delete_branch {
-        let branch_ref = format!("refs/heads/{branch}");
-        if git
-            .succeeds(["show-ref", "--verify", "--quiet", branch_ref.as_str()])
-            .await?
-        {
-            git.ok(["branch", "-D", "--", branch.as_str()])
-                .await
-                .map_err(|e| anyhow!("Failed to delete branch {branch}: {e}"))?;
-        }
+    if branch_exists {
+        git.ok(["branch", "-D", "--", branch.as_str()])
+            .await
+            .map_err(|e| anyhow!("Failed to delete branch {branch}: {e}"))?;
     }
 
     Ok(NamedWorktree {
@@ -385,6 +398,33 @@ mod tests {
         remove_named_worktree(&TokioCommandRunner, &workspace, "dirty", true, true)
             .await
             .expect("force remove dirty worktree");
+    }
+
+    #[tokio::test]
+    async fn deleting_an_unmerged_branch_needs_force_and_keeps_the_worktree() {
+        let repo_dir = tempfile::tempdir().unwrap();
+        init_repo(repo_dir.path());
+        let workspace = pinned(repo_dir.path()).await;
+        let created = create_or_resume_named_worktree(&TokioCommandRunner, &workspace, "work")
+            .await
+            .expect("create worktree");
+        std::fs::write(created.path.join("new.txt"), "kept\n").expect("write file");
+        crate::git::test_support::git(&created.path, &["add", "new.txt"]);
+        crate::git::test_support::git(&created.path, &["commit", "-qm", "unmerged work"]);
+
+        let error = remove_named_worktree(&TokioCommandRunner, &workspace, "work", false, true)
+            .await
+            .expect_err("an unmerged branch should need force");
+        assert!(error.to_string().contains("not merged"));
+        assert!(
+            created.path.exists(),
+            "a refused removal leaves the worktree"
+        );
+
+        remove_named_worktree(&TokioCommandRunner, &workspace, "work", true, true)
+            .await
+            .expect("force removes the worktree and its branch");
+        assert!(!created.path.exists());
     }
 
     #[tokio::test]
