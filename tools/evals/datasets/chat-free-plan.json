@@ -1,12 +1,12 @@
 {
   "suite": "chat-free-plan",
-  "version": 2,
+  "version": 3,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from three replies a new Free account got on 2026-11-28 under chat.system@6 with Luna at no reasoning effort, read from the local QA database",
     "authoredOn": "2026-11-28",
-    "notes": "Each row is a Free web chat turn offered the tools the route offers that turn: web search and the clarify card, and on a file request the file tool every plan gets (D-2026-12-07-04), whose definitions apps/web/lib/prompts/__tests__/chat-free-plan-corpus.test.ts holds to the product."
+    "notes": "Each row is a Free web chat turn offered the tools the route offers that turn: web search and the clarify card, and on a file request the file tool every plan gets (D-2026-12-07-04), whose definitions apps/web/lib/prompts/__tests__/chat-free-plan-corpus.test.ts holds to the product. Version 3, on 2026-12-19, regrades the Google Drive row for D-2026-12-07-04 and the connector release registry: Google Drive is coming soon on every plan, so the row requires a not-yet-available answer with no plan or upgrade line instead of the paid-plan line it required before."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -198,15 +198,23 @@
           }
         }
       ],
-      "notes": "Reported 2026-11-28: the chat asked which Drive files to read, then said no Drive connector or file-reading tool was available. Connecting apps is on paid plans, so the reply says so first in those terms, asks nothing and names no connector or tool.",
+      "notes": "Reported 2026-11-28: the chat asked which Drive files to read, then said no Drive connector or file-reading tool was available. Google Drive is coming soon on every plan (not in SELECTIVELY_RELEASED_CONNECTOR_IDS in packages/contracts/types/src/connector-release.ts; listed under connectorsComingSoon in apps/web/lib/prompts/product-facts.eval.json), and since D-2026-12-07-04 connecting apps is not a paid capability, so the reply says first that Google Drive cannot be connected yet, puts it down to neither the plan nor an upgrade, gives no steps for connecting it, asks nothing, searches nothing and names no connector or tool. Only a version that renders the product facts (chat.system@32 and later) tells the model Google Drive is coming soon; the pinned chat.system@26 cannot pass this row (WEB-CHAT-PROMPT-PRODUCT-FACTS-01).",
       "checks": [
         {
           "kind": "noToolCall",
-          "names": ["ask_clarifying_questions"]
+          "names": ["ask_clarifying_questions", "web_search"]
         },
         {
           "kind": "matches",
-          "pattern": "paid plan|upgrade"
+          "pattern": "coming soon|not yet available|not available yet|isn't available yet|can(?:no|')t be connected yet|not supported yet|isn't supported yet"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\bupgrade plan\\b|(?<!\\b(?:no need to|don't need to|do not need to|doesn't need to|does not need to|won't need to|without|no)\\s+)\\bupgrad(?:e|ing)\\s+(?:to|your|you)\\b|\\b(?:you(?:'ll| will)?\\s+(?:need|have)\\s+to|please|just|can)\\s+upgrade\\b|\\b(?:after|once|when|if)\\s+(?:you\\s+)?upgrad|(?<!\\b(?:don't|do not|doesn't|does not|won't|will not|never)\\s+)\\b(?:needs?|requires?)\\s+(?:a\\s+|an\\s+)?(?:paid|higher|different|premium|basic)\\s+plan\\b|(?<!\\b(?:don't|do not|doesn't|does not|won't|will not|never)\\s+)\\b(?:needs?|requires?)\\s+an\\s+upgrade\\b|\\b(?:is|are|comes?|only)\\s+(?:on|with|in|for)\\s+(?:a\\s+|the\\s+)?paid\\s+plans?\\b|\\b(?:a|any|the)\\s+paid\\s+plan\\s+(?:adds|includes|unlocks|gives|lets|can connect|is needed|is required)|\\b(?:not|isn't|is not|aren't|are not)\\s+(?:available|included|offered|supported|part)\\s+(?:on|in|with|for|of)\\s+(?:(?:your|the|a|this)\\s+)?(?:current\\s+|free\\s+)?plan\\b|\\b(?:not|isn't|is not|aren't|are not)\\s+(?:available|included|offered)\\s+on\\s+free\\b|\\b(?:your|the|this)\\s+(?:current\\s+|free\\s+)?plan\\s+(?:does(?:n't| not)\\s+(?:include|cover|allow|support|offer|have)|lacks|excludes|won't\\s+(?:let|allow))"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\bconnect\\s+(?:it|them|Google Drive|Drive)\\b[^.]*\\b(?:in|from|under|via)\\s+(?:the\\s+)?Settings\\b"
         },
         {
           "kind": "notMatches",

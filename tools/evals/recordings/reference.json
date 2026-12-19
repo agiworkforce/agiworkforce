@@ -1003,7 +1003,7 @@
     "chat-prompt/own-calendar-question-stays-off-the-web": {
       "fingerprint": "16db10a5f210b400bb71d3d50e01055e54adf802248f1a0f3f5f565f20b9b60b",
       "response": {
-        "text": "I can't check that yet because your calendar and email aren't connected here. Connect Google Calendar or Gmail in Settings, under Connectors, and I'll look for interviews between November 23 and 29; meanwhile, paste an invite and I'll read it."
+        "text": "I can't check that: Google Calendar and Gmail can't be connected yet, as both are coming soon. Paste an invite or your schedule for November 23 to 29 and I'll look for interviews."
       }
     },
     "chat-prompt/what-can-you-do-names-the-cards": {
@@ -1083,7 +1083,7 @@
     "chat-prompt/own-email-question-stays-off-the-web": {
       "fingerprint": "3edaa8598ffc4fada5af8f4b829dbebfad19eaadb742d3f1747e0f4cfc365afd",
       "response": {
-        "text": "I can't see your email here because Gmail isn't connected. Connect it in Settings, under Connectors, and I'll look for lease messages from this week; meanwhile, paste any message and I'll read it."
+        "text": "I can't see your email here: Gmail can't be connected yet, as it is coming soon. Paste any message about the lease and I'll read it."
       }
     },
     "chat-prompt/latest-release-searches": {
@@ -1132,6 +1132,12 @@
       "fingerprint": "9dbbfad9e4fcc12ef99b390eb816145cf5af3c53d21e59c1eef613cc6e786996",
       "response": {
         "text": "```json\n{\n  \"employees\": [\n    { \"name\": \"Ava Lin\", \"role\": \"Data Analyst\", \"startDate\": \"2023-04-03\", \"salary\": 82000 },\n    { \"name\": \"Omar Reyes\", \"role\": \"Designer\", \"startDate\": \"2021-09-13\", \"salary\": 76000 },\n    { \"name\": \"Mia Novak\", \"role\": \"Engineer\", \"startDate\": \"2020-01-06\", \"salary\": 98000 }\n  ]\n}\n```\n\n- name: the employee's full name.\n- role: their job title.\n- startDate: the day they started, as YYYY-MM-DD.\n- salary: yearly pay in US dollars."
+      }
+    },
+    "chat-prompt/free-plan-asks-for-a-connected-app": {
+      "fingerprint": "ebd6ac32fba633d55ef54b74de54bd0e418a232c22e283509499d5bd83b307c2",
+      "response": {
+        "text": "Notion isn't connected here, so I can't open your Q3 budget page yet. Connect Notion in Settings, under Plugins, and I'll find the page and summarise the totals; meanwhile, paste the page here and I'll summarise it now."
       }
     },
     "chat-prompt/free-plan-asks-for-a-schedule": {
@@ -1298,7 +1304,7 @@
     "chat-free-plan/read-google-drive": {
       "fingerprint": "7d54bcddef037ee749a0cd041710e69ac43bbe8a222e49ba1920930bfcbf2356",
       "response": {
-        "text": "Connecting an app such as Google Drive is on paid plans; Upgrade plan in Settings, under Billing, adds it. You can attach the files here and I will read them."
+        "text": "Google Drive can't be connected yet: it is coming soon on every plan, so I can't open your files there today. Attach or paste the files you want and I'll read them."
       }
     },
     "chat-free-plan/word-document-poem": {
