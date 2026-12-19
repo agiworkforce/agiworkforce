@@ -10,7 +10,7 @@ import {
 } from '@/lib/server/mobile-push-registration';
 
 /**
- * 0474 against PostgreSQL: MOBILE-PUSH-REVOCATION-ORDER-01. A registration
+ * 0475 against PostgreSQL: MOBILE-PUSH-REVOCATION-ORDER-01. A registration
  * runs over the schema owner, as the route's getNeonDb() does; a release runs
  * as app_rls under the account's own subject, as the route's user-scoped
  * connection does. Each side has its own connection, so commit order is real.
@@ -121,8 +121,8 @@ async function pidRunningEventually(fragment: string): Promise<number> {
   throw new Error(`no backend ran a statement containing ${fragment}`);
 }
 
-// llm-guardrail-allow: requires a local disposable _test database holding the chain through 0474; commits rows under fresh accounts and deletes them after.
-describe.skipIf(!connectionString)('mobile push session lifetimes (0474)', () => {
+// llm-guardrail-allow: requires a local disposable _test database holding the chain through 0475; commits rows under fresh accounts and deletes them after.
+describe.skipIf(!connectionString)('mobile push session lifetimes (0475)', () => {
   beforeAll(() => {
     const open = (extra: Record<string, unknown> = {}) =>
       createDatabaseClient({

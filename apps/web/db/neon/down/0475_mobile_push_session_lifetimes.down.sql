@@ -1,4 +1,4 @@
--- Reversal of 0474: push registrations are no longer tied to the session that
+-- Reversal of 0475: push registrations are no longer tied to the session that
 -- made them.
 --
 -- WHAT THIS COSTS: a registration the server admitted before a sign-out can
@@ -22,6 +22,6 @@ drop table if exists public.mobile_push_session_lifetimes;
 alter table public.mobile_devices drop column if exists registration_session_id;
 
 delete from public.schema_migrations
- where filename = '0474_mobile_push_session_lifetimes.sql';
+ where filename = '0475_mobile_push_session_lifetimes.sql';
 
 commit;

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0474: a phone's push registration lives only as long as the
+-- Migration 0475: a phone's push registration lives only as long as the
 --                 sign-in session that made it
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any

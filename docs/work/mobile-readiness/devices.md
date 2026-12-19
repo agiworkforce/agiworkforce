@@ -61,6 +61,7 @@ Same paths as batch 2 (iOS: ~/agi-qa/ios-dd-mobile-readiness-prodent/Build/Produ
 
 The shared local database `agiworkforce_dev` already holds another branch's migrations 0474 and
 0475 (Stripe event, free usage admission) in its ledger. This branch's
-`0474_mobile_push_session_lifetimes.sql` was applied to it directly with psql, outside the ledger:
+push migration (`0475_mobile_push_session_lifetimes.sql` since the merge with main on 2026-12-19; it
+was numbered 0474 on this branch until then) was applied to it directly with psql, outside the ledger:
 it only adds a table and a nullable column and is idempotent, so a later ledger run of the
 renumbered migration is safe. The migration tool reports drift on 474 for that reason.

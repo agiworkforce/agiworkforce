@@ -2,7 +2,7 @@
 
 Status: Current (temporary operational state; delete when the wave closes)
 Owner: Team lead (main session) is the only writer. Teammates send updates by message.
-Last updated: 2026-12-13
+Last updated: 2026-12-19
 
 Goal: AGI Mobile works end to end for a new customer on iOS and Android, verified by hand
 in the running app. Defects are fixed at their owner, then the same journey is replayed.
@@ -186,8 +186,8 @@ Status: open, doing, fixed (code), verified-ios, verified-android, blocked, n/a.
   `-s3 -s3.port=9000`), the HTTPS proxy on :3443 and the storage proxy on :9443 (`node` on the two
   proxy scripts in the QA folder), the web server (`next dev -p 3100` from this worktree's
   `apps/web` with `NODE_EXTRA_CA_CERTS` set to the local CA), and Metro (`expo start --dev-client`).
-- Shared local database: migration 0474 applied outside the ledger (see devices.md); the Free
-  pool counter was spent by another session and was left alone.
+- Shared local database: this branch's push migration (now 0475) was applied outside the ledger
+  (see devices.md); the Free pool counter was spent by another session and was left alone.
 
 ### Pending device checks (copied here so they survive this session)
 
@@ -237,7 +237,7 @@ in Cloud with agi-dev-premium, landscape and portrait, full screen and a split w
 - `.playwright-mcp/` in the main checkout (66 files, made by a lifecycle teammate): not removed,
   because the main checkout holds another person's work; delete it when convenient.
 - Local databases: `agiworkforce_identity_test` (made by the identity teammate for the push fence
-  live test; keep it for re-runs or drop it); `agiworkforce_dev` holds 0474 outside its ledger.
+  live test; keep it for re-runs or drop it); `agiworkforce_dev` holds this branch's push table (migration 0475) outside its ledger.
 - Clerk development instance: new +clerk_test users made during the run (lane sign-ups and
   agi-dev-final-ios-1213 / agi-dev-final-android-1213); 19 stale +clerk_test users were deleted on
   the owner's instruction. Throwaway passwords stayed in scratch files, never in the repo.
@@ -249,9 +249,11 @@ in Cloud with agi-dev-premium, landscape and portrait, full screen and a split w
   password". Check for a pending sign-up or user with that address and remove it.
 - AGI-L3 is signed in as agi-dev-premium; AGI_LEAD holds a fresh install with age, onboarding and
   provider consent done for agi-dev-premium.
-- Local CI test database `agiworkforce_test` (used by `pnpm ci:prove`): holds this branch's
-  0474_mobile_push_session_lifetimes in its ledger. A branch with a different 0474 that runs the
-  proof locally will see ledger drift: roll it back with this branch's down file first.
+- Local CI test database `agiworkforce_test` (used by `pnpm ci:prove`) and
+  `agiworkforce_identity_test`: on 2026-12-19, after main was merged in, the old-numbered push
+  migration was rolled down and the merged chain applied, so both hold main's
+  0474_premium_and_ultra_plan_keys and this branch's 0475_mobile_push_session_lifetimes (475
+  applied, 0 drift). A branch that still carries another 0474 or 0475 will see ledger drift there.
 - Final checks at 729ab727c6: typecheck:all, 236 of 236 guards, web Vitest in 3 shards (57,086
   tests), full mobile Jest (14,936, at b6813bec64). The signed ci:prove proof was not written
   because two unrelated web tests flake under the full lane (WEB-TESTS-FLAKY-UNDER-SHARDS-01).
