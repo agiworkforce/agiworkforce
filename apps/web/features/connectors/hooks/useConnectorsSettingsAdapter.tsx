@@ -78,6 +78,7 @@ import {
   CONNECTOR_REAUTHORIZATION_COPY,
   useDirectoryAdapter,
 } from '@/features/directory';
+import { buildSettingsBrowseHash } from '@/features/directory/routing';
 import { announceBankConnected } from '@features/finance/lib/announce-bank-connected';
 import {
   openConnectorAuthorization,
@@ -397,6 +398,16 @@ function toolPermissionsTargetFor(
     iconText: (detail.monogram ?? detail.name.slice(0, MONOGRAM_LENGTH)).toUpperCase(),
     iconBg: DIRECTORY_CONNECTOR_ICON_BG,
   };
+}
+
+/**
+ * Where a sign-in started from Settings comes back to: the same page with
+ * Settings open on the connector it connected (or on Connectors, for a
+ * connector the directory addresses by another id), so the person lands where
+ * they started and sees its new state.
+ */
+export function settingsConnectorReturnPath(entryId: string | null): string {
+  return `${currentConnectorReturnPath()}${buildSettingsBrowseHash('connectors', entryId)}`;
 }
 
 export const CONNECTOR_TOOL_PERMISSIONS_TESTID = 'connector-tool-permissions';
@@ -799,7 +810,7 @@ export function useConnectorsSettingsAdapter({
       const connectorId = `${CUSTOM_CONNECTOR_ID_PREFIX}${shortId}`;
       const target = withConnectorReturnPath(
         `${CONNECTOR_OAUTH_START_PATH}?connectorId=${encodeURIComponent(connectorId)}`,
-        currentConnectorReturnPath(),
+        settingsConnectorReturnPath(null),
       );
       if (!target) throw new Error(`Could not connect ${name}.`);
       const consent = await requestConnectorConsent({ id: connectorId, name });
@@ -883,7 +894,7 @@ export function useConnectorsSettingsAdapter({
           if (body?.oauthStartPath) {
             const target = withConnectorReturnPath(
               body.oauthStartPath,
-              currentConnectorReturnPath(),
+              settingsConnectorReturnPath(id),
             );
             if (target) {
               const consent = await requestConnectorConsent({ id, name });

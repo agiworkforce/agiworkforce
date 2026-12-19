@@ -951,6 +951,55 @@ describe('connecting through a provider sign-in', () => {
   });
 });
 
+describe('coming back from a provider sign-in started in Settings', () => {
+  it('returns to the same page with Settings open on that connector', async () => {
+    askConnectorConsent.mockResolvedValue(true);
+    window.history.replaceState(null, '', '/chat/abc?tab=all#settings/customize-plugins');
+    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/connectors' && init?.method === 'POST') {
+        return {
+          ok: false,
+          status: 409,
+          clone() {
+            return this;
+          },
+          json: async () => ({
+            error: 'This connector connects through OAuth authorization.',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        };
+      }
+      if (url.includes('oauth/start')) {
+        return { ok: false, status: 502, json: async () => ({ error: 'stopped in test' }) };
+      }
+      const body = url.includes('/api/connectors/custom')
+        ? { connectors: [] }
+        : url.includes('/api/github/installations')
+          ? { installations: [] }
+          : { connectors: [], available: [] };
+      return { ok: true, status: 200, json: async () => body };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear').catch(() => undefined);
+
+    const start = fetchMock.mock.calls
+      .map(([input]) => String(input))
+      .find((url) => url.includes('oauth/start'));
+    expect(start).toBeDefined();
+    const returnPath = new URL(start!, 'https://app.example.test').searchParams.get('returnPath');
+    expect(returnPath).toBe('/chat/abc?tab=all#settings/customize-connectors/browse/linear');
+    window.history.replaceState(null, '', '/');
+  });
+});
+
 const CAPABILITY_SOURCES = {
   model: 'models.json@test',
   tier: 'tier:test',
