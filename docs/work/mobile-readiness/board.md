@@ -310,37 +310,30 @@ Main's red CI, and how this branch gets past it:
   `check:ci-guardrails` fails in `scripts/run-semgrep.test.mjs` (`sysconfig.get_preferred_scheme`
   needs 3.10).
 
-Landing order agreed with the integration session:
+Landing rule from the integration session (2026-12-19): first ready lands first. Pull requests
+698 (support, migrations 0475 to 0483), 700 (Chrome) and 707 (this branch) each need a migration
+number, and the chain must be contiguous (`scripts/lib/neon-migrations.mjs:63`), so numbers are
+taken in landing order. The first with required checks green and nothing left to push sends the
+integration session "claim" with its pull request number, gets its number back and queues. Each of
+the others then merges main, renumbers to the next free number, pushes and claims in turn. The
+integration session keeps the list of production migrations and applies them before it deploys.
 
-1. Pull request 704, `fix/main-ci-1219` (main green again).
-2. `integrate/all-local-1219` (no migrations). It conflicts with this branch in
-   `apps/mobile/src/features/chat/components/MessageBubble.tsx` and `MessageSkeleton.tsx`.
-3. Pull request 698, support: migrations 0475 to 0483.
-4. This branch and the Chrome extension pull request (700, owned by another session) take 0484
-   and 0485 in the order they reach the queue. Tell the integration session and the Chrome
-   session the number taken before pushing that merge; the integration session keeps the list of
-   production migrations and applies them at the end.
+This branch is pull request 707 and carries `0475_mobile_push_session_lifetimes`. The number
+stands if 707 claims first. If another pull request claims first:
 
-The migration chain must be contiguous (`scripts/lib/neon-migrations.mjs:63`), so a number cannot
-be reserved ahead of the branches before it: take the next free number at the final merge.
-
-Resume steps when main moves:
-
-1. `git fetch origin main`, merge it, resolve the two mobile files if step 2 above has landed.
-2. Renumber the push migration to the next free number: the SQL file and its down file (the down
-   file names the ledger filename), `mobile-push-session-lifetimes.live.test.ts`, the comment in
+1. `git fetch origin main` and merge it. Merge only when a landing forces it (a conflict, or the
+   number is taken): every merge costs the register, ledger and knowledge-base conflicts, the full
+   push hook and a CI run.
+2. Renumber the push migration to the number the integration session gives: the SQL file and its
+   down file (the down file names the ledger filename),
+   `mobile-push-session-lifetimes.live.test.ts`, the comment in
    `apps/web/lib/server/mobile-push-registration.ts`, four entries in
    `scripts/config/migration-dependency-allowlist.json`, the MOBILE-PUSH-RELEASE-BYPASS-01 row,
    the assessment, `knowledge-base/40-systems/sync-and-continuity.md`, this board and devices.md.
    Roll the old number down on `agiworkforce_test` and `agiworkforce_identity_test` first.
 3. Rebuild the knowledge base and the feature matrix; rerun type check, guard chain, mobile
    `pnpm test`, the web shards and the empty-database apply.
-4. Push, and message the integration session before queueing.
-
-State on 2026-12-19 after the push: pull request 707 is open on head 63af23a0f7, not queued, CI
-running. It carries 0475 only so CI can run. Merge main once, after pull request 698 is on main,
-not each time something lands; every merge costs the register, ledger and knowledge-base
-conflicts, the full push hook and a CI run.
+4. Push, then claim.
 
 What a trial merge against the open pull requests showed (2026-12-19, read-only):
 
@@ -368,18 +361,17 @@ agiWorkPlanReview?.awaitingApproval === true`, with `rendersResearchPlan: Boolea
 - Pull request 700 (Chrome, owned by the session named "Agent teams capability") adds the same
   `0475_stripe_event_utc_and_unprocessable.sql` as 698 and `0476_free_usage_admission_preview.sql`.
 
-At the final merge, besides the resume steps above:
+If main has to be merged again, besides the steps above:
 
 - `git merge-base --is-ancestor 69a708450c origin/main` must hold. If pull request 704 landed with
   other commits, take main's `pnpm-lock.yaml` and `pnpm-workspace.yaml` and add `expo-device`
   again with `pnpm install --lockfile-only`.
 - Two branches that take the same migration number do not conflict in git. Look for a duplicate
-  number, run the empty-database apply, and send the number to the integration session and the
-  Chrome session before pushing.
+  number and run the empty-database apply before pushing.
 - Queue only when the required checks are green on the final head and `origin/main` is still the
   commit that was merged; `gh pr merge` before that turns on auto-merge instead. Never `--admin`.
-- Update the pull request body: the final number, no "Do not queue yet", and the checks at the
-  final head. Record the verification with `pnpm evidence:record` at that head, not before.
+- Update the pull request body with the final number and the checks at the final head. Record
+  the verification with `pnpm evidence:record` at that head, not before.
 - Another session relayed an owner instruction on 2026-12-19: everything on main by the end of the
   day, then only `main` left. Deleting this run's branches and worktrees needs the owner's
   confirmation in this session first; do not delete what other sessions made.
