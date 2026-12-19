@@ -12,9 +12,18 @@ const { mockGetUserScopedDb, mockQuery, mockLoadPermissions } = vi.hoisted(() =>
   mockLoadPermissions: vi.fn(),
 }));
 
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
+  withRateLimit: vi.fn().mockResolvedValue(null),
+}));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: mockGetUserScopedDb,
+}));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions', async (actual) => ({
   ...(await actual<PermissionsModule>()),
   loadConnectorToolPermissions: mockLoadPermissions,
