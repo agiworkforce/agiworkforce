@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { toUserMessageWithStatus } from '@agiworkforce/unified-chat';
 import {
+  ErrorCode,
   getBillingPlanPricing,
   getPlanMaxScheduledTasks,
   scheduledTasksMinimumPlan,
@@ -52,7 +53,7 @@ import {
 } from 'lucide-react';
 import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { ScheduleCard, scheduleCardElementId, type ScheduleOperation } from './ScheduleCard';
-import { ScheduleForm, type ScheduleAgentOption } from './ScheduleForm';
+import { ScheduleForm, type ScheduleAgentOption, type ScheduleSubmitError } from './ScheduleForm';
 import { RecentScheduleResults } from './RecentScheduleResults';
 import {
   SCHEDULE_TEMPLATES,
@@ -78,6 +79,7 @@ import {
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { toUserMessage } from '@/lib/user-error-message';
 import { getScheduleModelOptions } from '@/lib/schedules/schedule-models';
+import { SWEEP_INTERVAL_MS } from '@/lib/schedules/schedule-time';
 import {
   formatDateTime,
   scheduleResultText,
@@ -184,6 +186,8 @@ interface SchedulesPageProps {
   focusScheduleId?: string | null;
   sharedScheduleToken?: string | null;
   draftPrompt?: string | null;
+  /** The handed-over prompt is in the form; whoever held it can let it go. */
+  onDraftPromptSeeded?: () => void;
   draftAgentId?: string | null;
   agents?: readonly ScheduleAgentOption[];
   api?: ScheduleApi;
@@ -272,11 +276,13 @@ export function SchedulesPage({
   focusScheduleId = null,
   sharedScheduleToken = null,
   draftPrompt = null,
+  onDraftPromptSeeded,
   draftAgentId = null,
   agents = NO_AGENTS,
 }: SchedulesPageProps) {
   const [schedules, setSchedules] = useState<ScheduleTask[]>([]);
   const [listStatus, setListStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [sweepIntervalMs, setSweepIntervalMs] = useState(SWEEP_INTERVAL_MS);
   const [listError, setListError] = useState<string | null>(null);
   const [hasMoreSchedules, setHasMoreSchedules] = useState(false);
   const [nextScheduleOffset, setNextScheduleOffset] = useState(0);
@@ -288,7 +294,7 @@ export function SchedulesPage({
   const [draft, setDraft] = useState<ScheduleDraft>(() => createInitialScheduleDraft());
   const initialDraftRef = useRef('');
   const [formErrors, setFormErrors] = useState<ScheduleFormErrors>({});
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<ScheduleSubmitError | null>(null);
   const [saving, setSaving] = useState(false);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
@@ -354,6 +360,7 @@ export function SchedulesPage({
         );
         setSchedules((current) => (append ? uniqueSchedules(current, listed) : listed));
         setHasMoreSchedules(result.hasMore);
+        if (typeof result.sweepIntervalMs === 'number') setSweepIntervalMs(result.sweepIntervalMs);
         setNextScheduleOffset(result.pagination.offset + result.pagination.limit);
         setListStatus('success');
       } catch (error) {
@@ -508,6 +515,7 @@ export function SchedulesPage({
   const saveSchedule = async () => {
     const validation = validateAndBuildScheduleRequest(draft, now(), {
       existingIntervalMs: editing?.intervalMs,
+      sweepIntervalMs,
     });
     if (!validation.ok) {
       setFormErrors(validation.errors);
@@ -531,7 +539,11 @@ export function SchedulesPage({
       setDialogOpen(false);
       setEditing(null);
     } catch (error) {
-      setSubmitError(errorMessage(error, 'Schedule could not be saved.'));
+      setSubmitError({
+        text: errorMessage(error, 'Schedule could not be saved.'),
+        rejectedInput:
+          error instanceof ScheduleApiError && error.code === ErrorCode.VALIDATION_ERROR,
+      });
     } finally {
       setSaving(false);
     }
@@ -853,7 +865,16 @@ export function SchedulesPage({
     setFormErrors({});
     setSubmitError(null);
     setDialogOpen(true);
-  }, [agents, canCreateSchedules, draftAgentId, draftPrompt, listStatus, scope?.projectId]);
+    if (prompt) onDraftPromptSeeded?.();
+  }, [
+    agents,
+    canCreateSchedules,
+    draftAgentId,
+    draftPrompt,
+    listStatus,
+    onDraftPromptSeeded,
+    scope?.projectId,
+  ]);
 
   const openNotificationSettings = (schedule: ScheduleTask) => {
     openEdit(schedule);
@@ -1374,6 +1395,7 @@ export function SchedulesPage({
             saving={saving}
             isEdit={Boolean(editing)}
             creditsUsed={editing?.creditsUsed ?? null}
+            sweepIntervalMs={sweepIntervalMs}
             modelOptions={modelOptions}
             agentOptions={agents}
             onChange={(patch) => {

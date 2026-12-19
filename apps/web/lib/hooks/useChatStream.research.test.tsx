@@ -17,6 +17,11 @@ vi.mock('@/lib/client/csrf', () => ({
   addCsrfHeaders: async (headers: Record<string, string>) => headers,
 }));
 
+import {
+  citationForMarker,
+  collectMessageResearchSources,
+} from '@agiworkforce/unified-chat/message-sources';
+
 import { useChatStream } from './useChatStream';
 import { useChatStore } from '@shared/stores/web-chat-store';
 
@@ -850,6 +855,38 @@ describe('useChatStream inline citations from a provider that cites as it writes
       'Node.js 26 becomes LTS on October 28.[2]';
     await waitFor(() => expect(assistantMessage()?.content).toBe(expected));
     expect(saveBodies.at(-1)?.['content']).toBe(expected);
+    expect(assistantMessage()?.metadata?.citationOffsets).toBeUndefined();
+  });
+
+  it('keeps where each citation arrived when the model numbered its own markers', async () => {
+    const rtings = 'https://www.rtings.com/monitor/reviews/best';
+    const dell = 'https://www.dell.com/en-us/shop/monitors';
+    installFetch([
+      citationDelta(rtings, 'RTINGS'),
+      contentDelta('The panel peaks at 1,000 nits [3]. '),
+      citationDelta(dell, 'Dell'),
+      contentDelta('Dell lists it at $899 [1].'),
+    ]);
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('best monitor');
+    });
+
+    const content = 'The panel peaks at 1,000 nits [3]. Dell lists it at $899 [1].';
+    await waitFor(() => expect(assistantMessage()?.content).toBe(content));
+    const metadata = assistantMessage()?.metadata;
+    expect(metadata?.citationOffsets?.offsets).toEqual([
+      [0, rtings],
+      [35, dell],
+    ]);
+    const { citationsByMarker } = collectMessageResearchSources(metadata, content);
+    expect(citationForMarker(citationsByMarker, 3)?.url).toBe(rtings);
+    expect(citationForMarker(citationsByMarker, 1)?.url).toBe(dell);
+    const saved = saveBodies.find((body) => body['role'] === 'assistant');
+    expect((saved?.['metadata'] as Record<string, unknown>)['citationOffsets']).toEqual(
+      metadata?.citationOffsets,
+    );
   });
 });
 

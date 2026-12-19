@@ -117,6 +117,10 @@ import {
 } from './video-input-images';
 import type { VideoInputImages } from '@features/media/services/media-api-service';
 import {
+  MEDIA_IMAGE_TOO_LARGE_MESSAGE,
+  MediaImageTooLargeError,
+} from '@features/media/lib/media-image-refs';
+import {
   ComposerApprovalModeControl,
   ComposerPlusMenu,
   attachmentUnavailableNotice,
@@ -136,6 +140,11 @@ import {
   useLibraryFiles,
 } from './ComposerFilesMenu';
 import { getAcceptAttribute, useAttachments } from '@features/chat/hooks/use-attachments';
+import {
+  useStagedChatAttachments,
+  type ResolveChatAttachmentStaging,
+} from '@features/chat/hooks/use-staged-chat-attachments';
+import { releaseStagedChatAttachment } from '@features/chat/services/chat-attachment-upload';
 import { chatDraftRefusalNotes } from '@features/chat/lib/attachment-metadata';
 import { preloadTranscriptMarkdown } from '@features/chat/lib/preload-transcript-markdown';
 import { isChatImageMimeType } from '@/lib/chat-attachment-policy';
@@ -252,7 +261,9 @@ import {
 import {
   clearPersistedDraft,
   readPersistedDraft,
+  readPersistedDraftAttachments,
   writePersistedDraft,
+  writePersistedDraftAttachments,
 } from './composer-draft-storage';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { useClipboardDraftLifetime } from './use-clipboard-draft-lifetime';
@@ -282,8 +293,8 @@ import {
   IMAGE_MODELS,
   IMAGE_STYLE_PRESETS,
   isImageAspectRatioSupported,
-  readImageFileAsBase64,
-  readReferenceImageAsBase64,
+  downscaleReferenceImage,
+  fitEditImages,
   selectEditCapableImageModel,
   type ImageAspectRatio,
   type ImageEditRequest,
@@ -493,6 +504,8 @@ interface ChatComposerProps {
   attachmentUploadAttempt?: ComposerAttachmentUploadAttempt | null;
   onRetryAttachmentUpload?: (index: number) => void;
   onRemoveAttachmentUpload?: (index: number) => void;
+  /** Where a file starts uploading the moment it is attached; absent, files upload on Send. */
+  resolveAttachmentStaging?: ResolveChatAttachmentStaging;
   /** Fires when the input transitions between empty and non-empty (debounced 500ms on clear). */
   onTypingChange?: (isTyping: boolean) => void;
   /** Called when the user clicks the stop button. */
@@ -736,6 +749,20 @@ function freeLimitResetMoment(resetAt: string, nowMs: number): string | null {
 }
 
 const RESTORED_DRAFT_NOTICE = "Couldn't send. Restored here so you can try again.";
+/**
+ * A draft's files stay with the page that attached them, so they can only be
+ * missing on the first arrival at a draft in a document: after a reload, a
+ * reopened tab or a duplicated one.
+ */
+const draftAttachmentOwnersRead = new Set<string | null>();
+
+function lostAttachmentsNotice(names: readonly string[]): string {
+  const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(names);
+  return names.length === 1
+    ? `${list} is no longer attached to this draft. Attach it again to send it.`
+    : `${list} are no longer attached to this draft. Attach them again to send them.`;
+}
+
 const UPLOAD_CANCELED_NOTICE = 'Upload canceled. Your message is back here to edit or send again.';
 const RESTORED_BLOCKED_SEND_NOTICE =
   'Your previous message was still starting, so this one is back here. Send it again.';
@@ -763,8 +790,30 @@ const SEND_REASON = {
   modelUnavailable: 'The selected model is unavailable, so this message cannot be sent.',
   attachmentConflict: 'This attachment cannot be sent with the mode that is on.',
   searchAllowanceExhausted: 'This Free account has reached its web-search allowance.',
+  attachmentUploading: 'Your files are still uploading. Send once they finish.',
+  attachmentFailed: 'A file did not upload. Retry it or remove it, then send.',
   offline: 'You are offline. Your draft is saved here and can be sent after you reconnect.',
 } as const;
+
+const RETRY_DRAFT_CHANGED_NOTICE =
+  'This draft changed. Remove the file that did not upload to send the new text and files.';
+
+/** A notice about the attached files describes their state when shown, so it follows that state. */
+function followAttachmentState(
+  notice: string | null,
+  attachmentSendBlock: string | null,
+): string | null {
+  if (notice === SEND_REASON.attachmentFailed || notice === SEND_REASON.attachmentUploading) {
+    return attachmentSendBlock;
+  }
+  if (
+    notice === RETRY_DRAFT_CHANGED_NOTICE &&
+    attachmentSendBlock !== SEND_REASON.attachmentFailed
+  ) {
+    return null;
+  }
+  return notice;
+}
 
 /**
  * The legacy textarea's resting height is pinned in JS, so the `sm:` step its
@@ -868,6 +917,7 @@ const ChatComposerNewComponent = ({
   attachmentUploadAttempt,
   onRetryAttachmentUpload,
   onRemoveAttachmentUpload,
+  resolveAttachmentStaging,
   onTypingChange,
   onStop,
   onSteerQueuedMessage,
@@ -1015,7 +1065,14 @@ const ChatComposerNewComponent = ({
     planLabel: getBillingPlanPricing(attachmentPlanTier).label,
     onError: (message) => setLocalNotice(message),
   });
+  const attachmentsRef = useRef(attachments);
+  attachmentsRef.current = attachments;
   const clearAttachments = useCallback(() => {
+    // A sent file was already taken by its send, so this deletes only what a
+    // dropped draft stored on attach.
+    for (const file of attachmentsRef.current) {
+      void releaseStagedChatAttachment(file).catch(() => undefined);
+    }
     retireClipboardDraft();
     deferredSendRef.current = null;
     searchDeferredSendRef.current = null;
@@ -1196,6 +1253,34 @@ const ChatComposerNewComponent = ({
     (name: string | null) => setComposerToggles({ selectedSkillName: name }),
     [setComposerToggles],
   );
+  const stagedAttachments = useStagedChatAttachments(
+    attachments,
+    resolveAttachmentStaging,
+    !imageMode && !videoMode,
+  );
+  const releaseStagedAttachment = stagedAttachments.release;
+  const removeDraftFile = useCallback(
+    (index: number) => {
+      const file = attachments[index];
+      if (file) {
+        releaseStagedAttachment(file).catch((error: unknown) =>
+          setLocalNotice(toUserMessage(error, `Could not delete ${file.name}.`)),
+        );
+      }
+      removeFile(index);
+    },
+    [attachments, releaseStagedAttachment, removeFile],
+  );
+  const attachmentSendBlock =
+    stagedAttachments.failed ||
+    attachmentUploadAttempt?.statuses.some((status) => status.phase === 'failed') === true
+      ? SEND_REASON.attachmentFailed
+      : stagedAttachments.uploading
+        ? SEND_REASON.attachmentUploading
+        : null;
+  useEffect(() => {
+    setLocalNotice((notice) => followAttachmentState(notice, attachmentSendBlock));
+  }, [attachmentSendBlock]);
 
   useEffect(() => {
     if (!agiWorkScope) return;
@@ -3627,7 +3712,7 @@ const ChatComposerNewComponent = ({
         attachments.length > 0 ||
         (currentDraft && currentDraft !== attachmentUploadAttempt.content.trim())
       ) {
-        setLocalNotice('This draft changed. Send it normally to use the updated text and files.');
+        setLocalNotice(RETRY_DRAFT_CHANGED_NOTICE);
         return;
       }
       setSendPendingFlag(true);
@@ -3754,6 +3839,10 @@ const ChatComposerNewComponent = ({
         return;
       }
       if (disabled) return;
+      if (attachmentSendBlock) {
+        setLocalNotice(attachmentSendBlock);
+        return;
+      }
       if (hasAttachmentConflict) return;
       if (searchAllowanceBlocksSend) return;
       if (localAttachmentConflict) return;
@@ -3957,24 +4046,27 @@ const ChatComposerNewComponent = ({
         clearComposerState();
         void (async () => {
           try {
-            const [sourceImageBase64, maskImageBase64, referenceImagesBase64] = await Promise.all([
-              readImageFileAsBase64(sourceFile),
-              maskFile ? readImageFileAsBase64(maskFile) : Promise.resolve(undefined),
-              Promise.all(referenceFiles.map(readReferenceImageAsBase64)),
+            const [fitted, referenceImages] = await Promise.all([
+              fitEditImages(sourceFile, maskFile),
+              Promise.all(referenceFiles.map(downscaleReferenceImage)),
             ]);
             onGenerateImage(prompt, {
               aspectRatio,
               modelId,
               edit: {
                 operation,
-                sourceImageBase64,
-                ...(maskImageBase64 ? { maskImageBase64 } : {}),
-                ...(referenceImagesBase64.length > 0 ? { referenceImagesBase64 } : {}),
+                sourceImage: fitted.source,
+                ...(fitted.mask ? { maskImage: fitted.mask } : {}),
+                ...(referenceImages.length > 0 ? { referenceImages } : {}),
                 ...(transparentBackground ? { transparentBackground: true } : {}),
               },
             });
-          } catch {
-            setLocalNotice('That image could not be read. Attach it again and retry.');
+          } catch (error) {
+            setLocalNotice(
+              error instanceof MediaImageTooLargeError
+                ? MEDIA_IMAGE_TOO_LARGE_MESSAGE
+                : 'That image could not be read. Attach it again and retry.',
+            );
           }
         })();
         return;
@@ -4176,6 +4268,7 @@ const ChatComposerNewComponent = ({
       memoryEnabledForChat,
       isTurnActive,
       disabled,
+      attachmentSendBlock,
       hasAttachmentConflict,
       searchAllowanceChecking,
       searchAllowanceBlocksSend,
@@ -4312,6 +4405,29 @@ const ChatComposerNewComponent = ({
     }
   }, [conversationId, isIncognito, message]);
 
+  // The names of files this tab holds for the draft, so a reload can say which
+  // ones to attach again. Written only when the list changes, so the names an
+  // arrival read back stay until the person changes the draft's files.
+  const draftAttachmentNames = useMemo(() => {
+    const unsent =
+      attachmentUploadAttempt?.files.filter(
+        (_, index) => attachmentUploadAttempt.statuses[index]?.phase !== 'complete',
+      ) ?? [];
+    return [...unsent, ...attachments].map((file) => file.name);
+  }, [attachmentUploadAttempt, attachments]);
+  const persistedAttachmentNamesRef = useRef<{ owner: string | null; names: string } | null>(null);
+  const isIncognitoRef = useRef(isIncognito);
+  isIncognitoRef.current = isIncognito;
+  useEffect(() => {
+    const owner = conversationId ?? null;
+    const names = JSON.stringify(draftAttachmentNames);
+    const persisted = persistedAttachmentNamesRef.current;
+    if (persisted?.owner !== owner || persisted.names === names) return;
+    persistedAttachmentNamesRef.current = { owner, names };
+    if (isIncognito) return;
+    writePersistedDraftAttachments(owner, draftAttachmentNames);
+  }, [conversationId, draftAttachmentNames, isIncognito]);
+
   /**
    * The composer input is per-conversation. Park the outgoing
    * conversation's half-typed text under its own id and restore the incoming
@@ -4335,6 +4451,17 @@ const ChatComposerNewComponent = ({
       pendingDraftCleanupRef.current = null;
     }
     persistedDraftOwnerRef.current = conversationId ?? null;
+    if (persistedAttachmentNamesRef.current?.owner !== owner) {
+      const lost = isIncognitoRef.current ? [] : readPersistedDraftAttachments(owner);
+      persistedAttachmentNamesRef.current = { owner, names: JSON.stringify(lost) };
+      const firstReadInDocument = !draftAttachmentOwnersRead.has(owner);
+      draftAttachmentOwnersRead.add(owner);
+      if (firstReadInDocument && lost.length > 0 && attachmentsRef.current.length === 0) {
+        setLocalNotice(lostAttachmentsNotice(lost));
+        persistedAttachmentNamesRef.current = { owner, names: JSON.stringify([]) };
+        writePersistedDraftAttachments(owner, []);
+      }
+    }
     retireClipboardDraft();
     // A draft is read once per arrival. A re-run for the same conversation must
     // not rewrite the box, and text typed before the first arrival wins over it.
@@ -5067,8 +5194,10 @@ const ChatComposerNewComponent = ({
     }
     if (localProjectConflict) return LOCAL_MODEL_PROJECT_REFUSAL;
     if (searchAllowanceBlocksSend) return SEND_REASON.searchAllowanceExhausted;
+    if (attachmentSendBlock) return attachmentSendBlock;
     return undefined;
   }, [
+    attachmentSendBlock,
     usageBlock,
     trialExhausted,
     disabled,
@@ -5204,7 +5333,7 @@ const ChatComposerNewComponent = ({
             className="font-medium text-foreground underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               const index = attachments.indexOf(pastedTextUndo.file);
-              if (index >= 0) removeFile(index);
+              if (index >= 0) removeDraftFile(index);
               appendComposerMessage(pastedTextUndo.text);
               setPastedTextUndo(null);
               focusComposer();
@@ -6003,7 +6132,9 @@ const ChatComposerNewComponent = ({
           ) : null}
           <AttachmentPreview
             previews={previews}
-            onRemove={removeFile}
+            statuses={stagedAttachments.statuses}
+            onRetry={stagedAttachments.retry}
+            onRemove={removeDraftFile}
             numberImages={
               (imageMode &&
                 imageModelSupportsEdit &&
@@ -6642,7 +6773,8 @@ const ChatComposerNewComponent = ({
                         imageEditConflict ||
                         localAttachmentConflict ||
                         localProjectConflict ||
-                        selectedMediaModelUnavailable))
+                        selectedMediaModelUnavailable ||
+                        attachmentSendBlock !== null))
                   }
                   disabledReason={sendDisabledReason}
                   onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
@@ -7605,6 +7737,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.attachmentUploadAttempt === next.attachmentUploadAttempt &&
     prev.onRetryAttachmentUpload === next.onRetryAttachmentUpload &&
     prev.onRemoveAttachmentUpload === next.onRemoveAttachmentUpload &&
+    prev.resolveAttachmentStaging === next.resolveAttachmentStaging &&
     prev.onTypingChange === next.onTypingChange &&
     prev.onStop === next.onStop &&
     prev.onEnterVoiceMode === next.onEnterVoiceMode &&

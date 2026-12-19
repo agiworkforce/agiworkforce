@@ -9,6 +9,7 @@ const {
   mockE2bReady,
   mockBetaEnabled,
   mockOpenPullRequest,
+  mockEvaluateAccess,
 } = vi.hoisted(() => ({
   mockGetUserScopedDb: vi.fn(),
   mockRateLimit: vi.fn(),
@@ -16,6 +17,7 @@ const {
   mockE2bReady: vi.fn(),
   mockBetaEnabled: vi.fn(),
   mockOpenPullRequest: vi.fn(),
+  mockEvaluateAccess: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -33,6 +35,17 @@ vi.mock('@/lib/managed-compute-gate', () => ({
   isManagedComputePrivateBetaEnabled: mockBetaEnabled,
 }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  resolveEntitlementBundle: vi.fn(async () => ({
+    subscription: { plan_tier: 'max', status: 'past_due' },
+    plan: 'max',
+  })),
+}));
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  evaluateManagedComputeAccess: mockEvaluateAccess,
+}));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return { ...actual, openCloudCodeSessionPullRequest: mockOpenPullRequest };
@@ -61,6 +74,12 @@ beforeEach(() => {
   mockE2bReady.mockReturnValue(true);
   mockBetaEnabled.mockReturnValue(true);
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
+  mockEvaluateAccess.mockResolvedValue({
+    allowed: true,
+    code: 'allowed',
+    reason: 'Allowed',
+    organizationId: null,
+  });
   mockOpenPullRequest.mockResolvedValue({
     session: { id: SESSION_ID },
     url: 'https://github.com/acme/widgets/pull/7',
@@ -124,6 +143,29 @@ describe('POST /api/code/sessions/[sessionId]/pull-request', () => {
     mockE2bReady.mockReturnValue(false);
     const response = await POST(pullRequestRequest(), context);
     expect(response.status).toBe(503);
+    expect(mockOpenPullRequest).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the subscription no longer pays for managed Code (WEB-CODE-PULL-REQUEST-ACCESS-01)', async () => {
+    mockEvaluateAccess.mockResolvedValue({
+      allowed: false,
+      code: 'subscription_inactive',
+      reason: 'Subscription is past_due. Please update your payment method.',
+      organizationId: null,
+    });
+    const response = await POST(pullRequestRequest(), context);
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: 'subscription_inactive' },
+    });
+    expect(mockEvaluateAccess).toHaveBeenCalledWith(
+      {},
+      'user-1',
+      expect.objectContaining({ status: 'past_due' }),
+      expect.any(String),
+      expect.objectContaining({ request: expect.anything() }),
+      'code',
+    );
     expect(mockOpenPullRequest).not.toHaveBeenCalled();
   });
 });

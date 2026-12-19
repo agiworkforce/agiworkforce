@@ -9,6 +9,7 @@ import {
   type PublishedArtifact,
   type PublishedArtifactRow,
 } from './published-artifact-service';
+import { eligibleShareOwners, shareOwnerMayServe } from './share-owner-eligibility';
 
 export const MAX_VIEWERS_PER_SITE = 100;
 
@@ -158,7 +159,8 @@ export async function getInvitedReadableArtifactByToken(
       limit 1`,
     [token],
   );
-  return row ? rowToPublishedArtifact(row) : null;
+  if (!row || !(await shareOwnerMayServe(row.user_id))) return null;
+  return rowToPublishedArtifact(row);
 }
 
 export interface ArtifactSharedWithViewer {
@@ -171,6 +173,7 @@ export interface ArtifactSharedWithViewer {
 interface SharedWithViewerRow {
   id: string;
   token: string;
+  user_id: string;
   title: string;
   kind: string;
   updated_at: string | Date;
@@ -203,8 +206,8 @@ export async function listArtifactsSharedWithViewer(
   });
   params.push(...keyset.params);
   const rows = await db.query<SharedWithViewerRow>(
-    `select id, token, title, kind, updated_at, ${SHARED_SORT_COLUMN} from (
-       select artifact.id, artifact.token, artifact.title, artifact.kind, artifact.updated_at,
+    `select id, token, user_id, title, kind, updated_at, ${SHARED_SORT_COLUMN} from (
+       select artifact.id, artifact.token, artifact.user_id, artifact.title, artifact.kind, artifact.updated_at,
               to_char(artifact.updated_at at time zone 'utc', ${SHARED_SORT_KEY_FORMAT})
                 as ${SHARED_SORT_COLUMN}
          from public.published_artifact_viewers viewer
@@ -223,13 +226,17 @@ export async function listArtifactsSharedWithViewer(
     sortValue: row.page_sort_key,
     id: row.id,
   }));
+  // Filtered after paging so the cursor still advances past a dark owner's rows.
+  const eligible = await eligibleShareOwners(page.items.map((row) => row.user_id));
   return {
-    items: page.items.map((row) => ({
-      token: row.token,
-      title: row.title,
-      kind: row.kind,
-      updatedAt: iso(row.updated_at),
-    })),
+    items: page.items
+      .filter((row) => eligible.has(row.user_id))
+      .map((row) => ({
+        token: row.token,
+        title: row.title,
+        kind: row.kind,
+        updatedAt: iso(row.updated_at),
+      })),
     hasMore: page.hasMore,
     nextCursor: page.nextCursor,
   };

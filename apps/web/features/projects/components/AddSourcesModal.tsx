@@ -16,7 +16,8 @@ interface Props {
   onClose: () => void;
   onUploadFile: (file: File) => Promise<void>;
   onUploadText: (text: string, title: string) => Promise<void>;
-  onAddFromGoogleDrive: () => Promise<'added' | 'connect'>;
+  /** Absent on a project shared with the caller: the server refuses Drive there. */
+  onAddFromGoogleDrive?: () => Promise<'added' | 'connect'>;
   isUploading?: boolean;
   accept?: string;
 }
@@ -32,6 +33,7 @@ export function AddSourcesModal({
 }: Props) {
   const router = useRouter();
   const driveReleased = connectorsReleased();
+  const driveOffered = driveReleased && onAddFromGoogleDrive !== undefined;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textActionRef = useRef<HTMLButtonElement>(null);
   const textInputRef = useRef<HTMLTextAreaElement>(null);
@@ -122,6 +124,7 @@ export function AddSourcesModal({
   }
 
   async function handleGoogleDrive() {
+    if (!onAddFromGoogleDrive) return;
     setIsSubmitting(true);
     setSubmitError(null);
     try {
@@ -215,6 +218,7 @@ export function AddSourcesModal({
               {/* Drag-drop zone */}
               <div
                 data-testid="add-sources-dropzone"
+                data-file-drop-zone=""
                 onDragOver={(e) => {
                   e.preventDefault();
                   setIsDragging(true);
@@ -276,7 +280,12 @@ export function AddSourcesModal({
                 />
 
                 {/* Google Drive */}
-                {driveReleased ? (
+                {!driveReleased ? (
+                  <ComingSoonSourceButton
+                    icon={<HardDrive style={{ width: 20, height: 20 }} aria-hidden="true" />}
+                    label="Google Drive"
+                  />
+                ) : driveOffered ? (
                   <SourceButton
                     icon={<HardDrive style={{ width: 20, height: 20 }} aria-hidden="true" />}
                     label="Google Drive"
@@ -284,12 +293,7 @@ export function AddSourcesModal({
                     onClick={() => void handleGoogleDrive()}
                     disabled={isUploading || isSubmitting}
                   />
-                ) : (
-                  <ComingSoonSourceButton
-                    icon={<HardDrive style={{ width: 20, height: 20 }} aria-hidden="true" />}
-                    label="Google Drive"
-                  />
-                )}
+                ) : null}
               </div>
 
               <input
@@ -302,7 +306,21 @@ export function AddSourcesModal({
               />
 
               {/* Connector note */}
-              {driveReleased ? (
+              {driveReleased && !driveOffered ? (
+                <p
+                  data-testid="add-sources-drive-shared-note"
+                  style={{
+                    marginTop: 'var(--space-4)',
+                    fontSize: 12,
+                    color: 'var(--agi-ink-2)',
+                    textAlign: 'center',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Google Drive files can’t be added to a shared project, so each person reads Drive
+                  with their own access.
+                </p>
+              ) : driveReleased ? (
                 <p
                   style={{
                     marginTop: 'var(--space-4)',

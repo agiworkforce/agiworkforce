@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
@@ -16,11 +15,9 @@ import {
 import { GitHubWriteAccessError, resolveRepositoryToken } from '@/lib/github-write-access';
 import { withRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
-import { assertWorkspaceCodeAccess } from '@/lib/services/organization-policy-code-gate';
-import { evaluateActiveWorkspacePolicy } from '@/lib/services/organization-policy-gate';
+import { authorizeGitHubCodeWork } from '@/lib/services/github-code-access';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
-import { normalizeBillingPlanTier } from '@agiworkforce/types';
-import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   reviewCoverageIsPartial,
   reviewLineComments,
@@ -57,6 +54,8 @@ const REVIEW_TRIGGER_ASSOCIATIONS: ReadonlySet<string> = new Set([
 ]);
 
 const DEBOUNCE_WINDOW_MS = 5 * 60 * 1000;
+
+const REVIEW_COPY_NO_PLAN = `## ${PRODUCT_NAMES.code} Review\n\nThis pull request was not reviewed: the account that installed this GitHub App has no plan that includes ${PRODUCT_NAMES.code}.`;
 
 const MAX_REVIEWS_PER_INSTALLATION_PER_30_DAYS = Number(
   process.env['GITHUB_PR_REVIEW_MONTHLY_CAP'] ?? '100',
@@ -393,13 +392,15 @@ async function reviewBudgetAllows(
   };
 
   try {
+    // Any attempt still pending in the window blocks this one. Reading only the
+    // newest row would let a skip row recorded after the pending one hide it.
     type AttemptRow = { id: string; attempted_at: string; status: string };
-    const recentSamePR = await db.query<AttemptRow>(
-      'select id, attempted_at, status from github_pr_review_attempts where installation_id = $1 and pr_number = $2 and attempted_at >= $3 order by attempted_at desc limit 1',
+    const inFlight = await db.query<AttemptRow>(
+      "select id, attempted_at, status from github_pr_review_attempts where installation_id = $1 and pr_number = $2 and attempted_at >= $3 and status = 'pending' order by attempted_at desc limit 1",
       [installationId, prNumber, new Date(Date.now() - DEBOUNCE_WINDOW_MS).toISOString()],
     );
 
-    if (recentSamePR[0]?.status === 'pending') {
+    if (inFlight.length > 0) {
       logger.info(
         { installationId, prNumber, debounceWindowMs: DEBOUNCE_WINDOW_MS },
         'Skipping review · another attempt is in flight',
@@ -484,19 +485,19 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
   try {
     const installation = await readReviewInstallation(db, installationId);
     if (!installation) return;
-    const codeGate = await assertWorkspaceCodeAccess(db, installation.user_id, {
+    // A review is AGI Code work billed to the installing account, so it passes
+    // the same gate as a coding task: the workspace's review control, a plan
+    // that includes Code, and managed-compute access with the Code feature
+    // (subscription, workspace policy, Code switch, spend limits). A rule that
+    // cannot be read throws to the catch below and no review runs.
+    const access = await authorizeGitHubCodeWork(db, installation.user_id, {
       act: 'review_pull_request',
     });
-    if (!codeGate.allowed) {
-      logger.info({ owner, repo, prNumber, code: codeGate.code }, codeGate.reason);
-      return;
-    }
-    const computeGate = await evaluateActiveWorkspacePolicy(db, installation.user_id, {
-      resource: 'managed_compute',
-      surface: 'api',
-    });
-    if (!computeGate.allowed) {
-      logger.info({ owner, repo, prNumber, code: computeGate.code }, computeGate.reason);
+    if (!access.allowed && access.refusal !== 'no_plan') {
+      logger.info(
+        { installationId, owner, repo, prNumber, refusal: access.refusal, code: access.code },
+        'GitHub PR review skipped: Code access refused',
+      );
       return;
     }
     if (!isManagedComputePrivateBetaEnabled()) {
@@ -530,20 +531,45 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
       return;
     }
     const { token } = resolved;
+
+    if (!access.allowed) {
+      logger.info(
+        { installationId, owner, repo, prNumber, trigger: target.trigger },
+        'GitHub PR review skipped: the installing account has no plan that includes AGI Code',
+      );
+      if (target.trigger === 'mention') {
+        await postIssueComment(token, owner, repo, prNumber, REVIEW_COPY_NO_PLAN);
+      }
+      return;
+    }
+    const { planTier } = access;
+
     if (!(await reviewBudgetAllows(db, target, token))) return;
 
+    // The pending row is what the debounce and the monthly cap count, so a
+    // review that could not record one would be invisible to both. Refuse it.
+    let pendingId: string | null = null;
     try {
       const pendingRows = await db.query<{ id: string }>(
         'insert into github_pr_review_attempts (installation_id, pr_number, repo_owner, repo_name, status) values ($1, $2, $3, $4, $5) returning id',
         [installationId, prNumber, owner, repo, 'pending'],
       );
-      attemptId = pendingRows[0]?.id ?? null;
+      pendingId = pendingRows[0]?.id ?? null;
     } catch (insertErr) {
       logger.warn(
         { insertErr, installationId, prNumber },
-        'Failed to record pending review attempt · proceeding without idempotency row',
+        'Failed to record pending review attempt · skipping the review',
       );
+      return;
     }
+    if (!pendingId) {
+      logger.warn(
+        { installationId, prNumber },
+        'Pending review attempt returned no id · skipping the review',
+      );
+      return;
+    }
+    attemptId = pendingId;
 
     const snapshot = await getPrReviewSnapshot(token, owner, repo, prNumber);
     const rawDiff = snapshot.diff;
@@ -589,9 +615,6 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
       return;
     }
 
-    const planTier = await resolveEntitledPlanTier(db, installation.user_id).catch(() =>
-      normalizeBillingPlanTier(null),
-    );
     const postedCommentBodies = await listPrReviewCommentBodies(token, owner, repo, prNumber).catch(
       (error: unknown) => {
         logger.warn(
@@ -616,7 +639,7 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
       preferredModel: installation.review_model,
       ownerUserId: installation.user_id,
       billingDb: ownerDb,
-      reviewRef: attemptId ?? `${installationId}:${owner}/${repo}#${prNumber}:${randomUUID()}`,
+      reviewRef: pendingId,
     });
 
     if (outcome.reason === 'usage-budget' && target.trigger === 'mention') {

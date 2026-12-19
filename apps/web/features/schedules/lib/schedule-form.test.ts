@@ -5,6 +5,7 @@ import {
   createInitialScheduleDraft,
   deriveScheduleName,
   INITIAL_SCHEDULE_DRAFT,
+  intervalUnitsForSweep,
   isoToZonedLocalInput,
   scheduleToDraft,
   validateAndBuildScheduleRequest,
@@ -233,6 +234,62 @@ describe('schedule form contract', () => {
         intervalValue: `Use an interval from ${describeSweepCadence().minimum} to 365 days.`,
       }),
     });
+  });
+
+  it('offers the interval units in which the sweep allows an interval', () => {
+    expect(intervalUnitsForSweep(15 * 60_000)).toEqual(['minutes', 'hours', 'days']);
+    expect(intervalUnitsForSweep(60 * 60_000)).toEqual(['hours', 'days']);
+    expect(intervalUnitsForSweep(6 * 60 * 60_000)).toEqual(['hours', 'days']);
+    expect(intervalUnitsForSweep(24 * 60 * 60_000)).toEqual(['days']);
+  });
+
+  it('accepts the shortest interval a fifteen-minute sweep allows, in minutes', () => {
+    const now = new Date('2026-07-15T12:00:00.000Z');
+    const quarterHourly = { sweepIntervalMs: 15 * 60_000 };
+
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'interval', intervalValue: '15', intervalUnit: 'minutes' }),
+        now,
+        quarterHourly,
+      ),
+    ).toMatchObject({ ok: true, payload: { intervalMs: 15 * 60_000 } });
+  });
+
+  // WEB-SCHEDULE-SWEEP-CADENCE-COPY-01
+  it('holds every cadence to the sweep the server reports', () => {
+    const now = new Date('2026-07-15T12:00:00.000Z');
+    const hourly = { sweepIntervalMs: 60 * 60_000 };
+
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'interval', intervalValue: '30', intervalUnit: 'minutes' }),
+        now,
+        hourly,
+      ),
+    ).toEqual({
+      ok: false,
+      errors: expect.objectContaining({
+        intervalValue: 'Use an interval from 1 hour to 365 days.',
+      }),
+    });
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'custom', cronExpression: '*/30 * * * *' }),
+        now,
+        hourly,
+      ),
+    ).toMatchObject({
+      ok: false,
+      errors: { cronExpression: expect.stringContaining('swept once an hour') },
+    });
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'interval', intervalValue: '2', intervalUnit: 'hours' }),
+        now,
+        hourly,
+      ),
+    ).toMatchObject({ ok: true });
   });
 
   it('allows an unchanged legacy interval through an unrelated edit but rejects a new one', () => {
