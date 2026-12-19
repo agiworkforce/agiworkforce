@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useCurrentUser } from '@/lib/identity/client';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -22,6 +22,14 @@ import {
   type ConnectorSource,
 } from '@agiworkforce/cloud-contracts';
 import { getCsrfToken } from '@/lib/client/csrf';
+import {
+  CONNECTORS_COMING_SOON_DETAIL,
+  connectorReleased,
+  describeCapabilityDenial,
+  type CapabilityDecision,
+} from '@agiworkforce/types';
+import { useCapabilityDecision } from '@agiworkforce/unified-chat';
+import { openUpgrade } from '@shared/lib/app-commands';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { buildSettingsBrowseHash } from '@/features/directory/routing';
 import {
@@ -299,7 +307,70 @@ function announceBrokerOutcome(
   });
 }
 
+const REFUSED_STATUS = 'policy_blocked';
+const UPGRADE_ACTION_LABEL = 'Upgrade';
+const SEE_WHY_ACTION_LABEL = 'See why';
+const BROWSE_CONNECTORS_ACTION_LABEL = 'Browse connectors';
+
+export interface ConnectorRefusalNotice {
+  message: string;
+  action: { label: string; onClick: () => void };
+}
+
+function openSettingsAt(hash: string): void {
+  window.location.hash = hash;
+}
+
+/**
+ * A sign-in the server refused before it began comes back with only a status,
+ * so the reason is read from what this page already knows: the connector not
+ * open yet, the plan or another capability decision for connectors, and
+ * otherwise the workspace's rules or the account's state, whose exact words
+ * the connector's page in Settings shows when Connect is tried there.
+ */
+export function connectorRefusalNotice(
+  connectorId: string,
+  name: string,
+  decision: CapabilityDecision | null,
+): ConnectorRefusalNotice {
+  if (!connectorReleased(connectorId)) {
+    return {
+      message: `${name} cannot be connected yet. ${CONNECTORS_COMING_SOON_DETAIL}`,
+      action: {
+        label: BROWSE_CONNECTORS_ACTION_LABEL,
+        onClick: () => openSettingsAt(buildSettingsBrowseHash('connectors')),
+      },
+    };
+  }
+  if (decision && !decision.allowed && decision.reason) {
+    const copy = describeCapabilityDenial(decision.reason);
+    return {
+      message: `${name} was not connected. ${copy.message} ${copy.suggestion}`,
+      action:
+        decision.reason === 'requires_upgrade'
+          ? {
+              label: UPGRADE_ACTION_LABEL,
+              onClick: () => openUpgrade((href) => window.location.assign(href)),
+            }
+          : {
+              label: SEE_WHY_ACTION_LABEL,
+              onClick: () => openSettingsAt(buildSettingsBrowseHash('connectors', connectorId)),
+            },
+    };
+  }
+  return {
+    message: `${name} was not connected. Your workspace's connector rules or an unconfirmed email address can block it.`,
+    action: {
+      label: SEE_WHY_ACTION_LABEL,
+      onClick: () => openSettingsAt(buildSettingsBrowseHash('connectors', connectorId)),
+    },
+  };
+}
+
 export function useBrokerOutcome(onConnected: () => void): void {
+  const connectorsDecision = useCapabilityDecision('canUseConnectors');
+  const decisionRef = useRef(connectorsDecision);
+  decisionRef.current = connectorsDecision;
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -317,6 +388,16 @@ export function useBrokerOutcome(onConnected: () => void): void {
       '',
       `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
     );
+
+    if (status === REFUSED_STATUS) {
+      const refusal = connectorRefusalNotice(
+        connectorId,
+        connectorDisplayName(connectorId),
+        decisionRef.current,
+      );
+      toast.error(refusal.message, { action: refusal.action });
+      return;
+    }
 
     if (!outcome) return;
 
