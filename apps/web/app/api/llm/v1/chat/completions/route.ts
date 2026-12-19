@@ -276,7 +276,10 @@ function resolveAgentOriginSurface(surface: CloudChatSurface): CloudAgentOriginS
 
 const CONVERSATION_RUN_CONFLICT_STATUS = 409;
 
-const DURABLE_TURN_UNREACHABLE_STATUS = 503;
+// The turn is held by a run that is still going, as with a conversation run
+// conflict. A 5xx here was resent by the CLI with a new Idempotency-Key, which
+// starts the turn a second time when no conversation id ties it to this run.
+const DURABLE_TURN_UNREACHABLE_STATUS = 409;
 
 /**
  * The answer when a durable turn stayed silent and could not be told the turn
@@ -312,9 +315,8 @@ function durableTurnUnreachableResponse(
       },
     });
   }
-  // A resend starts the turn again (without a conversation id nothing ties it
-  // to this run), so OpenAI-compatible SDKs, which retry a 5xx unless told not
-  // to, are told not to.
+  // OpenAI-compatible SDKs retry a 409 unless told not to, and a resend starts
+  // the turn again.
   headers['x-should-retry'] = 'false';
   return NextResponse.json(
     {
