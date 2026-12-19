@@ -5,15 +5,22 @@ import {
   WEB_SETTINGS_BUILT_IN_SECTIONS,
   WEB_SETTINGS_CONTENT_SECTIONS,
   WEB_SETTINGS_HOSTED_SECTIONS,
+  WEB_SETTINGS_PLUGINS_PANE,
   WEB_SETTINGS_SECTION_ALIASES,
   canonicalWebSettingsSection,
   isWebSettingsSection,
+  webPluginsFilterFor,
+  webSectionForPluginsFilter,
+  webSettingsPaneFor,
 } from '../../lib/web-settings-sections';
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
+  WEB_SETTINGS_FOLDED_INTO_PLUGINS,
   WEB_SETTINGS_NAV_GROUPS,
   SETTINGS_NAV_FEATURES,
   WEB_SETTINGS_NAV_PLACEMENTS,
+  foldNavBadges,
+  pluginPacksMaturityLabel,
   settingsSectionFromPath,
 } from '../web-settings-navigation';
 
@@ -96,11 +103,32 @@ describe('web settings answer every address from one section list', () => {
     );
   });
 
-  it('reaches every rendered section from the rail, or from Privacy for conversation data', () => {
+  it('reaches every rendered section from the rail, from Privacy, or from a Plugins kind', () => {
     const rail = new Set(railKeys(WEB_SETTINGS_NAV_GROUPS));
     expect(RENDERED.filter((key) => !rail.has(key)).sort()).toEqual(
-      [...REACHED_FROM_PRIVACY].sort(),
+      [...REACHED_FROM_PRIVACY, ...WEB_SETTINGS_FOLDED_INTO_PLUGINS].sort(),
     );
+    expect(rail.has(WEB_SETTINGS_PLUGINS_PANE)).toBe(true);
+  });
+
+  it('opens Plugins with the right kind for every address that names a folded section', () => {
+    for (const key of WEB_SETTINGS_FOLDED_INTO_PLUGINS) {
+      expect(settingsSectionFromPath(`/settings/${key}`)).toBe(key);
+      expect(webSettingsPaneFor(key)).toBe(WEB_SETTINGS_PLUGINS_PANE);
+      expect(webPluginsFilterFor(key)).toBe(key);
+      expect(webSectionForPluginsFilter(webPluginsFilterFor(key))).toBe(key);
+    }
+    expect(webSettingsPaneFor('plugins')).toBe(WEB_SETTINGS_PLUGINS_PANE);
+    expect(webPluginsFilterFor('plugins')).toBe('all');
+    expect(webSectionForPluginsFilter('all')).toBe('plugins');
+    expect(webSettingsPaneFor('general')).toBe('general');
+  });
+
+  it('moves a folded entry badge onto Plugins, keeping its count and sentence', () => {
+    const badge = { count: 2, description: '2 connectors need to be reconnected' };
+    expect(foldNavBadges({ connectors: badge })).toEqual({ plugins: badge });
+    expect(foldNavBadges({ general: badge })).toEqual({ general: badge });
+    expect(foldNavBadges(undefined)).toBeUndefined();
   });
 
   it('never lists a section twice in one rail', () => {
@@ -140,12 +168,7 @@ describe('web settings rail order', () => {
 
   it('keeps Customize after Settings, with Memory moved into Personalization', () => {
     expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual(['Settings', 'Customize']);
-    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Customize')).toEqual([
-      'skills',
-      'connectors',
-      'plugins',
-      'slack',
-    ]);
+    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Customize')).toEqual(['plugins', 'slack']);
     expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('memory');
   });
 
@@ -157,14 +180,16 @@ describe('web settings rail order', () => {
     expect(item?.keywords).toEqual(expect.arrayContaining(['memory', 'custom instructions']));
   });
 
-  it('keeps Account, Keyboard, Voice, and Connectors on the public settings rail', () => {
+  it('keeps Account, Keyboard, Voice, and Plugins on the public settings rail', () => {
     const labels = Object.fromEntries(
       WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) => [item.key, item.label]),
     );
     expect(labels['account']).toBe('Account');
     expect(labels['keyboard']).toBe('Keyboard');
     expect(labels['voice']).toBe('Voice');
-    expect(labels['connectors']).toBe('Connectors');
+    expect(labels['plugins']).toBe('Plugins');
+    expect(labels['connectors']).toBeUndefined();
+    expect(labels['skills']).toBeUndefined();
     expect(settingsSectionFromPath('/settings/account')).toBe('account');
     expect(settingsSectionFromPath('/settings/keyboard')).toBe('keyboard');
     expect(settingsSectionFromPath('/settings/voice')).toBe('voice');
@@ -222,14 +247,17 @@ describe('web settings rail maturity labels', () => {
     expect(Object.keys(SETTINGS_NAV_FEATURES).every((key) => hostedKeys.has(key as never))).toBe(
       true,
     );
-    expect(Object.keys(SETTINGS_NAV_FEATURES)).toEqual(
-      expect.arrayContaining(['plugins', 'computer-use']),
-    );
+    expect(Object.keys(SETTINGS_NAV_FEATURES)).toEqual(expect.arrayContaining(['computer-use']));
+  });
+
+  it('shows plugin packs maturity on the Plugins pane, not on the entry that also holds connectors', () => {
+    expect(pluginPacksMaturityLabel()).toBe(registryLabel('plugins'));
+    expect(SETTINGS_NAV_FEATURES['plugins']).toBeUndefined();
   });
 
   it('leaves generally available rows unlabelled', () => {
     const web = rows(WEB_SETTINGS_NAV_GROUPS);
-    for (const key of ['general', 'skills', 'connectors']) {
+    for (const key of ['general', 'plugins']) {
       expect(web.find((item) => item.key === key)?.maturityLabel).toBeUndefined();
     }
   });

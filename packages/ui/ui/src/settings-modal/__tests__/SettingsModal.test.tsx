@@ -1561,3 +1561,67 @@ describe('SettingsModal on a phone', () => {
     }
   });
 });
+
+describe('the combined Plugins pane', () => {
+  const hubDirectory = {
+    sections: ['connectors', 'skills', 'plugins'] as const,
+    connectors: {
+      entries: [{ id: 'notion', name: 'Notion', description: 'Pages', installed: true }],
+      sortOptions: ['name'] as const,
+    },
+    skills: { entries: [], manage: { rows: [] }, sortOptions: ['name'] as const },
+    plugins: { entries: [], manage: { rows: [] }, sortOptions: ['name'] as const },
+  };
+
+  it('renders the hub on Plugins when the surface opts in, with its custom connector action', () => {
+    const onFilterChange = vi.fn();
+    const onCustomConnectorOpenChange = vi.fn();
+    renderModal(
+      {
+        activeSection: 'plugins',
+        directoryAdapter: hubDirectory,
+        directoryHub: { filter: 'all', onFilterChange },
+        onCustomConnectorOpenChange,
+      },
+      { addCustomConnector: vi.fn() },
+    );
+    expect(screen.getByRole('region', { name: 'Your plugins' })).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Show' })).getByRole('button', {
+        name: 'Connectors',
+      }),
+    );
+    expect(onFilterChange).toHaveBeenCalledWith('connectors');
+    fireEvent.click(screen.getByRole('button', { name: /^Add$/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add custom connector' }));
+    expect(onCustomConnectorOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it('gives a kind override to that kind only', () => {
+    renderModal({
+      activeSection: 'plugins',
+      directoryAdapter: hubDirectory,
+      directoryHub: { filter: 'connectors', onFilterChange: vi.fn() },
+      sectionContent: { connectors: <p>Upgrade for connectors</p> },
+    });
+    expect(screen.getByText('Upgrade for connectors')).toBeTruthy();
+    expect(
+      screen.getByRole('searchbox', { name: 'Search plugins, connectors and skills' }),
+    ).toBeTruthy();
+  });
+
+  it('keeps one pane per kind when the surface does not opt in', () => {
+    renderModal({ activeSection: 'plugins', directoryAdapter: hubDirectory });
+    expect(screen.queryByRole('region', { name: 'Your plugins' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull();
+  });
+
+  it('sizes the desktop modal to the 64rem container, capped by the viewport', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.className).toContain('roomy:w-5xl');
+    expect(dialog.className).toContain('roomy:max-w-[96vw]');
+    expect(dialog.className).toContain('roomy:h-[min(90vh,800px)]');
+    expect(dialog.className).toContain('h-[100dvh] w-screen');
+  });
+});

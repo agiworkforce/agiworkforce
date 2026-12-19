@@ -842,7 +842,7 @@ for (const appearance of ['light', 'dark'] as const) {
     });
     await page.goto('/connectors', { waitUntil: 'domcontentloaded' });
     await settleConsent(page);
-    const search = page.getByPlaceholder('Search connectors', { exact: true });
+    const search = page.getByPlaceholder('Search plugins, connectors and skills', { exact: true });
     await expect(search).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', appearance);
 

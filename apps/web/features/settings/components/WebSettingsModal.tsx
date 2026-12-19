@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
@@ -11,7 +11,11 @@ import {
   SETTINGS_NAV_GROUP_DESKTOP,
   SETTINGS_NAV_GROUP_SETTINGS,
 } from '@agiworkforce/ui';
-import type { SettingsDataAdapter, SettingsNavGroupResolved } from '@agiworkforce/ui';
+import type {
+  SettingsDataAdapter,
+  SettingsModalProps,
+  SettingsNavGroupResolved,
+} from '@agiworkforce/ui';
 import {
   buildSettingsCustomConnectorHash,
   buildSettingsHash,
@@ -23,6 +27,10 @@ import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useCon
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
   canonicalWebSettingsSection,
+  webPluginsFilterFor,
+  webSectionForPluginsFilter,
+  webSettingsPaneFor,
+  WEB_SETTINGS_PLUGINS_PANE,
   type WebSettingsHostedSection,
   type WebSettingsPane,
 } from '../lib/web-settings-sections';
@@ -63,6 +71,8 @@ import { loadOnboardingSeed } from '@/features/onboarding/lib/onboarding-prefere
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
   WEB_SETTINGS_NAV_GROUPS,
+  foldNavBadges,
+  pluginPacksMaturityLabel,
   settingsSectionFromPath,
 } from './web-settings-navigation';
 import { SkillEditorDialog } from '@features/skills/components/SkillEditorDialog';
@@ -173,6 +183,11 @@ export function WebSettingsModal({
     }
   }, [open, initialSection, sectionFromPath]);
 
+  const paneSection = webSettingsPaneFor(activeSection);
+  const pluginsFilter = webPluginsFilterFor(activeSection);
+  const activeSectionRef = useRef(activeSection);
+  activeSectionRef.current = activeSection;
+
   const handleSectionChange = useCallback((requested: string) => {
     const key = canonicalWebSettingsSection(requested);
     setActiveSection(key);
@@ -201,7 +216,11 @@ export function WebSettingsModal({
     setCustomConnectorOpen(next);
     const hash = next
       ? buildSettingsCustomConnectorHash()
-      : buildSettingsHash(SETTINGS_SECTION_CONNECTORS);
+      : buildSettingsHash(
+          webSettingsPaneFor(activeSectionRef.current) === WEB_SETTINGS_PLUGINS_PANE
+            ? activeSectionRef.current
+            : SETTINGS_SECTION_CONNECTORS,
+        );
     if (hash && window.location.hash !== hash) replaceSettingsHash(hash);
   }, []);
 
@@ -218,7 +237,7 @@ export function WebSettingsModal({
     [getToken],
   );
 
-  const skills = useSkillsSettingsAdapter({ open, activeSection, authedHeaders });
+  const skills = useSkillsSettingsAdapter({ open, activeSection: paneSection, authedHeaders });
   const openCustomConnector = useCallback(
     () => handleCustomConnectorOpenChange(true),
     [handleCustomConnectorOpenChange],
@@ -239,6 +258,15 @@ export function WebSettingsModal({
   );
 
   const adapter: SettingsDataAdapter = connectors.adapter;
+  const navBadges = useMemo(() => foldNavBadges(connectors.navBadges), [connectors.navBadges]);
+  const directoryHub = useMemo<NonNullable<SettingsModalProps['directoryHub']>>(() => {
+    const packsMaturityLabel = pluginPacksMaturityLabel();
+    return {
+      filter: pluginsFilter,
+      onFilterChange: (filter) => handleSectionChange(webSectionForPluginsFilter(filter)),
+      ...(packsMaturityLabel ? { packsMaturityLabel } : {}),
+    };
+  }, [pluginsFilter, handleSectionChange]);
   const skillsDecision = useCapabilityDecision('canUseSkills');
   const pluginsDecision = useCapabilityDecision('canUsePlugins');
 
@@ -323,16 +351,17 @@ export function WebSettingsModal({
         <SettingsModal
           open={open}
           onClose={onClose}
-          activeSection={activeSection}
+          activeSection={paneSection}
           onSectionChange={handleSectionChange}
           sectionContent={sectionContent}
           navGroups={navGroups}
           adapter={adapter}
           directoryAdapter={connectors.directoryAdapter}
           directoryHeaderActions={connectors.directoryHeaderActions}
-          navBadges={connectors.navBadges}
+          navBadges={navBadges}
           openCustomConnector={customConnectorOpen}
           onCustomConnectorOpenChange={changeCustomConnectorOpen}
+          directoryHub={directoryHub}
           workRole={workRole}
         />
         <SkillEditorDialog {...skills.skillEditorProps} />
