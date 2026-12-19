@@ -13,7 +13,7 @@
     "canUseSkills",
     "canUseCamera"
   ],
-  "pro": [
+  "premium": [
     "canChat",
     "canUseImages",
     "canUploadFiles",

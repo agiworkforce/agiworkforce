@@ -20,7 +20,7 @@ type ScanModule7 = typeof import('@/lib/feature-flags/flag-store');
 const mocks = vi.hoisted(() => ({
   definitions: [] as unknown[],
   signaling: vi.fn(),
-  planTier: vi.fn(async (): Promise<string> => 'pro'),
+  planTier: vi.fn(async (): Promise<string> => 'premium'),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -125,7 +125,7 @@ const claimRequest = () => post('/api/pair/claim', { code: 'ABCD1234WXYZ' });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.planTier.mockResolvedValue('pro');
+  mocks.planTier.mockResolvedValue('premium');
   mocks.definitions = [];
   mocks.signaling.mockImplementation(
     async () => new Response(JSON.stringify({ error: 'unused' }), { status: 502 }),
@@ -219,7 +219,7 @@ describe('Remote Control pairing is a paid plan feature', () => {
     expect(mocks.signaling).not.toHaveBeenCalled();
   });
 
-  it.each(['basic', 'pro', 'max_15x', 'team', 'enterprise'])(
+  it.each(['basic', 'premium', 'ultra', 'team', 'enterprise'])(
     'reaches the relay for a %s account',
     async (plan) => {
       mocks.planTier.mockResolvedValue(plan);

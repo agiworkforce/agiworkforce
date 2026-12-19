@@ -82,15 +82,15 @@ your local currency. The pricing page carries the price of each seat type.
 
 ## Monthly and yearly billing
 
-{{PLAN.basic}}, {{PLAN.pro}}, {{PLAN.max}} and {{PLAN.max_15x}} are billed
+{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed
 monthly only; {{PLAN.team}} can be billed monthly or yearly.
 
-If you already pay yearly for {{PLAN.pro}}, nothing changes. Your subscription keeps its
+If you already pay yearly for {{PLAN.premium}}, nothing changes. Your subscription keeps its
 price and renews yearly until you switch to monthly or cancel. Once you switch
 to monthly, yearly billing is no longer available for that plan.
 
 **Switch to monthly billing** in Settings, Billing makes the switch when your
-yearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.max_15x}} moves you to
+yearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.ultra}} moves you to
 that plan's monthly price straight away, and the unused part of your year is credited
 toward future invoices.
 

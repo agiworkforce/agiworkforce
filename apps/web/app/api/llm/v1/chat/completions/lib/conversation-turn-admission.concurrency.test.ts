@@ -31,7 +31,7 @@ type CloudAgentRunServiceModule = typeof import('@/lib/services/cloud-agent-run-
 
 const USER = 'user-1';
 const CONVERSATION = '0190a000-0000-7000-8000-0000000000c1';
-const PLAN = 'pro';
+const PLAN = 'premium';
 const CEILING = getPlanMaxConcurrentTurns(PLAN);
 
 const input = {

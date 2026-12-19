@@ -43,7 +43,7 @@ const input = {
   db: {} as never,
   userId: 'user-1',
   organizationId: null,
-  planTier: 'pro',
+  planTier: 'premium',
   modelKey: 'tool-model',
   connectors: ['linear'],
   allowedTools: [],
@@ -75,7 +75,7 @@ describe('buildArtifactConnectorPlan connector decision', () => {
 
     expect(mocks.connectorsAllowed).toHaveBeenCalledWith(input.request, 'user-1', {
       organizationId: null,
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       chatSurface: 'unknown',
     });
     expect(mocks.loadCatalog).toHaveBeenCalled();

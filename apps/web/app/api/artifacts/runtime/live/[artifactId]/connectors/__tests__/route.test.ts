@@ -80,7 +80,7 @@ describe('GET /api/artifacts/runtime/live/[artifactId]/connectors', () => {
     });
     mocks.assertAccountActive.mockResolvedValue(undefined);
     mocks.readOwnedRunnableArtifact.mockResolvedValue(OWNED);
-    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'pro' });
+    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'premium' });
     mocks.gate.mockResolvedValue(null);
     mocks.describeArtifactConnectors.mockResolvedValue([{ id: 'github', ready: true }]);
   });
@@ -157,7 +157,7 @@ describe('GET /api/artifacts/runtime/live/[artifactId]/connectors', () => {
       expect.objectContaining({
         userId: 'user-1',
         organizationId: null,
-        planTier: 'pro',
+        planTier: 'premium',
         connectors: ['github'],
       }),
     );

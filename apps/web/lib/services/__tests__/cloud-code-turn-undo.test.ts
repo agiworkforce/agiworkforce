@@ -88,9 +88,14 @@ describe('undoCloudCodeTurnFiles', () => {
     const executor = sandbox();
     const db = stubDb([{ step_index: 1, checkpoint: { path: 'hello.py', existed: false } }]);
 
-    const result = await undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', TURN_ID, [
-      'hello.py',
-    ]);
+    const result = await undoCloudCodeTurnFiles(
+      db as never,
+      OWNER,
+      SESSION_ID,
+      'premium',
+      TURN_ID,
+      ['hello.py'],
+    );
 
     expect(result.restored).toEqual(['hello.py']);
     expect(executor.removeFile).toHaveBeenCalledWith('/home/user/hello.py');
@@ -104,7 +109,7 @@ describe('undoCloudCodeTurnFiles', () => {
       { step_index: 1, checkpoint: { path: 'a.ts', existed: true, content: 'old\n' } },
     ]);
 
-    await undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', TURN_ID, ['./a.ts']);
+    await undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'premium', TURN_ID, ['./a.ts']);
 
     expect(executor.writeFile).toHaveBeenCalledWith({ path: '/home/user/a.ts', content: 'old\n' });
     expect(executor.removeFile).not.toHaveBeenCalled();
@@ -117,7 +122,7 @@ describe('undoCloudCodeTurnFiles', () => {
       { step_index: 3, checkpoint: { path: 'a.ts', existed: true, content: 'second' } },
     ]);
 
-    await undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', TURN_ID, ['a.ts']);
+    await undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'premium', TURN_ID, ['a.ts']);
 
     expect(executor.writeFile).toHaveBeenCalledWith({ path: '/home/user/a.ts', content: 'first' });
   });
@@ -126,7 +131,7 @@ describe('undoCloudCodeTurnFiles', () => {
     sandbox();
     const db = stubDb([{ step_index: 1, checkpoint: { path: 'hello.py', existed: false } }]);
 
-    await undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', TURN_ID, ['hello.py']);
+    await undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'premium', TURN_ID, ['hello.py']);
 
     const read = db.calls.find((call) => /from cloud_code_agent_steps/.test(call.sql));
     expect(read?.sql).toContain('t.user_id = $3');
@@ -141,7 +146,7 @@ describe('undoCloudCodeTurnFiles', () => {
     ]);
 
     await expect(
-      undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', TURN_ID, [
+      undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'premium', TURN_ID, [
         'hello.py',
         'logo.png',
       ]),
@@ -156,7 +161,7 @@ describe('undoCloudCodeTurnFiles', () => {
 
     for (const file of ['other.py', '../etc/passwd', '/etc/passwd']) {
       await expect(
-        undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', TURN_ID, [file]),
+        undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'premium', TURN_ID, [file]),
       ).rejects.toBeInstanceOf(CloudCodeValidationError);
     }
   });
@@ -166,17 +171,17 @@ describe('undoCloudCodeTurnFiles', () => {
     const db = stubDb([]);
 
     await expect(
-      undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', 'not-a-turn', ['a.ts']),
+      undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'premium', 'not-a-turn', ['a.ts']),
     ).rejects.toBeInstanceOf(CloudCodeValidationError);
     await expect(
-      undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'pro', TURN_ID, []),
+      undoCloudCodeTurnFiles(db as never, OWNER, SESSION_ID, 'premium', TURN_ID, []),
     ).rejects.toBeInstanceOf(CloudCodeValidationError);
     await expect(
       undoCloudCodeTurnFiles(
         stubDb([], sessionRow({ state: 'closed' })) as never,
         OWNER,
         SESSION_ID,
-        'pro',
+        'premium',
         TURN_ID,
         ['a.ts'],
       ),

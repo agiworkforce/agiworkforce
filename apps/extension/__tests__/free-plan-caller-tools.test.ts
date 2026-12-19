@@ -19,7 +19,7 @@ describe('Free plan chats without caller tools', () => {
     expect(planAllowsChatBrowserTools('free')).toBe(false);
     expect(planAllowsChatBrowserTools(null)).toBe(false);
     expect(planAllowsChatBrowserTools(undefined)).toBe(false);
-    expect(planAllowsChatBrowserTools('pro')).toBe(true);
+    expect(planAllowsChatBrowserTools('premium')).toBe(true);
     expect(planAllowsChatBrowserTools('max')).toBe(true);
   });
 

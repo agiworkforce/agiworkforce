@@ -667,7 +667,7 @@ describe('a picture or video asked for inside a chat before sharing with AI prov
     });
     useWaitlistStore.setState({ cloudUnlocked: true });
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useModelStore.getState().setModel(requireMobileCloudModel().id);
     seedThread([QUESTION], 'cloud');
     try {
@@ -784,7 +784,7 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
     withdrawCloudProviderConsent();
     useChatAppModeStore.setState({ appMode: 'local' });
     uninstallDoor = installCloudModeDoor();
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useChatStore.setState({
       conversations: [
         {

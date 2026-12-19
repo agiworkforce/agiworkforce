@@ -252,6 +252,9 @@
     "plan_key_migration_0446_backup": {
       "createdAt": "migrated_at"
     },
+    "plan_key_migration_0474_backup": {
+      "createdAt": "migrated_at"
+    },
     "plugin_installations": {
       "createdAt": "installed_at"
     },

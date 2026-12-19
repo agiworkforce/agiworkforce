@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { formatCredits, isProPlanTier } from '@agiworkforce/types';
+import { formatCredits, isPremiumPlanTier } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { getIdentityUser } from '@/lib/server/identity';
 import {
@@ -225,7 +225,7 @@ export async function referralTrialDays(
   userId: string,
   plan: string,
 ): Promise<number | null> {
-  if (!isProPlanTier(plan)) return null;
+  if (!isPremiumPlanTier(plan)) return null;
   const [row] = await db.query<{ id: string }>(
     `select id from public.referrals
       where referred_user_id = $1 and status = 'signed_up'

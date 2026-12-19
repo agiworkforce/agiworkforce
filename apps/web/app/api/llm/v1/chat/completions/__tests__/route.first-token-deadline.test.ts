@@ -289,8 +289,8 @@ beforeEach(() => {
   mockGetSubscription.mockResolvedValue({
     id: 'sub_1',
     status: 'active',
-    plan_tier: 'max_15x',
-    stripe_price_id: 'price_max_15x',
+    plan_tier: 'ultra',
+    stripe_price_id: 'price_ultra',
     current_period_start: new Date().toISOString(),
     current_period_end: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
   });

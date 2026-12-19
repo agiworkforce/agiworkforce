@@ -231,7 +231,7 @@ function processed() {
     conversationId: CONVERSATION_ID,
     provider: 'openai',
     requestedModel: 'fixture-model',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     chatRequest: { ...storedRequest, messages: [] },
     llmRequest: { model: 'fixture-model', messages: [], max_tokens: 4096, stream: true },
     quotaWarningHeader: null,
@@ -262,7 +262,7 @@ beforeEach(() => {
     ok: true,
     userId: 'user-1',
     token: 'fixture',
-    subscription: { plan_tier: 'pro' },
+    subscription: { plan_tier: 'premium' },
   });
   mocks.turnSlot.mockImplementation(async (_caller: unknown, dispatch: () => Promise<Response>) =>
     dispatch(),

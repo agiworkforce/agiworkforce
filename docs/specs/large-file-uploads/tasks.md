@@ -1,8 +1,27 @@
 # Large chat file uploads: tasks
 
-Status: In progress
+Status: Built on main, not yet deployed or closed; records and deployment steps open
 Owner: Chat attachments maintainers
-Last updated: 2026-12-05
+Last updated: 2026-12-12
+
+Status on 2026-12-12 (checked against origin/main; individual package claims below were not
+re-verified line by line):
+
+- Landed on main: migration `apps/web/db/neon/0422_chat_file_intakes.sql` (added in `e832e4ec28`),
+  the intake server module `apps/web/lib/server/chat-file-intake/` (33 tracked files), the intake
+  workflow `apps/web/lib/workflows/chat-file-intake-workflow.ts`, the sweeper route
+  `apps/web/app/api/cron/sweep-chat-file-intakes/route.ts`, the file routes under
+  `apps/web/app/api/files/` (`uploads`, `uploads/[uploadId]/parts`, `intakes/[intakeId]`, `[id]/pages`,
+  `[id]/text`), prepared-attachment use in the completions route
+  (`prepared-attachments.ts`, `tool-loop.large-file.test.ts`), the scanner service
+  `services/upload-scanner/`, and the mobile upload path (`apps/mobile/__tests__/api-upload-parts.test.ts`).
+  The "built in the working tree, nothing is committed" lines below (2026-11-15) are out of date.
+- Open, tracked as known flaws: `WEB-LARGE-FILE-OCR-UNWIRED-01`, `WEB-LARGE-FILE-REATTACH-INTAKE-01`,
+  `WEB-LARGE-FILE-MAX-SIZE-PREP-UNRUN-01`, `WEB-LARGE-FILE-ADVISORY-LOCK-FAKE-ONLY-01`,
+  `WEB-LARGE-FILE-INFLIGHT-CAP-PER-SCOPE-01` in `audit/registers/known-flaws.md`.
+- Still open here: the Records below (G0 confirmation, mobile 0.0.1 build id, wave closes), the
+  deployment steps, and P18 (canonical documentation; `docs/architecture/overview.md` mentions the feature,
+  no spec content has moved). Do not delete this folder until P18 has run.
 
 Work packages for `spec.md`. Each package is one engineer's work and one pull
 request. Rules for the list:
@@ -125,15 +144,15 @@ Filled in by the person running the build; nothing here is a commit.
   packages present in the tree): not yet. `P17` does not start until this line
   is filled.
 - Wave closes (date, generated indexes regenerated, chain result): not
-  recorded for any wave. Waves 1 to 6 are built in the working tree; no wave
-  close is recorded as running the guard chain or `pnpm typecheck:all`, and
-  nothing is committed (checked on 2026-11-15).
+  recorded for any wave. The code is on main (see the status above), but no wave
+  close is recorded as running the guard chain or `pnpm typecheck:all`
+  (checked 2026-12-12).
 
 ## Wave 1
 
 ### P1 Hydration decides from stored size (the rollback floor)
 
-Status: built, uncommitted. Size S. Depends on: G0.
+Status: built, landed on main (per-package not re-verified 2026-12-12). Size S. Depends on: G0.
 
 Files:
 
@@ -182,7 +201,7 @@ Tested locally (vitest in `apps/web` through its package script):
 
 ### P2 Schema 0422, the schema helper and chat-file erasure
 
-Status: built, uncommitted; 0422 not applied anywhere but local throwaway
+Status: built, landed on main (per-package not re-verified 2026-12-12); 0422 not applied anywhere but local throwaway
 databases (`appliedThrough` 421). It also holds
 `listScannedChatFileAssets` in `media-assets.ts`, the reader that keeps the
 scan-hash check. Size M. Depends on: G0.
@@ -343,7 +362,7 @@ Tested locally:
 
 ### P4 Plan fields in the billing catalog
 
-Status: built, uncommitted. Size S. Depends on: G0.
+Status: built, landed on main (per-package not re-verified 2026-12-12). Size S. Depends on: G0.
 
 Files:
 
@@ -402,7 +421,7 @@ delaying fake endpoint; existing callers unchanged.
 
 ### P6 Shared contract
 
-Status: built, uncommitted. Size M. Depends on: G0.
+Status: built, landed on main (per-package not re-verified 2026-12-12). Size M. Depends on: G0.
 
 Files:
 
@@ -471,7 +490,7 @@ above 800,000 ms (one step function's maximum).
 
 ### P19 Backups never read a large chat file
 
-Status: built, uncommitted. Size S. Depends on: G0. Wave 1 because it must be in the
+Status: built, landed on main (per-package not re-verified 2026-12-12). Size S. Depends on: G0. Wave 1 because it must be in the
 first web deploy (deployment step 5), before any large file exists; the
 chosen fix needs no new storage port, so it does not wait for `P5` (the
 assessor's alternative, a streamed copy, would; Owner decisions, L).
@@ -520,7 +539,7 @@ table or column of 0422.
 
 ### P20 Rollback floor in the release tooling
 
-Status: built, uncommitted; `scripts/config/rollback-floor.json` holds
+Status: built, landed on main (per-package not re-verified 2026-12-12); `scripts/config/rollback-floor.json` holds
 `{"web": null}` until deployment step 5. Size S. Depends on: G0.
 
 Files:
@@ -550,7 +569,7 @@ recorded the choice is today's"; every existing case unchanged;
 
 ### P3 Scanner protocol 2
 
-Status: built, uncommitted; not deployed to Fly. Size L. Depends on: P6 (the new limits test reads
+Status: built, landed on main (per-package not re-verified 2026-12-12); not deployed to Fly. Size L. Depends on: P6 (the new limits test reads
 `CHAT_LARGE_FILE_MAX_BYTES`).
 
 Files:
@@ -682,7 +701,7 @@ upload-inspection guard's required patterns still match.
 
 ### P8 Preparation by kind
 
-Status: built, uncommitted. The stated-maximum test is written but has not
+Status: built, landed on main (per-package not re-verified 2026-12-12). The stated-maximum test is written but has not
 run (`plan.md`, step 2). Size L. Depends on: P2, P5, P6.
 
 Files:
@@ -757,7 +776,7 @@ the project-knowledge and `pdf-attachment-content` suites stay green;
 
 ### P9 Sandbox staging from storage
 
-Status: built, uncommitted. Size S. Depends on: P6.
+Status: built, landed on main (per-package not re-verified 2026-12-12). Size S. Depends on: P6.
 
 Files:
 
@@ -783,7 +802,7 @@ unchanged.
 
 ### P10 Shared upload client
 
-Status: built, uncommitted. Size M. Depends on: P6.
+Status: built, landed on main (per-package not re-verified 2026-12-12). Size M. Depends on: P6.
 
 Files:
 
@@ -834,7 +853,7 @@ and `apps/web/features/chat/services/chat-attachment-upload.test.ts`.
 
 ### P13 Downloads
 
-Status: built, uncommitted. Size S. Depends on: P5, P6 (the capability header name, the
+Status: built, landed on main (per-package not re-verified 2026-12-12). Size S. Depends on: P5, P6 (the capability header name, the
 token and `hasClientCapability`).
 
 Files:
@@ -927,7 +946,7 @@ today" and "open_file and search_files read a small file exactly as today".
 
 ### P12 Intake engine: states, scanner client, workflow, seal, sweeper
 
-Status: built, uncommitted. The sweeper is gated on the schema only and runs
+Status: built, landed on main (per-package not re-verified 2026-12-12). The sweeper is gated on the schema only and runs
 with the flag off. Size L (the largest package; it cannot be split without
 merging modules that nothing imports). Depends on: P2, P3 (the protocol
 fixture), P4, P5, P6, P7, P8, P11 (its reindex request).
@@ -1098,7 +1117,7 @@ answering with `P3`'s fixture shapes, a fake clock):
 
 ### P15 Using large files in a turn
 
-Status: built, uncommitted. Research turns charge the ledger per call and a
+Status: built, landed on main (per-package not re-verified 2026-12-12). Research turns charge the ledger per call and a
 resume restores the file tools; the research change sits in
 `research-loop.ts`, outside this package's list as first written. Size
 L. Depends on: P1, P2, P6, P8, P9, P11.
@@ -1190,7 +1209,7 @@ Tested locally:
 
 ### P14 Upload and intake routes, admission, readiness, handshake
 
-Status: built, uncommitted. Large creates are serialised per person by an
+Status: built, landed on main (per-package not re-verified 2026-12-12). Large creates are serialised per person by an
 advisory lock, tested against a fake database only. Size M. Depends on: P2, P4, P6, P12.
 
 Files:
@@ -1291,7 +1310,7 @@ entry for this package.
 
 ### P16 Web: handshake token and upload path
 
-Status: built, uncommitted; the Playwright spec has not run. The token is
+Status: built, landed on main (per-package not re-verified 2026-12-12); the Playwright spec has not run. The token is
 sent on `/api/me` (`apps/web/shared/services/me-request.ts`) and the composer
 keeps a file whose cancel came too late visible, whether the intake was
 noted from the `202` or from the session `DELETE` answer. Size S. Depends
@@ -1428,8 +1447,7 @@ or false", with every existing case unchanged.
 
 ### P18 Records and canonical documentation
 
-Status: built, uncommitted (2026-11-15), against waves 1 to 6 as they stand
-in the working tree rather than merged. Size S. Depends on: waves 1 to 6 merged. It changes no code.
+Status: not done (checked 2026-12-12); waves 1 to 6 are on main. Size S. Depends on: waves 1 to 6 merged. It changes no code.
 
 Files:
 

@@ -1933,7 +1933,7 @@ mod tests {
 
         // An upgrade inside the cache lifetime: the cached Free refusal asks
         // again and the request goes.
-        *stated_tier.lock().expect("tier lock") = Some("pro");
+        *stated_tier.lock().expect("tier lock") = Some("premium");
         crate::tier_cache::forget_process_tier_read();
         let sent = managed_send(&model)
             .await
@@ -2431,7 +2431,7 @@ mod tests {
 
         // A renewed credential that outlives the renewal window, so only the
         // first check renews and the loop below meets the stored rejection.
-        let deployment = DeviceDeployment::start(MeAnswer::Plan("pro"), 7 * 24 * 3600).await;
+        let deployment = DeviceDeployment::start(MeAnswer::Plan("premium"), 7 * 24 * 3600).await;
 
         // Lapsed token, valid refresh, paid plan: renewed, then read, then run.
         can_start(Resumed)
@@ -2497,7 +2497,7 @@ mod tests {
 
         // The renewed credential lapses inside the renewal window, so every
         // check below renews the session again before it reads the plan.
-        let deployment = DeviceDeployment::start(MeAnswer::Plan("pro"), 3600).await;
+        let deployment = DeviceDeployment::start(MeAnswer::Plan("premium"), 3600).await;
         can_start(Resumed)
             .await
             .expect("a paid account's resumed thread starts");
@@ -2680,7 +2680,7 @@ mod tests {
         );
 
         // The server is back and the account is paid: the same resend goes.
-        deployment.state(Some("pro"));
+        deployment.state(Some("premium"));
         let sent = managed_send_as(Resumed, &model)
             .await
             .expect("the fixture refuses the chat");
@@ -2803,7 +2803,7 @@ mod tests {
 
         // The server answers and the account is paid: the resend inside the
         // interval asks again and goes.
-        deployment.state(Some("pro"));
+        deployment.state(Some("premium"));
         let sent = managed_send_as(Resumed, &model)
             .await
             .expect("the fixture refuses the chat");
@@ -3185,7 +3185,7 @@ mod tests {
     fn the_developer_surface_plan_refusal_reaches_the_terminal_as_the_paywall() {
         let sentence = "Your plan does not include Cloud in the CLI and VS Code. Upgrade to Premium, Max, Ultra, Team, or Enterprise to use it.";
         let body = format!(
-            r#"{{"error":{{"code":"developer_surface_plan_required","message":"{sentence}","requiredTier":"pro","type":"invalid_request_error"}}}}"#
+            r#"{{"error":{{"code":"developer_surface_plan_required","message":"{sentence}","requiredTier":"premium","type":"invalid_request_error"}}}}"#
         );
         let error = map_llm_error(agiworkforce_llm::classify_error_response(
             "managed_cloud",
@@ -3216,7 +3216,7 @@ mod tests {
 
     #[test]
     fn classified_managed_cloud_429_paywall_maps_to_cli_paywall() {
-        let paywall_body = r#"{"kind":"paywall","feature":"chat","requiredTier":"pro","reason":"Pro features require upgrade"}"#;
+        let paywall_body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Premium features require upgrade"}"#;
         let llm =
             agiworkforce_llm::classify_error_response("agiworkforce", "m", 429, None, paywall_body);
         let err = map_llm_error(llm);
@@ -3444,7 +3444,7 @@ mod tests {
         );
         assert_ne!(
             err.exit_code(),
-            crate::errors::CliError::paywall("chat", "pro", "quota").exit_code()
+            crate::errors::CliError::paywall("chat", "premium", "quota").exit_code()
         );
     }
 

@@ -560,7 +560,7 @@ describe('cloudAccountSettings', () => {
 
     it('never infers admin rights when the server did not grant them', async () => {
       mocks.cloudFetch.mockResolvedValue(
-        jsonResponse({ organization: null, access: { plan: 'pro', maxMembers: null } }),
+        jsonResponse({ organization: null, access: { plan: 'premium', maxMembers: null } }),
       );
 
       await expect(getCloudOrganizationOverview()).resolves.toEqual({

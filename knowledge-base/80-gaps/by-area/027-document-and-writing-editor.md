@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 27. Document and writing editor
 
-98 open gaps that touch this area. Area page: [20-features/027-document-and-writing-editor](../../20-features/027-document-and-writing-editor/README.md).
+99 open gaps that touch this area. Area page: [20-features/027-document-and-writing-editor](../../20-features/027-document-and-writing-editor/README.md).
 
 ## CMP-M54
 
@@ -340,13 +340,13 @@ revision: "f51d16e747"
 
 ## GAP-F027-03-NOTBUILT
 
-**Rich text editing, find and word count: not built on Mobile, Chrome**
+**Rich text editing, find and word count: not built on Web, Mobile, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, Chrome
+- Apps: Web, Mobile, Chrome
 - Features: [F027-03](../../20-features/027-document-and-writing-editor/F027-03-rich-text-editing-find-and-word-count.md)
 - Requirement items: S27.02, S27.13, S27.14
-- Detail: Mobile: S27.02, S27.13, S27.14; Chrome: S27.02, S27.13, S27.14
+- Detail: Web: S27.13, S27.14; Mobile: S27.02, S27.13, S27.14; Chrome: S27.02, S27.13, S27.14
 
 ## GAP-F027-04-01
 
@@ -649,6 +649,16 @@ revision: "f51d16e747"
 - Features: [F027-08](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 - Requirement items: S27.15, S27.16, S27.17, S27.18, S27.19, S27.20, S27.21
 - Detail: Mobile: S27.15, S27.16, S27.17, S27.18, S27.19, S27.20, S27.21; VS Code: S27.17, S27.18, S27.19, S27.20, S27.21; Chrome: S27.16, S27.17, S27.18, S27.19, S27.20
+
+## GAP-F027-08-PARTLY
+
+**Selection actions: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F027-08](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
+- Requirement items: S27.16, S27.17, S27.18, S27.19, S27.20, S27.21
+- Detail: Web S27.16: Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Web S27.17: Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Web S27.18: Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Web S27.19: Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Web S27.20: Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Web S27.21: Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Desktop S27.16: Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for thi
 
 ## GAP-F027-09-01
 

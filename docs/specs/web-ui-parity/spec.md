@@ -2,7 +2,11 @@
 
 Status: In progress
 Owner: Web chat
-Last updated: 2026-11-13
+Last updated: 2026-12-12
+
+Checked 2026-12-12: still in progress (open items in [tasks.md](tasks.md)). The prompt statements
+below are dated: the stable chat system prompt is now version 26
+(`apps/web/lib/prompts/chat-system-prompt.ts:2136`), not @6.
 
 ## Scope and evidence
 

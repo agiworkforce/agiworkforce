@@ -13,7 +13,7 @@ const APP_DIR = join(__dirname, '..', '..', '..', '..', 'app');
 function notices(overrides: Partial<BillingPlanNoticesProps>) {
   return render(
     <BillingPlanNotices
-      planLabel="Pro"
+      planLabel="Premium"
       status="active"
       billingSource="stripe"
       isEnterprise={false}

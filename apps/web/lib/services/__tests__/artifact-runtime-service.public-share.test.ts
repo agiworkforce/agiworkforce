@@ -46,7 +46,7 @@ function input(overrides: Record<string, unknown> = {}) {
     subject: { kind: 'published' as const, publishedArtifactId: 'publication-1' },
     prompt: 'list my open issues',
     route: ROUTE,
-    planTier: 'pro',
+    planTier: 'premium',
     signal: new AbortController().signal,
     plan: CONNECTOR_PLAN,
     idempotencyKey: null,

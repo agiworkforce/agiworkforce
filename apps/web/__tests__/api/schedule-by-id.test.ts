@@ -42,7 +42,7 @@ describe('/api/schedules/[id]', () => {
     vi.mocked(setScheduleEnabled).mockResolvedValue(schedule as never);
     vi.mocked(deleteSchedule).mockResolvedValue();
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
     } as never);
   });
@@ -75,7 +75,7 @@ describe('/api/schedules/[id]', () => {
       'task-1',
       { name: 'Updated' },
       {
-        planTier: 'pro',
+        planTier: 'premium',
       },
     );
   });

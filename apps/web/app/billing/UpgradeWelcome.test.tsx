@@ -10,7 +10,7 @@ type MockSubscription = {
 } | null;
 
 const billingState = vi.hoisted(() => ({
-  subscription: { tier: 'pro', status: 'active' } as MockSubscription,
+  subscription: { tier: 'premium', status: 'active' } as MockSubscription,
   initialized: true,
   refreshUser: vi.fn(async () => {}),
 }));
@@ -40,7 +40,7 @@ import {
 
 const PLAN_LABEL = {
   basic: getBillingPlanPricing('basic').label,
-  max_15x: getBillingPlanPricing('max_15x').label,
+  ultra: getBillingPlanPricing('ultra').label,
 } as const;
 
 const PERIOD_END_UNIX = Math.floor(Date.UTC(2026, 8, 14) / 1000);
@@ -61,7 +61,7 @@ function welcomeRoot(): HTMLElement {
 
 describe('UpgradeWelcome', () => {
   beforeEach(() => {
-    billingState.subscription = { tier: 'pro', status: 'active' };
+    billingState.subscription = { tier: 'premium', status: 'active' };
     billingState.initialized = true;
     billingState.refreshUser.mockClear();
     planChange.fetchPlanChangeState.mockReset();
@@ -79,22 +79,22 @@ describe('UpgradeWelcome', () => {
 
   it('does not mistake the previous paid tier for the checkout target', () => {
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="max_15x" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="ultra" sessionId={SESSION} />,
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Payment received' })).toBeInTheDocument();
-    expect(screen.getByText(`Activating your ${PLAN_LABEL.max_15x} plan…`)).toBeInTheDocument();
+    expect(screen.getByText(`Activating your ${PLAN_LABEL.ultra} plan…`)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /welcome to/i })).toBeNull();
     unmount();
   });
 
   it('requires the exact target to have an entitled status before claiming activation', () => {
-    billingState.subscription = { tier: 'max_15x', status: 'canceled' };
+    billingState.subscription = { tier: 'ultra', status: 'canceled' };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="max_15x" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="ultra" sessionId={SESSION} />,
     );
 
-    expect(screen.getByText(`Activating your ${PLAN_LABEL.max_15x} plan…`)).toBeInTheDocument();
+    expect(screen.getByText(`Activating your ${PLAN_LABEL.ultra} plan…`)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /welcome to/i })).toBeNull();
     unmount();
   });
@@ -199,15 +199,15 @@ describe('UpgradeWelcome', () => {
   });
 
   it('confirms only after the exact checkout target is active, and names the plan beside it', () => {
-    billingState.subscription = { tier: 'max_15x', status: 'active' };
+    billingState.subscription = { tier: 'ultra', status: 'active' };
     const { unmount } = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="max_15x" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="ultra" sessionId={SESSION} />,
     );
 
     expect(
-      screen.getByRole('heading', { level: 1, name: `Welcome to ${PLAN_LABEL.max_15x}` }),
+      screen.getByRole('heading', { level: 1, name: `Welcome to ${PLAN_LABEL.ultra}` }),
     ).toBeInTheDocument();
-    expect(receiptValue('Plan')).toBe(`${PLAN_LABEL.max_15x}, $200/month`);
+    expect(receiptValue('Plan')).toBe(`${PLAN_LABEL.ultra}, $200/month`);
     expect(screen.queryByText(/Activating your/i)).toBeNull();
     expect(billingState.refreshUser).not.toHaveBeenCalled();
     unmount();
@@ -351,9 +351,9 @@ describe('UpgradeWelcome', () => {
     expect(screen.queryByText(/Also included/)).toBeNull();
     basic.unmount();
 
-    billingState.subscription = { tier: 'max_15x', status: 'active' };
+    billingState.subscription = { tier: 'ultra', status: 'active' };
     const ultra = render(
-      <UpgradeWelcome checkoutState="paid" expectedPlan="max_15x" sessionId={SESSION} />,
+      <UpgradeWelcome checkoutState="paid" expectedPlan="ultra" sessionId={SESSION} />,
     );
     expect(screen.getByText(/Also included/)).toBeInTheDocument();
     ultra.unmount();

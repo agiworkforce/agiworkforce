@@ -6,7 +6,7 @@ aliases: ["Create video", "Video mode", "Text-to-video", "Video generation compo
 area: "46 Video-generation studio"
 available_on: ["web", "desktop", "mobile", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S46.01", "S46.05", "S46.06", "S46.07", "S46.08"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:cloud", "plan:max_15x", "plan:enterprise", "file:apps/web/app/api/media/video/generate/route.ts", "file:packages/contracts/cloud-contracts/src/managed-media.ts", "file:packages/contracts/types/src/model-catalog.ts", "api:POST /api/media/video/generate", "api:GET /api/media/availability", "table:video_generation_jobs", "provider:google", "provider:openrouter", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-execution-boundaries", "SYS-voice-and-media", "SYS-api-and-contracts", "F046-02", "F046-03", "F046-06"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
-| Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

@@ -114,6 +114,7 @@ export * from './product-names';
 export * from './account-session-label';
 export * from './billing-plan-catalog';
 export * from './billing-price-points';
+export * from './renamed-plan-keys';
 export * from './product-plan';
 export * from './credits';
 export * from './model-price-copy';

@@ -72,10 +72,10 @@ function sellsCadence(plan: BillingPlanTier, price: RecurringPrice): boolean {
 export const TIER_ORDER: Readonly<Record<string, number>> = Object.freeze({
   free: 0,
   basic: 0.5,
-  pro: 1,
+  premium: 1,
   team: 1.5,
   max: 2,
-  max_15x: 3,
+  ultra: 3,
   enterprise: 4,
 });
 

@@ -1,5 +1,7 @@
 # OpenAI API audit and plan
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical audit and plan as of 2026-09-16, not a list of open work. Some of its gaps have since landed on main (a `responseFormat` field in `packages/contracts/types/src/provider-adapter.ts` and prompt-cache options in `packages/ai/providers/openai/src/translate-responses.ts`); others are unverified. Re-verify any item against the code before acting. Its line references are stale.
+
 Compiled 2026-09-16. This document is an audit and a plan only. It changes no code, config, prompt, schema or test, and nothing in it has been executed or measured at runtime. It was compiled from four read-only evidence files gathered the same day and held in this session's scratchpad: `openai-docs-2026-09-16.md` (current official documentation extract from developers.openai.com), `openai-runtime-map-2026-09-16.md` (every OpenAI and OpenAI-compatible call path in the repository), `openai-quality-levers-2026-09-16.md` (latency, prompting, retries, caching, cost and observability trace of the web chat path), and `openai-turn-anatomy-2026-09-16.md` (per-send hidden model calls, data loads, context assembly, router signals and after-response work). Where an input marked a fact UNKNOWN or NOT CONFIRMED, that mark is carried forward here unchanged.
 
 ---

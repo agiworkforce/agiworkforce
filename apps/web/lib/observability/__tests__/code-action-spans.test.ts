@@ -31,7 +31,7 @@ import { OBSERVABILITY_ATTRIBUTE } from '../attributes';
 
 const OWNER = { userId: 'usr_1', organizationId: null } as never;
 const UNKNOWN_SESSION = 'not-a-session-id';
-const PLAN = 'pro';
+const PLAN = 'premium';
 
 // A malformed session id is refused before any dependency is reached, so each
 // action is driven for real without a database behind it.

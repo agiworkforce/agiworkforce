@@ -39,8 +39,13 @@ describe('the one plan parser', () => {
     expect(() => requireBillingPlanTier(spelling)).toThrow(UnrecognizedBillingPlanError);
   });
 
+  it('reads a key from before Premium and Ultra were renamed as the plan it became', () => {
+    expect(parseBillingPlanTier(' Pro ')).toEqual({ status: 'plan', plan: 'premium' });
+    expect(parseBillingPlanTier('max_15x')).toEqual({ status: 'plan', plan: 'ultra' });
+  });
+
   it('refuses a key that only looks like a catalog key', () => {
-    for (const value of ['toString', 'constructor', '__proto__', 'premium', 'ultra', 42]) {
+    for (const value of ['toString', 'constructor', '__proto__', 'premium_plus', 'ultimate', 42]) {
       const parsed = parseBillingPlanTier(value);
       expect(parsed.status, String(value)).toBe('unrecognized');
     }
@@ -59,7 +64,7 @@ describe('the one plan parser', () => {
 
   it('keeps the untrusted-input fallback at Free, without aliases', () => {
     expect(normalizeBillingPlanTier('pro_plus')).toBe('free');
-    expect(normalizeBillingPlanTier('MAX_15X')).toBe('max_15x');
+    expect(normalizeBillingPlanTier('ULTRA')).toBe('ultra');
   });
 });
 

@@ -453,7 +453,7 @@ const VIDEO_SUBSCRIPTION = {
   id: 'sub_test_123',
   user_id: 'user-test-id',
   status: 'active',
-  plan_tier: 'max_15x',
+  plan_tier: 'ultra',
   current_period_start: new Date('2026-01-01'),
   current_period_end: new Date('2026-02-01'),
   stripe_subscription_id: 'stripe_sub_test',
@@ -909,7 +909,7 @@ describe('POST /api/media/video/generate', () => {
       expect(data.error).toMatchObject({
         code: 'plan_upgrade_required',
         current_plan: 'free',
-        required_plans: ['max_15x', 'enterprise'],
+        required_plans: ['ultra', 'enterprise'],
       });
     });
 
@@ -922,8 +922,8 @@ describe('POST /api/media/video/generate', () => {
       expect(response.status).toBe(403);
       expect(data.error).toMatchObject({
         code: 'subscription_inactive',
-        current_plan: 'max_15x',
-        required_plans: ['max_15x', 'enterprise'],
+        current_plan: 'ultra',
+        required_plans: ['ultra', 'enterprise'],
       });
     });
 
@@ -935,7 +935,7 @@ describe('POST /api/media/video/generate', () => {
 
       expect(response.status).toBe(403);
       expect(data.error.code).toBe('plan_upgrade_required');
-      expect(data.error.required_plans).toEqual(['max_15x', 'enterprise']);
+      expect(data.error.required_plans).toEqual(['ultra', 'enterprise']);
     });
 
     it('should return 403 when plan tier is basic', async () => {
@@ -948,10 +948,10 @@ describe('POST /api/media/video/generate', () => {
       expect(data.error.code).toBe('plan_upgrade_required');
     });
 
-    it('should reject Pro even when the subscription is active', async () => {
+    it('should reject Premium even when the subscription is active', async () => {
       mockGetSubscription.mockResolvedValue({
         ...VIDEO_SUBSCRIPTION,
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
       });
 
@@ -960,10 +960,10 @@ describe('POST /api/media/video/generate', () => {
       expect(response.status).toBe(403);
     });
 
-    it('should allow a trialing Max 20x subscription', async () => {
+    it('should allow a trialing Ultra subscription', async () => {
       mockGetSubscription.mockResolvedValue({
         ...VIDEO_SUBSCRIPTION,
-        plan_tier: 'max_15x',
+        plan_tier: 'ultra',
         status: 'trialing',
       });
       mockFetch.mockResolvedValueOnce({
@@ -976,7 +976,7 @@ describe('POST /api/media/video/generate', () => {
       expect(response.status).toBe(200);
     });
 
-    it('should keep Max 5x below the video tier', async () => {
+    it('should keep Max below the video tier', async () => {
       mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'max' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
@@ -984,8 +984,8 @@ describe('POST /api/media/video/generate', () => {
       expect(response.status).toBe(403);
     });
 
-    it('should allow Max 20x tier subscription', async () => {
-      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'max_15x' });
+    it('should allow Ultra tier subscription', async () => {
+      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'ultra' });
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ id: 'task-xyz', name: 'operations/task-xyz' }),
@@ -1227,7 +1227,7 @@ describe('POST /api/media/video/generate', () => {
           userId: TEST_USER.userId,
           idempotencyKey: 'agi.media.web.video.operation-123',
           provider: 'runway',
-          planTier: 'max_15x',
+          planTier: 'ultra',
           isFlagship: false,
           quotaFeature: 'video',
         }),

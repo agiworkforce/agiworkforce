@@ -289,7 +289,10 @@ beforeEach(() => {
   mocks.readRunnableArtifact.mockResolvedValue(ARTIFACT);
   mocks.sourceHoldsGoogleUserData.mockResolvedValue(false);
   mocks.evaluateActiveWorkspacePolicy.mockResolvedValue({ allowed: true });
-  mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'pro', subscription: { tier: 'pro' } });
+  mocks.resolveEntitlementBundle.mockResolvedValue({
+    plan: 'premium',
+    subscription: { tier: 'premium' },
+  });
   mocks.evaluateManagedComputeAccess.mockResolvedValue({ allowed: true });
   mocks.buildManagedComputeAccessGateResponse.mockReturnValue(null);
   mocks.moderateManagedPrompt.mockReturnValue({ allowed: true });
@@ -331,7 +334,7 @@ describe('POST /api/artifacts/runtime/[token]/complete concurrency', () => {
 
     expect(response.status).toBe(200);
     expect(mocks.acquireTurnSlot).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-1', planTier: 'pro', outage: 'refuse' }),
+      expect.objectContaining({ userId: 'user-1', planTier: 'premium', outage: 'refuse' }),
     );
     expect(mocks.releaseTurnSlot).toHaveBeenCalledOnce();
   });
@@ -424,7 +427,7 @@ describe('POST /api/artifacts/runtime/[token]/complete billing identity', () => 
     expect(billed['killSwitchSubject']).toMatchObject({
       userId: 'user-1',
       workspaceId: 'org-1',
-      plan: 'pro',
+      plan: 'premium',
     });
   });
 
@@ -568,7 +571,7 @@ describe('POST /api/artifacts/runtime/[token]/complete', () => {
     expect(mocks.selectArtifactRuntimeRoute).toHaveBeenCalledWith(
       { db: mocks.db, userId: 'user-1', organizationId: 'org-1' },
       'Summarize',
-      'pro',
+      'premium',
       { needsTools: true, googleUserData },
     );
   });
@@ -586,7 +589,7 @@ describe('POST /api/artifacts/runtime/[token]/complete', () => {
     expect(mocks.selectArtifactRuntimeRoute).toHaveBeenCalledWith(
       { db: mocks.db, userId: 'user-1', organizationId: 'org-1' },
       'Summarize',
-      'pro',
+      'premium',
       { needsTools: false, googleUserData: true },
     );
   });
@@ -656,7 +659,7 @@ describe('POST /api/artifacts/runtime/[token]/complete', () => {
         subject: { kind: 'published', publishedArtifactId: ARTIFACT.publishedArtifactId },
         prompt: 'Summarize [redacted]',
         route: ROUTE,
-        planTier: 'pro',
+        planTier: 'premium',
         plan: null,
       }),
     );

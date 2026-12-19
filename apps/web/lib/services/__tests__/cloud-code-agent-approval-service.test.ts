@@ -146,7 +146,7 @@ function decide(db: unknown, decision: 'approve' | 'reject' = 'approve') {
     turnId: TURN_ID,
     stepIndex: 4,
     decision,
-    planTier: 'pro',
+    planTier: 'premium',
   });
 }
 
@@ -319,7 +319,7 @@ describe('approvals are owner-scoped', () => {
         turnId: "' or '1'='1",
         stepIndex: 0,
         decision: 'approve',
-        planTier: 'pro',
+        planTier: 'premium',
       }),
     ).rejects.toBeInstanceOf(CloudCodeNotFoundError);
     expect(harness.query).not.toHaveBeenCalled();

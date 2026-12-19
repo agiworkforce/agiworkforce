@@ -27,10 +27,10 @@ vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
 }));
 vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal<PriceTierMappingModule>()),
-  resolvePlanTier: () => 'pro',
-  isValidPlanTier: (tier: unknown) => tier === 'pro',
+  resolvePlanTier: () => 'premium',
+  isValidPlanTier: (tier: unknown) => tier === 'premium',
   isPriceIdRegistered: () => true,
-  getTierMapping: () => ({ price_pro_monthly: { tier: 'pro', interval: 'monthly' } }),
+  getTierMapping: () => ({ price_pro_monthly: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -77,7 +77,7 @@ function session() {
     customer: 'cus_1',
     subscription: 'sub_live_1',
     client_reference_id: 'user_1',
-    metadata: { user_id: 'user_1', plan_tier: 'pro' },
+    metadata: { user_id: 'user_1', plan_tier: 'premium' },
     line_items: { data: [{ price: { id: 'price_pro_monthly' }, quantity: 1 }] },
     automatic_tax: { enabled: true, status: 'complete' },
     total_details: { amount_tax: 0 },

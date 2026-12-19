@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-06
+Last updated: 2026-12-12
 
 The plan and current status for accessibility across the six surfaces. The only stated target is
 WCAG 2.1 AA for the web app and the marketing site (`apps/web/app/accessibility/page.tsx:82`). No
@@ -31,13 +31,13 @@ and compliance row CM-09; it is not legal advice and claims nothing beyond the e
 - No signed-in web route has an automated WCAG audit in CI. The signed-in axe specs listed below
   run only by hand with a seeded account. No Mobile, Chrome extension, VS Code extension or CLI
   screen has an automated WCAG audit.
-- The Desktop audit renders `apps/desktop/src` through Vite (`apps/desktop/playwright.config.ts:104-108`).
+- The Desktop audit renders `apps/desktop/src` through Vite (`apps/desktop/playwright.config.ts:104-109`).
   The public Desktop window shows the hosted web app (AGENTS.md section 5), so that audit does not
   cover what Desktop users see. Desktop users get whatever web coverage exists.
 - The three gaps listed on the statement (`page.tsx:56`) have no known-flaws rows and are not
   verified here.
-- The umbrella rows `WEB-PUBLIC-RELEASE-AUDIT-2026-09-14` (`known-flaws.md:139`) and
-  `WEB-PUBLIC-SITE-AUDIT-2026-10-03` (`known-flaws.md:150`) point to prior audits whose open items
+- The umbrella rows `WEB-PUBLIC-RELEASE-AUDIT-2026-09-14` (`known-flaws.md:135`) and
+  `WEB-PUBLIC-SITE-AUDIT-2026-10-03` (`known-flaws.md:146`) point to prior audits whose open items
   were not read for this document; they may hold accessibility findings.
 - No VPAT or third-party audit exists (`ScanScope.tsx:27`).
 
@@ -77,9 +77,9 @@ for the CI gates above only.
 Known issues come from searching `known-flaws.md` on 2026-12-05 for: accessib, screen reader,
 screen-reader, contrast, WCAG, aria-, keyboard, text size, largest, reduced motion, touch target,
 main-content. Rows that match only in another sense are left out: the macOS accessibility permission
-(`DESKTOP-COMPUTER-USE-POINTER-HIT-TEST-01`, `:433`), keyboard search on a web form
-(`EXT-APPLICATION-TARGET-RETRY-01`, `:599`), test markers (`AUDIT-WEB-MODAL-WHOLE-FILE-MARKER-CREDIT-01`,
-`:1126`) and software-keyboard avoidance (`MOBILE-SMALL-LEFTOVERS-2026-10-23`, `:532`). "None found"
+(`DESKTOP-COMPUTER-USE-POINTER-HIT-TEST-01`, `:490`), keyboard search on a web form
+(`EXT-APPLICATION-TARGET-RETRY-01`, `:712`) and software-keyboard avoidance
+(`MOBILE-SMALL-LEFTOVERS-2026-10-23`, `:619`). "None found"
 means that search found no other row, not that none exist.
 
 | Surface           | Automated                                                                                                                                                                                           | Manual evidence                               | Known issues                                                                                                                                                                                                                                       |
@@ -90,7 +90,7 @@ means that search found no other row, not that none exist.
 | Mobile            | component tests query accessibility roles and labels; no WCAG audit                                                                                                                                 | none recorded                                 | `MOBILE-ACCESSIBILITY-DUPLICATE-SWITCH-STATE-01` (`:489`); `MOBILE-PERSONALIZATION-LARGEST-TEXT-01`, largest text size unverified (`:563`); `MOBILE-IPAD-NOT-EXERCISED-01`, open iPad keyboard and pointer findings (`:558`)                       |
 | Chrome extension  | tests under `apps/extension` query roles and labels; no WCAG audit                                                                                                                                  | none recorded                                 | `EXT-UI-HARDCODED-ENGLISH-01`, about 160 English literals including `aria-label` text, a localization gap (`:622`); no other row found by the search above                                                                                         |
 | VS Code extension | tests under `apps/extension-vscode/src` query roles; no WCAG audit                                                                                                                                  | none recorded                                 | none found by the search above                                                                                                                                                                                                                     |
-| CLI               | none for accessibility; the screen-reader mode (`apps/cli/src/config.rs:160-163`) is implemented and its config key and launch flag are unit tested (`config.rs:1987`, `apps/cli/src/lib.rs:10179`) | none recorded; never run with a screen reader | `CLI-PLAIN-MODE-UPDATE-NOTICE-01`, screen-reader and plain-mode users never see the update notice (`:690`). WCAG applies to a terminal app only through W3C WCAG2ICT guidance (not reread for this document)                                       |
+| CLI               | none for accessibility; the screen-reader mode (`apps/cli/src/config.rs:160-163`) is implemented and its config key and launch flag are unit tested (`config.rs:1987`, `apps/cli/src/lib.rs:10236`) | none recorded; never run with a screen reader | `CLI-PLAIN-MODE-UPDATE-NOTICE-01`, screen-reader and plain-mode users never see the update notice (`:690`). WCAG applies to a terminal app only through W3C WCAG2ICT guidance (not reread for this document)                                       |
 
 Open feature gaps in this area are listed in
 `knowledge-base/80-gaps/by-area/011-accessibility-and-localization-components.md`.

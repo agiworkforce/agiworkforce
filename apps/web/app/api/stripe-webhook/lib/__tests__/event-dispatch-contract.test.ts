@@ -24,10 +24,10 @@ vi.mock('@/lib/services/notification-service', () => ({
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_pro',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_pro' ? 'pro' : null,
+    priceId === 'price_pro' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'].includes(tier),
-  getTierMapping: () => ({ price_pro: { tier: 'pro', interval: 'monthly' } }),
+    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+  getTierMapping: () => ({ price_pro: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -97,7 +97,7 @@ function seededSubscription(overrides: Partial<StoredSubscription> = {}): Stored
   return {
     id: 'row_1',
     user_id: 'user_1',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     stripe_subscription_id: 'sub_1',
     stripe_customer_id: 'cus_1',
@@ -246,7 +246,7 @@ const checkoutSession = {
   subscription: 'sub_1',
   payment_status: 'paid',
   currency: 'usd',
-  metadata: { user_id: 'user_1', plan_tier: 'pro' },
+  metadata: { user_id: 'user_1', plan_tier: 'premium' },
   line_items: { data: [{ price: { id: 'price_pro' }, quantity: 1 }] },
 };
 
@@ -411,7 +411,7 @@ describe('the two event types Stripe sends as aliases of a branch already covere
       stripeStub,
       eventFor('customer.subscription.pending_update_applied', NOW + 1),
     );
-    expect(applied.table[0]!.plan_tier).toBe('pro');
+    expect(applied.table[0]!.plan_tier).toBe('premium');
   });
 
   it('refreshes the subscription from Stripe on either name for a paid invoice', async () => {
@@ -425,7 +425,7 @@ describe('the two event types Stripe sends as aliases of a branch already covere
     }
     expect(stored['invoice.payment_succeeded']).toEqual(stored['invoice.paid']);
     expect(stored['invoice.paid']!.status).toBe('active');
-    expect(stored['invoice.paid']!.plan_tier).toBe('pro');
+    expect(stored['invoice.paid']!.plan_tier).toBe('premium');
     expect(stored['invoice.paid']!.current_period_end).toBe(
       new Date(PERIOD_END * 1000).toISOString(),
     );
@@ -468,8 +468,8 @@ describe('an out-of-order delivery converges on the state Stripe is in', () => {
     await dispatchStripeEvent(db, stripeStub, eventFor('checkout.session.completed', NOW + 1));
 
     expect(table).toHaveLength(1);
-    expect(table[0]!.plan_tier).toBe('pro');
-    expect(effectivePlanTier(table[0]!.plan_tier, table[0]!.status)).toBe('pro');
+    expect(table[0]!.plan_tier).toBe('premium');
+    expect(effectivePlanTier(table[0]!.plan_tier, table[0]!.status)).toBe('premium');
     expect(writes.filter((write) => write === 'inserted')).toHaveLength(2);
     expect(subscriptionServiceMocks.allocateCreditsForPeriod).toHaveBeenCalledTimes(2);
     const periods = subscriptionServiceMocks.allocateCreditsForPeriod.mock.calls.map((call) =>
@@ -484,6 +484,6 @@ describe('an out-of-order delivery converges on the state Stripe is in', () => {
     await dispatchStripeEvent(db, stripeStub, eventFor('invoice.paid', NOW + 1));
 
     expect(table).toHaveLength(1);
-    expect(effectivePlanTier(table[0]!.plan_tier, table[0]!.status)).toBe('pro');
+    expect(effectivePlanTier(table[0]!.plan_tier, table[0]!.status)).toBe('premium');
   });
 });

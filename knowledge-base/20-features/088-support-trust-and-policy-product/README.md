@@ -17,13 +17,13 @@ This area gives a person a way to get help and to be heard. It covers the help c
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F088-01](F088-01-help-centre-and-help-links.md) | Help centre and help links | built | built | partly | no | built | partly |
+| [F088-01](F088-01-help-centre-and-help-links.md) | Help centre and help links | built | built | built | no | built | partly |
 | [F088-02](F088-02-contact-support-and-support-tickets.md) | Contact support and support tickets | built | built | built | no | n/a | no |
 | [F088-03](F088-03-bug-reports-and-diagnostic-bundle.md) | Bug reports and diagnostic bundle | built | built | built | built | built | partly |
 | [F088-04](F088-04-product-feedback-and-feature-requests.md) | Product feedback and feature requests | built | built | built | built | built | no |
 | [F088-05](F088-05-reference-ids-for-failed-requests.md) | Reference ids for failed requests | built | built | built | built | built | built |
 | [F088-06](F088-06-service-status-incidents-and-maintenance-notices.md) | Service status, incidents and maintenance notices | partly | partly | partly | no | partly | no |
-| [F088-07](F088-07-release-and-model-retirement-notices-and-migration.md) | Release and model-retirement notices, and migration help | built | built | partly | built | no | no |
+| [F088-07](F088-07-release-and-model-retirement-notices-and-migration.md) | Release and model-retirement notices, and migration help | built | built | built | built | no | no |
 | [F088-08](F088-08-privacy-requests-cookie-choices-and-jurisdiction-n.md) | Privacy requests, cookie choices and jurisdiction notices | built | built | built | no | n/a | n/a |
 | [F088-09](F088-09-reports-and-appeals-content-copyright-safety-refus.md) | Reports and appeals (content, copyright, safety refusal, suspension) | built | built | partly | no | no | no |
 | [F088-10](F088-10-security-accessibility-and-policy-pages.md) | Security, accessibility and policy pages | partly | partly | no | no | no | no |

@@ -10,6 +10,7 @@ export interface PlanComparisonPlan {
   label: string;
   price: string;
   billing?: string;
+  action?: { href: string; label: string };
 }
 
 export interface PlanComparisonRow {

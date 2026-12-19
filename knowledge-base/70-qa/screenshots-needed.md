@@ -2,12 +2,16 @@
 id: "DOC-70-qa-screenshots-needed"
 type: "qa-method"
 title: "Reference screenshots needed from ChatGPT and Claude"
-last_reviewed: "2026-11-25"
+last_reviewed: "2026-12-12"
 revision: "deb9293924"
 ---
 # Reference screenshots needed from ChatGPT and Claude
 
 Leader references for fixing AGI Workforce. Existing captures live in `~/agiworkforce-archive/screenshots/ClaudeDesktopScreenshots` (49), `~/agiworkforce-archive/screenshots/ChatGPTDesktopScreenshots` (105) and `~/agiworkforce-archive/screenshots/competitor_mobile_pics` (229, named `product.area.state`). Numbered contact sheets and number-to-file indexes are in `evidence/references/` (`claude-desktop-sheet-*.jpg`, `chatgpt-desktop-sheet-*.jpg`, `*-index.txt`). Save new captures in the matching product folder and set the row to Available with its path.
+
+## Checked 2026-12-12
+
+The folders named above (`~/agiworkforce-archive/screenshots/...`) are not on this machine, and `70-qa/evidence/` is git-ignored, so which rows are still Needed could not be checked from the repository; the capture statuses below are the owner's and keep their 2026-11-25 values. What was checked: the AGI issues the rows inform still exist as features (share, project, usage limit, file cards, model picker), and the commits named (`102969308d`, `256e00b1cc`) are on `origin/main`. The leader study of 2026-12-07 (`50-competitors/`) holds evidence addresses for Claude, ChatGPT and Gemini, not captures, so it does not close any row. This page is not a build output.
 
 ## Already available
 

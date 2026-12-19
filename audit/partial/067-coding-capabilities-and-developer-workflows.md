@@ -419,16 +419,6 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 | --- | --- | --- | --- |
 | web | missing | Not built on this surface. |  |
 
-## S67.38: Load repository instruction files.
-
-- Done when: The agent loads the repository's instruction files (AGENTS.md, CLAUDE.md) and follows them.
-- Wave: 3
-- Already works on: desktop, mobile, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-
 ## S67.39: Use project-specific Skills and Plugins.
 
 - Done when: The agent uses skills and plugins defined in the project and the user can see or toggle them.

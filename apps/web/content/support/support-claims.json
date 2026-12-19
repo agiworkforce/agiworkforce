@@ -2967,7 +2967,7 @@
       "doc": "billing-and-plans",
       "section": "Monthly and yearly billing",
       "kind": "prose",
-      "sentence": "{{PLAN.basic}}, {{PLAN.pro}}, {{PLAN.max}} and {{PLAN.max_15x}} are billed monthly only; {{PLAN.team}} can be billed monthly or yearly.",
+      "sentence": "{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed monthly only; {{PLAN.team}} can be billed monthly or yearly.",
       "implementation": [
         "packages/contracts/types/src/billing-catalog.ts#planOffersBillingInterval",
         "apps/web/lib/validations/checkout.ts#planOffersBillingInterval"
@@ -2995,7 +2995,7 @@
       "doc": "billing-and-plans",
       "section": "Monthly and yearly billing",
       "kind": "prose",
-      "sentence": "If you already pay yearly for {{PLAN.pro}}, nothing changes.",
+      "sentence": "If you already pay yearly for {{PLAN.premium}}, nothing changes.",
       "implementation": [
         "apps/web/lib/price-tier-mapping.ts#isGrandfatheredPriceId",
         "packages/contracts/types/src/billing-plan-catalog.ts#WITHDRAWN_BILLING_INTERVALS"
@@ -3060,7 +3060,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/server/__tests__/stripe-plan-change.test.ts",
-          "name": "schedules the switch to monthly Pro for the end of the yearly term"
+          "name": "schedules the switch to monthly Premium for the end of the yearly term"
         },
         {
           "kind": "copy",
@@ -3090,7 +3090,7 @@
       ]
     },
     {
-      "id": "billing-team-premium-seat-limits",
+      "id": "billing-team-premium-seat-is-max",
       "doc": "billing-and-plans",
       "section": "Team seat types",
       "kind": "prose",
@@ -3100,12 +3100,12 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/team-seat-entitlement.test.ts",
-          "name": "gets the Max 5x usage limits in every window"
+          "name": "gets the Max usage limits in every window"
         },
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/team-seat-entitlement.test.ts",
-          "name": "gets at least the Max 5x product limits and model access"
+          "name": "gets at least the Max product limits and model access"
         },
         {
           "kind": "test",
@@ -3115,7 +3115,7 @@
         {
           "kind": "test",
           "file": "packages/contracts/types/src/__tests__/team-seat-types.test.ts",
-          "name": "carries the Max 5x usage allowance, five times a Standard seat"
+          "name": "carries the Max usage allowance, five times a Standard seat"
         }
       ]
     },
@@ -4553,7 +4553,7 @@
       "sentence": "Managed cloud access from the CLI requires one of these plans: {{PLANS.developer_surfaces}}.",
       "implementation": [
         "apps/web/lib/free-chat-surface-policy.ts#canUseManagedCloudChatSurface",
-        "packages/contracts/types/src/billing-catalog.ts#developer_surfaces: PRO_TIERS",
+        "packages/contracts/types/src/billing-catalog.ts#developer_surfaces: PREMIUM_AND_ABOVE_TIERS",
         "apps/web/lib/support/agent/corpus/index.ts#CAPABILITY_PLAN_TOKENS"
       ],
       "proof": [
@@ -7527,7 +7527,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/connectors/custom/route.test.ts",
-          "name": "uses the Pro plan limit from the shared billing catalog"
+          "name": "uses the Premium plan limit from the shared billing catalog"
         },
         {
           "kind": "test",
@@ -7601,7 +7601,7 @@
         {
           "kind": "test",
           "file": "apps/web/__tests__/api/schedules.test.ts",
-          "name": "holds a lapsed Pro subscription to the Free schedule allowance"
+          "name": "holds a lapsed Premium subscription to the Free schedule allowance"
         },
         {
           "kind": "copy",

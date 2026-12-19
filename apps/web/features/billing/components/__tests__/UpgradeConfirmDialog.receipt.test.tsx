@@ -71,7 +71,7 @@ describe('UpgradeConfirmDialog order details', () => {
       previewToken: 'tok_preview',
       recurring: { amountCents: 10_000, currency: 'usd', taxBehavior: 'exclusive' },
       charge: {
-        lineItems: [{ description: 'Pro plan', amountCents: 2_000 }],
+        lineItems: [{ description: 'Premium plan', amountCents: 2_000 }],
         subtotalCents: 2_000,
         discountCents: 0,
         taxCents: 132,
@@ -84,7 +84,7 @@ describe('UpgradeConfirmDialog order details', () => {
 
     render(
       <UpgradeConfirmDialog
-        request={{ plan: 'pro', billingInterval: 'monthly' }}
+        request={{ plan: 'premium', billingInterval: 'monthly' }}
         onCancel={() => {}}
         onConfirmed={() => {}}
       />,

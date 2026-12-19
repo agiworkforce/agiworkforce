@@ -62,7 +62,7 @@ const INDIVIDUAL_PLAN_LABELS = new Intl.ListFormat('en', {
   style: 'long',
   type: 'conjunction',
 }).format(
-  (['free', 'basic', 'pro', 'max', 'max_15x'] as const).map(
+  (['free', 'basic', 'premium', 'max', 'ultra'] as const).map(
     (plan) => BILLING_PLAN_PRICING[plan].label,
   ),
 );

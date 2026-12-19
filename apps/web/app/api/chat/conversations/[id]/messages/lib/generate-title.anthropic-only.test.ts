@@ -81,7 +81,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementModule>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 
 vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({

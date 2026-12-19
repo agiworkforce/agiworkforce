@@ -7,14 +7,14 @@ Last updated: 2026-12-05
 The claims ledger for video and launch content: per feature and surface, what the evidence says
 and whether it may be demonstrated under the claims gate in [README.md](README.md). Re-read the
 ledger before relying on a row; a newer record may have moved it. Read on 2026-12-05 from
-`audit/ledger/verification-records.jsonl` (178 records on the combined launch branch) and
+`audit/ledger/verification-records.jsonl` (178 records at that reading; 362 on `origin/main` on 2026-12-12, not re-read for the rows below) and
 `knowledge-base/70-qa/start-here/free-launch-readiness.md`.
 
 Citation form: `record id, outcome, date tested, build`. Evidence levels use the repository's
 vocabulary (AGENTS.md section 13): **seen working (local)** means a runtime pass on a local build;
 **partial**, **tested** and **none** as in the readiness page. No row has reached production;
 production serves `e41c8a720b` (`free-launch-readiness.md`, Basis). "Paid" means the record ran on
-the seeded `ultra` account (plan id `max_15x`, label Ultra in
+the seeded `ultra` account (plan id `ultra`, label Ultra in
 `packages/contracts/types/src/billing-catalog.ts:198-201`). Feature ids are from
 `knowledge-base/20-features/catalog.json`. "OpenAI only" means every record of the row ran on an
 OpenAI model, which testing may not spend on now, so a new take needs an Anthropic model or the
@@ -100,14 +100,13 @@ audience.
 
 ## Gaps
 
-| Gap                                                                                                                                                   | Effect                                                          | Proposed owner                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------ |
-| No sign-up record, and no first turn on the default selection (Free Auto), on the released build                                                      | No Free call to action can be published                         | qa-lead, after the founder's spend decision                        |
-| Paid records predate later code (Stale records)                                                                                                       | No paid row is safe to demo                                     | qa-lead or demo-video-producer: fresh records on the current build |
-| `dev:accounts reset` keeps conversations, projects and files                                                                                          | Old chats show in Recents between takes; no clean content reset | platform lead: a content reset or one account per take             |
-| No dedicated demo accounts; addresses read `+clerk_test`                                                                                              | The account menu can show a test address                        | platform lead                                                      |
-| `demo-journeys.md` asks for a "Max 20x" account; no plan carries that label (Max, Ultra in `billing-catalog.ts:193-201`) and the records ran on Ultra | The setup step cannot be followed literally                     | product-manager (proposed edit: the `ultra` account)               |
-| The J4 garden PDF and J2 inputs are not in the repository                                                                                             | J4 cannot be re-shot from the repository alone                  | qa-lead: add synthetic fixtures                                    |
-| OpenAI spend is off for testing                                                                                                                       | OpenAI-only rows and Free Auto cannot be re-shot                | founder (spend), or re-shoot on Anthropic models                   |
-| No Free records for memory, temporary chat, trip cards or diagrams                                                                                    | These cannot be shown as Free                                   | qa-lead                                                            |
-| The pass bar's 390-wide pass, Stop, Try again and first-token timing were not done for J2 to J6                                                       | No vertical cut is proven                                       | demo-video-producer with frontend-test-engineer                    |
+| Gap                                                                                              | Effect                                                          | Proposed owner                                                     |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| No sign-up record, and no first turn on the default selection (Free Auto), on the released build | No Free call to action can be published                         | qa-lead, after the founder's spend decision                        |
+| Paid records predate later code (Stale records)                                                  | No paid row is safe to demo                                     | qa-lead or demo-video-producer: fresh records on the current build |
+| `dev:accounts reset` keeps conversations, projects and files                                     | Old chats show in Recents between takes; no clean content reset | platform lead: a content reset or one account per take             |
+| No dedicated demo accounts; addresses read `+clerk_test`                                         | The account menu can show a test address                        | platform lead                                                      |
+| The J4 garden PDF and J2 inputs are not in the repository                                        | J4 cannot be re-shot from the repository alone                  | qa-lead: add synthetic fixtures                                    |
+| OpenAI spend is off for testing                                                                  | OpenAI-only rows and Free Auto cannot be re-shot                | founder (spend), or re-shoot on Anthropic models                   |
+| No Free records for memory, temporary chat, trip cards or diagrams                               | These cannot be shown as Free                                   | qa-lead                                                            |
+| The pass bar's 390-wide pass, Stop, Try again and first-token timing were not done for J2 to J6  | No vertical cut is proven                                       | demo-video-producer with frontend-test-engineer                    |

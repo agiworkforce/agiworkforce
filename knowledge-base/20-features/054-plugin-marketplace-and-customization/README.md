@@ -19,13 +19,13 @@ A person finds add-ons (plugins) that add skills, connectors, agents, commands o
 |---|---|---|---|---|---|---|---|
 | [F054-01](F054-01-customize-area-and-tabs.md) | Customize area and tabs | built | built | partly | partly | built | no |
 | [F054-02](F054-02-browse-and-search-the-marketplace.md) | Browse and search the marketplace | built | built | built | partly | partly | no |
-| [F054-03](F054-03-add-a-git-repository-as-a-marketplace.md) | Add a git repository as a marketplace | built | built | partly | built | built | no |
+| [F054-03](F054-03-add-a-git-repository-as-a-marketplace.md) | Add a git repository as a marketplace | built | built | partly | built | partly | no |
 | [F054-04](F054-04-organization-private-marketplace-and-admin-assignm.md) | Organization private marketplace and admin assignment | partly | partly | partly | no | no | no |
 | [F054-05](F054-05-featured-recommended-and-categories.md) | Featured, recommended and categories | partly | partly | partly | partly | no | no |
-| [F054-06](F054-06-plugin-detail-what-it-includes-and-what-it-needs.md) | Plugin detail: what it includes and what it needs | built | built | built | partly | partly | no |
+| [F054-06](F054-06-plugin-detail-what-it-includes-and-what-it-needs.md) | Plugin detail: what it includes and what it needs | built | built | partly | partly | partly | no |
 | [F054-07](F054-07-safety-before-install-permissions-scan-compatibili.md) | Safety before install: permissions, scan, compatibility, dependencies | built | built | built | partly | partly | no |
-| [F054-08](F054-08-install-configure-and-bundled-connections.md) | Install, configure and bundled connections | built | built | built | partly | partly | no |
-| [F054-09](F054-09-turn-off-update-pin-uninstall.md) | Turn off, update, pin, uninstall | built | built | built | built | partly | no |
+| [F054-08](F054-08-install-configure-and-bundled-connections.md) | Install, configure and bundled connections | built | built | partly | partly | partly | no |
+| [F054-09](F054-09-turn-off-update-pin-uninstall.md) | Turn off, update, pin, uninstall | built | built | partly | built | partly | no |
 | [F054-10](F054-10-customize-a-plugin-copy-its-skills.md) | Customize a plugin (copy its skills) | built | built | no | no | no | no |
 | [F054-11](F054-11-publish-review-and-moderate.md) | Publish, review and moderate | partly | partly | no | no | no | no |
 

@@ -53,7 +53,7 @@ const ASKERS: readonly (readonly [label: string, viewer: SupportViewer])[] = [
   ['a user with no resolved plan', { isSignedIn: true, userId: 'user_unknown', planTier: null }],
   [
     `a ${BILLING_PLAN_PRICING.pro.label} user`,
-    { isSignedIn: true, userId: 'user_pro', planTier: 'pro' },
+    { isSignedIn: true, userId: 'user_pro', planTier: 'premium' },
   ],
   ['a Max user', { isSignedIn: true, userId: 'user_max', planTier: 'max' }],
 ];

@@ -86,7 +86,7 @@ const PERPLEXITY_CHARGE_MICROUSD = chargeMicrousdForProviderCost(PERPLEXITY_PROV
 
 const reserveInput = {
   userId: 'user-1',
-  planTier: 'pro',
+  planTier: 'premium',
   requestId: 'req-1',
   callRef: 1,
   feature: 'web_search_perplexity',
@@ -264,7 +264,9 @@ describe('plan search count', () => {
   });
 
   it('keeps the Free composer check off paid accounts', async () => {
-    await expect(readSearchAllowance({ userId: 'user-1', planTier: 'pro', db })).resolves.toEqual({
+    await expect(
+      readSearchAllowance({ userId: 'user-1', planTier: 'premium', db }),
+    ).resolves.toEqual({
       status: 'paid',
     });
     expect(countUserFeatureUnitsSince).not.toHaveBeenCalled();
@@ -284,7 +286,7 @@ describe('plan search count', () => {
 
   it('refuses a search whose count cannot be read, never running it uncounted', async () => {
     countUserFeatureUnitsSince.mockRejectedValue(new Error('ledger down'));
-    for (const planTier of ['free', 'pro']) {
+    for (const planTier of ['free', 'premium']) {
       const decision = await resolveSearchBudget({
         userId: 'user-1',
         planTier,
@@ -296,7 +298,7 @@ describe('plan search count', () => {
     }
   });
 
-  it.each(['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'team_premium', 'enterprise'])(
+  it.each(['free', 'basic', 'premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'])(
     'blocks a %s search once the day is used, saying when searches start again',
     async (planTier) => {
       const limits = searchLimits(planTier);
@@ -324,7 +326,7 @@ describe('plan search count', () => {
     countsByWindow({ day: 0, week: 0 });
     const decision = await resolveSearchBudget({
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       callerKind: 'interactive',
       db,
       now: NOW,
@@ -372,7 +374,7 @@ describe('automated and developer surfaces', () => {
   it('never refuses a Deep Research run its own searches, which the run count bounds', async () => {
     const decision = await resolveSearchBudget({
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       callerKind: 'automated',
       research: true,
       db,
@@ -382,7 +384,7 @@ describe('automated and developer surfaces', () => {
   });
 
   it('routes payment without the count, for grounding that already ran', () => {
-    expect(searchPaymentRoute({ planTier: 'pro', callerKind: 'interactive' })).toBe('charge');
+    expect(searchPaymentRoute({ planTier: 'premium', callerKind: 'interactive' })).toBe('charge');
     expect(searchPaymentRoute({ planTier: 'free', callerKind: 'automated' })).toBe('charge');
     expect(searchPaymentRoute({ planTier: 'free', callerKind: 'interactive' })).toBe(
       'free_windows',
@@ -420,7 +422,7 @@ describe('reserveSearchCharge', () => {
     expect(held['provider']).toBe('perplexity');
     expect(held['parentIdempotencyKey']).toBe('req-1');
     expect(held['model']).toBe('web_search_perplexity');
-    expect(held['planTier']).toBe('pro');
+    expect(held['planTier']).toBe('premium');
     expect(held['isFlagship']).toBe(false);
     expect(finalizeManagedUsageRequest).not.toHaveBeenCalled();
   });

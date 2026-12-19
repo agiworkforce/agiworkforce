@@ -91,7 +91,7 @@ describe('Desktop Stripe upgrade flow', () => {
       ),
     );
 
-    await expect(previewPlanUpgrade('max_15x')).resolves.toEqual({
+    await expect(previewPlanUpgrade('ultra')).resolves.toEqual({
       kind: 'checkout-required',
       amountDueNowCents: 20_000,
       recurringAmountCents: 20_000,
@@ -112,7 +112,7 @@ describe('Desktop Stripe upgrade flow', () => {
       ),
     );
 
-    await expect(applyPlanUpgrade('max_15x', 'signed-preview')).resolves.toEqual({
+    await expect(applyPlanUpgrade('ultra', 'signed-preview')).resolves.toEqual({
       kind: 'payment-action-required',
       paymentUrl: 'https://invoice.stripe.com/i/acct_test/inv_test',
     });
@@ -122,11 +122,11 @@ describe('Desktop Stripe upgrade flow', () => {
     vi.useFakeTimers();
     mocks.refreshUserData.mockImplementation(async () => {
       if (mocks.refreshUserData.mock.calls.length >= 3) {
-        mocks.getPlanTier.mockReturnValue('max_15x');
+        mocks.getPlanTier.mockReturnValue('ultra');
       }
     });
 
-    const activation = waitForPlanActivation('max_15x');
+    const activation = waitForPlanActivation('ultra');
     await vi.runAllTimersAsync();
 
     await expect(activation).resolves.toBe(true);
@@ -145,7 +145,7 @@ describe('Desktop Stripe upgrade flow', () => {
       if (!current) throw new Error('The Managed Cloud account changed');
     });
 
-    const checkout = openCheckout('pro');
+    const checkout = openCheckout('premium');
     expect(mocks.createManagedCloudRequestContext).toHaveBeenCalledWith('Cloud checkout');
     await vi.waitFor(() => expect(mocks.requestFetch).toHaveBeenCalledOnce());
     current = false;
@@ -170,10 +170,10 @@ describe('Desktop Stripe upgrade flow', () => {
       subscriptionFetchStatus: 'succeeded',
     });
 
-    await expect(openCheckout('pro')).resolves.toMatch(/managed by Apple/i);
+    await expect(openCheckout('premium')).resolves.toMatch(/managed by Apple/i);
     await expect(openBillingPortal()).resolves.toMatch(/managed by Apple/i);
-    await expect(previewPlanUpgrade('pro')).rejects.toThrow(/managed by Apple/i);
-    await expect(applyPlanUpgrade('pro', 'preview')).rejects.toThrow(/managed by Apple/i);
+    await expect(previewPlanUpgrade('premium')).rejects.toThrow(/managed by Apple/i);
+    await expect(applyPlanUpgrade('premium', 'preview')).rejects.toThrow(/managed by Apple/i);
     expect(mocks.requestFetch).not.toHaveBeenCalled();
   });
 
@@ -184,12 +184,12 @@ describe('Desktop Stripe upgrade flow', () => {
       subscriptionFetchStatus: 'failed',
     });
 
-    await expect(openCheckout('pro')).resolves.toMatch(/could not be verified/i);
+    await expect(openCheckout('premium')).resolves.toMatch(/could not be verified/i);
     expect(mocks.requestFetch).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['checkout', () => openCheckout('pro')],
+    ['checkout', () => openCheckout('premium')],
     ['the billing portal', () => openBillingPortal()],
   ])('sends a gated account to web pricing from %s', async (_label, action) => {
     mocks.requestAssertBoundary.mockImplementation(() => undefined);
@@ -211,7 +211,7 @@ describe('Desktop Stripe upgrade flow', () => {
   });
 
   it.each([
-    ['checkout', () => openCheckout('pro')],
+    ['checkout', () => openCheckout('premium')],
     ['the billing portal', () => openBillingPortal()],
   ])('shows why %s is unavailable instead of blaming Stripe configuration', async (_l, action) => {
     mocks.requestAssertBoundary.mockImplementation(() => undefined);

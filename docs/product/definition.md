@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
 
@@ -201,7 +201,8 @@ is not recorded it is listed under "Open founder questions", not inferred.
   location and storage location are separate restrictions an organization can set, and none is
   advertised until infrastructure, agreements and code support it (D-2026-11-30-05).
 - Enterprise single sign-on needs paid always-on infrastructure, so D-2026-12-01-12 makes it Coming soon on every surface
-  and refused by the server: decided, not implemented (CX-012; `POLICY-SSO-COMING-SOON-01`).
+  and refused by the server: implemented on Web (`packages/contracts/types/src/sso-release.ts`,
+  `apps/web/lib/server/sso/sso-route-guard.ts`, the `/enterprise` and `/business` pages; CX-012).
 - No public enterprise claim is made before organization policy, audit logs, support workflow,
   usage ledger, cost snapshots, managed-credit controls and release-fix traceability exist
   (`docs/decisions/README.md` decision 13). The full launch list is "Enterprise Path" in
@@ -442,8 +443,8 @@ Capabilities must include tool access mode, connector discovery, visuals, artifa
 Billing and Usage must include plan, adjust plan, Stripe/payment link, invoices, due date, total, status, action, current-session percentage, rolling-week percentage, billing-period percentage, reset times, and auto reload. Public clients must not receive or reconstruct private internal allowance units, provider-cost value, ledger cents, or the internal unit-to-currency conversion.
 
 Billing plan lock (founder decision, 2026-07-18; plans renamed on 2026-11-08,
-Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
-`max` and `max_15x` unchanged):
+Pro to Premium, Max 5x to Max and Max 20x to Ultra, and on 2026-12-12 the internal
+ids followed: `pro` to `premium` and `max_15x` to `ultra`):
 
 | Plan       | Public price                     | Public usage position              | Projects | Custom MCP | Managed developer surfaces | Image generation | Video generation | Shared controls |
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |

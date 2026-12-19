@@ -16,13 +16,13 @@ function refusal(overrides: Partial<MediaBillingRefusal> = {}): MediaBillingRefu
 }
 
 describe('resolveMediaPaywallSlot', () => {
-  it('never tells a Max 20x account with exhausted credits to upgrade to Max 20x or lower', () => {
+  it('never tells an Ultra account with exhausted credits to upgrade to Ultra or lower', () => {
     const slot = resolveMediaPaywallSlot({
       feature: 'video',
-      currentTier: 'max_15x',
+      currentTier: 'ultra',
       refusal: refusal(),
       usage: {
-        plan_tier: 'max_15x',
+        plan_tier: 'ultra',
         usage_percentage: 100,
         usage_reset_at: '2099-08-31T12:00:00.000Z',
         has_usage_remaining: false,
@@ -39,7 +39,7 @@ describe('resolveMediaPaywallSlot', () => {
     });
 
     expect(slot).toMatchObject({
-      requiredTier: 'max_15x',
+      requiredTier: 'ultra',
       recoveryAction: 'view_usage',
       showUpgradeCta: true,
       showResetTime: true,
@@ -52,17 +52,17 @@ describe('resolveMediaPaywallSlot', () => {
   it('uses required_plans to target the exact lowest qualifying video tier', () => {
     const slot = resolveMediaPaywallSlot({
       feature: 'video',
-      currentTier: 'pro',
+      currentTier: 'premium',
       refusal: refusal({
         code: 'plan_upgrade_required',
-        message: 'Video generation is available on Max 20x and Enterprise plans.',
-        requiredPlans: ['enterprise', 'max_15x'],
+        message: 'Video generation is available on Ultra and Enterprise plans.',
+        requiredPlans: ['enterprise', 'ultra'],
       }),
       usage: null,
     });
 
     expect(slot).toMatchObject({
-      requiredTier: 'max_15x',
+      requiredTier: 'ultra',
       recoveryAction: 'upgrade',
       showUpgradeCta: true,
     });
@@ -74,7 +74,7 @@ describe('resolveMediaPaywallSlot', () => {
       currentTier: 'free',
       refusal: refusal({
         code: 'subscription_inactive',
-        currentPlan: 'max_15x',
+        currentPlan: 'ultra',
         message: 'Your subscription is past_due. Please update your payment method.',
         recoveryAction: 'manage_billing',
       }),
@@ -82,7 +82,7 @@ describe('resolveMediaPaywallSlot', () => {
     });
 
     expect(slot).toMatchObject({
-      requiredTier: 'max_15x',
+      requiredTier: 'ultra',
       recoveryAction: 'manage_billing',
     });
   });
@@ -93,7 +93,7 @@ describe('resolveMediaPaywallSlot', () => {
       currentTier: 'team',
       refusal: refusal({
         code: 'plan_upgrade_required',
-        requiredPlans: ['pro', 'max', 'max_15x', 'team', 'enterprise'],
+        requiredPlans: ['premium', 'max', 'ultra', 'team', 'enterprise'],
       }),
       usage: null,
     });
@@ -109,11 +109,11 @@ describe('runMediaPaywallRecovery', () => {
     const openUpgrade = vi.fn();
 
     runMediaPaywallRecovery(
-      { recoveryAction: 'upgrade', requiredTier: 'max_15x' },
+      { recoveryAction: 'upgrade', requiredTier: 'ultra' },
       { openSettings, openUpgrade, openSupport: vi.fn() },
     );
 
-    expect(openUpgrade).toHaveBeenCalledWith('max_15x');
+    expect(openUpgrade).toHaveBeenCalledWith('ultra');
     expect(openSettings).not.toHaveBeenCalled();
   });
 
@@ -125,7 +125,7 @@ describe('runMediaPaywallRecovery', () => {
     const openUpgrade = vi.fn();
 
     runMediaPaywallRecovery(
-      { recoveryAction, requiredTier: 'max_15x' },
+      { recoveryAction, requiredTier: 'ultra' },
       { openSettings, openUpgrade, openSupport: vi.fn() },
     );
 
@@ -139,7 +139,7 @@ describe('runMediaPaywallRecovery', () => {
     const openSupport = vi.fn();
 
     runMediaPaywallRecovery(
-      { recoveryAction: 'contact_support', requiredTier: 'max_15x' },
+      { recoveryAction: 'contact_support', requiredTier: 'ultra' },
       { openSettings, openUpgrade, openSupport },
     );
 

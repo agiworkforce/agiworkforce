@@ -13,7 +13,7 @@ import { listPickerChatModels } from '../model-picker';
 import type { RoutingTaskType } from '../types';
 
 const US_ONLY = new Set(['US']);
-const PAID_TIERS = ['basic', 'pro', 'max', 'max_15x', 'enterprise'] as const;
+const PAID_TIERS = ['basic', 'premium', 'max', 'ultra', 'enterprise'] as const;
 const TASKS: readonly RoutingTaskType[] = [
   'simple_chat',
   'general',
@@ -32,7 +32,7 @@ function webAuto(overrides: Partial<AutoRoutingRequest>): AutoRoutingRequest {
   return {
     selection: 'auto',
     taskType: 'general',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     trustMode: 'managed_cloud',
     runtimeProfileId: 'web/cloud-chat',
     enableTaskFamilyStage: false,
@@ -123,7 +123,7 @@ describe('developer jurisdiction switch', () => {
   });
 
   it('keeps Qwen first for reasoning and steps to the balanced OpenAI model under US-only', () => {
-    for (const subscriptionTier of ['pro', 'max'] as const) {
+    for (const subscriptionTier of ['premium', 'max'] as const) {
       const off = resolveAutoRoute(webAuto({ subscriptionTier, taskType: 'reasoning' }));
       expect(off).toMatchObject({ modelKey: getRoutingSlotModel('reasoning_balanced') });
       const on = resolveAutoRoute(

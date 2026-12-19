@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 14. Attachment intake components
 
-102 open gaps that touch this area. Area page: [20-features/014-attachment-intake-components](../../20-features/014-attachment-intake-components/README.md).
+104 open gaps that touch this area. Area page: [20-features/014-attachment-intake-components](../../20-features/014-attachment-intake-components/README.md).
 
 ## CMP-C52
 
@@ -489,6 +489,26 @@ revision: "f51d16e747"
 - Features: [F014-02](../../20-features/014-attachment-intake-components/F014-02-drag-drop-and-paste-into-the-composer.md)
 - Detail: Affects: VS Code, Chrome. Work needed: Share the remover.
 - Evidence: no remover in their source
+
+## GAP-F014-02-NOTBUILT
+
+**Drag, drop and paste into the composer: not built on Mobile**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F014-02](../../20-features/014-attachment-intake-components/F014-02-drag-drop-and-paste-into-the-composer.md)
+- Requirement items: S14.02
+- Detail: Mobile: S14.02
+
+## GAP-F014-02-PARTLY
+
+**Drag, drop and paste into the composer: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F014-02](../../20-features/014-attachment-intake-components/F014-02-drag-drop-and-paste-into-the-composer.md)
+- Requirement items: S14.03
+- Detail: Mobile S14.03: paste is an action in the Add-to-chat sheet, not pasting into the composer field
 
 ## GAP-F014-03-01
 

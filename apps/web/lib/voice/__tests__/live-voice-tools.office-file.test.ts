@@ -53,7 +53,7 @@ describe('the file tool a live voice session is offered', () => {
   });
 
   it('offers a paid plan Office and PDF files', async () => {
-    const formats = (await offeredFormats('pro')) as string[];
+    const formats = (await offeredFormats('premium')) as string[];
     expect(formats).toEqual(expect.arrayContaining(['docx', 'pdf']));
   });
 
@@ -61,6 +61,6 @@ describe('the file tool a live voice session is offered', () => {
     expect(liveVoiceTextFilesOnly(null)).toBe(true);
     expect(liveVoiceTextFilesOnly('not-a-plan')).toBe(true);
     expect(liveVoiceTextFilesOnly('free')).toBe(true);
-    expect(liveVoiceTextFilesOnly('pro')).toBe(false);
+    expect(liveVoiceTextFilesOnly('premium')).toBe(false);
   });
 });

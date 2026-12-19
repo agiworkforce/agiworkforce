@@ -85,7 +85,7 @@ describe('a free plan request that arrives at the route still naming Auto', () =
     expect(chatRequest.model).toBe('some-pinned-model');
   });
 
-  it.each(['basic', 'pro', 'max', null])('never touches Auto on the %s plan', (planTier) => {
+  it.each(['basic', 'premium', 'max', null])('never touches Auto on the %s plan', (planTier) => {
     const chatRequest = { model: 'auto' };
     applyFreePlanDefaultModel(chatRequest, planTier);
     expect(chatRequest.model).toBe('auto');

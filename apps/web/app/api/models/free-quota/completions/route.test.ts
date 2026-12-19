@@ -751,7 +751,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('refuses a plan the free models are not mapped to', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     const response = await post();
     expect(response.status).toBe(403);
     expect((await response.json()).error.code).toBe('model_not_available');
@@ -759,7 +759,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('allows a paid image entitlement to use a promotional image without entering paid inference', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     mocks.media.mockResolvedValue({ status: 'succeeded', artifactUrl: PROVIDER_ARTIFACT_URL });
 
     const response = await post({ model: imageModel }, 'paid-image-turn');
@@ -788,9 +788,9 @@ describe('Qwen free quota turns on the Free plan', () => {
     },
   );
 
-  it('refuses promotional video on Pro without a limited offer before any provider request', async () => {
+  it('refuses promotional video on Premium without a limited offer before any provider request', async () => {
     mocks.limitedMediaOfferEnabled = false;
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
 
     const response = await post({ model: videoModel }, 'pro-video-turn');
 
@@ -800,7 +800,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('allows promotional video on a video-entitled plan without paid inference', async () => {
-    mocks.plan.mockResolvedValue('max_15x');
+    mocks.plan.mockResolvedValue('ultra');
     mocks.media.mockResolvedValue({ status: 'succeeded', artifactUrl: PROVIDER_ARTIFACT_URL });
     mocks.download.mockResolvedValue({
       data: GENERATED_MP4,
@@ -1299,7 +1299,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('stores a zero-cost image for an entitled paid user as an owner-scoped Library asset', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     mocks.media.mockResolvedValue({ status: 'succeeded', artifactUrl: PROVIDER_ARTIFACT_URL });
 
     const response = await post({
@@ -1336,7 +1336,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('reads a spent free allocation on a promotional image from the provider’s own words', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     mocks.media.mockResolvedValue({
       status: 'failed',
       elapsedMs: 1,
@@ -1360,7 +1360,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('takes a promotional image out of the ready set when the provider refuses the call shape', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     mocks.media.mockResolvedValue({
       status: 'failed',
       elapsedMs: 1,
@@ -1379,7 +1379,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('never exposes the provider URL when generated image persistence fails', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     mocks.media.mockResolvedValue({ status: 'succeeded', artifactUrl: PROVIDER_ARTIFACT_URL });
     mocks.persist.mockResolvedValue({ ok: false, reason: 'storage_error' });
 
@@ -1392,7 +1392,7 @@ describe('Qwen free quota turns on the Free plan', () => {
   });
 
   it('withholds a blocked generated image before persistence', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     mocks.media.mockResolvedValue({ status: 'succeeded', artifactUrl: PROVIDER_ARTIFACT_URL });
     mocks.moderateMedia.mockResolvedValue({
       allowed: false,
@@ -1418,8 +1418,8 @@ describe('free quota image and video by plan', () => {
     ['video', videoModel, 'video/mp4'],
   ];
   const INCLUDED: Array<[MediaKind, string, string, string]> = [
-    ['image', imageModel, 'pro', 'image/png'],
-    ['video', videoModel, 'max_15x', 'video/mp4'],
+    ['image', imageModel, 'premium', 'image/png'],
+    ['video', videoModel, 'ultra', 'video/mp4'],
   ];
 
   function generates(mimeType: string) {
@@ -1454,7 +1454,7 @@ describe('free quota image and video by plan', () => {
   );
 
   it('offers limited video on a plan with included images', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     generates('video/mp4');
     expect((await post({ model: videoModel }, 'pro-video')).status).toBe(200);
     expect(mocks.media).toHaveBeenCalledOnce();
@@ -1522,7 +1522,7 @@ describe('free quota image and video by plan', () => {
   });
 
   it('offers another image model when the provider withdraws the one a plan picked', async () => {
-    mocks.plan.mockResolvedValue('pro');
+    mocks.plan.mockResolvedValue('premium');
     mocks.media.mockResolvedValue({
       status: 'failed',
       elapsedMs: 1,
@@ -1543,7 +1543,7 @@ describe('free quota image and video by plan', () => {
   });
 
   it('asks the user to send again when the provider is too busy to start', async () => {
-    mocks.plan.mockResolvedValue('max_15x');
+    mocks.plan.mockResolvedValue('ultra');
     mocks.media.mockResolvedValue({
       status: 'failed',
       elapsedMs: 1,
@@ -1563,7 +1563,7 @@ describe('free quota image and video by plan', () => {
   });
 
   it('refuses before any provider request when the allowance meter cannot be written', async () => {
-    mocks.plan.mockResolvedValue('max_15x');
+    mocks.plan.mockResolvedValue('ultra');
     const increment = mocks.store.increment.bind(mocks.store);
     const meter = vi
       .spyOn(mocks.store, 'increment')
@@ -1633,7 +1633,7 @@ describe('free quota image and video by plan', () => {
   );
 
   it('refuses every offering once an account billing signal is recorded', async () => {
-    mocks.plan.mockResolvedValue('max_15x');
+    mocks.plan.mockResolvedValue('ultra');
     mocks.media.mockResolvedValue({
       status: 'failed',
       elapsedMs: 1,
@@ -1685,7 +1685,7 @@ describe('no paid route is reachable from a free quota turn', () => {
   ])(
     'answers a failed %s request with a refusal and no paid or managed dispatch',
     async (kind, selectedModel) => {
-      mocks.plan.mockResolvedValue('max_15x');
+      mocks.plan.mockResolvedValue('ultra');
       for (const [label, result] of [
         ['spent', { status: 'quota_exhausted', elapsedMs: 1 }],
         ['failed', { status: 'failed', elapsedMs: 1, providerCode: 'InternalError' }],

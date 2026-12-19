@@ -1,5 +1,7 @@
 # AGI Workforce Mobile Public Release Audit
 
+> Checked 2026-12-12: historical evidence as of 2026-09-14, not a list of open work and not re-verified against the current tree. Mobile defects found since are rows in `audit/registers/known-flaws.md` (`MOB-*`); product scope is in `audit/registers/capability-gaps.csv`. The paragraph below saying this file lives in `docs/work/` is out of date: it lives in `audit/prior-audits/`. Re-verify a `MOBILE-*` finding before acting on it; delete it in the commit that fixes it.
+
 Status: Paused unresolved register; historical evidence current through 2026-09-14
 Owner: Mobile lead
 Last updated: 2026-09-21

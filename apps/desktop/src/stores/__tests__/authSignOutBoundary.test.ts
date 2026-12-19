@@ -57,7 +57,7 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
   };
 }
 
-function projectAccount(id: string, token: string, plan: 'pro' | 'free'): void {
+function projectAccount(id: string, token: string, plan: 'premium' | 'free'): void {
   const store = useAuthStore.getState();
   store.setUser({ id, email: `${id}@example.test`, name: id });
   store.setAccount({
@@ -67,7 +67,7 @@ function projectAccount(id: string, token: string, plan: 'pro' | 'free'): void {
     isLocalDeviceAccount: false,
     plan,
     featureFlags: { [`${id}_feature`]: true },
-    credits: { remaining_cents: plan === 'pro' ? 9_000 : 500 },
+    credits: { remaining_cents: plan === 'premium' ? 9_000 : 500 },
     subscriptionFetchStatus: 'succeeded',
   });
 }
@@ -80,7 +80,7 @@ describe('Managed Cloud sign-out boundary', () => {
   });
 
   it('denies admission synchronously and cannot erase a newer sign-in after teardown resumes', async () => {
-    projectAccount('account-a', 'token-a', 'pro');
+    projectAccount('account-a', 'token-a', 'premium');
     mocks.serviceSession = { access_token: 'token-a' };
     const oldBoundary = captureManagedCloudBoundary();
     const runtimeDisposal = deferred();

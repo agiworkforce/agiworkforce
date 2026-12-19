@@ -11,9 +11,9 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { getPlanMaxAttachmentsPerMessage } from '@agiworkforce/types';
 
-const PRO_ATTACHMENTS_PER_MESSAGE = Math.min(
+const PREMIUM_ATTACHMENTS_PER_MESSAGE = Math.min(
   MAX_CHAT_ATTACHMENT_COUNT,
-  getPlanMaxAttachmentsPerMessage('pro'),
+  getPlanMaxAttachmentsPerMessage('premium'),
 );
 import {
   PICTURE_NEEDLE,
@@ -147,12 +147,12 @@ vi.mock('./VoiceInputButton', async (importOriginal) => ({
   ),
 }));
 
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
-  tier: 'pro',
-  display_name: 'Pro',
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
+  tier: 'premium',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 function textFile(name: string, type: string, size = 32): File {
@@ -184,7 +184,7 @@ function pasteImage(field: HTMLElement, file: File): void {
 
 describe('ChatComposerNew attachment sources', () => {
   beforeEach(() => {
-    useBillingStore.setState({ subscription: PRO_SUBSCRIPTION, attachmentLimits: null });
+    useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION, attachmentLimits: null });
     useChatStore.setState({ draftsByConversation: {}, draftContent: '' });
   });
 
@@ -239,22 +239,22 @@ describe('ChatComposerNew attachment sources', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
 
     dropOnWindow(
-      Array.from({ length: PRO_ATTACHMENTS_PER_MESSAGE + 2 }, (_, index) =>
+      Array.from({ length: PREMIUM_ATTACHMENTS_PER_MESSAGE + 2 }, (_, index) =>
         onePixelPng(`page-${index}.png`),
       ),
     );
 
     expect(
       await screen.findByRole('button', {
-        name: `Remove page-${PRO_ATTACHMENTS_PER_MESSAGE - 1}.png`,
+        name: `Remove page-${PREMIUM_ATTACHMENTS_PER_MESSAGE - 1}.png`,
       }),
     ).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: `Remove page-${PRO_ATTACHMENTS_PER_MESSAGE}.png` }),
+      screen.queryByRole('button', { name: `Remove page-${PREMIUM_ATTACHMENTS_PER_MESSAGE}.png` }),
     ).toBeNull();
     expect(
       await screen.findByText(
-        `"page-${PRO_ATTACHMENTS_PER_MESSAGE + 1}.png" (over the ${PRO_ATTACHMENTS_PER_MESSAGE}-file limit)`,
+        `"page-${PREMIUM_ATTACHMENTS_PER_MESSAGE + 1}.png" (over the ${PREMIUM_ATTACHMENTS_PER_MESSAGE}-file limit)`,
         { exact: false },
       ),
     ).toBeTruthy();
@@ -407,7 +407,7 @@ describe('deferred clipboard ownership in the real composer', () => {
     clipboardFixture.auth.isLoaded = true;
     clipboardFixture.sdk.loaded = true;
     useChatStore.getState().reset();
-    useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+    useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
   });
 
   it('attaches a stable signed-out read without requiring session authority', async () => {

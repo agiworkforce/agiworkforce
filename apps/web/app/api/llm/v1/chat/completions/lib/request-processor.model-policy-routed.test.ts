@@ -26,13 +26,13 @@ type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service')
  * Both are exercised below against the real `processRequest`, with the key set.
  */
 
-const PRO_SEAT_MODELS = new Set(getAllowedModelsForTier('pro_additions'));
+const PREMIUM_SEAT_MODELS = new Set(getAllowedModelsForTier('premium_additions'));
 const ROUTED_MODEL = listCanonicalModels()
   .filter(
     (model) =>
       ['minimax', 'qwen', 'zhipu'].includes(model.provider) &&
       !!model.openRouterSlug &&
-      PRO_SEAT_MODELS.has(model.id),
+      PREMIUM_SEAT_MODELS.has(model.id),
   )
   .sort((left, right) => left.id.localeCompare(right.id))[0];
 if (!ROUTED_MODEL) {
@@ -98,7 +98,7 @@ const POLICY_TABLE = 'organization_model_policies';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),

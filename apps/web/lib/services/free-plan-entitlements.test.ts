@@ -17,10 +17,10 @@ describe('managed cloud resource entitlements', () => {
   it.each([
     ['free', 5, 0],
     ['basic', null, 5],
-    ['pro', null, 25],
+    ['premium', null, 25],
     ['team', null, 25],
     ['max', null, null],
-    ['max_15x', null, null],
+    ['ultra', null, null],
     ['enterprise', null, null],
   ] as const)('uses the shared product limits for %s', (plan, projects, connectors) => {
     expect(getProjectLimit(plan)).toBe(projects);
@@ -66,13 +66,13 @@ describe('managed cloud resource entitlements', () => {
     it.each([
       ['free', 500 * 1024 ** 2],
       ['basic', 5 * 1024 ** 3],
-      ['pro', 20 * 1024 ** 3],
+      ['premium', 20 * 1024 ** 3],
       ['team', 25 * 1024 ** 3],
     ] as const)('caps %s at a finite byte allowance', (plan, expected) => {
       expect(getFileStorageLimitBytes(plan)).toBe(expected);
     });
 
-    it.each(['max', 'max_15x', 'team_premium'] as const)(
+    it.each(['max', 'ultra', 'team_premium'] as const)(
       'caps %s at the storage the plan catalog grants it',
       (plan) => {
         const granted = getBillingPlanProductLimits(plan)?.knowledgeStorageBytes;

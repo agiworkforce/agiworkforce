@@ -6,6 +6,36 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
+## S42.02: Briefing topics.
+
+- Done when: The user chooses the topics the briefing covers.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | partial | Briefing is a schedule template whose topics live in an editable prompt; no topic chooser. | Briefing is a schedule template whose topics live in an editable prompt; no topic chooser. |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `packages/contracts/cloud-contracts/src/schedules.ts:890-890`
+
+## S42.03: Selected connected sources.
+
+- Done when: The user picks which connected sources (mail, calendar, apps) the briefing reads.
+- Wave: 3
+- Already works on: desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
 ## S42.10: Follow-up questions on a briefing item.
 
 - Done when: The user can ask a follow-up question about a briefing item.

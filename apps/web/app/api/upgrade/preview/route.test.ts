@@ -85,7 +85,7 @@ function makeRequest(billingInterval: 'monthly' | 'yearly' = 'monthly') {
   return new NextRequest('https://agiworkforce.com/api/upgrade/preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan: 'max_15x', billingInterval }),
+    body: JSON.stringify({ plan: 'ultra', billingInterval }),
   });
 }
 
@@ -141,7 +141,7 @@ describe('POST /api/upgrade/preview', () => {
     stripeMocks.retrieveSubscription.mockResolvedValue(makeStripeSubscription());
     stripeMocks.listSubscriptions.mockResolvedValue({ data: [makeStripeSubscription()] });
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_max_15x_monthly',
+      priceId: 'price_ultra_monthly',
       currency: 'usd',
       amountMinor: 20_000,
     });
@@ -149,7 +149,7 @@ describe('POST /api/upgrade/preview', () => {
       country: 'US',
       requestedCurrency: 'usd',
       plans: {
-        max_15x: {
+        ultra: {
           monthly: {
             amountMinor: 20_000,
             currency: 'usd',
@@ -261,7 +261,7 @@ describe('POST /api/upgrade/preview', () => {
 
   it('quotes the renewal at the USD catalog price, tax-exclusive', async () => {
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_max_15x_monthly',
+      priceId: 'price_ultra_monthly',
       currency: 'usd',
       amountMinor: 20_000,
     });
@@ -345,16 +345,16 @@ describe('POST /api/upgrade/preview', () => {
     expect(stripeMocks.createInvoicePreview).not.toHaveBeenCalled();
   });
 
-  it('moves a yearly Pro subscriber onto the monthly price, crediting the unused year', async () => {
+  it('moves a yearly Premium subscriber onto the monthly price, crediting the unused year', async () => {
     mockSubscriptionRow({
       status: 'active',
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       stripe_subscription_id: 'sub_live123',
       stripe_customer_id: 'cus_123',
     });
     const yearlyPro = {
       ...makeStripeSubscription(),
-      metadata: { user_id: 'user_123', plan_tier: 'pro' },
+      metadata: { user_id: 'user_123', plan_tier: 'premium' },
       items: {
         data: [
           {
@@ -402,7 +402,7 @@ describe('POST /api/upgrade/preview', () => {
       amountDueNowCents: 0,
       charge: { totalCents: -8_300, totalDueTodayCents: 0, creditToBalanceCents: 8_300 },
       grandfatheredNotice: expect.stringContaining(
-        `If you already pay yearly for ${getBillingPlanPricing('pro').label}, nothing changes.`,
+        `If you already pay yearly for ${getBillingPlanPricing('premium').label}, nothing changes.`,
       ),
     });
     expect(stripeMocks.createInvoicePreview).toHaveBeenCalledWith(
@@ -422,7 +422,7 @@ describe('POST /api/upgrade/preview', () => {
     expect(await response.json()).toMatchObject({
       error: {
         message: expect.stringContaining(
-          `${getBillingPlanPricing('max_15x').label} is not sold with yearly billing`,
+          `${getBillingPlanPricing('ultra').label} is not sold with yearly billing`,
         ),
       },
     });

@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe('artifactConnectorsGateResponse', () => {
-  it.each(['free', 'pro', 'max', 'enterprise'])(
+  it.each(['free', 'premium', 'max', 'enterprise'])(
     'answers coming soon on %s rather than naming a plan to upgrade to',
     async (plan) => {
       const response = await artifactConnectorsGateResponse('user-1', request(), plan, HEADERS);

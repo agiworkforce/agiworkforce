@@ -32,7 +32,7 @@ vi.mock('@/lib/managed-compute-gate', () => ({
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
-    getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
+    getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
   },
 }));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
