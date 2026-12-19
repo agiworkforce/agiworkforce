@@ -3144,7 +3144,7 @@
                   "name": "Reconnect expired grant on Web",
                   "steps": [
                     "Use an OAuth connector whose access token expired with no refresh token.",
-                    "Open Settings, Connectors.",
+                    "Open Settings, Plugins, Connectors.",
                     "Press Reconnect, Allow, sign in."
                   ],
                   "expected": "Row shows Needs reconnecting first; after return it shows Connected; check that per-tool permissions still exist."
@@ -3363,7 +3363,7 @@
                 "Stale tool permissions would silently apply again after reconnecting, so they are cleared and the person is told if that fails."
               ],
               "use_cases": [
-                "Disconnect Notion from Settings, Connectors on the web because the work account changed.",
+                "Disconnect Notion from Settings, Plugins, Connectors on the web because the work account changed.",
                 "Disconnect a connector from the Mobile detail screen after losing a phone.",
                 "Run agi connectors disconnect <id> in a terminal to remove a connector from the account.",
                 "Run agi mcp logout <name> to forget and revoke a local MCP server token on the device."
@@ -11608,7 +11608,7 @@
               ],
               "feedback_and_outputs": [
                 "Account and transaction text fenced as untrusted bank data (bank-accounts.ts:44-46).",
-                "Messages: 'No bank account is connected. Ask the user to connect one in Settings, Connectors.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).",
+                "Messages: 'No bank account is connected. Ask the user to connect one in their connector settings.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).",
                 "Phone outcomes such as 'Added \"<title>\" to the <calendar> calendar ...' and 'Calendar access is off for AGI Mobile on this device ...' (phoneDeviceSteps.ts:30-45, :224)."
               ],
               "settings": [
@@ -18291,7 +18291,7 @@
                 "Chrome: agent activity cards in the side panel (apps/extension/src/features/side-panel/bubbles.ts).",
                 "VS Code: tool cards in the webview and a session receipt list (apps/extension-vscode/src/features/sidebar-webview/sessionReceipt.ts:41).",
                 "CLI: tool cells in the TUI.",
-                "Recent calls: Settings, Connectors, a connector's tool permissions dialog (apps/web/features/connectors/components/ConnectorCallLog.tsx:36)."
+                "Recent calls: Settings, Plugins, Connectors, a connector's tool permissions dialog (apps/web/features/connectors/components/ConnectorCallLog.tsx:36)."
               ],
               "prerequisites": [
                 "A turn that called a tool."
@@ -145071,7 +145071,7 @@
                 {
                   "name": "Web theme persists",
                   "steps": [
-                    "Open Settings, Appearance.",
+                    "Open Settings, General, Appearance.",
                     "Press Dark, then reload the page."
                   ],
                   "expected": "The page is dark immediately after reload with no light flash, and the Dark button is pressed."
@@ -145599,7 +145599,7 @@
                 {
                   "name": "Web swatch",
                   "steps": [
-                    "Open Settings, Appearance.",
+                    "Open Settings, General, Appearance.",
                     "Press Violet."
                   ],
                   "expected": "Highlights turn violet and <html> has data-accent=violet; reload keeps it."
@@ -145792,7 +145792,7 @@
                 "There is no 'Full motion' option, on purpose (AppearancePreferences.tsx:45-48)."
               ],
               "journey": [
-                "Open Settings, Appearance.",
+                "Open Settings, General, Appearance.",
                 "Choose a text size or a motion value.",
                 "The change shows at once: text resizes; animations drop to near zero.",
                 "It is saved on the device and, when signed in on Web, to the account."
@@ -146093,7 +146093,7 @@
                   "name": "Large text",
                   "steps": [
                     "Open a chat with code.",
-                    "Settings, Appearance, Chat text size, Large."
+                    "Settings, General, Appearance, Chat text size, Large."
                   ],
                   "expected": "Message and code text grow; <html> has data-chat-text-size=large; Default removes it."
                 },
@@ -146276,7 +146276,7 @@
                 "'Wrap long code lines' switch (AppearanceSection.tsx:235-241)."
               ],
               "journey": [
-                "Open Settings, Appearance.",
+                "Open Settings, General, Appearance.",
                 "Pick a Code theme or flip the Wrap switch.",
                 "Code blocks in chat update at once.",
                 "The values are saved on the device and, when signed in, to the account."
@@ -146510,7 +146510,7 @@
                   "name": "Change code theme",
                   "steps": [
                     "Open a chat that contains a code block, in dark mode.",
-                    "Settings, Appearance, Code theme, Dracula soft."
+                    "Settings, General, Appearance, Code theme, Dracula soft."
                   ],
                   "expected": "The block recolours without reload."
                 },

@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Appearance.
+1. Open Settings, General, Appearance.
 2. Choose a text size or a motion value.
 3. The change shows at once: text resizes; animations drop to near zero.
 4. It is saved on the device and, when signed in on Web, to the account.
@@ -234,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Large text**
   1. Open a chat with code.
-  2. Settings, Appearance, Chat text size, Large.
+  2. Settings, General, Appearance, Chat text size, Large.
   - Expected: Message and code text grow; <html> has data-chat-text-size=large; Default removes it.
 - **Reduced motion in app**
   1. Set Motion to Reduced.

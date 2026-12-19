@@ -2736,7 +2736,7 @@
               ],
               "prerequisites": [
                 "Copy: sign in (signed out, the button sends you to sign in and back: PublishedArtifactView.tsx:147-150).",
-                "Connected apps: connectors released (they are not), a plan with the artifact_connectors capability, the app published with connectors for workspace or invited audience, and the viewer's connections set up in Settings, Connectors (apps/web/lib/services/artifact-connector-gate.ts:14-31; apps/web/app/api/artifacts/runtime/artifact-completion.ts:262-269)."
+                "Connected apps: connectors released (they are not), a plan with the artifact_connectors capability, the app published with connectors for workspace or invited audience, and the viewer's connections set up in Settings, Plugins, Connectors (apps/web/lib/services/artifact-connector-gate.ts:14-31; apps/web/app/api/artifacts/runtime/artifact-completion.ts:262-269)."
               ],
               "screens_and_controls": [
                 "'Save a copy to my chats' button; error line under the title; the permission panel with a per-tool list."
@@ -2747,10 +2747,10 @@
               ],
               "feedback_and_outputs": [
                 "Copy error: 'This copy could not be confirmed. Check your chats before trying again.' or 'A chat was created, but saving this copy could not be confirmed. Check your chats before trying again.' (PublishedArtifactView.tsx:184-194).",
-                "Connector refusals: 'Connectors are coming soon.'; 'This app uses <names>. Connect them in Settings, Connectors, and let their tools run without asking, to use this part of the app.' (packages/contracts/types/src/connector-release.ts:37; artifact-completion.ts:264-268)."
+                "Connector refusals: 'Connectors are coming soon.'; 'This app uses <names>. Connect them in Settings, Plugins, Connectors, and let their tools run without asking, to use this part of the app.' (packages/contracts/types/src/connector-release.ts:37; artifact-completion.ts:264-268)."
               ],
               "settings": [
-                "Settings, Connectors (viewer's connections); consent is remembered per browser, user, link and code version (usePublishedArtifactRuntime.ts:42-80,148-153)."
+                "Settings, Plugins, Connectors (viewer's connections); consent is remembered per browser, user, link and code version (usePublishedArtifactRuntime.ts:42-80,148-153)."
               ]
             },
             "current_implementation": {
@@ -133437,7 +133437,7 @@
                 "Telling built-in skills from your own and from plugin skills"
               ],
               "use_cases": [
-                "A person opens Settings > Skills on the web to see the built-in skills and searches for a PDF skill.",
+                "A person opens Settings > Plugins > Skills on the web to see the built-in skills and searches for a PDF skill.",
                 "A mobile user in Cloud mode opens Skills, searches 'report' and sees which matching skills are installed.",
                 "A developer runs /skills in the CLI to see the skills the agent will be offered.",
                 "A developer opens the Skills quick pick in VS Code to see which workspace skills are on."
@@ -133611,7 +133611,7 @@
                 "kind": "screen",
                 "name": "Public /skills page",
                 "path": "apps/web/app/skills/page.tsx",
-                "role": "Redirects signed-in users to Settings > Skills, lists built-in skills for signed-out visitors (lines 20-49)."
+                "role": "Redirects signed-in users to Settings > Plugins > Skills, lists built-in skills for signed-out visitors (lines 20-49)."
               },
               {
                 "kind": "config",
@@ -133865,7 +133865,7 @@
                   "steps": [
                     "Sign in on the web.",
                     "Switch off a built-in skill from its detail view.",
-                    "Open Settings > Skills and use the Status filter.",
+                    "Open Settings > Plugins > Skills and use the Status filter.",
                     "Open the composer slash menu."
                   ],
                   "expected": "The skill shows as not installed in the catalogue and is absent from the composer slash menu."
@@ -133899,7 +133899,7 @@
                   "name": "Workspace closes Skills",
                   "steps": [
                     "Have a workspace admin switch the Skills feature off.",
-                    "Open Settings > Skills as a member."
+                    "Open Settings > Plugins > Skills as a member."
                   ],
                   "expected": "A notice replaces the list."
                 }
@@ -134076,7 +134076,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings > Skills, click a skill card or manage row (packages/ui/ui/src/directory/DirectoryPanel.tsx:517-600).",
+                "Web and Desktop: Settings > Plugins > Skills, click a skill card or manage row (packages/ui/ui/src/directory/DirectoryPanel.tsx:517-600).",
                 "Mobile: Details button on a skill row opens route /(app)/skills/[name] (apps/mobile/src/features/skills/SkillsScreen.tsx:374-381, apps/mobile/app/(app)/skills/[name].tsx).",
                 "CLI: no detail view; the 'skill' tool list action returns requirements for the model (apps/cli/src/skills.rs:1373-1411).",
                 "VS Code: pick a skill in the Skills quick pick to see its actions; the row detail shows the description and requirements (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:213-216, 301-307).",
@@ -135002,7 +135002,7 @@
                 },
                 {
                   "path": "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.test.ts",
-                  "covers": "Index order, byte stability and budget; which skills a text-files-only plan is offered."
+                  "covers": "Index order, byte stability and budget."
                 },
                 {
                   "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.skill.test.ts",
@@ -135892,7 +135892,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "Creating 'weekly-report' on web shows it in Settings > Skills as 'Created by you' and in the slash menu under 'Your skills'.",
+                "Creating 'weekly-report' on web shows it in Settings > Plugins > Skills as 'Created by you' and in the slash menu under 'Your skills'.",
                 "Creating a name that a built-in skill uses returns 409.",
                 "Creating the same name twice returns 409 'You already have a skill named'.",
                 "Saving a name with capital letters is refused with the name message.",
@@ -145993,7 +145993,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Publisher, web: Settings > Customize > Plugins > your uploaded or authored plugin > button 'Submit to the directory' (or 'Submit this version'), status text and 'Withdraw' (packages/ui/ui/src/directory/PluginDetailView.tsx:941-990; constants.ts:460-472).",
+                "Publisher, web: Settings > Plugins > your uploaded or authored plugin > button 'Submit to the directory' (or 'Submit this version'), status text and 'Withdraw' (packages/ui/ui/src/directory/PluginDetailView.tsx:941-990; constants.ts:460-472).",
                 "Publisher, desktop (public Electron app): the same hosted page; Tauri build only opens the web page (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7).",
                 "Staff, web: /admin/plugins, page title 'Plugin moderation' (apps/web/app/admin/plugins/page.tsx:15-23; apps/web/features/admin/pages/PluginModerationPage.tsx:986). Non-admins get a not-found page (page.tsx:21).",
                 "Mobile, CLI, VS Code, Chrome: not available (no submission or moderation code found under apps/mobile/src/features/plugins, apps/cli, apps/extension-vscode or apps/extension)."

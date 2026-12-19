@@ -15276,7 +15276,7 @@
 {"id": "file:.claude/hooks/heavy-job-gate.py", "type": "file", "title": "", "path": ""}
 {"id": "file:crates/agiworkforce-protocol", "type": "file", "title": "", "path": ""}
 {"id": "file:docs/agent-context/README.md", "type": "file", "title": "", "path": ""}
-{"id": "file:docs/development/agent-operability.md", "type": "file", "title": "", "path": ""}
+{"id": "file:docs/development/agent-workflow.md", "type": "file", "title": "", "path": ""}
 {"id": "file:.github/CODEOWNERS", "type": "file", "title": "", "path": ""}
 {"id": "file:apps/desktop/check-wiring.sh", "type": "file", "title": "", "path": ""}
 {"id": "file:apps/cli", "type": "file", "title": "", "path": ""}
@@ -15355,7 +15355,6 @@
 {"id": "file:services/upload-scanner/.env.example", "type": "file", "title": "", "path": ""}
 {"id": "file:apps/web/config/free-model-promotion.json", "type": "file", "title": "", "path": ""}
 {"id": "ENG-build-and-test", "type": "engineering page", "title": "", "path": ""}
-{"id": "file:docs/development/agent-workflow.md", "type": "file", "title": "", "path": ""}
 {"id": "pnpm test:l1", "type": "other", "title": "", "path": ""}
 {"id": "file:scripts/run-priority-tier.mjs", "type": "file", "title": "", "path": ""}
 {"id": "pnpm check:llm-operability", "type": "other", "title": "", "path": ""}
@@ -21613,8 +21612,7 @@
 {"id": "GAP-F088-11-06", "type": "gap", "title": "The brief status says web missing while the assistant itself works for the in-scope parts.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F088-99-NOTBUILT", "type": "gap", "title": "Other items in Support, trust, and policy product: not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-01-01", "type": "gap", "title": "Brief says adapters cover password, social, passkey and SSO; the code has one provider adapter (Clerk).", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F089-01-02", "type": "gap", "title": "No record of how each app renders the denial notice.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F089-01-03", "type": "gap", "title": "The status cache TTL and its invalidation on lock/suspend were not read.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F089-01-02", "type": "gap", "title": "The status cache TTL and its invalidation on lock/suspend were not read.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-02-01", "type": "gap", "title": "The brief and first draft describe revoke-all as ending other sessions; code ends all including this one.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-02-02", "type": "gap", "title": "Heartbeat gating by mode on Desktop, Mobile, VS Code and Chrome not established.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F089-02-03", "type": "gap", "title": "Web Security section links to Account instead of listing sessions.", "path": "80-gaps/gaps.jsonl"}
@@ -22654,6 +22652,8 @@
 {"id": "GAP-F110-10-02", "type": "gap", "title": "No test found that desktop and VS Code read the same session store as the CLI.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-10-03", "type": "gap", "title": "CLI cannot start a task on another computer.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-10-04", "type": "gap", "title": "Empty, waiting and failure states for the session lists were not established.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F110-11-NOTBUILT", "type": "gap", "title": "Usage limit recovery and reconnecting a connected account: not built on Mobile, CLI", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F110-11-PARTLY", "type": "gap", "title": "Usage limit recovery and reconnecting a connected account: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-11-01", "type": "gap", "title": "No connector connect card in VS Code and Chrome; the brief points at MCP reconnect code in VS Code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-11-02", "type": "gap", "title": "No automatic resume after reconnect.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F110-11-03", "type": "gap", "title": "Reset reminder only on web (not desktop host).", "path": "80-gaps/gaps.jsonl"}

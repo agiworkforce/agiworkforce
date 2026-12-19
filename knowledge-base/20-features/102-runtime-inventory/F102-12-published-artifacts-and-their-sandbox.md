@@ -67,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Viewing a public link needs no sign-in (page.tsx:25-35). Using AI inside the app needs sign-in (usePublishedArtifactRuntime.ts, 'Sign in' action in PublishedArtifactView.tsx:285) and the server switch AGI_ARTIFACT_AI_ENABLED.
-- Connected apps: connectors released (currently not), a plan with artifact_connectors, workspace policy, and each connector connected in Settings, Connectors.
+- Connected apps: connectors released (currently not), a plan with artifact_connectors, workspace policy, and each connector connected in Settings, Plugins, Connectors.
 
 **Screens and controls**
 
@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Settings**
 
 - Server: NEXT_PUBLIC_SANDBOX_ORIGIN (empty in .env.example:676), AGI_ARTIFACT_AI_ENABLED (artifact-ai-switch.ts:5-8).
-- User: Settings, Connectors; tool approval choices decide which tools an app may use (artifact-completion.ts:259-270).
+- User: Settings, Plugins, Connectors; tool approval choices decide which tools an app may use (artifact-completion.ts:259-270).
 
 ## 3. Current implementation
 

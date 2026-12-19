@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Web enrol: Settings, Security, Passkeys, Add a passkey; the browser or device asks to create a passkey; the new row appears (apps/web/lib/identity/client.ts:263; PasskeysPanel.tsx:385).
+1. Web enrol: Settings, Account, Security, Passkeys, Add a passkey; the browser or device asks to create a passkey; the new row appears (apps/web/lib/identity/client.ts:263; PasskeysPanel.tsx:385).
 2. Web sign-in: press Sign in with a passkey or security key; the device asks for the passkey; the session is finalized; the browser goes to /login/complete (IdentityAuthAdapter.tsx:620-626).
 3. Web remove: press Remove, read the warning, press Remove passkey (PasskeysPanel.tsx:302-316).
 4. Mobile remove: tap Remove, confirm the dialog, pass the step-up check, the list refreshes (PasskeysSection.tsx:114-170).

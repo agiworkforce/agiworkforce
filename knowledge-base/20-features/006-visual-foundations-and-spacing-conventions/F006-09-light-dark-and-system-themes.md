@@ -246,7 +246,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Web persist**
-  1. Open Settings, Appearance, press Dark.
+  1. Open Settings, General, Appearance, press Dark.
   2. Reload.
   - Expected: Page stays dark; localStorage theme is dark.
 - **Web invalid value**

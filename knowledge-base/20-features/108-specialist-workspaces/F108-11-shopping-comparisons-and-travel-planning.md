@@ -47,7 +47,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Prices and links cannot be invented: every price source, buy link and source must be a URL returned by a search or fetch in the same turn (product-comparison-tool-service.ts:85-100 description, :224-227).
 - Stops are looked up as real places so the map pins and route are real (itinerary-tool.ts:264-300, :536-560).
-- Booking is not faked: the model is told to use a booking connector or point the person to Settings > Connectors (itinerary-tool.ts:217-220).
+- Booking is not faked: the model is told to use a booking connector or point the person to their connector settings (itinerary-tool.ts:217-220).
 
 **Use cases**
 
@@ -95,7 +95,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Connectors: a travel or booking connector in Settings, Connectors (itinerary-tool.ts:217-220).
+- Connectors: a travel or booking connector in Settings, Plugins, Connectors (itinerary-tool.ts:217-220).
 - No shopping or travel specific settings found.
 
 ## 3. Current implementation

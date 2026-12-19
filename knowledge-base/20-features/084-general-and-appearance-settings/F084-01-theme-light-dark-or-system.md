@@ -268,7 +268,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Web theme persists**
-  1. Open Settings, Appearance.
+  1. Open Settings, General, Appearance.
   2. Press Dark, then reload the page.
   - Expected: The page is dark immediately after reload with no light flash, and the Dark button is pressed.
 - **Account sync across browsers**

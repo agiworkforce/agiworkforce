@@ -92,7 +92,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Account and transaction text fenced as untrusted bank data (bank-accounts.ts:44-46).
-- Messages: 'No bank account is connected. Ask the user to connect one in Settings, Connectors.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).
+- Messages: 'No bank account is connected. Ask the user to connect one in their connector settings.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).
 - Phone outcomes such as 'Added "<title>" to the <calendar> calendar ...' and 'Calendar access is off for AGI Mobile on this device ...' (phoneDeviceSteps.ts:30-45, :224).
 
 **Settings**

@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Appearance.
+1. Open Settings, General, Appearance.
 2. Choose Large.
 3. The root element gets data-chat-text-size='large' and prose grows to 17px (AppearancePreferences.tsx:19-22; globals.css:935-937).
 4. For zoom: press the browser zoom shortcut up to 400 percent; viewport width in CSS pixels falls below 768 and the drawer layout appears [inferred from the breakpoints].
@@ -230,7 +230,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **In-app size**
-  1. Open Settings, Appearance, set Chat text size to Large.
+  1. Open Settings, General, Appearance, set Chat text size to Large.
   2. Open a conversation with prose and code.
   - Expected: Prose is 17px and code scales; Small gives 13.5px.
 - **400 percent zoom**

@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings > Appearance on web.
+1. Open Settings > General > Appearance on web.
 2. Pick a Chat font and/or Chat text size.
 3. Message text in chats changes at once; code blocks keep the monospace font but follow the size step.
 4. Reload; the choice is kept.
@@ -240,7 +240,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Serif chat font**
-  1. Settings > Appearance > Chat font > Serif
+  1. Settings > General > Appearance > Chat font > Serif
   2. Open a chat with a code block
   - Expected: Prose is serif, code stays monospace
 - **Large text**

@@ -8597,23 +8597,9 @@
   {
    "feature": "F110-11",
    "name": "Usage limit recovery and reconnecting a connected account",
-   "app": "desktop",
-   "ledger_says": "built",
-   "page_says": "partial"
-  },
-  {
-   "feature": "F110-11",
-   "name": "Usage limit recovery and reconnecting a connected account",
-   "app": "mobile",
-   "ledger_says": "built",
-   "page_says": "partial"
-  },
-  {
-   "feature": "F110-11",
-   "name": "Usage limit recovery and reconnecting a connected account",
-   "app": "cli",
-   "ledger_says": "built",
-   "page_says": "partial"
+   "app": "web",
+   "ledger_says": "partial",
+   "page_says": "built"
   },
   {
    "feature": "F110-11",

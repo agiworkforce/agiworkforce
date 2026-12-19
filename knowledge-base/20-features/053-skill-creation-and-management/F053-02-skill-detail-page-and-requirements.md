@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings > Skills, click a skill card or manage row (packages/ui/ui/src/directory/DirectoryPanel.tsx:517-600).
+- Web and Desktop: Settings > Plugins > Skills, click a skill card or manage row (packages/ui/ui/src/directory/DirectoryPanel.tsx:517-600).
 - Mobile: Details button on a skill row opens route /(app)/skills/[name] (apps/mobile/src/features/skills/SkillsScreen.tsx:374-381, apps/mobile/app/(app)/skills/[name].tsx).
 - CLI: no detail view; the 'skill' tool list action returns requirements for the model (apps/cli/src/skills.rs:1373-1411).
 - VS Code: pick a skill in the Skills quick pick to see its actions; the row detail shows the description and requirements (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:213-216, 301-307).

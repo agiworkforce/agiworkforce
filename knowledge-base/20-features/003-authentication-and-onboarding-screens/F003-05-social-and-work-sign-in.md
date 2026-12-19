@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. If the provider account has no AGI account yet, the callback turns it into a sign-up that finishes on /signup/complete (IdentityAuthAdapter.tsx:650-652).
 3. Enterprise: type the work email, Continue; the page asks the identity service which first factors exist, finds enterprise sign-on and redirects to the organization login (IdentityAuthAdapter.tsx:286-306, 393-395).
 4. Desktop: provider or enterprise choice opens the system browser and waits for the handoff (IdentityAuthAdapter.tsx:286-295, 640-647).
-5. Settings link: open Settings, Security, press Connect beside a provider, finish the provider page, return (SignInMethodsPanel.tsx:427-448).
+5. Settings link: open Settings, Account, Security, press Connect beside a provider, finish the provider page, return (SignInMethodsPanel.tsx:427-448).
 6. Settings unlink: press Remove, read the consequence, confirm, pass the step-up check; the row disappears (SignInMethodsPanel.tsx:480-513; apps/web/app/api/settings/identities/route.ts:64-114).
 7. Mobile: tap a provider, finish in the in-app browser; Apple uses the native sheet (MobileSignIn.tsx:325-362).
 
@@ -262,10 +262,10 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Type a work email covered by an enterprise connection and Continue.
   - Expected: Browser goes to the organization login with no password step.
 - **Remove last method**
-  1. With one sign-in method, open Settings, Security, press Remove on it.
+  1. With one sign-in method, open Settings, Account, Security, press Remove on it.
   - Expected: Confirmation, then a refusal that it is the only way left to sign in.
 - **Link a provider**
-  1. Settings, Security, press Connect beside GitHub, finish.
+  1. Settings, Account, Security, press Connect beside GitHub, finish.
   - Expected: Row shows Connected as <email> and the identity appears in the list.
 - **Desktop enterprise**
   1. Desktop, Continue in browser, then enterprise email.
