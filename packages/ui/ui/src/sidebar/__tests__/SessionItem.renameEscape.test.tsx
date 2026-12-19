@@ -50,6 +50,31 @@ describe('inline rename escape signal for a hosting drawer', () => {
     );
   });
 
+  it('starts a rename from the title the row shows now, not the one it mounted with', () => {
+    const onRename = vi.fn();
+    const props = {
+      projects: [],
+      onNewChat: vi.fn(),
+      onOpenSearch: vi.fn(),
+      onSelect: vi.fn(),
+      onRename,
+      onDelete: vi.fn(),
+      onTogglePin: vi.fn(),
+      onArchive: vi.fn(),
+      getSessionHref: (s: SidebarSession) => `/chat/${s.id}`,
+    };
+    const { rerender } = render(<Sidebar sessions={[session]} {...props} />);
+    rerender(<Sidebar sessions={[{ ...session, title: 'Renamed in another tab' }]} {...props} />);
+
+    fireEvent.click(screen.getByLabelText('More options for Renamed in another tab'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    const field = screen.getByRole('textbox', { name: 'Chat name' }) as HTMLInputElement;
+    expect(field.value).toBe('Renamed in another tab');
+
+    fireEvent.blur(field);
+    expect(onRename).not.toHaveBeenCalled();
+  });
+
   it('reports an inline edit while the rename field is open', () => {
     startRename();
     expect(isInlineEditActive()).toBe(true);

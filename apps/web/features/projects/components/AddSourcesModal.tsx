@@ -218,6 +218,7 @@ export function AddSourcesModal({
               {/* Drag-drop zone */}
               <div
                 data-testid="add-sources-dropzone"
+                data-file-drop-zone=""
                 onDragOver={(e) => {
                   e.preventDefault();
                   setIsDragging(true);
