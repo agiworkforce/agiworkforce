@@ -25,6 +25,7 @@ import {
   type ProjectKnowledgeScope,
 } from '@/lib/server/project-knowledge-files';
 import { deleteProjectKnowledgeObject } from '@/lib/server/project-knowledge-object-storage';
+import { selectWritableProject } from '@/lib/server/project-write-access';
 
 export interface DriveAccess {
   accessToken: string;
@@ -50,6 +51,10 @@ function extensionOf(name: string): string {
 
 export async function assertDriveImportableProject(scope: ProjectKnowledgeScope): Promise<void> {
   const { db, userId, organizationId, projectId } = scope;
+  // Write access first, so a viewer or non-member learns nothing about the
+  // project, not even that it is shared.
+  const project = await selectWritableProject(db, { userId, organizationId }, projectId);
+  if (!project || project.isArchived) throw createError.notFound('Project not found');
   const [shared] = await db.query<{ project_id: string }>(
     `select project_id
        from public.organization_shared_projects
@@ -63,18 +68,6 @@ export async function assertDriveImportableProject(scope: ProjectKnowledgeScope)
       'Google Drive files can be added only to a project that is not shared, so each person reads Drive with their own access.',
     );
   }
-  const [owned] = await db.query<{ id: string }>(
-    `select id
-       from user_projects
-      where id = $1
-        and user_id = $2
-        and organization_id is not distinct from $3::uuid
-        and is_archived = false
-        and deleted_at is null
-      limit 1`,
-    [projectId, userId, organizationId],
-  );
-  if (!owned) throw createError.notFound('Project not found');
   if (!isPrivateObjectStorageConfigured()) {
     throw createError.capabilityUnavailable('Project sources need cloud file storage.');
   }

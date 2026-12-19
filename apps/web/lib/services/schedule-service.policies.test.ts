@@ -97,7 +97,7 @@ const runRow = {
   started_at: '2026-09-17T12:00:00.000Z',
   completed_at: '2026-09-17T12:00:05.000Z',
   duration_ms: 5_000,
-  result: null,
+  result: null as Record<string, unknown> | null,
   error: 'provider refused',
   idempotency_key: 'schedule:2026-09-17T12:00:00.000Z',
   lease_expires_at: null,
@@ -529,13 +529,19 @@ describe('condition watches', () => {
 });
 
 describe('announcing a finished run', () => {
-  it('records policy refusal without a retry or completion notification', async () => {
-    const { db, query } = finalizeDatabase(taskRow, { ...runRow, status: 'cancelled' });
+  // WEB-SCHEDULE-CANCELLATION-NOTIFICATION-01: a refused occurrence tells the
+  // person it was skipped, the way a failure does, and is not retried.
+  it('records a policy refusal without a retry and tells the person it was skipped', async () => {
     const cancellation = {
       reason: 'managed_compute_access_denied' as const,
       code: 'subscription_inactive',
       message: 'Subscription inactive',
     };
+    const { db, query } = finalizeDatabase(taskRow, {
+      ...runRow,
+      status: 'cancelled',
+      result: { text: 'Skipped', model: 'auto-balanced', cancellation },
+    });
     const result = await processClaimedScheduleRun(
       db,
       claim(),
@@ -552,7 +558,94 @@ describe('announcing a finished run', () => {
     const taskParams = calls.find(([sql]) => sql.includes('update scheduled_tasks'))?.[1];
     expect(taskParams?.[3]).toBe('2026-09-18T12:00:00.000Z');
     expect(taskParams?.slice(6, 8)).toEqual([0, null]);
+    expect(mocks.enqueueJob).toHaveBeenCalledTimes(1);
+    expect(mocks.enqueueJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        kind: 'notifications.schedule-completed',
+        idempotencyKey: 'schedule-run:run-1',
+        payload: expect.objectContaining({
+          status: 'skipped',
+          reason: 'managed_compute_access_denied',
+        }),
+      }),
+    );
+  });
+
+  it('tells the person when the credit cap paused the schedule before a run', async () => {
+    const capped = { ...taskRow, credit_cap_microusd: '1000000' };
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes('for update')) return [{ ...capped, status: 'paused', is_enabled: false }];
+      if (sql.includes('managed_usage_requests')) return [{ used: 1_000_000 }];
+      if (sql.includes('update scheduled_task_runs')) {
+        return [{ ...runRow, status: 'cancelled', result: { creditCapReached: true } }];
+      }
+      return [];
+    });
+    const executor = vi.fn();
+
+    await processClaimedScheduleRun(
+      database(query),
+      claim({ task: { ...claim().task, creditCap: 1 } }),
+      executor,
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:01.000Z') },
+    );
+
+    expect(executor).not.toHaveBeenCalled();
+    expect(mocks.enqueueJob).toHaveBeenCalledTimes(1);
+    expect(mocks.enqueueJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        idempotencyKey: 'schedule-run:run-1:paused',
+        payload: expect.objectContaining({ status: 'paused', reason: 'credit_cap_reached' }),
+      }),
+    );
+  });
+
+  it('tells the person a run finished and, separately, that it used the credit cap', async () => {
+    const capped = { ...taskRow, credit_cap_microusd: '1000000', credits_used_microusd: 1_000_000 };
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes('for update')) return [capped];
+      if (sql.includes('managed_usage_requests')) return [{ used: 0 }];
+      if (sql.includes('update scheduled_task_runs')) return [{ ...runRow, status: 'success' }];
+      return [];
+    });
+
+    await processClaimedScheduleRun(
+      database(query),
+      claim({ task: { ...claim().task, creditCap: 1 } }),
+      vi.fn(async () => ({ text: 'done', model: 'auto-balanced' })),
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
+    );
+
+    const keys = mocks.enqueueJob.mock.calls.map(
+      ([, job]) => (job as { idempotencyKey: string }).idempotencyKey,
+    );
+    expect(keys).toEqual(['schedule-run:run-1', 'schedule-run:run-1:paused']);
+  });
+
+  // WEB-SCHEDULE-RETRY-PREMATURE-NOTIFICATION-01
+  it('waits for the last attempt before telling the person a run failed', async () => {
+    const { db } = finalizeDatabase(taskRow, { ...runRow, status: 'failed' });
+    const failing = vi.fn(async () => {
+      throw new Error('provider refused');
+    });
+
+    await processClaimedScheduleRun(db, claim({ attemptCount: 1 }), failing, {
+      timeoutMs: 1_000,
+      now: () => new Date('2026-09-17T12:00:05.000Z'),
+    });
     expect(mocks.enqueueJob).not.toHaveBeenCalled();
+
+    await processClaimedScheduleRun(db, claim({ attemptCount: 3 }), failing, {
+      timeoutMs: 1_000,
+      now: () => new Date('2026-09-17T12:10:05.000Z'),
+    });
+    expect(mocks.enqueueJob).toHaveBeenCalledTimes(1);
+    expect(mocks.enqueueJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ payload: expect.objectContaining({ status: 'failed' }) }),
+    );
   });
 
   it.each(['cancelled', 'awaiting_approval'])(
@@ -577,7 +670,7 @@ describe('announcing a finished run', () => {
   );
 
   it.each([false, true])(
-    'announces the persisted terminal status after a race (throw=%s)',
+    'leaves the notice to the sweep that settled the run first (throw=%s)',
     async (throws) => {
       const query = vi.fn(async (sql: string) => {
         if (sql.includes('for update')) return [taskRow];
@@ -597,10 +690,7 @@ describe('announcing a finished run', () => {
         { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
       );
 
-      expect(mocks.enqueueJob).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ payload: expect.objectContaining({ status: 'timeout' }) }),
-      );
+      expect(mocks.enqueueJob).not.toHaveBeenCalled();
     },
   );
 
@@ -621,6 +711,66 @@ describe('announcing a finished run', () => {
         idempotencyKey: 'schedule-run:run-1',
       }),
     );
+  });
+
+  it('sends no failure notice for an attempt the schedule will try again', async () => {
+    const { db } = finalizeDatabase(taskRow, { ...runRow, status: 'failed' });
+
+    await processClaimedScheduleRun(
+      db,
+      claim({ attemptCount: 1 }),
+      vi.fn(async () => {
+        throw new Error('provider refused');
+      }),
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
+    );
+
+    expect(mocks.enqueueJob).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ kind: 'notifications.schedule-completed' }),
+    );
+  });
+
+  it('sends the failure notice once the last attempt fails', async () => {
+    const { db } = finalizeDatabase(taskRow, { ...runRow, status: 'failed' });
+
+    await processClaimedScheduleRun(
+      db,
+      claim({ attemptCount: 3 }),
+      vi.fn(async () => {
+        throw new Error('provider refused');
+      }),
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
+    );
+
+    expect(mocks.enqueueJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        kind: 'notifications.schedule-completed',
+        payload: expect.objectContaining({ status: 'failed' }),
+      }),
+    );
+  });
+
+  it('stays quiet when a replay finds the failure already queued for a retry', async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes('for update')) return [{ ...taskRow, retry_attempt: 1 }];
+      if (sql.includes('update scheduled_task_runs')) return [];
+      if (sql.includes('select * from scheduled_task_runs'))
+        return [{ ...runRow, status: 'failed' }];
+      return [];
+    });
+
+    await processClaimedScheduleRun(
+      database(query),
+      claim(),
+      vi.fn(async () => {
+        throw new Error('late failure');
+      }),
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
+    );
+
+    expect(mocks.enqueueJob).not.toHaveBeenCalled();
   });
 
   it('says nothing for a run that was skipped or cancelled', async () => {

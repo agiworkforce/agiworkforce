@@ -184,7 +184,7 @@ From reading the code. Not a test result.
 | table | scheduled_tasks | `apps/web/db/neon/0009_scheduling.sql` | Stores the routine |
 | component | ScheduleForm | `apps/web/features/schedules/components/ScheduleForm.tsx` | Web create/edit form |
 | component | SchedulesPage (submit, draft effects) | `apps/web/features/schedules/components/SchedulesPage.tsx` | Create, edit, from prompt, from agent, from share (lines 500-520, 703-727, 925-950) |
-| hook | schedule-from-turn | `apps/web/features/schedules/components/schedule-from-turn.ts` | fromPrompt link and promptBeforeReply |
+| hook | schedule-from-turn | `apps/web/features/schedules/components/schedule-from-turn.ts` | draft link (prompt kept in session storage) and promptBeforeReply |
 | component | Run this on a schedule menu item | `apps/web/features/chat/components/messages/MessageBubble.tsx` | Chat entry point (line 4050) |
 | service | scheduleShareToDraft | `apps/web/features/schedules/lib/schedule-form.ts` | Share snapshot to draft (line 181) |
 | service | create_schedule tool | `apps/web/lib/server/tools/schedule-tool.ts` | Chat tool that creates a schedule |

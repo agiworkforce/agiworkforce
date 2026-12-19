@@ -448,9 +448,7 @@ describe('ShareModal download', () => {
 
 describe('ImageGenerationCard revision requests', () => {
   const SOURCE_BYTES = 'source-image-bytes';
-  const SOURCE_BASE64 = Buffer.from(SOURCE_BYTES).toString('base64');
   const MASK_BYTES = 'mask-image-bytes';
-  const MASK_BASE64 = Buffer.from(MASK_BYTES).toString('base64');
 
   function renderEditPanel(supportsEdit: boolean) {
     admissionFor.mockReturnValue(
@@ -581,12 +579,14 @@ describe('ImageGenerationCard revision requests', () => {
         prompt: 'Draw a star. Edit: add a moon',
         aspectRatio: '1:1',
         modelId: OPENAI_IMAGE_MODEL_ID,
-        edit: { operation: 'edit', sourceImageBase64: SOURCE_BASE64 },
+        edit: { operation: 'edit', sourceImage: expect.any(Blob) },
       }),
     );
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/files/original', {
       credentials: 'same-origin',
     });
+    const [request] = onRegenerate.mock.calls[0] as [{ edit: { sourceImage: Blob } }];
+    await expect(request.edit.sourceImage.text()).resolves.toBe(SOURCE_BYTES);
   });
 
   it('sends a variation of the source image with no mask', async () => {
@@ -599,7 +599,7 @@ describe('ImageGenerationCard revision requests', () => {
         prompt: 'Draw a star',
         aspectRatio: '1:1',
         modelId: OPENAI_IMAGE_MODEL_ID,
-        edit: { operation: 'variation', sourceImageBase64: SOURCE_BASE64 },
+        edit: { operation: 'variation', sourceImage: expect.any(Blob) },
       }),
     );
   });
@@ -621,11 +621,13 @@ describe('ImageGenerationCard revision requests', () => {
         modelId: OPENAI_IMAGE_MODEL_ID,
         edit: {
           operation: 'inpaint',
-          sourceImageBase64: SOURCE_BASE64,
-          maskImageBase64: MASK_BASE64,
+          sourceImage: expect.any(Blob),
+          maskImage: expect.any(File),
         },
       }),
     );
+    const [request] = onRegenerate.mock.calls[0] as [{ edit: { maskImage: Blob } }];
+    await expect(request.edit.maskImage.text()).resolves.toBe(MASK_BYTES);
   });
 
   it('hides the mask control and names the reason when the model cannot edit', async () => {
@@ -654,7 +656,6 @@ describe('ImageGenerationCard revision requests', () => {
 
 describe('ImageGenerationCard on a model that cannot edit', () => {
   const SOURCE_BYTES = 'source-image-bytes';
-  const SOURCE_BASE64 = Buffer.from(SOURCE_BYTES).toString('base64');
 
   const drawOnlyModel = IMAGE_MODELS.find((model) => model.id !== OPENAI_IMAGE_MODEL_ID);
 
@@ -714,7 +715,7 @@ describe('ImageGenerationCard on a model that cannot edit', () => {
     expect(onRegenerate).toHaveBeenCalledWith(
       expect.objectContaining({
         modelId: OPENAI_IMAGE_MODEL_ID,
-        edit: { operation: 'edit', sourceImageBase64: SOURCE_BASE64 },
+        edit: { operation: 'edit', sourceImage: expect.any(Blob) },
       }),
     );
   });

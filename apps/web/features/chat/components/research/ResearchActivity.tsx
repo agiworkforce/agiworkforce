@@ -42,6 +42,7 @@ import { useModelStore } from '@shared/stores/model-store';
 import { estimateResearchCredits, roundedCredits } from '@/lib/billing/credit-estimates';
 import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { useSettledResearchCost } from './useSettledResearchCost';
+import { researchEstimateModelId } from './ResearchCostEstimate';
 import { RESEARCH_CARD_CLASS, ResearchAskingCard } from './ResearchAskingCard';
 import { faviconFor, formatResearchElapsed, topDomains } from './ResearchActivityView';
 import { useResearchPanelStore } from '../../stores/research-panel-store';
@@ -223,6 +224,8 @@ interface ResearchActivityProps {
   onPlanDecision?: (decision: ResearchPlanDecision, options?: ResearchPlanOptions) => void;
   /** Connected apps this account may read from. Empty when none are connected. */
   connectorOptions?: readonly ResearchConnectorOption[];
+  /** The model the server routed this reply to, which Auto resolves on the server. */
+  servedModelId?: string | null;
 }
 
 const CONTROL_BUTTON_CLASS = cn(
@@ -273,6 +276,7 @@ export function ResearchActivity({
   isRetrying = false,
   onPlanDecision,
   connectorOptions,
+  servedModelId,
 }: ResearchActivityProps) {
   const { plural } = useUiTranslation('chat');
   const isActive =
@@ -281,15 +285,16 @@ export function ResearchActivity({
       research.phase === 'searching' ||
       research.phase === 'synthesizing');
   const selectedModelId = useModelStore((state) => state.selectedModelId);
+  const estimateModelId = researchEstimateModelId(servedModelId, selectedModelId);
   const costEstimate = {
-    modelId: selectedModelId,
+    modelId: estimateModelId,
     rounds: research.maxIterations,
     searches: research.maxSearches,
   };
   const runEstimate =
-    isActive && research.maxIterations && research.maxSearches !== undefined
+    isActive && estimateModelId && research.maxIterations && research.maxSearches !== undefined
       ? estimateResearchCredits({
-          modelId: selectedModelId,
+          modelId: estimateModelId,
           rounds: research.maxIterations,
           searches: research.maxSearches,
         })
@@ -377,7 +382,11 @@ export function ResearchActivity({
       return;
     }
     const guidance = resumeGuidance.trim();
-    void runAction(messageId, guidance ? { kind: 'resume', guidance } : { kind: 'resume' });
+    void runAction(messageId, guidance ? { kind: 'resume', guidance } : { kind: 'resume' }).then(
+      (resumed) => {
+        if (resumed) setResumeGuidance('');
+      },
+    );
   };
 
   const summary = useManagedUsageSummary();

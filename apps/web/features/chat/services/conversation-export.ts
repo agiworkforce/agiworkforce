@@ -55,6 +55,7 @@ function exportedSources(message: ChatMessage): ExportedSource[] {
   if (message.role === 'user') return [];
   const { searchSources, citationsByMarker } = collectMessageResearchSources(
     message.metadata as MessageResearchSourceMetadata | undefined,
+    message.content,
   );
   const numbered = citationsByMarker.map((source) => ({
     source,

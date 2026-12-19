@@ -256,7 +256,7 @@ describe('notifyScheduleCompleted, never throws', () => {
 });
 
 describe('per-routine notification policy', () => {
-  it.each(['success', 'failed', 'awaiting_approval'] as const)(
+  it.each(['success', 'failed', 'awaiting_approval', 'paused', 'skipped'] as const)(
     'suppresses a disabled %s event, including its feed row',
     async (status) => {
       mocks.query.mockResolvedValue([
@@ -447,5 +447,63 @@ describe('notifyScheduleCompleted, where a notice opens', () => {
     expect(mocks.sendPush.mock.calls[0]?.[1]).toMatchObject({
       data: { conversationId: CHAT },
     });
+  });
+});
+
+// WEB-SCHEDULE-CANCELLATION-NOTIFICATION-01
+describe('notifyScheduleCompleted, a paused schedule or a skipped run', () => {
+  it('says the credit cap paused the schedule, under its own key, and links the schedule', async () => {
+    preferences({});
+
+    await notifyScheduleCompleted(callerDb, {
+      ...notice,
+      status: 'paused',
+      reason: 'credit_cap_reached',
+      runId: 'run-7',
+    });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({
+        title: 'Scheduled task paused',
+        message: expect.stringContaining('credit cap'),
+        severity: 'warning',
+        target: { kind: 'schedule', id: 'task-1' },
+        dedupeKey: 'schedule-run:run-7:paused',
+      }),
+    );
+    expect(mocks.sendPush.mock.calls[0]?.[1]).toMatchObject({ quietHoursType: 'agent_failed' });
+    expect(mocks.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'paused',
+        reason: 'credit_cap_reached',
+        idempotencyKey: 'schedule-email:run-7:paused',
+      }),
+    );
+  });
+
+  it('says why a run was skipped without repeating the refusal it carried', async () => {
+    preferences({});
+
+    await notifyScheduleCompleted(callerDb, {
+      ...notice,
+      status: 'skipped',
+      reason: 'secret_handling_blocked',
+      runId: 'run-8',
+    });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({
+        title: 'Scheduled task skipped',
+        message: expect.stringContaining('secret'),
+        dedupeKey: 'schedule-run:run-8',
+      }),
+    );
+  });
+
+  it('judges a pause and a skip against quiet hours as failures', () => {
+    expect(scheduleQuietHoursType('paused')).toBe('agent_failed');
+    expect(scheduleQuietHoursType('skipped')).toBe('agent_failed');
   });
 });
