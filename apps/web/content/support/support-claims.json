@@ -8008,13 +8008,13 @@
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.integration.test.tsx",
-          "name": "renders grouped model options (an All models section) when the selector is opened"
+          "file": "apps/web/features/chat/components/Composer/__tests__/ModelCatalogue.rail-count.test.tsx",
+          "name": "counts the rows the developer lists, locked ones included"
         },
         {
           "kind": "test",
           "file": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx",
-          "name": "opens the catalogue from All models and names the plan on a locked row there"
+          "name": "opens the catalogue from More models and names the plan on a locked row there"
         },
         {
           "kind": "test",
