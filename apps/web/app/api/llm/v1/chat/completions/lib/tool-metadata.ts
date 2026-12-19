@@ -1064,6 +1064,22 @@ export function resolveToolMetadata(name: string, annotations?: ToolAnnotations)
   return undeclaredToolMetadata(annotations);
 }
 
+/**
+ * The declared connector tools this policy runs without asking when no verdict
+ * is saved, keyed by connector id. A tool missing here asks, so the answer is
+ * complete over undeclared tools too.
+ */
+export function connectorToolsRunningUnasked(policy: ToolApprovalPolicy): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+  for (const [connectorId, tools] of Object.entries(CONNECTOR_TOOL_METADATA)) {
+    const unasked = Object.keys(tools).filter((toolName) =>
+      policyAutoApprovesTool(policy, `mcp__${connectorId}__${toolName}`),
+    );
+    if (unasked.length > 0) result[connectorId] = unasked;
+  }
+  return result;
+}
+
 export function resolveConnectorToolMetadata(
   connectorId: string,
   toolName: string,

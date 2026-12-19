@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 const provider = vi.hoisted(() => ({ stream: vi.fn() }));
+vi.mock('server-only', () => ({}));
 vi.mock('./tool-loop-anthropic', () => ({
   buildToolLoopStream: provider.stream,
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
@@ -13,8 +14,13 @@ vi.mock('@/lib/e2b/runtime', () => ({
 
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import { runToolLoop, type ConnectorToolExecutor } from './tool-loop';
+import {
+  EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  type ConnectorToolPermissions,
+} from './connector-tool-permissions';
 import { classifyToolLoopInputs } from './tool-loop-routing';
 import { resolveConnectorToolMetadata } from './tool-metadata';
+import { gateHeldForInjection, resolveToolCallGate } from './tool-call-gate';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -154,9 +160,18 @@ interface ApprovalCard {
   task_scope?: true;
 }
 
+// A kept conversation where a connector tool's answer can be remembered, so a
+// card offers every scope the call allows.
+const REMEMBERING_PERMISSIONS: ConnectorToolPermissions = {
+  ...EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  canRememberApproval: () => true,
+  sessionGrantsAvailable: true,
+};
+
 async function runStep(
   calls: readonly WebMcpToolDef[],
   policy: ToolApprovalPolicy,
+  connectorPermissions: ConnectorToolPermissions = REMEMBERING_PERMISSIONS,
 ): Promise<{ cards: ApprovalCard[]; executed: string[] }> {
   provider.stream.mockResolvedValueOnce(oneStepCalling(calls)).mockResolvedValueOnce(finalAnswer());
   const executor = vi.fn<ConnectorToolExecutor>(async () => ({
@@ -173,6 +188,7 @@ async function runStep(
     userId: 'user-1',
     connectorExecutor: executor,
     toolApprovalPolicy: policy,
+    connectorPermissions,
     onApprovalCheckpoint: vi.fn().mockResolvedValue(undefined),
   })) {
     output += decoder.decode(chunk);
@@ -238,6 +254,8 @@ describe('WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01: declared Google reads in one ste
         risk_tier: 'high',
         destructive: true,
         reason: 'approval_level',
+        approval_scopes: ['once', 'session', 'always'],
+        task_scope: true,
       }),
     ]);
   });
@@ -267,8 +285,10 @@ describe('WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01: declared Google reads in one ste
         risk_tier: 'high',
         destructive: true,
         reason: 'untrusted_content_can_send',
+        approval_scopes: ['once'],
       }),
     ]);
+    expect(cards[0]).not.toHaveProperty('task_scope');
   });
 
   it('asks before a send in the same step as the reads, for the outside content they bring', async () => {
@@ -301,5 +321,56 @@ describe('the read and write groups of the tool permissions dialog', () => {
     ['google-drive', 'search_files', 'read'],
   ] as const)('%s %s resolves as %s', (connectorId, toolName, actionClass) => {
     expect(resolveConnectorToolMetadata(connectorId, toolName).actionClass).toBe(actionClass);
+  });
+});
+
+describe('an injection-held ask in a manual-mode turn reads like the same ask under auto', () => {
+  // Web search creates an egress path, so under read-only auto-approval the
+  // injection check holds for it once outside content is in the run. A turn
+  // with connector tools runs in manual mode, where rank 11 decides it.
+  const request = {
+    qualifiedName: 'web_search',
+    savedLevel: undefined,
+    batchIntroducesUntrustedContent: false,
+  };
+  const context = (approvalMode: 'auto' | 'manual') => ({
+    approvalMode,
+    toolApprovalPolicy: 'auto_approve_read_only' as const,
+    unattended: false,
+    deviceHostPresent: false,
+    cloudHostPresent: false,
+    untrustedContentInContext: true,
+    sensitiveSourceAvailable: true,
+  });
+
+  it('asks at rank 11 in manual mode, marked as held for the injection check', () => {
+    const gate = resolveToolCallGate(request, context('manual'));
+    expect(gate).toEqual({
+      verdict: 'ask',
+      reason: 'manual_approval_mode',
+      rank: 11,
+      heldForInjection: true,
+    });
+    expect(gateHeldForInjection(gate)).toBe(true);
+  });
+
+  it('asks at rank 12 in auto mode for the same reason', () => {
+    const gate = resolveToolCallGate(request, context('auto'));
+    expect(gate).toEqual({ verdict: 'ask', reason: 'lethal_trifecta', rank: 12 });
+    expect(gateHeldForInjection(gate)).toBe(true);
+  });
+
+  it('leaves an ordinary manual-mode ask unmarked', () => {
+    const gate = resolveToolCallGate(request, {
+      ...context('manual'),
+      untrustedContentInContext: false,
+    });
+    expect(gate).toEqual({ verdict: 'allow', reason: 'account_default_read_only', rank: 10 });
+    const undeclared = resolveToolCallGate(
+      { ...request, qualifiedName: 'mcp__fixture-custom__search' },
+      { ...context('manual'), untrustedContentInContext: false },
+    );
+    expect(undeclared).toEqual({ verdict: 'ask', reason: 'manual_approval_mode', rank: 11 });
+    expect(gateHeldForInjection(undeclared)).toBe(false);
   });
 });

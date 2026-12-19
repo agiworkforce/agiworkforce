@@ -19,7 +19,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A connector's permission summary no longer counts one permission twice when the provider lists it under two names.
 - An email draft card's Send stays disabled until To has a recipient, and says so on hover.
 - The "Send this email?" question no longer names the connector twice when the sending address is not known.
-- A connector action held because outside content is in the chat now says so on its approval card, and no longer offers an allow for the chat or the task that would not apply.
+- A connector's tool permissions show Allow for the reads that run without asking when nothing is saved, and an action held because outside content is in the chat says so on its approval card, without offering an allow for the chat or the task that would not apply.
 
 ## [Unreleased, plan names and pricing page], 2026-12-12
 
