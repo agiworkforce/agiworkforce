@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Mobile maintainers, with the founder for the owner steps and decisions
-Last verified: 2026-12-13
+Last verified: 2026-12-19
 Purpose: Whether AGI Mobile is ready for a first public store release on each platform, what the
 readiness run fixed, and what remains open, blocked or for the owner to decide.
 Retention: Delete when both platforms have a first approved store release and every item under
@@ -62,6 +62,15 @@ web lane two web test files outside this branch failed once each and pass alone
 passed when run one at a time with the lane's environment. The final iOS Release build at
 f11a7452d8 launched signed in to Cloud and showed the new Free copy
 (`~/agi-qa/evidence/mobile-readiness-1213/lead/ios/90-91`).
+
+On 2026-12-19 main 75b4858aeb was merged into the branch (ab7455b1ab) for landing. On the merged
+tree at f4904f8339 the same checks were run again: the type check passes; 234 of 236 guards pass
+and the web suite passes 57,176 tests with one failure, where the two guards and the one test fail
+on main itself because of dates that have passed (two expired security waivers and a hard-coded
+period end), not because of this branch; mobile Jest passes after two fixes the merge exposed (an
+old plan id in tests, and the release verifier not expecting the `/chat/<uuid>` association path
+this branch added, which the mobile script tests catch and the earlier Jest-only runs did not).
+No device was run after the merge. The landing state is on `docs/work/mobile-readiness/board.md`.
 
 Fixes with the widest effect:
 

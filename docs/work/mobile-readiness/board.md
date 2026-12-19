@@ -257,3 +257,73 @@ in Cloud with agi-dev-premium, landscape and portrait, full screen and a split w
 - Final checks at 729ab727c6: typecheck:all, 236 of 236 guards, web Vitest in 3 shards (57,086
   tests), full mobile Jest (14,936, at b6813bec64). The signed ci:prove proof was not written
   because two unrelated web tests flake under the full lane (WEB-TESTS-FLAKY-UNDER-SHARDS-01).
+
+## 2026-12-19, landing on main
+
+The owner asked for the branch to be merged to main. Route: push, pull request, merge queue
+(ruleset `main-protection`, required check "CI complete", merge method MERGE). A merge deploys
+nothing: `Deploy Production Surfaces` and `Deploy Staging Web` are disabled, and the mobile release
+workflow runs only on `v-mobile-*` tags. This session does not deploy and applies no production
+migration; another session (the integration session) holds the owner's request for the deploy.
+
+Done on the branch:
+
+- Merged main 75b4858aeb (ab7455b1ab). 18 conflicts: five mobile tests (kept this branch's
+  versions with main's `pro` to `premium` rename; `WorkModeSwitch.test.tsx` stays deleted), the two
+  index files (both sides' rows), the evidence ledger (every record from both sides), the defect
+  register (821 rows: base, minus what either side closed, plus what either side added; nothing
+  closed came back), and nine generated files (rebuilt).
+- The push migration is 0475 for now (75d4dc0634); main took 0474 for the plan rename.
+- Fallout fixed: old plan id in five mobile tests (c2c1ce69dd); the release verifier did not expect
+  the `/chat/<uuid>` association path this branch added to the web app (ed1f18932e, missed before
+  because only the Jest shards were run, not the mobile `test:node` scripts).
+
+Checks on the merged tree (f4904f8339):
+
+| Check                                                 | Result                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm typecheck:all`                                  | pass                                                                                        |
+| `pnpm check:llm-operability`                          | 234 of 236; the two failures are main's expired waivers (below)                             |
+| Mobile `pnpm test` (script tests and all Jest shards) | 129 node and 6 Python script tests pass; Jest 14,935 of 14,936, the one failure fixed after |
+| Web Vitest, three CI shards                           | 57,176 pass, 1 fails: `UpgradeChooser.test.tsx`, which fails on main too (below)            |
+| Routing, cloud-contracts, types, unified-chat Vitest  | 1,459, 1,567, 2,868 and 3,859 pass                                                          |
+| `cargo test -p agiworkforce-cli --lib usage_summary`  | 45 pass                                                                                     |
+| Knowledge-base rebuild test, feature matrix check     | 12 of 12; pass                                                                              |
+| Migration chain on an empty PostgreSQL 16 database    | 475 applied, 0 pending, 0 drift; 0475 rolls down and re-applies                             |
+| Secret scan of this branch's own commits              | 24 patterns over 25,118 added lines, no hit                                                 |
+
+Blocked on main, not on this branch:
+
+- Main's own CI has been red since 2026-12-15 (run 49537734571) on three date-expired checks: five
+  `scripts/semgrep-allowlist.json` entries expired 2026-12-14; the
+  `picomatch-redos-no-upstream-fix` exclusion in `.github/security-gate-policy.json` expired
+  2026-12-17; `apps/web/app/upgrade/UpgradeChooser.test.tsx` hard-codes a period end of
+  2026-12-14. No pull request can pass "CI complete" until they are fixed.
+- The integration session owns the fix on branch `fix/main-ci-1219` and asked this session not to
+  touch those files.
+- The pre-push hook runs the whole guard chain at HEAD, so this branch cannot be pushed until that
+  fix is on main and merged in here.
+
+Landing order agreed with the integration session:
+
+1. `fix/main-ci-1219` (main green again).
+2. `integrate/all-local-1219` (no migrations). It conflicts with this branch in
+   `apps/mobile/src/features/chat/components/MessageBubble.tsx` and `MessageSkeleton.tsx`.
+3. Pull request 698, support: migrations 0475 to 0483.
+4. This branch and the Chrome extension pull request take 0484 and 0485 in queue order.
+
+The migration chain must be contiguous (`scripts/lib/neon-migrations.mjs:63`), so a number cannot
+be reserved ahead of the branches before it: take the next free number at the final merge.
+
+Resume steps when main moves:
+
+1. `git fetch origin main`, merge it, resolve the two mobile files if step 2 above has landed.
+2. Renumber the push migration to the next free number: the SQL file and its down file (the down
+   file names the ledger filename), `mobile-push-session-lifetimes.live.test.ts`, the comment in
+   `apps/web/lib/server/mobile-push-registration.ts`, four entries in
+   `scripts/config/migration-dependency-allowlist.json`, the MOBILE-PUSH-RELEASE-BYPASS-01 row,
+   the assessment, `knowledge-base/40-systems/sync-and-continuity.md`, this board and devices.md.
+   Roll the old number down on `agiworkforce_test` and `agiworkforce_identity_test` first.
+3. Rebuild the knowledge base and the feature matrix; rerun type check, guard chain, mobile
+   `pnpm test`, the web shards and the empty-database apply.
+4. Push, open the pull request, and message the integration session before queueing.
