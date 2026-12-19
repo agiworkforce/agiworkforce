@@ -3,3 +3,11 @@ packages:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# Dependencies resolve at the repository root. These repeat its supply-chain
+# settings so a command run from this directory is held to the same policy.
+minimumReleaseAge: 10080
+
+trustPolicy: no-downgrade
+
+blockExoticSubdeps: true
