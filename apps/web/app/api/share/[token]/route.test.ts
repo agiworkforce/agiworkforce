@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/security-audit');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
+type ShareOwnerEligibilityModule = typeof import('@/lib/services/share-owner-eligibility');
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
+  shareOwnerMayServe: vi.fn(async (_ownerUserId: string) => true),
   cookieReader: vi.fn(),
   scopedQuery: vi.fn(),
   lockdown: vi.fn(),
@@ -36,6 +38,10 @@ vi.mock('@/lib/server/neon-db', () => ({
     query: (...args: unknown[]) => mocks.query(...args),
     execute: (...args: unknown[]) => mocks.execute(...args),
   })),
+}));
+vi.mock('@/lib/services/share-owner-eligibility', async (importOriginal) => ({
+  ...(await importOriginal<ShareOwnerEligibilityModule>()),
+  shareOwnerMayServe: (ownerUserId: string) => mocks.shareOwnerMayServe(ownerUserId),
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
@@ -328,6 +334,26 @@ describe('GET /api/share/[token] authenticated fallback', () => {
     expect(mocks.scopedQuery).toHaveBeenCalledTimes(2);
     expect(mocks.lockdown).toHaveBeenCalledWith(ORG);
     expect(mocks.scopedQuery.mock.calls[0]?.[1]).toEqual([TOKEN]);
+  });
+
+  it("answers not found for a workspace share whose owner's account is shut", async () => {
+    mocks.cookieReader.mockResolvedValue({ db: { query: mocks.scopedQuery }, userId: 'member' });
+    mocks.scopedQuery.mockResolvedValueOnce([
+      {
+        id: 'share-1',
+        owner_id: 'owner-1',
+        token: TOKEN,
+        title: 'Shared',
+        visibility: 'organization',
+        messages: [],
+        expires_at: FUTURE,
+      },
+    ]);
+    mocks.shareOwnerMayServe.mockResolvedValueOnce(false);
+    const response = await get();
+    expect(response.status).toBe(404);
+    expect(mocks.shareOwnerMayServe).toHaveBeenCalledWith('owner-1');
+    expect(mocks.scopedQuery).toHaveBeenCalledTimes(1);
   });
 
   it('refuses the actual shared organization lockdown despite Personal selection', async () => {

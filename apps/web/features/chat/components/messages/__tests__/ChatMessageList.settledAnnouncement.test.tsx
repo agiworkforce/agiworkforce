@@ -27,6 +27,40 @@ const withArtifactAnswer = [
   },
 ] as unknown as ChatMessage[];
 
+function placeholderReply(status: 'running' | 'cancelled', finishReason?: string): ChatMessage[] {
+  return [
+    ...userOnly,
+    {
+      id: 'assistant-1',
+      role: 'assistant',
+      content: '',
+      createdAt: new Date().toISOString(),
+      metadata: {
+        ...(finishReason ? { finishReason } : {}),
+        agentActivity: {
+          schemaVersion: 1,
+          sessionId: 'conversation-1',
+          turnId: 'assistant-1',
+          lastSequence: -1,
+          status,
+          startedAtMs: 1,
+          updatedAtMs: 1,
+          entries: [
+            {
+              kind: 'progress',
+              id: 'local-starting',
+              progressId: 'local-starting',
+              summary: status === 'running' ? 'Connecting' : 'Response cancelled',
+              status,
+              startedAtMs: 1,
+            },
+          ],
+        },
+      },
+    },
+  ] as unknown as ChatMessage[];
+}
+
 function announcer(container: HTMLElement) {
   return container.querySelector('[data-testid="chat-message-list"] > [role="status"]');
 }
@@ -61,5 +95,39 @@ describe('what a screen reader hears when a conversation opens and a turn settle
       );
     });
     expect(announcer(container)?.textContent).toBe('Response complete');
+  });
+
+  it('announces a Stop before the first word as stopped, never as complete first', () => {
+    useChatStore.getState().reset();
+    const { container, rerender } = render(
+      <ChatMessageList
+        messages={placeholderReply('running')}
+        isLoading
+        conversationId="conversation-1"
+      />,
+    );
+    const region = announcer(container)!;
+    const heard = [region.textContent];
+    act(() => {
+      rerender(
+        <ChatMessageList
+          messages={placeholderReply('running')}
+          isLoading={false}
+          conversationId="conversation-1"
+        />,
+      );
+    });
+    heard.push(region.textContent);
+    act(() => {
+      rerender(
+        <ChatMessageList
+          messages={placeholderReply('cancelled', 'stopped')}
+          isLoading={false}
+          conversationId="conversation-1"
+        />,
+      );
+    });
+    heard.push(region.textContent);
+    expect(heard).toEqual(['Generating response', '', 'Response stopped.']);
   });
 });

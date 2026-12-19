@@ -15,6 +15,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { selectReadableProject } from '@/lib/server/project-read-access';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { readSurfaceHint } from '@/lib/free-chat-surface-policy';
 import { loadManagedMemoryPolicy } from '@/lib/services/managed-memory-context-service';
@@ -43,22 +44,18 @@ const EDIT_UNAVAILABLE_MESSAGE = 'Changing memory by message is not available.';
 
 const ProjectIdSchema = z.string().uuid();
 
-async function requireOwnedProject(
+/**
+ * The memories changed here are the caller's own, confined to this project, so
+ * any member who can read the project (and so chat in it) may change them.
+ */
+async function requireReadableProject(
   db: DatabaseAdapter,
   projectId: string,
   userId: string,
   organizationId: string | null,
 ): Promise<void> {
   if (!ProjectIdSchema.safeParse(projectId).success) throw createError.notFound(PROJECT_NOT_FOUND);
-  const [project] = await db.query<{ id: string }>(
-    `select id from user_projects
-      where id = $1::uuid
-        and user_id = $2
-        and organization_id is not distinct from $3::uuid
-        and deleted_at is null
-      limit 1`,
-    [projectId, userId, organizationId],
-  );
+  const project = await selectReadableProject(db, { userId, organizationId }, projectId);
   if (!project) throw createError.notFound(PROJECT_NOT_FOUND);
 }
 
@@ -69,7 +66,7 @@ async function handleGetEdit(request: NextRequest, context: RouteContext) {
   const { db, userId, organizationId: scopedOrganizationId } = await getUserScopedDb(request);
   const organizationId = scopedOrganizationId ?? null;
   const { id } = await context.params;
-  await requireOwnedProject(db, id, userId, organizationId);
+  await requireReadableProject(db, id, userId, organizationId);
 
   const access = await evaluateManagedComputeWorkspaceAccess(db, userId, 'web', {
     organizationId,
@@ -103,7 +100,7 @@ async function handlePostEdit(request: NextRequest, context: RouteContext) {
   }
 
   const { id: projectId } = await context.params;
-  await requireOwnedProject(db, projectId, userId, organizationId);
+  await requireReadableProject(db, projectId, userId, organizationId);
 
   const policy = await loadManagedMemoryPolicy(db, { userId, organizationId });
   if (!policy.enabled) throw createError.conflict(MEMORY_OFF_MESSAGE).asUserSafe();

@@ -6,6 +6,7 @@ import {
   ArchiveRestore,
   CircleDot,
   Folder,
+  Minus,
   MoreHorizontal,
   Pencil,
   Pin,
@@ -49,7 +50,7 @@ export interface SessionItemHandlers {
   onArchive?: (id: string) => void;
   onRestore?: (id: string) => void;
   onShare?: (id: string) => void;
-  onMoveToProject?: (id: string, projectId: string) => void;
+  onMoveToProject?: (id: string, projectId: string | null) => void;
   onOpenCustomInstructions?: (id: string) => void;
   onMarkUnread?: (id: string) => void;
 }
@@ -106,6 +107,14 @@ function SessionItemBase({
       selectButtonRef.current?.focus();
     }
   }, [isRenaming]);
+
+  // Every way into rename starts from the title the row shows now. The field's
+  // first value is the title the row mounted with, which a rename from another
+  // tab, the server's auto-title or an earlier rename has since replaced.
+  const startRename = () => {
+    setRenameValue(session.title);
+    setIsRenaming(true);
+  };
 
   const submitRename = () => {
     const next = renameValue.trim();
@@ -250,7 +259,7 @@ function SessionItemBase({
             }}
             href={href}
             onClick={handleRowActivate}
-            onDoubleClick={() => setIsRenaming(true)}
+            onDoubleClick={startRename}
             aria-current={isActive ? 'page' : undefined}
             aria-label={rowAccessibleName}
             title={rowTitle}
@@ -265,7 +274,7 @@ function SessionItemBase({
             }}
             type="button"
             onClick={() => onSelect(session.id)}
-            onDoubleClick={() => setIsRenaming(true)}
+            onDoubleClick={startRename}
             aria-current={isActive ? 'page' : undefined}
             aria-label={rowAccessibleName}
             title={rowTitle}
@@ -341,7 +350,7 @@ function SessionItemBase({
                 {!simple && (
                   <MenuItem
                     close={close}
-                    onSelect={() => setIsRenaming(true)}
+                    onSelect={startRename}
                     icon={<Pencil className="h-4 w-4" />}
                   >
                     {t('sidebar.rename', 'Rename')}
@@ -401,27 +410,45 @@ function SessionItemBase({
                 >
                   {t('sidebar.delete', 'Delete')}
                 </MenuItem>
-                {!simple && onMoveToProject && projects && projects.length > 0 && (
-                  <>
-                    <MenuSeparator />
-                    <MenuSubmenu
-                      label={t('sidebar.moveToProject', 'Move to project')}
-                      icon={<Folder className="h-4 w-4" />}
-                    >
-                      {projects.map((project) => (
-                        <MenuItem
-                          key={project.id}
-                          close={close}
-                          onSelect={() => onMoveToProject(session.id, project.id)}
-                          icon={<ProjectFlyoutIcon project={project} />}
-                          active={session.projectId === project.id}
-                        >
-                          {project.name}
-                        </MenuItem>
-                      ))}
-                    </MenuSubmenu>
-                  </>
-                )}
+                {!simple &&
+                  onMoveToProject &&
+                  ((projects?.length ?? 0) > 0 || Boolean(session.projectId)) && (
+                    <>
+                      <MenuSeparator />
+                      <MenuSubmenu
+                        label={t('sidebar.moveToProject', 'Move to project')}
+                        icon={<Folder className="h-4 w-4" />}
+                      >
+                        {projects?.map((project) => (
+                          <MenuItem
+                            key={project.id}
+                            close={close}
+                            onSelect={() => {
+                              if (session.projectId !== project.id) {
+                                onMoveToProject(session.id, project.id);
+                              }
+                            }}
+                            icon={<ProjectFlyoutIcon project={project} />}
+                            active={session.projectId === project.id}
+                          >
+                            {project.name}
+                          </MenuItem>
+                        ))}
+                        {session.projectId && (
+                          <>
+                            {(projects?.length ?? 0) > 0 && <MenuSeparator />}
+                            <MenuItem
+                              close={close}
+                              onSelect={() => onMoveToProject(session.id, null)}
+                              icon={<Minus className="h-4 w-4" />}
+                            >
+                              {t('sidebar.removeFromProject', 'Remove from project')}
+                            </MenuItem>
+                          </>
+                        )}
+                      </MenuSubmenu>
+                    </>
+                  )}
               </>
             )}
           </Menu>

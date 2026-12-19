@@ -110,12 +110,13 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Detection: late by more than missedExecutionGraceMs counts as missed; applies only to scheduled, first attempts (schedule-service.ts:2102-2118). Grace is twice the 15 minute sweep interval (30 minutes) or twice an hour in low-power mode (packages/platform/utils/src/scheduling/schedule-time.ts:259; schedule-service.ts:81-85).
+- Detection: late by more than missedExecutionGraceMs counts as missed; applies only to scheduled, first attempts (schedule-service.ts:2102-2118). Grace is twice the effective sweep interval: 30 minutes, or two hours while low-power mode makes the sweep hourly (apps/web/lib/schedules/schedule-sweep-cadence.ts; schedule-service.ts:93-95).
 - Policy: skip finalizes the run as cancelled with {missedExecution, skipped:true}, returns the run slot; run_once continues and stores the missed details in the result; both write an audit event (schedule-service.ts:2256-2268, :2120-2138, :2156-2166).
 - A run that resumes after approval keeps its missed-run details (schedule-service.ts:2220, :2039).
 - A run resumed after approval skips both missed detection and the condition check (`if (!options.resume)`) (schedule-service.ts:2256-2257).
 - Retries: failed or timeout, scheduled triggers only, while retriesSpent is below retryMaxAttempts, no cap reached and the expiry not passed; delay is backoff doubled per retry, exponent capped at 10, capped at one day; a retry claims under its own key and does not spend a run (schedule-service.ts:1643-1647, :1713-1735; :1381-1382).
 - A reached credit cap stops retries: when a retry would otherwise fire, the cap pauses the routine instead, via isCreditCapReached in the retry predicate and the pauseForCreditCap path (schedule-service.ts:1643-1647, :2130-2250).
+- Notices: a failed or timed-out attempt that will be retried tells nobody until its last attempt ends; a credit-cap pause and an occurrence refused by policy (no managed compute access, or a blocked secret) reach the owner as a failure does, with the reason; a missed-run skip, a condition-not-met skip and a run the person stopped send nothing (schedule-service.ts:2097-2132; apps/web/lib/services/schedule-notice-reasons.ts).
 - Shared note text via describeScheduleRunTiming, used by Web, Tauri desktop, Mobile, VS Code and Chrome (see user_experience).
 - Condition-not-met runs are also recorded as skipped and give the run slot back (schedule-service.ts:2269-2277). Their stored status is 'cancelled' with the error 'Condition not met: ...', unlike the missed-run skip error text 'Skipped the occurrence scheduled for ...' (schedule-service.ts:2269-2277).
 - Electron Local routines: missed beyond 120 seconds with policy skip records a run in state 'skipped'; run_once starts it; a computer sleep marks the interrupted claim and never replays it (apps/desktop/electron/runtime/localRoutineEngine.ts:145, :511-537; test title apps/desktop/electron/__tests__/localRoutineEngine.test.ts:587).
@@ -209,7 +210,7 @@ From reading the code. Not a test result.
 | The sweep cancels expired approvals, recovers expired leases, then claims due routines (enabled, active, next run due, not past expiry, under run limit unless retrying, owner allowed to run unattended and active in the workspace). The claim inserts a run row with an idempotency key built from the due time and retry number. | our servers | schedule-service.ts:1341-1410, :2477-2492 |
 | For each claim, the cap check runs; then missed detection compares now with the due time; skip policy finalizes the run as cancelled, run_once continues. A run resumed after approval skips missed detection and the condition check. | our servers | schedule-service.ts:2238-2268 |
 | The executor runs the routine (model call to the provider); on error the status becomes failed, on timeout timeout, on outside cancel cancelled. | outside service | schedule-service.ts:2309-2335; apps/web/lib/services/scheduled-agent-executor.ts:866-1187 |
-| finalizeScheduleRun writes the run result and decides the next time: retry with doubling delay, or next occurrence, or completed/expired, or pause at cap (a reached credit cap pauses the routine instead of retrying); failed and timed-out runs queue a notification, cancelled ones do not. | our servers | schedule-service.ts:1653-1810, :1822-1847; :1643-1647, :2130-2250 |
+| finalizeScheduleRun writes the run result and decides the next time: retry with doubling delay, or next occurrence, or completed/expired, or pause at cap (a reached credit cap pauses the routine instead of retrying); a run that ended queues a notification once no retry is left, as do a credit-cap pause and an occurrence a policy refused; a missed or condition-not-met skip and a run the person stopped queue none. | our servers | schedule-service.ts:1653-1810, :1822-1847; :1643-1647, :2130-2250 |
 | Clients list runs; the shared function turns the stored missedExecution and skipped fields into the note text. | device | packages/contracts/cloud-contracts/src/schedules.ts:740-765; ScheduleRunHistory.tsx:76 |
 | Electron Local routines: the on-device engine ticks every second and applies its own missed rule with a 120 second grace. | device | apps/desktop/electron/runtime/localRoutineService.ts:226-240; localRoutineEngine.ts:480-537 |
 
@@ -265,7 +266,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/lib/services/__tests__/schedule-missed-grace.test.ts`: Two sweeps of lateness at normal cadence (13); two hourly sweeps in low-power mode (18).
-- `apps/web/lib/services/schedule-service.policies.test.ts`: Retry claimed under its own key without spending a run (235); retry scheduled after backoff (250); no retry for hand-started runs (288); skips a late occurrence and audits it (305); policy refusal without retry or notice (532); says nothing for skipped or cancelled runs (626).
+- `apps/web/lib/services/schedule-service.policies.test.ts`: Retry claimed under its own key without spending a run (235); retry scheduled after backoff (250); no retry for hand-started runs (288); skips a late occurrence and audits it (305); policy refusal without a retry, told as skipped (534); a credit-cap pause told before and after a run (575, 605); no failure notice until the last attempt (628); says nothing for a condition skip or a cancelled run (716).
 - `apps/web/lib/services/schedule-service.test.ts`: Terminal run states and lease handling (titles 1072, 1114, 1252, 1320).
 - `apps/web/features/schedules/types/schedule-run-usage.test.ts`: Run usage display helpers (not the timing note).
 - `apps/mobile/__tests__/schedule-service.test.ts`: Maps terminal run states and does not expose provider diagnostics (222, 244).
@@ -355,7 +356,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Where the audit event is stored and how long it is kept.
 - What the recovery code does for an expired lease beyond the error text (schedule-service.ts:2360-2420 only partly read).
 - Exact error a usage-allowance refusal raises in reserveManagedUsageRequest and how it shows in run history.
-- Whether a skipped Cloud run counts toward notifications in any app (the code sends none for cancelled runs).
 - Wording of the Local routine 'run once' option label (only 'Skip missed runs' read).
 - Behaviour of the older Tauri local scheduler (scheduler_* commands, AgiWorkScheduled.tsx) for missed runs beyond one visible sentence at line 148.
 - Handler details of GET /api/schedules/[id]/runs.

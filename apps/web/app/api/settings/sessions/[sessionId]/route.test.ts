@@ -54,6 +54,7 @@ vi.mock('@/lib/logger', () => ({
 
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({}) }));
 const mockRevokeSessionIntent = vi.hoisted(() => vi.fn());
+const mockScopedQuery = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => [] as unknown[]));
 vi.mock('@/lib/server/mobile-intent-tokens', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   revokeSessionMobileIntentTokens: (...args: unknown[]) => mockRevokeSessionIntent(...args),
@@ -80,7 +81,12 @@ describe('DELETE /api/settings/sessions/[sessionId]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuth.mockResolvedValue({ userId: 'user-1', sessionId: 'sess_current' });
-    mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
+    mockGetUserScopedDb.mockResolvedValue({
+      db: { query: mockScopedQuery, execute: vi.fn(async () => 0) },
+      userId: 'user-1',
+      organizationId: null,
+    });
+    mockScopedQuery.mockResolvedValue([]);
     mockRevokeSession.mockResolvedValue({ status: 'revoked' });
     process.env['CLERK_SECRET_KEY'] = 'sk_test_clerk_secret';
   });
@@ -112,7 +118,24 @@ describe('DELETE /api/settings/sessions/[sessionId]', () => {
     expect(response.status).toBe(404);
     expect(mockRevokeSession).not.toHaveBeenCalled();
     expect(mockRevokeSessionIntent).not.toHaveBeenCalled();
+    expect(mockScopedQuery).not.toHaveBeenCalled();
   });
+
+  it.each(['active', 'revoked'])(
+    'stops push to the phone that signed in under a %s session it ends',
+    async (status) => {
+      mockGetSession.mockResolvedValue({ id: 'sess_phone', userId: 'user-1', status });
+
+      const response = await request('sess_phone');
+
+      expect(response.status).toBe(200);
+      expect(mockScopedQuery).toHaveBeenCalledTimes(1);
+      const [sql, params] = mockScopedQuery.mock.calls[0]!;
+      expect(String(sql)).toMatch(/update public\.mobile_devices\s+set push_token = null/);
+      expect(String(sql)).toContain("surface = 'mobile' and identity_session_id = any($2::text[])");
+      expect(params).toEqual(['user-1', ['sess_phone']]);
+    },
+  );
 
   describe.each(['active', 'revoked'])('returned %s session', (status) => {
     it.each([

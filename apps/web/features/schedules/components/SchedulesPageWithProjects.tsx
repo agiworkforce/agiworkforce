@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Skeleton } from '@agiworkforce/ui';
 import { useManagedCloudProjects } from '@/features/projects';
@@ -7,7 +8,7 @@ import { useBillingStore } from '@/shared/stores/web-auth-store';
 import { LocalRoutinesSection } from './LocalRoutinesSection';
 import { SchedulesPage } from './SchedulesPage';
 import { useAgentOptions } from '@/features/agents/hooks/use-agent-options';
-import { SCHEDULE_PROMPT_QUERY_PARAM } from './schedule-from-turn';
+import { SCHEDULE_DRAFT_QUERY_PARAM, takeScheduleDraftPrompt } from './schedule-from-turn';
 import { SCHEDULE_FOCUS_QUERY_PARAM } from '../lib/schedule-links';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 
@@ -34,7 +35,14 @@ export function SchedulesPageWithProjects() {
   const searchParams = useSearchParams();
   const focusScheduleId = searchParams?.get(SCHEDULE_FOCUS_QUERY_PARAM) ?? null;
   const sharedScheduleToken = searchParams?.get(SCHEDULE_SHARE_QUERY_PARAM) ?? null;
-  const draftPrompt = searchParams?.get(SCHEDULE_PROMPT_QUERY_PARAM) ?? null;
+  const draftKey = searchParams?.get(SCHEDULE_DRAFT_QUERY_PARAM) ?? null;
+  const [handoff, setHandoff] = useState<{ key: string; prompt: string } | null>(null);
+  useEffect(() => {
+    const prompt = takeScheduleDraftPrompt(draftKey);
+    if (draftKey && prompt !== null) setHandoff({ key: draftKey, prompt });
+  }, [draftKey]);
+  const draftPrompt = handoff && handoff.key === draftKey ? handoff.prompt : null;
+  const clearDraftPrompt = useCallback(() => setHandoff(null), []);
   const draftAgentId = searchParams?.get(SCHEDULE_AGENT_QUERY_PARAM) ?? null;
   const agents = useAgentOptions();
   const { projects } = useManagedCloudProjects();
@@ -53,6 +61,7 @@ export function SchedulesPageWithProjects() {
             focusScheduleId={focusScheduleId}
             sharedScheduleToken={sharedScheduleToken}
             draftPrompt={draftPrompt}
+            onDraftPromptSeeded={clearDraftPrompt}
             draftAgentId={draftAgentId}
             agents={agents}
             projects={projects.map((project) => ({ id: project.id, name: project.name }))}

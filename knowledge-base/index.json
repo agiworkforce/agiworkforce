@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-19",
- "built_at_commit": "75d4dc0634",
+ "built_at_commit": "83577cc54f",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -8259,7 +8259,7 @@
    "type": "feature",
    "title": "Save a task as a routine or a skill",
    "path": "20-features/060-agentic-work-product/F060-09-save-a-task-as-a-routine-or-a-skill.md",
-   "words": 2915,
+   "words": 3001,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8529,7 +8529,7 @@
    "type": "feature",
    "title": "Create a routine (from a prompt, from a chat turn, from a share link)",
    "path": "20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md",
-   "words": 3390,
+   "words": 3395,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8549,7 +8549,7 @@
    "type": "feature",
    "title": "When it runs: one-time, repeating, time zone, advanced rules",
    "path": "20-features/063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md",
-   "words": 2944,
+   "words": 2995,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8599,7 +8599,7 @@
    "type": "feature",
    "title": "Missed runs, retries and held runs",
    "path": "20-features/063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md",
-   "words": 5071,
+   "words": 5164,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13729,7 +13729,7 @@
    "type": "feature",
    "title": "Skills and routines from a finished task",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-07-skills-and-routines-from-a-finished-task.md",
-   "words": 4268,
+   "words": 4333,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13869,7 +13869,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4273,
+   "words": 4272,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

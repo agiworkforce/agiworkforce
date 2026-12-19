@@ -134,3 +134,50 @@ describe('instructions for one conversation', () => {
     expect(read?.[0]).toMatch(/draft_updated_at, instructions,/);
   });
 });
+
+describe('moving a conversation out of its project', () => {
+  it('accepts a null projectId and clears project_id without looking a project up', async () => {
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (/update web_conversations/.test(sql)) {
+        return [{ ...conversationRow, project_id: null, server_version: '5' }];
+      }
+      return [];
+    });
+
+    const response = await PUT(put({ projectId: null }), context);
+
+    expect(response.status).toBe(200);
+    expect(
+      (mocks.query.mock.calls as [string, unknown[]][]).some(([sql]) =>
+        /from user_projects/.test(sql),
+      ),
+    ).toBe(false);
+    const update = (mocks.query.mock.calls as [string, unknown[]][]).find(([sql]) =>
+      /update web_conversations/.test(sql),
+    );
+    expect(update?.[0]).toMatch(
+      /project_id = case when \$5::boolean then \$6::text else project_id end/,
+    );
+    expect(update?.[1]?.[4]).toBe(true);
+    expect(update?.[1]?.[5]).toBeNull();
+    const body = (await response.json()) as { conversation: { project_id: string | null } };
+    expect(body.conversation.project_id).toBeNull();
+  });
+
+  it('leaves project_id alone when the request does not name a project', async () => {
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (/update web_conversations/.test(sql)) {
+        return [{ ...conversationRow, project_id: 'project-1', server_version: '5' }];
+      }
+      return [];
+    });
+
+    const response = await PUT(put({ pinned: true }), context);
+
+    expect(response.status).toBe(200);
+    const update = (mocks.query.mock.calls as [string, unknown[]][]).find(([sql]) =>
+      /update web_conversations/.test(sql),
+    );
+    expect(update?.[1]?.[4]).toBe(false);
+  });
+});

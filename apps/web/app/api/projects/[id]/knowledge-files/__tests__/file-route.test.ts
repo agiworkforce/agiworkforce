@@ -65,6 +65,18 @@ vi.mock('@/lib/services/active-workspace-service', () => ({
   resolveOrganizationMembershipId: vi.fn(),
 }));
 
+// Who may write the project is its own suite (../[fileId]/__tests__/shared-editor-access.test.ts);
+// these cases follow the removal for a caller already admitted as owner.
+vi.mock('@/lib/server/project-write-access', () => ({
+  ARCHIVED_PROJECT_SOURCES_MESSAGE: 'archived',
+  selectWritableProject: async () => ({
+    id: 'project-1',
+    ownerUserId: 'user-1',
+    isArchived: false,
+    access: 'owner',
+  }),
+}));
+
 import { DELETE, GET } from '@/app/api/projects/[id]/knowledge-files/[fileId]/route';
 
 const context = {

@@ -13,6 +13,7 @@ import {
   conversationHref,
   conversationShareHref,
   projectDeleteConfirm,
+  runSessionRowAction,
   toggleConversationArchive,
 } from '@shared/components/layout/sidebar-session-actions';
 import { projectHref, projectNewChatHref } from '@shared/components/layout/sidebar-project-actions';
@@ -91,6 +92,12 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
     expect(conversationDeleteConfirm('Trip plan').description).not.toMatch(/permanent/i);
   });
 
+  it('says the share links stop and stay off after a restore', () => {
+    expect(conversationDeleteConfirm('Trip plan').description).toContain(
+      'Its share links stop working and stay off if you restore it.',
+    );
+  });
+
   it('points to Recently deleted instead of saying the delete cannot be undone', () => {
     const { description } = conversationDeleteConfirm('Trip plan');
 
@@ -163,6 +170,24 @@ describe('actions on the open conversation', () => {
     const menu = text.slice(text.indexOf('const accountMenuItems = ('));
 
     expect(menu.slice(0, 600)).toContain('setMobileNavOpen(false)');
+  });
+
+  it('names the failed sidebar action in a toast and stays quiet on success', async () => {
+    mockToast.error.mockClear();
+    await expect(runSessionRowAction('delete', async () => false)).resolves.toBe(false);
+    await expect(runSessionRowAction('moveToProject', async () => false)).resolves.toBe(false);
+    await expect(runSessionRowAction('pin', async () => true)).resolves.toBe(true);
+
+    expect(mockToast.error.mock.calls).toEqual([
+      ['Could not delete this conversation'],
+      ['Could not move this conversation'],
+    ]);
+  });
+
+  it('sends Delete through the failure toast too', () => {
+    expect(source('features/chat/pages/WebChatPage.tsx')).toContain(
+      "runSessionRowAction('delete', () => deleteConversation(id))",
+    );
   });
 
   it('routes Pin and Move to project through the failure toast', () => {

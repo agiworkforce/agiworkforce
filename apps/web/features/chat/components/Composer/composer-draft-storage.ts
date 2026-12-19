@@ -8,7 +8,18 @@ const ORPHAN_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 interface StoredDraftRecord {
   version: number;
   text: string;
+  /** Files only this tab held: a reload cannot bring them back, so it names them instead. */
+  attachments?: string[];
   updatedAt?: number;
+}
+
+function attachmentNamesOf(record: StoredDraftRecord | null): string[] {
+  const names = record?.attachments;
+  return Array.isArray(names) ? names.filter((name) => typeof name === 'string') : [];
+}
+
+function isEmptyRecord(record: StoredDraftRecord): boolean {
+  return !record.text && attachmentNamesOf(record).length === 0;
 }
 
 interface DocumentOwnerState {
@@ -50,11 +61,21 @@ function readRecord(storage: Storage, key: string, version: number): StoredDraft
   }
 }
 
-function writeRecord(storage: Storage, key: string, text: string): boolean {
+function writeRecord(
+  storage: Storage,
+  key: string,
+  text: string,
+  attachments: readonly string[] = [],
+): boolean {
   try {
     storage.setItem(
       key,
-      JSON.stringify({ version: DRAFT_RECORD_VERSION, text, updatedAt: Date.now() }),
+      JSON.stringify({
+        version: DRAFT_RECORD_VERSION,
+        text,
+        ...(attachments.length > 0 ? { attachments } : {}),
+        updatedAt: Date.now(),
+      }),
     );
     return true;
   } catch {
@@ -73,7 +94,7 @@ function removeKey(storage: Storage, key: string): void {
 function sweepOrphanDrafts(storage: Storage, liveOwnerIds: ReadonlySet<string>): void {
   const prefix = `${DRAFT_STORAGE_PREFIX}:v${DRAFT_RECORD_VERSION}:`;
   const expired: string[] = [];
-  const unstamped: Array<{ key: string; text: string }> = [];
+  const unstamped: Array<{ key: string; record: StoredDraftRecord }> = [];
   try {
     const now = Date.now();
     for (let index = 0; index < storage.length; index++) {
@@ -83,15 +104,17 @@ function sweepOrphanDrafts(storage: Storage, liveOwnerIds: ReadonlySet<string>):
       if (liveOwnerIds.has(ownerId)) continue;
       const record = readRecord(storage, key, DRAFT_RECORD_VERSION);
       if (!record) continue;
-      if (!record.text) expired.push(key);
-      else if (typeof record.updatedAt !== 'number') unstamped.push({ key, text: record.text });
+      if (isEmptyRecord(record)) expired.push(key);
+      else if (typeof record.updatedAt !== 'number') unstamped.push({ key, record });
       else if (now - record.updatedAt > ORPHAN_DRAFT_MAX_AGE_MS) expired.push(key);
     }
   } catch {
     return;
   }
   for (const key of expired) removeKey(storage, key);
-  for (const { key, text } of unstamped) writeRecord(storage, key, text);
+  for (const { key, record } of unstamped) {
+    writeRecord(storage, key, record.text, attachmentNamesOf(record));
+  }
 }
 
 export function createComposerDraftStorage(
@@ -121,7 +144,7 @@ export function createComposerDraftStorage(
         continue;
       }
       if (readRecord(storage, currentKey, DRAFT_RECORD_VERSION) === null) {
-        if (!writeRecord(storage, currentKey, record.text)) {
+        if (!writeRecord(storage, currentKey, record.text, attachmentNamesOf(record))) {
           migrationComplete = false;
           continue;
         }
@@ -149,7 +172,7 @@ export function createComposerDraftStorage(
         DRAFT_RECORD_VERSION,
       );
       if (previous) {
-        writeRecord(storage, currentKey, previous.text);
+        writeRecord(storage, currentKey, previous.text, attachmentNamesOf(previous));
         return previous.text;
       }
     }
@@ -179,19 +202,63 @@ export function createComposerDraftStorage(
     );
   };
 
-  const write = (conversationId: string | null, text: string): boolean => {
-    if (!text.trim()) {
+  const store = (
+    conversationId: string | null,
+    text: string,
+    attachments: readonly string[],
+  ): boolean => {
+    if (!text.trim() && attachments.length === 0) {
       remove(conversationId);
       return true;
     }
-    return writeRecord(storage, draftStorageKey(ownerId, conversationId), text);
+    return writeRecord(storage, draftStorageKey(ownerId, conversationId), text, attachments);
+  };
+
+  const currentRecord = (conversationId: string | null): StoredDraftRecord | null =>
+    readRecord(storage, draftStorageKey(ownerId, conversationId), DRAFT_RECORD_VERSION);
+
+  const write = (conversationId: string | null, text: string): boolean =>
+    store(conversationId, text, attachmentNamesOf(currentRecord(conversationId)));
+
+  const readAttachments = (conversationId: string | null): string[] => {
+    read(conversationId);
+    return attachmentNamesOf(currentRecord(conversationId));
+  };
+
+  const inheritable = (conversationId: string | null): boolean =>
+    previousOwnerIds.some(
+      (previousOwnerId) =>
+        previousOwnerId !== ownerId &&
+        readRecord(
+          storage,
+          draftStorageKey(previousOwnerId, conversationId),
+          DRAFT_RECORD_VERSION,
+        ) !== null,
+    );
+
+  // Emptying only the file names leaves other documents' records alone: a
+  // duplicated tab inherits them from a tab that still holds the files. A blank
+  // record of its own stops this document inheriting them again.
+  const writeAttachments = (
+    conversationId: string | null,
+    attachments: readonly string[],
+  ): boolean => {
+    const text = currentRecord(conversationId)?.text ?? '';
+    if (text.trim() || attachments.length > 0) return store(conversationId, text, attachments);
+    if (inheritable(conversationId)) {
+      return writeRecord(storage, draftStorageKey(ownerId, conversationId), '');
+    }
+    removeKey(storage, draftStorageKey(ownerId, conversationId));
+    return true;
   };
 
   return {
     read,
     write,
+    readAttachments,
+    writeAttachments,
     clear: (conversationId: string | null): void => {
-      write(conversationId, '');
+      remove(conversationId);
     },
     migrationComplete,
   };
@@ -266,6 +333,17 @@ export function readPersistedDraft(conversationId: string | null): string {
 
 export function writePersistedDraft(conversationId: string | null, text: string): boolean {
   return currentStorage()?.write(conversationId, text) ?? false;
+}
+
+export function readPersistedDraftAttachments(conversationId: string | null): string[] {
+  return currentStorage()?.readAttachments(conversationId) ?? [];
+}
+
+export function writePersistedDraftAttachments(
+  conversationId: string | null,
+  attachments: readonly string[],
+): boolean {
+  return currentStorage()?.writeAttachments(conversationId, attachments) ?? false;
 }
 
 export function clearPersistedDraft(conversationId: string | null): void {

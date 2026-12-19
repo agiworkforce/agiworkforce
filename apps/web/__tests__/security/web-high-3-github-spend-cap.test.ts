@@ -78,8 +78,13 @@ describe('web-HIGH-3 route: processReview spend-cap branches', () => {
     expect(debounceBlock).not.toBeNull();
   });
 
+  // Behaviour is covered in webhook/__tests__/actor-gates.test.ts (a pending
+  // attempt behind a newer skip row still debounces).
   it('debounce branch: only debounces on status=pending (allows legitimate re-mention after completed)', () => {
-    expect(routeSource).toMatch(/recentSamePR\[0\]\?\.status === 'pending'/);
+    expect(routeSource).toMatch(
+      /from github_pr_review_attempts where[^"]*and status = 'pending' order by attempted_at desc limit 1/,
+    );
+    expect(routeSource).toMatch(/if \(inFlight\.length > 0\)/);
   });
 
   it('debounce branch: writes a skipped_debounce row when the LLM call is skipped', () => {

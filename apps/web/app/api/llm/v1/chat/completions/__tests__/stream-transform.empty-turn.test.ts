@@ -257,6 +257,66 @@ describe('buildAdapterStreamResponse, a turn with nothing in it', () => {
     expect(successfulTurns).toBe(1);
   });
 
+  it('stores a partial answer the provider failed with the failure the reader was shown', async () => {
+    const { body, persisted } = await run([
+      { type: 'text-delta', delta: 'Half' },
+      { type: 'error', message: 'upstream went away', code: '502', retryable: true },
+      { type: 'stop', reason: 'error' },
+    ]);
+
+    const shown = body
+      .split('\n\n')
+      .map((block) => block.replace(/^data: /, ''))
+      .filter((data) => data.includes('x_stream_error'))
+      .map((data) => JSON.parse(data).choices[0].delta.x_stream_error)[0];
+    expect(shown?.message).toBeTruthy();
+    expect(persisted[0]).toMatchObject({
+      truncated: true,
+      content: 'Half',
+      truncationReason: 'stream_failed',
+      streamError: { message: shown.message, code: shown.code, retryable: shown.retryable },
+    });
+    expect(JSON.stringify(persisted[0])).not.toContain('upstream went away');
+  });
+
+  it('stores a partial answer whose provider stream threw with a failure in gateway copy', async () => {
+    async function* thrown(): AsyncIterable<StreamChunk> {
+      yield { type: 'text-delta', delta: 'The first half' };
+      throw Object.assign(new Error('socket hang up'), { status: 503 });
+    }
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as never,
+      thrown(),
+      makeProcessed(),
+      'user-1',
+      Date.now(),
+      'legacy-web',
+    );
+    await drain(response).catch(() => undefined);
+
+    const stored = mockPersistAssistantTurn.mock.calls[0]?.[0].snapshot;
+    expect(stored).toMatchObject({
+      truncated: true,
+      content: 'The first half',
+      truncationReason: 'stream_failed',
+      streamError: { message: expect.any(String), code: expect.any(String) },
+    });
+    expect(stored.streamError.message).not.toContain('socket hang up');
+  });
+
+  it('stores a provider stop that reports cancellation as the reader going away, not a failure', async () => {
+    const { persisted } = await run([
+      { type: 'text-delta', delta: 'Half an ans' },
+      { type: 'stop', reason: 'cancel' },
+    ]);
+
+    expect(persisted[0]).toMatchObject({
+      truncated: true,
+      truncationReason: 'stream_cancelled',
+    });
+    expect(persisted[0]).not.toHaveProperty('streamError');
+  });
+
   it('records a stream that reported a failure as truncated', async () => {
     const { successfulTurns, persisted } = await run([
       { type: 'text-delta', delta: 'Half' },
@@ -403,7 +463,9 @@ describe('buildAdapterStreamResponse, the finish reason stored with the turn', (
 
     expect(mockPersistAssistantTurn).toHaveBeenCalledTimes(1);
     const stored = mockPersistAssistantTurn.mock.calls[0]?.[0].snapshot;
-    expect(stored).toMatchObject({ truncated: true });
+    expect(stored).toMatchObject({ truncated: true, truncationReason: 'stream_cancelled' });
     expect(stored).not.toHaveProperty('finishReason');
+    // A Stop and a dropped connection look the same here, so neither is a failure.
+    expect(stored).not.toHaveProperty('streamError');
   });
 });
