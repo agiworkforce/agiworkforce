@@ -157,6 +157,7 @@ import { getVerifiedBearerUserScopedDb } from '@/lib/server/rls-db';
 import { runWithPhaseTimer, timePhase } from '@/lib/observability/phase-timer';
 import { annotateActiveSpan, withSpan } from '@/lib/observability/span';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
+import { recordFailure } from '@/lib/observability/metrics';
 import { CHAT_TURN_PHASE, CHAT_TURN_SPAN } from './lib/turn-phases';
 import {
   createTurnTiming,
@@ -300,6 +301,9 @@ function durableTurnUnreachableResponse(
     { requestId: processed.requestId, runId: run.id, workflowRunId: workflow.workflowRunId },
     'Durable turn stayed silent and kept the turn; not running it request-scoped',
   );
+  // The 409 is not a 5xx and the detach reply is a 200, so neither reaches the
+  // error-rate panels through the response status.
+  recordFailure('worker', 'durable_turn_unreachable');
   const headers: Record<string, string> = {
     ...getCorsHeaders(request),
     ...getSecurityHeaders(),

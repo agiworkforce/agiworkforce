@@ -84,6 +84,11 @@ vi.mock('@/lib/error-handler', async (importOriginal) => ({
   ...(await importOriginal<RetainedMockModule1>()),
   withErrorHandler: <T extends (...args: never[]) => unknown>(handler: T) => handler,
 }));
+const recordFailureMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/observability/metrics')>()),
+  recordFailure: recordFailureMock,
+}));
 vi.mock('@/lib/model-tiers', () => ({ canAccessModel: () => true }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => {
   const { createDatabaseAdapterFake } = await import('@/test/database-adapter-fake');
@@ -517,6 +522,9 @@ describe('falling back from a silent durable turn', () => {
     expect(durable.runToolLoop).not.toHaveBeenCalled();
     expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
     await expectDetachedFromRun(response);
+    // The 200 detach reply is no 5xx, so the condition is counted on its own.
+    expect(recordFailureMock).toHaveBeenCalledOnce();
+    expect(recordFailureMock).toHaveBeenCalledWith('worker', 'durable_turn_unreachable');
     // The durable run still holds the turn and settles its own reservation.
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
@@ -544,6 +552,9 @@ describe('falling back from a silent durable turn', () => {
     expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
     // A resend would start the turn again, so SDK auto-retry is switched off.
     expect(response.headers.get('x-should-retry')).toBe('false');
+    // The 409 is no 5xx, so the condition is counted on its own.
+    expect(recordFailureMock).toHaveBeenCalledOnce();
+    expect(recordFailureMock).toHaveBeenCalledWith('worker', 'durable_turn_unreachable');
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
 

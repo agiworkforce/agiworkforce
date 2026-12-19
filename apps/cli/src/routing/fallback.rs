@@ -18,9 +18,9 @@ use crate::errors::CliError;
 #[allow(dead_code)]
 #[derive(Default)]
 pub enum FallbackOn {
-    /// Only rotate on rate-limit responses. Default.
+    /// Only rotate on rate-limit responses.
     RateLimit,
-    /// Rotate on rate-limit + network + server errors.
+    /// Rotate on rate-limit + network + server errors. Default.
     #[default]
     Transient,
     /// Rotate on every error. Use sparingly, masks bugs.
