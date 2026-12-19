@@ -106,9 +106,14 @@ Its undecided calls were answered on 2026-11-28 in
   where the Google client is in the Production environment; setting it there is yours to ask for.
 - Action now: sign in to Google in the in-app browser so the local Gmail consent can finish, and to
   the Google Cloud console so the project's MCP services, OAuth client and test users can be checked
-  (`docs/work/connectors-readiness/README.md`). Until Google verifies the app for the restricted
-  Gmail and Drive scopes it stays in Testing, limited to the test users you list
-  (`docs/development/connectors-setup.md`, step 5).
+  (`docs/work/connectors-readiness/README.md`). Done 2026-12-19: you signed in, the four connectors
+  completed consent, and the Google app's logo and name are current, verified and published.
+- Action now, for Google to verify the app's data access: upload the demo video to YouTube as
+  Unlisted once it is recorded (`docs/work/connectors-readiness/google-verification-demo-video.md`),
+  then approve submitting. Google then asks for a yearly security assessment of the restricted Gmail
+  and Drive scopes by an assessor it authorises; Google charges nothing, the assessor's price is
+  agreed with the assessor. Until verified, Google warns every user before consent and caps the
+  project at 100 users for its lifetime (2 used).
 - Rows waiting on it: DEF-0723, DEF-0743, DEF-0767, DEF-1240, DEF-1920, DEF-2027, DEF-2054, DEF-2074,
   DEF-2083, DEF-2137, DEF-2141, DEF-2166, DEF-3236, DEF-3240, DEF-3262, DEF-3342.
 
