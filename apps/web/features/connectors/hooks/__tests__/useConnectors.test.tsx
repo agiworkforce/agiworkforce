@@ -42,6 +42,7 @@ import {
   invalidateConnectorsCache,
   withConnectorReturnPath,
   currentConnectorReturnPath,
+  settingsConnectorReturnPath,
 } from '../use-connectors';
 
 function stubLocation(href: string): { current: string } {
@@ -743,6 +744,18 @@ describe('useBrokerOutcome for a directory record', () => {
       expect(toastError).toHaveBeenCalledWith(
         'Authorization for This connector was declined. Nothing was connected.',
       ),
+    );
+  });
+});
+
+describe('settingsConnectorReturnPath', () => {
+  it('comes back to this page with Settings open on the connector, without broker params', () => {
+    stubLocation('https://app.example.com/chat/abc?tab=all&connector=x&status=connected');
+    expect(settingsConnectorReturnPath('gmail')).toBe(
+      '/chat/abc?tab=all#settings/customize-connectors/browse/gmail',
+    );
+    expect(settingsConnectorReturnPath(null)).toBe(
+      '/chat/abc?tab=all#settings/customize-connectors',
     );
   });
 });
