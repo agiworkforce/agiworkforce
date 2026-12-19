@@ -12700,7 +12700,7 @@ mod tests {
             SlashResult::StatusReport(message) => {
                 assert!(
                     message.contains("Model: Free plan · Upgrade with /upgrade"),
-                    "{message}"
+                    "the status must name the Free plan and how to upgrade"
                 );
                 for leak in [
                     crate::model_catalog::display_name(&app.session.model).as_str(),
@@ -12708,7 +12708,7 @@ mod tests {
                     "AGI Cloud",
                     "Managed",
                 ] {
-                    assert!(!message.contains(leak), "{leak}: {message}");
+                    assert!(!message.contains(leak), "the status must not show {leak}");
                 }
             }
             _ => panic!("/status must report in place"),
@@ -12720,13 +12720,16 @@ mod tests {
         let mut app = managed_app(None);
         match handle_slash("/status", &mut app) {
             SlashResult::StatusReport(message) => {
-                assert!(message.contains("Provider: AGI Cloud"), "{message}");
+                assert!(
+                    message.contains("Provider: AGI Cloud"),
+                    "the status must name the provider"
+                );
                 assert!(
                     message.contains(&format!(
                         "Model: {}",
                         crate::model_catalog::display_name(&app.session.model)
                     )),
-                    "{message}"
+                    "the status must name the model"
                 );
             }
             _ => panic!("/status must report in place"),
