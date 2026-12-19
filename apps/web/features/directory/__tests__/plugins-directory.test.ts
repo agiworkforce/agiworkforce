@@ -1021,6 +1021,27 @@ describe('pluginConnectorRows', () => {
     ]);
   });
 
+  it('shows why a connector cannot be connected here instead of a status that offers Connect', () => {
+    const blocked = { ...account, blockedLabelOf: (id: string) => ({ slack: 'Needs setup' })[id] };
+    expect(pluginConnectorRows(['gmail', 'slack'], [], false, blocked)).toEqual([
+      { id: 'gmail', name: 'Gmail', connected: true, status: 'connected' },
+      {
+        id: 'slack',
+        name: 'slack',
+        connected: false,
+        status: 'not-added',
+        lockedLabel: 'Needs setup',
+      },
+    ]);
+  });
+
+  it('keeps a working connection manageable when this deployment can no longer connect it', () => {
+    const blocked = { ...account, blockedLabelOf: () => 'Needs setup' };
+    expect(pluginConnectorRows(['gmail'], [], false, blocked)).toEqual([
+      { id: 'gmail', name: 'Gmail', connected: true, status: 'connected' },
+    ]);
+  });
+
   it('calls a bundled server Not added before install and claims nothing it cannot see after', () => {
     const servers = [{ name: 'docs', transport: 'http' }];
     expect(pluginConnectorRows([], servers, false, account)).toEqual([

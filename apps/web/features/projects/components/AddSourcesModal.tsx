@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Upload, FileText, HardDrive, X, ExternalLink, Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import {
-  CONNECTORS_COMING_SOON_DETAIL,
-  CONNECTORS_COMING_SOON_LABEL,
-  connectorsReleased,
-} from '@agiworkforce/types';
+import { CONNECTORS_COMING_SOON_LABEL, connectorsReleased } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
 import { Dialog, DialogContent, DialogTitle } from '@agiworkforce/ui';
+
+export const DRIVE_SOURCES_COMING_SOON_NOTE = 'Adding sources from Google Drive is coming soon.';
 
 interface Props {
   open: boolean;
@@ -367,7 +365,7 @@ export function AddSourcesModal({
                   }}
                 >
                   <Lock style={{ width: 12, height: 12, flexShrink: 0 }} aria-hidden="true" />
-                  {CONNECTORS_COMING_SOON_DETAIL}
+                  {DRIVE_SOURCES_COMING_SOON_NOTE}
                 </p>
               )}
               {submitError ? (

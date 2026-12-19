@@ -31,6 +31,17 @@ describe('connector scope tables from the package root', () => {
     expect(summarizeConnectorScopes('gmail')?.writeCount).toBeGreaterThan(0);
   });
 
+  it('lists a permission once when the ceiling accepts it under two spellings', () => {
+    for (const connectorId of ['gmail', 'outlook', 'teams']) {
+      const descriptions = getConnectorScopeDescriptions(connectorId);
+      expect(descriptions.status).toBe('known');
+      if (descriptions.status !== 'known') continue;
+      const sentences = descriptions.entries.map((entry) => entry.sentence);
+      expect(new Set(sentences).size, connectorId).toBe(sentences.length);
+    }
+    expect(summarizeConnectorScopes('outlook')).toMatchObject({ readCount: 7, writeCount: 2 });
+  });
+
   it('describes a granted Google scope in its fully qualified form', () => {
     expect(
       describeGrantedConnectorScopes(['https://www.googleapis.com/auth/gmail.readonly']),

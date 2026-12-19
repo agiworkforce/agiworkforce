@@ -257,6 +257,8 @@ export interface DirectoryPluginConnectorSetting {
   status?: DirectoryConnectorStatus;
   /** A server the plugin ships itself, added as a connector only by installing it. */
   bundled?: boolean;
+  /** This connector cannot be connected here (not released, or not set up in this deployment): the row reads this label and offers no action. */
+  lockedLabel?: string;
 }
 
 export interface DirectoryPluginSettings {
@@ -346,7 +348,7 @@ export interface DirectoryPluginDetail {
   /** Why the MCP servers this plugin bundles will not be added as connectors. */
   connectorsNote?: string;
   connectors?: readonly DirectoryPluginConnectorSetting[];
-  /** Connectors are not open yet: every row reads as locked, with no action. */
+  /** No connector here is open yet: every row reads as locked, with no action. */
   connectorsLocked?: DirectoryLockNotice;
   /** Added by the account itself rather than listed in a reviewed directory. */
   unreviewed?: boolean;

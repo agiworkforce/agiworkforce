@@ -13,8 +13,8 @@ describe('selective connector release', () => {
     expect(CONNECTOR_RELEASE_STATE).toBe('coming_soon');
     expect(connectorsReleased()).toBe(false);
     expect(hasReleasedConnectors()).toBe(true);
-    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(13);
-    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(13);
+    expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toHaveLength(17);
+    expect(new Set(SELECTIVELY_RELEASED_CONNECTOR_IDS).size).toBe(17);
     expect(Object.isFrozen(SELECTIVELY_RELEASED_CONNECTOR_IDS)).toBe(true);
   });
 
@@ -28,9 +28,11 @@ describe('selective connector release', () => {
   });
 
   it.each([
-    'gmail',
+    'google-mail',
     'drive',
     'calendar',
+    'contacts',
+    'outlook',
     'github',
     'huggingface',
     'paypal',

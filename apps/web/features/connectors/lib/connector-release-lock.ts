@@ -1,4 +1,5 @@
 import {
+  CONNECTOR_COMING_SOON_NOTICE,
   CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_LABEL,
   CONNECTORS_COMING_SOON_MESSAGE,
@@ -9,6 +10,7 @@ import type {
   DirectoryAdapter,
   DirectoryDetail,
   DirectoryEntry,
+  DirectoryPluginConnectorSetting,
   DirectorySection,
   DirectorySectionKey,
 } from '@agiworkforce/ui';
@@ -45,21 +47,41 @@ function lockDetail(section: DirectorySectionKey, detail: DirectoryDetail): Dire
     return {
       ...detail,
       connectableMode: 'coming-soon',
-      setupNotice: CONNECTORS_COMING_SOON_DETAIL,
+      setupNotice: CONNECTOR_COMING_SOON_NOTICE,
       ...(related ? { related } : {}),
     };
   }
   if (section !== 'plugins' || detail.kind !== 'plugin') return detail;
   const bundlesServers = (detail.components?.mcpServers.length ?? 0) > 0;
-  if (!bundlesServers && (detail.connectors?.length ?? 0) === 0) return detail;
+  const rows = detail.connectors ?? [];
+  if (!bundlesServers && rows.length === 0) return detail;
+  const connectors = rows.map(lockPluginConnector);
+  const anyOpen = connectors.some((row) => row.lockedLabel === undefined);
   return {
     ...detail,
-    connectorsLocked: {
-      label: CONNECTORS_COMING_SOON_LABEL,
-      message: CONNECTORS_COMING_SOON_DETAIL,
-    },
+    ...(detail.connectors ? { connectors } : {}),
+    ...(anyOpen
+      ? {}
+      : {
+          connectorsLocked: {
+            label: CONNECTORS_COMING_SOON_LABEL,
+            message: CONNECTORS_COMING_SOON_DETAIL,
+          },
+        }),
     ...(bundlesServers ? { connectorsNote: PLUGIN_CONNECTORS_COMING_SOON_NOTE } : {}),
   };
+}
+
+/*
+ * A server a plugin ships itself becomes a custom connector, and those stay
+ * closed until the whole launch opens, so only a released directory connector
+ * keeps its own status and Connect action.
+ */
+function lockPluginConnector(
+  row: DirectoryPluginConnectorSetting,
+): DirectoryPluginConnectorSetting {
+  if (row.bundled !== true && connectorReleased(row.id)) return row;
+  return { ...row, lockedLabel: CONNECTORS_COMING_SOON_LABEL };
 }
 
 type DetailLoader = NonNullable<DirectoryAdapter['loadDetail']>;

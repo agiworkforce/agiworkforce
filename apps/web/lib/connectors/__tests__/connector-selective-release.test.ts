@@ -88,7 +88,7 @@ describe('selected connector eligibility', () => {
   );
 
   it.each([
-    'gmail',
+    'slack',
     'github',
     'huggingface',
     'stripe',

@@ -20,6 +20,10 @@ export const SELECTIVELY_RELEASED_CONNECTOR_IDS = Object.freeze([
   'cloudflare',
   'confluence',
   'datadog',
+  'gmail',
+  'google-calendar',
+  'google-contacts',
+  'google-drive',
   'jira',
   'linear',
   'monday',
@@ -41,7 +45,9 @@ export const CONNECTORS_COMING_SOON_LABEL = 'Coming soon';
 export const CONNECTORS_COMING_SOON_MESSAGE = 'Connectors are coming soon.';
 
 export const CONNECTORS_COMING_SOON_DETAIL =
-  'Connecting Gmail, Google Drive, Calendar and other apps is coming soon.';
+  'Some apps connect today. More connectors are coming soon.';
+
+export const CONNECTOR_COMING_SOON_NOTICE = 'This connector is coming soon.';
 
 export function connectorsReleased(
   state: ConnectorReleaseState = CONNECTOR_RELEASE_STATE,

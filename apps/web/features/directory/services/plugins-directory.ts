@@ -1058,6 +1058,8 @@ export interface PluginConnectorAccount {
   connected: ReadonlySet<string>;
   added: ReadonlySet<string>;
   nameOf: (connectorId: string) => string | undefined;
+  /** The state to show for a connector this deployment cannot connect; undefined when it can. */
+  blockedLabelOf?: (connectorId: string) => string | undefined;
 }
 
 const BUNDLED_CONNECTOR_ID_PREFIX = 'bundled:';
@@ -1065,7 +1067,9 @@ const BUNDLED_CONNECTOR_ID_PREFIX = 'bundled:';
 /**
  * The connectors a plugin brings, each with where the account stands on it.
  * A connector it needs from the directory is Connected, Not connected (added
- * but its sign-in is missing, unfinished or expired) or Not added. A server the
+ * but its sign-in is missing, unfinished or expired) or Not added. One this
+ * deployment cannot connect carries that state instead of a Connect action,
+ * unless the account already holds a working connection. A server the
  * plugin ships itself only becomes a connector by installing the plugin, and
  * this side cannot see its sign-in, so once installed it carries no status.
  */
@@ -1080,6 +1084,7 @@ export function pluginConnectorRows(
   const required = [...new Set(requiredConnectors)].map((id) => {
     const key = id.toLowerCase();
     const isConnected = connected.has(key) && !added.has(key);
+    const blockedLabel = isConnected ? undefined : account.blockedLabelOf?.(id);
     return {
       id,
       name: account.nameOf(id) ?? id,
@@ -1089,6 +1094,7 @@ export function pluginConnectorRows(
         : added.has(key)
           ? ('not-connected' as const)
           : ('not-added' as const),
+      ...(blockedLabel ? { lockedLabel: blockedLabel } : {}),
     };
   });
   const bundled = servers.map((server) => ({

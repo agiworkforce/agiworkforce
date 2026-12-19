@@ -1072,7 +1072,7 @@ describe('connector runtime with a selectively released catalog', () => {
   });
 
   it('discovers only a released operator-mapped ID in a mixed connected catalog', async () => {
-    const ids = ['cloudflare', 'gmail', 'huggingface', 'stripe', 'unknown'];
+    const ids = ['cloudflare', 'slack', 'huggingface', 'stripe', 'unknown'];
     process.env['CONNECTOR_MCP_SERVERS_JSON'] = JSON.stringify({
       connectors: ids.map((connectorId) => ({
         connectorId,
@@ -1117,7 +1117,7 @@ describe('connector runtime with a selectively released catalog', () => {
   });
 
   it.each([
-    'gmail',
+    'slack',
     'huggingface',
     'stripe',
     'dir-notion',
@@ -1143,7 +1143,7 @@ describe('connector runtime with a selectively released catalog', () => {
     },
   );
 
-  it.each(['gmail', 'huggingface', 'stripe', 'custom-notion', 'orgmcp-abc123def0', 'dir-notion'])(
+  it.each(['slack', 'huggingface', 'stripe', 'custom-notion', 'orgmcp-abc123def0', 'dir-notion'])(
     'refuses %s execution before a remote call',
     async (connectorId) => {
       process.env['CONNECTOR_MCP_SERVERS_JSON'] = JSON.stringify({

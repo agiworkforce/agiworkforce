@@ -157,6 +157,7 @@ import {
   fetchConnectedConnectors,
   fetchConnectorPopularity,
   connectorConnectionState,
+  connectorSetupStateLabel,
   connectorsRequiredByPlugins,
   fetchConnectedRecordsMissingFrom,
   fetchConnectorDirectoryPage,
@@ -1052,6 +1053,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
       const reauthorizing = connectedRef.current
         .filter((connector) => connector.needsReauthorization === true)
         .map((connector) => connector.connectorId);
+      const setup = snapshot?.setup ?? connectorSetup.current;
       const connectors = pluginConnectorRows(
         requiredConnectors,
         servers,
@@ -1065,6 +1067,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
           ]),
           nameOf: (connectorId) =>
             curatedRef.current.find((connector) => connector.id === connectorId)?.name,
+          blockedLabelOf: (connectorId) => connectorSetupStateLabel(setup[connectorId]),
         },
       );
       return { ...detail, connectors };

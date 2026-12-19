@@ -569,11 +569,12 @@ function ConnectorStatus({
   locked?: DirectoryLockNotice;
   onOpenConnector?: (connectorId: string) => void;
 }) {
-  if (locked) {
+  const lockedLabel = connector.lockedLabel ?? locked?.label;
+  if (lockedLabel) {
     return (
       <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
         <Lock aria-hidden className="size-3.5" />
-        {locked.label}
+        {lockedLabel}
       </span>
     );
   }

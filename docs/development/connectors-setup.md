@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-05
+Last updated: 2026-12-19
 
 What a deployment must hold before each connector in the directory can be
 connected from the browser, with the exact environment variable names. Values
@@ -190,23 +190,42 @@ set the named variables in production and locally.
 
 ### Gmail, Google Drive, Google Calendar (one Google Cloud project)
 
-Google's documentation was checked on 2026-10-08. Gmail, Drive and Calendar use
-Google's remote MCP servers, as Google Contacts does below. These remain in
-Developer Preview and require membership in the
-[Google Workspace Developer Preview Program](https://developers.google.com/workspace/guides/configure-mcp-servers).
-The [Google codelab](https://codelabs.developers.google.com/google-workspace-mcp-adk)
-also lists a Google Workspace account with smart features enabled and a Cloud
-project with billing enabled. These prerequisites are documented; account
-eligibility, enabled services, verification status, deployed credentials and
-live connection success remain unknown here until checked in the target project
-and deployment. Google requires preview membership for the Workspace account
-and Cloud project; its program page prohibits including preview features in
-public applications before General Availability. OAuth verification does not
-establish preview eligibility or remove that rollout restriction.
-[Workspace Developer Preview](https://developers.google.com/workspace/preview).
+Google's documentation and its live servers were checked on 2026-12-19. Gmail,
+Drive, Calendar and the People API (Google Contacts, below) use Google's remote
+MCP servers, which Google now lists as generally available: its setup guide
+"covers setup for generally available Google Workspace MCP servers", and only
+the Classroom and Universal Search servers still need the Developer Preview
+Program
+([Configure the Google Workspace MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers)).
+The preview-membership and no-public-app restrictions recorded here on
+2026-10-08 no longer apply to these four.
 
-1. Select the existing Google Cloud project. Confirm preview eligibility for
-   each connector that uses a preview MCP service.
+What the servers themselves report, read without signing in on 2026-12-19:
+
+| Server   | `mcpUrl`                                    | Tools | Scopes it accepts that AGI requests                                      |
+| -------- | ------------------------------------------- | ----- | ------------------------------------------------------------------------ |
+| Gmail    | `https://gmailmcp.googleapis.com/mcp/v1`    | 30    | `gmail.readonly`, `gmail.compose` (`gmail.send` also accepted)           |
+| Drive    | `https://drivemcp.googleapis.com/mcp/v1`    | 18    | `drive.readonly`, `drive.file` (`drive.metadata.readonly` not listed)    |
+| Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | 9     | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events` |
+| People   | `https://people.googleapis.com/mcp/v1`      | 3     | `contacts.readonly`, `directory.readonly`, `userinfo.profile`            |
+
+Each answers `initialize` and the tool list request (tools/list) unauthenticated and publishes its
+accepted scopes at `/.well-known/oauth-protected-resource/mcp/v1`; rerun those
+two requests to refresh this table. Gmail's server now has its own
+`send_message`, `reply` and `forward`, which deliver on the call; with Drive and
+Calendar reads and Calendar's event changes they are declared in
+`CONNECTOR_TOOL_METADATA`
+(`apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts`), so reads run
+without asking and every send asks. Tools not declared there ask.
+
+Still unknown until checked in the Google Cloud project and a signed-in
+deployment: which services are enabled, the OAuth client's settings,
+verification status, and a completed consent and tool call. Locally, on
+2026-12-19, Connect reached Google's sign-in page for the registered
+`http://localhost:3000` callback with no redirect error; the steps after
+sign-in have not been seen.
+
+1. Select the existing Google Cloud project.
    Use the console workflow below; a local `gcloud` installation is unnecessary.
 2. Enable both the ordinary APIs and their dedicated MCP services:
    `gmail.googleapis.com` and `gmailmcp.googleapis.com`,
@@ -228,7 +247,10 @@ establish preview eligibility or remove that rollout restriction.
    Verify ownership through Search Console using an account associated with the
    project. [Google brand verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification).
 4. In Google Auth Platform > Clients, inspect or create a Web application
-   OAuth client. Register `<origin>/api/connectors/oauth/callback` exactly, where
+   OAuth client. Google's guide says to verify that **Use this client for an
+   AI-powered agent** is selected on the client used with its MCP servers;
+   whether a client without it is refused has not been observed here.
+   Register `<origin>/api/connectors/oauth/callback` exactly, where
    `<origin>` is the deployment's configured redirect origin. The path is owned
    by `CONNECTOR_OAUTH_CALLBACK_PATH` in `packages/contracts/cloud-contracts`;
    do not substitute Google's example callback for another MCP client.
@@ -344,8 +366,8 @@ Looks people up so the assistant can find a recipient's address, as ChatGPT's
 Google Contacts connector does (D-2026-09-28-08). Google hosts the People API
 MCP server at `https://people.googleapis.com/mcp/v1` with three read tools,
 `get_user_profile`, `search_contacts` and `search_directory_people`
-(https://developers.google.com/workspace/guides/configure-mcp-servers, read
-2026-09-28, a Workspace Developer Preview).
+(https://developers.google.com/workspace/guides/configure-mcp-servers, generally
+available as read on 2026-12-19; the server listed these three tools that day).
 
 - Same Google Cloud project and OAuth client as above. Enable the People API and
   the People MCP API.
@@ -405,6 +427,16 @@ a client the host registers itself
 Read-only Microsoft Entra directory queries (users, groups, devices, licenses)
 through `https://mcp.svc.cloud.microsoft/enterprise`, not mail or files
 (https://learn.microsoft.com/en-us/graph/mcp-server/overview).
+
+Microsoft has deprecated this server (page read 2026-12-19): it is now
+Microsoft MCP Server for IT Admins at `https://mcp.svc.cloud.microsoft/admin`,
+the `/enterprise` endpoint "keeps working for a few months", and the new server
+adds write tools (`microsoft_graph_post`, `_put`, `_patch`, `_delete`) that
+confirm through MCP elicitation. The descriptor below and
+`first-party.json` still name `/enterprise`; the move is
+`CONNECTOR-M365-DEPRECATED-ENDPOINT-01` in `audit/registers/known-flaws.md`.
+Mail, files, SharePoint and Teams do not use this server: they use the Graph
+adapter below.
 
 - Console: https://entra.microsoft.com, App registrations, New registration,
   "Accounts in any organizational directory" (multitenant), Web redirect URI

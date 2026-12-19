@@ -20,7 +20,7 @@ function connection(connectorId: string, name: string, directoryId?: string): Co
 describe('connectorSearchRows', () => {
   it('leaves out a connector that is not released yet', () => {
     const rows = connectorSearchRows({
-      listings: [listing('google-calendar', 'Google Calendar'), listing('notion', 'Notion')],
+      listings: [listing('slack', 'Slack'), listing('notion', 'Notion')],
       connections: [],
       term: 'a',
       bankLinking: false,
@@ -32,15 +32,15 @@ describe('connectorSearchRows', () => {
 
   it('keeps an unreleased connector the account already connected', () => {
     const rows = connectorSearchRows({
-      listings: [listing('google-calendar', 'Google Calendar')],
-      connections: [connection('google-calendar', 'Google Calendar')],
-      term: 'calendar',
+      listings: [listing('slack', 'Slack')],
+      connections: [connection('slack', 'Slack')],
+      term: 'slack',
       bankLinking: false,
     });
     expect(rows).toEqual([
       expect.objectContaining({
-        routeId: 'google-calendar',
-        description: 'About Google Calendar',
+        routeId: 'slack',
+        description: 'About Slack',
       }),
     ]);
   });

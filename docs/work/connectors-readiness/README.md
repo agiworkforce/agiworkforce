@@ -1,0 +1,100 @@
+# Connectors, skills and plugins readiness
+
+Status: In progress (temporary operational work; delete when the findings are in their owners)
+Owner: the session the founder started on 2026-12-19
+Started: 2026-12-19
+
+The founder asked on 2026-12-19 that plugins, with the connectors and skills inside them, work
+for users the way Claude's do, and that the Google connectors (Gmail, Drive, Calendar, Contacts)
+work first, then Slack and Microsoft. The founder signs in to vendor consoles and accounts; the
+agent does the rest. Web first, one surface at a time.
+
+Resume from this file.
+
+## Where it stands
+
+| Step                                                                  | State on 2026-12-19                                                                                          |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Google's four MCP servers are generally available                     | Read in Google's guide and on the live servers                                                               |
+| The four Google ids are in the selective release list                 | Source changed, tests pass                                                                                   |
+| A released connector is offered only where it can connect             | Source changed, tests pass (`offeredConnectorIds`)                                                           |
+| A plugin page shows each connector with its own status                | Seen working locally (Calendar Assistant: Gmail and Google Calendar, each Connect)                           |
+| A plugin row reads Needs setup where the deployment cannot connect it | Source changed, unit tests pass; not seen in the app, because every released connector is configured locally |
+| A skill from an installed plugin runs in chat                         | Seen working locally (Engineering Pack, `/code-review`, a managed Claude model)                              |
+| Connect starts for all 17 released connectors                         | Seen working locally: each returns the vendor's authorization URL with PKCE S256                             |
+| Gmail consent, callback, tool list, a read, a draft                   | Blocked: Google's sign-in page is open in the in-app browser, waiting for the founder                        |
+| Drive, Calendar, Contacts connect                                     | Not started; same sign-in                                                                                    |
+| Google Cloud project: MCP services, OAuth client, test users          | Unknown; needs the founder signed in to the Cloud console                                                    |
+| A Google Workspace plugin pack with real skills                       | Not started                                                                                                  |
+| Microsoft (Outlook, OneDrive, SharePoint, Teams)                      | Not started; needs an Entra app registration by the founder                                                  |
+| Slack                                                                 | Not started; needs a Slack app by the founder and an HTTPS redirect                                          |
+
+## Evidence
+
+Local run on 2026-12-19: `next dev` on `http://localhost:3000`, local Postgres, the seeded Ultra
+dev account, the in-app browser.
+
+- **Connect start, 17 connectors.** Signed in, `GET /api/connectors/oauth/start?mode=json&connectorId=<id>`
+  for each id in `SELECTIVELY_RELEASED_CONNECTOR_IDS` returned HTTP 200 with an `authorizeUrl` on the
+  vendor's own host and `code_challenge_method=S256`: airtable (airtable.com), canva
+  (mcp.canva.com), clickup (mcp.clickup.com), cloudflare (mcp.cloudflare.com), confluence and jira
+  (auth.atlassian.com), datadog (app.datadoghq.com), gmail, google-calendar, google-contacts and
+  google-drive (accounts.google.com), linear (mcp.linear.app), monday (auth.monday.com), notion
+  (mcp.notion.com), posthog (oauth.posthog.com), sentry (mcp.sentry.dev), todoist (todoist.com).
+  Limits: no consent was completed for any of them, so the callback, token storage, tool list and
+  tool calls are not covered. Datadog and monday sent an empty `scope`.
+- **Gmail.** Following that URL reached Google's "Sign in to continue to AGI Workforce" page for
+  `gmail.readonly` and `gmail.compose` with the `http://localhost:3000/api/connectors/oauth/callback`
+  redirect and no redirect-mismatch error.
+- **Google's servers.** Unauthenticated `initialize` and the tool list request (tools/list) answered on all four
+  (`docs/development/connectors-setup.md` has the table).
+- **Plugin page.** Settings, Plugins, Browse, Calendar Assistant listed Gmail and Google Calendar as
+  "Not added", each with Connect and no lock banner; Slack stayed "Coming soon" in the connectors
+  directory.
+- **Plugin skill.** After installing Engineering Pack, typing `/code-rev` offered `/code-review`
+  under "Engineering Pack"; the turn ran on a managed Claude model (its id is in the S54.14
+  evidence record), the server log recorded the `skill` tool completing, and the chat persisted.
+
+- **Automated, 2026-12-19, working tree.** Web (vitest): the connector, directory, plugin, project,
+  settings, prompt, composer, trigger and chat-completions tests the change reaches, 618 files and
+  8,306 tests, all passing after one test written during the run was corrected and rerun (42 files,
+  806 tests for the directory, plugin and connector folders). Shared UI directory tests 287, cloud
+  contracts connector scopes 4, types connector release 38, mobile (jest) 124 suites and 1,387
+  tests. Guards run singly: connector-scopes, connector-tool-gate, doc-status, reference-integrity,
+  doc-registry, verification-records, em-dash, test-integrity, hardcoded-arrays, connector-logos.
+  Not run: the full guard chain, `pnpm typecheck:all` beyond the web app and the three shared
+  packages touched, the Playwright specs, the desktop, Chrome and VS Code suites.
+
+## Found on the way
+
+- `CONNECTOR-M365-DEPRECATED-ENDPOINT-01` (new row in `audit/registers/known-flaws.md`).
+- Not a connector defect, seen in the dev server log on this branch and left for the session that
+  owns billing: `workflow.enqueue failed`, a Zod error `Unrecognized key: "surface"` at
+  `billing.attribution` in `parseCloudAgentWorkflowInput`, after which the first agent turn fell
+  back to the request-scoped stream.
+- Engineering Pack is the one published pack that names a connector, GitHub. GitHub is not in the
+  release list and its GitHub App is not configured locally, so that row reads Coming soon. Releasing
+  it is a separate decision from the Google, Slack and Microsoft work.
+- The three preview plugins from migration 0096 (GitHub Automation, Calendar Assistant, CRM Sync)
+  name skills that do not exist. They stay "Coming later"; a real Google pack replaces the second.
+
+## Next, in order
+
+1. Founder signs in to Google in the in-app browser. Then: Settings, Connectors, Connect Gmail,
+   consent, callback, tool list, one read in chat on a Claude model, one draft behind its approval
+   card, disconnect. Stop at the draft; a send needs the founder's yes. Repeat for Drive, Calendar
+   and Contacts.
+2. With the founder signed in to the Cloud console: confirm the four MCP services and the four
+   product APIs are enabled, the OAuth client has "Use this client for an AI-powered agent", and
+   the test users are listed.
+3. Record what the 30 Gmail tools do under `gmail.readonly` and `gmail.compose` only: the label,
+   trash, spam and filter tools need scopes AGI does not request.
+4. Add the Google Workspace plugin pack (a numbered migration plus product skills and the skills
+   lock). Take the next migration number from `main`: on 2026-12-19 the branch
+   `fix/billing-qa-1213` carried a different 0474 than `main`. A skill names the connector it needs with
+   `requires: mcp: [<connector id>]` in its frontmatter, which `describeSkillUnavailability` in
+   `packages/tools/skills/src/tool.ts` enforces.
+5. Microsoft: move `microsoft-365` to the `/admin` server; register the Entra app for the Graph
+   connectors with the founder.
+6. Slack: decide between Slack's MCP server and the existing first-party adapter; register the app
+   with the founder.

@@ -927,9 +927,7 @@ describe('WebSettingsModal connectors while connectors are coming soon', () => {
     const notice = await screen.findByTestId('directory-locked-notice');
     expect(within(notice).getByText('Coming soon')).toBeTruthy();
     expect(
-      within(notice).getByText(
-        'Connecting Gmail, Google Drive, Calendar and other apps is coming soon.',
-      ),
+      within(notice).getByText('Some apps connect today. More connectors are coming soon.'),
     ).toBeTruthy();
     expect(
       (await screen.findByRole('button', { name: 'GitHub, Coming soon' })).hasAttribute('disabled'),

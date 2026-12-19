@@ -25,7 +25,7 @@ jest.mock('@/services/connectors', () => ({
 import { NewChatConnectorSuggestions } from '../src/features/chat/components/NewChatConnectorSuggestions';
 
 const RELEASED = ['notion', 'linear', 'jira', 'sentry'];
-const UNRELEASED = ['gmail', 'google-calendar'];
+const UNRELEASED = ['slack', 'outlook'];
 
 function listing(id: string, featured = false) {
   return { id, name: id.toUpperCase(), featured };
@@ -44,12 +44,12 @@ describe('new chat connector suggestions', () => {
   it('suggests only released connectors the server says are available', async () => {
     mockFetchDirectory.mockResolvedValue({
       connectors: [{ connectorId: 'jira' }],
-      available: ['gmail', 'google-calendar', 'notion', 'linear', 'jira'],
+      available: ['slack', 'outlook', 'notion', 'linear', 'jira'],
     });
     mockBrowseListings.mockResolvedValue({
       entries: [
-        listing('gmail', true),
-        listing('google-calendar', true),
+        listing('slack', true),
+        listing('outlook', true),
         listing('jira', true),
         listing('linear'),
         listing('notion'),
@@ -61,8 +61,8 @@ describe('new chat connector suggestions', () => {
 
     expect(await screen.findByText('LINEAR')).toBeTruthy();
     expect(screen.getByText('NOTION')).toBeTruthy();
-    expect(screen.queryByText('GMAIL')).toBeNull();
-    expect(screen.queryByText('GOOGLE-CALENDAR')).toBeNull();
+    expect(screen.queryByText('SLACK')).toBeNull();
+    expect(screen.queryByText('OUTLOOK')).toBeNull();
     expect(screen.queryByText('JIRA')).toBeNull();
     expect(screen.queryByText('SENTRY')).toBeNull();
   });
@@ -70,7 +70,7 @@ describe('new chat connector suggestions', () => {
   it('suggests nothing when the server lists no available connector', async () => {
     mockFetchDirectory.mockResolvedValue({ connectors: [], available: [] });
     mockBrowseListings.mockResolvedValue({
-      entries: [listing('notion', true), listing('gmail', true)],
+      entries: [listing('notion', true), listing('slack', true)],
     });
 
     const screen = render(<NewChatConnectorSuggestions />);
@@ -81,6 +81,6 @@ describe('new chat connector suggestions', () => {
     expect(mockBrowseListings).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('new-chat-connector-suggestions')).toBeNull();
     expect(screen.queryByText('NOTION')).toBeNull();
-    expect(screen.queryByText('GMAIL')).toBeNull();
+    expect(screen.queryByText('SLACK')).toBeNull();
   });
 });

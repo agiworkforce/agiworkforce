@@ -242,7 +242,7 @@ describe('mobile skill selective connector availability', () => {
     mockParams.name = BUNDLED.name;
     mockConnectorsReleased.mockReturnValue(false);
     mockCatalog.mockResolvedValue([
-      { ...BUNDLED, requiredConnectors: ['notion', 'google-drive', 'huggingface'] },
+      { ...BUNDLED, requiredConnectors: ['notion', 'slack', 'huggingface'] },
     ]);
     mockInstalled.mockResolvedValue(new Set());
     mockBody.mockResolvedValue('# Steps');
@@ -251,7 +251,7 @@ describe('mobile skill selective connector availability', () => {
 
     await screen.findByLabelText('Connect Notion');
     expect(screen.getByText('Not connected')).toBeTruthy();
-    expect(screen.queryByText(/Google Drive/)).toBeNull();
+    expect(screen.queryByText(/Slack/)).toBeNull();
     expect(screen.queryByText(/Huggingface/)).toBeNull();
     expect(screen.queryByText(/coming soon/i)).toBeNull();
     fireEvent.press(screen.getByLabelText('Connect Notion'));
@@ -271,20 +271,18 @@ describe('mobile skill selective connector availability', () => {
       fetchConnectorDirectory: jest.Mock;
     };
     connectors.fetchConnectorDirectory.mockImplementationOnce(async () => ({
-      connectors: [{ connectorId: 'google-drive', name: 'Google Drive' }],
+      connectors: [{ connectorId: 'slack', name: 'Slack' }],
       available: [],
     }));
-    mockCatalog.mockResolvedValue([
-      { ...BUNDLED, requiredConnectors: ['google-drive', 'huggingface'] },
-    ]);
+    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['slack', 'huggingface'] }]);
     mockInstalled.mockResolvedValue(new Set());
     mockBody.mockResolvedValue('# Steps');
     mockFiles.mockResolvedValue([]);
     const screen = render(<SkillDetailScreen />);
 
-    expect(await screen.findByText('Google Drive')).toBeTruthy();
+    expect(await screen.findByText('Slack')).toBeTruthy();
     expect(screen.getByText('Connected')).toBeTruthy();
-    expect(screen.queryByLabelText('Connect Google Drive')).toBeNull();
+    expect(screen.queryByLabelText('Connect Slack')).toBeNull();
     expect(screen.queryByText(/Huggingface/)).toBeNull();
     expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
@@ -295,7 +293,7 @@ describe('mobile skill selective connector availability', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     mockParams.name = BUNDLED.name;
     mockConnectorsReleased.mockReturnValue(false);
-    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['google-drive'] }]);
+    mockCatalog.mockResolvedValue([{ ...BUNDLED, requiredConnectors: ['slack'] }]);
     mockInstalled.mockResolvedValue(new Set());
     mockBody.mockResolvedValue('# Steps');
     mockFiles.mockResolvedValue([]);
@@ -303,7 +301,7 @@ describe('mobile skill selective connector availability', () => {
 
     expect(await screen.findByText('Make your own')).toBeTruthy();
     expect(screen.queryByText('Needs')).toBeNull();
-    expect(screen.queryByText(/Google Drive/)).toBeNull();
+    expect(screen.queryByText(/Slack/)).toBeNull();
   });
 
   it('offers to connect only a connector this server can connect', async () => {

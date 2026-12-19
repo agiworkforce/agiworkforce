@@ -366,6 +366,24 @@ describe('the Connectors section on a plugin page', () => {
     expect(screen.queryByText('Not added')).toBeNull();
   });
 
+  it('locks only the rows that carry their own lock and keeps Connect on the rest', () => {
+    const onOpenConnector = vi.fn();
+    renderDetail(
+      {
+        connectors: connectors.map((connector) =>
+          connector.id === 'slack' ? { ...connector, lockedLabel: 'Coming soon' } : connector,
+        ),
+      },
+      { onOpenConnector },
+    );
+
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
+    expect(screen.queryByTestId('plugin-connectors-note')).toBeNull();
+    expect(screen.queryByText('Not added')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(onOpenConnector).toHaveBeenCalledExactlyOnceWith('drive');
+  });
+
   it('keeps the same locked list under the Connectors tab once installed', () => {
     renderDetail(
       {
