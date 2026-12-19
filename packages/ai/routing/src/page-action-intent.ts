@@ -18,7 +18,32 @@ export const CALLER_PAGE_TOOL_NAMES = {
  * action, whatever tools the turn was offered.
  */
 const ACTION_VERBS =
-  /\b(click|tap|press|type|enter|fill(?:\s+(?:in|out))?|submit|select|choose|uncheck|tick|apply|book|buy|order|purchase|reserve|schedule|sign\s?up|register|log\s?in|sign\s?in|go\s+to|navigate|open|scroll|add\s+(?:it\s+)?to|check\s?out|send|post|upload|download|highlight|jump\s+to|(?:find|search|look)\s+(?:for\s+)?.{1,80}?\s+(?:on|in)\s+(?:this|the)\s+(?:page|tab|article)|search\s+(?:this|the)\s+(?:page|tab|article))\b/iu;
+  /\b(click|tap|press|type|enter|fill(?:\s+(?:in|out))?|submit|select|choose|uncheck|tick|apply|book|buy|order|purchase|reserve|schedule|sign\s?up|register|log\s?in|sign\s?in|go\s+to|navigate|open|scroll|add\s+(?:it\s+)?to|check\s?out|send|post|upload|download|highlight|jump\s+to|search\s+(?:this|the)\s+(?:page|tab|article))\b/iu;
+
+// "Find the refund policy on this page": a lead verb, then, a few words later, the words that tie it
+// to the page. One pattern with a free span between two runs of whitespace backtracks quadratically
+// on a long run of blanks, and this text is whatever the person typed or pasted, so the two ends are
+// matched separately over a short window and the check stays linear in the length of the request.
+const FIND_LEAD = /\b(?:find|search|look)\s/giu;
+const ON_PAGE_TAIL = /\s(?:on|in)\s(?:this|the)\s(?:page|tab|article)\b/iu;
+/** The longest thing to find that still reads as one request, in characters. */
+const FIND_TARGET_MAX_CHARS = 80;
+const FIND_FOR_PREFIX = 'for ';
+/** " in this article", the longest ending the tail pattern matches. */
+const ON_PAGE_TAIL_MAX_CHARS = 16;
+
+function asksToFindOnPage(request: string): boolean {
+  const words = request.replace(/\s+/gu, ' ');
+  for (const lead of words.matchAll(FIND_LEAD)) {
+    const from = lead.index + lead[0].length;
+    const prefix = words.startsWith(FIND_FOR_PREFIX, from) ? FIND_FOR_PREFIX.length : 0;
+    const longest = prefix + FIND_TARGET_MAX_CHARS;
+    const tail = ON_PAGE_TAIL.exec(words.slice(from, from + longest + ON_PAGE_TAIL_MAX_CHARS));
+    // Something to find has to sit between the verb and the page: at least one character.
+    if (tail && tail.index >= 1 && tail.index <= longest) return true;
+  }
+  return false;
+}
 
 // Editing a record: these words are nouns as often as verbs ("an update", "the price change"), so
 // they count only as a request, at the start of a sentence or after a request lead.
@@ -38,7 +63,9 @@ export function requestsPageAction(text: string): boolean {
     )
   )
     return false;
-  return ACTION_VERBS.test(request) || RECORD_EDIT_REQUEST.test(request);
+  return (
+    ACTION_VERBS.test(request) || asksToFindOnPage(request) || RECORD_EDIT_REQUEST.test(request)
+  );
 }
 
 /** Tools that act on the page, as opposed to reading it. */

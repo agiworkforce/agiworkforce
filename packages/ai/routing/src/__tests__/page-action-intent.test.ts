@@ -88,3 +88,32 @@ describe('editing and deleting on the page', () => {
     expect(requestsPageAction(text)).toBe(false);
   });
 });
+
+describe('a request to find something on the page', () => {
+  it.each([
+    'Find "coral bleaching" on this page.',
+    'search for the refund policy in the article',
+    'Can you look for\tthe shipping cost\n on the page?',
+    'Please find x in this tab',
+  ])('counts as an action: %s', (text) => {
+    expect(requestsPageAction(text)).toBe(true);
+  });
+
+  it.each([
+    'find on this page',
+    'I looked into it yesterday.',
+    `find ${'word '.repeat(30)}on this page`,
+    'findings on this page are thin',
+  ])('does not count without a short thing to find: %s', (text) => {
+    expect(requestsPageAction(text)).toBe(false);
+  });
+
+  it('stays fast on a long run of blanks after the verb', () => {
+    const blanks = `find${'\t'.repeat(400_000)}`;
+    const started = performance.now();
+    expect(requestsPageAction(blanks)).toBe(false);
+    expect(requestsPageAction(`${blanks}x${'\t'.repeat(400_000)}`)).toBe(false);
+    // Quadratic matching took minutes on this input; a linear pass takes milliseconds.
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+});
