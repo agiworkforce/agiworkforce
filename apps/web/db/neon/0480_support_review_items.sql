@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0479: a queue of unsuccessful support conversations for staff review
+-- Migration 0480: a queue of unsuccessful support conversations for staff review
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database (applied to an isolated local
@@ -15,7 +15,7 @@
 --
 -- Access : staff only, service context, like the other support staff tables.
 --
--- Depends: 0475 (support conversation spine)
+-- Depends: 0476 (support conversation spine)
 -- =============================================================================
 
 begin;

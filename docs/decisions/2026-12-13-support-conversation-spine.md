@@ -8,7 +8,7 @@ The founder asked (2026-12-13) for an AI-first support operation in which custom
 account, subscription, billing and technical problems without a person, can always reach a person,
 and see a specialist's reply inside the same support conversation they started. The design is
 `docs/specs/support-ecosystem/README.md`; the schema is migration
-`apps/web/db/neon/0475_support_conversation_spine.sql`.
+`apps/web/db/neon/0476_support_conversation_spine.sql`.
 
 ## What existed (read 2026-12-13)
 
@@ -29,7 +29,7 @@ and see a specialist's reply inside the same support conversation they started. 
   conversation and `support_handoff_messages` its only thread (customer, assistant, specialist and
   status events in one seq order). A conversation is created when a customer first writes. The
   tables keep their names; renaming would touch erasure, export, retention and every reader for no
-  behavioural gain. `support_ticket_replies` is copied into conversations by 0475 and no longer
+  behavioural gain. `support_ticket_replies` is copied into conversations by 0476 and no longer
   written; a later migration drops it.
 - **D-2026-12-13-02 The ticket is the case, one per conversation.** `support_tickets` carries
   status, assignee, category, priority, response deadlines and an optimistic version; its messages

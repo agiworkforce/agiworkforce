@@ -1,4 +1,4 @@
--- Reversal of 0480.
+-- Reversal of 0481.
 --
 -- WHAT THIS COSTS: refund requests kept after their account was erased (user_id
 -- null) are deleted, because the restored schema requires an account on every
@@ -19,6 +19,6 @@ alter table public.billing_refund_requests
 
 comment on column public.billing_refund_requests.user_id is null;
 
-delete from public.schema_migrations where filename = '0480_refund_requests_survive_erasure.sql';
+delete from public.schema_migrations where filename = '0481_refund_requests_survive_erasure.sql';
 
 commit;

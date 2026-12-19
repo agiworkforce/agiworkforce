@@ -1,12 +1,12 @@
 -- =============================================================================
--- Migration 0476: idempotent conversation starts, one assistant turn at a time,
+-- Migration 0477: idempotent conversation starts, one assistant turn at a time,
 --                 and provider-verified refund state
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
 --                   shared or production database (applied to an isolated local
 --                   clone for development).
 --
--- Why    : 0475 made the support conversation durable. Three things it left
+-- Why    : 0476 made the support conversation durable. Three things it left
 --          open:
 --          1. A customer's first message starts a conversation. A retried start
 --             (a dropped response, two tabs) must return the same conversation,
@@ -31,9 +31,9 @@
 --          conversation's highest customer message so no historical message
 --          looks unanswered.
 --
--- Access : unchanged (service context only, as 0089 and 0475).
+-- Access : unchanged (service context only, as 0089 and 0476).
 --
--- Depends: 0475 (support conversation spine), 0299 (billing_refund_requests)
+-- Depends: 0476 (support conversation spine), 0299 (billing_refund_requests)
 -- =============================================================================
 
 begin;

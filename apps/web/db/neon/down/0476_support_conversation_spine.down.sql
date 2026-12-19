@@ -1,4 +1,4 @@
--- Reversal of 0475: support goes back to three separate stores (live handoff,
+-- Reversal of 0476: support goes back to three separate stores (live handoff,
 -- ticket replies, browser-only assistant turns).
 --
 -- WHAT THIS COSTS (read before running):
@@ -7,7 +7,7 @@
 --     tables.
 --   * Every assistant ('ai') message is deleted: the old author vocabulary has
 --     no assistant, which is why the messenger kept those turns in the browser.
---   * Conversations started after 0475 that never collected a contact email or
+--   * Conversations started after 0476 that never collected a contact email or
 --     an escalation reason (the old schema requires both) are deleted with
 --     their messages. A ticket that referenced one keeps its own opening
 --     message and loses the link (the restored foreign key sets it null).
@@ -15,10 +15,10 @@
 --     deleted with their replies and escalations: the old schema requires an
 --     account on every ticket.
 --   * Tickets in 'awaiting_customer' become 'in_progress'.
---   * The conversations 0475 created for legacy tickets, and the copies of
+--   * The conversations 0476 created for legacy tickets, and the copies of
 --     ticket replies it wrote into existing conversations, are removed; the
 --     replies themselves were never deleted from support_ticket_replies.
---   * Specialist replies written after 0475 stay in support_handoff_messages
+--   * Specialist replies written after 0476 stay in support_handoff_messages
 --     (author 'agent') but are no longer shown by the ticket pages, which read
 --     support_ticket_replies.
 --   * Refund requests lose their link to the support conversation and how they
@@ -67,7 +67,7 @@ alter table public.billing_refund_requests
   drop column if exists support_ticket_id,
   drop column if exists requested_via;
 
--- 3. Undo the legacy backfill while the links still say what 0475 wrote ------
+-- 3. Undo the legacy backfill while the links still say what 0476 wrote ------
 
 -- Copies of ticket replies written into a conversation the ticket already had.
 delete from public.support_handoff_messages m
@@ -78,7 +78,7 @@ delete from public.support_handoff_messages m
    and r.created_at = m.created_at
    and m.author = case when r.is_staff then 'agent' else 'user' end;
 
--- Conversations 0475 created for tickets that had none: their reference id is
+-- Conversations 0476 created for tickets that had none: their reference id is
 -- derived from the ticket, so they are identified exactly.
 create temporary table support_ticket_backfill_undo on commit drop as
   select t.id as ticket_id, s.id as session_id
@@ -236,6 +236,6 @@ alter table public.support_handoff_sessions
 
 comment on table public.support_handoff_sessions is null;
 
-delete from public.schema_migrations where filename = '0475_support_conversation_spine.sql';
+delete from public.schema_migrations where filename = '0476_support_conversation_spine.sql';
 
 commit;
