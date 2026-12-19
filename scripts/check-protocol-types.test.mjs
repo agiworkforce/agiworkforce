@@ -222,7 +222,7 @@ const USAGE_LIMITS_FIXTURE = `export const MANAGED_USAGE_LIMITS: Readonly<Record
       fiveHourCredits: 2,
       dailyCredits: 0,
     },
-    max_15x: {
+    ultra: {
       monthlyCredits: 20_000,
       weeklyCredits: 5_000,
       fiveHourCredits: null,
@@ -255,7 +255,7 @@ test('the line reader the cli uses sees the same windows as the owner table', ()
     [...read],
     [
       ['free', '2/15/20'],
-      ['max_15x', 'none/5000/20000'],
+      ['ultra', 'none/5000/20000'],
     ],
   );
 });

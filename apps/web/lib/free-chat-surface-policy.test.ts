@@ -27,14 +27,14 @@ describe('managed cloud chat surface policy', () => {
     (surface) => {
       expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
       expect(canUseManagedCloudChatSurface('basic', surface)).toBe(false);
-      expect(canUseManagedCloudChatSurface('pro', surface)).toBe(true);
+      expect(canUseManagedCloudChatSurface('premium', surface)).toBe(true);
     },
   );
 
   it('requires the managed API capability for API clients', () => {
     expect(getCloudChatSurfaceCapability('api')).toBe('managed_api');
     expect(canUseManagedCloudChatSurface('basic', 'api')).toBe(false);
-    expect(canUseManagedCloudChatSurface('pro', 'api')).toBe(true);
+    expect(canUseManagedCloudChatSurface('premium', 'api')).toBe(true);
   });
 
   it('fails closed for unknown surfaces and unknown or local-only plans', () => {
@@ -143,7 +143,7 @@ describe('resolving the surface a request runs as', () => {
         expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
         expect(canUseManagedCloudChatSurface('free', surface)).toBe(false);
         expect(canUseManagedCloudChatSurface('basic', surface)).toBe(false);
-        expect(canUseManagedCloudChatSurface('pro', surface)).toBe(true);
+        expect(canUseManagedCloudChatSurface('premium', surface)).toBe(true);
       },
     );
 

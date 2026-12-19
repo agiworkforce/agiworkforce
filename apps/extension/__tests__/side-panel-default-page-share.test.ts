@@ -229,12 +229,12 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
     getManagedModelAccess: async (): Promise<
       import('../src/features/cloud-bridge/freeTrialClient').ManagedModelAccess
     > => ({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       subscriptionStatus: 'active',
       modelIds: [actual.FREE_TRIAL_MODEL],
       allowedAutoModes: [...chromeMock.allowedAutoModes],
       usage: parseManagedUsageSummaryResponse({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         usage_percentage: 0,
         usage_reset_at: null,
         period_start: null,

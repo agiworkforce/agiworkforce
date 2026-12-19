@@ -10,11 +10,10 @@ nothing is left.
 
 - Done when: Each user message exposes when it was sent (inline or on demand).
 - Wave: 3
-- Already works on: web, desktop, chrome
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 
@@ -26,22 +25,23 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | edited versions show a version pager, no explicit edited marker found | edited versions show a version pager, no explicit edited marker found |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/chat/components/MessageBubble.tsx:574-580`
 
 ## S16.07: Copy action.
 
 - Done when: A sent user message offers a Copy action that puts its text on the clipboard.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S16.08: Edit action.
 
@@ -124,28 +124,18 @@ nothing is left.
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 
-## S16.17: Queued-message state.
-
-- Done when: A message sent while a reply is still running is shown as queued (not yet sent) until it goes out.
-- Wave: 3
-- Already works on: web, desktop, mobile, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
 ## S16.18: Draft versus submitted distinction.
 
 - Done when: Unsent composer text is kept as a draft per conversation, separate from sent messages, and a failed send returns to the composer as an unsent draft.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
+| cli | partial | queued prompts return to composer on a stopped turn; no distinct failed-send return, drafts in memory only | queued prompts return to composer on a stopped turn; no distinct failed-send return, drafts in memory only |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/tui/tui_app.rs:9143-9150`, `apps/cli/src/tui/tui_app.rs:1168-1175`
 
 ## S16.19: Voice-transcript attribution.
 

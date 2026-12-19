@@ -84,12 +84,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S49.28: Desktop dictation into another application.
-
-- Done when: A global desktop shortcut dictates into whatever application is focused, not only the product window.
-- Wave: 4
-- Build on: desktop, mobile, chrome
-
 ## S49.29: Spoken rewriting of selected text.
 
 - Done when: The user can select text and speak an instruction to rewrite it.

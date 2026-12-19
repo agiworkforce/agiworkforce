@@ -156,18 +156,18 @@ beforeEach(() => {
 
 describe('a plan override on a registered test account', () => {
   it('serves an account with no billing of its own as the override plan', async () => {
-    register('pro');
+    register('premium');
 
     const bundle = await resolveEntitlementBundle(scopedDb, 'user_t');
 
     expect(bundle).toMatchObject({
-      plan: 'pro',
+      plan: 'premium',
       entitled: true,
       source: 'test_account',
       seatSource: null,
       denialReason: null,
       subscription: {
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         stripe_subscription_id: null,
         apple_original_transaction_id: null,
@@ -175,9 +175,9 @@ describe('a plan override on a registered test account', () => {
       },
     });
     // The metering path, the plan-tier readers and the usage windows read the same plan.
-    expect(usageAllowanceSubject(bundle)).toEqual({ tier: 'pro', catalogVersion: null });
-    expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('pro');
-    expect((await resolveEffectiveSubscription(scopedDb, 'user_t'))?.plan_tier).toBe('pro');
+    expect(usageAllowanceSubject(bundle)).toEqual({ tier: 'premium', catalogVersion: null });
+    expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('premium');
+    expect((await resolveEffectiveSubscription(scopedDb, 'user_t'))?.plan_tier).toBe('premium');
   });
 
   it('marks the synthesised subscription so no ledger or provider write can take it for a row', async () => {
@@ -194,7 +194,7 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('reads the registry on the service connection, never the customer-scoped one', async () => {
-    register('pro');
+    register('premium');
     await resolveEntitlementBundle(scopedDb, 'user_t');
     expect(state.registrySql).toHaveLength(1);
     for (const [sql] of scopedQuery.mock.calls as unknown as Array<[string]>) {
@@ -203,7 +203,7 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('states the registry rule in the read itself: active entry, an override, no purchase', async () => {
-    register('pro');
+    register('premium');
     await resolveEntitlementBundle(scopedDb, 'user_t');
     const sql = state.registrySql[0] ?? '';
     expect(sql).toContain('removed_at is null');
@@ -214,8 +214,8 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('is gone on the next resolution once the entry is removed', async () => {
-    register('pro');
-    expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('pro');
+    register('premium');
+    expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('premium');
 
     state.entries[0]!.removed_at = '2026-12-08T12:00:00.000Z';
     invalidateTestAccountOverrideIndex();
@@ -225,11 +225,11 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('is ignored once its expiry has passed, and again served while it has not', async () => {
-    register('pro', 'user_t', '2026-12-08T12:00:00.000Z');
+    register('premium', 'user_t', '2026-12-08T12:00:00.000Z');
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date('2026-12-08T11:59:59.000Z'));
-      expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('pro');
+      expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('premium');
 
       vi.setSystemTime(new Date('2026-12-08T12:00:01.000Z'));
       expect(await resolveEntitlementBundle(scopedDb, 'user_t')).toMatchObject({
@@ -243,18 +243,18 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('is ignored when it carries no expiry at all', async () => {
-    register('pro', 'user_t', null);
+    register('premium', 'user_t', null);
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('free');
   });
 
   it('is gone on the next resolution once the override is cleared', async () => {
-    register('pro');
+    register('premium');
     state.entries[0]!.plan_override = null;
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('free');
   });
 
   it('costs an ordinary account no registry read once the holders are known, however often it is checked', async () => {
-    register('pro', 'someone_else');
+    register('premium', 'someone_else');
     for (let i = 0; i < 25; i += 1) {
       expect(await resolveEntitlementBundle(scopedDb, 'user_t')).toMatchObject({ source: 'none' });
     }
@@ -283,7 +283,7 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('is ignored for an account that is not registered', async () => {
-    register('pro', 'someone_else');
+    register('premium', 'someone_else');
     expect(await resolveEntitlementBundle(scopedDb, 'user_t')).toMatchObject({
       plan: 'free',
       source: 'none',
@@ -291,36 +291,36 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('is ignored once the account has bought credits', async () => {
-    register('pro');
+    register('premium');
     state.purchasers.add('user_t');
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('free');
   });
 
   it.each([
     ['a paid subscription', ownRow({ plan_tier: 'max', stripe_subscription_id: 'sub_1' })],
-    ['a lapsed paid subscription', ownRow({ plan_tier: 'pro', status: 'canceled' })],
+    ['a lapsed paid subscription', ownRow({ plan_tier: 'premium', status: 'canceled' })],
     ['a Stripe record on a free row', ownRow({ stripe_subscription_id: 'sub_1' })],
     ['an Apple transaction', ownRow({ apple_original_transaction_id: 'a1' })],
     ['a Google purchase token', ownRow({ google_purchase_token: 'g1' })],
   ])('never replaces the billing of an account with %s', async (_label, row) => {
     mocks.getSubscription.mockResolvedValue(row);
-    register('max_15x');
+    register('ultra');
 
     const bundle = await resolveEntitlementBundle(scopedDb, 'user_t');
     expect(bundle.source).toBe('subscription');
     expect(bundle.subscription?.id).toBe('sub-own');
-    expect(bundle.plan).not.toBe('max_15x');
+    expect(bundle.plan).not.toBe('ultra');
   });
 
   it.each(['byok', 'local-only'])('leaves an own %s row as it is', async (tier) => {
     mocks.getSubscription.mockResolvedValue(ownRow({ plan_tier: tier }));
-    register('pro');
+    register('premium');
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe(tier);
   });
 
   it('does not read the registry at all for a paying subscriber', async () => {
     mocks.getSubscription.mockResolvedValue(
-      ownRow({ plan_tier: 'pro', stripe_subscription_id: 's' }),
+      ownRow({ plan_tier: 'premium', stripe_subscription_id: 's' }),
     );
     register('max');
     await resolveEntitlementBundle(scopedDb, 'user_t');
@@ -362,7 +362,7 @@ describe('a plan override on a registered test account', () => {
   );
 
   it('is left out when the question is what the account holds in its own right', async () => {
-    register('pro');
+    register('premium');
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t', { includeSeats: false })).toBe('free');
     expect(
       await resolveEntitledPlanTier(scopedDb, 'user_t', { includeTestAccountOverride: false }),
@@ -371,7 +371,7 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('falls back to own billing, quietly, before migration 0471 is applied', async () => {
-    register('pro');
+    register('premium');
     state.registryFails = Object.assign(new Error('column "plan_override" does not exist'), {
       code: '42703',
     });
@@ -381,7 +381,7 @@ describe('a plan override on a registered test account', () => {
   });
 
   it('falls back to own billing when the registry cannot be read, and says so', async () => {
-    register('pro');
+    register('premium');
     state.registryFails = Object.assign(new Error('connection reset'), { code: '08006' });
     expect(await resolveEntitledPlanTier(scopedDb, 'user_t')).toBe('free');
     expect(mocks.warn).toHaveBeenCalledTimes(1);
@@ -390,7 +390,7 @@ describe('a plan override on a registered test account', () => {
 
 describe('the monthly ledger exemption, re-checked through the owner at the call site', () => {
   it('holds for an active test account the owner resolves to its override', async () => {
-    register('pro');
+    register('premium');
     const bundle = await resolveEntitlementBundle(scopedDb, 'user_t');
     await expect(
       servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', bundle.subscription!),
@@ -398,7 +398,7 @@ describe('the monthly ledger exemption, re-checked through the owner at the call
   });
 
   it('does not hold once the override has expired, even for the subscription it issued', async () => {
-    register('pro');
+    register('premium');
     const issued = (await resolveEntitlementBundle(scopedDb, 'user_t')).subscription!;
     state.entries[0]!.override_expires_at = '2020-01-01T00:00:00.000Z';
     await expect(servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', issued)).resolves.toBe(
@@ -407,7 +407,7 @@ describe('the monthly ledger exemption, re-checked through the owner at the call
   });
 
   it('does not hold once the entry is removed, even for the subscription it issued', async () => {
-    register('pro');
+    register('premium');
     const issued = (await resolveEntitlementBundle(scopedDb, 'user_t')).subscription!;
     state.entries[0]!.removed_at = '2026-12-08T12:00:00.000Z';
     await expect(servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', issued)).resolves.toBe(
@@ -424,14 +424,14 @@ describe('the monthly ledger exemption, re-checked through the owner at the call
     await expect(servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', forged)).resolves.toBe(
       false,
     );
-    register('pro');
+    register('premium');
     await expect(servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', forged)).resolves.toBe(
       false,
     );
     await expect(
       servesTestAccountWithoutMonthlyLedger(scopedDb, 'someone_else', {
         ...forged,
-        plan_tier: 'pro',
+        plan_tier: 'premium',
       }),
     ).resolves.toBe(false);
   });
@@ -442,7 +442,7 @@ describe('the monthly ledger exemption, re-checked through the owner at the call
       servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', {
         id: 'sub-own',
         user_id: 'user_t',
-        plan_tier: 'pro',
+        plan_tier: 'premium',
       }),
     ).resolves.toBe(false);
     expect(mocks.getSubscription).not.toHaveBeenCalled();
@@ -450,10 +450,10 @@ describe('the monthly ledger exemption, re-checked through the owner at the call
   });
 
   it('does not hold for a paying subscriber the registry still lists', async () => {
-    register('pro');
+    register('premium');
     const issued = (await resolveEntitlementBundle(scopedDb, 'user_t')).subscription!;
     mocks.getSubscription.mockResolvedValue(
-      ownRow({ plan_tier: 'pro', stripe_subscription_id: 'sub_1' }),
+      ownRow({ plan_tier: 'premium', stripe_subscription_id: 'sub_1' }),
     );
     await expect(servesTestAccountWithoutMonthlyLedger(scopedDb, 'user_t', issued)).resolves.toBe(
       false,

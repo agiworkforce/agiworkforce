@@ -9,7 +9,7 @@ import {
 } from '@agiworkforce/types';
 import { PlanCard } from './PlanCard';
 
-const PAID_TIERS = ['basic', 'pro', 'max', 'max_15x', 'team'] as const;
+const PAID_TIERS = ['basic', 'premium', 'max', 'ultra', 'team'] as const;
 // The usage catalog decides which paid plans are measured against another; the cards follow it.
 const COMPARED_TIERS = PAID_TIERS.filter((tier) => managedUsageComparisonLines(tier).length > 0);
 const UNCOMPARED_TIERS = PAID_TIERS.filter(
@@ -65,26 +65,26 @@ describe('PlanCard', () => {
   );
 
   it('states the top individual plan weekly usage against the plan it is measured from', () => {
-    render(<PlanCard tier="max_15x" isCurrentPlan={false} onCtaClick={vi.fn()} />);
+    render(<PlanCard tier="ultra" isCurrentPlan={false} onCtaClick={vi.fn()} />);
 
     expect(bulletTexts().slice(0, 2)).toEqual([
-      `10x more weekly usage than ${PLAN_LABEL.pro}`,
+      `10x more weekly usage than ${PLAN_LABEL.premium}`,
       'Highest individual usage limits',
     ]);
   });
 
   it('sells the $200 plan under its catalog name', () => {
     const onCtaClick = vi.fn();
-    expect(PLAN_LABEL.max_15x).toBe(BILLING_PLAN_PRICING.max_15x.label);
+    expect(PLAN_LABEL.ultra).toBe(BILLING_PLAN_PRICING.ultra.label);
 
-    render(<PlanCard tier="max_15x" isCurrentPlan={false} onCtaClick={onCtaClick} />);
+    render(<PlanCard tier="ultra" isCurrentPlan={false} onCtaClick={onCtaClick} />);
 
-    expect(screen.getByText(BILLING_PLAN_PRICING.max_15x.label)).toBeInTheDocument();
+    expect(screen.getByText(BILLING_PLAN_PRICING.ultra.label)).toBeInTheDocument();
     expect(
-      screen.getByText(`$${BILLING_PLAN_PRICING.max_15x.monthlyPriceUsd} / mo`),
+      screen.getByText(`$${BILLING_PLAN_PRICING.ultra.monthlyPriceUsd} / mo`),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: `Upgrade to ${PLAN_LABEL.max_15x}` }));
-    expect(onCtaClick).toHaveBeenCalledWith('max_15x');
+    fireEvent.click(screen.getByRole('button', { name: `Upgrade to ${PLAN_LABEL.ultra}` }));
+    expect(onCtaClick).toHaveBeenCalledWith('ultra');
   });
 
   it('prices Team per seat on yearly billing and names the monthly seat price', () => {

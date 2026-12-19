@@ -63,9 +63,9 @@ describe('useUpgradeWaitlistStatus', () => {
     await waitFor(() => expect(result.current.status).not.toBeNull());
 
     fetchMock.mockImplementation(() => new Promise<Response>(() => undefined));
-    act(() => result.current.recordJoined('pro'));
+    act(() => result.current.recordJoined('premium'));
 
-    await waitFor(() => expect(result.current.status?.joinedPlans).toEqual(['pro']));
+    await waitFor(() => expect(result.current.status?.joinedPlans).toEqual(['premium']));
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -137,13 +137,13 @@ describe('resolveUpgradeWaitlistStatus', () => {
 
   it('reads the status once and answers from the cache while it is fresh', async () => {
     const fetchMock = serveStatus({
-      joinedPlans: ['pro'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: true,
     });
 
     await expect(resolveUpgradeWaitlistStatus('user-1')).resolves.toEqual({
-      joinedPlans: ['pro'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: true,
     });

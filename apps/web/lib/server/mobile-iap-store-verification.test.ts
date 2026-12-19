@@ -34,8 +34,8 @@ const definition = (tier: string) =>
     (item) => item.kind === 'subscription' && item.planTier === tier,
   )!;
 const pro = {
-  ...definition('pro'),
-  productId: 'agi_pro',
+  ...definition('premium'),
+  productId: 'agi_premium',
   googleOffer: { basePlanId: 'monthly', offerId: null },
 };
 const basic = {
@@ -406,7 +406,7 @@ describe('Google Play subscription states', () => {
   });
 
   it.each([
-    [pro, 'subscriptions/agi_pro'],
+    [pro, 'subscriptions/agi_premium'],
     [topUp, 'products/fixture.topup'],
   ])('acknowledges %o on the endpoint for its product type', async (product, path) => {
     const fetchMock = stubGoogle(new Response(null, { status: 200 }));

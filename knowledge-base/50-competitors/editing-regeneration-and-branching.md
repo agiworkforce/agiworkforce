@@ -3,7 +3,8 @@ id: "COMP-editing-regeneration-and-branching"
 type: "competitor-trace"
 title: "Editing, regeneration and branching"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,41 +14,45 @@ Edit, retry, regenerate, response versions, branching and stop are built on Web 
 
 **How the products divide this topic.** Review date for all competitor evidence: 2026-11-22. ChatGPT (help.openai.com): edit of sent messages incl. image attachments (web Feb 2026; iOS and Android Jun 2026; iOS long-press menu), Branch in new chat (web, Free/Go/Plus/Pro, note dated 2025-09-04), Try again and regenerate with search, retry menu to regenerate with Thinking or Pro (Plus, Pro, Business, Enterprise, Edu), inline retry of failed messages, stop generating (web; macOS shortcut). Claude chat (support.claude.com): only three relevant lines: editing an earlier message makes a separate chat version with its own artifacts (web, desktop); edit and retry when a flagged message pauses the chat (web, desktop, iOS, Android, CLI); and "branching a conversation from an earlier point isn't available" in the unified Cowork and Chat experience. The catalogue has no Claude chat page on retry, regenerate, stop or response versions, so those are has: unknown, not no. Claude Code (code.claude.com plus the support cheatsheet) is a separate coding tool: Esc interrupt, Enter queues a steering message, /rewind and Esc Esc, /branch and --fork-session, fork from an earlier message in the browser (Pro, Max, Ultra, Team, Enterprise), checkpoints in VS Code. Codex (learn.chatgpt.com) is a separate coding tool: fork a thread from any turn, revert thread history, steer or interrupt a turn, edit or reorder queued messages, fork a chat from an earlier message on desktop. The coding tools connect to the chat products only through shared accounts and Remote Control; their pages are not evidence for chat behaviour. Plan limits: Branch in new chat lists Free, Go, Plus, Pro; the retry menu with Thinking or Pro lists paid plans; Claude Code browser fork lists paid plans.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-editing-regeneration-and-branching-01](#cap-editing-regeneration-and-branching-01) | Edit a sent message and resubmit | partly | yes | partly built | seen working by a person |
-| [CAP-editing-regeneration-and-branching-02](#cap-editing-regeneration-and-branching-02) | Edit a sent message that has attachments | unknown | yes | partly built | code inspected only |
-| [CAP-editing-regeneration-and-branching-03](#cap-editing-regeneration-and-branching-03) | Versions of an edited message, with a pager | partly | unknown | partly built | seen working by a person |
-| [CAP-editing-regeneration-and-branching-04](#cap-editing-regeneration-and-branching-04) | Retry or regenerate a response | unknown | yes | partly built | seen working by a person |
-| [CAP-editing-regeneration-and-branching-05](#cap-editing-regeneration-and-branching-05) | Regenerate with a different model | unknown | yes | partly built | seen working by a person |
-| [CAP-editing-regeneration-and-branching-06](#cap-editing-regeneration-and-branching-06) | Regenerate with web search | unknown | yes | not built | not verified |
-| [CAP-editing-regeneration-and-branching-07](#cap-editing-regeneration-and-branching-07) | Retry a failed send or failed answer in place | unknown | yes | partly built | seen failing by a person |
-| [CAP-editing-regeneration-and-branching-08](#cap-editing-regeneration-and-branching-08) | Resend a message unchanged | unknown | unknown | built | code inspected only |
-| [CAP-editing-regeneration-and-branching-09](#cap-editing-regeneration-and-branching-09) | Branch a conversation into a new chat from a message | no | yes | partly built | seen failing by a person |
-| [CAP-editing-regeneration-and-branching-10](#cap-editing-regeneration-and-branching-10) | Branch tree: see and switch between branches | unknown | unknown | partly built | code inspected only |
-| [CAP-editing-regeneration-and-branching-11](#cap-editing-regeneration-and-branching-11) | Stop generation | yes | yes | built | seen working by a person |
-| [CAP-editing-regeneration-and-branching-12](#cap-editing-regeneration-and-branching-12) | Stopped state keeps partial text and offers Try again | unknown | partly | built | seen working by a person |
-| [CAP-editing-regeneration-and-branching-13](#cap-editing-regeneration-and-branching-13) | Continue a cut-off answer | unknown | unknown | partly built | seen working by a person |
-| [CAP-editing-regeneration-and-branching-14](#cap-editing-regeneration-and-branching-14) | Send, queue or steer while a reply is running | yes | yes | partly built | code inspected only |
-| [CAP-editing-regeneration-and-branching-15](#cap-editing-regeneration-and-branching-15) | Interrupt a long research or agent run and add context | unknown | yes | partly built | seen failing by a person |
-| [CAP-editing-regeneration-and-branching-16](#cap-editing-regeneration-and-branching-16) | Rewind conversation and code to an earlier point | yes | yes | partly built | code inspected only |
-| [CAP-editing-regeneration-and-branching-17](#cap-editing-regeneration-and-branching-17) | Fork or branch a coding session | yes | yes | partly built | code inspected only |
-| [CAP-editing-regeneration-and-branching-18](#cap-editing-regeneration-and-branching-18) | Edit and retry after a flagged message | yes | unknown | not built | not verified |
-| [CAP-editing-regeneration-and-branching-19](#cap-editing-regeneration-and-branching-19) | Edit, retry and branch keep the Local boundary | no | no | partly built | code inspected only |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-editing-regeneration-and-branching-01](#cap-editing-regeneration-and-branching-01) | Edit a sent message and resubmit | partly | yes | yes | partly built | seen working by a person |  |
+| [CAP-editing-regeneration-and-branching-02](#cap-editing-regeneration-and-branching-02) | Edit a sent message that has attachments | unknown | yes | unknown | partly built | code inspected only |  |
+| [CAP-editing-regeneration-and-branching-03](#cap-editing-regeneration-and-branching-03) | Versions of an edited message, with a pager | partly | unknown | partly | partly built | seen working by a person |  |
+| [CAP-editing-regeneration-and-branching-04](#cap-editing-regeneration-and-branching-04) | Retry or regenerate a response | unknown | yes | yes | partly built | seen working by a person |  |
+| [CAP-editing-regeneration-and-branching-05](#cap-editing-regeneration-and-branching-05) | Regenerate with a different model | unknown | yes | unknown | partly built | seen working by a person |  |
+| [CAP-editing-regeneration-and-branching-06](#cap-editing-regeneration-and-branching-06) | Regenerate with web search | unknown | yes | unknown | not built | not verified |  |
+| [CAP-editing-regeneration-and-branching-07](#cap-editing-regeneration-and-branching-07) | Retry a failed send or failed answer in place | unknown | yes | unknown | partly built | seen failing by a person |  |
+| [CAP-editing-regeneration-and-branching-08](#cap-editing-regeneration-and-branching-08) | Resend a message unchanged | unknown | unknown | unknown | built | code inspected only |  |
+| [CAP-editing-regeneration-and-branching-09](#cap-editing-regeneration-and-branching-09) | Branch a conversation into a new chat from a message | no | yes | yes | partly built | seen failing by a person |  |
+| [CAP-editing-regeneration-and-branching-10](#cap-editing-regeneration-and-branching-10) | Branch tree: see and switch between branches | unknown | unknown | partly | partly built | code inspected only |  |
+| [CAP-editing-regeneration-and-branching-11](#cap-editing-regeneration-and-branching-11) | Stop generation | yes | yes | partly | built | seen working by a person |  |
+| [CAP-editing-regeneration-and-branching-12](#cap-editing-regeneration-and-branching-12) | Stopped state keeps partial text and offers Try again | unknown | partly | unknown | built | seen working by a person |  |
+| [CAP-editing-regeneration-and-branching-13](#cap-editing-regeneration-and-branching-13) | Continue a cut-off answer | unknown | unknown | unknown | partly built | seen working by a person |  |
+| [CAP-editing-regeneration-and-branching-14](#cap-editing-regeneration-and-branching-14) | Send, queue or steer while a reply is running | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-editing-regeneration-and-branching-15](#cap-editing-regeneration-and-branching-15) | Interrupt a long research or agent run and add context | unknown | yes | yes | partly built | seen failing by a person |  |
+| [CAP-editing-regeneration-and-branching-16](#cap-editing-regeneration-and-branching-16) | Rewind conversation and code to an earlier point | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-editing-regeneration-and-branching-17](#cap-editing-regeneration-and-branching-17) | Fork or branch a coding session | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-editing-regeneration-and-branching-18](#cap-editing-regeneration-and-branching-18) | Edit and retry after a flagged message | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-editing-regeneration-and-branching-19](#cap-editing-regeneration-and-branching-19) | Edit, retry and branch keep the Local boundary | no | no | unknown | partly built | code inspected only |  |
 
 ## CAP-editing-regeneration-and-branching-01 Edit a sent message and resubmit
 
 The user changes the text of a message already sent and resubmits it. The assistant answers the new text.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): partly**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Edit an earlier message to create a different version of the chat, with its own artifacts. Apps: web, desktop.
   - [https://support.claude.com/en/articles/15363606-why-claude-switched-models-in-your-conversation-with-fable-models](https://support.claude.com/en/articles/15363606-why-claude-switched-models-in-your-conversation-with-fable-models): With automatic model switching off, a blocked request pauses the chat and you can edit your message and retry. Catalogue id ch04:125 lists web, desktop, iOS, Android, CLI. Apps: web, desktop, iOS, Android, CLI.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): iOS long-press a message for Copy and Edit (Feb-Mar 2025); Jun 8, 2026 iOS and Android edit flow. Apps: iOS, Android.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): An edit control beside a previous prompt lets you change it, and Gemini regenerates the response; sign-in required. Plans: Signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 6.2 (Edit/resend); docs/product/experience-contract.md section 8.2). Every chat surface lets a user edit a sent message and resubmit it, or states why it cannot (the contract says edit/resend, or an explicit gate).
 
@@ -75,13 +80,17 @@ The user changes the text of a message already sent and resubmits it. The assist
 
 A message that carries images or files can be edited without re-attaching them.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Feb 27, 2026: web edits image prompts; Jun 8, 2026: iOS edits prompts that include attachments, Android clearer edit flow. Apps: web, iOS, Android.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Messages with images can be edited without starting over. Plans: Enterprise, Edu. Apps: web.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Editing a message keeps its attachments and sends them with the edited text.
 
@@ -107,12 +116,16 @@ A message that carries images or files can be edited without re-attaching them.
 
 After an edit, the old and new versions both stay, and the user pages between them (for example 1 of 2). The thread follows the chosen version.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): partly**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Editing an earlier message creates a different version of the chat so you can explore another direction without losing previous work. Apps: web, desktop.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/14262426](https://support.google.com/gemini/answer/14262426) (checked 2026-12-07): Arrows below a response move between regenerated versions of that response; versions of an edited prompt are not described. Plans: Signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 8.3 (branch graph, version ordinal, previous/next UI)). Message edits keep the earlier version, show a previous and next control, and replacing text in place is not allowed when later turns depend on it.
 
@@ -139,13 +152,17 @@ After an edit, the old and new versions both stay, and the user pages between th
 
 The user asks for a new answer to the same prompt. The new attempt replaces the view of the old one.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): For a failed response, click the Regenerate button; or click Stop generating, then Regenerate to retry. Apps: web.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Mar 17, 2026: the three-dot retry menu regenerates with Thinking or Pro. Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/14262426](https://support.google.com/gemini/answer/14262426) (checked 2026-12-07): A Regenerate action below the response gives a new answer, but only for the most recent response in a chat; you can also keep chatting to change length or tone. Plans: Signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 6.2 (Retry/regenerate); M-CHAT-005 (copy and retry at minimum, works after reload)). Every chat surface offers regenerate on a finished answer, or gates it with a reason.
 
@@ -172,12 +189,16 @@ The user asks for a new answer to the same prompt. The new attempt replaces the 
 
 From an answer, the user picks another model and gets a new attempt in one step.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Retry menu regenerates with Thinking or Pro via the three-dot menu. Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, iOS, android listed in id oh01:258.
+- **Gemini app (web and mobile): unknown**
+  - [https://support.google.com/gemini/answer/14262426](https://support.google.com/gemini/answer/14262426) (checked 2026-12-07): The regenerate page does not mention redoing an answer with another model; a manual model switch exists in Use Gemini Apps but is not tied to a one-step retry. Plans: Signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md (model agnostic)). A Try again with menu lists the models the user may use and runs the attempt on the chosen one.
 
@@ -203,13 +224,17 @@ From an answer, the user picks another model and gets a new attempt in one step.
 
 The user retries an answer and forces web results.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt](https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt): To regenerate an existing response with web results, select the refresh control and choose Try again or Search the web, when available. Apps: web, iOS, Android, desktop.
   - [https://help.openai.com/en/articles/10093903-chatgpt-search-for-enterprise-and-edu](https://help.openai.com/en/articles/10093903-chatgpt-search-for-enterprise-and-edu): Where available, the refresh icon then Try again retries the answer with web results. Plans: Enterprise, Edu. Apps: web.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity). Retry offers a search option wherever web search exists.
 
@@ -235,12 +260,16 @@ The user retries an answer and forces web results.
 
 When a message fails to send or a turn returns nothing, the user presses Retry and the failure is replaced by the new outcome. The draft is not lost.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Mar 18, 2025: retry failed messages in place; unsent text in the prompt is saved. Apps: web, desktop.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md M-CHAT-008; docs/product/experience-contract.md principle 8 (retry and cancellation states)). Errors are readable, never silent, no message is erased, and a failed turn offers Retry that re-runs that turn.
 
@@ -267,12 +296,16 @@ When a message fails to send or a turn returns nothing, the user presses Retry a
 
 A sent message can be sent again as is from the message itself, to get a fresh reply.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: AGI ledger S16.09; no competitor page in the catalogue). A sent message offers resend where regenerate on the answer is not enough.
 
@@ -297,12 +330,16 @@ A sent message can be sent again as is from the message itself, to get a fresh r
 
 From a chosen message the user starts a new conversation that holds the thread up to that point. The original is unchanged.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): no**
   - [https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude): Current limitations: branching a conversation from an earlier point isn't available (unified Cowork and Chat experience). Apps: web, desktop, iOS, Android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Sep 4, 2025: the message More actions menu lets you fork a conversation from that point; web, all logged-in users. Plans: Free, Go, Plus, Pro. Apps: web.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Below a response, the menu offers Branch in a new chat; deleting either the branch or the original leaves the other intact. Plans: Personal account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 9.2 (Conversation Branching); docs/product/definition.md (Local thread remains Local forever)). AGI supports branches so alternate attempts are safe, and a Local to BYOK or Cloud move is a new branch that keeps the Local original.
 
@@ -329,12 +366,16 @@ From a chosen message the user starts a new conversation that holds the thread u
 
 A conversation with branches lets the user see them and move between them.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): A branch becomes a separate chat in the list; no tree or branch map is described. Regenerated versions can be paged with arrows (regenerate page). Plans: Personal account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 8.3 (active branch pointer, previous/next branch UI)). A branched conversation shows its branches and the active one, with previous and next.
 
@@ -360,13 +401,17 @@ A conversation with branches lets the user see them and move between them.
 
 A visible control and a key end a reply that is running. What arrived stays.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/interactive-mode.md](https://code.claude.com/docs/en/interactive-mode.md): Esc stops the current response while keeping work done; Ctrl+C interrupts a running operation. Apps: cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Early releases added stop generating (Dec 2022-Jan 2023). Plans: Free. Apps: web.
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Command+. stops a streaming response. Apps: desktop (macOS).
+- **Gemini app (tasks page covers computer, Android and iPhone tabs; no separate article for plain chat replies): partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Google's help page for tasks tells users to select Stop response in the chat (or Stop in the text box to cancel a task), so a running reply can be ended from the composer; no keyboard shortcut and no statement that partial text is kept is given. Plans: No plan stated for chat; the tasks page needs age 18+, a personal account and History on.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md M-CHAT-003, M-CHAT-004; local test table 'Stop generation: stream stops cleanly'). While a reply runs, send turns into stop. Stop ends the stream, records an interrupted state, and the UI recovers. Local chat stop must stop the local model.
 
@@ -393,12 +438,16 @@ A visible control and a key end a reply that is running. What arrived stays.
 
 A stopped or interrupted answer is marked as stopped, keeps what arrived, and offers retry or continue.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): Click Stop generating, then Regenerate to retry. Apps: web.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md M-CHAT-004; docs/product/experience-contract.md principle 8). Interrupted state is recorded and the UI recovers; the stopped answer is not erased.
 
@@ -424,12 +473,16 @@ A stopped or interrupted answer is marked as stopped, keeps what arrived, and of
 
 An answer ended by a length limit or a reload offers Continue, which resumes the same answer.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (proposed; source: AGI ledger S17.21; the contract lists Continue as a message action (experience-contract.md section 8.2)). Continue resumes the same answer without a new charge for the text already produced.
 
@@ -454,7 +507,7 @@ An answer ended by a length limit or a reload offers Continue, which resumes the
 
 A message typed during a run either waits for the next run (queue) or redirects the current run (steer). Queued messages can be edited, reordered or removed.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/how-claude-code-works.md](https://code.claude.com/docs/en/how-claude-code-works.md): Esc cancels the running tool call; typing and pressing Enter queues a steering message read after current tool calls finish. Apps: cli.
@@ -462,6 +515,10 @@ A message typed during a run either waits for the next run (queue) or redirects 
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/prompting.md](https://learn.chatgpt.com/docs/prompting.md): Queued follow-ups show above the composer with edit, reorder, send and delete controls. Apps: desktop.
   - [https://learn.chatgpt.com/docs/developer-settings.md](https://learn.chatgpt.com/docs/developer-settings.md): chatgpt.followUpQueueMode: queue (default) or steer; Cmd/Ctrl+Shift+Enter inverts it for one message. Apps: ide.
+- **Gemini app (web, mobile, Mac) Tasks: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): While a task runs, you can type extra instructions and Gemini updates its work without losing progress; queueing in ordinary chat is not described. Plans: Personal account, 18+, History on; not EEA, Switzerland, UK or Nigeria.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (coding tools); AGI ledger S13.38 to S13.40). A message sent during a run is queued or steers it, is shown as queued, and can be edited or cancelled before it goes out.
 
@@ -487,13 +544,17 @@ A message typed during a run either waits for the next run (queue) or redirects 
 
 During a long run the user can change focus or add information without restarting.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Review and edit a proposed plan, follow progress and interrupt to change focus or sources. Plans: Varies by plan. Apps: web, iOS, Android.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Nov 5, 2025: click update in the sidebar and send new info without restarting. Apps: web.
+- **Gemini app (web, mobile, Mac) Tasks: yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): You can add instructions, stop browsing, stop the task or take over the browser during a run; Deep Research steering is not described. Plans: Personal account, 18+, History on; not EEA, Switzerland, UK or Nigeria.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity; AGI ledger S35.15, S60.20, S60.23). Long runs accept new guidance and can be cancelled on the server.
 
@@ -518,13 +579,33 @@ During a long run the user can change focus or add information without restartin
 
 A coding tool rolls the conversation, the code, or both back to an earlier prompt or checkpoint.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/interactive-mode.md](https://code.claude.com/docs/en/interactive-mode.md): Double Esc on empty input opens the rewind menu to restore code and conversation. Apps: cli.
   - [https://code.claude.com/docs/en/vs-code.md](https://code.claude.com/docs/en/vs-code.md): Hover a message to fork conversation, rewind code, or both. Apps: ide.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Revert thread history to before a turn: removes a turn and later turns without undoing local file changes. Apps: cli, desktop, ide.
+- **Gemini CLI (Google's terminal coding agent, not the consumer app; the CLI site says Antigravity CLI replaced it for unpaid and Google One users on 2026-06-18): yes**
+  - [https://geminicli.com/docs/cli/rewind/](https://geminicli.com/docs/cli/rewind/) (checked 2026-12-07): The /rewind command (or Esc twice) steps back to an earlier point and can revert the chat, the AI's file edits, or both. Plans: Not stated on the page.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): The consumer app's Canvas only has saved-version navigation for a document; it has no conversation-plus-code rewind. Plans: Signed-in Gemini Apps users.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No rewind in cloud code or on mobile, and the CLI has no summarize-from-here or retention setting.
+
+Entry point: Code > local session > 'rewind here' on a turn Size of the work: medium.
+
+- web: built for local sessions only (LocalSessionPanel rewind chooser, needs the 'checkpoints' capability from the desktop host); cloud code page has no rewind
+- mobile: not found
+- desktop: same hosted web page
+- cli: built: /rewind
+- chrome: not checked
+- vscode: not found
+
+- Code (re-traced 2026-12-12): `apps/web/features/code/components/LocalSessionPanel.tsx:449`; `apps/web/features/code/components/CodeTranscript.tsx:471-505`; `apps/web/features/code/components/LocalRewindChooser.tsx:1`; `apps/cli/src/repl/slash_commands.rs:567`
 
 **AGI requirement** (inferred; source: competitor parity (coding tools); AGI ledger S66.22, S66.23). Developer surfaces let the user restore conversation, code or both to a checkpoint.
 
@@ -550,7 +631,7 @@ A coding tool rolls the conversation, the code, or both back to an earlier promp
 
 Copy a coding session into a new one and continue separately; the original stays.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/sessions.md](https://code.claude.com/docs/en/sessions.md): /branch copies the conversation so far into a new session, leaving the original intact; --fork-session when resuming. Apps: cli.
@@ -558,6 +639,27 @@ Copy a coding session into a new one and continue separately; the original stays
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Fork a conversation from any turn (or ephemerally). Apps: cli, desktop, ide.
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): Fork a chat from an earlier message to try another approach while keeping the original. Apps: desktop.
+- **Antigravity CLI (Google's coding tool, successor to Gemini CLI for consumer accounts; separate from the consumer Gemini chat): yes**
+  - [https://antigravity.google/docs/cli/conversations/](https://antigravity.google/docs/cli/conversations/) (checked 2026-12-07): The /fork command (alias /branch) copies the conversation up to the current turn into a new session and prints the command to resume the original; it copies the chat, not the files. Plans: Not stated.
+  - [https://geminicli.com/docs/cli/tutorials/session-management/](https://geminicli.com/docs/cli/tutorials/session-management/) (checked 2026-12-07): Legacy Gemini CLI: saving a tagged decision point with /resume save and returning with /resume resume is described as creating a new branch of history while the original stays; there is no dedicated fork command. Plans: Not stated; Gemini CLI retired for unpaid and Google One users 2026-06-18.
+  - [https://geminicli.com/docs/reference/commands/](https://geminicli.com/docs/reference/commands/) (checked 2026-12-07): Legacy Gemini CLI: the command reference documents /chat (alias of /resume) save and resume but says nothing about branch or fork subcommands. Plans: Not stated; Gemini CLI retired for unpaid and Google One users 2026-06-18.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No background fork on web, desktop or mobile; fork is unavailable in worktree sessions and cloud code.
+
+Entry point: Code > local session turn menu > fork; CLI /fork; VS Code forkConversation command Size of the work: medium.
+
+- web: fork from a turn built for local sessions (forkDeveloperThread, needs 'thread_fork', not in worktrees); no background fork
+- mobile: not found
+- desktop: same hosted web page
+- cli: built: /branch and /fork
+- chrome: not checked
+- vscode: built: forkConversation command
+
+- Code (re-traced 2026-12-12): `apps/web/features/code/components/LocalSessionPanel.tsx:455-456`; `apps/web/features/code/components/LocalSessionPanel.tsx:990-1002`; `apps/web/features/code/CloudCodePage.tsx:2851`; `apps/cli/src/repl/slash_commands.rs:570`; `apps/extension-vscode/src/core/commandSetup.ts:1464`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 9.2 and the developer session list; definition.md developer continuity). Developer sessions support new, resume and fork, with fork carrying chosen context.
 
@@ -582,13 +684,17 @@ Copy a coding session into a new one and continue separately; the original stays
 
 When a message is blocked and automatic model switching is off, the chat pauses and the user can edit the message and retry, or send it to another model.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat) and Claude Code: yes**
   - [https://support.claude.com/en/articles/15363606-why-claude-switched-models-in-your-conversation-with-fable-models](https://support.claude.com/en/articles/15363606-why-claude-switched-models-in-your-conversation-with-fable-models): With switching off, a blocked request pauses the chat; edit your message and retry, or send the same message to a less capable model manually. Apps: web, desktop, iOS, Android, CLI.
   - [https://code.claude.com/docs/en/model-config.md](https://code.claude.com/docs/en/model-config.md): Switch models when a message is flagged: Ask each time pauses to switch or edit the prompt; mobile cloud sessions cannot edit and retry. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: AGI missing list WP58 and W320; competitor parity (Claude only)). When a provider blocks or refuses a turn, the user can edit and retry or choose another model, and nothing switches silently.
 
@@ -614,12 +720,16 @@ When a message is blocked and automatic model switching is off, the chat pauses 
 
 AGI-specific: every edit, retry, version and branch of a Local conversation stays on the local route unless the user makes an explicit fork.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): no**
   - no page found in the saved documentation
 - **ChatGPT: no**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 6; docs/product/definition.md trust modes; requirements.md M-CHAT-002 and M-CLOUD-005). Nothing silently routes a Local chat, file or session to BYOK or managed cloud; Local to BYOK is an explicit fork with consent and a visible label.
 

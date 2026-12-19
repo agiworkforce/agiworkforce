@@ -32,7 +32,7 @@ const PLANS = Object.keys(BILLING_PLAN_PRODUCT_LIMITS) as BillingPlanTier[];
 const ROSTER = [
   ...new Set([
     ...getAllowedModelsForTier('economy'),
-    ...getAllowedModelsForTier('pro_additions'),
+    ...getAllowedModelsForTier('premium_additions'),
     ...getAllowedModelsForTier('flagship_additions'),
   ]),
 ];
@@ -66,7 +66,7 @@ describe('plan chat context', () => {
   });
 
   it('grows the cap with each self-serve plan', () => {
-    const caps = (['free', 'basic', 'pro'] as const).map(
+    const caps = (['free', 'basic', 'premium'] as const).map(
       (plan) => getPlanChatContext(plan).maxInputTokens as number,
     );
     expect(caps[0]).toBeLessThan(caps[1]!);
@@ -226,7 +226,7 @@ describe('resolveChatContextBudget', () => {
   });
 
   it('stays under the lowest price threshold on a stay-below plan and crosses it on a metered one', () => {
-    const plan = (['pro', 'basic', 'free'] as const).find((candidate) =>
+    const plan = (['premium', 'basic', 'free'] as const).find((candidate) =>
       reachable(candidate).some((id) => {
         const metadata = getModelMetadataById(id);
         const threshold = metadata ? lowestLongContextPriceThreshold(metadata) : null;
@@ -261,7 +261,7 @@ describe('resolveChatContextBudget', () => {
     // times the estimate (113.1K counted against a 90K budget); the headroom
     // must cover that and a margin.
     let checked = 0;
-    for (const plan of ['basic', 'pro'] as const) {
+    for (const plan of ['basic', 'premium'] as const) {
       for (const modelId of reachable(plan)) {
         const metadata = getModelMetadataById(modelId);
         const threshold = metadata ? lowestLongContextPriceThreshold(metadata) : null;
@@ -325,7 +325,7 @@ describe('getPlanContextWindowTokens', () => {
       getPlanContextWindowTokens('basic')!,
     );
     expect(getPlanContextWindowTokens('basic')).toBeLessThanOrEqual(128_000);
-    expect(getPlanContextWindowTokens('pro')).toBeLessThanOrEqual(256_000);
+    expect(getPlanContextWindowTokens('premium')).toBeLessThanOrEqual(256_000);
   });
 
   it('still offers Upgrade on Free, where a higher plan holds a longer chat', () => {

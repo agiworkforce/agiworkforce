@@ -18,9 +18,9 @@ import {
   UpgradeAccessRequiredError,
   ageConfirmationHref,
   upgradeToBasicPlan,
-  upgradeToProPlan,
+  upgradeToPremiumPlan,
   upgradeToMaxPlan,
-  upgradeToMax15xPlan,
+  upgradeToUltraPlan,
 } from '@features/billing/services/stripe-payments';
 import { billingOwnerPlanChangeMessage } from '@features/billing/lib/subscription-owner-presentation';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -28,9 +28,9 @@ import { UpgradeWaitlistDialog } from '@features/billing/components/UpgradeWaitl
 import type { UpgradeWaitlistRequest } from '@features/billing/services/upgrade-waitlist';
 import {
   isBasicPlanTier,
-  isProPlanTier,
+  isPremiumPlanTier,
   isMaxPlanTier,
-  isMax15xPlanTier,
+  isUltraPlanTier,
 } from '@agiworkforce/types';
 
 export type { UpgradeContext, UpgradeTarget };
@@ -79,12 +79,12 @@ export function useUpgradePlanFlow({
       try {
         if (isBasicPlanTier(request.plan)) {
           await upgradeToBasicPlan();
-        } else if (isProPlanTier(request.plan)) {
-          await upgradeToProPlan();
+        } else if (isPremiumPlanTier(request.plan)) {
+          await upgradeToPremiumPlan();
         } else if (isMaxPlanTier(request.plan)) {
           await upgradeToMaxPlan();
-        } else if (isMax15xPlanTier(request.plan)) {
-          await upgradeToMax15xPlan();
+        } else if (isUltraPlanTier(request.plan)) {
+          await upgradeToUltraPlan();
         }
         toast.dismiss(toastId);
       } catch (error) {

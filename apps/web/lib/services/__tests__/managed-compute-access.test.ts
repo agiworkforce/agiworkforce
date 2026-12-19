@@ -139,7 +139,7 @@ describe('evaluateManagedComputeSubscriptionAccess', () => {
     const decision = await evaluateManagedComputeSubscriptionAccess(
       db,
       'user-1',
-      subscription({ plan_tier: 'pro', status: 'canceled' }),
+      subscription({ plan_tier: 'premium', status: 'canceled' }),
     );
 
     expect(decision.allowed).toBe(false);
@@ -406,7 +406,7 @@ describe('evaluateManagedComputeAccess', () => {
     const decision = await evaluateManagedComputeAccess(
       db,
       'user-1',
-      subscription({ plan_tier: 'pro', status: 'canceled' }),
+      subscription({ plan_tier: 'premium', status: 'canceled' }),
       'web',
       { organizationId: null },
     );

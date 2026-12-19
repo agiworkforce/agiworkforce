@@ -36,7 +36,7 @@ vi.mock('server-only', () => ({}));
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 vi.mock('@/lib/auth/email-confirmation', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -97,7 +97,7 @@ vi.mock('@/lib/connectors/mcp-custom-connections', async (importOriginal) => ({
   probeMcpServer: (...args: unknown[]) => mocks.probe(...args),
   insertCustomConnector: (...args: unknown[]) => mocks.insertCustom(...args),
   updateCustomConnectorCredential: (...args: unknown[]) => mocks.updateCredential(...args),
-  assertCustomConnectorCapacity: vi.fn(async () => ({ planTier: 'pro', connectorLimit: 25 })),
+  assertCustomConnectorCapacity: vi.fn(async () => ({ planTier: 'premium', connectorLimit: 25 })),
   assertConnectorToolCapacity: vi.fn(),
 }));
 vi.mock('@/lib/connectors/directory/tool-names-cache', () => ({

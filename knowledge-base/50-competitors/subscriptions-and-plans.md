@@ -3,7 +3,8 @@ id: "COMP-subscriptions-and-plans"
 type: "competitor-trace"
 title: "Subscriptions and plans"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,53 +14,65 @@ Claude and ChatGPT both sell a ladder of individual plans, team seats and contra
 
 **How the products divide this topic.** All competitor evidence is from the 2026-11-22 catalogue (area 'Plans, billing and usage': 288 Claude-side and 355 ChatGPT-side lines). Claude means the chat product (support.claude.com, claude.com/pricing). Claude Code (code.claude.com) is the separate coding tool; it signs in with the same Pro, Max, Ultra, Team or Enterprise plan and shares one usage pool with Claude chat, and an API key switches it to API billing. ChatGPT means help.openai.com and chatgpt.com pages. Codex (learn.chatgpt.com and some help.openai.com pages) is the separate coding tool; it is included in ChatGPT plans, shares one allowance pool with ChatGPT Work, and also signs in with an API key. Plan names in the catalogue are Claude Free/Pro/Max/Ultra/Team/Enterprise and ChatGPT Free/Go/Plus/Pro (three tiers)/Business/Enterprise/Edu. Many offers are US-only, region-limited or time-limited (teacher plans to 2028, student offer ended 2026-10-31); these limits are stated per capability. Model names are left out on purpose. AGI plan names come from packages/contracts/types/src/billing-catalog.ts (labels Free, Basic, Premium, Max, Ultra, Team, Team Premium, Enterprise; stored ids pro and max_15x differ from labels). Ledger briefs 81 and 83 still use older plan names (Max 5x, Max 15x); I used the code. Ledger line numbers can drift; recheck before citing.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-subscriptions-and-plans-01](#cap-subscriptions-and-plans-01) | Free plan with limited usage | yes | yes | built | seen working by a person |
-| [CAP-subscriptions-and-plans-02](#cap-subscriptions-and-plans-02) | Individual paid plan ladder | yes | yes | built | seen working by a person |
-| [CAP-subscriptions-and-plans-03](#cap-subscriptions-and-plans-03) | Annual billing for individual plans | yes | no | partly built | code inspected only |
-| [CAP-subscriptions-and-plans-04](#cap-subscriptions-and-plans-04) | Plan comparison and plan-gated feature explanations | yes | yes | built | seen failing by a person |
-| [CAP-subscriptions-and-plans-05](#cap-subscriptions-and-plans-05) | Buying or upgrading a paid plan | yes | yes | off by decision | seen working by a person |
-| [CAP-subscriptions-and-plans-06](#cap-subscriptions-and-plans-06) | Mid-cycle upgrade with proration | yes | unknown | built | code inspected only |
-| [CAP-subscriptions-and-plans-07](#cap-subscriptions-and-plans-07) | Downgrade at end of period | unknown | partly | partly built | not verified |
-| [CAP-subscriptions-and-plans-08](#cap-subscriptions-and-plans-08) | Cancel, end-of-term access and resume | yes | yes | built | code inspected only |
-| [CAP-subscriptions-and-plans-09](#cap-subscriptions-and-plans-09) | One billing owner and store-managed subscriptions | yes | yes | built | code inspected only |
-| [CAP-subscriptions-and-plans-10](#cap-subscriptions-and-plans-10) | Mobile in-app purchase and restore | yes | yes | off by decision | not verified |
-| [CAP-subscriptions-and-plans-11](#cap-subscriptions-and-plans-11) | Payment methods, billing address, tax ID and local currency | yes | yes | partly built | code inspected only |
-| [CAP-subscriptions-and-plans-12](#cap-subscriptions-and-plans-12) | Invoices, receipts and billing history | yes | yes | partly built | code inspected only |
-| [CAP-subscriptions-and-plans-13](#cap-subscriptions-and-plans-13) | Refunds and legal withdrawal rights | yes | yes | built | code inspected only |
-| [CAP-subscriptions-and-plans-14](#cap-subscriptions-and-plans-14) | Failed payment and grace handling | partly | yes | partly built | seen failing by a person |
-| [CAP-subscriptions-and-plans-15](#cap-subscriptions-and-plans-15) | Credits past plan limits | yes | yes | built | seen failing by a person |
-| [CAP-subscriptions-and-plans-16](#cap-subscriptions-and-plans-16) | Discounted prepaid usage bundles | yes | no | not built | not verified |
-| [CAP-subscriptions-and-plans-17](#cap-subscriptions-and-plans-17) | One subscription shared across apps and coding tools | yes | yes | built | code inspected only |
-| [CAP-subscriptions-and-plans-18](#cap-subscriptions-and-plans-18) | Promotions, promo codes and trials | partly | yes | partly built | code inspected only |
-| [CAP-subscriptions-and-plans-19](#cap-subscriptions-and-plans-19) | Gifts, gift cards and wallet balance | partly | yes | not built | not verified |
-| [CAP-subscriptions-and-plans-20](#cap-subscriptions-and-plans-20) | Team plan with standard and premium seats | yes | yes | partly built | not verified |
-| [CAP-subscriptions-and-plans-21](#cap-subscriptions-and-plans-21) | Team seat assignment and billing administration | yes | yes | built | code inspected only |
-| [CAP-subscriptions-and-plans-22](#cap-subscriptions-and-plans-22) | Admin spend limits and requests for more usage | yes | yes | partly built | not verified |
-| [CAP-subscriptions-and-plans-23](#cap-subscriptions-and-plans-23) | Enterprise plan with contract and invoice billing | yes | yes | partly built | code inspected only |
-| [CAP-subscriptions-and-plans-24](#cap-subscriptions-and-plans-24) | Moving between personal, team and enterprise plans | yes | yes | not built | not verified |
-| [CAP-subscriptions-and-plans-25](#cap-subscriptions-and-plans-25) | Education, teacher, nonprofit and verified-user programs | yes | yes | not built | not verified |
-| [CAP-subscriptions-and-plans-26](#cap-subscriptions-and-plans-26) | Monthly API credits bundled with top plans | yes | yes | not built | not verified |
-| [CAP-subscriptions-and-plans-27](#cap-subscriptions-and-plans-27) | Device and card limits on paid accounts | unknown | yes | not built | not verified |
-| [CAP-subscriptions-and-plans-28](#cap-subscriptions-and-plans-28) | Coding tool access by plan | yes | yes | built | code inspected only |
-| [CAP-subscriptions-and-plans-29](#cap-subscriptions-and-plans-29) | Local mode and BYOK at no charge | partly | partly | built | not verified |
-| [CAP-subscriptions-and-plans-30](#cap-subscriptions-and-plans-30) | Grandfathered plan versions and price-change notice | unknown | unknown | partly built | code inspected only |
-| [CAP-subscriptions-and-plans-31](#cap-subscriptions-and-plans-31) | Ads on lower plans | unknown | yes | not built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-subscriptions-and-plans-01](#cap-subscriptions-and-plans-01) | Free plan with limited usage | yes | yes | yes | built | seen working by a person |  |
+| [CAP-subscriptions-and-plans-02](#cap-subscriptions-and-plans-02) | Individual paid plan ladder | yes | yes | yes | built | seen working by a person |  |
+| [CAP-subscriptions-and-plans-03](#cap-subscriptions-and-plans-03) | Annual billing for individual plans | yes | no | partly | partly built | code inspected only |  |
+| [CAP-subscriptions-and-plans-04](#cap-subscriptions-and-plans-04) | Plan comparison and plan-gated feature explanations | yes | yes | yes | built | seen failing by a person |  |
+| [CAP-subscriptions-and-plans-05](#cap-subscriptions-and-plans-05) | Buying or upgrading a paid plan | yes | yes | yes | off by decision | seen working by a person | All three leaders have this: owner decision needed |
+| [CAP-subscriptions-and-plans-06](#cap-subscriptions-and-plans-06) | Mid-cycle upgrade with proration | yes | unknown | partly | built | code inspected only |  |
+| [CAP-subscriptions-and-plans-07](#cap-subscriptions-and-plans-07) | Downgrade at end of period | unknown | partly | partly | partly built | not verified |  |
+| [CAP-subscriptions-and-plans-08](#cap-subscriptions-and-plans-08) | Cancel, end-of-term access and resume | yes | yes | partly | built | code inspected only |  |
+| [CAP-subscriptions-and-plans-09](#cap-subscriptions-and-plans-09) | One billing owner and store-managed subscriptions | yes | yes | partly | built | code inspected only |  |
+| [CAP-subscriptions-and-plans-10](#cap-subscriptions-and-plans-10) | Mobile in-app purchase and restore | yes | yes | partly | off by decision | not verified |  |
+| [CAP-subscriptions-and-plans-11](#cap-subscriptions-and-plans-11) | Payment methods, billing address, tax ID and local currency | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-subscriptions-and-plans-12](#cap-subscriptions-and-plans-12) | Invoices, receipts and billing history | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-subscriptions-and-plans-13](#cap-subscriptions-and-plans-13) | Refunds and legal withdrawal rights | yes | yes | yes | built | code inspected only |  |
+| [CAP-subscriptions-and-plans-14](#cap-subscriptions-and-plans-14) | Failed payment and grace handling | partly | yes | partly | partly built | seen failing by a person |  |
+| [CAP-subscriptions-and-plans-15](#cap-subscriptions-and-plans-15) | Credits past plan limits | yes | yes | partly | built | seen failing by a person |  |
+| [CAP-subscriptions-and-plans-16](#cap-subscriptions-and-plans-16) | Discounted prepaid usage bundles | yes | no | unknown | built | not verified |  |
+| [CAP-subscriptions-and-plans-17](#cap-subscriptions-and-plans-17) | One subscription shared across apps and coding tools | yes | yes | partly | built | code inspected only |  |
+| [CAP-subscriptions-and-plans-18](#cap-subscriptions-and-plans-18) | Promotions, promo codes and trials | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-subscriptions-and-plans-19](#cap-subscriptions-and-plans-19) | Gifts, gift cards and wallet balance | partly | yes | unknown | partly built | not verified |  |
+| [CAP-subscriptions-and-plans-20](#cap-subscriptions-and-plans-20) | Team plan with standard and premium seats | yes | yes | partly | partly built | not verified |  |
+| [CAP-subscriptions-and-plans-21](#cap-subscriptions-and-plans-21) | Team seat assignment and billing administration | yes | yes | yes | built | code inspected only |  |
+| [CAP-subscriptions-and-plans-22](#cap-subscriptions-and-plans-22) | Admin spend limits and requests for more usage | yes | yes | unknown | partly built | not verified |  |
+| [CAP-subscriptions-and-plans-23](#cap-subscriptions-and-plans-23) | Enterprise plan with contract and invoice billing | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-subscriptions-and-plans-24](#cap-subscriptions-and-plans-24) | Moving between personal, team and enterprise plans | yes | yes | partly | not built | not verified |  |
+| [CAP-subscriptions-and-plans-25](#cap-subscriptions-and-plans-25) | Education, teacher, nonprofit and verified-user programs | yes | yes | yes | not built | not verified | All three leaders have this: build now |
+| [CAP-subscriptions-and-plans-26](#cap-subscriptions-and-plans-26) | Monthly API credits bundled with top plans | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-subscriptions-and-plans-27](#cap-subscriptions-and-plans-27) | Device and card limits on paid accounts | unknown | yes | unknown | not built | not verified |  |
+| [CAP-subscriptions-and-plans-28](#cap-subscriptions-and-plans-28) | Coding tool access by plan | yes | yes | partly | built | code inspected only |  |
+| [CAP-subscriptions-and-plans-29](#cap-subscriptions-and-plans-29) | Local mode and BYOK at no charge | partly | partly | unknown | partly built | not verified |  |
+| [CAP-subscriptions-and-plans-30](#cap-subscriptions-and-plans-30) | Grandfathered plan versions and price-change notice | unknown | unknown | partly | partly built | code inspected only |  |
+| [CAP-subscriptions-and-plans-31](#cap-subscriptions-and-plans-31) | Ads on lower plans | unknown | yes | unknown | not built | not verified |  |
+| [CAP-subscriptions-and-plans-32](#cap-subscriptions-and-plans-32) | What the Free plan includes | yes | yes | yes | built | not traced |  |
+| [CAP-subscriptions-and-plans-33](#cap-subscriptions-and-plans-33) | Free plan context window size | unknown | yes | yes | unknown | not traced |  |
+| [CAP-subscriptions-and-plans-34](#cap-subscriptions-and-plans-34) | Low-priced entry paid tier | no | yes | yes | unknown | not traced |  |
+| [CAP-subscriptions-and-plans-35](#cap-subscriptions-and-plans-35) | Plan shared with family members | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-subscriptions-and-plans-36](#cap-subscriptions-and-plans-36) | Plan bundled with storage and other services | no | unknown | yes | unknown | not traced |  |
+| [CAP-subscriptions-and-plans-37](#cap-subscriptions-and-plans-37) | Free plan upload limits | unknown | partly | yes | unknown | not traced |  |
 
 ## CAP-subscriptions-and-plans-01 Free plan with limited usage
 
 A no-cost plan with its own usage limits and a defined feature bundle.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://claude.com/pricing](https://claude.com/pricing): [2026-11-22] Free at $0 with limited usage per five hours and per week; chat, web search, file creation, code execution, memory, connectors, artifacts. Plans: Free. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): [2026-11-22] Free $0: unlimited text chats with abuse guardrails, limited uploads, images, voice, deep research, memory. Plans: Free. Apps: web, desktop, ios, android.
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): [2026-11-22] Free and Go everyday text chat unlimited subject to abuse safeguards; Support cannot reset limits. Plans: Free, Go. Apps: web, ios, android.
+- **Gemini web app and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Without an AI plan the app has baseline usage and a 32k-token context, and Canvas, Skills, Connected apps, Deep Research (may drop in high demand), Tasks, Nano Banana 2 images, music, audio overviews and slides are available to all plans. Plans: Free (no AI plan).
+  - [https://support.google.com/gemini/answer/18648722](https://support.google.com/gemini/answer/18648722) (checked 2026-12-07): Free chats run on Auto only and tasks on the Hydrogen model; higher models show a lock icon needing an eligible plan. Plans: Free (no AI plan).
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): Free is listed at $0 with 15 GB account storage, basic Gemini app model access, baseline limits and limited Deep Research. Plans: Free.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Launch Posture: Managed Free public alpha for signed-in users; Local free where available)). A Free plan exists on every app with a defined, server-enforced bundle. Local mode stays free on mobile and desktop.
 
@@ -85,13 +98,18 @@ A no-cost plan with its own usage limits and a defined feature bundle.
 
 A set of paid personal tiers with rising prices and usage, from a low-cost tier to a top tier.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://claude.com/pricing](https://claude.com/pricing): [2026-11-22] Pro $20 monthly or $17 annual; Max $100 with 5x Pro usage; Ultra $200, no five-hour limit for verified accounts, 10x weekly. Plans: Pro, Max, Ultra. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan): [2026-11-22] Ultra is $200 a month, formerly Max 20x. Plans: Ultra. Apps: web, desktop, ios, android, cli.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): [2026-11-22] Free $0, Go $8 (may include ads), Plus $20, Pro from $100 in three tiers (100, 200, 500). Plans: Free, Go, Plus, Pro. Apps: web, desktop, ios, android.
+- **Google AI plans (Gemini web and mobile apps): yes**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): AI Plus $4.99 a month, AI Pro $19.99, AI Ultra $99.99 (5x) or $199.99 (20x), US prices, with 150+ countries. Plans: Paid.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Usage is 2x standard on Plus, 4x on Pro and 5x or 20x Pro on Ultra; Plus context 128k, Pro and Ultra 1M. Plans: Paid.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Plan Presentation And Usage Windows: names and prices owned by billing-catalog.ts)). AGI sells a ladder of individual plans whose names, prices and allowances come only from the plan catalog and show the same on every app.
 
@@ -117,7 +135,7 @@ A set of paid personal tiers with rising prices and usage, from a low-cost tier 
 
 A cheaper yearly price option with the saving shown and the switch from monthly to annual.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10185996-how-to-change-your-pro-plan-from-monthly-to-annual-billing](https://support.claude.com/en/articles/10185996-how-to-change-your-pro-plan-from-monthly-to-annual-billing): [2026-11-22] Pro switches to annual immediately; unused monthly time is credited on the first annual invoice. Plans: Pro. Apps: web.
@@ -125,6 +143,11 @@ A cheaper yearly price option with the saving shown and the switch from monthly 
 - **ChatGPT: no**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): [2026-11-22] Go, Plus, Pro and Business pay by card with monthly billing; only Business and Enterprise annual. Plans: Go, Plus, Pro, Business. Apps: web.
   - [https://help.openai.com/en/articles/11989085-what-is-chatgpt-go](https://help.openai.com/en/articles/11989085-what-is-chatgpt-go): [2026-11-22] Go is monthly billing, no annual option. Plans: Go. Apps: web, ios, android.
+- **Google AI plans: partly**
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): The savings calculator shows AI Pro at $199.99 a year and AI Ultra as monthly billing only; Plus annual price is not shown. Plans: AI Pro (annual); Ultra monthly only.
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plans table lists no annual price for any tier, so the two Google pages differ. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (Claude only)). Offer a yearly price on individual plans where the owner chooses, with the saving shown and credit for unused monthly time on switching.
 
@@ -149,12 +172,17 @@ A cheaper yearly price option with the saving shown and the switch from monthly 
 
 A page or dialog that compares plans and says what each plan adds and why a blocked feature needs one.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://claude.com/pricing](https://claude.com/pricing): [2026-11-22] Plan matrix across Free, Pro, Max, Ultra; one usage pool across web, desktop, mobile and Claude Code. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): [2026-11-22] Feature list in plan comparison for Free, Go, Plus, Pro. Plans: Free, Go, Plus, Pro. Apps: web, desktop, ios, android.
+- **Gemini web app and Google AI plans pages: yes**
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): A comparison table sets out models, usage multiples, storage, Deep Research, video credits and bundled services per plan. Plans: All.
+  - [https://support.google.com/gemini/answer/18648722](https://support.google.com/gemini/answer/18648722) (checked 2026-12-07): Models above the plan are shown with a lock icon that needs an upgrade, and higher thinking levels use more usage. Plans: All.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md rule 11 (one account and entitlement span the suite)). Every app can show what each plan includes and tells a blocked user which plan unlocks the feature.
 
@@ -180,7 +208,7 @@ A page or dialog that compares plans and says what each plan adds and why a bloc
 
 A signed-in user starts and completes checkout for a paid plan.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8325609-how-do-i-sign-up-for-the-pro-plan](https://support.claude.com/en/articles/8325609-how-do-i-sign-up-for-the-pro-plan): [2026-11-22] Settings > Billing > Upgrade plan; choose monthly or annual; pay by card; renews automatically. Plans: Pro. Apps: web, desktop.
@@ -188,6 +216,25 @@ A signed-in user starts and completes checkout for a paid plan.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus): [2026-11-22] Profile menu > Upgrade plan > Get Plus. Plans: Plus. Apps: web.
   - [https://help.openai.com/en/articles/7905739-chatgpt-ios-app-upgrading-to-a-paid-subscription](https://help.openai.com/en/articles/7905739-chatgpt-ios-app-upgrading-to-a-paid-subscription): [2026-11-22] iOS upgrade in-app via Apple or via web checkout; offered plans depend on country. Plans: Plus, Pro. Apps: ios.
+- **Gemini web app (Settings): yes**
+  - [https://support.google.com/gemini/answer/14517446](https://support.google.com/gemini/answer/14517446) (checked 2026-12-07): From Settings in gemini.google.com the person picks a Google AI plan, chooses or adds a payment method and subscribes; some plans are country-limited. Plans: Paid.
+
+**All three leaders have this; AGI has it off by decision.** The owner decides whether the decision stands.
+
+**AGI status as of 2026-12-12: off by decision.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A person cannot buy a plan without an access code until the founder opens purchasing (no sale before 2027-01-01, R-07).
+
+Entry point: Waitlist or access code, then web checkout Size of the work: small.
+
+- web: checkout and portal exist behind flag billing.upgrades_open (default off) and an access code
+- mobile: nativePurchases false in v1
+- desktop: shows hosted web app
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `docs/product/definition.md:152-155 (R-07)`; `docs/product/definition.md:228-233`; `apps/web/lib/feature-flags/billing-upgrades.ts:5-26`; `docs/product/definition.md:644`
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Paid Acquisition Gate)). Checkout is built and tested on web. Paid acquisition stays behind the waitlist or access-code gate until the founder opens it; the gate is one policy switch, not a per-app fork.
 
@@ -213,13 +260,17 @@ A signed-in user starts and completes checkout for a paid plan.
 
 Moving to a bigger plan takes effect now, with a credit for unused time shown before paying.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11049741-what-is-the-max-plan](https://support.claude.com/en/articles/11049741-what-is-the-max-plan): [2026-11-22] Moving between plans prorates; annual Pro balance above the Max price becomes account credit; Google Play charges full price and adds days. Plans: Pro, Max, Ultra. Apps: web.
   - [https://support.claude.com/en/articles/16607638-understanding-your-pro-max-or-ultra-plan-invoices](https://support.claude.com/en/articles/16607638-understanding-your-pro-max-or-ultra-plan-invoices): [2026-11-22] Mid-cycle upgrade resets the billing cycle with proration. Plans: Pro, Max, Ultra. Apps: web.
 - **ChatGPT: unknown**
   - [https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq](https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq): [2026-11-22] Free-tier limits reset on upgrading to Plus, Pro or Business. Catalogue does not show proration rules for personal plans. Plans: Free. Apps: web, ios, android.
+- **Google One membership: partly**
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): Upgrades take effect at once and the card is charged right away; the page describes no proration or credit shown before paying. Plans: Paid.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Plan Change, Proration, And Subscription State Transitions)). An upgrade starts a new period now; the user sees credit, charge today and the next renewal date first; used credits and purchased balance carry over.
 
@@ -245,13 +296,17 @@ Moving to a bigger plan takes effect now, with a credit for unused time shown be
 
 Moving to a smaller plan, shown first, taking effect at the end of the paid period.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/16607638-understanding-your-pro-max-or-ultra-plan-invoices](https://support.claude.com/en/articles/16607638-understanding-your-pro-max-or-ultra-plan-invoices): [2026-11-22] Catalogue shows upgrade proration and cancellation but not downgrade rules. Plans: Pro, Max, Ultra. Apps: web.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/11989085-what-is-chatgpt-go](https://help.openai.com/en/articles/11989085-what-is-chatgpt-go): [2026-11-22] Downgrade from Plus or Pro to Go takes effect at cycle end without refund. Plans: Go. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/20001624-chatgpt-business-single-seat-configuration](https://help.openai.com/en/articles/20001624-chatgpt-business-single-seat-configuration): [2026-11-22] Business owners can schedule a seat reduction at the next billing cycle. Plans: Business. Apps: web.
+- **Google One membership: partly**
+  - [https://support.google.com/gemini/answer/14517446](https://support.google.com/gemini/answer/14517446) (checked 2026-12-07): Manage membership then Change membership plan lists Downgrade options; when the downgrade takes effect is not stated. Plans: Paid.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Downgrade is not a code path; plan-tier gates drop, allowance changes at renewal) and ledger S81.24). A downgrade is reviewed first (price, features, limits, date), applies at period end, and access is kept until then.
 
@@ -277,13 +332,18 @@ Moving to a smaller plan, shown first, taking effect at the end of the paid peri
 
 A user cancels from the product, keeps access to period end, and can undo before it ends.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8325617-cancel-your-pro-max-or-ultra-subscription](https://support.claude.com/en/articles/8325617-cancel-your-pro-max-or-ultra-subscription): [2026-11-22] Cancel in Settings > Billing or the store; effective at period end; cancel 24 hours before billing; credits need an active plan. Plans: Pro, Max, Ultra. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7232927-canceling-your-chatgpt-subscription](https://help.openai.com/en/articles/7232927-canceling-your-chatgpt-subscription): [2026-11-22] Settings > Billing > Cancel plan; access continues to period end; uninstalling the app does not cancel store subscriptions. Plans: Plus, Pro, Business. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers): [2026-11-22] Cancellation keeps access to period end and is undoable. Plans: Pro. Apps: web, ios, android.
+- **Gemini web app and Google One: partly**
+  - [https://support.google.com/gemini/answer/14517446](https://support.google.com/gemini/answer/14517446) (checked 2026-12-07): Settings then Manage subscription opens Google One to Cancel membership; Pro access ends when the plan ends; resuming is not covered. Plans: Paid.
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): Cancellation is allowed any time and storage drops to 15 GB at the start of the next plan month; the page does not say when AI access ends. Plans: Paid.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Subscription Ownership: cancellation stays with the selling channel)). Cancel is self-serve, shows the end date and what is kept, and can be undone before the date. Cancellation stays with the channel that sold the plan; AGI never cancels a live subscription for the user.
 
@@ -309,13 +369,17 @@ A user cancels from the product, keeps access to period end, and can undo before
 
 Each subscription is billed and cancelled in the one place it was bought (web, Apple or Google); other places point there and warn before double billing.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12386328-request-a-refund-for-a-paid-claude-plan](https://support.claude.com/en/articles/12386328-request-a-refund-for-a-paid-claude-plan): [2026-11-22] iOS purchases are refunded by Apple only and must be cancelled separately. Plans: Pro, Max, Ultra, Team. Apps: ios, web.
   - [https://support.claude.com/en/articles/12938695-how-to-redeem-a-claude-gift-subscription](https://support.claude.com/en/articles/12938695-how-to-redeem-a-claude-gift-subscription): [2026-11-22] Gift redemption blocked while a mobile subscription is active. Plans: Pro, Max, Ultra. Apps: ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001043-how-do-i-avoid-being-charged-twice-if-i-subscribe-to-chatgpt-on-ios-android-and-the-web](https://help.openai.com/en/articles/20001043-how-do-i-avoid-being-charged-twice-if-i-subscribe-to-chatgpt-on-ios-android-and-the-web): [2026-11-22] Apple, Google Play and web subscriptions bill and cancel separately; switch by cancelling at the first store and waiting. Plans: Go, Plus, Pro. Apps: ios, android, web.
+- **Google One, Google Play and Apple billing: partly**
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): Refunds and cancellation follow the store where the plan was bought (Google Play or Apple support) or the third-party partner; the page does not describe warnings against double billing. Plans: Paid.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Subscription Ownership Across The Suite) and requirements.md section on one account and entitlement). One user, one subscription row, one billing owner. A second channel is refused while the first is entitled; the user is told where to manage it.
 
@@ -341,12 +405,16 @@ Each subscription is billed and cancelled in the one place it was bought (web, A
 
 Buying, managing and restoring a plan through the Apple or Google store inside the phone app.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9612892-how-do-i-sign-up-for-claude-pro](https://support.claude.com/en/articles/9612892-how-do-i-sign-up-for-claude-pro) (this address is not in the saved catalogue; treat as unverified): [2026-11-22] Upgrade to Pro inside the Android app. Plans: Pro. Apps: android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7905739-chatgpt-ios-app-upgrading-to-a-paid-subscription](https://help.openai.com/en/articles/7905739-chatgpt-ios-app-upgrading-to-a-paid-subscription): [2026-11-22] Upgrade from an Upgrade button or Settings; Apple handles the purchase; in-app purchases may be unavailable in some countries. Plans: Plus, Pro. Apps: ios.
+- **Gemini mobile apps (Android and iOS): partly**
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): Names Google Play and Apple App Store billed memberships and their refund routes, but no page read describes buying or restoring inside the Gemini app. Plans: Paid.
+
+**AGI status as of 2026-11-24: off by decision.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Mobile v1; Paid Acquisition Gate)). Mobile v1 sells nothing in the app and shows no purchase, upgrade, top-up or restore control. When the owner turns store purchase on, it opens with no waitlist or access code.
 
@@ -371,7 +439,7 @@ Buying, managing and restoring a plan through the Apple or Google store inside t
 
 Saved cards, billing address that sets tax, VAT or tax ID on invoices, and prices in the buyer's currency.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8325618-paid-plan-billing-faqs](https://support.claude.com/en/articles/8325618-paid-plan-billing-faqs): [2026-11-22] Add, remove and default cards; different invoice name; web accepts cards only. Plans: Pro, Max, Ultra. Apps: web.
@@ -380,6 +448,10 @@ Saved cards, billing address that sets tax, VAT or tax ID on invoices, and price
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10421635-multicurrency-billing](https://help.openai.com/en/articles/10421635-multicurrency-billing): [2026-11-22] About 80 local currencies; regional payment methods on Go, Plus, Pro; to switch currency cancel and resubscribe. Plans: Go, Plus, Pro. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/9038389-updating-billing-information-tax-id-and-vat-id](https://help.openai.com/en/articles/9038389-updating-billing-information-tax-id-and-vat-id): [2026-11-22] Edit billing info and Tax ID; changes apply to future invoices only. Apps: web.
+- **Google payments for Google One: partly**
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): Billing moves to local currency in listed countries; payment method choice is named in the upgrade flow but saved-card, tax ID and address handling is not covered. Plans: Paid.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S83.06, S83.09-S83.12). Users manage cards, billing address and tax or VAT ID in the product, see tax and total before paying, and pay in a supported local currency.
 
@@ -405,13 +477,17 @@ Saved cards, billing address that sets tax, VAT or tax ID on invoices, and price
 
 A list of past bills and payments with downloadable invoices and receipts, plus credit notes.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16607638-understanding-your-pro-max-or-ultra-plan-invoices](https://support.claude.com/en/articles/16607638-understanding-your-pro-max-or-ultra-plan-invoices): [2026-11-22] Invoice emailed per renewal; view in Settings > Billing > Invoices; app-store plans are receipted by the store. Plans: Pro, Max, Ultra. Apps: web, ios, android.
   - [https://support.claude.com/en/articles/16607668-understanding-your-team-plan-invoices](https://support.claude.com/en/articles/16607668-understanding-your-team-plan-invoices): [2026-11-22] Team invoices cover renewal, seat change and credit notes. Plans: Team. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12356340-finding-past-chatgpt-invoices](https://help.openai.com/en/articles/12356340-finding-past-chatgpt-invoices): [2026-11-22] Invoices list in Billing settings; store receipts from Apple or Google. Plans: Go, Plus, Pro, Business. Apps: web, ios, android.
+- **Google One and Google payments (account-level): partly**
+  - [https://support.google.com/googleone/answer/17103110](https://support.google.com/googleone/answer/17103110) (checked 2026-12-07): AI credits have an activity page showing purchase history and Payments and subscriptions shows upcoming charges, but the page does not mention downloadable invoices or receipts. Plans: AI Pro and Ultra for credits.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S83.16-S83.20, S83.32). Users see a list of past bills and credit purchases and download invoices and receipts; credit notes appear when issued.
 
@@ -437,12 +513,16 @@ A list of past bills and payments with downloadable invoices and receipts, plus 
 
 A way to request a refund, with fixed rules by region and by purchase channel.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12386328-request-a-refund-for-a-paid-claude-plan](https://support.claude.com/en/articles/12386328-request-a-refund-for-a-paid-claude-plan): [2026-11-22] Get help > Claude Refund Request; non-refundable except under terms or law; EEA and UK prorated refund within 14 days; credits non-refundable with exceptions. Plans: Pro, Max, Ultra, Team. Apps: web, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7232895-how-do-i-request-a-refund-for-my-chatgpt-subscription](https://help.openai.com/en/articles/7232895-how-do-i-request-a-refund-for-my-chatgpt-subscription): [2026-11-22] Discretionary refund within seven days for unused individual plans; EU, UK, Turkey prorated within 14 days; Korea and Brazil rules; Apple purchases refunded by Apple. Plans: Plus, Pro. Apps: web, ios.
+- **Google One and store billing: yes**
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): Memberships are generally non-refundable except 14-day withdrawal in the EEA, UK and Switzerland, a prorated refund in Israel and a 7-day unused refund in South Korea; store purchases follow Play or Apple rules. Plans: Paid.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Plan Change section: refund and withdrawal rules)). Users request refunds in the product; EU, EEA and UK users get the 14-day right, prorated by credits used when immediate access was requested; refunds change credits and plan only through the payment webhook.
 
@@ -468,12 +548,16 @@ A way to request a refund, with fixed rules by region and by purchase channel.
 
 When a renewal fails, the user is told what access remains and how to fix it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11818288-why-am-i-being-asked-to-verify-my-payment-method](https://support.claude.com/en/articles/11818288-why-am-i-being-asked-to-verify-my-payment-method): [2026-11-22] Payment method verification prompt appears; the catalogue does not describe renewal grace. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7242622-troubleshooting-chatgpt-plus-or-pro-renewal-payments](https://help.openai.com/en/articles/7242622-troubleshooting-chatgpt-plus-or-pro-renewal-payments): [2026-11-22] A failed renewal shows an outstanding invoice under Billing, may offer PayPal; paying does not authorize future automatic payments. Plans: Plus, Pro. Apps: web.
+- **Google One: partly**
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): A failed auto-renewal gets a seven-day grace period with access continuing; what message the person sees is not described. Plans: Paid.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (state ladder in subscription-access-policy.ts)). A failed renewal puts the account in a defined state with a clear message and a way to pay on every app; access never rises as state falls.
 
@@ -499,12 +583,16 @@ When a renewal fails, the user is told what access remains and how to fix it.
 
 After included usage is gone, the user can pay for more with credits, set a monthly cap, and auto-reload.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans): [2026-11-22] Enable usage credits in Settings > Usage; monthly spend limit; auto-reload; credits need an active paid plan; 12-month expiry from Dec 7 2026. Plans: Pro, Max, Ultra. Apps: web, ios, android, cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans): [2026-11-22] Pay-as-you-go credits after included usage; automatic reload with minimum, target and monthly cap on Plus and Pro. Plans: Free, Go, Plus, Pro. Apps: web.
+- **Gemini web app and Google One: partly**
+  - [https://support.google.com/gemini/answer/14517446](https://support.google.com/gemini/answer/14517446) (checked 2026-12-07): Pro and Ultra can buy AI credits at API rates and switch on automatic use in Settings then Usage limits, off by default; Free and Plus cannot; monthly cap and auto-reload are not described. Plans: AI Pro and AI Ultra only.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Allowance And Purchased Balance Are Distinct Entitlements)). Purchased credits are a separate balance, off by default, spent only after plan allowance, within a personal cap, with 12-month expiry and an 'on credits now' notice.
 
@@ -530,12 +618,16 @@ After included usage is gone, the user can pay for more with credits, set a mont
 
 Pre-buying credits in fixed amounts at a discount.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/14246112-buy-usage-bundles](https://support.claude.com/en/articles/14246112-buy-usage-bundles): [2026-11-22] $50, $250 or $1000 bundles at 10%, 20% or 30% off; one pool across Claude apps and Claude Code; used only after plan usage; non-refundable. Plans: Pro, Max, Ultra, Team. Apps: web, desktop, ios, android, cli.
 - **ChatGPT: no**
   - [https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans): [2026-11-22] Credits bought in preset or custom amounts; catalogue shows no bundle discount. Plans: Free, Go, Plus, Pro. Apps: web.
+- **Google One: unknown**
+  - [https://support.google.com/gemini/answer/14517446](https://support.google.com/gemini/answer/14517446) (checked 2026-12-07): Credits are bought at one.google.com/ai/credits but no discounted bundle is described. Plans: AI Pro and AI Ultra.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (proposed; source: competitor parity (Claude only)). Not a requirement unless the owner chooses it. If built, bundles sit in the same ledger as purchased credits.
 
@@ -560,13 +652,18 @@ Pre-buying credits in fixed amounts at a discount.
 
 One plan and one usage pool apply on web, desktop, phone and the coding tool.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan): [2026-11-22] All activity in Claude and Claude Code counts together; an API key in the environment overrides the subscription. Plans: Pro, Max, Ultra. Apps: cli, ide, web.
 - **ChatGPT and Codex: yes**
   - [https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan): [2026-11-22] Codex, Work, Excel and Workspace Agents share one allowance or credit pool; /status in the CLI shows it. Plans: All plans. Apps: cli, desktop.
   - [https://learn.chatgpt.com/docs/pricing.md](https://learn.chatgpt.com/docs/pricing.md): [2026-11-22] Codex access depends on the ChatGPT plan; API-key sign-in is separate. Plans: Free, Go, Plus, Business, Pro. Apps: web, desktop, cli, ide.
+- **Gemini apps, Gemini in Chrome, Gemini CLI sign-in: partly**
+  - [https://support.google.com/gemini/answer/14517446](https://support.google.com/gemini/answer/14517446) (checked 2026-12-07): Credits work across Gemini Apps, Gemini in Chrome and other supported Google products. Plans: AI Pro and AI Ultra.
+  - [https://geminicli.com/docs/resources/quota-and-pricing/](https://geminicli.com/docs/resources/quota-and-pricing/) (checked 2026-12-07): Signing in with a Pro or Ultra account raised the CLI daily request limit to 1,500 or 2,000, but the page says the CLI was replaced by Antigravity CLI on 18 June 2026 and Plus is unsupported. Plans: AI Pro and AI Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md rule 11; docs/product/requirements.md section on one account and entitlement). One account, one entitlement and one usage pool on all six apps; no surface sells its own subscription.
 
@@ -592,7 +689,7 @@ One plan and one usage pool apply on web, desktop, phone and the coding tool.
 
 Codes and offers that give a discount, free period or trial, with clear end and renewal terms.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/8325606-what-is-the-pro-plan](https://support.claude.com/en/articles/8325606-what-is-the-pro-plan): [2026-11-22] No standing discounts or coupons for individual plans; occasional promotions. Plans: Pro, Max, Ultra. Apps: web.
@@ -600,6 +697,11 @@ Codes and offers that give a discount, free period or trial, with clear end and 
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10492689-chatgpt-plus-promotions-and-referrals](https://help.openai.com/en/articles/10492689-chatgpt-plus-promotions-and-referrals): [2026-11-22] Partner promo codes redeemed by link; one per subscriber; renews at standard rate after the promo. Plans: Plus. Apps: web.
   - [https://help.openai.com/en/articles/8381046-chatgpt-promotional-subscriptionsfree-trial-invites-faq](https://help.openai.com/en/articles/8381046-chatgpt-promotional-subscriptionsfree-trial-invites-faq): [2026-11-22] Trial invites; cancel 24 hours before renewal. Apps: web, ios, android.
+- **Google AI plans: partly**
+  - [https://gemini.google/students/](https://gemini.google/students/) (checked 2026-12-07): US college students 18 and over get AI Pro free for one year (redeem by 31 Dec 2026), then it renews at $19.99 a month unless cancelled. Plans: AI Pro (student offer).
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): An FAQ mentions a trial but gives no length or terms. Plans: Paid.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (access codes authorize acquisition, not a second subscription); ledger S83.07, S83.08, S81.18, S81.19). Codes and trials are applied to the account, visible, and show length, end date, price after and how to cancel. They authorize acquisition only.
 
@@ -625,13 +727,17 @@ Codes and offers that give a discount, free period or trial, with clear end and 
 
 Buying a plan or credits for someone else, or holding a prepaid wallet balance used for charges.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/12938627-how-to-gift-a-claude-subscription](https://support.claude.com/en/articles/12938627-how-to-gift-a-claude-subscription): [2026-11-22] Gift subscriptions by email or link; purchasing is currently unavailable for all accounts; earlier gifts expire after 365 days. Plans: Pro, Max, Ultra. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001417-gifting-credits-in-chatgpt](https://help.openai.com/en/articles/20001417-gifting-credits-in-chatgpt): [2026-11-22] Plus and Pro users buy prepaid gift credits and share a claim link. Plans: Plus, Pro (buy). Apps: web.
   - [https://help.openai.com/en/articles/20001491-buying-and-redeeming-openai-gift-cards](https://help.openai.com/en/articles/20001491-buying-and-redeeming-openai-gift-cards): [2026-11-22] US gift cards $15 to $250 redeemed into a wallet balance used first for subscriptions, upgrades and credits (web only). Plans: Free, Go, Plus, Pro, Business. Apps: web.
+- **Google One: unknown**
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): No gift or wallet balance for AI plans appears on the plans page. Plans: n/a.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT; Claude paused)). Owner decision needed. If built, gifted value lands in the same account ledger with the same refund and dispute rules.
 
@@ -656,7 +762,7 @@ Buying a plan or credits for someone else, or holding a prepaid wallet balance u
 
 A shared plan for a group, bought per seat, with a bigger seat tier and an admin who owns billing.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9266767-what-is-the-team-plan](https://support.claude.com/en/articles/9266767-what-is-the-team-plan): [2026-11-22] Minimum two members, up to 150 seats; Standard $25 monthly or $20 annual, Premium $125 or $100 per member; limits per member. Plans: Team. Apps: web, desktop, ios, android.
@@ -664,6 +770,11 @@ A shared plan for a group, bought per seat, with a bigger seat tier and an admin
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8542115-chatgpt-business-general-faq](https://help.openai.com/en/articles/8542115-chatgpt-business-general-faq): [2026-11-22] Business Standard $25 monthly or $20 annual; Premium $125 or $100; mix seat types; may start with one paid seat. Plans: Business. Apps: web.
   - [https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes](https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes): [2026-11-22] ChatGPT Team renamed ChatGPT Business on 2025-08-29. Plans: Business. Apps: web.
+- **Google Workspace with Gemini (AI Expanded Access add-on) and Google AI plans family sharing: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/workspace-with-gemini/how-google-workspace-with-gemini-billing-works](https://knowledge.workspace.google.com/admin/generative-ai/workspace-with-gemini/how-google-workspace-with-gemini-billing-works) (checked 2026-12-07): Workspace customers pay per licensed user on a Flexible or Annual plan, can add AI Expanded Access for more usage, and charges go to the primary payment method. Plans: Workspace Business, Enterprise and Education.
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): Google AI plans are only for personal accounts, with family sharing up to 5 people and Workspace customers pointed to a Gemini add-on; no standard and premium seat pair is described. Plans: Plus, Pro, Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S83.28). A team owner buys a seat count and two seat types, adds seats with proration, and billing stays one subscription for the workspace.
 
@@ -689,13 +800,17 @@ A shared plan for a group, bought per seat, with a bigger seat tier and an admin
 
 Owners assign seats, see seats used and licensed, set billing contacts, view invoices and cancel the team plan.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12997503-team-plan-billing-faqs](https://support.claude.com/en/articles/12997503-team-plan-billing-faqs): [2026-11-22] Owner sets billing email and invoice name, views invoices in Organization settings > Billing; cards only; tax-exempt via Support. Plans: Team. Apps: web.
   - [https://support.claude.com/en/articles/9267323-cancel-your-organization-s-team-plan-subscription](https://support.claude.com/en/articles/9267323-cancel-your-organization-s-team-plan-subscription): [2026-11-22] Owner cancels; access lasts to cycle end. Plans: Team. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business](https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business): [2026-11-22] Owners review invoices, seats, change cadence at renewal, enter Tax ID, add credits, cancel; no invoice, ACH or PO on self-serve. Plans: Business. Apps: web.
+- **Gemini Enterprise (Google Cloud) and the Workspace admin console: yes**
+  - [https://docs.cloud.google.com/gemini/enterprise/docs/licenses](https://docs.cloud.google.com/gemini/enterprise/docs/licenses) (checked 2026-12-07): Admins assign licences by email or automatically at first sign-in, see available and total counts, export who holds a licence, tie the subscription to a billing account and turn off auto-renewal; invoices are not covered on that page. Plans: Gemini Enterprise Standard, Plus and Pay-as-you-go.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W22 (workspace administration: invites, seat limits, role changes, removal)). Admins see seats used and licensed, invite and remove members, hold a billing contact, and cancel the workspace plan.
 
@@ -721,7 +836,7 @@ Owners assign seats, see seats used and licensed, set billing contacts, view inv
 
 Admins cap spend for the workspace, groups and individuals; blocked members can ask for more; admins get alerts.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13799932-manage-groups-and-group-spend-limits](https://support.claude.com/en/articles/13799932-manage-groups-and-group-spend-limits) (this address is not in the saved catalogue; treat as unverified): [2026-11-22] Group spend limits and multi-group resolution setting; blocked-by-limit view. Plans: Enterprise. Apps: web.
@@ -729,6 +844,14 @@ Admins cap spend for the workspace, groups and individuals; blocked members can 
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001001-manage-usage-limits-and-overages-](https://help.openai.com/en/articles/20001001-manage-usage-limits-and-overages-) (this address is not in the saved catalogue; treat as unverified): [2026-11-22] Workspace overage limit and monthly USD budget; alerts; limits by group and individual overrides. Plans: Enterprise, Edu. Apps: web.
   - [https://help.openai.com/en/articles/20001155-managing-credits-and-spend-contro](https://help.openai.com/en/articles/20001155-managing-credits-and-spend-contro) (this address is not in the saved catalogue; treat as unverified): [2026-11-22] Business monthly credit limits per seat type and per user. Plans: Business. Apps: web.
+- **Gemini for Google Workspace (admin console): unknown**
+  - [https://support.google.com/gemini/answer/14517446](https://support.google.com/gemini/answer/14517446) (checked 2026-12-07): AI credits are described for individual Pro and Ultra only; admin spend caps are not described. Plans: n/a.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/workspace-with-gemini/how-google-workspace-with-gemini-billing-works](https://knowledge.workspace.google.com/admin/generative-ai/workspace-with-gemini/how-google-workspace-with-gemini-billing-works) (checked 2026-12-07): The billing page describes threshold charging and adding licenses but no spend caps, member requests for more usage or alerts. Plans: Business and Enterprise.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/workspace-with-gemini/about-ai-usage-limits](https://knowledge.workspace.google.com/admin/generative-ai/workspace-with-gemini/about-ai-usage-limits) (checked 2026-12-07): Admins can buy add-ons for users or organizational units and limits are per user and not shared; no cap or request flow is described, so check Admin console > Billing. Plans: Google Workspace.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S83.29 and S100.13). Admins set per-member, group and seat-type limits, see who is blocked or near a limit, and members can request more.
 
@@ -754,13 +877,32 @@ Admins cap spend for the workspace, groups and individuals; blocked members can 
 
 A contract-priced plan, bought through sales or in some cases self-serve, billed by invoice or token usage.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9797531-what-is-the-enterprise-plan](https://support.claude.com/en/articles/9797531-what-is-the-enterprise-plan): [2026-11-22] Single seat fee plus usage at API rates; self-serve minimum 20 seats, card or ACH; sales-assisted minimum 50 seats with invoicing; SSO, SCIM, audit logs. Plans: Enterprise. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001520-token-based-billing-for-chatgpt-enterprise](https://help.openai.com/en/articles/20001520-token-based-billing-for-chatgpt-enterprise): [2026-11-22] Eligible agreements meter Chat, Work and Codex in tokens, invoiced monthly in arrears. Plans: Enterprise. Apps: web.
   - [https://help.openai.com/en/articles/8156167-invoice-dates-for-chatgpt-and-api-](https://help.openai.com/en/articles/8156167-invoice-dates-for-chatgpt-and-api-) (this address is not in the saved catalogue; treat as unverified): [2026-11-22] Enterprise billing set by agreement. Plans: Enterprise. Apps: web.
+- **Gemini Enterprise (Google Cloud): yes**
+  - [https://docs.cloud.google.com/gemini/enterprise/docs/licenses](https://docs.cloud.google.com/gemini/enterprise/docs/licenses) (checked 2026-12-07): Standard and Plus are licence-based seats, Pay-as-you-go is billed monthly on consumption, invoiced billing accounts get a monthly invoice, and contract pricing and offline orders go through Google sales. Plans: Business sales plan.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No self-serve Enterprise purchase or adding seats mid-term (CAP-061 Deferred); SSO enforcement is open.
+
+Entry point: Workspace console > Billing (admin) Size of the work: large.
+
+- web: built: workspace console contract view, invoicing service, SCIM v2 and SSO (SAML via Clerk)
+- mobile: not applicable
+- desktop: shows hosted web app
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/services/enterprise-contracts/invoicing.ts:81`; `apps/web/features/workspace-console/components/WorkspaceEnterpriseContract.tsx:301`; `audit/registers/capability-gaps.csv:29 (CAP-028 Done),62 (CAP-061 Deferred)`; `docs/product/commercial.md:211-224`
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Payment Guidance; Enterprise Path)). Enterprise is contract priced, with billing contacts, purchase orders, invoices and offline payment records; card top-ups are not the default for enterprise credits.
 
@@ -786,13 +928,17 @@ A contract-priced plan, bought through sales or in some cases self-serve, billed
 
 Merging a personal account into a team, or upgrading Team to Enterprise, with the personal plan ended and refunded.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12997503-team-plan-billing-faqs](https://support.claude.com/en/articles/12997503-team-plan-billing-faqs): [2026-11-22] Upgrading a personal plan to Team in place cancels it with a prorated refund about 24 hours after the Team payment; opt-out available. Plans: Pro, Max, Ultra, Team. Apps: web.
   - [https://support.claude.com/en/articles/13779868-migrate-your-organization-from-team-to-enterprise](https://support.claude.com/en/articles/13779868-migrate-your-organization-from-team-to-enterprise): [2026-11-22] Self-serve Team to Enterprise keeps chats, projects, members; 20-seat minimum; irreversible. Plans: Team, Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8801890-migrating-your-personal-workspace-to-chatgpt-business-or-enterprise](https://help.openai.com/en/articles/8801890-migrating-your-personal-workspace-to-chatgpt-business-or-enterprise): [2026-11-22] Merging into Business cancels the personal subscription with a prorated refund except store subscriptions; wallet funds and credits do not move. Plans: Business. Apps: web.
+- **Google AI plan to Google Workspace (Gmail account buying Workspace): partly**
+  - [https://knowledge.workspace.google.com/admin/getting-started/editions/understand-gemini-feature-changes](https://knowledge.workspace.google.com/admin/getting-started/editions/understand-gemini-feature-changes) (checked 2026-12-07): When someone with a Google AI subscription buys Workspace on their Gmail account, Workspace policies and limits replace the benefits and cancelling Workspace restores earlier Gemini settings; merging content or a refund of the personal plan is not described. Plans: Google AI subscription plus Workspace.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 9 (irreversible actions name the consequence)). Joining a workspace never leaves a user paying twice; the personal plan ends with a stated refund and the user sees what moves and what does not.
 
@@ -817,7 +963,7 @@ Merging a personal account into a team, or upgrading Team to Enterprise, with th
 
 Free or discounted plans for verified teachers, students, researchers, nonprofits, veterans and clinicians.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/15926041-claude-for-teachers-your-data-and-our-terms](https://support.claude.com/en/articles/15926041-claude-for-teachers-your-data-and-our-terms): [2026-11-22] Free Pro-level access for verified US K-12 educators through 2028-07-30; not for students. Plans: Claude for Teachers. Apps: web, desktop.
@@ -827,6 +973,26 @@ Free or discounted plans for verified teachers, students, researchers, nonprofit
   - [https://help.openai.com/en/articles/12844995-chatgpt-for-teachers](https://help.openai.com/en/articles/12844995-chatgpt-for-teachers): [2026-11-22] Free through June 2028 for verified US K-12 educators. Plans: Teachers. Apps: web.
   - [https://help.openai.com/en/articles/20001493-chatgpt-back-to-school-offer-for-students](https://help.openai.com/en/articles/20001493-chatgpt-back-to-school-offer-for-students): [2026-11-22] Four free months of Plus for verified US students; claim by 2026-10-31. Plans: Plus. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/12803158-chatgpt-plus-for-service-members-veterans-retirees-terms-of-service](https://help.openai.com/en/articles/12803158-chatgpt-plus-for-service-members-veterans-retirees-terms-of-service): [2026-11-22] One free year of Plus for verified US service members and veterans. Plans: Plus. Apps: web.
+- **Google AI plans: yes**
+  - [https://gemini.google/students/](https://gemini.google/students/) (checked 2026-12-07): Eligible US college students 18 and over get Google AI Pro free for a year with yearly re-verification and a payment method required. Plans: AI Pro (student).
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): A student offer of AI Pro free for a year or with YouTube Premium for $8.99 a month, verified through SheerID and lasting up to four years, conflicts with the one-year wording on the student page. Plans: AI Pro (student).
+
+**All three leaders have this: build now.** AGI is not built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: not built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No discount or program for students, teachers, nonprofits or other verified groups.
+
+Entry point: none found Size of the work: large.
+
+- web: no student, educator, nonprofit or verification-vendor code found in app, features, lib or contracts
+- mobile: not checked
+- desktop: shows hosted web app
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `searched apps/web/app, features, lib and packages/contracts for sheerid, nonprofit, student plan, educator: no product hits`; `docs/product/commercial.md and docs/decisions/*.md: no program decision`
 
 **AGI requirement** (proposed; source: competitor parity). Owner decision needed on which programs to run. If built, they use a verification partner and a normal entitlement grant with an end date.
 
@@ -852,12 +1018,32 @@ Free or discounted plans for verified teachers, students, researchers, nonprofit
 
 Top plans include a monthly amount of developer API credits, claimed by linking an API organization.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ul](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ul) (this address is not in the saved catalogue; treat as unverified): [2026-11-22] Max, Ultra and Team get monthly Platform API credits claimed by linking a Console organization; they expire each cycle and do not work in apps. Plans: Max, Ultra, Team. Apps: web, cli.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): [2026-11-22] Pro from $100 in three tiers with matching monthly API credits. Plans: Pro. Apps: web.
+- **Google AI Pro and Ultra with Google AI Studio (account-level): yes**
+  - [https://blog.google/innovation-and-ai/technology/developers-tools/google-cloud-credits-gdp-ai-studio/](https://blog.google/innovation-and-ai/technology/developers-tools/google-cloud-credits-gdp-ai-studio/) (checked 2026-12-07): Pro and Ultra subscribers get recurring monthly Google Cloud credits that scale with the tier, claimed in AI Studio with a Developer Program profile and a Cloud billing account, usable for Gemini API calls, valid 12 months and not shareable. Plans: AI Pro and Ultra.
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plan table lists Google Cloud credits under AI Pro, though the column attribution is ambiguous. Plans: AI Pro and Ultra.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No separate bundled API credit and no step to link an API organization. Paid API use draws on the plan allowance instead.
+
+Entry point: Developer console > Usage Size of the work: small.
+
+- web: developer API keys are attributed to the same managed usage ledger as chat (api_key_id on managed_usage_requests); console says usage is 'credits used by chats and API calls'
+- mobile: not applicable
+- desktop: shows hosted web app
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/services/managed-usage-request-service.ts:1181`; `apps/web/features/developers/components/DeveloperConsolePage.tsx:41-46`; `apps/web/lib/services/developer-usage-service.ts:1-30`
 
 **AGI requirement** (proposed; source: competitor parity). Owner decision needed. If built, bundled developer credits are a separate balance from plan usage and clearly labelled.
 
@@ -882,12 +1068,16 @@ Top plans include a monthly amount of developer API credits, claimed by linking 
 
 A cap on devices and cards per paid personal account to limit sharing and abuse.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/11818288-why-am-i-being-asked-to-verify-my-payment-method](https://support.claude.com/en/articles/11818288-why-am-i-being-asked-to-verify-my-payment-method): [2026-11-22] Only a payment-method verification prompt is shown; no device cap in the catalogue. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001559-understanding-card-and-device-limits-in-chatgpt](https://help.openai.com/en/articles/20001559-understanding-card-and-device-limits-in-chatgpt): [2026-11-22] Go, Plus and Pro count toward per-device and per-card limits; hitting one blocks a purchase or shows Device limit reached. Plans: Go, Plus, Pro. Apps: web, ios, android, desktop.
+- **Google AI plans: unknown**
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): No device or card cap is stated; family sharing is limited to household members. Plans: n/a.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: docs/product/commercial.md (Managed Credit Requirements: fraud/risk controls)). Not required. Abuse controls for paid and free accounts are the paid-launch gate (fraud and risk controls).
 
@@ -911,13 +1101,17 @@ A cap on devices and cards per paid personal account to limit sharing and abuse.
 
 The terminal and editor coding tool signs in with the same plan and shows what the plan includes.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://claude.com/product/claude-code](https://claude.com/product/claude-code): [2026-11-22] Claude Code is included with Pro, Max, Ultra, Team, Enterprise and Console. Plans: Pro, Max, Ultra, Team, Enterprise, Console. Apps: cli, desktop.
   - [https://support.claude.com/en/articles/14553413-claude-code-cheatsheet](https://support.claude.com/en/articles/14553413-claude-code-cheatsheet): [2026-11-22] /cost, /usage and /context show spend and limits. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/pricing.md](https://learn.chatgpt.com/docs/pricing.md): [2026-11-22] Codex access listed for Free, Go, Plus, Business, Pro; Business adds larger cloud VMs and credits. Plans: Free, Go, Plus, Business, Pro. Apps: web, desktop, cli, ide.
+- **Gemini CLI and Antigravity CLI sign-in: partly**
+  - [https://geminicli.com/docs/resources/quota-and-pricing/](https://geminicli.com/docs/resources/quota-and-pricing/) (checked 2026-12-07): Personal Google sign-in works free (1,000 requests a day), AI Pro 1,500, AI Ultra 2,000, Plus not supported; the page is dated 18 June 2026 and says the CLI was replaced by Antigravity CLI, whose limits were not read. Plans: Free, AI Pro, AI Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (CLI/VS Code entitled through the same account)). CLI and VS Code show the account plan, usage and upgrade path from the same entitlement and handle a missing plan with a clear message.
 
@@ -943,12 +1137,16 @@ The terminal and editor coding tool signs in with the same plan and shows what t
 
 Using the product with on-device models or the user's own provider key without paying AGI.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan): [2026-11-22] An API key in the environment makes Claude Code bill API usage instead of the subscription. Apps: cli.
 - **Codex: partly**
   - [https://learn.chatgpt.com/docs/pricing.md](https://learn.chatgpt.com/docs/pricing.md): [2026-11-22] API-key sign-in for Codex is a separate path from a plan. Plans: API key. Apps: cli, ide.
+- **Gemini apps: unknown**
+  - [https://geminicli.com/docs/resources/quota-and-pricing/](https://geminicli.com/docs/resources/quota-and-pricing/) (checked 2026-12-07): The CLI accepts a Gemini API key (free tier 250 requests a day on one model) but no on-device or own-key mode of the Gemini app is documented. Plans: n/a.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Launch Posture: Local core differentiation; BYOK user pays provider)). Local mode is free on desktop and mobile. BYOK is free of AGI charge and the user pays the provider. Neither sends data to AGI servers without consent; sign-in is a separate matter from payment.
 
@@ -974,12 +1172,16 @@ Using the product with on-device models or the user's own provider key without p
 
 Existing subscribers keep the price and allowances they bought; changes need notice and only apply at renewal.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://claude.com/pricing](https://claude.com/pricing): [2026-11-22] Catalogue lines do not state a price-change or grandfathering rule; commercial.md cites consumer terms read 2026-09-27, which is not in this corpus. Apps: web.
 - **ChatGPT: unknown**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): [2026-11-22] Catalogue lines do not state a price-change rule. Apps: web.
+- **Google One: partly**
+  - [https://support.google.com/googleone/answer/2736362](https://support.google.com/googleone/answer/2736362) (checked 2026-12-07): Subscribers on legacy pricing can keep renewing until they upgrade or their payment details expire; a general price-change notice rule is not described. Plans: Legacy plans.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (Grandfathered Plans And Catalog Versions)). A subscriber keeps what they bought through the plan catalog version. A move needs 30 days' notice by email and in product, applies at renewal, and states the right to cancel first.
 
@@ -1004,13 +1206,17 @@ Existing subscribers keep the price and allowances they bought; changes need not
 
 Advertising shown on low-cost or free tiers, with an ad-free choice.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://claude.com/pricing](https://claude.com/pricing): [2026-11-22] Catalogue shows no ads on Claude plans. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): [2026-11-22] Everyday chat limits for Free and Go; see ads line below. Plans: Free, Go. Apps: web, ios, android.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): [2026-11-22] Go $8 may include ads. Plans: Go. Apps: web, desktop, ios, android.
+- **Gemini apps: unknown**
+  - [https://support.google.com/gemini/announcements/15294201](https://support.google.com/gemini/announcements/15294201) (checked 2026-12-07): Says chats are not used to show ads by default and mentions a possible future option; no Google page read states whether the Gemini app displays ads on Free or AI Plus. Plans: n/a.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). No requirement to show ads. Left to the owner.
 
@@ -1029,6 +1235,122 @@ Advertising shown on low-cost or free tiers, with an ad-free choice.
 1. No ad appears on any plan on any app.
 
 **Verification: not verified.** Absence per ledger search.
+
+## CAP-subscriptions-and-plans-32 What the Free plan includes
+
+The exact feature bundle and models a Free account gets on each product.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude Free, web desktop and mobile: yes**
+  - [https://claude.com/pricing](https://claude.com/pricing) (checked 2026-12-07): Free is $0 with limited usage in 5-hour and weekly windows, chat, web search, file creation, code execution, memory, connectors, Artifacts and design tools, on Sonnet and Haiku only, and Projects capped at five. Plans: Free.
+- **ChatGPT Free: yes**
+  - [https://chatgpt.com/pricing](https://chatgpt.com/pricing) (checked 2026-12-07): Free lists unlimited text chat under abuse guardrails plus limited uploads, image creation, voice, deep research, memory and Codex, with a 27K context for the instant model. Plans: Free.
+  - [https://help.openai.com/en/articles/9275245-using-chatgpt-s-free-tier-faq](https://help.openai.com/en/articles/9275245-using-chatgpt-s-free-tier-faq) (checked 2026-12-07): Free gets web search, data analysis, file and image uploads, image creation, existing GPTs and 512 MB Library storage, ads may appear in some countries and the default model name differs from the pricing page. Plans: Free.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Free has baseline usage, 32k context and, on every plan, Canvas, Deep Research, Connected apps, Skills, image generation, music, slides, audio overviews and screen automation; video, Daily brief and scheduled actions need Plus or higher. Plans: Free.
+  - [https://support.google.com/gemini/answer/18648722](https://support.google.com/gemini/answer/18648722) (checked 2026-12-07): Free chats use Auto and tasks use Hydrogen. Plans: Free.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: /pricing Free tier and compare table; Settings > Usage on Free Size of the work: small.
+
+- web: built: Free plan in the billing catalog (label Free, $0), pricing page Free tier with feature list and compare rows (usage, models, media availability per plan), free media category inclusion via freeMediaPlanIncludes
+- mobile: built: Free plan usage and billing screens in settings (cloud-usage Free branch, cloud-billing upgrade)
+- desktop: shows hosted web app
+- cli: built: usage summary distinguishes Free (is_free) from paid plans
+- chrome: not found (no plan feature list; free trial client only)
+- vscode: not found
+
+- Code (re-traced 2026-12-12): `packages/contracts/types/src/billing-catalog.ts:177`; `packages/contracts/types/src/billing-catalog.ts:518`; `apps/web/app/pricing/page.tsx:159`; `apps/web/app/pricing/page.tsx:915`; `packages/ui/i18n/locales/en/pricing.json:134`; `apps/web/app/api/models/free-quota/route.ts`; `apps/mobile/src/features/settings/cloud-usage/index.tsx:962`; `apps/cli/src/usage_summary.rs:121`
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-subscriptions-and-plans-33 Free plan context window size
+
+The stated size of the conversation memory on the Free plan, which sets when a chat is full.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude Free: unknown**
+  - [https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work.md](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work.md) (checked 2026-12-07): The article gives paid-plan context sizes but no figure for Free. Plans: Free.
+- **ChatGPT Free: yes**
+  - [https://chatgpt.com/pricing](https://chatgpt.com/pricing) (checked 2026-12-07): Free context is 27K tokens for the instant model, 54K on Go and Plus instant and 256K on Plus reasoning. Plans: Free.
+- **Gemini apps: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): No plan 32k tokens, Plus 128k, Pro and Ultra 1M (the Google AI plans page shows 1M for Plus). Plans: Free to Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-subscriptions-and-plans-34 Low-priced entry paid tier
+
+A cheap tier between Free and the main paid plan with modestly higher limits.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: no**
+  - [https://claude.com/pricing](https://claude.com/pricing) (checked 2026-12-07): The plan list runs Free, Pro, Max, Ultra, Team and Enterprise with no tier below Pro. Plans: n/a.
+- **ChatGPT Go: yes**
+  - [https://chatgpt.com/pricing](https://chatgpt.com/pricing) (checked 2026-12-07): Go adds more messages, uploads, image creation and memory with a 54K context and states it may include ads. Plans: Go.
+- **Google AI Plus: yes**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): AI Plus is $4.99 a month with 400 GB storage and limited access to the stronger model. Plans: AI Plus.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-subscriptions-and-plans-35 Plan shared with family members
+
+Paid plan benefits extended to household members without extra cost.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Google AI plans: yes**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): Family members on a Pro plan get the AI benefits at no extra cost and Ultra needs the family manager to buy it, limited to the same household. Plans: AI Pro and AI Ultra.
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): Pro and Ultra can share storage and AI with up to five people. Plans: AI Pro and AI Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-subscriptions-and-plans-36 Plan bundled with storage and other services
+
+The AI plan also includes cloud storage, video subscriptions or office-app assistants.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: no**
+  - [https://claude.com/pricing](https://claude.com/pricing) (checked 2026-12-07): Plan inclusions listed are chat, coding, research and integrations, with no storage or video bundle. Plans: n/a.
+- **ChatGPT: unknown**
+  - no official page found
+- **Google AI plans: yes**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): Plans include 400 GB to 30 TB storage, Gemini in Gmail, Docs and Sheets, YouTube Premium Lite or Family, and Colab compute. Plans: Plus, Pro, Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-subscriptions-and-plans-37 Free plan upload limits
+
+The number and size of files a Free account can attach to a prompt.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude Free: unknown**
+  - no official page found
+- **ChatGPT Free: partly**
+  - [https://chatgpt.com/pricing](https://chatgpt.com/pricing) (checked 2026-12-07): Free lists limited uploads and about 12 pages of input for the instant model, with no file count or size. Plans: Free.
+- **Gemini web app: yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Without a plan: up to 10 files a prompt, files to 100 MB and video to 2 GB, 5 minutes of video and 10 minutes of audio; Pro and Ultra raise video to 1 hour and audio to 3 hours. Plans: Free versus AI Pro and AI Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

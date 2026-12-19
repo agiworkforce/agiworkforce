@@ -76,7 +76,7 @@ describe('POST /api/waitlist', () => {
     mocks.execute.mockResolvedValue(1);
   });
 
-  it.each(['basic', 'pro', 'max', 'max_15x', 'team'])(
+  it.each(['basic', 'premium', 'max', 'ultra', 'team'])(
     'records the %s paid-plan waitlist',
     async (plan) => {
       const response = await POST(request(plan));
@@ -118,7 +118,7 @@ describe('GET /api/waitlist', () => {
     vi.stubEnv('AGI_BILLING_WAITLIST_OPEN', '');
     vi.stubEnv('RESEND_API_KEY', '');
     vi.stubEnv('AGI_NOTIFICATIONS_FROM_EMAIL', '');
-    mocks.query.mockResolvedValue([{ plan: 'pro' }, { plan: 'not-a-plan' }]);
+    mocks.query.mockResolvedValue([{ plan: 'premium' }, { plan: 'not-a-plan' }]);
     mocks.ownRowsQuery.mockResolvedValue([{ granted: false }]);
     mocks.upgradesOpen.mockResolvedValue(false);
   });
@@ -129,7 +129,7 @@ describe('GET /api/waitlist', () => {
     const response = await GET(get());
 
     await expect(response.json()).resolves.toEqual({
-      joinedPlans: ['pro'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: false,
       noticeEmail: null,

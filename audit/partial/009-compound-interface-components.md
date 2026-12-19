@@ -44,12 +44,11 @@ nothing is left.
 
 - Done when: The user can choose which code repository a coding session works in, from a list or by URL/path.
 - Wave: 2
-- Already works on: desktop, cli, vscode
+- Already works on: desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | web | partial | switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code | flag-off |
-| mobile | missing | Not built on this surface. |  |
 
 Code: `apps/web/lib/e2b/gate.ts:16-16`
 
@@ -57,12 +56,11 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 
 - Done when: The user can pick the branch a coding session starts from or works on from a list of the repository's branches.
 - Wave: 2
-- Already works on: desktop
+- Already works on: desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | web | partial | switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code | flag-off |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 
 Code: `apps/web/lib/e2b/gate.ts:16-16`

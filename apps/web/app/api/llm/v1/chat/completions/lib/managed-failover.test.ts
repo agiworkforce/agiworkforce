@@ -112,7 +112,7 @@ function makeProcessed(overrides: Partial<ProcessedRequest> = {}): ProcessedRequ
     fallbackReason: undefined,
     originalModel: 'auto',
     fallbackModels: ['candidate-a', 'candidate-b'],
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     resolvedTaskType: 'simple_chat',
     classifierConfidence: 1,
     resolvedSlot: null,
@@ -795,8 +795,8 @@ describe('per-attempt admission re-check', () => {
     const attempt = makePlan(makeProcessed()).next(httpError(503));
     expect(attempt).not.toBeNull();
     expect(attempt!.model).toBe('candidate-b');
-    expect(mockCanAccessModel).toHaveBeenCalledWith('candidate-a', 'pro');
-    expect(mockCanAccessModel).toHaveBeenCalledWith('candidate-b', 'pro');
+    expect(mockCanAccessModel).toHaveBeenCalledWith('candidate-a', 'premium');
+    expect(mockCanAccessModel).toHaveBeenCalledWith('candidate-b', 'premium');
   });
 
   it('skips a candidate whose provider cannot be resolved or dispatched', () => {

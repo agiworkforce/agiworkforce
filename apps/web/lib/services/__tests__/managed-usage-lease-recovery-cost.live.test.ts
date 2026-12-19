@@ -119,7 +119,7 @@ async function turnThatLostItsProcess(
     model: 'fixture-model',
     estimatedCostMicrousd: TURN_MICROUSD,
     leaseSeconds: 86_400,
-    planTier: 'pro',
+    planTier: 'premium',
     isFlagship: false,
   });
   await markManagedUsageProviderStarted(reservation);
@@ -131,7 +131,7 @@ async function turnThatLostItsProcess(
       reservation,
       operationKey: `provider:${n}`,
       estimatedCostMicrousd: TURN_MICROUSD,
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
       observedCostMicrousd: observed,
     });
@@ -258,7 +258,7 @@ describe.skipIf(!connectionString)('lease recovery records the cost of a lost pr
         model: 'fixture-model',
         estimatedCostMicrousd: TURN_MICROUSD,
         leaseSeconds: 86_400,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
       });
       await tx.execute(

@@ -23,9 +23,3 @@ nothing is left.
 - Done when: The task view shows which steps depend on which.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S60.27: Save as routine.
-
-- Done when: From a task the user can save it as a routine/schedule that reruns it.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome

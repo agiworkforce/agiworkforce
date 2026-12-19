@@ -103,7 +103,7 @@ describe('a file the composer refuses', () => {
       useAttachments({
         onError,
         planFileLimitBytes: 250 * 1024 * 1024,
-        planLabel: 'Pro',
+        planLabel: 'Premium',
       }),
     );
 
@@ -276,7 +276,7 @@ function composerUnder(limits: ChatAttachmentLimits, onError = vi.fn()) {
       maxImageSize: limits.maxImageBytes,
       maxTotalBytes: limits.maxMessageBytes,
       planFileLimitBytes: PLAN_FILE_LIMIT,
-      planLabel: 'Pro',
+      planLabel: 'Premium',
     }),
   );
 }
@@ -377,7 +377,7 @@ describe('a draft under a handshake that offers large files', () => {
     );
 
     expect(onError).toHaveBeenCalledWith(
-      `"film.pdf" is too large (${((OFFER.maxFileBytes + 100 * MIB) / MIB).toFixed(1)} MB). Pro accounts can upload files up to ${(OFFER.maxFileBytes / MIB).toFixed(1)} MB each.`,
+      `"film.pdf" is too large (${((OFFER.maxFileBytes + 100 * MIB) / MIB).toFixed(1)} MB). Premium accounts can upload files up to ${(OFFER.maxFileBytes / MIB).toFixed(1)} MB each.`,
     );
   });
 
@@ -427,7 +427,7 @@ describe('a draft under a handshake that offers large files', () => {
     act(() => result.current.addFiles([sized('film.pdf', 'application/pdf', 600 * MIB)]));
 
     expect(onError).toHaveBeenCalledWith(
-      `"film.pdf" is too large (600.0 MB). Pro accounts can upload files up to ${(OFFER.maxFileBytes / MIB).toFixed(1)} MB each.`,
+      `"film.pdf" is too large (600.0 MB). Premium accounts can upload files up to ${(OFFER.maxFileBytes / MIB).toFixed(1)} MB each.`,
     );
   });
 

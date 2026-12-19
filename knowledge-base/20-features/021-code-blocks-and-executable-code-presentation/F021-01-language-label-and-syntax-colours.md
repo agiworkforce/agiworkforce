@@ -6,7 +6,7 @@ aliases: ["Language label", "Code block header", "Syntax highlighting", "Syntax 
 area: "21 Code blocks and executable code presentation"
 available_on: ["web", "desktop", "mobile", "cli", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "missing", chrome: "built"}
-verification: {web: "partly seen (1 of 2)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+verification: {web: "partly seen (1 of 2)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S21.01", "S21.02"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:chrome", "surface:vscode", "mode:local", "mode:own-key", "mode:cloud", "SYS-shared-ui-and-design", "SYS-chat-turn-pipeline", "file:packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx", "file:packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts", "test:packages/ui/unified-chat/src/components/markdown/__tests__/HighlightedCode.test.tsx"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | built | built | not seen by a person |
 | CLI | built | built | not seen by a person |
 | VS Code | not built | not built | n/a |
-| Chrome | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | built | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

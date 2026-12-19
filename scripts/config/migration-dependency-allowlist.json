@@ -98,13 +98,13 @@
     },
     {
       "file": "apps/web/app/api/stripe-webhook/lib/idempotency.ts",
-      "migration": 474,
-      "reason": "calls mark_stripe_event_unprocessable, which 0474 adds, and the other idempotency functions 0474 replaces; 0474 is applied before the build carrying this webhook change reaches production, and until then the 0020 functions keep the earlier behaviour except for the new unprocessable writer"
+      "migration": 475,
+      "reason": "calls mark_stripe_event_unprocessable, which 0475 adds, and the other idempotency functions 0475 replaces; 0475 is applied before the build carrying this webhook change reaches production, and until then the 0020 functions keep the earlier behaviour except for the new unprocessable writer"
     },
     {
       "file": "apps/web/lib/early-access/free-usage-program.ts",
-      "migration": 475,
-      "reason": "previewFreeUsageStop calls free_usage_admission_preview() only to word the Free shared daily stop in the usage summary; until migration 0475 is applied in production the call fails, is logged and returns null, so the summary simply omits program_stop, and every Free turn is still decided fail-closed by free_usage_admit, which exists in production"
+      "migration": 476,
+      "reason": "previewFreeUsageStop calls free_usage_admission_preview() only to word the Free shared daily stop in the usage summary; until migration 0476 is applied in production the call fails, is logged and returns null, so the summary simply omits program_stop, and every Free turn is still decided fail-closed by free_usage_admit, which exists in production"
     }
   ]
 }

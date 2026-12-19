@@ -44,7 +44,7 @@ function dependencies(
   return {
     getAuthToken: vi.fn(async () => 'token'),
     getModelAccess: vi.fn(async () => ({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: ADMITTED_MANAGED_MODEL_IDS,
       allowedAutoModes: ['auto', 'auto-economy'],
     })),
@@ -1381,7 +1381,7 @@ describe('executeChromeManagedChat', () => {
   it('rejects an Auto profile absent from authenticated server admission', async () => {
     const deps = dependencies({
       getModelAccess: vi.fn(async () => ({
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         modelIds: [FREE_TRIAL_MODEL],
         allowedAutoModes: ['auto-economy'],
       })),
@@ -1398,7 +1398,7 @@ describe('executeChromeManagedChat', () => {
   it('routes Quick turns through Auto Economy without changing the saved model selection', async () => {
     const deps = dependencies({
       getModelAccess: vi.fn(async () => ({
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         modelIds: [PAID_ECONOMY_MODEL],
         allowedAutoModes: ['auto-economy'],
       })),

@@ -30,10 +30,10 @@ vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_pro',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_pro' ? 'pro' : null,
+    priceId === 'price_pro' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'].includes(tier),
-  getTierMapping: () => ({ price_pro: { tier: 'pro', interval: 'monthly' } }),
+    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+  getTierMapping: () => ({ price_pro: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -134,7 +134,7 @@ function seededSubscription(overrides: Partial<StoredSubscription> = {}): Stored
   return {
     id: 'row_1',
     user_id: 'user_1',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     stripe_subscription_id: 'sub_1',
     stripe_customer_id: 'cus_1',
@@ -436,7 +436,7 @@ const checkoutSession = {
   subscription: 'sub_1',
   payment_status: 'paid',
   currency: 'usd',
-  metadata: { user_id: 'user_1', plan_tier: 'pro' },
+  metadata: { user_id: 'user_1', plan_tier: 'premium' },
   line_items: { data: [{ price: { id: 'price_pro' }, quantity: 1 }] },
 };
 
@@ -632,7 +632,7 @@ describe('an out-of-order pair settles on the state Stripe is in', () => {
     await dispatchStripeEvent(db, stripeStub, eventFor('customer.subscription.created', NOW + 1));
 
     expect(table).toHaveLength(1);
-    expect(entitlementOf(table)).toEqual(['user_1:pro']);
+    expect(entitlementOf(table)).toEqual(['user_1:premium']);
   });
 
   it('keeps the cancellation when a later delivery replays the update it followed', async () => {
@@ -684,7 +684,7 @@ describe('an event type this deployment does not know', () => {
     expect(db.query).not.toHaveBeenCalled();
     expect(db.execute).not.toHaveBeenCalled();
     expect(ledger).toEqual([]);
-    expect(entitlementOf(table)).toEqual(['user_1:pro']);
+    expect(entitlementOf(table)).toEqual(['user_1:premium']);
     expect(
       loggerMocks.warn.mock.calls.filter((call) =>
         call.some((argument) => argument === 'Unhandled Stripe event type'),

@@ -722,7 +722,7 @@ describe('ChatMessageList actions', () => {
         metadata: {
           paywall: {
             feature: 'video_generation',
-            requiredTier: 'max_15x',
+            requiredTier: 'ultra',
             reason: 'Your subscription is past_due. Please update your payment method.',
             recoveryAction: 'manage_billing',
           },
@@ -735,7 +735,7 @@ describe('ChatMessageList actions', () => {
 
     expect(onPaywallUpgrade).toHaveBeenCalledWith(
       'inactive-subscription',
-      'max_15x',
+      'ultra',
       'manage_billing',
     );
   });
@@ -754,8 +754,8 @@ describe('ChatMessageList actions', () => {
         metadata: {
           paywall: {
             feature: 'token_cap',
-            requiredTier: 'max_15x',
-            reason: 'Your Max 20x usage for this billing period is used up.',
+            requiredTier: 'ultra',
+            reason: 'Your Ultra usage for this billing period is used up.',
             recoveryAction: 'view_usage',
             showUpgradeCta: true,
           },
@@ -766,13 +766,13 @@ describe('ChatMessageList actions', () => {
     render(
       <ChatMessageList
         messages={messages}
-        currentTier="max_15x"
+        currentTier="ultra"
         onPaywallUpgrade={onPaywallUpgrade}
       />,
     );
 
     expect(screen.queryByRole('button', { name: 'View usage' })).toBeNull();
-    expect(screen.queryByText('Your Max 20x usage for this billing period is used up.')).toBeNull();
+    expect(screen.queryByText('Your Ultra usage for this billing period is used up.')).toBeNull();
   });
 
   it('draws no empty reply with regenerate, branch or delete under an account-wide block', () => {
@@ -785,7 +785,7 @@ describe('ChatMessageList actions', () => {
         metadata: {
           paywall: {
             feature: 'token_cap',
-            requiredTier: 'max_15x',
+            requiredTier: 'ultra',
             reason: 'Usage budget exhausted for this billing period.',
             recoveryAction: 'top_up',
           },
@@ -796,7 +796,7 @@ describe('ChatMessageList actions', () => {
     render(
       <ChatMessageList
         messages={messages}
-        currentTier="max_15x"
+        currentTier="ultra"
         onRegenerate={vi.fn()}
         onBranch={vi.fn()}
         onDelete={vi.fn()}
@@ -819,7 +819,7 @@ describe('ChatMessageList actions', () => {
         metadata: {
           paywall: {
             feature: 'rolling_capacity',
-            requiredTier: 'max_15x',
+            requiredTier: 'ultra',
             reason: 'You have used your weekly capacity for the most capable models.',
             recoveryAction: 'view_usage',
             showUpgradeCta: true,
@@ -832,13 +832,13 @@ describe('ChatMessageList actions', () => {
     render(
       <ChatMessageList
         messages={messages}
-        currentTier="max_15x"
+        currentTier="ultra"
         onPaywallUpgrade={onPaywallUpgrade}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'View usage' }));
 
-    expect(onPaywallUpgrade).toHaveBeenCalledWith('flagship-weekly', 'max_15x', 'view_usage');
+    expect(onPaywallUpgrade).toHaveBeenCalledWith('flagship-weekly', 'ultra', 'view_usage');
   });
 
   it('keeps the answer a plan limit cut short and puts the limit card under it', () => {
@@ -852,7 +852,7 @@ describe('ChatMessageList actions', () => {
           finishReason: 'usage_limit',
           paywall: {
             feature: 'rolling_capacity',
-            requiredTier: 'max_15x',
+            requiredTier: 'ultra',
             reason: 'Choose a lighter model for this turn, or upgrade.',
             recoveryAction: 'view_usage',
             showUpgradeCta: true,
@@ -866,14 +866,14 @@ describe('ChatMessageList actions', () => {
     render(
       <ChatMessageList
         messages={messages}
-        currentTier="max_15x"
+        currentTier="ultra"
         onPaywallUpgrade={onPaywallUpgrade}
       />,
     );
 
     expect(screen.getByTestId('bubble-limit-partial')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View usage' }));
-    expect(onPaywallUpgrade).toHaveBeenCalledWith('limit-partial', 'max_15x', 'view_usage');
+    expect(onPaywallUpgrade).toHaveBeenCalledWith('limit-partial', 'ultra', 'view_usage');
   });
 
   it('calls onDelete with correct messageId', () => {
@@ -1042,7 +1042,7 @@ describe('ChatMessageList actions', () => {
     render(
       <ChatMessageList
         messages={messages}
-        currentTier="pro"
+        currentTier="premium"
         onRegenerateWithModel={onRegenerateWithModel}
         regenerateModelOptions={options}
       />,
@@ -1901,7 +1901,7 @@ describe('ChatMessageList stream error notice', () => {
     rerender(
       <ChatMessageList
         messages={messages}
-        currentTier="pro"
+        currentTier="premium"
         regenerateModelOptions={[]}
         onRegenerate={vi.fn()}
       />,

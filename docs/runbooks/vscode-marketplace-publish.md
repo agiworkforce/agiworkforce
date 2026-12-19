@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-03
+Last updated: 2026-12-12
 
 Canonical procedure for creating the `agiworkforce.agi-workforce` listing once
 and releasing every version after it, on the Visual Studio Marketplace and on
@@ -79,11 +79,12 @@ a published policy.
    and it is the name the README, Activity Bar and chat participant already
    use. The owner may choose another name before the first upload; it is that
    one manifest field, and the guard fails until the registry agrees.
-3. **Owner, with counsel. Update the privacy policy.** `/privacy` still says
-   the VS Code extension and VS Code BYOK are coming soon, while the README
-   describes Local, provider-key and Managed Cloud paths, account memory,
-   feedback and opt-in usage events. The README links to
-   <https://agiworkforce.com/privacy>.
+3. **Owner, with counsel. Review the privacy policy against the README.**
+   `/privacy` (`apps/web/app/privacy/page.tsx`) now describes the VS Code
+   extension and its provider-key path rather than calling them coming soon.
+   Have counsel confirm it matches what the README describes: Local,
+   provider-key and Managed Cloud paths, account memory, feedback and opt-in
+   usage events. The README links to <https://agiworkforce.com/privacy>.
 
 ## First submission
 
@@ -171,22 +172,19 @@ rights on `agiworkforce/agiworkforce`.
 ### Open VSX (VSCodium, Cursor, Windsurf, Gitpod)
 
 The `publish-open-vsx` job is off until `OPEN_VSX_PUBLISH` is `true`. It runs
-`pnpm --dir apps/extension-vscode exec ovsx publish`, so `ovsx` must first be
-an exact-version development dependency of `apps/extension-vscode`; without it
-the job stops with "Command not found: ovsx" after the Marketplace publish.
+`pnpm --dir apps/extension-vscode exec ovsx publish`, which needs `ovsx` as an
+exact-version development dependency of `apps/extension-vscode`.
 
-1. **Lead.** Add the pinned tool through pnpm, so the lockfile records it.
-   `ovsx` 1.3.0 (published 2026-10-16) is the newest version older than the
-   seven-day `minimumReleaseAge` in `pnpm-workspace.yaml` as of 2026-11-11, and
-   its README documents `publish <file> --trusted-publishing`:
+1. **Lead. Done.** `ovsx` 1.3.0 is already pinned in
+   `apps/extension-vscode/package.json` and recorded in `pnpm-lock.yaml`, and
+   its README documents `publish <file> --trusted-publishing`. Confirm it
+   before the first publish and re-run the install only if it was removed:
 
    ```bash
-   scripts/dev/heavy-job.sh pnpm --dir apps/extension-vscode add --save-dev --save-exact ovsx@1.3.0
    grep '"ovsx"' apps/extension-vscode/package.json
    ```
 
-   Expect `"ovsx": "1.3.0",`. Commit `apps/extension-vscode/package.json` and
-   `pnpm-lock.yaml` together.
+   Expect `"ovsx": "1.3.0",`.
 
 2. **Owner.** Create an Eclipse account at
    <https://accounts.eclipse.org/user/register> with the GitHub username that

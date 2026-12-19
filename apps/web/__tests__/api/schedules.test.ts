@@ -72,7 +72,7 @@ describe('/api/schedules', () => {
     vi.mocked(createSchedule).mockResolvedValue(schedule as never);
     vi.mocked(assertScheduleQuota).mockResolvedValue(undefined);
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
     } as never);
   });
@@ -129,13 +129,13 @@ describe('/api/schedules', () => {
     expect(tx.execute).toHaveBeenCalledWith(expect.stringContaining('pg_advisory_xact_lock'), [
       'scheduled_tasks:user-1',
     ]);
-    expect(assertScheduleQuota).toHaveBeenCalledWith(tx, 'user-1', 'pro');
-    expect(createSchedule).toHaveBeenCalledWith(tx, 'user-1', body, { planTier: 'pro' });
+    expect(assertScheduleQuota).toHaveBeenCalledWith(tx, 'user-1', 'premium');
+    expect(createSchedule).toHaveBeenCalledWith(tx, 'user-1', body, { planTier: 'premium' });
   });
 
-  it('holds a lapsed Pro subscription to the Free schedule allowance', async () => {
+  it('holds a lapsed Premium subscription to the Free schedule allowance', async () => {
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValueOnce({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'canceled',
     } as never);
     vi.mocked(assertScheduleQuota).mockRejectedValueOnce(
@@ -211,7 +211,7 @@ describe('/api/schedules', () => {
 
   it('tells a paid plan at its ceiling apart from a plan without schedules', async () => {
     vi.mocked(assertScheduleQuota).mockRejectedValueOnce(
-      new ScheduleLimitError('This plan can have up to 5 scheduled tasks.', 'pro', 5),
+      new ScheduleLimitError('This plan can have up to 5 scheduled tasks.', 'premium', 5),
     );
 
     const response = await POST(

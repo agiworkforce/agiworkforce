@@ -203,7 +203,7 @@ function modelOnPlanOnly(included: string, excluded: string): string {
   return model.id;
 }
 
-const MAX_ONLY_MODEL = modelOnPlanOnly('max', 'pro');
+const MAX_ONLY_MODEL = modelOnPlanOnly('max', 'premium');
 const BASIC_MODEL = modelOnPlanOnly('basic', 'free');
 
 describe('applyAgentTurnConfig', () => {
@@ -264,7 +264,7 @@ describe('applyAgentTurnConfig', () => {
       'basic',
     );
     expect(request.model).toBe('auto');
-    expect(agentModelFor(null, { model: MAX_ONLY_MODEL }, 'pro')).toBeNull();
+    expect(agentModelFor(null, { model: MAX_ONLY_MODEL }, 'premium')).toBeNull();
     expect(agentModelFor('auto', { model: MAX_ONLY_MODEL }, 'max')).toBe(MAX_ONLY_MODEL);
   });
 });

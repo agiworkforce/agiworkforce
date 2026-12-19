@@ -145,7 +145,7 @@ export function ReferralsSection() {
   const shareLink = async (link: string, program: ReferralProgram) => {
     setNotice(null);
     const title = `Join me on ${SITE_NAME}`;
-    const text = `Try ${SITE_NAME} with ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.pro.label} free.`;
+    const text = `Try ${SITE_NAME} with ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.premium.label} free.`;
     if (!canShare) {
       window.location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${text}\n\n${link}`)}`;
       return;
@@ -166,7 +166,7 @@ export function ReferralsSection() {
         <h1 className="text-h1 text-foreground max-md:font-medium">Referrals</h1>
         <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
           {program
-            ? `Friends get ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.pro.label} free. You each get ${wholeCredits(program.rewardCredits)} after their first payment.`
+            ? `Friends get ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.premium.label} free. You each get ${wholeCredits(program.rewardCredits)} after their first payment.`
             : `Invite friends to ${SITE_NAME} and earn bonus credits when they subscribe.`}
         </p>
       </header>
@@ -309,8 +309,8 @@ export function ReferralsSection() {
             </h2>
             <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>
-                A friend who signs up with your link and starts {BILLING_PLAN_PRICING.pro.label}{' '}
-                gets {program.friendTrialDays} days free. {BILLING_PLAN_PRICING.pro.label} then
+                A friend who signs up with your link and starts {BILLING_PLAN_PRICING.premium.label}{' '}
+                gets {program.friendTrialDays} days free. {BILLING_PLAN_PRICING.premium.label} then
                 renews at its normal price unless they cancel before the trial ends.
               </li>
               <li>

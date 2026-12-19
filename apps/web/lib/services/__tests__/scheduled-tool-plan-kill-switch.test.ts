@@ -41,7 +41,7 @@ const MODEL = requireProviderDefaultModel('anthropic');
 const SUBJECT = unattendedKillSwitchSubject({
   userId: 'user-owner',
   organizationId: null,
-  plan: 'pro',
+  plan: 'premium',
 });
 
 function gate(closed: readonly KillSwitchCapability[], tenantLockedDown = false) {
@@ -60,7 +60,7 @@ function plan() {
     db: {} as never,
     userId: 'user-owner',
     organizationId: null,
-    planTier: 'pro',
+    planTier: 'premium',
     provider: 'anthropic',
     model: MODEL,
     webAllowed: true,

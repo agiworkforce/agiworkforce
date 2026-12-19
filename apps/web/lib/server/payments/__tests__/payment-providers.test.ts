@@ -123,7 +123,7 @@ describe('the Stripe adapter', () => {
       status: 'complete',
       payment_status: 'paid',
       client_reference_id: 'user_1',
-      metadata: { plan_tier: 'pro' },
+      metadata: { plan_tier: 'premium' },
       amount_total: 2000,
       currency: 'usd',
       created: SUBSCRIPTION_START,
@@ -132,7 +132,7 @@ describe('the Stripe adapter', () => {
     } as unknown as Stripe.Checkout.Session);
 
     expect(purchase.ownerReference).toBe('user_1');
-    expect(purchase.planTier).toBe('pro');
+    expect(purchase.planTier).toBe('premium');
     expect(purchase.state).toBe('paid');
     expect(purchase.amount).toEqual({ currency: 'USD', minorUnits: 2000 });
   });
@@ -239,21 +239,21 @@ describe('provider resolution from a stored subscription row', () => {
   it('picks the provider that owns the row', () => {
     expect(
       resolvePaymentProviderForSubscription({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         stripe_subscription_id: 'sub_123456789012345',
       })?.id,
     ).toBe('stripe');
     expect(
       resolvePaymentProviderForSubscription({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         apple_original_transaction_id: 'apple_1',
       })?.id,
     ).toBe('apple');
     expect(
       resolvePaymentProviderForSubscription({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         google_purchase_token: 'token_1',
       })?.id,
@@ -263,7 +263,7 @@ describe('provider resolution from a stored subscription row', () => {
   it('resolves no provider for a row with contradictory owners', () => {
     expect(
       resolvePaymentProviderForSubscription({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         apple_original_transaction_id: 'apple_1',
         google_purchase_token: 'token_1',

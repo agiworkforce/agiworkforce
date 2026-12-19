@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 82. Usage dashboard and limit UI
 
-107 open gaps that touch this area. Area page: [20-features/082-usage-dashboard-and-limit-ui](../../20-features/082-usage-dashboard-and-limit-ui/README.md).
+108 open gaps that touch this area. Area page: [20-features/082-usage-dashboard-and-limit-ui](../../20-features/082-usage-dashboard-and-limit-ui/README.md).
 
 ## CMP-C16
 
@@ -998,3 +998,13 @@ revision: "f51d16e747"
 - Features: [F082-12](../../20-features/082-usage-dashboard-and-limit-ui/F082-12-resume-after-reset-preference.md)
 - Detail: Affects: Those apps. Work needed: Optional.
 - Evidence: No code found
+
+## GAP-F082-12-PARTLY
+
+**Resume-after-reset preference: partly built on Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Desktop
+- Features: [F082-12](../../20-features/082-usage-dashboard-and-limit-ui/F082-12-resume-after-reset-preference.md)
+- Requirement items: S82.28
+- Detail: Desktop S82.28: web UI reachable in hosted desktop, but push targets registered browsers/mobile; no Electron registration found; no auto-resume option (notify only)

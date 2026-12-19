@@ -3337,7 +3337,7 @@ const PLAN_FLOOR_MANAGED_COMMERCIAL_STATUSES = new Set([
 ]);
 const PLAN_FLOOR_NAMED_TABLES = [
   { table: 'economy', plan: 'basic' },
-  { table: 'pro_additions', plan: 'pro' },
+  { table: 'premium_additions', plan: 'premium' },
   { table: 'flagship_additions', plan: 'max' },
 ];
 
@@ -3392,7 +3392,7 @@ function planFloorsAt(catalog, managedModelKeys, asOfMs) {
   const tables = catalog.tierAllowedModels ?? {};
   const named = (table) => new Set(tables[table] ?? []);
   const flagship = named('flagship_additions');
-  const pro = named('pro_additions');
+  const pro = named('premium_additions');
   const economy = named('economy');
   let running = 0;
   const ceilings = PLAN_FLOOR_NAMED_TABLES.map(({ table, plan }) => {
@@ -3407,7 +3407,7 @@ function planFloorsAt(catalog, managedModelKeys, asOfMs) {
   for (const [modelKey, model] of Object.entries(catalog.models)) {
     let floor = null;
     if (flagship.has(modelKey)) floor = 'max';
-    else if (pro.has(modelKey)) floor = 'pro';
+    else if (pro.has(modelKey)) floor = 'premium';
     else if (economy.has(modelKey)) floor = model.tierPolicy?.minTier === 'free' ? 'free' : 'basic';
     else if (managedModelKeys.has(modelKey) && PLAN_FLOOR_CHAT_MODEL_TYPES.has(model.modelType)) {
       const price = planFloorEffectivePrice(model, asOfMs);

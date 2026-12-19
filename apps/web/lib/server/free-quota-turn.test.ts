@@ -219,7 +219,7 @@ const API_KEY = 'fixture-provider-key';
 const USER_ID = 'fixture-user';
 const ARTIFACT_URL = 'https://provider.example/generated/artifact';
 const MEDIA_ASSET_ID = 'a2d14f7e-0b3d-40c7-952d-987e841033c5';
-const MEDIA_PLAN = 'max_15x';
+const MEDIA_PLAN = 'ultra';
 const OVER_CLIP_WARNING = expect.stringContaining('more seconds than the catalogued clip length');
 const inventory = loadFreePools().inventory!;
 const NOW = freeQuotaFixtureNow(inventory);
@@ -906,7 +906,7 @@ describe('a chat inside a project on a free model', () => {
     id: FILE_ID,
     file_name: 'pricing.md',
     summary: 'Tier table',
-    extracted_text: 'Pro costs $20 per month.',
+    extracted_text: 'Premium costs $20 per month.',
     extracted_anchors: null,
   };
   const PRICING_CHAT = [
@@ -915,7 +915,7 @@ describe('a chat inside a project on a free model', () => {
       title: 'Pricing chat',
       updated_at: '2026-10-01T12:00:00.000Z',
       role: 'user',
-      content: 'Should Pro stay at twenty dollars?',
+      content: 'Should Premium stay at twenty dollars?',
       created_at: '2026-10-01T11:59:00.000Z',
     },
   ];
@@ -994,7 +994,7 @@ describe('a chat inside a project on a free model', () => {
         model: chatModel,
         conversation_id: '52d14f7e-0b3d-40c7-952d-987e841033c5',
         assistant_message_id: '62d14f7e-0b3d-40c7-952d-987e841033c5',
-        messages: [{ role: 'user', content: 'What does Pro cost?' }],
+        messages: [{ role: 'user', content: 'What does Premium cost?' }],
         ...request,
       }),
     );
@@ -1031,8 +1031,8 @@ describe('a chat inside a project on a free model', () => {
     expect(response.status).toBe(200);
     const system = systemMessages().join('\n');
     expect(system).toContain('Answer in Spanish.');
-    expect(system).toContain('Pro costs $20 per month.');
-    expect(system).toContain('Should Pro stay at twenty dollars?');
+    expect(system).toContain('Premium costs $20 per month.');
+    expect(system).toContain('Should Premium stay at twenty dollars?');
     expect(system).toContain('Quotes prices in euros.');
     expect(
       readProjectSourcesHeaderValue(response.headers.get(PROJECT_FILE_CITATIONS_HEADER)),
@@ -1061,14 +1061,14 @@ describe('a chat inside a project on a free model', () => {
 
     const system = systemMessages().join('\n');
     expect(system).toContain('Answer in Spanish.');
-    expect(system).toContain('Pro costs $20 per month.');
+    expect(system).toContain('Premium costs $20 per month.');
     expect(system).not.toContain('Pricing chat');
-    expect(system).not.toContain('Should Pro stay at twenty dollars?');
+    expect(system).not.toContain('Should Premium stay at twenty dollars?');
   });
 
   it('withdraws other chats a workspace keeps out of memory before the project budget is spent', async () => {
     const quoted = (marker: string) =>
-      `${marker} Pro costs $20 per month. ${'"'.repeat(8_300)}`.padEnd(15_000, 'x');
+      `${marker} Premium costs $20 per month. ${'"'.repeat(8_300)}`.padEnd(15_000, 'x');
     const siblingRows = Array.from({ length: 10 }, (_, index) => {
       const id = `4f6c2a4e-8d3b-4c5a-9e7f-0a1b2c3d4e${String(index).padStart(2, '0')}`;
       return ['user', 'assistant'].map((role) => ({

@@ -67,12 +67,12 @@ import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-
 import { getBillingPlanPricing } from '@agiworkforce/types';
 import { UpgradeOrderPanel } from './UpgradeOrderPanel';
 
-const PRO_SUBSCRIBER: SubscriptionPlan = {
-  tier: 'pro',
-  display_name: 'Pro',
+const PREMIUM_SUBSCRIBER: SubscriptionPlan = {
+  tier: 'premium',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
   subscription_source: 'stripe',
 };
 
@@ -106,9 +106,9 @@ function servePlanPrices(basicMonthly: { amountMinor: number; currency: string }
         requestedCurrency: basicMonthly.currency,
         plans: {
           basic: { monthly: { ...basicMonthly, localized: true, checkoutReady: true } },
-          pro: {},
+          premium: {},
           max: {},
-          max_15x: {},
+          ultra: {},
           team: {},
         },
       }),
@@ -123,7 +123,7 @@ const PRORATED_PREVIEW = {
   recurring: { amountCents: 10_000, currency: 'usd', taxBehavior: 'exclusive' as const },
   charge: {
     lineItems: [
-      { description: 'Unused time on Pro', amountCents: -1_404 },
+      { description: 'Unused time on Premium', amountCents: -1_404 },
       { description: 'Remaining time on Max', amountCents: 10_000 },
     ],
     subtotalCents: 8_596,
@@ -147,7 +147,7 @@ describe('UpgradeOrderPanel', () => {
     vi.clearAllMocks();
     waitlistState.status = null;
     waitlistState.checking = false;
-    holdAccount(PRO_SUBSCRIBER);
+    holdAccount(PREMIUM_SUBSCRIBER);
     paymentMocks.previewUpgrade.mockResolvedValue(PRORATED_PREVIEW);
     paymentMocks.upgradePlanMidCycle.mockResolvedValue({ activation: 'webhook_pending' });
     paymentMocks.fetchSavedPaymentMethods.mockResolvedValue([
@@ -293,7 +293,7 @@ describe('UpgradeOrderPanel', () => {
     const terms = within(order).getAllByRole('term');
     const definitions = within(order).getAllByRole('definition');
     expect(terms.map((term) => term.textContent)).toEqual([
-      `Unused time on ${getBillingPlanPricing('pro').label}`,
+      `Unused time on ${getBillingPlanPricing('premium').label}`,
       `${getBillingPlanPricing('max').label}, monthly`,
       'Subtotal',
       'Tax',

@@ -16943,7 +16943,7 @@ function buildUI(): void {
     }
 
     setManagedCloudChatState('unavailable', {
-      message: t('spQuotaProRequired'),
+      message: t('spQuotaPremiumRequired'),
       action: 'upgrade',
       actionLabel: t('spGateViewPlans'),
     });

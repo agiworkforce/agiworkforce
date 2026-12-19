@@ -35,12 +35,12 @@ const TINY_MODEL: LocalModel = {
   sizeBillion: 0.13452,
 };
 
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
-  tier: 'pro',
-  display_name: 'Pro',
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
+  tier: 'premium',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 let snapshot: LocalModelSnapshot;
@@ -92,7 +92,7 @@ beforeEach(() => {
   snapshot = { granted: false, servers: [reachable] };
   listedModels = [LOCAL_MODEL];
   useLocalModelSelection.getState().select(null);
-  useBillingStore.setState({ subscription: PRO_SUBSCRIPTION, unauthenticated: false });
+  useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION, unauthenticated: false });
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue(new Response(JSON.stringify({ models: [] }), { status: 200 })),

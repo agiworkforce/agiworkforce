@@ -200,12 +200,12 @@ describe('CompareScreen Cloud account isolation', () => {
   });
 
   it('starts a comparison using two distinct models available to the current paid plan', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     render(<CompareScreen />);
     fireEvent.press(screen.getByLabelText('Send comparison prompt'));
 
     const selected = mockStreamChat.mock.calls.map((call) => (call[0] as { model: string }).model);
-    const eligible = getCloudModelsForTier('pro').map((model) => model.id);
+    const eligible = getCloudModelsForTier('premium').map((model) => model.id);
     expect(selected).toHaveLength(2);
     expect(selected[0]).not.toBe(selected[1]);
     expect(selected.every((id) => eligible.includes(id))).toBe(true);

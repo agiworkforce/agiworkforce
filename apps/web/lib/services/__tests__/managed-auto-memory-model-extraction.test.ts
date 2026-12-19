@@ -38,7 +38,7 @@ function processed(
 ): ProcessedRequest {
   return {
     requestId: 'request-1',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     autoMemoryFacts: ["User's name is Sid"],
     autoMemorySourceText: 'My name is Sid. I just moved to Berlin.',
     promptVariants: STAGED_EXTRACTION_PROMPTS,
@@ -107,7 +107,7 @@ describe('recordManagedAutoMemoryTurn, model extraction flag', () => {
     expect(hoisted.extract).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'My name is Sid. I just moved to Berlin.',
-        planTier: 'pro',
+        planTier: 'premium',
         db: { query },
       }),
     );

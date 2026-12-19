@@ -158,11 +158,11 @@ function gatewayResponse(url) {
       return {
         object: 'list',
         data: [{ id: 'auto' }],
-        x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: [] },
+        x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: [] },
       };
     case '/api/usage':
       return {
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         usage_percentage: 12,
         usage_reset_at: minutesAgo(-600),
         has_usage_remaining: true,
@@ -186,11 +186,11 @@ function gatewayResponse(url) {
         created_at: null,
         updated_at: 0,
         plan: {
-          tier: 'pro',
+          tier: 'premium',
           display_name: '',
           status: 'active',
           current_period_end: null,
-          effective_tier: 'pro',
+          effective_tier: 'premium',
         },
         feature_flags: { advanced_model_access: true },
         routing_preferences: {},

@@ -36,7 +36,7 @@ const USER = 'user_a';
 
 function usageSummary() {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: 42,
     usage_reset_at: '2026-09-01T00:00:00.000Z',
     has_usage_remaining: true,
@@ -56,7 +56,7 @@ describe('resolveSupportAccountContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_end: new Date('2026-09-01T00:00:00.000Z'),
       stripe_subscription_id: 'sub_1',
@@ -99,15 +99,15 @@ describe('resolveSupportAccountContext', () => {
 
   it('reports the plan honestly, keeping raw and effective tier apart', async () => {
     mocks.getSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'canceled',
       current_period_end: null,
       stripe_subscription_id: 'sub_1',
     });
     const context = await resolveSupportAccountContext(callerDb, USER);
-    expect(context.plan.tier).toBe('pro');
+    expect(context.plan.tier).toBe('premium');
     expect(context.plan.status).toBe('canceled');
-    expect(context.plan.effectiveTier).not.toBe('pro');
+    expect(context.plan.effectiveTier).not.toBe('premium');
     expect(context.plan.subscriptionSource).toBe('stripe');
   });
 
@@ -116,7 +116,7 @@ describe('resolveSupportAccountContext', () => {
 
     it('gives a purchased plan its period end', async () => {
       mocks.getSubscription.mockResolvedValue({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         current_period_end: new Date(PERIOD_END),
         cancel_at_period_end: false,
@@ -129,7 +129,7 @@ describe('resolveSupportAccountContext', () => {
 
     it('gives a granted plan no period end, since nothing enforces it', async () => {
       mocks.getSubscription.mockResolvedValue({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         current_period_end: new Date(PERIOD_END),
         cancel_at_period_end: false,
@@ -141,7 +141,7 @@ describe('resolveSupportAccountContext', () => {
 
     it('gives a granted plan that is set to end its end date', async () => {
       mocks.getSubscription.mockResolvedValue({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         current_period_end: new Date(PERIOD_END),
         cancel_at_period_end: true,

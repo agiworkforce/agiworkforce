@@ -29,13 +29,13 @@ describe('selected connector eligibility', () => {
   it('requires an explicit ordinary-chat opt-in before consulting the kill switch', async () => {
     await expect(
       connectorsAllowedForTurn(request, USER, {
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         chatSurface: 'web',
       }),
     ).resolves.toBe(false);
     await expect(
       connectorsAllowedForTurn(request, USER, {
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         chatSurface: 'web',
         allowSelective: false,
       }),
@@ -44,7 +44,7 @@ describe('selected connector eligibility', () => {
 
     await expect(
       connectorsAllowedForTurn(request, USER, {
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         chatSurface: 'web',
         allowSelective: true,
       }),
@@ -57,7 +57,7 @@ describe('selected connector eligibility', () => {
       connectorsAllowedWithoutRequest({
         userId: USER,
         organizationId: null,
-        planTier: 'pro',
+        planTier: 'premium',
       }),
     ).resolves.toBe(false);
     expect(() => assertConnectorsReleased()).toThrow('Connectors are coming soon.');
@@ -71,7 +71,7 @@ describe('selected connector eligibility', () => {
         connectorsAllowedWithoutRequest({
           userId: USER,
           organizationId: 'org-1',
-          planTier: 'pro',
+          planTier: 'premium',
           surface: 'web',
           connectorId,
         }),
@@ -80,7 +80,7 @@ describe('selected connector eligibility', () => {
         expect.objectContaining({
           userId: USER,
           workspaceId: 'org-1',
-          plan: 'pro',
+          plan: 'premium',
           surface: 'web',
         }),
       );
@@ -131,7 +131,7 @@ describe('selected connector eligibility', () => {
     readKillSwitchGate.mockResolvedValueOnce({ capabilityAllowed: () => false });
     await expect(
       connectorsAllowedForTurn(request, USER, {
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         chatSurface: 'web',
         allowSelective: true,
       }),
@@ -141,7 +141,7 @@ describe('selected connector eligibility', () => {
       connectorsAllowedWithoutRequest({
         userId: USER,
         organizationId: null,
-        planTier: 'pro',
+        planTier: 'premium',
         connectorId: 'linear',
       }),
     ).resolves.toBe(false);

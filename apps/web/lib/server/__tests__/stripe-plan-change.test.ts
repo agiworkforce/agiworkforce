@@ -72,32 +72,32 @@ describe('Stripe billing cadence', () => {
       assertUpgradeBillingInterval(
         { interval: 'year', interval_count: 1 } as never,
         'monthly',
-        'max_15x',
+        'ultra',
       ),
     ).not.toThrow();
   });
 });
 
-const YEARLY_PRO = {
-  id: 'price_pro_yearly',
+const YEARLY_PREMIUM = {
+  id: 'price_premium_yearly',
   unit_amount: 20_000,
   currency: 'usd',
   recurring: { interval: 'year', interval_count: 1 },
 };
-const MONTHLY_PRO = {
-  id: 'price_pro_monthly',
+const MONTHLY_PREMIUM = {
+  id: 'price_premium_monthly',
   unit_amount: 2_000,
   currency: 'usd',
   recurring: { interval: 'month', interval_count: 1 },
 };
-const MONTHLY_AMOUNTS: Record<string, number> = { basic: 800, pro: 2_000, max: 10_000 };
+const MONTHLY_AMOUNTS: Record<string, number> = { basic: 800, premium: 2_000, max: 10_000 };
 
 function managedOn(
-  price: typeof YEARLY_PRO,
+  price: typeof YEARLY_PREMIUM,
   schedule: string | null = null,
 ): ManagedStripeSubscription {
   return {
-    row: { plan_tier: 'pro' },
+    row: { plan_tier: 'premium' },
     customerId: 'cus_yearly',
     subscriptionId: 'sub_yearly',
     subscription: {
@@ -114,9 +114,9 @@ function managedOn(
   } as unknown as ManagedStripeSubscription;
 }
 
-describe('a yearly Pro subscription after individual plans became monthly only', () => {
+describe('a yearly Premium subscription after individual plans became monthly only', () => {
   beforeEach(() => {
-    pricing.resolvePlanTier.mockReset().mockReturnValue('pro');
+    pricing.resolvePlanTier.mockReset().mockReturnValue('premium');
     pricing.getPriceSelectionForCurrency
       .mockReset()
       .mockImplementation(async (plan: string, interval: string) =>
@@ -131,7 +131,7 @@ describe('a yearly Pro subscription after individual plans became monthly only',
   });
 
   it('keeps renewing yearly and offers only monthly prices to move to', async () => {
-    const state = await readPlanChangeState({} as Stripe, managedOn(YEARLY_PRO));
+    const state = await readPlanChangeState({} as Stripe, managedOn(YEARLY_PREMIUM));
 
     expect(state.price).toEqual({ amountCents: 20_000, currency: 'usd', interval: 'yearly' });
     expect(state.scheduledChange).toBeNull();
@@ -139,7 +139,7 @@ describe('a yearly Pro subscription after individual plans became monthly only',
       { plan: 'basic', price: { amountCents: 800, currency: 'usd', interval: 'monthly' } },
     ]);
     expect(state.cadenceSwitch).toEqual({
-      plan: 'pro',
+      plan: 'premium',
       price: { amountCents: 2_000, currency: 'usd', interval: 'monthly' },
     });
     expect(pricing.getPriceSelectionForCurrency).not.toHaveBeenCalledWith(
@@ -150,16 +150,16 @@ describe('a yearly Pro subscription after individual plans became monthly only',
   });
 
   it('offers no cadence switch to a subscription already billed monthly', async () => {
-    const state = await readPlanChangeState({} as Stripe, managedOn(MONTHLY_PRO));
+    const state = await readPlanChangeState({} as Stripe, managedOn(MONTHLY_PREMIUM));
 
     expect(state.cadenceSwitch).toBeNull();
   });
 
-  it('schedules the switch to monthly Pro for the end of the yearly term', async () => {
+  it('schedules the switch to monthly Premium for the end of the yearly term', async () => {
     const phase = {
       start_date: 1_760_000_000,
       end_date: 1_800_000_000,
-      items: [{ price: 'price_pro_yearly', quantity: 1 }],
+      items: [{ price: 'price_premium_yearly', quantity: 1 }],
       discounts: [],
       trial_end: null,
     };
@@ -174,7 +174,12 @@ describe('a yearly Pro subscription after individual plans became monthly only',
       },
     };
 
-    await scheduleDowngrade(stripe as unknown as Stripe, managedOn(YEARLY_PRO), 'pro', 'key-1');
+    await scheduleDowngrade(
+      stripe as unknown as Stripe,
+      managedOn(YEARLY_PREMIUM),
+      'premium',
+      'key-1',
+    );
 
     expect(stripe.subscriptionSchedules.update).toHaveBeenCalledWith(
       'sub_sched_1',
@@ -183,9 +188,9 @@ describe('a yearly Pro subscription after individual plans became monthly only',
         phases: [
           expect.objectContaining({ end_date: phase.end_date }),
           expect.objectContaining({
-            items: [{ price: 'price_pro_monthly', quantity: 1 }],
+            items: [{ price: 'price_premium_monthly', quantity: 1 }],
             duration: { interval: 'month', interval_count: 1 },
-            metadata: { plan_tier: 'pro' },
+            metadata: { plan_tier: 'premium' },
           }),
         ],
       }),
@@ -195,7 +200,7 @@ describe('a yearly Pro subscription after individual plans became monthly only',
 
   it('refuses the same switch for a subscription already billed monthly', async () => {
     await expect(
-      scheduleDowngrade({} as Stripe, managedOn(MONTHLY_PRO), 'pro', 'key-2'),
+      scheduleDowngrade({} as Stripe, managedOn(MONTHLY_PREMIUM), 'premium', 'key-2'),
     ).rejects.toThrow(/not a smaller plan/i);
   });
 
@@ -208,13 +213,13 @@ describe('a yearly Pro subscription after individual plans became monthly only',
           phases: [
             {
               start_date: 1_760_000_000,
-              items: [{ price: YEARLY_PRO, quantity: 1 }],
+              items: [{ price: YEARLY_PREMIUM, quantity: 1 }],
               metadata: {},
             },
             {
               start_date: 1_800_000_000,
-              items: [{ price: MONTHLY_PRO, quantity: 1 }],
-              metadata: { plan_tier: 'pro' },
+              items: [{ price: MONTHLY_PREMIUM, quantity: 1 }],
+              metadata: { plan_tier: 'premium' },
             },
           ],
         })),
@@ -223,11 +228,11 @@ describe('a yearly Pro subscription after individual plans became monthly only',
 
     const state = await readPlanChangeState(
       stripe as unknown as Stripe,
-      managedOn(YEARLY_PRO, 'sub_sched_1'),
+      managedOn(YEARLY_PREMIUM, 'sub_sched_1'),
     );
 
     expect(state.scheduledChange).toEqual({
-      plan: 'pro',
+      plan: 'premium',
       effectiveAt: new Date(1_800_000_000 * 1000).toISOString(),
       price: { amountCents: 2_000, currency: 'usd', interval: 'monthly' },
     });
@@ -238,7 +243,7 @@ describe('classifyPlanChange', () => {
   it('allows a strictly higher tier as a tier upgrade', () => {
     expect(
       classifyPlanChange({
-        currentTier: 'pro',
+        currentTier: 'premium',
         targetPlan: 'max',
         requestedSeats: 1,
         currentSeats: 1,
@@ -281,8 +286,8 @@ describe('classifyPlanChange', () => {
 
   it('refuses a same-tier "change" on a per-account plan', () => {
     const decision = classifyPlanChange({
-      currentTier: 'pro',
-      targetPlan: 'pro',
+      currentTier: 'premium',
+      targetPlan: 'premium',
       requestedSeats: 1,
       currentSeats: 1,
     });
@@ -292,8 +297,8 @@ describe('classifyPlanChange', () => {
   it('refuses a downgrade', () => {
     expect(
       classifyPlanChange({
-        currentTier: 'max_15x',
-        targetPlan: 'pro',
+        currentTier: 'ultra',
+        targetPlan: 'premium',
         requestedSeats: 1,
         currentSeats: 1,
       }).allowed,
@@ -301,7 +306,7 @@ describe('classifyPlanChange', () => {
     expect(
       classifyPlanChange({
         currentTier: 'team',
-        targetPlan: 'pro',
+        targetPlan: 'premium',
         requestedSeats: 1,
         currentSeats: 4,
       }).allowed,
@@ -309,7 +314,7 @@ describe('classifyPlanChange', () => {
   });
 
   it('keeps the tier order both upgrade routes share', () => {
-    expect(isUpgrade('pro', 'team')).toBe(true);
+    expect(isUpgrade('premium', 'team')).toBe(true);
     expect(isUpgrade('team', 'max')).toBe(true);
     expect(isUpgrade('max', 'team')).toBe(false);
     expect(isUpgrade('free', 'basic')).toBe(true);
@@ -336,7 +341,7 @@ describe('per-seat organization plans are fenced off the individual upgrade path
   it('refuses leaving a Team org for the top individual plan', () => {
     const decision = classifyPlanChange({
       currentTier: 'team',
-      targetPlan: 'max_15x',
+      targetPlan: 'ultra',
       requestedSeats: 1,
       currentSeats: 10,
     });
@@ -344,10 +349,10 @@ describe('per-seat organization plans are fenced off the individual upgrade path
   });
 
   it('refuses entering Team from a personal plan, which would have no organization', () => {
-    expect(isUpgrade('pro', 'team')).toBe(true);
+    expect(isUpgrade('premium', 'team')).toBe(true);
 
     const decision = classifyPlanChange({
-      currentTier: 'pro',
+      currentTier: 'premium',
       targetPlan: 'team',
       requestedSeats: 25,
       currentSeats: 1,
@@ -372,7 +377,7 @@ describe('per-seat organization plans are fenced off the individual upgrade path
   it('still allows ordinary individual upgrades', () => {
     expect(
       classifyPlanChange({
-        currentTier: 'pro',
+        currentTier: 'premium',
         targetPlan: 'max',
         requestedSeats: 1,
         currentSeats: 1,

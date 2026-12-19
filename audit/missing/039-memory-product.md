@@ -23,9 +23,3 @@ nothing is left.
 - Done when: The user can read a summary of the preferences the assistant has learned from memory.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S39.25: Agent-specific Memory.
-
-- Done when: A custom agent or assistant can keep its own memory, separate from the user's personal memory, and the user can review it.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome

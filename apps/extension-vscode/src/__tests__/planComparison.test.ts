@@ -14,8 +14,8 @@ import {
   planUsagePhrase,
 } from '../features/account-auth/planComparison';
 
-const PRO = BILLING_PLAN_PRICING.pro.label;
-const ULTRA = BILLING_PLAN_PRICING.max_15x.label;
+const PRO = BILLING_PLAN_PRICING.premium.label;
+const ULTRA = BILLING_PLAN_PRICING.ultra.label;
 
 function labelsOf(capabilities: readonly (keyof typeof BILLING_PLAN_CAPABILITY_LABELS)[]): string {
   return capabilities.map((capability) => planCapabilityLabel(capability)).join(', ');
@@ -26,23 +26,23 @@ describe('plan comparison', () => {
     expect(COMPARED_PLANS).toEqual([
       'free',
       'basic',
-      'pro',
+      'premium',
       'max',
-      'max_15x',
+      'ultra',
       'team',
       'enterprise',
     ]);
     expect(planComparisonRows(null).map((row) => row.label)).toEqual(
       COMPARED_PLANS.map((plan) => BILLING_PLAN_PRICING[plan].label),
     );
-    expect(planComparisonRows(null).find((row) => row.plan === 'max_15x')?.label).toBe(ULTRA);
+    expect(planComparisonRows(null).find((row) => row.plan === 'ultra')?.label).toBe(ULTRA);
   });
 
   it('states each plan relative to the plan below it, never in credits or dollars', () => {
     expect(planUsagePhrase('basic')).toBe('');
-    expect(planUsagePhrase('pro')).toBe('');
+    expect(planUsagePhrase('premium')).toBe('');
     expect(planUsagePhrase('max')).toBe(`5x more usage than ${PRO}`);
-    expect(planUsagePhrase('max_15x')).toBe(`10x more weekly usage than ${PRO}`);
+    expect(planUsagePhrase('ultra')).toBe(`10x more weekly usage than ${PRO}`);
     expect(planUsagePhrase('team')).toBe(`Same usage as ${PRO} for every seat`);
     expect(planUsagePhrase('free')).toBe('A usage allowance on everyday models');
     expect(planUsagePhrase('enterprise')).toBe('Usage set by your contract');
@@ -76,14 +76,14 @@ describe('plan comparison', () => {
   });
 
   it('lists only plans above the current one, each with just what it adds', () => {
-    const rows = planComparisonRows('pro');
+    const rows = planComparisonRows('premium');
     const byPlan = new Map(rows.map((row) => [row.plan, row]));
 
-    expect(rows.map((row) => row.plan)).toEqual(['max', 'max_15x', 'team', 'enterprise']);
-    expect(byPlan.get('max_15x')?.features).toBe(BILLING_PLAN_CAPABILITY_LABELS.video_generation);
+    expect(rows.map((row) => row.plan)).toEqual(['max', 'ultra', 'team', 'enterprise']);
+    expect(byPlan.get('ultra')?.features).toBe(BILLING_PLAN_CAPABILITY_LABELS.video_generation);
     expect(byPlan.get('team')?.features).toBe(BILLING_PLAN_CAPABILITY_LABELS.team_admin);
     expect(byPlan.get('enterprise')?.features).toBe(
-      labelsOf(billingPlanCapabilitiesAddedOver('enterprise', 'pro')),
+      labelsOf(billingPlanCapabilitiesAddedOver('enterprise', 'premium')),
     );
     for (const row of rows) {
       expect(row.features).not.toMatch(/Included|No features beyond|Adds over/);
@@ -93,7 +93,7 @@ describe('plan comparison', () => {
 
   it('never offers a plan the account already has or has passed', () => {
     expect(planComparisonRows('free').map((row) => row.plan)).not.toContain('free');
-    expect(planComparisonRows('max_15x').map((row) => row.plan)).not.toContain('max');
+    expect(planComparisonRows('ultra').map((row) => row.plan)).not.toContain('max');
     expect(planComparisonRows('enterprise')).toEqual([]);
   });
 

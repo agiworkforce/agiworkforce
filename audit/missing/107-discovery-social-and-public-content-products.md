@@ -66,12 +66,6 @@ nothing is left.
 - Wave: 5
 - Build on: web, desktop, mobile
 
-## S107.16: Block/mute controls.
-
-- Done when: A user can block or mute another user or creator so their content no longer appears.
-- Wave: 5
-- Build on: web, desktop, mobile
-
 ## S107.17: Feed-personalization controls.
 
 - Done when: A user can tune what a feed recommends (more/less like this, not interested, reset).

@@ -6,7 +6,7 @@ aliases: ["Connector approval in temporary chat", "withoutStandingApprovals", "A
 area: "41 Temporary and private experiences"
 available_on: ["web", "desktop", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "missing", cli: "missing", vscode: "missing", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S41.07"]
 depends_on: ["surface:web", "surface:chrome", "surface:mobile", "mode:cloud", "SYS-connectors-plugins-and-skills", "SYS-agents-tools-and-automation", "SYS-chat-turn-pipeline", "F041-01", "F041-02", "api:POST /api/llm/v1/chat/completions"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | not built | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

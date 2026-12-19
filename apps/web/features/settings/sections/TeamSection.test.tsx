@@ -438,7 +438,7 @@ describe('TeamSection', () => {
 
   it('shows an honest gated empty state to plans without team_admin', () => {
     state.access = {
-      plan: 'max_15x',
+      plan: 'ultra',
       canManageTeam: false,
       maxMembers: null,
       seatsConsumed: null,
@@ -457,7 +457,7 @@ describe('TeamSection', () => {
     expect(screen.getByText(/Choose at least 2 Team seats/i)).toBeVisible();
     expect(
       screen.getByText(
-        new RegExp(`Your current plan is ${getBillingPlanPricing('max_15x').label}\\.`, 'i'),
+        new RegExp(`Your current plan is ${getBillingPlanPricing('ultra').label}\\.`, 'i'),
       ),
     ).toBeVisible();
     expect(screen.queryByText(/Max_15x/)).toBeNull();

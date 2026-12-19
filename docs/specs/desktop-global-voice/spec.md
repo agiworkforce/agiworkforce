@@ -1,8 +1,9 @@
 # Desktop global voice
 
-Status: Current
+Status: In progress: the global shortcut ships; system-wide dictation stays refused (gates below)
+Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Desktop dictation
-Last updated: 2026-11-11
+Last updated: 2026-12-12
 
 An OS-global dictation shortcut for the desktop product, and the ledger that
 says why system-wide dictation is still refused in the native shell. Replaces
@@ -10,6 +11,18 @@ the plan document deleted in commit 9e800bba6d, whose phase list survives only i
 git; the gates it defined are reproduced below with their measured
 state so no one has to recover a deleted file to know where the feature stands.
 Flaw: `DESKTOP-SYSTEM-DICTATION-UNWIRED-01`.
+
+## Status on 2026-12-12
+
+- The shortcut table, `HOST_SHORTCUT_CHOICES`, `defaultHostShortcut`, `DEFAULT_SHORTCUTS` in
+  `apps/desktop/electron/garnishCore.ts` and the language rule were re-read on origin/main and match
+  this document.
+- `system_dictation_available()` is still a compile-time `false`
+  (`apps/desktop/src-tauri/src/features/speech/dictation/coordinator.rs:36`). The dictation code
+  has not changed since `97f0b01d49` (2026-09-05), and the gate table below is therefore still the
+  state measured on 2026-09-05; no gate was re-measured on 2026-12-12.
+- The open work is `DESKTOP-SYSTEM-DICTATION-UNWIRED-01` in `audit/registers/known-flaws.md`.
+  Nothing else tracks it.
 
 ## Two shells, two different jobs
 

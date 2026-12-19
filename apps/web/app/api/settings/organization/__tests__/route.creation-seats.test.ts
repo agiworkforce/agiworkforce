@@ -163,7 +163,7 @@ describe('POST /api/settings/organization, purchased seats', () => {
   });
 
   it('does not invent seats for a plan that is not sold by the seat', async () => {
-    stubQueries(subscriptionRow({ plan_tier: 'pro' }));
+    stubQueries(subscriptionRow({ plan_tier: 'premium' }));
 
     const response = await POST(createRequest());
 

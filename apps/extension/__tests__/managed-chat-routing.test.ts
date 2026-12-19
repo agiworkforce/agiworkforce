@@ -71,7 +71,7 @@ describe('Chrome Managed Cloud routing', () => {
     const decision = resolveChromeManagedChatRoute({
       selection: 'auto',
       text: 'On this page, scroll to the Climate section and tell me the record high temperature.',
-      subscriptionTier: 'max_15x',
+      subscriptionTier: 'ultra',
       history: [],
     });
 
@@ -144,7 +144,7 @@ describe('Chrome Managed Cloud routing', () => {
         const direct = resolveAutoRoute({
           selection: 'auto',
           taskType: 'computer-use',
-          subscriptionTier: 'max_15x',
+          subscriptionTier: 'ultra',
           trustMode: 'managed_cloud',
           runtimeProfileId: CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
           admittedModelKeys: admitted,
@@ -153,7 +153,7 @@ describe('Chrome Managed Cloud routing', () => {
         const chain = resolveChromeManagedChatRoute({
           selection: 'auto',
           text,
-          subscriptionTier: 'max_15x',
+          subscriptionTier: 'ultra',
           history: [],
           admittedModelKeys: admitted,
         });
@@ -168,7 +168,7 @@ describe('Chrome Managed Cloud routing', () => {
       const decision = resolveChromeManagedChatRoute({
         selection: 'auto',
         text: ACTION_TEXT,
-        subscriptionTier: 'max_15x',
+        subscriptionTier: 'ultra',
         history: [],
         admittedModelKeys: admitted,
       });
@@ -182,7 +182,7 @@ describe('Chrome Managed Cloud routing', () => {
       const decision = resolveChromeManagedChatRoute({
         selection: 'auto',
         text,
-        subscriptionTier: 'max_15x',
+        subscriptionTier: 'ultra',
         history: [
           { role: 'user', content: 'Fill this form, do not submit.' },
           { role: 'assistant', content: 'Filled.' },
@@ -205,7 +205,7 @@ describe('Chrome Managed Cloud routing', () => {
         const request = {
           selection: 'auto',
           text,
-          subscriptionTier: 'max_15x',
+          subscriptionTier: 'ultra',
           history: [
             { role: 'user' as const, content: 'Fill this form ... do not submit.' },
             { role: 'assistant' as const, content: 'Filled.' },
@@ -229,7 +229,7 @@ describe('Chrome Managed Cloud routing', () => {
       const decision = resolveChromeManagedChatRoute({
         selection: named.id,
         text: 'Now add the phone number 555-0142 and submit the form.',
-        subscriptionTier: 'max_15x',
+        subscriptionTier: 'ultra',
         history: [],
         admittedModelKeys: new Set([served]),
       });

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0475: a read-only preview of Free usage admission
+-- Migration 0476: a read-only preview of Free usage admission
 --
 -- Why    : a Free account refused by a Free program stop (the shared daily
 --          budget, an early-access budget, a paused feature) still read

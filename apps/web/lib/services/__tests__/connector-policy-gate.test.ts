@@ -24,7 +24,7 @@ const {
   loggerError: vi.fn(),
   connectorsAllowed: vi.fn(async () => true),
   readPrimaryEmailState: vi.fn(),
-  resolveEntitledPlanTier: vi.fn(async (): Promise<string> => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async (): Promise<string> => 'premium'),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -173,7 +173,7 @@ describe('evaluateConnectorPolicyForUser', () => {
     expect(connectorsAllowed).toHaveBeenCalledWith({
       userId: USER,
       organizationId: ORG,
-      planTier: 'pro',
+      planTier: 'premium',
       surface: 'web',
       connectorId: 'github',
     });

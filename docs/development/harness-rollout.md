@@ -2,7 +2,8 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-05-21
+Last updated: 2026-12-12
+Checked: 2026-12-12
 Purpose: lock how AGI Workforce applies large-codebase coding-agent rollout patterns to this repo and to future AGI developer tooling.
 
 Source context: Claude Code at-scale guidance shared by the founder on 2026-05-21, including Anthropic's "How Claude Code works in large codebases" article: https://claude.com/blog/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start
@@ -28,13 +29,13 @@ For AGI Workforce, the harness is the repo structure, context files, hooks, skil
 ## Repo Application
 
 - Root `AGENTS.md` stays the canonical tool-neutral entry point. `CLAUDE.md` stays Claude-specific and points back to root truth.
-- Surface/path `AGENTS.md` files carry local high-risk rules only. Surface READMEs carry owner, purpose, layout, and commands.
+- Surface/path `AGENTS.md` files carry local high-risk rules only (today only `apps/web/AGENTS.md` exists; the other apps use their README). Surface READMEs carry owner, purpose, layout, and commands.
 - Service-layer architecture is part of the harness: agents should not duplicate provider, sandbox, database, generated-file, browser/computer-use, or transport mechanics across actions/routes when a shared service API is the right owner.
 - Agents should start in the narrowest owner path that matches the task when possible, while still reading root context through the documented read order.
 - Test and lint commands should be surface-scoped first. Run repo-wide checks when shared contracts, root docs, guardrails, boundaries, or generated-artifact policy changed.
 - Generated files, build output, screenshots, and reports must be ignored or placed under approved report/audit paths so agents do not waste context.
 - `docs/agent-context/repo-map.json`, `risk-map.json`, `commands.json`, and local READMEs are the codebase map. Keep them current instead of adding long prose to root context.
-- LSP support is a high-value future investment for TypeScript, Rust, Swift/Kotlin, and native extension work. Until then, use `rg`, typecheck errors, and local owner READMEs as the navigation baseline.
+- LSP support is a high-value investment. The TypeScript and Rust language-server plugins are enabled in `.claude/settings.json`; Swift/Kotlin and native extension work have none yet, so use `rg`, typecheck errors, and local owner READMEs there.
 - MCP and plugin work must follow the same privacy boundaries as the product: no silent Local to BYOK/Managed handoff, no unreviewed secret-bearing workflows.
 - Subagent runtimes need queryable snapshots before they become visual agent-manager surfaces. The minimum snapshot is id, model, status, creation time, max-turn budget, and whether a system prompt is active.
 

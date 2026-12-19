@@ -22,7 +22,7 @@ A routine is a saved prompt that the Cloud runs for you without you being presen
 | [F063-03](F063-03-what-a-run-may-use-sources-connectors-agent-model.md) | What a run may use: sources, connectors, agent, model | partly | partly | partly | partly | no | partly |
 | [F063-04](F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md) | When it runs: one-time, repeating, time zone, advanced rules | built | built | built | partly | n/a | partly |
 | [F063-05](F063-05-event-triggers-and-webhooks.md) | Event triggers and webhooks | built | built | partly | built | n/a | no |
-| [F063-06](F063-06-run-now-and-run-results.md) | Run now and run results | built | built | built | partly | built | partly |
+| [F063-06](F063-06-run-now-and-run-results.md) | Run now and run results | built | built | built | built | built | partly |
 | [F063-07](F063-07-pause-resume-edit-delete-share.md) | Pause, resume, edit, delete, share | partly | partly | partly | partly | partly | partly |
 | [F063-08](F063-08-cost-and-safety-controls-caps-notifications-approv.md) | Cost and safety controls: caps, notifications, approvals | built | built | partly | partly | built | partly |
 | [F063-09](F063-09-missed-runs-retries-and-held-runs.md) | Missed runs, retries and held runs | partly | partly | partly | partly | partly | partly |

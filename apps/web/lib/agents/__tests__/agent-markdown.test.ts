@@ -72,7 +72,7 @@ describe('Claude Code subagent markdown', () => {
   });
 
   it('keeps a full catalog model id and refuses a file without a name', () => {
-    const model = getModelsForTierAndSurface('max_15x', 'web/cloud-chat')[0];
+    const model = getModelsForTierAndSurface('ultra', 'web/cloud-chat')[0];
     expect(model).toBeDefined();
     const imported = agentFromSubagentMarkdown(
       `---\nname: helper\ndescription: Helps\nmodel: ${model!.id}\n---\nHelp.`,

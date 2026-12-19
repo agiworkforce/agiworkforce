@@ -94,7 +94,7 @@ const proSubscription = {
   ...freeSubscription,
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   stripe_subscription_id: 'stripe-sub-pro',
   stripe_price_id: 'stripe-price-pro',
 };

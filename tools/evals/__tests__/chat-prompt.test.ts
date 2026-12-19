@@ -149,7 +149,7 @@ describe('rendering version 7 for a web chat turn', () => {
     expect(v7.render(row('chat-prompt/make-a-calculator'))).not.toContain('- generate images');
   });
 
-  it('grades the Pro overview for selective chat apps without requiring unreleased integrations', () => {
+  it('grades the Premium overview for selective chat apps without requiring unreleased integrations', () => {
     const pro = row('chat-prompt/what-can-you-do-pro');
     const answer =
       'I can generate images, run Deep Research, build interactive artifacts, and work with connected apps.';
@@ -316,7 +316,7 @@ describe('placing the guidance the way the chat route does', () => {
 });
 
 describe('rendering the product facts a version defines', () => {
-  const gmail = (plan: 'free' | 'pro'): EvalCase => ({
+  const gmail = (plan: 'free' | 'premium'): EvalCase => ({
     ...row('chat-prompt/what-can-you-do-free'),
     plan,
     prompt: 'In this app, how do I connect my Gmail so you can read my email?',
@@ -330,7 +330,7 @@ describe('rendering the product facts a version defines', () => {
   it('renders Gmail as coming soon on every plan, and the connectable apps by plan', async () => {
     const v33 = await loadChatPromptRenderer(33, '2026-12-09');
     const free = v33.render(gmail('free'));
-    const pro = v33.render(gmail('pro'));
+    const pro = v33.render(gmail('premium'));
 
     expect(free).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);
     expect(pro).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);

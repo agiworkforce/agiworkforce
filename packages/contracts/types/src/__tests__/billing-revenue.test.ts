@@ -122,19 +122,19 @@ describe('channel sellability', () => {
   });
 
   it('refuses a plan whose net proceeds cannot pay for its allowance, without touching the allowance', () => {
-    const verdict = channelSellability('max_15x', 'web', 'monthly');
+    const verdict = channelSellability('ultra', 'web', 'monthly');
     expect(verdict.sellable).toBe(true);
-    const before = structuredClone(MANAGED_USAGE_LIMITS.max_15x);
+    const before = structuredClone(MANAGED_USAGE_LIMITS.ultra);
 
     const free = channelSellability('free' as BillingPlanTier, 'web');
     expect(free.sellable).toBe(false);
     expect(free.reason).toMatch(/no monthly price/);
-    expect(MANAGED_USAGE_LIMITS.max_15x).toEqual(before);
+    expect(MANAGED_USAGE_LIMITS.ultra).toEqual(before);
   });
 
   it('refuses a channel the plan has no planned price on', () => {
     expect(channelSellability('team', 'ios').sellable).toBe(false);
-    expect(channelSellability('pro', 'ios', 'yearly').sellable).toBe(false);
+    expect(channelSellability('premium', 'ios', 'yearly').sellable).toBe(false);
   });
 
   it('sizes a yearly seat by its monthly share of the yearly charge', () => {

@@ -69,13 +69,13 @@ export function managedCloudSurfaceRefusal(
         ? {
             message: billingPlanCapabilityUpgradeMessage('developer_surfaces'),
             code: 'developer_surface_plan_required',
-            requiredTier: 'pro',
+            requiredTier: 'premium',
           }
         : capability === 'managed_api'
           ? {
-              message: `Managed API access requires ${BILLING_PLAN_PRICING.pro.label} or higher.`,
+              message: `Managed API access requires ${BILLING_PLAN_PRICING.premium.label} or higher.`,
               code: 'managed_api_plan_required',
-              requiredTier: 'pro',
+              requiredTier: 'premium',
             }
           : {
               message: 'Managed Cloud chat is not available on this plan.',

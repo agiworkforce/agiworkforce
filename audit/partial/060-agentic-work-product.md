@@ -14,7 +14,9 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
+| chrome | partial | work mode is a toggle in the chat model menu, not a dedicated work-task composer | work mode is a toggle in the chat model menu, not a dedicated work-task composer |
+
+Code: `apps/extension/src/side_panel.ts:12679-12690`, `apps/extension/src/side_panel.ts:10591-10591`
 
 ## S60.02: Task title.
 
@@ -80,26 +82,6 @@ nothing is left.
 | mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
-## S60.08: Model/profile selection.
-
-- Done when: The user can pick the model (or profile) the task runs on, and the run records it.
-- Wave: 3
-- Already works on: web, desktop, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
-
-## S60.09: Effort selection.
-
-- Done when: The user can set reasoning effort for the task and it is sent with the run.
-- Wave: 3
-- Already works on: web, desktop, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
 | chrome | missing | Not built on this surface. |  |
 
 ## S60.10: Spend budget.
@@ -224,11 +206,10 @@ nothing is left.
 
 - Done when: The user can restart a finished task with the same inputs.
 - Wave: 3
-- Already works on: web, desktop, vscode
+- Already works on: web, desktop, mobile, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -236,11 +217,23 @@ nothing is left.
 
 - Done when: The user can duplicate a task into a new editable task.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| chrome | missing | Not built on this surface. |  |
+
+## S60.27: Save as routine.
+
+- Done when: From a task the user can save it as a routine/schedule that reruns it.
+- Wave: 3
+- Already works on: web, desktop
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S60.28: Save as Skill.
@@ -251,11 +244,13 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
+| web | partial | Save as skill exists on chat messages, not as an action on the finished task/run | Save as skill exists on chat messages, not as an action on the finished task/run |
+| desktop | partial | Save as skill exists on chat messages, not as an action on the finished task/run | Save as skill exists on chat messages, not as an action on the finished task/run |
 | mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/messages/MessageBubble.tsx:4499-4502`
 
 ## S60.29: Results summary.
 

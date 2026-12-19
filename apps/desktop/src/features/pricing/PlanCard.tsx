@@ -64,10 +64,10 @@ const TIER_CONTENT: Partial<Record<UIPlanTier, TierContent>> = {
     ctaLabel: `Upgrade to ${PLAN_LABEL.basic}`,
     ctaVariant: 'primary',
   },
-  pro: {
-    price: `${formatUsdAmount(getPublishedMonthlyPriceUsd('pro'))} / mo`,
+  premium: {
+    price: `${formatUsdAmount(getPublishedMonthlyPriceUsd('premium'))} / mo`,
     bullets: ['AGI Work and developer surfaces', 'Image generation', 'Advanced agent features'],
-    ctaLabel: `Upgrade to ${PLAN_LABEL.pro}`,
+    ctaLabel: `Upgrade to ${PLAN_LABEL.premium}`,
     ctaVariant: 'primary',
   },
   max: {
@@ -76,14 +76,14 @@ const TIER_CONTENT: Partial<Record<UIPlanTier, TierContent>> = {
     ctaLabel: `Upgrade to ${PLAN_LABEL.max}`,
     ctaVariant: 'primary',
   },
-  max_15x: {
-    price: `${formatUsdAmount(getPublishedMonthlyPriceUsd('max_15x'))} / mo`,
+  ultra: {
+    price: `${formatUsdAmount(getPublishedMonthlyPriceUsd('ultra'))} / mo`,
     bullets: [
       'Highest individual usage limits',
       'Every flagship model included',
       'Video generation access',
     ],
-    ctaLabel: `Upgrade to ${PLAN_LABEL.max_15x}`,
+    ctaLabel: `Upgrade to ${PLAN_LABEL.ultra}`,
     ctaVariant: 'primary',
   },
   team: {

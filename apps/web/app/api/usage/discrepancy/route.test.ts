@@ -105,7 +105,7 @@ const HISTORY = {
 
 function summary(prepaid: Record<string, unknown> = {}) {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: 20,
     usage_reset_at: '2026-09-01T00:00:00.000Z',
     has_usage_remaining: true,
@@ -191,7 +191,7 @@ describe('POST /api/usage/discrepancy', () => {
       '  2026-08-22: 5 requests, 7.50 credits from bought or given credits',
       '  model-a: 9 requests, 12.50 credits from bought or given credits',
       '  chat: 9 requests, 12.50 credits from bought or given credits',
-      `  Plan: ${getBillingPlanPricing('pro').label}`,
+      `  Plan: ${getBillingPlanPricing('premium').label}`,
       '  5-hour window: 25% used, resets 2026-08-31T17:00:00.000Z',
       '  Week: 24% used',
       '  Month: 20% used, resets 2026-09-01T00:00:00.000Z',

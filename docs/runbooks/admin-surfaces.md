@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-30
+Last updated: 2026-12-12
 
 The administrative surfaces in `apps/web`, who each one admits, and what can be
 done from it. Read this before granting anyone access to any of them: the
@@ -116,7 +116,7 @@ pages open. This tab is the list of everyone who submitted one.
   would run as a formula are written with a leading quote.
 - **Paid plan upgrade waitlist.** Signed-in accounts that asked for a paid plan,
   by account id and plan. That table stores a pseudonym rather than an address,
-  so reach each one through its account in the `users` tab. Above the rows the
+  so reach each one through its account in the `accounts` section. Above the rows the
   tab shows demand counted by the database over the whole list: distinct people,
   and plan requests by plan, by billing interval, by source and by day joined.
   One person can ask for several plans, so people and requests differ.
@@ -153,7 +153,7 @@ saw the success message is in this list.
 - **An action a user cannot undo asks first, and the question names the
   consequence.** `useConfirmAction` in `@agiworkforce/ui` is that surface. This
   is `AGENTS.md` section 9 and it is not optional on an operator control.
-- **Privacy requests are legally timed.** The `privacy` tab is the working queue
+- **Privacy requests are legally timed.** The `safety` section is the working queue
   for data subject requests; the procedure and the clock are in
   `docs/compliance/`, not here.
 - **A takedown and a ban are logged.** Every action from these panels writes an

@@ -766,7 +766,7 @@ function applySlotPreference(
   return [...promoted, ...orderedSlots.filter((slotId) => !promotedSet.has(slotId))];
 }
 
-type RoutingTier = 'free' | 'basic' | 'pro' | 'max' | 'enterprise' | 'byok';
+type RoutingTier = 'free' | 'basic' | 'premium' | 'max' | 'enterprise' | 'byok';
 
 // Basic is a priced plan with its own slots: folded into free it would lose
 // every model its subscription buys, now that free holds only zero-priced slots.
@@ -776,10 +776,10 @@ const ROUTING_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, RoutingTier>> = Obj
   byok: 'byok',
   free: 'free',
   basic: 'basic',
-  pro: 'pro',
-  team: 'pro',
+  premium: 'premium',
+  team: 'premium',
   max: 'max',
-  max_15x: 'max',
+  ultra: 'max',
   team_premium: 'max',
   enterprise: 'enterprise',
 });

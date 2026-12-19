@@ -32,7 +32,7 @@ beforeAll(() => {
 describe('limit upgrade action', () => {
   it('names the plan the general Upgrade offers and its monthly price, as the web does', () => {
     const next = upgradeOfferTier('free')!;
-    expect(next).toBe('pro');
+    expect(next).toBe('premium');
     const price = getPlanPriceUsd(next, 'monthly');
     expect(price).not.toBeNull();
     expect(upgradeToPlanLabel(next)).toBe(

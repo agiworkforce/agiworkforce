@@ -56,7 +56,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }));
 vi.mock('@/lib/server/localized-pricing-service', () => ({
   getCheckoutPriceSelection: vi.fn(async () => ({
-    priceId: 'price_max_15x_monthly',
+    priceId: 'price_ultra_monthly',
     currency: 'usd',
     amountMinor: 20_000,
   })),
@@ -102,7 +102,7 @@ function makeRequest() {
   return new NextRequest('https://agiworkforce.com/api/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-vercel-ip-country': 'US' },
-    body: JSON.stringify({ plan: 'pro', billingInterval: 'monthly' }),
+    body: JSON.stringify({ plan: 'premium', billingInterval: 'monthly' }),
   });
 }
 
@@ -149,7 +149,7 @@ describe('POST /api/checkout, trials', () => {
     const response = await POST(makeRequest());
 
     expect(response.status).toBe(200);
-    expect(trialMocks.trialDays).toHaveBeenCalledWith('pro');
+    expect(trialMocks.trialDays).toHaveBeenCalledWith('premium');
     expect(subscriptionData()).toMatchObject({
       trial_period_days: 14,
       trial_settings: { end_behavior: { missing_payment_method: 'cancel' } },
@@ -176,7 +176,7 @@ describe('POST /api/checkout, trials', () => {
       expect(sessionParams()).not.toHaveProperty('payment_method_collection');
       expect(sessionParams()['custom_text']).not.toHaveProperty('submit');
       expect(logger.error).toHaveBeenCalledWith(
-        { userId: 'user_123', plan: 'pro' },
+        { userId: 'user_123', plan: 'premium' },
         expect.stringContaining('Billing notice email is not configured'),
       );
     },

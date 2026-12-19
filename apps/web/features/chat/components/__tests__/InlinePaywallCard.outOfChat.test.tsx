@@ -12,7 +12,7 @@ describe('recoveries that clear outside the chat', () => {
     render(
       <InlinePaywallCard
         feature="token_cap"
-        currentTier="max_15x"
+        currentTier="ultra"
         requiredTier="basic"
         recoveryAction="contact_support"
         showUpgradeCta

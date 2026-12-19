@@ -95,7 +95,7 @@ let sandboxFiles: Map<string, string>;
 let head: Head | null;
 
 function enter<T>(work: (workspace: SecurityScanWorkspace) => Promise<T>) {
-  return withSecurityScanWorkspace({} as never, OWNER, SESSION_ID, 'pro', work);
+  return withSecurityScanWorkspace({} as never, OWNER, SESSION_ID, 'premium', work);
 }
 
 function write(next: SecurityScanReport) {

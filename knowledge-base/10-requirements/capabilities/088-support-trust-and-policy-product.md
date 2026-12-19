@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Contextual help links.** Screens that need explaining link straight to the matching help or docs article for that feature.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code done, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome done
 - Seen in a real run: Web PASS
 - Feature: [F088-01 Help centre and help links](../../20-features/088-support-trust-and-policy-product/F088-01-help-centre-and-help-links.md)
 
@@ -85,7 +85,7 @@ revision: "f51d16e747"
 
 **Service-status integration.** Users can see current service status from the product, fed by live health checks.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code partial, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F088-06 Service status, incidents and maintenance notices](../../20-features/088-support-trust-and-policy-product/F088-06-service-status-incidents-and-maintenance-notices.md)
 - Competitor trace: CAP-recovery-and-errors-14
@@ -110,14 +110,14 @@ revision: "f51d16e747"
 
 **Release-update education.** After an update, users learn what changed (what's new, release notes) from inside the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F088-07 Release and model-retirement notices, and migration help](../../20-features/088-support-trust-and-policy-product/F088-07-release-and-model-retirement-notices-and-migration.md)
 
 ## S88.14
 
 **Model-retirement notice.** Users are warned before a model they use is retired and told what replaces it when it is.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F088-07 Release and model-retirement notices, and migration help](../../20-features/088-support-trust-and-policy-product/F088-07-release-and-model-retirement-notices-and-migration.md)
 
 ## S88.15

@@ -1,4 +1,4 @@
--- Reversal of 0475: the read-only Free admission preview is removed.
+-- Reversal of 0476: the read-only Free admission preview is removed.
 --
 -- WHAT THIS COSTS: the usage summary can no longer tell a Free account that a
 -- Free program stop (the shared daily budget) refuses its turns, so a build
@@ -9,6 +9,6 @@ begin;
 
 drop function if exists public.free_usage_admission_preview(text, text, text, text);
 
-delete from public.schema_migrations where filename = '0475_free_usage_admission_preview.sql';
+delete from public.schema_migrations where filename = '0476_free_usage_admission_preview.sql';
 
 commit;
