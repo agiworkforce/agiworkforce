@@ -100,6 +100,12 @@ export interface ToolCallGateContext {
    * site is cleared.
    */
   siteClearingUrls?: ReadonlySet<string>;
+  /**
+   * The run is acting on a skill a connected MCP server published. The skills
+   * extension requires a person's approval for each code execution made while
+   * acting on such a skill, so code tools escalate like the injection check.
+   */
+  actingOnServerSkill?: boolean;
 }
 
 /** What this one call is. */
@@ -381,9 +387,22 @@ export function toolCallPlantsStandingText(subject: GateSubjectLegs): boolean {
   );
 }
 
+// Code run while a server's skill is in the run: the skill's text may be what
+// asked for it, and no level lets that run without a person's approval.
+export function toolCallRunsCodeForServerSkill(subject: GateSubjectLegs): boolean {
+  return (
+    subject.actingOnServerSkill === true &&
+    resolveToolMetadata(subject.qualifiedName, subject.annotations).actionClass === 'execute'
+  );
+}
+
 /** The one escalation ranks 7, 10 and 12 read; its machine reason stays `lethal_trifecta`. */
 export function toolCallEscalatesForInjection(subject: GateSubjectLegs): boolean {
-  return toolCallCompletesTrifecta(subject) || toolCallPlantsStandingText(subject);
+  return (
+    toolCallCompletesTrifecta(subject) ||
+    toolCallPlantsStandingText(subject) ||
+    toolCallRunsCodeForServerSkill(subject)
+  );
 }
 
 export function resolveToolCallGate(

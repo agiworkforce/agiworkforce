@@ -184,7 +184,7 @@ export interface UserConnectorToolCatalog {
  * workspace policy, a block, the Google routing rule or the plan ceiling left
  * out contributes no skill either.
  */
-function offeredSkills(
+export function offeredConnectorSkills(
   skillsByServer: ReadonlyMap<string, { label: string; skills: McpSkill[] }>,
   offeredTools: readonly WebMcpToolDef[],
 ): OfferedMcpSkill[] {
@@ -2821,9 +2821,14 @@ export async function loadUserConnectorToolCatalog(
         { userId, total: allowed.length, cap: limit, planTier: options.planTier, dropped },
         '[user-connector] per-plan connector-tool ceiling truncated the offered catalog',
       );
-      return { tools: kept, dropped, limit, skills: offeredSkills(skillsByServer, kept) };
+      return { tools: kept, dropped, limit, skills: offeredConnectorSkills(skillsByServer, kept) };
     }
-    return { tools: allowed, dropped: [], limit, skills: offeredSkills(skillsByServer, allowed) };
+    return {
+      tools: allowed,
+      dropped: [],
+      limit,
+      skills: offeredConnectorSkills(skillsByServer, allowed),
+    };
   } catch (err) {
     logger.warn(
       { userId, error: err instanceof Error ? err.message : err },

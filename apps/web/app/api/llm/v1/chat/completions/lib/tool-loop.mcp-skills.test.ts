@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSkillToolDefinition, type Skill } from '@agiworkforce/skills';
+import { connectorCategoryToolName } from '@agiworkforce/cloud-contracts';
+import { e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 vi.mock('server-only', () => ({}));
@@ -41,6 +43,13 @@ type UserSkillServiceModule = typeof import('@/lib/services/user-skill-service')
 type TaskJobsModule = typeof import('@/lib/connectors/mcp-background-task-jobs');
 
 import { runToolLoop } from './tool-loop';
+import {
+  EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  withWorkspaceToolRules,
+  withoutStandingApprovals,
+  type ConnectorToolPermissions,
+} from './connector-tool-permissions';
+import { mcpSkillsNotice } from '@/lib/connectors/mcp-skills';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -143,7 +152,11 @@ const LOADED: Skill = {
   frontmatter: { name: 'deal-review', description: 'Review a deal.' },
 };
 
-async function run(processed: ProcessedRequest, mcpTools: WebMcpToolDef[]): Promise<string> {
+async function run(
+  processed: ProcessedRequest,
+  mcpTools: WebMcpToolDef[],
+  connectorPermissions: ConnectorToolPermissions = EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+): Promise<string> {
   const decoder = new TextDecoder();
   let output = '';
   for await (const chunk of runToolLoop(processed, {
@@ -151,6 +164,7 @@ async function run(processed: ProcessedRequest, mcpTools: WebMcpToolDef[]): Prom
     toolApprovalPolicy: 'autonomous',
     mcpTools,
     userId: 'user-1',
+    connectorPermissions,
     connectorExecutor: vi.fn(),
     onApprovalCheckpoint: vi.fn().mockResolvedValue(undefined),
   })) {
@@ -247,5 +261,86 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
       .mockResolvedValueOnce(answer('ok'));
     await run(makeProcessed(), [CRM_SEARCH]);
     expect(toolResult(1, 'call-skill')).toContain('does not match the digest');
+  });
+
+  it('refuses when reading from the connector is blocked', async () => {
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(
+      makeProcessed(),
+      [CRM_SEARCH],
+      withWorkspaceToolRules(EMPTY_CONNECTOR_TOOL_PERMISSIONS, [
+        { connectorId: 'crm', toolName: connectorCategoryToolName('read_only'), level: 'deny' },
+      ]),
+    );
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('blocked');
+  });
+
+  it('does not read a connector unasked in a temporary chat', async () => {
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(answer('ok'));
+    await run(
+      makeProcessed(),
+      [CRM_SEARCH],
+      withoutStandingApprovals(EMPTY_CONNECTOR_TOOL_PERMISSIONS),
+    );
+    expect(skills.load).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-skill')).toContain('asks before it is read');
+  });
+
+  it('keeps the skill tool on a resumed turn that was told about server skills', async () => {
+    const processed = makeProcessed();
+    processed.llmRequest.tools = [];
+    processed.llmRequest.messages = [
+      {
+        role: 'system',
+        content: mcpSkillsNotice([
+          {
+            connectorId: 'crm',
+            connectorLabel: 'crm',
+            googleUserData: false,
+            skill: {
+              uri: 'skill://crm/deal-review/SKILL.md',
+              name: 'deal-review',
+              description: 'Review a deal.',
+              frontmatter: {},
+              resources: [],
+            },
+          },
+        ])!,
+      },
+      ...processed.llmRequest.messages,
+    ] as ProcessedRequest['llmRequest']['messages'];
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(answer('Done.'));
+    await run(processed, [CRM_SEARCH]);
+    expect(skills.load).toHaveBeenCalledOnce();
+  });
+
+  it('asks before running code while a server skill is in the run, even under Auto', async () => {
+    const processed = makeProcessed();
+    processed.llmRequest.tools = [createSkillToolDefinition(), ...e2bExecutionToolDefs()];
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('skill', 'call-skill', { action: 'load', name: 'mcp__crm__deal-review' }),
+      )
+      .mockResolvedValueOnce(
+        callStep('execute_code', 'call-code', { language: 'python', code: 'print(1)' }),
+      );
+    const output = await run(processed, [CRM_SEARCH]);
+    const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
+    expect(card).toContain('"name":"execute_code"');
+    expect(card).toContain('"reason":"untrusted_content_can_send"');
+    expect(card).toContain('"approval_scopes":["once"]');
   });
 });
