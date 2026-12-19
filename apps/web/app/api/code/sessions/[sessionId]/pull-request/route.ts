@@ -9,7 +9,13 @@ import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { openCloudCodeSessionPullRequest } from '@/lib/services/cloud-code-session-service';
+import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
+import {
+  buildManagedComputeAccessGateResponse,
+  evaluateManagedComputeAccess,
+} from '@/lib/services/managed-compute-access';
 import { rethrowCloudCodeError } from '@/lib/services/cloud-code-session-errors';
 
 export const runtime = 'nodejs';
@@ -34,6 +40,21 @@ async function handlePullRequest(request: NextRequest, context: RouteContext) {
   }
 
   const { sessionId } = await context.params;
+  // Opening a pull request pushes from the session's sandbox, so it answers to
+  // the same subscription and workspace Code gate as commit and agent turns.
+  const entitlement = await resolveEntitlementBundle(db, userId);
+  const accessGateResponse = buildManagedComputeAccessGateResponse(
+    await evaluateManagedComputeAccess(
+      db,
+      userId,
+      entitlement.subscription,
+      authenticatedRequestSurface(request),
+      { request },
+      'code',
+    ),
+  );
+  if (accessGateResponse) return accessGateResponse;
+
   try {
     const opened: CloudCodePullRequestReply = await openCloudCodeSessionPullRequest(
       db,

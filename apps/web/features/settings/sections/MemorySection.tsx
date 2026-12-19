@@ -58,6 +58,7 @@ const MEMORY_SCOPE_EXPLANATION: ReadonlyArray<{ scope: string; meaning: string }
 const SENSITIVE_TOPICS_DESCRIPTION = `Remember your ${SENSITIVE_MEMORY_SUBJECTS} from chats, not only when you ask.`;
 
 const NEEDS_PERSISTENT_MEMORY_HINT = 'Turn on persistent memory to change this.';
+const IMPORT_NEEDS_PERSISTENT_MEMORY_HINT = 'Turn on persistent memory to import memories.';
 
 const MEMORY_DISABLED_CONTRACT =
   'When off, nothing is saved or read. Existing memories stay until you delete them.';
@@ -175,6 +176,7 @@ function OwnedMemorySection({
   const togglesDisabled = !loaded || loadError !== null || !organizationMemoryAllowed;
   const needsMemory = !togglesDisabled && !settings.memory;
   const workspaceMemoryOff = inWorkspace && needsMemory;
+  const importDisabled = !controller || togglesDisabled || !settings.memory;
   const dependentHint = (id: string): MemoryRowHint | undefined =>
     needsMemory ? { id, text: NEEDS_PERSISTENT_MEMORY_HINT } : undefined;
   const snapshot = useCloudMemorySnapshot(controller);
@@ -454,11 +456,15 @@ function OwnedMemorySection({
           <button
             type="button"
             onClick={importDialog.open}
-            disabled={!controller}
-            style={pillButtonStyle(!controller)}
+            aria-describedby={needsMemory ? 'memory-hint-import' : undefined}
+            disabled={importDisabled}
+            style={pillButtonStyle(importDisabled)}
           >
             Start import
           </button>,
+          needsMemory
+            ? { id: 'memory-hint-import', text: IMPORT_NEEDS_PERSISTENT_MEMORY_HINT }
+            : undefined,
         )}
       </ul>
 

@@ -63,6 +63,7 @@ describe('Sidebar root layout', () => {
     expect(openSearchShortcutLabel(false)).toBe('Shift+Ctrl+F');
     expect(openSearchAriaKeyShortcuts(true)).toBe('Meta+Shift+F');
     expect(openSearchAriaKeyShortcuts(false)).toBe('Control+Shift+F');
+    expect(openSearchAriaKeyShortcuts(null)).toBe('Meta+Shift+F Control+Shift+F');
   });
 
   it('transitions only its width, not every animatable property', () => {

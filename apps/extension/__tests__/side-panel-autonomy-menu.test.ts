@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 type ClerkAuthModule = typeof import('../src/features/cloud-bridge/clerkAuth');
 type FreeTrialClientModule = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type CapabilityDocumentModule = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -202,9 +202,19 @@ const option = (name: string): HTMLElement =>
     item.textContent?.startsWith(name),
   )!;
 
+/**
+ * The first import transforms and boots the whole side panel, which takes about two seconds
+ * alone and over five on a loaded CI runner. It gets its own budget so the per-test default
+ * keeps measuring the menu itself.
+ */
+const SIDE_PANEL_BOOT_MS = 30_000;
+
 describe('the approval-mode menu beside +', () => {
-  it('names its question and keeps the menu keyboard contract', async () => {
+  beforeAll(async () => {
     await import('../src/side_panel');
+  }, SIDE_PANEL_BOOT_MS);
+
+  it('names its question and keeps the menu keyboard contract', async () => {
     await vi.waitFor(() => expect(chip().getAttribute('data-mode')).toBe('auto'));
     expect(chip().getAttribute('aria-label')).toBe('Permission mode: auto, acts on its own');
 

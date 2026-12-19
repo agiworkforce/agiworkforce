@@ -36,6 +36,7 @@ vi.mock('@/lib/services/schedule-service', () => ({
   assertScheduleQuota: vi.fn(),
   createSchedule: vi.fn(),
   listSchedules: vi.fn(),
+  lockScheduleAllowance: vi.fn(),
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn() },
@@ -50,6 +51,7 @@ import {
   assertScheduleQuota,
   createSchedule,
   listSchedules,
+  lockScheduleAllowance,
 } from '@/lib/services/schedule-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { GET, POST } from '@/app/api/schedules/route';
@@ -90,6 +92,19 @@ describe('/api/schedules', () => {
     });
   });
 
+  // WEB-SCHEDULE-SWEEP-CADENCE-COPY-01: the list tells the form how often the
+  // sweep really runs, which low-power mode stretches to the hour.
+  it('reports how often the deployment really sweeps due schedules', async () => {
+    vi.stubEnv('AGI_DB_LOW_POWER', '0');
+    const normal = await GET(new NextRequest('http://localhost/api/schedules'));
+    await expect(normal.json()).resolves.toMatchObject({ sweepIntervalMs: 15 * 60_000 });
+
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    const lowPower = await GET(new NextRequest('http://localhost/api/schedules'));
+    await expect(lowPower.json()).resolves.toMatchObject({ sweepIntervalMs: 60 * 60_000 });
+    vi.unstubAllEnvs();
+  });
+
   it('forwards the requested project to the schedule listing', async () => {
     const response = await GET(
       new NextRequest('http://localhost/api/schedules?projectId=project-7'),
@@ -126,10 +141,11 @@ describe('/api/schedules', () => {
       }),
     );
     expect(response.status).toBe(201);
-    expect(tx.execute).toHaveBeenCalledWith(expect.stringContaining('pg_advisory_xact_lock'), [
-      'scheduled_tasks:user-1',
-    ]);
+    expect(lockScheduleAllowance).toHaveBeenCalledWith(tx, 'user-1');
     expect(assertScheduleQuota).toHaveBeenCalledWith(tx, 'user-1', 'premium');
+    expect(vi.mocked(lockScheduleAllowance).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(assertScheduleQuota).mock.invocationCallOrder[0]!,
+    );
     expect(createSchedule).toHaveBeenCalledWith(tx, 'user-1', body, { planTier: 'premium' });
   });
 
