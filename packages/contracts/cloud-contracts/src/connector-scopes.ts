@@ -38,7 +38,7 @@ const SMART_ON_FHIR_PATIENT_SCOPES: readonly string[] = [
 ];
 
 export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorScopeCeiling>> = {
-  gmail: [...GOOGLE_IDENTITY_SCOPES, ...google('gmail.readonly', 'gmail.compose', 'gmail.send')],
+  gmail: [...GOOGLE_IDENTITY_SCOPES, ...google('gmail.readonly', 'gmail.compose')],
   'google-calendar': [
     ...GOOGLE_IDENTITY_SCOPES,
     ...google('calendar.readonly', 'calendar.calendarlist.readonly', 'calendar.events'),
@@ -291,7 +291,6 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
     sentence: 'Creates and edits drafts in your Gmail account and can send them.',
     access: WRITE,
   },
-  'gmail.send': { sentence: 'Sends email from your Gmail account.', access: WRITE },
 
   'calendar.readonly': { sentence: 'Reads your calendar events.', access: READ },
   'calendar.calendarlist.readonly': {
