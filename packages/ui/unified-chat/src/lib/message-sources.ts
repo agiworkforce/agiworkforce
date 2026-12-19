@@ -1,6 +1,13 @@
 import type { AgentEventSource } from '@agiworkforce/types';
 import { normalizeSourceUrlKey } from '@agiworkforce/utils/source-url';
 
+import {
+  citationUrlKey,
+  citedMarkerEvidence,
+  markerNumbers,
+  numberingAgreesWithSpans,
+  verifiedCitationOffsets,
+} from './citation-offsets';
 import { forwardBoundary } from './forward-boundary';
 
 export interface MessageResearchSource extends AgentEventSource {
@@ -34,6 +41,8 @@ export type MessageSearchResults = MessageSearchResponse | MessageSearchResult[]
 export interface MessageResearchSourceMetadata {
   searchResults?: MessageSearchResults;
   citations?: Array<{ type?: string; cited_text?: string; title?: string; url?: string }>;
+  /** Where each provider citation arrived in the answer; see `CitationOffsets`. */
+  citationOffsets?: unknown;
 }
 
 export interface CollectedMessageSources {
@@ -306,7 +315,23 @@ function normalizeUrlKey(url: string | undefined): string | null {
   return normalizeSourceUrlKey(trimmed);
 }
 
+/**
+ * A turn's sources and the page each `[n]` names. Given the answer text and
+ * the citation offsets stored with it, a number the model wrote itself is
+ * resolved from the citation it closes, whichever way the model counted; see
+ * `resolveMarkersFromCitedSpans`.
+ */
 export function collectMessageResearchSources(
+  metadata: MessageResearchSourceMetadata | undefined,
+  content?: string,
+): CollectedMessageSources {
+  const collected = collectListedSources(metadata);
+  if (content === undefined) return collected;
+  const offsets = verifiedCitationOffsets(content, metadata?.citationOffsets);
+  return offsets ? resolveMarkersFromCitedSpans(content, offsets, collected, metadata) : collected;
+}
+
+function collectListedSources(
   metadata: MessageResearchSourceMetadata | undefined,
 ): CollectedMessageSources {
   const collected: MessageResearchSource[] = [];
@@ -393,6 +418,228 @@ export function collectMessageResearchSources(
           );
 
   return { searchSources: deduped, searchQuery, citationsByMarker };
+}
+
+const SOURCE_SECTION_WORDS = ['sources', 'references', 'citations', 'works cited'] as const;
+
+function skipSpace(text: string, at: number): number {
+  let i = at;
+  while (i < text.length && /\s/.test(text[i]!)) i += 1;
+  return i;
+}
+
+function skipEmphasis(text: string, at: number): number {
+  return text.startsWith('**', at) || text.startsWith('__', at) ? at + 2 : at;
+}
+
+function skipOne(text: string, at: number, char: string): number {
+  return text[at] === char ? at + 1 : at;
+}
+
+/**
+ * The length of a "Sources:" style heading at the start of a line, or null.
+ * Scanned by hand rather than with one regular expression, whose adjacent
+ * optional whitespace runs backtrack quadratically on model text full of tabs.
+ */
+function sourceSectionLabelLength(line: string): number | null {
+  let i = skipSpace(line, 0);
+  let hashes = 0;
+  while (hashes < 6 && line[i + hashes] === '#') hashes += 1;
+  if (hashes > 0) i = skipSpace(line, i + hashes);
+  i = skipSpace(line, skipEmphasis(line, i));
+  const rest = line.slice(i, i + 12).toLowerCase();
+  const word = SOURCE_SECTION_WORDS.find((candidate) => rest.startsWith(candidate));
+  if (!word) return null;
+  i += word.length;
+  i = skipSpace(line, skipOne(line, skipSpace(line, i), ':'));
+  i = skipSpace(line, skipEmphasis(line, i));
+  i = skipSpace(line, skipOne(line, i, ':'));
+  return i;
+}
+
+/** Drops trailing list punctuation and whitespace in one pass from the end. */
+function trimEntryTail(text: string): string {
+  let end = text.length;
+  while (end > 0 && /[;,.\s]/.test(text[end - 1]!)) end -= 1;
+  return text.slice(0, end).trim();
+}
+const SOURCE_LIST_ENTRY = /\[(\d{1,3})\]:?\s*([^[\n]*)/g;
+const SOURCE_LIST_URL = /https?:\/\/[^\s<>)\]]+/;
+
+function compactName(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/^www\./, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function hostOf(url: string): string {
+  return sourceHost(url) ?? '';
+}
+
+/**
+ * The pages a source list the model wrote itself gives its numbers: a
+ * "Sources" heading followed by `[n]` entries, or a "Sources: [1] Dell.com;
+ * [2] ..." line. An entry names its page by URL, or by a title or site name
+ * that matches exactly one known page; an entry that matches none, or more
+ * than one, names nothing. The answer text can carry instructions from a
+ * searched page, so a written URL names a page only when the provider itself
+ * returned that page; it never makes a new source or chip.
+ */
+function modelSourceList(
+  content: string,
+  pages: readonly { url: string; title?: string }[],
+): Map<number, string> {
+  const listed = new Map<number, string>();
+  const lines = content.split('\n');
+  let inSection = false;
+  let insideFence = false;
+  for (const line of lines) {
+    if (FENCE.test(line)) {
+      insideFence = !insideFence;
+      inSection = false;
+      continue;
+    }
+    if (insideFence) continue;
+    const labelLength = sourceSectionLabelLength(line);
+    const label = labelLength !== null;
+    const rest = label ? line.slice(labelLength) : line;
+    if (label && rest.trim() === '') {
+      inSection = true;
+      continue;
+    }
+    const opensWithEntry = /^\s*(?:[-*+]\s+)?\[\d{1,3}\]/.test(rest);
+    if (!(label && opensWithEntry) && !(inSection && opensWithEntry)) {
+      if (line.trim() !== '') inSection = false;
+      continue;
+    }
+    for (const match of rest.matchAll(SOURCE_LIST_ENTRY)) {
+      const n = Number(match[1]);
+      const text = trimEntryTail(match[2] ?? '');
+      const url = SOURCE_LIST_URL.exec(text)?.[0];
+      const page = url ? knownPage(url, pages) : uniquePageNamed(text, pages);
+      if (n >= 1 && page && !listed.has(n)) listed.set(n, page);
+    }
+  }
+  return listed;
+}
+
+function knownPage(
+  url: string,
+  pages: readonly { url: string; title?: string }[],
+): string | undefined {
+  const key = citationUrlKey(url);
+  return key ? pages.find((page) => citationUrlKey(page.url) === key)?.url : undefined;
+}
+
+function uniquePageNamed(
+  name: string,
+  pages: readonly { url: string; title?: string }[],
+): string | undefined {
+  const wanted = compactName(name.replace(/[*_`]/g, ''));
+  if (wanted.length < 3) return undefined;
+  const matches = new Map<string, string>();
+  for (const page of pages) {
+    const host = compactName(hostOf(page.url));
+    const site = compactName(hostOf(page.url).split('.').slice(0, -1).join('.'));
+    const title = compactName(page.title ?? '');
+    if (wanted === host || wanted === site || wanted === title) {
+      const key = normalizeUrlKey(page.url);
+      if (key) matches.set(key, page.url);
+    }
+  }
+  return matches.size === 1 ? [...matches.values()][0] : undefined;
+}
+
+/**
+ * The page each `[n]` names, read from the citations the answer's own markers
+ * close. The model writes every number itself and counts either by search
+ * result or by first use, so no list position can be trusted on its own:
+ *
+ * - a source list the model wrote is honoured first;
+ * - a number whose marker closes the citation of one page names that page,
+ *   even a page the search list dropped;
+ * - a number no span covers falls back to the list numbering only when that
+ *   numbering agrees with every span, and never onto a page another number
+ *   already names;
+ * - a number two spans give different pages names nothing.
+ */
+function resolveMarkersFromCitedSpans(
+  content: string,
+  offsets: readonly { offset: number; url: string }[],
+  listed: CollectedMessageSources,
+  metadata: MessageResearchSourceMetadata | undefined,
+): CollectedMessageSources {
+  const citedPages = (metadata?.citations ?? []).filter(
+    (citation): citation is { url: string; title?: string; cited_text?: string } =>
+      Boolean(citation.url),
+  );
+  const pages: Array<{ url: string; title?: string; snippet?: string }> = [
+    ...listed.searchSources,
+    ...citedPages.map((citation) => ({
+      url: citation.url,
+      title: citation.title,
+      snippet: citation.cited_text,
+    })),
+    ...offsets.map(({ url }) => ({ url })),
+  ];
+  const pageByKey = new Map<string, { url: string; title?: string; snippet?: string }>();
+  for (const page of pages) {
+    const key = citationUrlKey(page.url);
+    if (!key) continue;
+    const known = pageByKey.get(key);
+    if (!known) pageByKey.set(key, { ...page });
+    else if (!known.title && page.title) known.title = page.title;
+  }
+
+  const evidence = citedMarkerEvidence(content, offsets);
+  const sourceList = modelSourceList(content, [...pageByKey.values()]);
+  const fallbackUrl = (n: number) => citationForMarker(listed.citationsByMarker, n)?.url;
+  const fallbackAgrees = numberingAgreesWithSpans(evidence, fallbackUrl);
+  const namedBy = new Map<string, number>();
+  for (const [n, url] of [...evidence.resolved, ...sourceList]) {
+    const key = citationUrlKey(url);
+    if (key && !namedBy.has(key)) namedBy.set(key, n);
+  }
+
+  const numbers = [...new Set([...markerNumbers(content), ...sourceList.keys()])];
+  const citationsByMarker: MessageResearchSource[] = [];
+  for (const n of numbers) {
+    let url = sourceList.get(n);
+    if (!url && !evidence.conflicted.has(n)) url = evidence.resolved.get(n);
+    if (!url && !evidence.conflicted.has(n) && fallbackAgrees) {
+      const fallback = fallbackUrl(n);
+      const key = citationUrlKey(fallback);
+      const owner = key ? namedBy.get(key) : undefined;
+      if (owner === undefined || owner === n) url = fallback;
+    }
+    const page = pageByKey.get(citationUrlKey(url) ?? '');
+    if (!page) continue;
+    citationsByMarker.push({
+      url: page.url,
+      title: page.title || hostOf(page.url) || page.url,
+      ...(page.snippet ? { snippet: page.snippet } : {}),
+      citationIndex: n,
+    });
+  }
+
+  const listedKeys = new Set(
+    listed.searchSources.flatMap((source) => {
+      const key = citationUrlKey(source.url);
+      return key ? [key] : [];
+    }),
+  );
+  const numbered = listed.searchSources.some((source) => source.position !== undefined);
+  const searchSources = [...listed.searchSources];
+  for (const cited of citationsByMarker) {
+    const key = citationUrlKey(cited.url);
+    if (!key || listedKeys.has(key)) continue;
+    listedKeys.add(key);
+    const { citationIndex: _marker, ...page } = cited;
+    searchSources.push(numbered ? page : { ...page, citationIndex: searchSources.length + 1 });
+  }
+
+  return { searchSources, searchQuery: listed.searchQuery, citationsByMarker };
 }
 
 /**
@@ -558,3 +805,9 @@ export {
   SOURCE_FAVICON_PATH,
   sourceFaviconPathFor,
 } from '@agiworkforce/types';
+
+export {
+  CITATION_OFFSETS_METADATA_KEY,
+  CitationOffsetRecorder,
+  type CitationOffsets,
+} from './citation-offsets';

@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => ({
   postPrReview: vi.fn(),
   postIssueComment: vi.fn(),
   reviewPullRequestDiff: vi.fn(),
-  policyAsk: vi.fn(),
+  computeAsk: vi.fn(),
   hmac: (secret: string, body: string): string => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const cryptoMod = require('node:crypto') as typeof import('node:crypto');
@@ -58,15 +58,15 @@ vi.mock('@/lib/server/claimed-user-scope-db', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule5>()),
-  resolveEntitledPlanTier: async () => 'premium',
+  resolveEntitlementBundle: async () => ({ plan: 'premium', subscription: null }),
 }));
 vi.mock('@/lib/services/organization-policy-code-gate', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
   assertWorkspaceCodeAccess: async () => ({ allowed: true, code: 'allowed', reason: '' }),
 }));
-vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule3>()),
-  evaluateActiveWorkspacePolicy: (...args: unknown[]) => mocks.policyAsk(...args),
+  evaluateManagedComputeAccess: (...args: unknown[]) => mocks.computeAsk(...args),
 }));
 vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule2>()),
@@ -131,12 +131,12 @@ const LINKED_INSTALLATION = {
 /**
  * WEB-SURFACE-ALLOWLIST-UNKNOWN-01: a workspace client allow-list refuses an `api` or `unknown`
  * client, and a webhook delivery is neither: no client is in the loop, so the review asks the
- * workspace policy as `automation`.
+ * workspace policy as `automation` (through the shared GitHub Code gate, `github-code-access.ts`).
  */
 describe('an automatic pull request review asks the workspace policy as automation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.policyAsk.mockResolvedValue({ allowed: true, code: 'allowed', reason: '' });
+    mocks.computeAsk.mockResolvedValue({ allowed: true, code: 'allowed', reason: '' });
     mocks.execute.mockResolvedValue(1);
     mocks.postPrReview.mockResolvedValue(undefined);
     mocks.getPrHeadSha.mockResolvedValue(HEAD);
@@ -172,10 +172,16 @@ describe('an automatic pull request review asks the workspace policy as automati
 
   it('names the automation surface, never api or unknown', async () => {
     await POST(request('pull_request', SYNCHRONIZE));
-    await vi.waitFor(() => expect(mocks.policyAsk).toHaveBeenCalled());
+    await vi.waitFor(() => expect(mocks.computeAsk).toHaveBeenCalled());
 
-    const ask = mocks.policyAsk.mock.calls[0]![2];
-    expect(ask).toEqual({ resource: 'managed_compute', surface: 'automation' });
+    // evaluateManagedComputeAccess(db, userId, subscription, surface, scope, feature): the
+    // surface it passes on is the one the workspace policy is asked as.
+    const [, userId, , surface, , feature] = mocks.computeAsk.mock.calls[0]!;
+    expect({ userId, surface, feature }).toEqual({
+      userId: 'user-1',
+      surface: 'automation',
+      feature: 'code',
+    });
   });
 });
 
@@ -186,7 +192,7 @@ type ImportedModule8 = typeof import('@/lib/rate-limit');
 type ImportedModule7 = typeof import('@/lib/server/neon-db');
 type ImportedModule5 = typeof import('@/lib/services/entitlement-resolution');
 type ImportedModule4 = typeof import('@/lib/services/organization-policy-code-gate');
-type ImportedModule3 = typeof import('@/lib/services/organization-policy-gate');
+type ImportedModule3 = typeof import('@/lib/services/managed-compute-access');
 type ImportedModule2 = typeof import('@/lib/managed-compute-gate');
 type ImportedModule1 = typeof import('@/lib/triggers/trigger-ingest');
 type ImportedModule0 = typeof import('@/lib/github-app');

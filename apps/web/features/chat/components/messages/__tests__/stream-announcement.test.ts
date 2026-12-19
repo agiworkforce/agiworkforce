@@ -32,6 +32,19 @@ describe('what the live region tells a screen reader when a turn ends', () => {
     expect(buildStreamAnnouncement(stopped)).toBe(RESPONSE_STOPPED_MESSAGE);
   });
 
+  it('reports an answer a provider failure cut short as failed, not complete or stopped', () => {
+    const failed = assistant({
+      metadata: {
+        finishReason: 'error',
+        streamError: {
+          message: 'The response was interrupted; what arrived is kept.',
+          code: 'stream_interrupted',
+        },
+      },
+    } as Partial<ChatMessage>);
+    expect(buildStreamAnnouncement(failed)).toBe('Response failed');
+  });
+
   it('distinguishes a run where some tools failed from a clean one', () => {
     const partial = assistant({
       metadata: { agentActivity: { status: 'partial' } },

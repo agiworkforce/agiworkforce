@@ -12,6 +12,7 @@ import { serializeDestructionWithHolds } from '@/lib/services/legal-hold-placeme
 import { recordGeneratedArtifactBytes } from '@/lib/services/infrastructure-cost';
 import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
 import { purgeDerivedRecords } from '@/lib/resources/purge-soft-deleted';
+import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
 
 // A temporary chat's files are media assets like any other until their window
 // is up, so callers reach their retention through this module rather than a
@@ -380,10 +381,6 @@ const ORDER_CLAUSE_BY_SORT: Readonly<Record<LibrarySort, string>> = {
   type: "mime_type asc, coalesce(metadata->>'filename', kind) asc",
 };
 
-function escapeIlike(term: string): string {
-  return term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
-
 function mapLibraryRow(row: Record<string, unknown>): LibraryAssetRow {
   return {
     id: String(row['id']),
@@ -429,9 +426,10 @@ export async function listLibraryAssets(
     );
   }
   if (opts.search) {
-    params.push(`%${escapeIlike(opts.search)}%`);
+    params.push(containsLikePattern(opts.search));
+    const search = `$${params.length} ${LIKE_ESCAPE_CLAUSE}`;
     clauses.push(
-      `and (coalesce(metadata->>'filename', '') ilike $${params.length} or coalesce(prompt, '') ilike $${params.length})`,
+      `and (coalesce(metadata->>'filename', '') ilike ${search} or coalesce(prompt, '') ilike ${search})`,
     );
   }
 

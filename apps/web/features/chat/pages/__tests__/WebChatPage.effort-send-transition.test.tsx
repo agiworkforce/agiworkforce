@@ -140,8 +140,11 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
   };
 });
 
-vi.mock('../../services/chat-attachment-upload', () => ({
+type AttachmentUploadModule = typeof import('../../services/chat-attachment-upload');
+vi.mock('../../services/chat-attachment-upload', async (importOriginal) => ({
+  ...(await importOriginal<AttachmentUploadModule>()),
   uploadChatAttachments: mocks.uploadChatAttachments,
+  releaseStagedChatAttachment: async () => undefined,
 }));
 
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => {

@@ -15,8 +15,8 @@ import {
   type MobileIapPlatform,
   type MobileIapVerifyResponse,
 } from '@agiworkforce/types';
+import { carriesUsageIntoUpgrade } from '@/lib/billing/plan-upgrade';
 import { STORE_CHARGE_ID_PREFIX } from '@/lib/billing/refund-requests';
-import { carriesUsageIntoPlanChange } from '@/lib/billing/plan-upgrade';
 import { createError, isAppError } from '@/lib/errors';
 import { readStoreTestPurchasesAllowed } from '@/lib/feature-flags/store-test-purchase-gate';
 import { logger } from '@/lib/logger';
@@ -634,10 +634,10 @@ async function grantWithinTransaction(
   if (
     subscription?.id === upserted.id &&
     subscription.current_period_end &&
-    carriesUsageIntoPlanChange(
-      { tier: subscription.plan_tier, catalogVersion: subscription.plan_catalog_version },
-      { tier: input.verified.product.planTier, catalogVersion: upserted.plan_catalog_version },
-    )
+    carriesUsageIntoUpgrade(subscription.plan_tier, input.verified.product.planTier, {
+      previous: subscription.plan_catalog_version,
+      next: upserted.plan_catalog_version,
+    })
   ) {
     await SubscriptionService.carryCreditsForUpgradePeriod(
       input.userId,

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MOBILE_IAP_PRODUCT_DEFINITIONS } from '@agiworkforce/types';
-import { carriesUsageIntoPlanChange } from '@/lib/billing/plan-upgrade';
+import { carriesUsageIntoUpgrade } from '@/lib/billing/plan-upgrade';
 import { TIER_ORDER } from '@/lib/server/stripe-plan-change';
 import type { VerifiedMobileIapPurchase } from '@/lib/server/mobile-iap-store-verification';
 import { recordVerifiedMobileIapPurchase } from '../mobile-iap-ledger-service';
@@ -14,7 +14,7 @@ import { SubscriptionService } from '../subscription-service';
 /**
  * BILLING-UPGRADE-RULE-DIVERGES-01: both store paths decide whether a plan
  * change carries the usage already spent through the same owner the Stripe
- * webhook uses, `carriesUsageIntoPlanChange`, at the catalog versions the
+ * webhook uses, `carriesUsageIntoUpgrade`, at the catalog versions the
  * carry then reads. The store paths used to rank by the self-serve ladder,
  * which has no Team plan, so a Team to Max change reset usage there while the
  * web path carried it.
@@ -138,10 +138,10 @@ describe('a plan change the app verifies (store ledger)', () => {
     'decides a %s to %s change as the shared rule does',
     async (from, to) => {
       const { carry, allocate } = spyOnPeriodGrants();
-      const carries = carriesUsageIntoPlanChange(
-        { tier: from, catalogVersion: PREVIOUS_CATALOG_VERSION },
-        { tier: to, catalogVersion: NEXT_CATALOG_VERSION },
-      );
+      const carries = carriesUsageIntoUpgrade(from, to, {
+        previous: PREVIOUS_CATALOG_VERSION,
+        next: NEXT_CATALOG_VERSION,
+      });
 
       await appVerified(from, to);
 
@@ -240,10 +240,10 @@ describe('a plan change the store reports (store notification)', () => {
     'decides a %s to %s change as the shared rule does',
     async (from, to) => {
       const { carry, allocate } = spyOnPeriodGrants();
-      const carries = carriesUsageIntoPlanChange(
-        { tier: from, catalogVersion: PREVIOUS_CATALOG_VERSION },
-        { tier: to, catalogVersion: NEXT_CATALOG_VERSION },
-      );
+      const carries = carriesUsageIntoUpgrade(from, to, {
+        previous: PREVIOUS_CATALOG_VERSION,
+        next: NEXT_CATALOG_VERSION,
+      });
 
       await storeReported(from, to);
 

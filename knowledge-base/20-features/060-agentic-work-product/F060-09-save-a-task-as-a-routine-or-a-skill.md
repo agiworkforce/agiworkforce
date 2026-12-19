@@ -90,7 +90,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **What the person sees and gets**
 
-- Web: navigation to /chat/schedules?fromPrompt=<prompt> (apps/web/features/tasks/components/TasksPage.test.tsx:95-105).
+- Web: navigation to /chat/schedules?draft=<key>; the prompt itself waits in this tab's session storage under that key, never in the address (apps/web/features/tasks/components/TasksPage.test.tsx:98-128; apps/web/features/schedules/components/schedule-from-turn.ts:28-37).
 - Mobile: navigation to /(app)/schedules/create with prompt and model params (CloudTasksScreen.tsx:644-653).
 - CLI: line 'auto Learned skill: <name> (confidence: N%)' unless quiet (agent/chat.rs:1583-1590).
 
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web: onSaveAsRoutine is passed to the detail panel when the transport has saveAsRoutine and the run is an agiwork run; the web transport implements it by pushing the Schedules URL with the prompt from routinePromptFromGoal (goal, then 'Constraints:' and 'Deliverable:' lines) (TasksPage.tsx:668-670,963-967 in packages/ui; apps/web/features/tasks/components/TasksPage.tsx:72-74; apps/web/features/schedules/lib/schedule-form.ts:196-204).
-- Web Schedules page reads the fromPrompt query as draftPrompt (apps/web/features/schedules/components/SchedulesPageWithProjects.tsx:37,53).
+- Web Schedules page reads the draft key from the address, takes the prompt out of session storage as it reads it and keeps it in memory as draftPrompt until the form is filled in (apps/web/features/schedules/components/SchedulesPageWithProjects.tsx:38-45,63-64; schedule-from-turn.ts:39-53). A link opened in a new tab or window has no such entry, so the form opens empty.
 - Mobile: routineDraftFromRun yields {prompt, model} only for completed, ready_for_review and partial runs with a preview (runPresentation.ts:370-382); handleMakeRoutine closes the sheet and routes to schedules/create (CloudTasksScreen.tsx:644-653).
 - CLI: after each turn it counts tool uses, analyses the session, and saves a skill file when a pattern recurs; the file is loaded with user skills (agent/chat.rs:1557-1592; skill_learner.rs:62-175; skills.rs:694-697).
 - CLI separately can create schedules by command ('agi schedules create' with a prompt, timezone and model) (apps/cli/src/lib.rs:1516-1535,4384).
@@ -161,8 +161,8 @@ From reading the code. Not a test result.
 | screen | TasksPage (shared) | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Transport interface saveAsRoutine (line 199) and wiring (668, 963). |
 | hook | web tasks transport | `apps/web/features/tasks/components/TasksPage.tsx` | saveAsRoutine pushes the Schedules URL. |
 | service | routinePromptFromGoal | `apps/web/features/schedules/lib/schedule-form.ts` | Builds the routine prompt text. |
-| service | scheduleFromPromptHref | `apps/web/features/schedules/components/schedule-from-turn.ts` | Builds /chat/schedules?fromPrompt=... |
-| screen | SchedulesPageWithProjects | `apps/web/features/schedules/components/SchedulesPageWithProjects.tsx` | Reads fromPrompt and hands draftPrompt to the form. |
+| service | scheduleFromPromptHref | `apps/web/features/schedules/components/schedule-from-turn.ts` | Stores the prompt in session storage and builds /chat/schedules?draft=<key>. |
+| screen | SchedulesPageWithProjects | `apps/web/features/schedules/components/SchedulesPageWithProjects.tsx` | Reads the draft key, takes the prompt from session storage and hands draftPrompt to the form. |
 | service | mobile routine draft | `apps/mobile/src/features/tasks/runPresentation.ts` | routineDraftFromRun. |
 | screen | CloudTasksScreen | `apps/mobile/src/features/tasks/CloudTasksScreen.tsx` | handleMakeRoutine navigation. |
 | component | CloudRunDetailSheet | `apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx` | 'Make it a routine' button. |
@@ -255,7 +255,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - CLI log text '[skill_learner] failed to save learned skill' and '[skill_learner] failed to load recent tool patterns'.
-- Web: check the Schedules URL query fromPrompt.
+- Web: check the Schedules URL query draft and the matching agi:schedule-draft:<key> entry in this tab's session storage.
 - Mobile: route params prompt and model on /(app)/schedules/create.
 
 **Hands-on test plans**

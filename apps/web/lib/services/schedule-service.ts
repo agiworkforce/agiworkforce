@@ -37,7 +37,7 @@ import {
   isAutoModeModelId,
   microusdFromCredits,
 } from '@agiworkforce/types';
-import { dbLowPowerEnabled } from '@/lib/server/cron-low-power';
+import { scheduleSweepIntervalMs } from '@/lib/schedules/schedule-sweep-cadence';
 import type { AutoFallbackRoute } from '@agiworkforce/routing';
 import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
 import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
@@ -52,7 +52,6 @@ import { captureWorkerFailure } from '@/lib/observability/error-capture';
 import { withSpan } from '@/lib/observability/span';
 import {
   NoFurtherOccurrenceError,
-  SWEEP_INTERVAL_MS,
   assertDeliverableCadence,
   buildCronExpression,
   getNextExecutionAt,
@@ -91,12 +90,11 @@ const MAX_BATCH_SIZE = 100;
 const MAX_PAGE_SIZE = 100;
 const MAX_ERROR_LENGTH = 2_000;
 const SCHEDULE_WORKER_NAME = 'scheduled-task';
+const CREDIT_CAP_REACHED_RESULT_KEY = 'creditCapReached';
 const APPROVAL_EXPIRED_MESSAGE = `Nobody approved or denied the step this run was waiting on within ${APPROVAL_CHECKPOINT_TTL_HOURS} hours, so the run stopped. Resume the schedule to run it again.`;
 
-const LOW_POWER_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
-
 export function missedExecutionGraceMs(): number {
-  return 2 * (dbLowPowerEnabled() ? LOW_POWER_SWEEP_INTERVAL_MS : SWEEP_INTERVAL_MS);
+  return 2 * scheduleSweepIntervalMs();
 }
 const MAX_RETRY_ATTEMPTS = 5;
 const MIN_RETRY_BACKOFF_SECONDS = 60;
@@ -892,7 +890,7 @@ function validateScheduleInput(
       throw new ScheduleValidationError('recurrenceRule is only used with the rrule recurrence');
     }
 
-    if (enforceCadence) assertDeliverableCadence(timing, now);
+    if (enforceCadence) assertDeliverableCadence(timing, now, scheduleSweepIntervalMs());
 
     const isEnabled = input.isActive !== false;
     const firstExecutionAt = scheduleType === 'event' ? null : getNextExecutionAt(timing, now, now);
@@ -945,42 +943,94 @@ function validateScheduleInput(
   });
 }
 
-export async function countSchedules(db: DatabaseAdapter, userId: string): Promise<number> {
-  const [row] = await db.query<{ count: string }>(
-    `select count(*)::text as count from scheduled_tasks where user_id = $1`,
-    [userId],
-  );
-  const parsed = Number.parseInt(row?.count ?? '0', 10);
-  return Number.isFinite(parsed) ? parsed : 0;
+/**
+ * The most schedules one account may keep that are not finished, whatever its
+ * plan. Paused schedules hold no place in the plan, so without this an account
+ * could store paused rows without end (AGENTS.md section 8). Upgrading does not
+ * raise it, so the refusal is a conflict, not a plan limit.
+ */
+export const MAX_STORED_SCHEDULES_PER_USER = 200;
+
+/**
+ * Serialises every change to how many schedules an account holds: adding one,
+ * and turning a paused one back on. Take it before `lockSchedule`, so every path
+ * locks in the same order (this, then the row). Read committed lets the count
+ * taken after it see what the previous holder committed.
+ */
+export async function lockScheduleAllowance(db: DatabaseAdapter, userId: string): Promise<void> {
+  await db.execute('select pg_advisory_xact_lock(hashtext($1))', [`scheduled_tasks:${userId}`]);
 }
 
+/**
+ * `active` counts the schedules that hold a place in the plan: the ones that
+ * will run. A run that stopped to wait for approval keeps its place, because
+ * approving it turns the schedule back on without asking the plan. Completed,
+ * expired and paused schedules hold none
+ * (WEB-INACTIVE-SCHEDULES-COUNT-TOWARD-CAP-01). `stored` counts every schedule
+ * that is not finished, for MAX_STORED_SCHEDULES_PER_USER.
+ */
+async function scheduleCounts(
+  db: DatabaseAdapter,
+  userId: string,
+  exceptTaskId: string | null,
+): Promise<{ active: number; stored: number }> {
+  const [row] = await db.query<{ count: string; stored: string }>(
+    `select count(*) filter (
+              where status = 'active'
+                 or (status = 'paused' and paused_reason = 'approval_required')
+            )::text as count,
+            count(*) filter (where status not in ('completed', 'expired'))::text as stored
+       from scheduled_tasks
+      where user_id = $1
+        and ($2::uuid is null or id <> $2::uuid)`,
+    [userId, exceptTaskId],
+  );
+  const parse = (value: string | undefined) => {
+    const parsed = Number.parseInt(value ?? '0', 10);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  return { active: parse(row?.count), stored: parse(row?.stored) };
+}
+
+export async function countSchedules(
+  db: DatabaseAdapter,
+  userId: string,
+  exceptTaskId: string | null = null,
+): Promise<number> {
+  return (await scheduleCounts(db, userId, exceptTaskId)).active;
+}
+
+/** Callers hold `lockScheduleAllowance` for the rest of their transaction. */
 export async function assertScheduleQuota(
   db: DatabaseAdapter,
   userId: string,
   planTier: string | null | undefined,
 ): Promise<void> {
-  await assertSchedulesWithinPlan(db, userId, planTier, 'add');
+  await assertSchedulesWithinPlan(db, userId, planTier, { intent: 'add' });
 }
 
 /**
  * The plan's schedule allowance, asked before a schedule is added and before a
- * paused one is turned back on. Counting the stored schedules is the same
- * measure both times: one being resumed is already counted, so it may run only
- * while the count is within the plan, and an account that moved to a smaller
- * plan resumes nothing until it is back inside it (WEB-SCHEDULE-RESUME-PLAN-QUOTA-01).
+ * paused one is turned back on. Both take a place the others do not already
+ * hold, so the schedule being resumed is left out of the count, and an account
+ * that moved to a smaller plan resumes nothing until it is back inside it
+ * (WEB-SCHEDULE-RESUME-PLAN-QUOTA-01). Adding one also asks the stored ceiling.
+ * The caller holds `lockScheduleAllowance`, or two requests could both read
+ * room for one more.
  */
 async function assertSchedulesWithinPlan(
   db: DatabaseAdapter,
   userId: string,
   planTier: string | null | undefined,
-  intent: 'add' | 'resume',
+  request: { intent: 'add' } | { intent: 'resume'; taskId: string },
 ): Promise<void> {
+  const { intent } = request;
   const limit = getPlanMaxScheduledTasks(planTier);
-  if (limit === null) return;
+  if (limit === null && intent === 'resume') return;
 
   const label = getBillingPlanPricing(planTier).label;
 
-  if (limit <= 0) {
+  if (limit !== null && limit <= 0) {
     throw new ScheduleLimitError(
       `${label} plans do not include scheduled tasks. Upgrade to schedule unattended runs.`,
       planTier ?? 'unknown',
@@ -988,13 +1038,23 @@ async function assertSchedulesWithinPlan(
     );
   }
 
-  const existing = await countSchedules(db, userId);
-  if (intent === 'add' ? existing >= limit : existing > limit) {
-    const allowance = `${label} plans can have up to ${limit} scheduled ${limit === 1 ? 'task' : 'tasks'}.`;
+  const counts = await scheduleCounts(
+    db,
+    userId,
+    request.intent === 'resume' ? request.taskId : null,
+  );
+  if (intent === 'add' && counts.stored >= MAX_STORED_SCHEDULES_PER_USER) {
+    throw new ScheduleConflictError(
+      `You have ${counts.stored} saved schedules, the most one account can keep. Delete one you no longer need to add another.`,
+    );
+  }
+  if (limit !== null && counts.active >= limit) {
+    const existing = counts.active;
+    const allowance = `${label} plans can have up to ${limit} active scheduled ${limit === 1 ? 'task' : 'tasks'}.`;
+    const action = intent === 'add' ? 'add another' : 'turn this one back on';
+    const excess = existing - limit + 1;
     throw new ScheduleLimitError(
-      intent === 'add'
-        ? `${allowance} Delete one or upgrade to add another.`
-        : `${allowance} You have ${existing}. Delete ${existing - limit} or upgrade to turn this one back on.`,
+      `${allowance} You have ${existing}. Pause or delete ${excess === 1 ? 'one' : excess}, or upgrade to ${action}.`,
       planTier ?? 'unknown',
       limit,
     );
@@ -1205,6 +1265,11 @@ export async function updateSchedule(
   options: { planTier: string; now?: Date },
 ): Promise<ScheduleTask> {
   return db.transaction(async (tx) => {
+    // Any isActive in the patch but false can turn a paused schedule back on
+    // (an undefined one merges as on), so it waits for the account lock.
+    if (Object.hasOwn(patch, 'isActive') && patch.isActive !== false) {
+      await lockScheduleAllowance(tx, userId);
+    }
     const { task: current, creditsUsedMicrousd } = await lockSchedule(tx, userId, taskId);
     if (current.status === 'completed' || current.status === 'expired') {
       throw new ScheduleConflictError('A terminal schedule cannot be edited');
@@ -1239,6 +1304,7 @@ export async function updateSchedule(
             timezone: definition.timezone,
           },
           validationNow,
+          scheduleSweepIntervalMs(),
         ),
       );
     }
@@ -1273,7 +1339,7 @@ export async function updateSchedule(
       );
     }
     if (definition.isEnabled && !current.isEnabled) {
-      await assertSchedulesWithinPlan(tx, userId, options.planTier, 'resume');
+      await assertSchedulesWithinPlan(tx, userId, options.planTier, { intent: 'resume', taskId });
     }
     const pausedReason =
       !definition.isEnabled && current.pausedReason === 'approval_required'
@@ -1343,6 +1409,7 @@ export async function setScheduleEnabled(
   options: { planTier: string | null | undefined; now?: Date },
 ): Promise<ScheduleTask> {
   return db.transaction(async (tx) => {
+    if (enabled) await lockScheduleAllowance(tx, userId);
     const { task: current, creditsUsedMicrousd } = await lockSchedule(tx, userId, taskId);
     if (current.status === 'completed' || current.status === 'expired') {
       throw new ScheduleConflictError('A terminal schedule cannot be enabled');
@@ -1354,7 +1421,7 @@ export async function setScheduleEnabled(
         throw new ScheduleConflictError('Schedule has reached its execution limit');
       }
       if (!current.isEnabled) {
-        await assertSchedulesWithinPlan(tx, userId, options.planTier, 'resume');
+        await assertSchedulesWithinPlan(tx, userId, options.planTier, { intent: 'resume', taskId });
       }
       const capMicrousd = creditCapMicrousdOf(current);
       if (capMicrousd !== null && isCreditCapReached(capMicrousd, creditsUsedMicrousd)) {
@@ -1788,17 +1855,37 @@ function boundedError(error: string | null | undefined): string | null {
   return error.slice(0, MAX_ERROR_LENGTH);
 }
 
+interface ScheduleRunOutcome {
+  status: Exclude<ScheduleRunStatus, 'running' | 'awaiting_approval'>;
+  result?: Record<string, unknown> | ScheduledExecutionResult | null;
+  error?: string | null;
+  completedAt: Date;
+  requireExpiredLease?: boolean;
+}
+
+/**
+ * What finishing a run changed, for the notices that follow it. `report` is set
+ * only for the call that moved the run out of `running`, so a replay reports
+ * nothing.
+ */
+interface ScheduleRunSettlement {
+  run: ScheduleRun;
+  report: ScheduleRunReport | null;
+}
+
 export async function finalizeScheduleRun(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
-  outcome: {
-    status: Exclude<ScheduleRunStatus, 'running' | 'awaiting_approval'>;
-    result?: Record<string, unknown> | ScheduledExecutionResult | null;
-    error?: string | null;
-    completedAt: Date;
-    requireExpiredLease?: boolean;
-  },
+  outcome: ScheduleRunOutcome,
 ): Promise<ScheduleRun> {
+  return (await settleScheduleRun(db, claim, outcome)).run;
+}
+
+async function settleScheduleRun(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  outcome: ScheduleRunOutcome,
+): Promise<ScheduleRunSettlement> {
   const completedAt = outcome.completedAt.toISOString();
   const startedAt = new Date(claim.startedAt ?? claim.scheduledFor);
   const durationMs = Math.max(0, outcome.completedAt.getTime() - startedAt.getTime());
@@ -1951,14 +2038,19 @@ export async function finalizeScheduleRun(
       ],
     );
     const run = mapScheduleRun(runRow);
-    reported.value = { task: currentTask, run, retryQueued: retryable };
+    reported.value = {
+      task: currentTask,
+      run,
+      retryQueued: retryable,
+      pausedForCreditCap,
+    };
     return run;
   });
   // After the commit: the writer takes a handle, not a transaction, and a card
   // that cannot be posted must not undo a run that finished. Only the call that
   // moved the run out of `running` reports it, so a replay posts nothing.
   if (reported.value) await postScheduleRunCard(db, reported.value);
-  return finalized;
+  return { run: finalized, report: reported.value };
 }
 
 interface ScheduleRunReport {
@@ -1966,6 +2058,8 @@ interface ScheduleRunReport {
   run: ScheduleRun;
   /** A failed attempt that the schedule will try again reports once its last attempt ends. */
   retryQueued: boolean;
+  /** This run spent the last of the schedule's credit cap, so the schedule paused. */
+  pausedForCreditCap: boolean;
 }
 
 function scheduleRunCardOf(report: ScheduleRunReport): AgentThreadCard | null {
@@ -2019,23 +2113,62 @@ async function withRunChat(
   return conversationId ? { ...run, conversationId } : run;
 }
 
+/**
+ * What a finished run tells its owner. A run that ended, a schedule its credit
+ * cap paused, and an occurrence a policy refused all reach the person the way a
+ * failure does (WEB-SCHEDULE-CANCELLATION-NOTIFICATION-01). An occurrence skipped
+ * because it was missed or its condition did not hold, or a run the person
+ * stopped, tells nobody.
+ */
+type ScheduleRunNotice =
+  | { status: 'success' | 'failed' | 'timeout' }
+  | { status: 'paused'; reason: 'credit_cap_reached' }
+  | { status: 'skipped'; reason: ScheduledExecutionRefusalReason };
+
+function settledRunNotice(run: ScheduleRun): ScheduleRunNotice | null {
+  if (run.status === 'success' || run.status === 'failed' || run.status === 'timeout') {
+    return { status: run.status };
+  }
+  if (run.status === 'cancelled' && run.result?.[CREDIT_CAP_REACHED_RESULT_KEY] === true) {
+    return { status: 'paused', reason: 'credit_cap_reached' };
+  }
+  const refusal = scheduleRunPolicyRefusal(run);
+  return refusal ? { status: 'skipped', reason: refusal.reason } : null;
+}
+
+/**
+ * The notices a settled run sends. Only the call that settled the run sends
+ * any, and a failed attempt that will be tried again waits for its last attempt
+ * (WEB-SCHEDULE-RETRY-PREMATURE-NOTIFICATION-01).
+ */
+function settlementNotices(report: ScheduleRunReport | null): ScheduleRunNotice[] {
+  if (!report) return [];
+  const notices: ScheduleRunNotice[] = [];
+  const ended = report.retryQueued ? null : settledRunNotice(report.run);
+  if (ended) notices.push(ended);
+  if (report.pausedForCreditCap) notices.push({ status: 'paused', reason: 'credit_cap_reached' });
+  return notices;
+}
+
 async function announceScheduleRun(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
-  status: ScheduleRunStatus,
+  notice: ScheduleRunNotice,
 ): Promise<void> {
-  if (status === 'running' || status === 'cancelled' || status === 'awaiting_approval') return;
   try {
     await enqueueJob(db, {
       kind: 'notifications.schedule-completed',
       userId: claim.task.userId,
       organizationId: claim.scope.organizationId,
-      idempotencyKey: `schedule-run:${claim.runId}`,
+      idempotencyKey:
+        notice.status === 'paused'
+          ? `schedule-run:${claim.runId}:paused`
+          : `schedule-run:${claim.runId}`,
       payload: {
         taskId: claim.task.id,
         taskName: claim.task.name,
-        status,
         runId: claim.runId,
+        ...notice,
       },
     });
   } catch (error) {
@@ -2044,6 +2177,14 @@ async function announceScheduleRun(
       'Schedule completion notification was not queued',
     );
   }
+}
+
+async function announceScheduleRunNotices(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  notices: readonly ScheduleRunNotice[],
+): Promise<void> {
+  for (const notice of notices) await announceScheduleRun(db, claim, notice);
 }
 
 async function announceScheduleApproval(
@@ -2445,10 +2586,11 @@ const SCHEDULE_DELETED_MESSAGE = 'The schedule was deleted while this run was in
 async function finalizeClaimedRun(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
-  outcome: Parameters<typeof finalizeScheduleRun>[2],
-): Promise<{ run: ScheduleRun; taskGone: boolean }> {
+  outcome: ScheduleRunOutcome,
+): Promise<{ run: ScheduleRun; taskGone: boolean; notices: ScheduleRunNotice[] }> {
   try {
-    return { run: await finalizeScheduleRun(db, claim, outcome), taskGone: false };
+    const settled = await settleScheduleRun(db, claim, outcome);
+    return { run: settled.run, taskGone: false, notices: settlementNotices(settled.report) };
   } catch (error) {
     if (!(error instanceof ScheduleNotFoundError)) throw error;
     logger.info(
@@ -2458,6 +2600,7 @@ async function finalizeClaimedRun(
     const completedAt = outcome.completedAt.toISOString();
     return {
       taskGone: true,
+      notices: [],
       run: {
         id: claim.runId,
         taskId: claim.task.id,
@@ -2530,14 +2673,14 @@ async function runClaimedSchedule(
       if (isCreditCapReached(capMicrousd, creditsUsedMicrousd)) {
         await pauseForCreditCap(db, claim);
         await releaseExecutionSlot(db, claim);
-        return (
-          await finalizeClaimedRun(db, claim, {
-            status: 'cancelled',
-            result: { creditCapReached: true },
-            error: creditCapMessage(capMicrousd, creditsUsedMicrousd),
-            completedAt: now(),
-          })
-        ).run;
+        const paused = await finalizeClaimedRun(db, claim, {
+          status: 'cancelled',
+          result: { [CREDIT_CAP_REACHED_RESULT_KEY]: true },
+          error: creditCapMessage(capMicrousd, creditsUsedMicrousd),
+          completedAt: now(),
+        });
+        await announceScheduleRunNotices(db, claim, paused.notices);
+        return paused.run;
       }
     }
     if (!options.resume) missedExecution = detectMissedExecution(claim, now());
@@ -2611,7 +2754,7 @@ async function runClaimedSchedule(
     });
     if (finalized.taskGone) return finalized.run;
     const run = await withRunChat(db, claim, finalized.run);
-    await announceScheduleRun(db, claim, run.status);
+    await announceScheduleRunNotices(db, claim, finalized.notices);
     return run;
   } catch (error) {
     const externallyCancelled = options.signal?.aborted === true;
@@ -2637,7 +2780,7 @@ async function runClaimedSchedule(
     }
     if (settled.taskGone) return settled.run;
     capture();
-    await announceScheduleRun(db, claim, settled.run.status);
+    await announceScheduleRunNotices(db, claim, settled.notices);
     return settled.run;
   } finally {
     removeAbortListener();
@@ -2688,12 +2831,16 @@ async function recoverExpiredScheduleRun(
   claim: ClaimedScheduleRun,
 ): Promise<void> {
   try {
-    await finalizeScheduleRun(createClaimedUserScopedDb(db, claim.scope), claim, {
+    const scopedDb = createClaimedUserScopedDb(db, claim.scope);
+    const settled = await settleScheduleRun(scopedDb, claim, {
       status: 'timeout',
       error: EXPIRED_LEASE_ERROR,
       completedAt: new Date(),
       requireExpiredLease: true,
     });
+    // The worker whose lease lapsed finds the run settled and says nothing, so
+    // the sweep that settled it tells the person, after any retry is spent.
+    await announceScheduleRunNotices(scopedDb, claim, settlementNotices(settled.report));
     return;
   } catch (error) {
     if (!(error instanceof ScheduleNotFoundError)) {

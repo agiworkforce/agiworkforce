@@ -284,6 +284,17 @@ export function planCatalogSync({ mode, catalog, planLabels, inventory, options 
   }
 
   const current = new Set([...chosen.values()].filter(Boolean));
+  // A product's default price cannot be archived, so a retired default first
+  // hands that role to a catalog price already on the same product.
+  const productById = new Map(inventory.products.map((product) => [product.id, product]));
+  const catalogPriceOfProduct = new Map();
+  for (const terms of catalog) {
+    const priceId = chosen.get(terms.key);
+    const productId = productOfPlan.get(terms.plan);
+    if (priceId && productId && !catalogPriceOfProduct.has(productId)) {
+      catalogPriceOfProduct.set(productId, priceId);
+    }
+  }
   const usedBySubscriptions = new Set();
   for (const subscription of inventory.subscriptions ?? []) {
     if (!LIVE_SUBSCRIPTION_STATUSES.has(subscription.status)) continue;
@@ -322,6 +333,22 @@ export function planCatalogSync({ mode, catalog, planLabels, inventory, options 
       if (usedBySubscriptions.has(price.id)) {
         notes.push(`price ${price.id} is retired but a live subscription uses it; kept active`);
       } else {
+        const productId = idOf(price.product);
+        if (idOf(productById.get(productId)?.default_price) === price.id) {
+          const replacement = catalogPriceOfProduct.get(productId);
+          if (!replacement) {
+            notes.push(
+              `price ${price.id} is the default price of ${productId}; kept active until its catalog price exists, so run again`,
+            );
+            continue;
+          }
+          actions.push({
+            type: 'update_product',
+            productId,
+            params: { default_price: replacement },
+            reason: `make ${replacement} the default so ${price.id} can be archived`,
+          });
+        }
         actions.push({
           type: 'archive_price',
           priceId: price.id,

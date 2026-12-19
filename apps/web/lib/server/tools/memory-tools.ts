@@ -28,6 +28,7 @@ import {
   MEMORY_COMMAND_SOURCE,
   createMemoryCommandPorts,
 } from '@/lib/services/memory-commands';
+import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
 
 export const SAVE_MEMORY_TOOL_NAME = 'save_memory';
 export const SEARCH_MEMORY_TOOL_NAME = 'search_memory';
@@ -225,6 +226,7 @@ async function searchMemory(
   const agent = context.conversationId
     ? await conversationAgentMemory(context.db, {
         userId: context.userId,
+        organizationId: context.organizationId,
         conversationId: context.conversationId,
         projectId: context.projectId ?? null,
       })
@@ -241,6 +243,7 @@ async function searchMemory(
       ? agent.scope
       : loadProjectMemoryScope(context.db, {
           userId: context.userId,
+          organizationId: context.organizationId,
           projectId: context.projectId ?? null,
         }),
     parsed.data.query,
@@ -340,10 +343,6 @@ function toolReply(body: Record<string, unknown>): MemoryToolResult {
   return { content: JSON.stringify(body), isError: false };
 }
 
-function likePattern(subject: string): string {
-  return `%${subject.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
-
 async function saveProjectMemory(
   args: Record<string, unknown>,
   context: ProjectMemoryEditToolContext,
@@ -417,13 +416,13 @@ async function forgetProjectMemory(
         and ${workspaceMemoryPredicate(3)}
         and project_id = $4::uuid
         and agent_id is null
-        and content ilike $2 escape '\\'
+        and content ilike $2 ${LIKE_ESCAPE_CLAUSE}
         and id::text <> all($5::text[])
       order by pinned desc, updated_at desc
       limit ${MAX_PROJECT_FORGET_MATCHES}`,
     [
       context.userId,
-      likePattern(parsed.data.subject),
+      containsLikePattern(parsed.data.subject),
       context.organizationId,
       context.projectId,
       context.changes.map((change) => change.id),
