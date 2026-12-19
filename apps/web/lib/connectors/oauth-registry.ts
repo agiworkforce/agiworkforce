@@ -82,6 +82,7 @@ const providerDescriptorSchema = z.object({
       (headers) => headers === undefined || Object.keys(headers).length <= MAX_MCP_OPTION_HEADERS,
       `mcpHeaders may name at most ${MAX_MCP_OPTION_HEADERS} headers`,
     ),
+  sharedGrantGroup: z.string().min(1).max(64).optional(),
   enabled: z.boolean().optional().default(true),
 });
 
@@ -188,6 +189,28 @@ export function __resetConnectorOAuthRegistryCacheForTests(): void {
 
 export function getConnectorOAuthProvider(connectorId: string): ConnectorOAuthProvider | null {
   return loadConnectorOAuthRegistry().get(connectorId) ?? null;
+}
+
+/**
+ * The other configured connectors whose provider-side grant one revocation could end: those
+ * using the same OAuth client at the same token endpoint, or naming the same
+ * `sharedGrantGroup` there. Google, for one, answers a token revocation by ending the person's
+ * grant for the client, and for every client in the same Cloud project, so separate client ids
+ * in one project declare a shared group.
+ */
+export function connectorsSharingOAuthClient(connectorId: string): string[] {
+  const provider = getConnectorOAuthProvider(connectorId);
+  if (!provider) return [];
+  return [...loadConnectorOAuthRegistry().values()]
+    .filter(
+      (other) =>
+        other.connectorId !== connectorId &&
+        other.tokenUrl === provider.tokenUrl &&
+        (other.clientId === provider.clientId ||
+          (provider.sharedGrantGroup !== undefined &&
+            other.sharedGrantGroup === provider.sharedGrantGroup)),
+    )
+    .map((other) => other.connectorId);
 }
 
 export function hasConnectorOAuthDescriptor(connectorId: string): boolean {
