@@ -256,6 +256,140 @@ export function getConnectorScopeCeiling(connectorId: string): ConnectorScopeCei
   return CONNECTOR_OAUTH_SCOPE_CEILINGS[connectorId] ?? null;
 }
 
+/**
+ * Which granted scopes let a connector tool run, for the released connectors whose grant can
+ * be narrower than the tool list of their server. A requirement is a list of groups: every
+ * group must be met, by any one scope in it. Scopes are in canonical form
+ * (canonicalConnectorScope). The Google MCP servers publish no per-tool scopes, so each entry
+ * follows the Google REST method the tool performs and the Authorization scopes section of
+ * that method, read 2026-12-19, for example
+ * https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.threads/modify
+ * A tool with no entry is offered whatever was granted.
+ */
+export type ConnectorToolScopeRequirement = readonly (readonly string[])[];
+
+const FULL_GMAIL = 'https://mail.google.com/';
+
+const GMAIL_READ = ['gmail.readonly', 'gmail.modify', FULL_GMAIL];
+const GMAIL_DRAFT_READ = ['gmail.readonly', 'gmail.compose', 'gmail.modify', FULL_GMAIL];
+const GMAIL_COMPOSE = ['gmail.compose', 'gmail.modify', FULL_GMAIL];
+const GMAIL_SEND = ['gmail.send', 'gmail.compose', 'gmail.modify', FULL_GMAIL];
+const GMAIL_MODIFY = ['gmail.modify', FULL_GMAIL];
+const GMAIL_LABELS = ['gmail.labels', 'gmail.modify', FULL_GMAIL];
+const GMAIL_FILTERS_READ = ['gmail.readonly', 'gmail.settings.basic', 'gmail.modify', FULL_GMAIL];
+const GMAIL_FILTERS_WRITE = ['gmail.settings.basic', FULL_GMAIL];
+
+const DRIVE_READ = ['drive.readonly', 'drive', 'drive.file'];
+const DRIVE_METADATA_READ = [...DRIVE_READ, 'drive.metadata.readonly', 'drive.metadata'];
+const DRIVE_WRITE = ['drive.file', 'drive'];
+
+const CALENDAR_READ = [
+  'calendar.readonly',
+  'calendar.events',
+  'calendar.events.readonly',
+  'calendar',
+];
+const CALENDAR_LIST_READ = [
+  'calendar.calendarlist.readonly',
+  'calendar.calendarlist',
+  'calendar.readonly',
+  'calendar',
+];
+const CALENDAR_WRITE = ['calendar.events', 'calendar'];
+
+const one = (...anyOf: readonly string[][]): ConnectorToolScopeRequirement => anyOf;
+
+const GMAIL_MODIFY_TOOLS = [
+  'label_thread',
+  'unlabel_thread',
+  'apply_sensitive_thread_label',
+  'trash_thread',
+  'untrash_thread',
+  'mark_thread_spam',
+  'unmark_thread_spam',
+  'label_message',
+  'update_message_labels',
+  'unlabel_message',
+  'apply_sensitive_message_label',
+  'trash_message',
+  'untrash_message',
+  'mark_message_spam',
+  'unmark_message_spam',
+];
+
+const CONNECTOR_TOOL_SCOPE_REQUIREMENTS: Readonly<
+  Record<string, Readonly<Record<string, ConnectorToolScopeRequirement>>>
+> = {
+  gmail: {
+    search_threads: one(GMAIL_READ),
+    get_thread: one(GMAIL_READ),
+    get_message: one(GMAIL_READ),
+    list_labels: one(['gmail.labels', ...GMAIL_READ]),
+    list_drafts: one(GMAIL_DRAFT_READ),
+    get_draft: one(GMAIL_DRAFT_READ),
+    list_filters: one(GMAIL_FILTERS_READ),
+    create_draft: one(GMAIL_COMPOSE),
+    update_draft: one(GMAIL_COMPOSE),
+    send_message: one(GMAIL_SEND),
+    reply: one(GMAIL_READ, GMAIL_SEND),
+    forward: one(GMAIL_READ, GMAIL_SEND),
+    ...Object.fromEntries(GMAIL_MODIFY_TOOLS.map((tool) => [tool, one(GMAIL_MODIFY)])),
+    create_label: one(GMAIL_LABELS),
+    update_label: one(GMAIL_LABELS),
+    create_filter: one(GMAIL_FILTERS_WRITE),
+    read_attachments: one(GMAIL_READ),
+    create_draft_with_attachments: one(GMAIL_COMPOSE),
+    send_draft: one(GMAIL_COMPOSE),
+    send_composed_email: one(GMAIL_SEND),
+  },
+  'google-drive': {
+    search_files: one(DRIVE_METADATA_READ),
+    list_recent_files: one(DRIVE_METADATA_READ),
+    get_file_metadata: one(DRIVE_METADATA_READ),
+    get_file_permissions: one(DRIVE_METADATA_READ),
+    list_file_revisions: one(DRIVE_METADATA_READ),
+    list_shared_drives: one(DRIVE_METADATA_READ),
+    get_shared_drive_metadata: one(DRIVE_METADATA_READ),
+    read_file_content: one(DRIVE_READ),
+    download_file_content: one(DRIVE_READ),
+    create_file: one(DRIVE_WRITE),
+    copy_file: one(DRIVE_WRITE),
+    update_file: one(DRIVE_WRITE),
+    upload_file_revision: one(DRIVE_WRITE),
+    trash_file: one(DRIVE_WRITE),
+    share_file: one(DRIVE_WRITE),
+    add_comment_reply: one(DRIVE_WRITE),
+    resolve_comment_thread: one(DRIVE_WRITE),
+  },
+  'google-calendar': {
+    list_events: one(CALENDAR_READ),
+    get_event: one(CALENDAR_READ),
+    search_events: one(CALENDAR_READ),
+    suggest_time: one(CALENDAR_READ),
+    list_calendars: one(CALENDAR_LIST_READ),
+    create_event: one(CALENDAR_WRITE),
+    update_event: one(CALENDAR_WRITE),
+    delete_event: one(CALENDAR_WRITE),
+    respond_to_event: one(CALENDAR_WRITE),
+  },
+  'google-contacts': {
+    search_contacts: one(['contacts.readonly', 'contacts']),
+    search_directory_people: one(['directory.readonly']),
+    get_user_profile: one(['userinfo.profile', 'profile']),
+  },
+};
+
+export function getConnectorToolScopeRequirement(
+  connectorId: string,
+  toolName: string,
+): ConnectorToolScopeRequirement | null {
+  return CONNECTOR_TOOL_SCOPE_REQUIREMENTS[connectorId]?.[toolName] ?? null;
+}
+
+export function connectorToolsWithScopeRequirements(connectorId: string): string[] {
+  return Object.keys(CONNECTOR_TOOL_SCOPE_REQUIREMENTS[connectorId] ?? {});
+}
+
 export type ScopeAccessClass = 'read' | 'write';
 
 export interface ScopeDescription {

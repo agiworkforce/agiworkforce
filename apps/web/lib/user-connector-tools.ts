@@ -110,6 +110,13 @@ import {
 } from '@/lib/connectors/connect-required';
 import { CONNECTOR_RECONNECT_TOOL_NAME, type WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
+  grantCoversConnectorTool,
+  partitionToolsByGrantedScopes,
+  reconnectableScopesForGrant,
+  scopesToRequestForConnectorTool,
+  withheldToolsDescription,
+} from '@/lib/connectors/tool-scope-requirements';
+import {
   GMAIL_CONNECTOR_ID,
   executeGmailAction,
   gmailActionToolDefs,
@@ -797,6 +804,33 @@ function catalogToConnectorToolDefs(
       inputSchema: t.inputSchema,
       ...(t.annotations ? { annotations: t.annotations } : {}),
     }));
+}
+
+/**
+ * Keeps out of a turn the tools the connection's granted scopes cannot run, and in their place
+ * offers the reconnect tool, described so the model can tell the user why they are missing.
+ */
+function offeredWithinGrantedScopes(
+  connectorId: string,
+  serverId: string,
+  label: string,
+  defs: WebMcpToolDef[],
+  grantedScopes: readonly string[],
+): WebMcpToolDef[] {
+  const { offered, withheld } = partitionToolsByGrantedScopes(connectorId, defs, grantedScopes);
+  if (withheld.length === 0) return offered;
+  return [
+    ...offered,
+    {
+      qualifiedName: `mcp__${serverId}__${CONNECTOR_RECONNECT_TOOL_NAME}`,
+      serverId,
+      toolName: CONNECTOR_RECONNECT_TOOL_NAME,
+      description: withheldToolsDescription(label, withheld),
+      origin: 'connector',
+      serverLabel: label,
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    },
+  ];
 }
 
 function reconnectToolDefs(serverId: string, label: string): WebMcpToolDef[] {
@@ -1549,6 +1583,36 @@ function connectorUnreachableForTarget(target: ConnectorMcpTarget): ConnectorExe
   };
 }
 
+/**
+ * A tool the grant cannot run, or the reconnect tool offered in place of such tools, is
+ * answered here without dialing the provider: with a reconnect card when reconnecting would
+ * add the scope, and otherwise with a plain statement that this app does not request it.
+ */
+function toolOutsideGrantedScopes(
+  target: ConnectorMcpTarget,
+  toolName: string,
+  grantedScopes: readonly string[],
+): ConnectorExecResult | null {
+  const connectorId = target.connectorId;
+  const label = target.displayName ?? connectorId;
+  let scopesToRequest: string[] | null;
+  if (toolName === CONNECTOR_RECONNECT_TOOL_NAME) {
+    scopesToRequest = reconnectableScopesForGrant(connectorId, grantedScopes);
+  } else if (grantCoversConnectorTool(connectorId, toolName, grantedScopes)) {
+    return null;
+  } else {
+    scopesToRequest = scopesToRequestForConnectorTool(connectorId, toolName, grantedScopes);
+  }
+  if (scopesToRequest && scopesToRequest.length > 0) {
+    return connectRequiredForTarget(target, toolName, 'insufficient_scope', scopesToRequest);
+  }
+  return {
+    handled: true,
+    content: `${label} is connected without the permission ${toolName === CONNECTOR_RECONNECT_TOOL_NAME ? 'those actions need' : `${toolName} needs`}, and this app does not ask ${label} for it, so it cannot be done here. Tell the user so; reconnecting will not change it.`,
+    isError: true,
+  };
+}
+
 async function executeOAuthConnectorTool(
   userId: string,
   connectorRef: string,
@@ -1569,6 +1633,9 @@ async function executeOAuthConnectorTool(
       access.status === 'not-connected' ? 'not_connected' : 'authorization_expired',
     );
   }
+
+  const withheld = toolOutsideGrantedScopes(target, toolName, access.grantedScopes);
+  if (withheld) return withheld;
 
   try {
     return await callOAuthConnectorTool(userId, target, access, toolName, args, options);
@@ -2564,11 +2631,19 @@ export async function loadUserConnectorToolCatalog(
           if (access.status !== 'ready') return [];
           const catalog = await buildOAuthConnectorCatalog(userId, target, access);
           if (!catalog) return [];
-          return connectorId === GMAIL_CONNECTOR_ID
-            ? [...catalogToConnectorToolDefs(catalog, label), ...gmailActionToolDefs(label)]
-            : catalogToConnectorToolDefs(catalog, label).filter((def) =>
-                isSensitiveDataToolOffered(connectorId, def.toolName),
-              );
+          const defs =
+            connectorId === GMAIL_CONNECTOR_ID
+              ? [...catalogToConnectorToolDefs(catalog, label), ...gmailActionToolDefs(label)]
+              : catalogToConnectorToolDefs(catalog, label).filter((def) =>
+                  isSensitiveDataToolOffered(connectorId, def.toolName),
+                );
+          return offeredWithinGrantedScopes(
+            connectorId,
+            target.serverId,
+            label,
+            defs,
+            access.grantedScopes,
+          );
         },
       });
     }
