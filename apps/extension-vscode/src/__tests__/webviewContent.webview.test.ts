@@ -96,6 +96,8 @@ describe('getWebviewContent, CSP', () => {
     expect(html).not.toMatch(/img-src[^;]*\*/);
     expect(html).not.toMatch(/img-src[^;]*https:/);
     expect(html).not.toMatch(/img-src[^;]*data:/);
+    // Attachment thumbnails are local blob: URLs (VSCODE-THUMBNAIL-BLOB-CSP-01); no network scheme.
+    expect(html).toMatch(/img-src[^;]*blob:/);
   });
 });
 
@@ -143,7 +145,9 @@ describe('getWebviewContent, structural smoke', () => {
     expect(scriptBody).toContain(
       "sessionProviderLabel.textContent = showProviderIdentity ? activeProviderIdentity : ''",
     );
-    expect(scriptBody).toContain('function applyAuthoritativeSessionBoundary(trustMode, provider)');
+    expect(scriptBody).toContain(
+      'function applyAuthoritativeSessionBoundary(trustMode, provider, keyStatus)',
+    );
     expect(scriptBody).toContain("updateRuntimePill(trustMode === 'local'");
   });
 
@@ -177,7 +181,12 @@ describe('getWebviewContent, structural smoke', () => {
     expect(styles).toContain('pre code { color: var(--text-primary)');
     expect(styles).toContain('pre { background: var(--bg-overlay)');
     expect(styles).not.toContain('var(--vscode-textPreformat-foreground');
-    expect(styles).toContain('.copy-btn:focus-visible');
+    // Code actions live in an always-visible header row (F42), so Copy is never
+    // hidden behind hover and keyboard users reach it like any other button.
+    expect(styles).toContain('.code-block-header {');
+    const copyRule = /\n\s*\.copy-btn, \.apply-btn \{([^}]*)\}/.exec(styles)?.[1] ?? '';
+    expect(copyRule).not.toContain('opacity: 0');
+    expect(styles).not.toMatch(/\.code-block-wrapper:hover \.copy-btn/);
   });
 
   it('keeps account identity available while moving account and history behind More', () => {
@@ -197,7 +206,7 @@ describe('getWebviewContent, structural smoke', () => {
         (item) => (item as HTMLElement).dataset.surface,
       ),
     ).toEqual([
-      'sessions',
+      // Sessions has its own header button, so More does not list it again.
       'projects',
       'artifacts',
       'work',
@@ -294,7 +303,11 @@ describe('getWebviewContent, structural smoke', () => {
       .map((style) => style.textContent ?? '')
       .join('\n');
 
-    expect(styles).toContain('@media (max-width: 480px)');
+    // In a narrow panel the mode chip shows only its glyph so the model name
+    // keeps its room; the chip itself and its accessible name stay.
+    expect(styles).toMatch(
+      /@media \(max-width: 420px\) \{\s*\.controls-summary__label \{ display: none; \}/,
+    );
     // The mode chip stays while a turn runs: Stop is one icon in the send slot.
     expect(styles).not.toContain(
       '.composer-card.is-streaming .controls-summary { display: none; }',

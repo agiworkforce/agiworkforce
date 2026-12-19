@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./capabilities": "./src/lib/Capabilities.tsx",
     "./model-picker": "./src/lib/modelPicker.ts",
+    "./provider-marks": "./src/lib/providerMarks.ts",
     "./network-error": "./src/lib/network-error.ts",
     "./tabular": "./src/lib/tabular.ts",
     "./chart-domain": "./src/components/artifact-components/chart-domain.ts",

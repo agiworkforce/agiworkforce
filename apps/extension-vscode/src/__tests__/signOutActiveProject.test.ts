@@ -17,11 +17,15 @@ vi.mock('../features/surfaces/accountAccess', async (importOriginal) => ({
   ...(await importOriginal<AccountAccessModule>()),
   signIn: vi.fn(async () => true),
 }));
+const cliLogout = vi.hoisted(() => ({
+  result: { status: 'ok', value: undefined } as
+    { status: 'ok'; value: undefined } | { status: 'unavailable'; reason: string },
+}));
 vi.mock('../features/surfaces/cliCapabilities', async (importOriginal) => {
   const original = await importOriginal<CliCapabilitiesModule>();
   class SignedOutCli extends original.CliCapabilityAdapter {
     override async logout() {
-      return { status: 'ok', value: undefined } as const;
+      return cliLogout.result;
     }
   }
   return { ...original, CliCapabilityAdapter: SignedOutCli };
@@ -80,6 +84,19 @@ describe('sign-out and the applied project (VSCODE-PROJECT-SELECTION-ACCOUNT-ISO
     expect(buildTurnPrelude(context as never)).not.toContain('confidential roadmap');
     expect(projectsTreeProvider.refresh).toHaveBeenCalled();
     expect(sidebarProvider.pushActiveProject).toHaveBeenCalled();
+  });
+
+  it('says the CLI may still be signed in when it could not be reached (VSCODE-SIGNOUT-CLI-FAILURE-FEEDBACK-01)', async () => {
+    cliLogout.result = { status: 'unavailable', reason: 'no CLI' };
+    const context = new ExtensionContext();
+    const { handlers } = register(context);
+
+    await handlers.get('agi-workforce.signOut')?.();
+    cliLogout.result = { status: 'ok', value: undefined };
+
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('could not be reached, so it may still be signed in'),
+    );
   });
 
   it("does not carry another account's project into a new sign-in", async () => {

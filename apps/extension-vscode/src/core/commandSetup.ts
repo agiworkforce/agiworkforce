@@ -5,6 +5,12 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { SidebarProvider } from '../features/sidebar-webview/sidebarProvider';
 import { focusedChat } from '../features/sidebar-webview/chatFocus';
+import {
+  EDIT_AUTOMATICALLY_DETAIL,
+  EDIT_AUTOMATICALLY_HINT,
+  EDIT_AUTOMATICALLY_LABEL,
+  type AgentModeTarget,
+} from '../features/permissions/editAutomatically';
 import { registerChatRetryCommand } from '../features/chat/retry';
 import {
   cliProbeMessage,
@@ -171,7 +177,12 @@ import {
 import { ModelMetricsPanel } from '../features/model-picker/modelMetrics';
 import { runInlineCommand } from './runInlineCommand';
 import { createAgiTerminal, findAgiTerminal } from '../platform/agiTerminal';
-import { buildExplainSelectionPrompt, runEditorUtility } from '../features/editor-utilities';
+import {
+  buildChangeReviewPrompt,
+  buildExplainSelectionPrompt,
+  CHANGE_REVIEW_SCOPES,
+  runEditorUtility,
+} from '../features/editor-utilities';
 import { openPathReference, OPEN_PATH_REFERENCE_COMMAND } from '../features/path-links';
 import {
   classifyCloudUtilityFailure,
@@ -223,17 +234,16 @@ import {
   modelDisplayLabel,
   modelLockHeading,
   modelLockReason,
+  type LocalPickerModel,
   type ModelLock,
 } from '../features/model-picker/modelConstants';
 import { recordFailure } from './subsystemHealth';
 import { markInUse } from './startupWork';
-import {
-  setAgentEffortWithConsent,
-  setAgentModeWithConsent,
-} from '../features/permissions/agentModeConsent';
+import { setAgentEffortWithConsent } from '../features/permissions/agentModeConsent';
 import { SettingsPanel } from '../features/settings';
 import {
   buildReachabilityQuickPickItems,
+  withOnDeviceModels,
   type HostModel,
   type HostModelUnreachable,
   type ReachableQuickPickItem,
@@ -443,19 +453,56 @@ async function runGitToOutputChannel(args: string[], cwd: string, title: string)
   }
 }
 
-async function readHostModels(
+/**
+ * The tracked files a commit of every tracked change would include, from `git status`
+ * (staged and unstaged, untracked left out, a rename named by its new path). `undefined` when
+ * git cannot say.
+ */
+export async function trackedChangesToCommit(cwd: string): Promise<string[] | undefined> {
+  try {
+    const { stdout } = await execFileAsync(
+      'git',
+      ['status', '--porcelain=v1', '-z', '--untracked-files=no'],
+      { cwd, timeout: 30_000 },
+    );
+    const entries = stdout.split('\0');
+    const files: string[] = [];
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index]!;
+      if (entry.length < 4) continue;
+      files.push(entry.slice(3));
+      // A rename or copy is followed by its original path, which is not a separate change.
+      if (entry[0] === 'R' || entry[0] === 'C') index += 1;
+    }
+    return files;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The CLI's listing for the open folder: its verdict on catalog models, and the
+ * models Ollama and LM Studio serve on this machine. The status-bar picker and
+ * the composer's pill both read this one listing, so they offer the same models.
+ */
+async function readRuntimeModels(
   localRuntimes: LocalRuntimePool,
   refresh: boolean,
-): Promise<HostModel[] | undefined> {
+): Promise<{ hostModels?: HostModel[]; localModels: LocalPickerModel[] }> {
   const folder = getActiveWorkspaceFolderSync();
-  if (folder === undefined) return undefined;
+  if (folder === undefined) return { localModels: [] };
   try {
     const runtime = localRuntimes.forWorkspace(folder.uri.fsPath);
     const response = await runtime.listLocalModels(refresh ? { refresh: true } : {});
     const hostModels = response.hostModels;
-    return hostModels === undefined || hostModels.length === 0 ? undefined : [...hostModels];
+    return {
+      ...(hostModels === undefined || hostModels.length === 0
+        ? {}
+        : { hostModels: [...hostModels] }),
+      localModels: [...response.models],
+    };
   } catch {
-    return undefined;
+    return { localModels: [] };
   }
 }
 
@@ -619,6 +666,27 @@ async function continueCliSessionHere(
   accepted.add(outcome.receipt);
 }
 
+/**
+ * Reviews local changes in the chat: uncommitted, staged, or the branch against the default
+ * branch. `scope` names one directly; otherwise the user picks.
+ */
+async function reviewChanges(scope: unknown): Promise<void> {
+  let chosen = CHANGE_REVIEW_SCOPES.find((entry) => entry.scope === scope)?.scope;
+  if (chosen === undefined) {
+    const picked = await vscode.window.showQuickPick(
+      CHANGE_REVIEW_SCOPES.map((entry) => ({
+        label: entry.label,
+        description: entry.description,
+        scope: entry.scope,
+      })),
+      { title: `${PRODUCT_NAMES.code}, Review changes`, placeHolder: 'What should AGI review?' },
+    );
+    if (picked === undefined) return;
+    chosen = picked.scope;
+  }
+  await runEditorUtility(buildChangeReviewPrompt(chosen));
+}
+
 async function runUnreachableOffer(unreachable: HostModelUnreachable): Promise<void> {
   if (unreachable.action === 'sign_in_account') {
     await vscode.commands.executeCommand('agi-workforce.signIn');
@@ -677,6 +745,18 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
   } = deps;
 
   const cliCapabilities = new CliCapabilityAdapter(localRuntimes);
+  /**
+   * The chat a palette command acts on: the focused editor chat, else the active editor chat,
+   * else the sidebar (VSCODE-COMMAND-PALETTE-SESSION-TARGET-01).
+   */
+  const chatTarget = (): ChatEditorPanel | SidebarProvider => {
+    const focused = focusedChat();
+    if (focused instanceof ChatEditorPanel) return focused;
+    return ChatEditorPanel.activePanel() ?? sidebarProvider;
+  };
+  const modeTarget = (): AgentModeTarget => chatTarget();
+  const modeLabel = (mode: 'ask' | 'auto' | 'plan' | 'bypass', editOnly: boolean): string =>
+    mode === 'auto' && editOnly ? EDIT_AUTOMATICALLY_LABEL : DEVELOPER_AGENT_MODE_LABELS[mode];
   const sessionPermissions: SessionPermissions = {
     mode: () => sidebarProvider.sessionAgentMode(),
     disallowedTools: () => sidebarProvider.sessionDisallowedTools(),
@@ -754,12 +834,20 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       sidebarProvider.pushActiveProject();
     },
   };
+  /** Asks before a signed-out person is sent to sign in, as personalization and the marketplace do. */
+  const offerSignInFor = async (what: 'projects' | 'artifacts'): Promise<void> => {
+    const choice = await vscode.window.showInformationMessage(
+      `${PRODUCT_NAMES.code}: ${what} belong to your AGI Cloud account. Sign in to use them.`,
+      'Sign in',
+    );
+    if (choice === 'Sign in') await vscode.commands.executeCommand('agi-workforce.signIn');
+  };
   const withProjectsWorkspace = async (
     act: (workspace: ProjectsWorkspace) => Promise<void>,
   ): Promise<void> => {
     const resolution = await resolveProjectsWorkspace(context.secrets);
     if (resolution.status === 'signed-out') {
-      await vscode.commands.executeCommand('agi-workforce.signIn');
+      await offerSignInFor('projects');
       return;
     }
     await act(resolution.workspace);
@@ -769,7 +857,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
   ): Promise<void> => {
     const resolution = await resolveArtifactsWorkspace(context.secrets);
     if (resolution.status === 'signed-out') {
-      await vscode.commands.executeCommand('agi-workforce.signIn');
+      await offerSignInFor('artifacts');
       return;
     }
     await act(resolution.workspace);
@@ -1017,6 +1105,10 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi-workforce.clearContext', () => {
       contextPanelProvider.clearAll();
+      vscode.window.setStatusBarMessage(
+        `$(clear-all) ${PRODUCT_NAMES.code}: cleared the context attached to the next prompt.`,
+        3000,
+      );
     }),
 
     register('agi-workforce.refreshContext', () => {
@@ -1165,10 +1257,15 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       await runInlineCommand(context, 'docs', targetRange);
     }),
 
+    register('agi-workforce.reviewChanges', async (scope?: unknown) => {
+      await reviewChanges(scope);
+    }),
+
     register('agi-workforce.codeReview', async (requestedEffort?: unknown) => {
       const editor = vscode.window.activeTextEditor;
       if (editor === undefined) {
-        vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: No active editor.`);
+        // With no file open there is no selection to review; offer the local changes instead.
+        await reviewChanges(undefined);
         return;
       }
       const effort = resolveReviewEffort(requestedEffort, Config.agentEffort());
@@ -1251,9 +1348,15 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.signOut', async () => {
       await signOutOfAgiCloud(context.secrets);
       const cliSignOut = await cliCapabilities.logout();
+      // The editor signed out either way; say when the CLI may still hold its own session
+      // (VSCODE-SIGNOUT-CLI-FAILURE-FEEDBACK-01).
       if (cliSignOut.status === 'failed') {
         vscode.window.showWarningMessage(
-          `${PRODUCT_NAMES.code}: The AGI CLI on this machine is still signed in, ${cliSignOut.reason}`,
+          `${PRODUCT_NAMES.code}: The AGI CLI on this machine is still signed in: ${cliSignOut.reason}`,
+        );
+      } else if (cliSignOut.status !== 'ok') {
+        vscode.window.showWarningMessage(
+          `${PRODUCT_NAMES.code}: The AGI CLI could not be reached, so it may still be signed in. Run \`agi logout\` in a terminal to sign it out.`,
         );
       }
       await clearAccountTierCache(context);
@@ -1321,15 +1424,18 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         typeof options === 'object' &&
         options !== null &&
         (options as { refresh?: unknown }).refresh === true;
-      const hostModels = await readHostModels(localRuntimes, refresh);
-      const allItems: ReachableQuickPickItem[] = buildReachabilityQuickPickItems({
+      const { hostModels, localModels } = await readRuntimeModels(localRuntimes, refresh);
+      const catalogItems = buildReachabilityQuickPickItems({
         items: buildGroupedQuickPickItems(pickerTier, route, hostRunnableOffPlan(hostModels)),
         ...(hostModels === undefined ? {} : { hostModels }),
         ...(route?.trustMode === undefined ? {} : { privacyMode: route.trustMode }),
-      }).map((item) => ({
-        ...item,
-        picked: item.modelId !== undefined && item.modelId === currentModel,
-      }));
+      });
+      const allItems: ReachableQuickPickItem[] = withOnDeviceModels(catalogItems, localModels).map(
+        (item) => ({
+          ...item,
+          picked: item.modelId !== undefined && item.modelId === currentModel,
+        }),
+      );
 
       const picked = await vscode.window.showQuickPick(allItems, {
         title: `${PRODUCT_NAMES.code}, Select Model`,
@@ -1393,9 +1499,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.showCheckpoints', () =>
       (focusedChat() ?? ChatEditorPanel.activePanel() ?? sidebarProvider).showCheckpoints(),
     ),
-    register('agi-workforce.compactConversation', () => sidebarProvider.compactConversation()),
-    register('agi-workforce.showSessionStatus', () => sidebarProvider.showSessionStatus()),
-    register('agi-workforce.exportConversation', () => sidebarProvider.exportConversation()),
+    register('agi-workforce.compactConversation', () => chatTarget().compactConversation()),
+    register('agi-workforce.showSessionStatus', () => chatTarget().showSessionStatus()),
+    register('agi-workforce.exportConversation', () => chatTarget().exportConversation()),
     register('agi-workforce.revisePlanFromDocument', () =>
       sidebarProvider.revisePlanFromDocument(),
     ),
@@ -1644,11 +1750,12 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     }),
 
     register('agi.git.commit', async () => {
-      const msg = await vscode.window.showInputBox({
-        prompt: 'Commit message',
-        placeHolder: 'feat: ...',
-      });
-      if (!msg) return;
+      if (!vscode.workspace.isTrusted) {
+        vscode.window.showWarningMessage(
+          `${PRODUCT_NAMES.code}: git is disabled in untrusted workspaces. Trust the workspace to commit.`,
+        );
+        return;
+      }
       const folder = await getActiveWorkspaceFolder();
       if (!folder) {
         vscode.window.showErrorMessage(
@@ -1656,6 +1763,38 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         );
         return;
       }
+      // Every tracked change goes in, so name the files before asking for a message
+      // (VSCODE-GIT-COMMIT-SCOPE-CONFIRMATION-01).
+      const files = await trackedChangesToCommit(folder.uri.fsPath);
+      if (files === undefined) {
+        vscode.window.showErrorMessage(
+          `${PRODUCT_NAMES.code}: git could not list the changes in this folder, so nothing was committed.`,
+        );
+        return;
+      }
+      if (files.length === 0) {
+        vscode.window.showInformationMessage(
+          `${PRODUCT_NAMES.code}: there are no changes to tracked files to commit.`,
+        );
+        return;
+      }
+      const shown = files.slice(0, 12).join('\n');
+      const more = files.length > 12 ? `\n…and ${files.length - 12} more` : '';
+      const confirm = `Commit ${files.length === 1 ? '1 file' : `${files.length} files`}`;
+      const choice = await vscode.window.showWarningMessage(
+        `Commit every change to tracked files in ${folder.name}?`,
+        {
+          modal: true,
+          detail: `${shown}${more}\n\nUntracked files are left out. Use Source Control to choose files.`,
+        },
+        confirm,
+      );
+      if (choice !== confirm) return;
+      const msg = await vscode.window.showInputBox({
+        prompt: 'Commit message',
+        placeHolder: 'feat: ...',
+      });
+      if (!msg) return;
 
       try {
         const gitExt = vscode.extensions.getExtension('vscode.git');
@@ -1688,12 +1827,6 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         );
       }
 
-      if (!vscode.workspace.isTrusted) {
-        vscode.window.showWarningMessage(
-          'AGI: git commit fallback is disabled in untrusted workspaces.',
-        );
-        return;
-      }
       if (!(await runGitToOutputChannel(['add', '-u'], folder.uri.fsPath, 'git add'))) return;
       if (!(await runGitToOutputChannel(['commit', '-m', msg], folder.uri.fsPath, 'git commit'))) {
         return;
@@ -1787,8 +1920,8 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           action: 'clear',
         },
         {
-          label: '$(history) Developer session history',
-          description: 'Resume a workspace-scoped developer session',
+          label: '$(history) Chat history',
+          description: 'Reopen an earlier chat in this workspace',
           action: 'history',
         },
         ...((await checkpointChat.checkpointsAvailable())
@@ -1814,7 +1947,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           action: 'effort',
         },
         {
-          label: `$(robot) Mode: ${DEVELOPER_AGENT_MODE_LABELS[currentMode]}`,
+          label: `$(robot) Mode: ${modeLabel(currentMode, modeTarget().editsAutomatically())}`,
           description: 'Set agent operating mode',
           action: 'mode',
         },
@@ -1882,8 +2015,13 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     }),
 
     register('agi-workforce.setAgentMode', async () => {
+      const target = modeTarget();
       const currentMode = Config.agentMode();
-      type ModeItem = vscode.QuickPickItem & { mode: 'ask' | 'auto' | 'plan' | 'bypass' };
+      const currentlyEditOnly = target.editsAutomatically();
+      type ModeItem = vscode.QuickPickItem & {
+        mode: 'ask' | 'auto' | 'plan' | 'bypass';
+        editAutomatically: boolean;
+      };
       const modeItems: ModeItem[] = [
         {
           label: `$(comment-discussion) ${DEVELOPER_AGENT_MODE_LABELS.ask}`,
@@ -1891,7 +2029,16 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           detail:
             'Example: AGI can read parseDate while preparing a test, then asks before writing the file.',
           mode: 'ask',
+          editAutomatically: false,
           picked: currentMode === 'ask',
+        },
+        {
+          label: `$(edit) ${EDIT_AUTOMATICALLY_LABEL}`,
+          description: EDIT_AUTOMATICALLY_HINT,
+          detail: EDIT_AUTOMATICALLY_DETAIL,
+          mode: 'auto',
+          editAutomatically: true,
+          picked: currentMode === 'auto' && currentlyEditOnly,
         },
         {
           label: `$(symbol-misc) ${DEVELOPER_AGENT_MODE_LABELS.auto}`,
@@ -1899,7 +2046,8 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           detail:
             'Example: reading and editing files run on their own; npm install still asks first.',
           mode: 'auto',
-          picked: currentMode === 'auto',
+          editAutomatically: false,
+          picked: currentMode === 'auto' && !currentlyEditOnly,
         },
         {
           label: `$(checklist) ${DEVELOPER_AGENT_MODE_LABELS.plan}`,
@@ -1907,6 +2055,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           detail:
             'Example: “move to the new API” returns a step-by-step plan and edits nothing until you approve it.',
           mode: 'plan',
+          editAutomatically: false,
           picked: currentMode === 'plan',
         },
         {
@@ -1916,19 +2065,22 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           detail:
             'Example: a throwaway container or VM where every edit and command may run without asking.',
           mode: 'bypass',
+          editAutomatically: false,
           picked: currentMode === 'bypass',
         },
       ];
       const modePick = await vscode.window.showQuickPick(modeItems, {
         title: `${PRODUCT_NAMES.code}, Modes`,
-        placeHolder: `Current: ${DEVELOPER_AGENT_MODE_LABELS[currentMode]} · choose the authority for future actions`,
+        placeHolder: `Current: ${modeLabel(currentMode, currentlyEditOnly)} · choose the authority for future actions`,
         matchOnDescription: true,
       });
       if (modePick !== undefined) {
-        const selectedMode = modePick.mode;
-        if (await setAgentModeWithConsent(context, selectedMode)) {
+        // The chat applies the mode the way its own menu does, consent included.
+        await target.chooseAgentMode(modePick.mode, modePick.editAutomatically);
+        const applied = Config.agentMode();
+        if (applied === modePick.mode) {
           vscode.window.showInformationMessage(
-            `${PRODUCT_NAMES.code} agent mode set to: ${DEVELOPER_AGENT_MODE_LABELS[selectedMode]}`,
+            `${PRODUCT_NAMES.code} agent mode set to: ${modeLabel(applied, target.editsAutomatically())}`,
           );
         }
       }
@@ -2189,9 +2341,12 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const current = Config.agentMode();
       const idx = modes.indexOf(current);
       const next: 'ask' | 'auto' | 'plan' | 'bypass' = modes[(idx + 1) % modes.length] ?? 'auto';
-      if (await setAgentModeWithConsent(context, next)) {
+      // The chat applies it the way its own menu does, so Bypass still asks for consent.
+      const target = chatTarget();
+      await target.chooseAgentMode(next, false);
+      if (Config.agentMode() === next) {
         vscode.window.setStatusBarMessage(
-          `$(robot) AGI mode: ${next.charAt(0).toUpperCase() + next.slice(1)}`,
+          `$(robot) ${PRODUCT_NAMES.code} mode: ${modeLabel(next, target.editsAutomatically())}`,
           2000,
         );
       }
@@ -2229,19 +2384,22 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           fetchUsageHistory(context.secrets),
           counter.settleQueuedBilling(context.secrets),
         ]);
-      const accountToken = await getAccountToken(context.secrets);
-      const cliAccount =
-        accountToken === undefined
-          ? await resolveAccountPresence(context.secrets, cliCapabilities)
-          : undefined;
-      const authInvalidated = capturedAccountToken !== undefined && accountToken === undefined;
+      const editorToken = await getAccountToken(context.secrets);
+      const presence = await resolveAccountPresence(context.secrets, cliCapabilities);
+      // When the editor and the agent are signed in as different accounts, chats run and bill as
+      // the agent's, so that is the only account shown (VSCODE-EDITOR-CLI-ACCOUNT-MISMATCH-01).
+      const mismatched = presence.mismatch !== undefined;
+      const accountToken = mismatched ? undefined : editorToken;
+      const cliAccount = accountToken === undefined ? presence : undefined;
+      const authInvalidated = capturedAccountToken !== undefined && editorToken === undefined;
       if (authInvalidated || accountToken === undefined) {
         if (cliAccount?.source !== 'cli') await clearAccountTierCache(context);
       } else {
         await refreshAccountTierCache(context, async () => capturedTierInfo);
       }
-      const tierInfo = authInvalidated ? null : capturedTierInfo;
-      const accountIdentity = authInvalidated ? null : (capturedAccountIdentity ?? null);
+      const tierInfo = authInvalidated || mismatched ? null : capturedTierInfo;
+      const accountIdentity =
+        authInvalidated || mismatched ? null : (capturedAccountIdentity ?? null);
       const tier =
         tierInfo?.tier ?? context.globalState.get<string>('tierStatus.cachedTier') ?? 'unknown';
       const planLabel =
@@ -2337,7 +2495,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
             description: `Plan: ${planLabel}`,
           },
         );
-      } else if (!freePlan) {
+      } else if (!freePlan && accountToken !== undefined) {
         const meter = await resolveUsageMeter(context.secrets);
         if (meter.source !== 'managed-plan') {
           items.push(
@@ -2378,20 +2536,24 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
               label: `Usage history, ${summary.rangeLabel}`,
               kind: vscode.QuickPickItemKind.Separator,
             },
-            { label: `$(graph) Total: ${summary.total}`, description: summary.totalRequests },
+            // Nothing billed in credits leaves no total, only the request count
+            // (VSCODE-USAGE-HISTORY-TOTAL-NULL-01).
+            summary.total === null
+              ? { label: `$(graph) ${summary.totalRequests}` }
+              : { label: `$(graph) Total: ${summary.total}`, description: summary.totalRequests },
             ...(summary.byWorkload.length === 0
               ? []
               : [{ label: 'By product area', kind: vscode.QuickPickItemKind.Separator }]),
             ...summary.byWorkload.map((row) => ({
               label: `$(briefcase) ${row.label}`,
-              description: `${row.credits} · ${row.requests}`,
+              description: row.credits === null ? row.requests : `${row.credits} · ${row.requests}`,
             })),
             ...(summary.byModel.length === 0
               ? []
               : [{ label: 'By model', kind: vscode.QuickPickItemKind.Separator }]),
             ...summary.byModel.map((row) => ({
               label: `$(symbol-namespace) ${row.label}`,
-              description: `${row.credits} · ${row.requests}`,
+              description: row.credits === null ? row.requests : `${row.credits} · ${row.requests}`,
             })),
             ...(summary.unsettled === null ? [] : [{ label: `$(sync) ${summary.unsettled}` }]),
           );
@@ -2512,7 +2674,10 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       });
 
       const pick = await vscode.window.showQuickPick(items, {
-        title: `${PRODUCT_NAMES.code}, Account & Usage (${planLabel})`,
+        // Signed out, or with no plan read, there is no plan to name.
+        title: `${PRODUCT_NAMES.code}, Account & Usage${
+          accountToken !== undefined && tier !== 'unknown' ? ` (${planLabel})` : ''
+        }`,
         placeHolder: 'Session stats',
         matchOnDescription: true,
       });

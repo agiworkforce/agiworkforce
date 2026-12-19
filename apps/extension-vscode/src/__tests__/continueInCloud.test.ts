@@ -75,4 +75,58 @@ describe('Continue in the cloud', () => {
     const review = describeCloudContinuationReview(source, { id: chosen });
     expect(review.detail).toContain(`Model: ${cloudLabel}\nNetwork:`);
   });
+
+  it('reuses the request and task ids after a timeout, and says the task may still be running', async () => {
+    const first = handoff();
+    first.startAgentTurn.mockRejectedValueOnce(
+      new Error('The operation was aborted due to timeout'),
+    );
+    vi.mocked(vscode.window.showInformationMessage).mockResolvedValueOnce('Continue in the cloud');
+
+    await continueInCloud(first.host);
+
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('may still be working on the task'),
+      'Open session',
+    );
+    expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
+
+    const second = handoff();
+    const confirm = vi.mocked(vscode.window.showInformationMessage);
+    confirm.mockResolvedValueOnce('Continue in the cloud');
+    confirm.mockResolvedValueOnce(undefined);
+    await continueInCloud(second.host);
+
+    expect(second.create.mock.calls[0]![0].requestId).toBe(
+      first.create.mock.calls[0]![0].requestId,
+    );
+    expect(second.startAgentTurn.mock.calls[0]![1].idempotencyKey).toBe(
+      first.startAgentTurn.mock.calls[0]![1].idempotencyKey,
+    );
+
+    const third = handoff();
+    confirm.mockResolvedValueOnce('Continue in the cloud');
+    confirm.mockResolvedValueOnce(undefined);
+    await continueInCloud(third.host);
+    expect(third.create.mock.calls[0]![0].requestId).not.toBe(
+      first.create.mock.calls[0]![0].requestId,
+    );
+  });
+
+  it('treats a 409 from the task step as still running, not as another device answering', async () => {
+    const { host, startAgentTurn } = handoff();
+    startAgentTurn.mockRejectedValueOnce(Object.assign(new Error('conflict'), { status: 409 }));
+    vi.mocked(vscode.window.showInformationMessage).mockResolvedValueOnce('Continue in the cloud');
+
+    await continueInCloud({ ...host, readSource: async () => ({ ...source, branch: 'feature' }) });
+
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('may still be working on the task'),
+      'Open session',
+    );
+    expect(vscode.window.showErrorMessage).not.toHaveBeenCalledWith(
+      expect.stringContaining('another device'),
+      expect.anything(),
+    );
+  });
 });

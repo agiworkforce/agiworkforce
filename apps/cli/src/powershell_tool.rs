@@ -473,7 +473,15 @@ mod tests {
                     .unwrap();
                 let workspace = directory.path().join("workspace");
                 std::fs::create_dir(&workspace).unwrap();
-                let outside = directory.path().join("outside.txt");
+                // Commands read the whole machine but credential locations and
+                // the shared temporary folders (docs/decisions/wire-or-cut.md,
+                // "The profile a command runs under"), so the private file
+                // sits in another session's temporary folder.
+                let private = tempfile::Builder::new()
+                    .prefix("powershell-private-")
+                    .tempdir_in("/tmp")
+                    .unwrap();
+                let outside = private.path().join("outside.txt");
                 std::fs::write(&outside, "outside-content-must-remain-private").unwrap();
                 let interpreter = workspace.join("pwsh-probe");
                 std::fs::write(

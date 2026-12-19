@@ -152,6 +152,48 @@ describe('Code-OSS fork compatibility', () => {
     });
   });
 
+  it('gives the view its document before its options, so no empty page without a CSP renders', () => {
+    const extensionContext = context();
+    const provider = new SidebarProvider(
+      extensionContext.extensionUri,
+      extensionContext.secrets,
+      extensionContext,
+    );
+    const rendered: string[] = [];
+    let html = '';
+    const webview = {
+      cspSource: 'vscode-webview://mock',
+      asWebviewUri: (uri: vscode.Uri) => uri,
+      onDidReceiveMessage: vi.fn(() => new vscode.Disposable(() => undefined)),
+      postMessage: vi.fn().mockResolvedValue(true),
+      get html() {
+        return html;
+      },
+      set html(value: string) {
+        html = value;
+        rendered.push(value);
+      },
+      get options() {
+        return {};
+      },
+      // VS Code re-renders the current document whenever the options change.
+      set options(_value: unknown) {
+        rendered.push(html);
+      },
+    };
+    const view = {
+      webview,
+      onDidDispose: vi.fn(() => new vscode.Disposable(() => undefined)),
+    } as unknown as vscode.WebviewView;
+
+    provider.resolveWebviewView(view, {} as vscode.WebviewViewResolveContext, {} as never);
+
+    expect(rendered.length).toBeGreaterThan(0);
+    for (const document of rendered) {
+      expect(document).toContain('Content-Security-Policy');
+    }
+  });
+
   it('tells keybindings when the chat has focus, so Cmd/Ctrl+N starts a chat only there', async () => {
     const extensionContext = context();
     const provider = new SidebarProvider(

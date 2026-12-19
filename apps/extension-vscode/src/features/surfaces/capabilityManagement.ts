@@ -8,6 +8,8 @@ import * as vscode from 'vscode';
 import * as path from 'node:path';
 import type {
   HookListResponse,
+  McpApprovalLaunch,
+  McpApprovalRequest,
   McpServerListResponse,
   McpServerToolsResponse,
   PluginListResponse,
@@ -773,6 +775,123 @@ async function pickManagedAction(
   return picked?.followUp.run();
 }
 
+type McpApprovalGrant =
+  | { status: 'granted'; servers: McpServerListResponse }
+  | { status: 'stale'; request: McpApprovalRequest };
+
+const MCP_SANDBOX_LABELS: Record<NonNullable<McpApprovalLaunch['sandbox']>, string> = {
+  sandboxed: 'inside the AGI sandbox',
+  kept_sandboxed: 'inside the AGI sandbox, although its entry asks to run outside it',
+  unavailable: 'without a sandbox, because none is available on this computer',
+  opted_out: 'outside the AGI sandbox, as its entry asks',
+  turned_off: 'outside the AGI sandbox, because the sandbox is turned off',
+  no_sandbox: 'without a sandbox',
+};
+
+const MCP_NETWORK_LABELS: Record<NonNullable<McpApprovalLaunch['network']>, string> = {
+  internet: 'the internet',
+  internet_and_local: 'the internet and services on this computer',
+  unconfined: 'any network',
+};
+
+/** What the launch can do, in plain words, from the fields the CLI pinned. */
+function mcpLaunchFacts(launch: McpApprovalLaunch): string[] {
+  if (launch.program === undefined) return [];
+  const contained = launch.sandbox === 'sandboxed' || launch.sandbox === 'kept_sandboxed';
+  const reach = launch.network === undefined ? undefined : MCP_NETWORK_LABELS[launch.network];
+  return [
+    contained
+      ? "It can change files only in this project and can't read your keys, cloud logins or keychains."
+      : 'It runs with the same access to this computer as you.',
+    ...(reach === undefined
+      ? []
+      : [
+          contained ? `It can reach ${reach} and read your other files.` : `It can reach ${reach}.`,
+        ]),
+    "An edit to the project's files changes what runs next time.",
+  ];
+}
+
+/**
+ * The launch the user is approving: its fields, then what it can do. The
+ * CLI's own paragraph repeats the command and folder; a host too old to send
+ * the fields gets that paragraph instead.
+ */
+export function describeMcpApproval(request: McpApprovalRequest): string {
+  const launch = request.launch;
+  if (launch === undefined) return request.question;
+  const lines: string[] = [];
+  if (launch.program !== undefined) {
+    lines.push(`Program: ${[launch.program, ...launch.args].join(' ')}`);
+  }
+  if (launch.url !== undefined) lines.push(`Address: ${launch.url}`);
+  if (launch.workingFolder !== undefined) lines.push(`Starts in: ${launch.workingFolder}`);
+  if (launch.env.length > 0) {
+    lines.push(
+      `Environment: ${launch.env
+        .map((variable) =>
+          variable.notPassed === true ? `${variable.name} (not passed)` : variable.name,
+        )
+        .join(', ')}`,
+    );
+  }
+  if (launch.sandbox !== undefined) lines.push(`Runs ${MCP_SANDBOX_LABELS[launch.sandbox]}`);
+  if (launch.headerNames.length > 0) lines.push(`Sends headers: ${launch.headerNames.join(', ')}`);
+  if (launch.askedAtEveryStart === true) {
+    lines.push('Part of what it runs cannot be checked, so you are asked again at every start.');
+  }
+  const facts = mcpLaunchFacts(launch);
+  return facts.length === 0 ? lines.join('\n') : `${lines.join('\n')}\n\n${facts.join(' ')}`;
+}
+
+const APPROVE_MCP_SERVER = 'Approve and start';
+
+/**
+ * Asks the user about a server the repository declares, in VS Code's own
+ * modal, and approves exactly the launch shown. A launch that changed while
+ * the dialog was open is shown again rather than approved.
+ */
+export async function reviewMcpApproval(
+  adapter: CliCapabilityAdapter,
+  name: string,
+  scope: McpApprovalRequest['scope'],
+): Promise<void> {
+  const read = await adapter.call<McpApprovalRequest>('mcpApprovalRead', name, scope);
+  if (read.status !== 'ok') {
+    void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${read.reason}`);
+    return;
+  }
+  let request = read.value;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const choice = await vscode.window.showWarningMessage(
+      `Let “${name}” from this repository run a program on your computer?`,
+      { modal: true, detail: describeMcpApproval(request) },
+      APPROVE_MCP_SERVER,
+    );
+    if (choice !== APPROVE_MCP_SERVER) return;
+    const granted = await adapter.call<McpApprovalGrant>(
+      'mcpApprovalGrant',
+      name,
+      scope,
+      request.fingerprint,
+    );
+    if (granted.status !== 'ok') {
+      void vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${granted.reason}`);
+      return;
+    }
+    if (granted.value.status === 'granted') {
+      void vscode.window.showInformationMessage(
+        `${PRODUCT_NAMES.code}: “${name}” is approved and starts with the next chat.`,
+      );
+      return;
+    }
+    request = granted.value.request;
+  }
+  void vscode.window.showWarningMessage(
+    `${PRODUCT_NAMES.code}: “${name}” kept changing while you reviewed it, so nothing was approved.`,
+  );
+}
+
 export async function manageMcpServers(
   adapter: CliCapabilityAdapter,
   details: McpServerDetailsProvider,
@@ -803,8 +922,14 @@ export async function manageMcpServers(
             ]
           : [];
         for (const server of result.value.servers) {
+          // A server the repository declares starts nothing until approved:
+          // testing it, listing its tools or reading its details would start it.
+          const awaitsApproval = server.status === 'needs_approval' && server.scope !== 'user';
           const actions: ManagedAction[] = [
-            ...(inspects && server.status !== 'blocked' && server.disabled !== true
+            ...(inspects &&
+            !awaitsApproval &&
+            server.status !== 'blocked' &&
+            server.disabled !== true
               ? [
                   {
                     button: {
@@ -818,7 +943,10 @@ export async function manageMcpServers(
                   },
                 ]
               : []),
-            ...(toolLists && server.status !== 'blocked' && server.disabled !== true
+            ...(toolLists &&
+            !awaitsApproval &&
+            server.status !== 'blocked' &&
+            server.disabled !== true
               ? [
                   {
                     button: { iconPath: new vscode.ThemeIcon('list-tree'), tooltip: 'Show tools' },
@@ -855,16 +983,28 @@ export async function manageMcpServers(
             ...([server.policyRefusal, server.url].filter(Boolean).length === 0
               ? {}
               : { detail: [server.policyRefusal, server.url].filter(Boolean).join(' · ') }),
-            ...(server.status === 'needs_auth'
-              ? { run: () => adapter.call('mcpLogin', server.name) }
-              : actions.length > 0
-                ? {
-                    followUp: {
-                      run: () => pickManagedAction(server.name, actions),
-                      reopen: false,
-                    },
-                  }
-                : {}),
+            ...(awaitsApproval
+              ? {
+                  detail: 'From this repository. Review and approve before it can run',
+                  run: async () => {
+                    await reviewMcpApproval(
+                      adapter,
+                      server.name,
+                      server.scope === 'plugin' ? 'plugin' : 'project',
+                    );
+                    return undefined;
+                  },
+                }
+              : server.status === 'needs_auth'
+                ? { run: () => adapter.call('mcpLogin', server.name) }
+                : actions.length > 0
+                  ? {
+                      followUp: {
+                        run: () => pickManagedAction(server.name, actions),
+                        reopen: false,
+                      },
+                    }
+                  : {}),
             ...(actions.length === 0 ? {} : { actions }),
           });
         }

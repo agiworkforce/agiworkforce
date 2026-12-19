@@ -1,9 +1,10 @@
 import { DICTATION_MIME_TYPES, MAX_DICTATION_BASE64_CHARS } from './dictationLimits';
 import { z } from 'zod';
 import { REMOTE_CODE_LIMITS } from '@agiworkforce/types';
+import { DEVELOPER_REASONING_EFFORTS } from '@agiworkforce/local-runtime-contract';
 
 export const AgentModeSchema = z.enum(['ask', 'auto', 'plan', 'bypass']);
-export const EffortSchema = z.enum(['low', 'medium', 'high', 'max']);
+export const EffortSchema = z.enum(DEVELOPER_REASONING_EFFORTS);
 export const MAX_SEND_MESSAGE_CHARS = 100_000;
 export const MAX_SIDE_QUESTION_CHARS = 20_000;
 export const MAX_SEND_MESSAGE_REFERENCES = 50;
@@ -71,6 +72,7 @@ const manageBilling = z.object({ type: z.literal('manageBilling') });
 const openModelPopover = z.object({ type: z.literal('openModelPopover') });
 const openFilePicker = z.object({ type: z.literal('openFilePicker') });
 const newChat = z.object({ type: z.literal('newChat') });
+const cancelSignIn = z.object({ type: z.literal('cancelSignIn') });
 const openOutputStyles = z.object({ type: z.literal('openOutputStyles') });
 const openNextEffort = z.object({ type: z.literal('openNextEffort') });
 const clearNextEffort = z.object({ type: z.literal('clearNextEffort') });
@@ -230,6 +232,8 @@ const proposeDiff = z.object({
   payload: z.object({
     code: z.string().max(500_000),
     language: z.string().max(100),
+    /** The reply the code block belongs to; proposals from one reply form one batch. */
+    replyKey: z.string().min(1).max(200).optional(),
   }),
 });
 
@@ -391,6 +395,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   proposeDiff,
   openFilePicker,
   newChat,
+  cancelSignIn,
   openArchivedSessions,
   openReplyBookmarks,
   openAnsweredQuestions,

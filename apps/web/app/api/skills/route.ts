@@ -35,12 +35,16 @@ import {
 import {
   dedupeByFirstClaimedName,
   findManagedDirectorySkillByName,
+  isPluginOwnedSkill,
   getManagedSkillDirectoryForPlugins,
   invalidateManagedSkillCatalogCache,
   managedSkillTitle,
   SkillCatalogUnavailableError,
 } from '@/lib/services/skill-catalog-service';
-import { resolveInstalledManagedSkills } from '@/lib/services/skill-install-service';
+import {
+  getSkillInstallOverrides,
+  resolveInstalledManagedSkills,
+} from '@/lib/services/skill-install-service';
 import { readSkillInstallTotals } from '@/features/skills/server/skill-install-totals';
 import {
   createUserSkill,
@@ -144,10 +148,16 @@ async function handleListSkills(request: NextRequest) {
   const wholeCatalog = new URL(request.url).searchParams.get(CATALOG_PARAM) === CATALOG_ALL;
   const pluginUse = await resolvePluginUse(db, { userId, organizationId });
   let skills;
+  let overrides: ReadonlyMap<string, boolean> | undefined;
   try {
     const enabledPluginIds = await listPermittedPluginIds(db, pluginUse);
     const directory = await getManagedSkillDirectoryForPlugins(enabledPluginIds);
-    skills = wholeCatalog ? directory : await resolveInstalledManagedSkills(db, userId, directory);
+    if (wholeCatalog) {
+      skills = directory;
+    } else {
+      overrides = await getSkillInstallOverrides(db, userId);
+      skills = await resolveInstalledManagedSkills(db, userId, directory, overrides);
+    }
   } catch (error) {
     if (error instanceof SkillCatalogUnavailableError) {
       throw createError.internal('Failed to load skills');
@@ -158,6 +168,15 @@ async function handleListSkills(request: NextRequest) {
   const userSkills = canAuthorSkills ? await listUserSkills(db, userId) : [];
   const directorySkills = await listInstalledDirectorySkills(db, pluginUse);
   const listed = dedupeByFirstClaimedName([...skills, ...directorySkills]);
+  const fromDirectory = new Set(directorySkills.map((skill) => skill.name));
+  // Why each Skill is listed, so a coding surface can leave out the ones the
+  // catalog includes for everyone and the account never chose.
+  const installedByOf = (skill: (typeof listed)[number]) =>
+    isPluginOwnedSkill(skill)
+      ? ('plugin' as const)
+      : fromDirectory.has(skill.name) || overrides?.get(skill.name) === true
+        ? ('user' as const)
+        : ('default' as const);
   const originOf = await loadSkillOrigins(db, userId, listed);
   const installTotals = await readSkillInstallTotals(
     db,
@@ -169,6 +188,7 @@ async function handleListSkills(request: NextRequest) {
       skills: dedupeByFirstClaimedName([
         ...listed.map((s) => ({
           origin: originOf(s),
+          installedBy: installedByOf(s),
           name: s.name,
           ...(managedSkillTitle(s) ? { title: managedSkillTitle(s) } : {}),
           description: s.description,
@@ -190,7 +210,7 @@ async function handleListSkills(request: NextRequest) {
             ? { requiredConnectors: s.metadata.requires.mcp.slice(0, MAX_LISTED_REQUIREMENTS) }
             : {}),
         })),
-        ...userSkills,
+        ...userSkills.map((skill) => ({ ...skill, installedBy: 'user' as const })),
       ]),
     });
   } catch (error) {

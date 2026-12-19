@@ -245,7 +245,7 @@ describe('a restored AGI chat tab comes back with its chat in it', () => {
       { refresh: () => undefined } as never,
       {} as never,
     );
-    expect(createdPanelTitles()).toEqual(['AGI Chat 5']);
+    expect(createdPanelTitles()).toEqual(['AGI Code 5']);
   });
 });
 

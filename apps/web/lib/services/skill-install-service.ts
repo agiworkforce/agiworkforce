@@ -120,13 +120,17 @@ export async function setSkillInstallOverride(
   });
 }
 
+/** `overrides` when the caller already read them, so they are read once. */
 export async function resolveInstalledManagedSkills(
   db: DatabaseAdapter,
   userId: string,
   catalog: readonly Skill[],
+  overrides?: ReadonlyMap<string, boolean>,
 ): Promise<Skill[]> {
-  const overrides = await getSkillInstallOverrides(db, userId);
-  return filterSkillsByInstallOverrides(catalog, overrides);
+  return filterSkillsByInstallOverrides(
+    catalog,
+    overrides ?? (await getSkillInstallOverrides(db, userId)),
+  );
 }
 
 export async function resolveInstalledManagedSkillNames(

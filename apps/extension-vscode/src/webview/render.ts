@@ -43,12 +43,17 @@ function renderCodeBody(content: string, language: string): string {
 
 function renderCodeBlock(content: string, language = ''): string {
   const languageClass = language ? ` class="language-${md.utils.escapeHtml(language)}"` : '';
+  // A header row names the language and holds the actions, so the code itself
+  // starts at the top of its box (no empty band reserved for hover buttons).
   return [
     '<div class="code-block-wrapper">',
+    '<div class="code-block-header">',
+    `<span class="code-lang">${md.utils.escapeHtml(language)}</span>`,
     '<div class="code-block-actions">',
     '<button type="button" class="copy-btn" aria-label="Copy code">Copy</button>',
     '<button type="button" class="explain-btn" aria-label="Explain this code">Explain</button>',
     '<button type="button" class="apply-btn" aria-label="Apply code changes">Apply</button>',
+    '</div>',
     '</div>',
     `<pre><code${languageClass}>${renderCodeBody(content, language)}</code></pre>`,
     '</div>',
@@ -107,6 +112,29 @@ export const PURIFY_CONFIG: Config = {
 export interface AnswerSurfaceActions {
   onFollowUp?: (text: string) => void;
   copy?: (text: string) => Promise<void> | void;
+  /** Localized button text shown briefly after a copy settles. */
+  copyLabels?: { copied: string; failed: string };
+}
+
+const COPY_SETTLE_MS = 1500;
+
+/**
+ * A refused or unavailable clipboard is said on the button, not swallowed
+ * (EXT-VSCODE-ANSWER-SURFACE-COPY-01), the same contract as the reply's own Copy.
+ */
+function settleSurfaceCopy(
+  button: HTMLButtonElement,
+  copied: boolean,
+  labels: { copied: string; failed: string },
+): void {
+  const original = button.dataset['label'] ?? button.textContent ?? '';
+  button.dataset['label'] = original;
+  button.textContent = copied ? labels.copied : labels.failed;
+  button.dataset['copyState'] = copied ? 'copied' : 'failed';
+  setTimeout(() => {
+    button.textContent = original;
+    delete button.dataset['copyState'];
+  }, COPY_SETTLE_MS);
 }
 
 export function bindAnswerSurfaces(root: ParentNode, actions: AnswerSurfaceActions = {}): void {
@@ -120,7 +148,19 @@ export function bindAnswerSurfaces(root: ParentNode, actions: AnswerSurfaceActio
         : null;
       const code = surface?.querySelector('.answer-copy code');
       const text = draft ? draft.value : (code?.textContent ?? '');
-      void actions.copy?.(text);
+      const labels = actions.copyLabels ?? { copied: 'Copied', failed: 'Copy failed' };
+      let pending: Promise<void> | void;
+      try {
+        pending = actions.copy
+          ? actions.copy(text)
+          : Promise.reject(new Error('copy is unavailable'));
+      } catch (error) {
+        pending = Promise.reject(error);
+      }
+      Promise.resolve(pending).then(
+        () => settleSurfaceCopy(button, true, labels),
+        () => settleSurfaceCopy(button, false, labels),
+      );
     });
   });
   root.querySelectorAll<HTMLButtonElement>('.surface-followup').forEach((button) => {
@@ -161,7 +201,8 @@ export const PATH_LINK_CLASS = 'path-link';
  * Turn `src/app.ts:12:4` in already-sanitized model output into a span the
  * sidebar script can hand back to the extension host. The pass runs after
  * DOMPurify so nothing here widens what the sanitizer allowed, and it skips
- * text already inside an anchor.
+ * text already inside an anchor or math. In a fenced block it links only
+ * references with a line number, such as stack frames.
  */
 function linkifyPathReferences(root: DocumentFragment): void {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -172,7 +213,12 @@ function linkifyPathReferences(root: DocumentFragment): void {
   for (const textNode of textNodes) {
     const parent = textNode.parentElement;
     if (parent === null || parent.closest('a, [data-math]') !== null) continue;
-    const references = findPathReferences(textNode.data);
+    // Inside a fenced block only a path with a line is a link (a stack frame);
+    // `items.push` or `u.id` in code is code, not a file to open.
+    const inCodeBlock = parent.closest('pre') !== null;
+    const references = findPathReferences(textNode.data).filter(
+      (reference) => !inCodeBlock || reference.line !== undefined,
+    );
     if (references.length === 0) continue;
     const fragment = document.createDocumentFragment();
     let cursor = 0;

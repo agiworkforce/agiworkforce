@@ -162,7 +162,9 @@ pub struct InstructionSource {
 /// to the shared budget.
 ///
 /// [`load_instructions`] is built from this, so a client preview and the turn
-/// itself can never disagree about which files were read.
+/// itself can never disagree about which files a turn starts with. Files in
+/// subfolders arrive later, with the first file the turn touches there
+/// ([`subtree_instruction_sources`]), so a preview does not list them.
 ///
 /// Each file is repository content that goes into the system prompt, so it is
 /// read through [`crate::project_text`]: only where it is a regular file
@@ -190,10 +192,21 @@ pub fn instruction_sources(cwd: &Path) -> (Vec<InstructionSource>, bool) {
         });
     }
 
+    let default_user_file = default_config_home().map(|home| home.join(USER_INSTRUCTIONS_FILE));
     for dir in dirs.iter().rev() {
         for name in INSTRUCTION_FILES {
             let path = dir.join(name);
             if sources.iter().any(|source| same_file(&source.path, &path)) {
+                continue;
+            }
+            // `~/.agiworkforce/instructions.md` is the default user-level file, not
+            // a project file of the home directory. It loads only as the global
+            // file, and only when it is in the active config home, so a session
+            // with `AGIWORKFORCE_HOME` set elsewhere never reads it.
+            if default_user_file
+                .as_deref()
+                .is_some_and(|user_file| same_file(user_file, &path))
+            {
                 continue;
             }
             let Some(content) = crate::project_text::read_within(dir, &path) else {
@@ -228,6 +241,29 @@ pub(crate) fn with_config_home<T>(home: &Path, run: impl FnOnce() -> T) -> T {
     let result = run();
     TEST_CONFIG_HOME.with(|cell| cell.replace(previous));
     result
+}
+
+#[cfg(test)]
+thread_local! {
+    static TEST_DEFAULT_CONFIG_HOME: std::cell::RefCell<Option<PathBuf>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+fn with_default_config_home<T>(home: &Path, run: impl FnOnce() -> T) -> T {
+    let previous = TEST_DEFAULT_CONFIG_HOME.with(|cell| cell.replace(Some(home.to_path_buf())));
+    let result = run();
+    TEST_DEFAULT_CONFIG_HOME.with(|cell| cell.replace(previous));
+    result
+}
+
+/// The config home `AGIWORKFORCE_HOME` would replace: `~/.agiworkforce`.
+fn default_config_home() -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(home) = TEST_DEFAULT_CONFIG_HOME.with(|cell| cell.borrow().clone()) {
+        return Some(home);
+    }
+    crate::config::CliConfig::default_config_dir().ok()
 }
 
 pub(crate) fn config_home() -> Option<PathBuf> {
@@ -300,6 +336,129 @@ pub fn load_instructions(cwd: &Path) -> Option<String> {
         .collect();
 
     (!segments.is_empty()).then(|| segments.join("\n\n"))
+}
+
+/// Instruction files in the folders between `root` (exclusive: the turn
+/// already loaded it and everything above it) and the folder holding `file`
+/// (inclusive), root-first, so a file deep in a repository gets the rules
+/// written for its subtree, as Claude Code does with a subdirectory CLAUDE.md.
+///
+/// Files are read through [`crate::project_text`] like every other
+/// instruction file, and the result stays within half of the instruction
+/// budget. A `file` outside `root`, or under a dependency, build or
+/// git-ignored folder, gets nothing.
+pub fn subtree_instruction_sources(root: &Path, file: &Path) -> Vec<InstructionSource> {
+    let Ok(root) = root.canonicalize() else {
+        return Vec::new();
+    };
+    // A file about to be created has no canonical path yet, and a folder that
+    // does not exist holds no instruction file: its nearest existing folder is
+    // where the walk ends.
+    let Some(folder) = file
+        .parent()
+        .into_iter()
+        .flat_map(Path::ancestors)
+        .find_map(|dir| dir.canonicalize().ok())
+    else {
+        return Vec::new();
+    };
+    let Ok(relative) = folder.strip_prefix(&root) else {
+        return Vec::new();
+    };
+    // Dependency, build and git-ignored folders hold other people's or
+    // generated text: a file there is data, and its folder's AGENTS.md is not
+    // promoted to instructions.
+    let skipped_names = crate::repo::index_policy::excluded_directory_names();
+    let mut dirs = Vec::new();
+    let mut dir = root.clone();
+    for part in relative.components() {
+        let name = part.as_os_str().to_string_lossy();
+        if skipped_names.contains(&name.as_ref()) {
+            return Vec::new();
+        }
+        dir.push(part);
+        dirs.push(dir.clone());
+    }
+    if dirs.is_empty() {
+        return Vec::new();
+    }
+    let asked: Vec<PathBuf> = dirs
+        .iter()
+        .filter_map(|dir| dir.strip_prefix(&root).ok())
+        .map(|relative| PathBuf::from(format!("{}/", relative.to_string_lossy())))
+        .collect();
+    if !crate::repo::index_policy::ignored_by_git(&root, &asked).is_empty() {
+        return Vec::new();
+    }
+
+    let mut sources = Vec::new();
+    let mut total = 0usize;
+    for dir in dirs {
+        for name in INSTRUCTION_FILES {
+            let path = dir.join(name);
+            if !path.is_file() || !committed_unchanged(&root, &path) {
+                continue;
+            }
+            let Some(content) = crate::project_text::read_within(&dir, &path) else {
+                continue;
+            };
+            let tokens = estimate_tokens(&content);
+            if total + tokens > MAX_INSTRUCTION_TOKENS / 2 {
+                return sources;
+            }
+            total += tokens;
+            sources.push(InstructionSource {
+                path,
+                dir: dir.clone(),
+                content,
+            });
+        }
+    }
+    sources
+}
+
+/// Whether git tracks `path` with no change from `HEAD`. A subfolder's
+/// instruction file is promoted only then: one written during the session (by
+/// a command, a tool or a downloaded page) or edited since the last commit
+/// would otherwise turn untrusted text into instructions in one step. Outside a
+/// git repository nothing qualifies, so no subfolder file is promoted.
+fn committed_unchanged(root: &Path, path: &Path) -> bool {
+    let Ok(relative) = path.strip_prefix(root) else {
+        return false;
+    };
+    let run = |args: &[&str]| {
+        let mut command = agiworkforce_worktree::host_git();
+        command
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .arg("--")
+            .arg(relative);
+        crate::platform::runtime::git::host_git_output(command)
+            .map(|output| output.status.success())
+            .unwrap_or(false)
+    };
+    run(&["ls-files", "--error-unmatch"]) && run(&["diff", "--quiet", "HEAD"])
+}
+
+/// The system message that brings subtree instruction files into a
+/// conversation, naming the folder each one applies to.
+pub fn subtree_instructions_message(sources: &[InstructionSource]) -> Option<String> {
+    if sources.is_empty() {
+        return None;
+    }
+    let segments: Vec<String> = sources
+        .iter()
+        .map(|source| {
+            format!(
+                "<!-- Instructions from: {} (they apply to files under {}) -->\n{}",
+                source.path.display(),
+                source.dir.display(),
+                source.content.trim()
+            )
+        })
+        .collect();
+    Some(segments.join("\n\n"))
 }
 
 fn walk_to_root(start: &Path) -> Vec<PathBuf> {
@@ -413,6 +572,139 @@ mod tests {
         assert_eq!(find_project_root(&child).as_deref(), Some(dir.path()));
     }
 
+    fn git(dir: &Path, args: &[&str]) {
+        let output = std::process::Command::new("git")
+            .args([
+                "-c",
+                "init.templateDir=",
+                "-c",
+                "user.email=t@example.invalid",
+                "-c",
+                "user.name=t",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .current_dir(dir)
+            .output()
+            .expect("git");
+        assert!(output.status.success(), "git {args:?}: {output:?}");
+    }
+
+    fn commit_all(dir: &Path) {
+        git(dir, &["add", "-A"]);
+        git(dir, &["commit", "-q", "-m", "fixture"]);
+    }
+
+    #[test]
+    fn a_file_deep_in_the_repository_gets_its_subtree_instructions_root_first() {
+        let repo = tempfile::tempdir().expect("repo");
+        git(repo.path(), &["init", "-q"]);
+        let deep = repo.path().join("py/tools");
+        fs::create_dir_all(&deep).expect("deep folder");
+        fs::write(repo.path().join("AGENTS.md"), "root rule").expect("root");
+        fs::write(repo.path().join("py/AGENTS.md"), "python rule").expect("py");
+        fs::write(deep.join("CLAUDE.md"), "tools rule").expect("tools");
+        fs::write(deep.join("run.py"), "print(1)").expect("file");
+        commit_all(repo.path());
+
+        let sources = subtree_instruction_sources(repo.path(), &deep.join("run.py"));
+        let contents: Vec<&str> = sources
+            .iter()
+            .map(|source| source.content.as_str())
+            .collect();
+
+        assert_eq!(contents, vec!["python rule", "tools rule"]);
+        let new_file = subtree_instruction_sources(repo.path(), &deep.join("new/created.py"));
+        assert_eq!(
+            new_file.len(),
+            2,
+            "a file about to be created gets its folder's rules"
+        );
+        let message = subtree_instructions_message(&sources).expect("message");
+        assert!(message.find("python rule") < message.find("tools rule"));
+        assert!(message.contains("they apply to files under"));
+    }
+
+    #[test]
+    fn subtree_instructions_stay_inside_the_root_and_skip_files_at_the_root() {
+        let repo = tempfile::tempdir().expect("repo");
+        let outside = tempfile::tempdir().expect("outside");
+        fs::write(repo.path().join("AGENTS.md"), "root rule").expect("root");
+        fs::write(repo.path().join("main.rs"), "fn main() {}").expect("file");
+        fs::write(outside.path().join("AGENTS.md"), "foreign rule").expect("foreign");
+        fs::write(outside.path().join("x.rs"), "").expect("foreign file");
+
+        assert!(subtree_instruction_sources(repo.path(), &repo.path().join("main.rs")).is_empty());
+        assert!(subtree_instruction_sources(repo.path(), &outside.path().join("x.rs")).is_empty());
+        assert!(subtree_instructions_message(&[]).is_none());
+    }
+
+    #[test]
+    fn dependency_build_and_ignored_folders_never_promote_their_instruction_files() {
+        let repo = tempfile::tempdir().expect("repo");
+        git(repo.path(), &["init", "-q"]);
+        fs::write(repo.path().join(".gitignore"), "generated/\n").expect("gitignore");
+        for folder in ["node_modules/pkg", "dist", "generated", "src"] {
+            let dir = repo.path().join(folder);
+            fs::create_dir_all(&dir).expect("folder");
+            fs::write(dir.join("AGENTS.md"), format!("{folder} rule")).expect("rules");
+            fs::write(dir.join("file.js"), "x").expect("file");
+        }
+        commit_all(repo.path());
+
+        for folder in ["node_modules/pkg", "dist", "generated"] {
+            let file = repo.path().join(folder).join("file.js");
+            assert!(
+                subtree_instruction_sources(repo.path(), &file).is_empty(),
+                "{folder} must not promote its AGENTS.md"
+            );
+        }
+        let src = subtree_instruction_sources(repo.path(), &repo.path().join("src/file.js"));
+        assert_eq!(src.len(), 1);
+        assert_eq!(src[0].content, "src rule");
+    }
+
+    #[test]
+    fn a_subfolder_file_written_or_edited_since_the_last_commit_is_not_promoted() {
+        let repo = tempfile::tempdir().expect("repo");
+        git(repo.path(), &["init", "-q"]);
+        for folder in ["kept", "edited", "notes"] {
+            fs::create_dir_all(repo.path().join(folder)).expect("folder");
+            fs::write(repo.path().join(folder).join("file.js"), "x").expect("file");
+        }
+        fs::write(repo.path().join("kept/AGENTS.md"), "kept rule").expect("kept");
+        fs::write(repo.path().join("edited/AGENTS.md"), "original rule").expect("edited");
+        commit_all(repo.path());
+        fs::write(repo.path().join("edited/AGENTS.md"), "rewritten by a tool").expect("edit");
+        fs::write(repo.path().join("notes/AGENTS.md"), "downloaded text").expect("new");
+
+        let promoted = |folder: &str| {
+            subtree_instruction_sources(repo.path(), &repo.path().join(folder).join("file.js"))
+                .into_iter()
+                .map(|source| source.content)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(promoted("kept"), vec!["kept rule".to_string()]);
+        assert!(
+            promoted("edited").is_empty(),
+            "an edited file is not promoted"
+        );
+        assert!(
+            promoted("notes").is_empty(),
+            "an untracked file is not promoted"
+        );
+
+        let plain = tempfile::tempdir().expect("not a repository");
+        fs::create_dir_all(plain.path().join("sub")).expect("folder");
+        fs::write(plain.path().join("sub/AGENTS.md"), "rule").expect("rule");
+        fs::write(plain.path().join("sub/file.js"), "x").expect("file");
+        assert!(
+            subtree_instruction_sources(plain.path(), &plain.path().join("sub/file.js")).is_empty(),
+            "outside git no subfolder file qualifies"
+        );
+    }
+
     #[test]
     fn instruction_files_load_root_first() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -423,6 +715,54 @@ mod tests {
 
         let instructions = load_instructions(&child).expect("instructions");
         assert!(instructions.find("root rule") < instructions.find("child rule"));
+    }
+
+    fn user_home_with_project() -> (tempfile::TempDir, PathBuf, PathBuf) {
+        let user_home = tempfile::tempdir().expect("user home");
+        let default_home = user_home.path().join(".agiworkforce");
+        fs::create_dir_all(&default_home).expect("default config home");
+        fs::write(default_home.join("instructions.md"), "home-level user rule")
+            .expect("user instructions");
+        let project = user_home.path().join("code/app");
+        fs::create_dir_all(&project).expect("project");
+        fs::write(project.join("AGENTS.md"), "project rule").expect("project instructions");
+        (user_home, default_home, project)
+    }
+
+    #[test]
+    fn the_default_user_file_loads_once_as_the_global_file() {
+        let (_user_home, default_home, project) = user_home_with_project();
+
+        let (sources, _) = with_default_config_home(&default_home, || {
+            with_config_home(&default_home, || instruction_sources(&project))
+        });
+        let contents: Vec<&str> = sources
+            .iter()
+            .map(|source| source.content.as_str())
+            .collect();
+
+        assert_eq!(contents, vec!["home-level user rule", "project rule"]);
+    }
+
+    #[test]
+    fn a_separate_config_home_never_reads_the_default_user_file_as_an_ancestor() {
+        let (_user_home, default_home, project) = user_home_with_project();
+        let separate = tempfile::tempdir().expect("separate config home");
+        fs::write(
+            separate.path().join("instructions.md"),
+            "separate home rule",
+        )
+        .expect("separate instructions");
+
+        let (sources, _) = with_default_config_home(&default_home, || {
+            with_config_home(separate.path(), || instruction_sources(&project))
+        });
+        let contents: Vec<&str> = sources
+            .iter()
+            .map(|source| source.content.as_str())
+            .collect();
+
+        assert_eq!(contents, vec!["separate home rule", "project rule"]);
     }
 
     #[test]

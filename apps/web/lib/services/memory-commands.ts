@@ -39,6 +39,17 @@ export const MEMORY_COMMAND_SOURCE = 'web';
 export const MEMORY_COMMAND_CLIENT_SURFACES: ReadonlySet<CloudChatSurface> =
   new Set<CloudChatSurface>(['web', 'desktop', 'mobile']);
 
+/**
+ * Surfaces whose client runs every typed "remember" through
+ * `/api/memory/commands` before the turn. VS Code does so but cannot report
+ * `memory_command` (its turns reach the server through the CLI), so its
+ * remember sentences are answered already and passive learning must not save
+ * them a second time. It is kept out of MEMORY_COMMAND_CLIENT_SURFACES, which
+ * also turns on server-side memory tools that a CLI-driven turn cannot run.
+ */
+const REMEMBER_ANSWERED_BY_CLIENT_SURFACES: ReadonlySet<CloudChatSurface> =
+  new Set<CloudChatSurface>([...MEMORY_COMMAND_CLIENT_SURFACES, 'vscode']);
+
 const LABELLED_MEMORY_COMMAND_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
   'mobile',
   'desktop',
@@ -58,7 +69,7 @@ export function memoryLearningText(
 ): string {
   return passiveMemoryText(
     message,
-    MEMORY_COMMAND_CLIENT_SURFACES.has(surface) || memoryCommand?.kind === 'remember',
+    REMEMBER_ANSWERED_BY_CLIENT_SURFACES.has(surface) || memoryCommand?.kind === 'remember',
   );
 }
 

@@ -1,5 +1,5 @@
-# Ask, inspect, then accept
+# Ask, read the diff, then accept
 
-Use the composer to describe a TODO, attach workspace files, or share diagnostics.
+Describe a change in the composer, attach files, or share the problems in a file.
 
-When AGI proposes code, the extension opens VS Code's native diff view. Review the target file and proposed content before accepting any change.
+When AGI proposes code, VS Code's own diff view opens. Read the file and the proposed change before you accept it.

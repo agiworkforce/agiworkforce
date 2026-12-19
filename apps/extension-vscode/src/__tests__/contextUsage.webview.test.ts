@@ -96,10 +96,42 @@ describe('composer context usage chip', () => {
 
     const replies = document.querySelectorAll('.message.assistant');
     expect(replies).toHaveLength(2);
-    expect(replies[0]?.querySelector('.message-cache')?.textContent).toBe(
+    expect(replies[0]?.querySelector('.message-actions .message-cache')?.textContent).toBe(
       'Prompt cache · 1 token reused · 512 tokens written',
     );
     expect(replies[1]?.querySelector('.message-cache')).toBeNull();
+  });
+
+  it('keeps token and cache receipts behind the model label, reachable by keyboard', () => {
+    bootWebview();
+    postHostMessage('token', { text: 'Reply' });
+    postHostMessage('done', {
+      modelLabel: 'Fixture Model',
+      inputTokens: 1200,
+      outputTokens: 34,
+      cacheReadTokens: 900,
+      cacheWriteTokens: 0,
+    });
+
+    const reply = document.querySelector('.message.assistant');
+    // Nothing about tokens is printed under the answer itself.
+    const answerText = [...(reply?.childNodes ?? [])]
+      .filter(
+        (node) => !(node instanceof HTMLElement && node.classList.contains('message-actions')),
+      )
+      .map((node) => node.textContent)
+      .join('');
+    expect(answerText).not.toContain('Prompt cache');
+
+    const meta = reply?.querySelector('details.message-meta');
+    const summary = meta?.querySelector('summary');
+    expect(summary?.textContent).toBe('Fixture Model');
+    expect(meta?.querySelector('.message-meta__detail')?.textContent).toContain(
+      '1,234 tokens (1,200 in, 34 out)',
+    );
+    expect(meta?.querySelector('.message-cache')?.textContent).toBe(
+      'Prompt cache · 900 tokens reused',
+    );
   });
 
   it('renders the measured tokens against a known context window', () => {
@@ -107,10 +139,14 @@ describe('composer context usage chip', () => {
 
     postHostMessage('contextUsage', { usedTokens: 43_000, contextWindow: 200_000 });
 
-    expect(chip().textContent).toBe('43k / 200k');
+    // Compact percentage; the full figures are the meter's name and tooltip.
+    expect(chip().textContent).toBe('22%');
     expect(chip().classList.contains('visible')).toBe(true);
     expect(chip().classList.contains('is-high')).toBe(false);
     expect(chip().title).toBe('Context after the last turn: 43,000 of 200,000 tokens (22%)');
+    expect(chip().getAttribute('role')).toBe('meter');
+    expect(chip().getAttribute('aria-valuenow')).toBe('22');
+    expect(chip().getAttribute('aria-label')).toBe(chip().title);
   });
 
   it('warns as the measured usage approaches the window', () => {
@@ -139,7 +175,7 @@ describe('composer context usage chip', () => {
     postHostMessage('contextWarningPreference', { percent: 0 });
     expect(notice.hidden).toBe(true);
     expect(chip().classList.contains('is-critical')).toBe(false);
-    expect(chip().textContent).toBe('160k / 200k');
+    expect(chip().textContent).toBe('80%');
 
     postHostMessage('contextWarningPreference', { percent: 75 });
     expect(notice.hidden).toBe(false);

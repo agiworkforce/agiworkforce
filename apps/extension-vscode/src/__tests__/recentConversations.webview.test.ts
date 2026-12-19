@@ -77,7 +77,10 @@ describe('VS Code sidebar recent-chats block', () => {
 
     const block = document.querySelector('.recent-chats');
     expect(block).not.toBeNull();
-    expect(block?.previousElementSibling?.id).toBe('emptyStateCopy');
+    // Under the start prompt; the Getting started card (E43) may sit between them.
+    const copy = document.getElementById('emptyStateCopy')!;
+    expect(copy.compareDocumentPosition(block!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(['emptyStateCopy', 'onboarding']).toContain(block?.previousElementSibling?.id);
 
     const rows = Array.from(document.querySelectorAll('.recent-chat-row'));
     expect(rows).toHaveLength(3);

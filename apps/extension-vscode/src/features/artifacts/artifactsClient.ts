@@ -14,6 +14,7 @@ import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { accountRequestHeaders } from '../../platform/accountHeaders';
 import { createExtensionManagedCloudChat } from '../../utils/managedCloudChat';
 import { readAccountRefusal } from '../../utils/accountRefusal';
+import { accountRequestSignal } from '../../platform/platformHeaders';
 
 const PUBLISHED_PAGE_MAX_COUNT = 100;
 
@@ -42,7 +43,10 @@ export type ArtifactsWorkspaceResolution =
   { status: 'ready'; workspace: ArtifactsWorkspace } | { status: 'signed-out' };
 
 async function readJson(url: string, token: string): Promise<unknown> {
-  const response = await fetch(url, { headers: accountRequestHeaders(token) });
+  const response = await fetch(url, {
+    headers: accountRequestHeaders(token),
+    signal: accountRequestSignal(),
+  });
   if (!response.ok) {
     const refusal = await readAccountRefusal(response);
     throw new ArtifactsHttpError(

@@ -132,4 +132,25 @@ describe('vscode mixed assistant reply', () => {
     doc.querySelector<HTMLButtonElement>('.surface-check[aria-pressed="false"]')?.click();
     expect(doc.querySelector('.answer-progress')?.textContent).toBe('2 of 2');
   });
+
+  it('says on the button when the clipboard refuses a copy (EXT-VSCODE-ANSWER-SURFACE-COPY-01)', async () => {
+    const doc = parse(['```prompt', 'Inspect the application.', '```'].join('\n'));
+    const copy = vi.fn().mockRejectedValue(new Error('denied'));
+    bindAnswerSurfaces(doc, { copy, copyLabels: { copied: 'Copied', failed: 'Copy failed' } });
+    const button = doc.querySelector<HTMLButtonElement>('.answer-surface-prompt .surface-copy')!;
+    const label = button.textContent;
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(button.textContent).toBe('Copy failed');
+    expect(button.dataset['copyState']).toBe('failed');
+
+    const ok = vi.fn().mockResolvedValue(undefined);
+    const doc2 = parse(['```prompt', 'Inspect the application.', '```'].join('\n'));
+    bindAnswerSurfaces(doc2, { copy: ok, copyLabels: { copied: 'Copied', failed: 'Copy failed' } });
+    const button2 = doc2.querySelector<HTMLButtonElement>('.answer-surface-prompt .surface-copy')!;
+    button2.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(button2.textContent).toBe('Copied');
+    expect(label).not.toBe('Copied');
+  });
 });

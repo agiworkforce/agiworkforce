@@ -36,6 +36,13 @@ describe('path links in rendered chat output', () => {
     );
   });
 
+  it('does not turn member access inside a code block into file links', () => {
+    const code = ['```js', 'items.push(i * 2);', 'console.log(u.id, list.reduce);', '```'].join(
+      '\n',
+    );
+    expect(parse(code).querySelectorAll('.path-link')).toHaveLength(0);
+  });
+
   it('leaves an ordinary link alone', () => {
     const document_ = parse('[docs](https://agiworkforce.com/docs/setup.html)');
 

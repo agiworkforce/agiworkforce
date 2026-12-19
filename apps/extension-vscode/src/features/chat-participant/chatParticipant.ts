@@ -7,6 +7,7 @@ import {
   routingProfileForModel,
 } from '../model-picker/modelConstants';
 import { getWorkspaceDisplayName } from '../../platform/workspaceFolders';
+import { modelDisplayLabel, providerDisplayLabel } from '../model-picker/modelConstants';
 import { Config } from '../../platform/config';
 import {
   type LocalRuntimeClient,
@@ -262,6 +263,29 @@ function assertRequestedThreadAuthority(
       'The local runtime returned different model or provider authority than the participant requested.',
     );
   }
+}
+
+/**
+ * One line naming where this session's prompts go. VS Code's Chat view labels
+ * every participant session "Local" (its own session target, not the model
+ * route), so on a Managed Cloud session that word was the only boundary the
+ * reader saw. The line comes from the CLI's authority for the session.
+ */
+export function describeParticipantBoundary(authority: {
+  model: string;
+  provider?: string;
+  trustMode: VerifiedTrustMode;
+}): string {
+  const model = modelDisplayLabel(authority.model);
+  if (authority.trustMode === 'local') {
+    return `${model} · On this device. Nothing leaves this machine.`;
+  }
+  if (authority.trustMode === 'byok') {
+    const provider =
+      authority.provider === undefined ? 'the provider' : providerDisplayLabel(authority.provider);
+    return `${model} · Your ${provider} key. Prompts go straight to ${provider}.`;
+  }
+  return `${model} · AGI Managed Cloud. Prompts run on AGI servers under your plan.`;
 }
 
 function threadResultMetadata(
@@ -628,6 +652,12 @@ export function createChatHandler(
     } finally {
       eventSubscription.dispose();
       cancellationSubscription.dispose();
+    }
+
+    // After the answer: VS Code folds anything streamed before it into the
+    // collapsed steps, where nobody reads a boundary.
+    if (threadAuthority !== undefined) {
+      stream.markdown(`\n\n*${describeParticipantBoundary(threadAuthority)}*`);
     }
 
     if (request.command === 'fix' || request.command === 'refactor') {

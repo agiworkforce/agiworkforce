@@ -7,7 +7,7 @@ import {
   resolveCliPath,
   type CliResolutionHost,
 } from '../platform/remoteEnvironment';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { MINIMUM_SUPPORTED_RUNTIME_VERSION, PRODUCT_NAMES } from '@agiworkforce/types';
 
 function host(
   executables: string[],
@@ -117,6 +117,32 @@ describe('testing the CLI in the environment', () => {
     expect(cliProbeMessage(result, describeRemoteEnvironment('wsl'))).toBe(
       `${PRODUCT_NAMES.code}: agi 1.4.0 runs from /usr/bin/agi in WSL.`,
     );
+  });
+
+  it('refuses a CLI older than the version the runtime accepts', async () => {
+    const result = await probeCli('/usr/bin/agi', async () => 'agi 0.0.0');
+    expect(result).toEqual({
+      ok: false,
+      cliPath: '/usr/bin/agi',
+      reason: `is version 0.0.0, older than the ${MINIMUM_SUPPORTED_RUNTIME_VERSION} ${PRODUCT_NAMES.code} needs`,
+    });
+    expect(cliProbeMessage(result, describeRemoteEnvironment(undefined))).not.toContain(
+      'runs from',
+    );
+  });
+
+  it('refuses a CLI that prints no version number', async () => {
+    const result = await probeCli('/usr/bin/agi', async () => 'usage: agi [options]');
+    expect(result).toEqual({
+      ok: false,
+      cliPath: '/usr/bin/agi',
+      reason: 'ran but did not report a version number',
+    });
+  });
+
+  it('accepts a prerelease above the floor', async () => {
+    const result = await probeCli('/usr/bin/agi', async () => 'agi 9.0.0-dev.3');
+    expect(result.ok).toBe(true);
   });
 
   it('reports an unresolved CLI without running anything', async () => {

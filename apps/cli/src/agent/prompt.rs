@@ -581,6 +581,12 @@ fn project_instructions_block(instructions: &str) -> String {
     )
 }
 
+/// Instruction files found below the workspace root, framed exactly as the
+/// root's own instructions are.
+pub(super) fn subtree_instructions_block(instructions: &str) -> String {
+    project_instructions_block(instructions)
+}
+
 fn carries_project_instructions(text: &str) -> bool {
     text.contains(&format!("\"source\": \"{PROJECT_INSTRUCTIONS_SOURCE}\""))
 }

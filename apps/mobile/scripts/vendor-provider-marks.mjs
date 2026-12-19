@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const simpleIcons = require(resolve(__dirname, '../../../node_modules/simple-icons'));
 
 const OUT_FILE = resolve(__dirname, '../assets/provider-marks.json');
-const WEB_MARK_SOURCE = resolve(__dirname, '../../../packages/ui/ui/src/ProviderMark.tsx');
+const WEB_MARK_SOURCE = resolve(__dirname, '../../../packages/ui/ui/src/provider-mark-paths.ts');
 
 const SIMPLE_ICON_BY_PROVIDER = {
   anthropic: 'siClaude',
@@ -27,7 +27,7 @@ const SIMPLE_ICON_BY_PROVIDER = {
 
 function openAiPath() {
   const source = readFileSync(WEB_MARK_SOURCE, 'utf8');
-  const match = /const OPENAI_PATH =\s*'([^']+)'/u.exec(source);
+  const match = /export const OPENAI_PATH =\s*'([^']+)'/u.exec(source);
   if (!match) throw new Error(`OPENAI_PATH not found in ${WEB_MARK_SOURCE}`);
   return match[1];
 }

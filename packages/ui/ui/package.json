@@ -24,7 +24,8 @@
     "./sonner": "./src/primitives/SonnerToaster.tsx",
     "./switch": "./src/primitives/Switch.tsx",
     "./network-error": "./src/lib/network-error.ts",
-    "./translate": "./src/lib/translate.ts"
+    "./translate": "./src/lib/translate.ts",
+    "./provider-marks": "./src/provider-mark-paths.ts"
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",

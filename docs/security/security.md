@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-12-05
+Last updated: 2026-12-13
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
 The single security document for this repository. Four live policies live here as
@@ -722,6 +722,14 @@ Linux (`wrap.rs`). Electron's own Seatbelt wrapper (`apps/desktop/electron/runti
 mirrors it and reports no sandbox on Linux, so a local command there runs only once the
 person approves it unsandboxed.
 
+- **An agent command reads the filesystem, minus credential locations, and Auto asks for the rest.**
+  `run_command` runs under the full-read profile with the shared credential deny list
+  (`full_read.rs` `CREDENTIAL_PATHS`, mirrored by `HOME_CREDENTIAL_PATHS` in the local-runtime
+  contract and checked by the desktop parity test) and the manager's own write policy, so toolchains
+  under the home folder start (decision E56). In Edit and run, a command naming a path outside the
+  workspace roots or a file that may hold secrets asks first, and that answer is one-time. Each
+  command's scratch is a folder under the user cache folder that only that command can read or
+  write; other commands' scratch is denied and stale folders are swept after a day.
 - **A checkout's own files never grant a mount.** A `.git` file and its `commondir` are text a
   sandboxed program can write. A git directory outside the writable roots is readable only
   when it names the checkout back from its own side: a linked worktree's `gitdir` and

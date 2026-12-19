@@ -18,3 +18,14 @@ export function platformRequestHeaders(): Record<string, string> {
     ...clientHandshakeHeaders({ surface: SOURCE_SURFACE, version: getExtensionVersion() }),
   };
 }
+
+/**
+ * How long a short account request (a list, a submit, a probe) may take. Long
+ * chat streams have their own lifetime and never use this.
+ */
+export const ACCOUNT_REQUEST_TIMEOUT_MS = 20_000;
+
+/** A fresh deadline for one short account request. */
+export function accountRequestSignal(): AbortSignal {
+  return AbortSignal.timeout(ACCOUNT_REQUEST_TIMEOUT_MS);
+}

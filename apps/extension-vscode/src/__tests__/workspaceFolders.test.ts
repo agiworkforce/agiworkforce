@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as vscode from 'vscode';
-import {
-  getActiveWorkspaceFolder,
-  getActiveWorkspaceFolderSync,
-  getAllWorkspaceFolders,
-  getWorkspaceDisplayName,
-} from '../platform/workspaceFolders';
+// Re-imported per test with the module under test, so its kept folder choice starts empty.
+let vscode: typeof import('vscode') = await import('vscode');
+
+type FolderModule = typeof import('../platform/workspaceFolders');
+let getActiveWorkspaceFolder: FolderModule['getActiveWorkspaceFolder'];
+let getActiveWorkspaceFolderSync: FolderModule['getActiveWorkspaceFolderSync'];
+let getAllWorkspaceFolders: FolderModule['getAllWorkspaceFolders'];
+let getWorkspaceDisplayName: FolderModule['getWorkspaceDisplayName'];
+let getDefaultWorkspaceFolder: FolderModule['getDefaultWorkspaceFolder'];
 
 const folderA = {
   uri: vscode.Uri.file('/repo/proj-frontend'),
@@ -30,7 +32,16 @@ function setGetWorkspaceFolderResult(folder: { uri: vscode.Uri; name: string } |
 }
 
 describe('workspaceFolders helpers', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
+    vscode = await import('vscode');
+    ({
+      getActiveWorkspaceFolder,
+      getActiveWorkspaceFolderSync,
+      getAllWorkspaceFolders,
+      getWorkspaceDisplayName,
+      getDefaultWorkspaceFolder,
+    } = await import('../platform/workspaceFolders'));
     setFolders(undefined);
     setActiveEditor(undefined);
     setGetWorkspaceFolderResult(undefined);
@@ -96,6 +107,68 @@ describe('workspaceFolders helpers', () => {
       const result = await getActiveWorkspaceFolder();
       expect(result?.name).toBe('proj-frontend');
       expect(showQuickPick).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('multi-root without an editor (VSCODE-MULTIROOT-STARTUP-PICKER-01)', () => {
+    it('background callers get a folder without a picker', () => {
+      setFolders([folderA, folderB]);
+      expect(getDefaultWorkspaceFolder()?.name).toBe('proj-frontend');
+      expect(vscode.window.showQuickPick).not.toHaveBeenCalled();
+    });
+
+    it('concurrent callers share one picker and the choice is kept', async () => {
+      setFolders([folderA, folderB]);
+      const showQuickPick = vscode.window.showQuickPick as ReturnType<typeof vi.fn>;
+      let answer: (value: unknown) => void = () => undefined;
+      showQuickPick.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+      const first = getActiveWorkspaceFolder();
+      const second = getActiveWorkspaceFolder();
+      answer({ folder: folderB });
+
+      expect((await first)?.name).toBe('proj-backend');
+      expect((await second)?.name).toBe('proj-backend');
+      expect(showQuickPick).toHaveBeenCalledOnce();
+      expect(getDefaultWorkspaceFolder()?.name).toBe('proj-backend');
+      expect(getActiveWorkspaceFolderSync()?.name).toBe('proj-backend');
+    });
+
+    it('asks again for a user action, offering the last pick first', async () => {
+      setFolders([folderA, folderB]);
+      const showQuickPick = vscode.window.showQuickPick as ReturnType<typeof vi.fn>;
+      showQuickPick.mockResolvedValueOnce({ folder: folderB });
+      await getActiveWorkspaceFolder();
+      showQuickPick.mockResolvedValueOnce({ folder: folderA });
+
+      expect((await getActiveWorkspaceFolder())?.name).toBe('proj-frontend');
+      expect(showQuickPick).toHaveBeenCalledTimes(2);
+      const offered = showQuickPick.mock.calls[1]?.[0] as Array<{ label: string }>;
+      expect(offered.map((item) => item.label)).toEqual(['proj-backend', 'proj-frontend']);
+    });
+
+    it('drops a kept choice once that folder is removed from the window', async () => {
+      setFolders([folderA, folderB]);
+      (vscode.window.showQuickPick as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        folder: folderB,
+      });
+      await getActiveWorkspaceFolder();
+      setFolders([folderA, { ...folderB, uri: vscode.Uri.file('/repo/other'), name: 'other' }]);
+
+      expect(getActiveWorkspaceFolderSync()).toBeUndefined();
+      expect(getDefaultWorkspaceFolder()?.name).toBe('proj-frontend');
+    });
+
+    it('an editor still decides over the kept choice', async () => {
+      setFolders([folderA, folderB]);
+      (vscode.window.showQuickPick as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        folder: folderB,
+      });
+      await getActiveWorkspaceFolder();
+      setActiveEditor(vscode.Uri.file('/repo/proj-frontend/a.ts'));
+      setGetWorkspaceFolderResult(folderA);
+
+      expect((await getActiveWorkspaceFolder())?.name).toBe('proj-frontend');
     });
   });
 

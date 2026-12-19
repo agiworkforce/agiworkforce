@@ -11,6 +11,7 @@ import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { accountRequestHeaders } from '../../platform/accountHeaders';
 import { createExtensionManagedCloudChat } from '../../utils/managedCloudChat';
 import { readAccountRefusal } from '../../utils/accountRefusal';
+import { accountRequestSignal } from '../../platform/platformHeaders';
 
 export interface ProjectKnowledgeReader {
   listKnowledgeFiles(projectId: string): Promise<ManagedCloudProjectKnowledgeFile[]>;
@@ -42,6 +43,7 @@ function createKnowledgeReader(token: string): ProjectKnowledgeReader {
     async listKnowledgeFiles(projectId) {
       const response = await fetch(`${baseUrl}${managedCloudProjectKnowledgePath(projectId)}`, {
         headers: accountRequestHeaders(token),
+        signal: accountRequestSignal(),
       });
       if (!response.ok) {
         const refusal = await readAccountRefusal(response);

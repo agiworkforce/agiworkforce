@@ -3,6 +3,8 @@ import { MODEL_LOCKED_HINT, getModelPickerOptionsForTier } from '../model-picker
 import {
   EFFORT_LABEL,
   EFFORT_DESCRIPTION,
+  MODEL_PICKER_FILTER_IDS,
+  MODEL_PICKER_FILTER_LABEL,
   REMOTE_CODE_LIMITS,
   TOOL_APPROVAL_ACTION_LABELS,
   PRODUCT_NAMES,
@@ -38,8 +40,13 @@ import {
   type SessionBinding,
 } from '../../protocol/webviewMessages';
 import { webviewStringsScript } from './webviewStrings';
-import { t } from '../../l10n';
+import { currentLocale, t } from '../../l10n';
 import { FILE_WRITE_TOOL_NAMES } from './turnChanges';
+import {
+  EDIT_AUTOMATICALLY_DETAIL,
+  EDIT_AUTOMATICALLY_HINT,
+  EDIT_AUTOMATICALLY_LABEL,
+} from '../permissions/editAutomatically';
 
 export function escapeHtml(value: string): string {
   return value
@@ -63,6 +70,14 @@ function serializeForInlineScript(value: unknown): string {
     .replace(/\u2029/gu, '\\u2029');
 }
 
+// One line per row in the mode menu; the full rule for each posture stays in
+// the row's tooltip and accessible description.
+const DEVELOPER_MODE_HINT_KEYS = {
+  plan: 'webview.mode.hint.plan',
+  ask: 'webview.mode.hint.ask',
+  auto: 'webview.mode.hint.auto',
+  bypass: 'webview.mode.hint.bypass',
+} as const satisfies Record<DeveloperAgentMode, string>;
 const DEVELOPER_MODE_DESCRIPTIONS: Record<DeveloperAgentMode, string> = {
   plan: 'Generate a plan; no edits until approved',
   ask: DEVELOPER_ASK_MODE_DESCRIPTION,
@@ -77,24 +92,26 @@ const DEVELOPER_MODE_ICONS: Record<DeveloperAgentMode, string> = {
   bypass: 'warning',
 };
 
-const EDIT_AUTOMATICALLY_LABEL = 'Edit automatically';
 const developerModeOption = (mode: DeveloperAgentMode) => ({
   value: mode,
   label: DEVELOPER_AGENT_MODE_LABELS[mode],
-  description: DEVELOPER_MODE_DESCRIPTIONS[mode],
+  description: t(DEVELOPER_MODE_HINT_KEYS[mode]),
+  detail: DEVELOPER_MODE_DESCRIPTIONS[mode],
 });
-const DEVELOPER_MODE_OPTIONS = DEVELOPER_AGENT_MODES.flatMap((mode) =>
-  mode === 'auto'
-    ? [
-        {
-          value: 'edit-automatically',
-          label: EDIT_AUTOMATICALLY_LABEL,
-          description: 'Apply ordinary edits automatically and ask before every shell command.',
-        },
-        developerModeOption(mode),
-      ]
-    : [developerModeOption(mode)],
-);
+const developerModeOptions = () =>
+  DEVELOPER_AGENT_MODES.flatMap((mode) =>
+    mode === 'auto'
+      ? [
+          {
+            value: 'edit-automatically',
+            label: EDIT_AUTOMATICALLY_LABEL,
+            description: EDIT_AUTOMATICALLY_HINT,
+            detail: EDIT_AUTOMATICALLY_DETAIL,
+          },
+          developerModeOption(mode),
+        ]
+      : [developerModeOption(mode)],
+  );
 
 const DEVELOPER_EFFORT_OPTIONS = DEVELOPER_REASONING_EFFORTS.map((effort) => ({
   value: effort,
@@ -102,6 +119,10 @@ const DEVELOPER_EFFORT_OPTIONS = DEVELOPER_REASONING_EFFORTS.map((effort) => ({
   description: EFFORT_DESCRIPTION[effort],
 }));
 
+// Surfaces the header toolbar already opens (history) or the menu's account
+// block already offers, so the overflow menu does not list them twice. Settings
+// stays: the header gear gives way in a narrow sidebar.
+const TOOLBAR_SURFACE_IDS = new Set(['sessions', 'account']);
 const CODICON_DIR = ['out', 'codicons'] as const;
 const RENDER_SCRIPT_DIR = ['out', 'webview'] as const;
 
@@ -169,12 +190,61 @@ export function getWebviewContent(
     webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'agi-symbol.png')).toString(),
   );
 
+  // E43: signed out with no key and no local model, the first view offers three
+  // ways in, and the four-screen intro is one dismissible checklist card.
   const emptyStateContent = `<h2 class="empty-state-headline" id="emptyStateHeadline">Start a conversation</h2>
-        <button type="button" class="signin-prompt signin-prompt--primary" data-action="sign-in" hidden>Sign in to AGI</button>
-        <p class="empty-state-copy" id="emptyStateCopy">Ask about your code or describe a change.</p>`;
+        <div class="empty-state-ways">
+          <button type="button" class="signin-prompt signin-prompt--primary" data-action="sign-in" hidden>Sign in to AGI</button>
+          <div class="empty-state-ways__more">
+            <button type="button" class="empty-state-way" data-action="own-key" hidden>${escapeHtml(t('webview.signedOut.ownKey'))}</button>
+            <button type="button" class="empty-state-way" data-action="local-model" hidden>${escapeHtml(t('webview.signedOut.localModel'))}</button>
+          </div>
+          <div class="empty-state-pending" id="signInPending" role="status" aria-live="polite" hidden>
+            <span id="signInPendingText">${escapeHtml(t('webview.signInPending.noCode'))}</span>
+            <div class="empty-state-ways__more">
+              <button type="button" class="empty-state-way" data-action="copy-signin-code" id="signInPendingCopy">${escapeHtml(t('webview.signInPending.copyCode'))}</button>
+              <a class="empty-state-way" id="signInPendingOpen" href="#" hidden>${escapeHtml(t('webview.signInPending.openPage'))}</a>
+              <button type="button" class="empty-state-way" data-action="cancel-signin">${escapeHtml(t('webview.signInPending.cancel'))}</button>
+            </div>
+          </div>
+        </div>
+        <p class="empty-state-copy" id="emptyStateCopy">Ask about your code or describe a change.</p>
+        <section class="getting-started" id="onboarding" aria-labelledby="onboardingTitle" ${showOnboarding ? '' : 'hidden'}>
+          <div class="getting-started__head">
+            <h3 id="onboardingTitle" tabindex="-1">${escapeHtml(t('webview.gettingStarted.title'))}</h3>
+            <button type="button" class="icon-btn" id="onboardingSkip" title="${escapeHtml(t('webview.gettingStarted.dismissShort'))}" aria-label="${escapeHtml(t('webview.gettingStarted.dismiss'))}">
+              <span class="codicon codicon-close" aria-hidden="true"></span>
+            </button>
+          </div>
+          <ul class="getting-started__list">
+            <li data-check="workspace">
+              <span class="getting-started__mark" role="img" aria-label="${escapeHtml(t('webview.gettingStarted.notDone'))}"></span>
+              <span class="getting-started__text" id="onboardingWorkspaceLede">${escapeHtml(t('webview.gettingStarted.workspace.untrusted'))}</span>
+              <button type="button" class="onboarding-link" id="onboardingWorkspaceAction" hidden>${escapeHtml(t('webview.gettingStarted.workspace.manageTrust'))}</button>
+            </li>
+            <li data-check="account">
+              <span class="getting-started__mark" role="img" aria-label="${escapeHtml(t('webview.gettingStarted.notDone'))}"></span>
+              <span class="getting-started__text">${escapeHtml(t('webview.gettingStarted.account'))}</span>
+            </li>
+            <li data-check="tip">
+              <span class="getting-started__mark" aria-hidden="true"></span>
+              <span class="getting-started__text">${escapeHtml(t('webview.gettingStarted.mode'))}</span>
+              <button type="button" class="onboarding-link" id="onboardingModeAction">${escapeHtml(t('webview.gettingStarted.modeAction'))}</button>
+            </li>
+            <li data-check="tip">
+              <span class="getting-started__mark" aria-hidden="true"></span>
+              <span class="getting-started__text">${escapeHtml(t('webview.gettingStarted.diff'))}</span>
+            </li>
+          </ul>
+          <p class="getting-started__links">
+            <button type="button" class="onboarding-link" id="onboardingPermissionDocs">${escapeHtml(t('webview.gettingStarted.permissionDocs'))}</button>
+            <button type="button" class="onboarding-link" id="onboardingPrivacySettings">${escapeHtml(t('webview.gettingStarted.privacy'))}</button>
+            <button type="button" class="onboarding-link" id="onboardingGetHelp">${escapeHtml(t('webview.gettingStarted.help'))}</button>
+          </p>
+        </section>`;
 
   return /* html */ `<!DOCTYPE html>
-<html lang="en">
+<html lang="${currentLocale()}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -182,7 +252,7 @@ export function getWebviewContent(
     content="default-src 'none';
              style-src 'nonce-${nonce}' ${cspSource};
              script-src 'nonce-${nonce}' ${cspSource};
-             img-src ${cspSource};
+             img-src ${cspSource} blob:;
              font-src ${cspSource};" />
   <title>${PRODUCT_NAMES.code}</title>
   <link rel="stylesheet" href="${codiconCssUri}" />
@@ -200,6 +270,13 @@ export function getWebviewContent(
       --text-primary: var(--vscode-foreground, var(--agi-vscode-text));
       --text-secondary: var(--vscode-descriptionForeground, var(--agi-vscode-text-muted));
       --border: var(--vscode-panel-border, var(--vscode-widget-border, var(--agi-vscode-border)));
+      /* The edge of a control a person can press or type into. --border is a
+         divider: in Dark Modern it sits at 1.3:1 against the sidebar, which made
+         outlined buttons read as disabled. Mixed from the secondary text colour
+         against the sidebar, this clears 3:1 in Dark Modern, Dark 2026 and
+         Light Modern (measured 4.6, 3.8 and 5.9); a high contrast theme's own
+         contrastBorder wins. */
+      --control-border: var(--vscode-contrastBorder, color-mix(in srgb, var(--text-secondary) 80%, var(--bg-base)));
       --button-text: var(--vscode-button-foreground, var(--agi-vscode-button-text));
       --hover: var(--vscode-list-hoverBackground, var(--agi-vscode-hover));
       --success: var(--vscode-testing-iconPassed, var(--agi-vscode-success));
@@ -228,22 +305,26 @@ export function getWebviewContent(
       --control-lg: 32px;
       --type-display-size: clamp(19px, 6vw, 28px);
       --type-display-height: 1.1;
-      --type-h2-size: calc(var(--vscode-font-size, 13px) + 3px);
+      /* Follows the editor font size so a raised size still grows the chat, with a
+         floor of 14 px body and 13 px small text (VSCODE-TEXT-SIZE-FOLLOWS-EDITOR-01,
+         option B). */
+      --type-base-size: max(14px, var(--vscode-font-size, 13px));
+      --type-h2-size: calc(var(--type-base-size) + 3px);
       --type-h2-height: 1.3;
-      --type-h3-size: calc(var(--vscode-font-size, 13px) + 1px);
+      --type-h3-size: calc(var(--type-base-size) + 1px);
       --type-h3-height: 1.35;
-      --type-title-size: calc(var(--vscode-font-size, 13px) + 2px);
+      --type-title-size: calc(var(--type-base-size) + 2px);
       --type-title-height: 1.3;
-      --type-body-size: var(--vscode-font-size, 13px);
+      --type-body-size: var(--type-base-size);
       --type-body-height: 1.5;
-      --type-body-small-size: max(12px, calc(var(--vscode-font-size, 13px) - 1px));
+      --type-body-small-size: max(13px, calc(var(--type-base-size) - 1px));
       --type-body-small-height: 1.5;
-      --type-label-size: max(12px, calc(var(--vscode-font-size, 13px) - 1px));
+      --type-label-size: max(13px, calc(var(--type-base-size) - 1px));
       --type-label-height: 1.3;
-      --type-caption-size: max(12px, calc(var(--vscode-font-size, 13px) - 1px));
+      --type-caption-size: max(13px, calc(var(--type-base-size) - 1px));
       --type-caption-height: 1.4;
       --type-code-family: var(--vscode-editor-font-family, 'SF Mono', Menlo, Consolas, monospace);
-      --type-code-size: max(12px, calc(var(--vscode-font-size, 13px) - 1px));
+      --type-code-size: max(13px, calc(var(--type-base-size) - 1px));
       --type-code-height: 1.5;
       --message-actions-gap: 4px;
       --conversation-width: 768px;
@@ -367,6 +448,52 @@ export function getWebviewContent(
       flex-shrink: 0;
     }
 
+    .header-account {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: var(--control-md);
+      max-width: 128px;
+      margin-inline-start: 4px;
+      padding: 0 8px 0 5px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--corner-pill);
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      font: inherit;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .header-account[hidden] { display: none; }
+    .header-account:not([data-state='signed-in']) { padding-inline-start: 8px; }
+    .header-account:hover { background: var(--hover); }
+    .header-account:focus-visible {
+      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
+      outline-offset: 1px;
+    }
+    .header-account__avatar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-teal);
+      color: var(--button-text);
+      font-size: 9px;
+      letter-spacing: 0.2px;
+    }
+    .header-account__avatar[hidden] { display: none; }
+    .header-account__label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .icon-btn {
       background: none;
       border: none;
@@ -440,110 +567,141 @@ export function getWebviewContent(
       opacity: 0.6;
     }
 
-    /* ── First-run onboarding ── */
-    .onboarding {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      z-index: var(--z-overlay);
-      min-height: 0;
-      padding: clamp(14px, 4vw, 24px);
-      overflow: auto;
-      background: var(--bg-base);
-    }
-    .onboarding[hidden] { display: none; }
-    .onboarding-shell {
+    /* ── Getting started (E43): one dismissible card in the empty state ── */
+    .empty-state-ways {
+      order: 1;
       display: flex;
       flex-direction: column;
-      width: min(100%, 400px);
-      margin: auto;
+      align-items: center;
+      gap: 8px;
     }
-    .onboarding-progress {
-      color: var(--text-secondary);
-      font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
-      font-variant-numeric: tabular-nums;
-      margin-bottom: 12px;
-    }
-    .onboarding-step[hidden] { display: none; }
-    .onboarding h2 {
-      color: var(--text-primary);
-      font-size: var(--type-h2-size);
-      font-weight: 600;
-      line-height: var(--type-h2-height);
-    }
-    .onboarding h2:focus,
-    .onboarding h2:focus-visible {
-      outline: none;
-    }
-    .onboarding-lede {
-      max-width: 490px;
-      margin-top: 6px;
-      color: var(--text-secondary);
-      font-size: var(--type-body-size);
-      line-height: var(--type-body-height);
-    }
-    .onboarding-inline-actions {
+    .empty-state-ways .signin-prompt--primary { order: 0; }
+    /* High contrast themes give buttons no fill; the host button border keeps the
+       primary action reading as a button there. */
+    .empty-state-ways .signin-prompt--primary { border-color: var(--vscode-contrastBorder, var(--vscode-button-border, var(--accent-teal))); }
+    .empty-state-ways__more {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 14px;
+      justify-content: center;
+      gap: 8px;
     }
-    .onboarding-inline-actions:has(> :only-child[hidden]) { display: none; }
-    .onboarding-link,
-    .onboarding-button {
+    .empty-state-ways__more:not(:has(> :not([hidden]))) { display: none; }
+    .empty-state-way {
+      min-height: var(--control-lg);
+      padding: 0 12px;
       border: 1px solid var(--border);
       border-radius: var(--corner-control);
+      background: transparent;
+      color: var(--text-primary);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
-      font-weight: 600;
     }
-    .onboarding-link {
-      padding: 6px 9px;
-      background: transparent;
-      color: var(--text-primary);
-    }
-    .onboarding-link:hover,
-    .onboarding-button--secondary:hover {
-      background: var(--bg-overlay);
-    }
-    .onboarding-actions {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      gap: 8px;
+    .empty-state-way[hidden] { display: none; }
+    a.empty-state-way { display: inline-flex; align-items: center; text-decoration: none; }
+    .empty-state-pending {
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      margin-top: 20px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+      gap: 8px;
+      color: var(--text-secondary);
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
     }
-    .onboarding-button {
-      min-height: var(--control-lg);
-      padding: 7px 12px;
+    .empty-state-pending[hidden] { display: none; }
+    .empty-state-way:hover { background: var(--hover); }
+    .getting-started {
+      order: 1;
+      align-self: center;
+      width: min(100%, 400px);
+      margin-top: 16px;
+      padding: 10px 12px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--corner-field);
+      background: var(--bg-elevated);
+      text-align: left;
     }
-    .onboarding-button--secondary {
-      background: transparent;
+    .getting-started[hidden] { display: none; }
+    .getting-started__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .getting-started h3 {
+      margin: 0;
       color: var(--text-primary);
+      font-size: var(--type-label-size);
+      font-weight: 600;
+      line-height: var(--type-label-height);
     }
-    .onboarding-button--primary {
+    .getting-started h3:focus { outline: none; }
+    .getting-started__list {
+      display: grid;
+      gap: 6px;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .getting-started__list li {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      list-style: none;
+      color: var(--text-secondary);
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+    }
+    .getting-started__mark {
+      inline-size: 12px;
+      block-size: 12px;
+      border: 1px solid var(--text-secondary);
+      border-radius: 50%;
+    }
+    li[data-check="tip"] .getting-started__mark {
+      inline-size: 4px;
+      block-size: 4px;
+      margin-inline-start: 4px;
+      border: 0;
+      background: var(--text-secondary);
+    }
+    .getting-started__mark { position: relative; }
+    li[data-done="true"] .getting-started__mark {
       border-color: var(--accent-teal);
       background: var(--accent-teal);
-      /* Both values are host button aliases, so they change as one pair. */
-      color: var(--button-text);
     }
-    .onboarding-button:disabled { visibility: hidden; }
-    .onboarding-skip {
-      justify-self: center;
-      padding: 5px 2px;
+    li[data-done="true"] .getting-started__mark::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 3px;
+      inset-block-start: 1px;
+      inline-size: 3px;
+      block-size: 6px;
+      border-inline-end: 1.5px solid var(--button-text);
+      border-block-end: 1.5px solid var(--button-text);
+      transform: rotate(45deg);
+    }
+    .getting-started__links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin: 10px 0 0;
+    }
+    .onboarding-link {
+      padding: 2px 0;
       border: 0;
       background: transparent;
-      color: var(--text-secondary);
+      color: var(--vscode-textLink-foreground, var(--accent-teal));
       cursor: pointer;
       font: inherit;
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-height);
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
     }
+    .onboarding-link[hidden] { display: none; }
+    .onboarding-link:hover { text-decoration: underline; }
 
     button:focus-visible,
     [role="menuitem"]:focus-visible {
@@ -706,6 +864,18 @@ export function getWebviewContent(
       transition: opacity var(--duration-quick) var(--curve-standard);
     }
     .message.user .message-actions--queued { opacity: 1; justify-content: flex-end; }
+    /* The hover actions of a delivered prompt sit under the bubble, not inside
+       it, so the bubble has no empty last row (VSCODE-SENT-BUBBLE-EMPTY-ROW-01). */
+    .message.user:has(> .message-actions--user) {
+      position: relative;
+      margin-bottom: calc(var(--control-sm) + 4px);
+    }
+    .message.user > .message-actions--user {
+      position: absolute;
+      inset-inline-end: 0;
+      inset-block-start: calc(100% + 2px);
+      margin-top: 0;
+    }
     .message-actions--user { justify-content: flex-end; }
     .message.user:hover .message-actions--user,
     .message-actions--user:focus-within { opacity: 1; }
@@ -749,14 +919,6 @@ export function getWebviewContent(
     .message-sources__list { margin: 4px 0 0; padding-left: 20px; }
     .message-sources__list li { margin: 2px 0; }
     .message-sources__host { margin-left: 6px; }
-    .message-cache {
-      margin-top: 6px;
-      color: var(--text-secondary);
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-height);
-      white-space: normal;
-    }
-    .message-cache span { display: inline-block; max-width: 100%; }
     .message-action--regenerate { display: none; }
     .message.assistant.message--latest .message-action--regenerate { display: inline-flex; }
     .message-meta {
@@ -766,6 +928,34 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
+    details.message-meta[open] { flex-basis: 100%; align-self: auto; }
+    details.message-meta > summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: var(--control-sm);
+      padding: 0 4px;
+      border-radius: var(--corner-control);
+      cursor: pointer;
+      list-style: none;
+    }
+    details.message-meta > summary::-webkit-details-marker { display: none; }
+    details.message-meta > summary::after {
+      content: "";
+      inline-size: 4px;
+      block-size: 4px;
+      border-inline-end: 1px solid currentColor;
+      border-block-end: 1px solid currentColor;
+      transform: rotate(45deg) translateY(-1px);
+    }
+    details.message-meta[open] > summary::after { transform: rotate(225deg) translateY(-1px); }
+    details.message-meta > summary:hover { background: var(--hover); color: var(--text-primary); }
+    details.message-meta > summary:focus-visible {
+      outline: 2px solid var(--vscode-focusBorder, var(--accent-teal));
+      outline-offset: 1px;
+    }
+    .message-meta__detail { display: grid; gap: 2px; padding: 4px 4px 0; overflow-wrap: anywhere; }
+    .message-actions:has(details.message-meta[open]) { opacity: 1; }
 
     /* A failed turn is a notice in the transcript, not an input-validation
        box. The error border and the Activity row carry the signal; a saturated
@@ -785,6 +975,12 @@ export function getWebviewContent(
       color: var(--text-primary);
       font-size: var(--type-body-small-size);
       line-height: var(--type-body-small-height);
+    }
+    .error-hint {
+      margin-top: 4px;
+      color: var(--text-secondary);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
     }
     .error-actions {
       display: flex;
@@ -918,7 +1114,7 @@ export function getWebviewContent(
       margin-top: 8px;
       padding: 5px 8px;
       background: var(--vscode-input-background, var(--bg-elevated));
-      border: 1px solid var(--vscode-input-border, var(--border));
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-field);
       color: var(--vscode-input-foreground, var(--text-primary));
       font: inherit;
@@ -928,7 +1124,7 @@ export function getWebviewContent(
     .approval-card__action {
       min-height: var(--control-md);
       padding: 0 12px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-pill);
       background: transparent;
       color: var(--text-primary);
@@ -938,6 +1134,11 @@ export function getWebviewContent(
       line-height: var(--type-label-height);
     }
     .approval-card__action:hover { background: var(--hover); }
+    .approval-card__guidance::placeholder { color: var(--text-secondary); }
+    .approval-card__guidance:focus-visible {
+      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
+      outline-offset: -1px;
+    }
     .question-options {
       display: grid;
       gap: 8px;
@@ -1050,8 +1251,9 @@ export function getWebviewContent(
       transition: border-color var(--duration-quick) var(--curve-standard);
     }
     .composer-card:has(#userInput:focus-visible:not([data-pointer-focus])) {
-      outline: 2px solid var(--text-primary);
-      outline-offset: 2px;
+      border-color: var(--vscode-focusBorder, var(--accent-teal));
+      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
+      outline-offset: -1px;
     }
 
     .model-row { display: none; } /* hidden, model is now in bottom controls row */
@@ -1133,7 +1335,7 @@ export function getWebviewContent(
       border-radius: var(--corner-pill);
       color: var(--text-secondary);
       cursor: pointer;
-      flex-shrink: 1;
+      flex: 0 1 auto;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
       font-weight: 500;
@@ -1160,7 +1362,8 @@ export function getWebviewContent(
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .model-pill-effort { flex-shrink: 0; }
+    /* A flex item drops the leading space of " · medium"; pre keeps it. */
+    .model-pill-effort { flex-shrink: 0; white-space: pre; }
     .model-pill:hover,
     .model-pill[aria-expanded="true"] { background: var(--hover); color: var(--text-primary); }
 
@@ -1235,7 +1438,21 @@ export function getWebviewContent(
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .context-usage.visible { display: inline; }
+    /* Shown once it is worth acting on (75% and up), as a percentage with a ring. */
+    .context-usage.visible.is-high,
+    .context-usage.visible.is-critical {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .context-usage.visible::before {
+      content: "";
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 50%;
+      background-image: conic-gradient(currentColor calc(var(--context-pct, 0) * 1%), var(--border) 0);
+      flex-shrink: 0;
+    }
     .context-usage.is-high { color: var(--warning); }
     .context-usage.is-critical { color: var(--error); }
 
@@ -1387,12 +1604,24 @@ export function getWebviewContent(
       text-align: left;
       transition: background var(--duration-instant) var(--curve-standard);
     }
-    .model-popover__option:hover,
-    .model-popover__option.is-active {
+    /* The chosen row carries a check; keyboard focus carries the fill and the
+       focus ring. One outline per menu, never two. */
+    .model-popover__option { position: relative; padding-inline-end: 28px; }
+    .model-popover__option:hover { background: var(--bg-overlay); }
+    .model-popover__option:focus-visible {
       background: var(--bg-overlay);
+      outline-offset: -2px;
     }
-    .model-popover__option.is-active {
-      outline: 1px solid var(--vscode-focusBorder);
+    .model-popover__option[aria-checked="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 12px;
+      inset-block-start: 12px;
+      inline-size: 4px;
+      block-size: 8px;
+      border-inline-end: 2px solid currentColor;
+      border-block-end: 2px solid currentColor;
+      transform: rotate(45deg);
     }
     .model-popover__option:disabled {
       cursor: default;
@@ -1416,6 +1645,210 @@ export function getWebviewContent(
       padding: 10px;
     }
 
+    /* Model picker: the AGI Mobile sheet's layout in the sidebar's popover. */
+    .model-sheet__header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      height: 36px;
+      margin-bottom: 4px;
+    }
+    .model-sheet__title {
+      color: var(--text-primary);
+      font-size: var(--type-label-size);
+      font-weight: 600;
+      line-height: var(--type-label-height);
+    }
+    .model-sheet__close {
+      position: absolute;
+      right: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .model-sheet__close:hover { background: var(--bg-overlay); color: var(--text-primary); }
+    .model-sheet__card {
+      border: 1px solid var(--border);
+      border-radius: var(--corner-field);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .model-sheet__option,
+    .model-sheet__row {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: background var(--duration-instant) var(--curve-standard);
+    }
+    .model-sheet__option { min-height: 36px; padding: 0 10px; }
+    .model-sheet__row { min-height: 44px; padding: 6px 10px; }
+    .model-sheet__row--nested { padding-left: 36px; }
+    .model-sheet__option:hover,
+    .model-sheet__row:hover,
+    .model-sheet__more:hover,
+    .model-sheet__option:focus-visible,
+    .model-sheet__row:focus-visible,
+    .model-sheet__more:focus-visible { background: var(--bg-overlay); outline: none; }
+    .model-sheet__row:disabled { cursor: default; opacity: 0.62; }
+    .model-sheet__row:disabled:hover { background: transparent; }
+    .model-sheet__option-label {
+      flex: 1;
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+    }
+    .model-sheet__option-value {
+      color: var(--text-secondary);
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .model-sheet__chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 2px 10px 10px;
+    }
+    .model-sheet__chip {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+      padding: 3px 10px;
+    }
+    .model-sheet__chip.is-on {
+      border-color: var(--vscode-focusBorder);
+      color: var(--text-primary);
+      background: var(--bg-overlay);
+    }
+    .model-sheet__chip:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+    .model-sheet__search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 10px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-secondary);
+    }
+    .model-sheet__search:focus-within { border-color: var(--vscode-focusBorder); }
+    .model-sheet__search input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: var(--type-label-size);
+    }
+    .model-sheet__search input::-webkit-search-cancel-button { display: none; }
+    .model-sheet__section {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px 4px 6px;
+    }
+    .model-sheet__section-title {
+      color: var(--text-secondary);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+      font-weight: 600;
+    }
+    .model-sheet__section-description {
+      color: var(--text-secondary);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+    }
+    .model-sheet__line { border-bottom: 1px solid var(--border); }
+    .model-sheet__line:last-child,
+    .model-sheet__card > .model-sheet__row:last-child { border-bottom: 0; }
+    .model-sheet__card > .model-sheet__row { border-bottom: 1px solid var(--border); }
+    .model-sheet__line-head { display: flex; align-items: center; }
+    .model-sheet__line-head > .model-sheet__row { flex: 1; min-width: 0; }
+    .model-sheet__more {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .model-sheet__text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .model-sheet__label {
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .model-sheet__description {
+      color: var(--text-secondary);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .model-sheet__mark {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      color: var(--text-primary);
+    }
+    .model-sheet__mark--letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .model-sheet__chevron,
+    .model-sheet__check {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .model-sheet__check { color: var(--text-primary); }
+
     /* ── Code blocks ── */
     /* Code blocks use the same host-derived surface/text aliases as the chat,
        with AGI fallbacks for compatible hosts that omit those colour tokens. */
@@ -1433,6 +1866,8 @@ export function getWebviewContent(
       display: block;
       max-width: 100%;
       overflow-x: auto;
+      overflow-y: hidden;
+      padding-block: 2px;
       text-align: center;
     }
     .message-table-scroll { max-width: 100%; margin: 8px 0; overflow-x: auto; }
@@ -1446,23 +1881,24 @@ export function getWebviewContent(
     ol > li { list-style: decimal; }
     blockquote { border-left: 2px solid var(--accent-teal); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
     .code-block-wrapper { position: relative; margin: 8px 0; }
-    .code-block-wrapper pre { margin: 0; padding-top: 36px; }
-    .code-block-actions { position: absolute; top: 5px; right: 5px; z-index: var(--z-content); display: flex; gap: 4px; }
-    .code-lang { position: absolute; top: 4px; left: 8px; font-size: var(--type-caption-size); line-height: var(--type-caption-height); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
-    .explain-btn { background: var(--vscode-button-secondaryBackground, var(--bg-overlay)); border: 1px solid var(--border); border-radius: var(--corner-compact); color: var(--vscode-button-secondaryForeground, var(--text-primary)); font-size: var(--type-label-size); line-height: var(--type-label-height); padding: 2px 8px; cursor: pointer; opacity: 0; transition: opacity var(--duration-quick); }
-    .code-block-wrapper:hover .explain-btn, .explain-btn:focus-visible { opacity: 1; }
+    .code-block-wrapper { border: 1px solid var(--border); border-radius: var(--corner-control); background: var(--bg-overlay); overflow: hidden; }
+    .code-block-wrapper pre { margin: 0; border: 0; border-radius: 0; padding-top: 4px; }
+    .code-block-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--control-md); padding: 2px 4px 2px 10px; border-bottom: 1px solid var(--border); }
+    .code-block-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+    .code-lang { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--type-code-family); font-size: var(--type-caption-size); line-height: var(--type-caption-height); color: var(--text-secondary); }
+    .explain-btn { background: transparent; border: 0; border-radius: var(--corner-compact); color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); padding: 2px 8px; cursor: pointer; }
     .explain-btn:hover { background: var(--hover); color: var(--text-primary); }
     .diff-add { display: inline-block; min-width: 100%; background: var(--vscode-diffEditor-insertedLineBackground, var(--vscode-diffEditor-insertedTextBackground)); }
     .diff-del { display: inline-block; min-width: 100%; background: var(--vscode-diffEditor-removedLineBackground, var(--vscode-diffEditor-removedTextBackground)); }
     .diff-hunk { color: var(--vscode-textLink-foreground); }
     .diff-file { color: var(--text-secondary); font-weight: 600; }
-    .copy-btn, .apply-btn { background: var(--vscode-button-secondaryBackground, var(--bg-overlay)); border: 1px solid var(--border); border-radius: var(--corner-compact); color: var(--vscode-button-secondaryForeground, var(--text-primary)); font-size: var(--type-label-size); line-height: var(--type-label-height); padding: 2px 8px; cursor: pointer; opacity: 0; transition: opacity var(--duration-quick); }
-    .code-block-wrapper:hover .copy-btn, .code-block-wrapper:hover .apply-btn { opacity: 1; }
-    .copy-btn:focus-visible, .apply-btn:focus-visible { opacity: 1; }
+    .copy-btn, .apply-btn { background: transparent; border: 0; border-radius: var(--corner-compact); color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); padding: 2px 8px; cursor: pointer; }
     /* Hover keeps background and foreground on the same host/fallback aliases. */
     .copy-btn:hover { background: var(--hover); color: var(--text-primary); }
-    .apply-btn { background: var(--vscode-button-background); border-color: transparent; color: var(--vscode-button-foreground); }
-    .apply-btn:hover { background: var(--vscode-button-hoverBackground); }
+    /* Always visible in the header, so every action is quiet text; Apply is the
+       one in the primary text colour. */
+    .apply-btn { color: var(--text-primary); }
+    .apply-btn:hover { background: var(--hover); }
 
     /* ── Composer controls row ── */
     .composer-controls {
@@ -1875,6 +2311,8 @@ export function getWebviewContent(
     .tool-call__label {
       font-weight: 400;
       color: var(--text-secondary);
+      flex: 0 0 auto;
+      max-width: 70%;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1886,7 +2324,8 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       margin-left: 4px;
-      max-width: min(100%, 260px);
+      flex: 0 1 auto;
+      min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1894,6 +2333,7 @@ export function getWebviewContent(
     }
 
     .tool-call__chevron {
+      flex-shrink: 0;
       width: 12px;
       height: 12px;
       color: var(--text-secondary);
@@ -1922,6 +2362,15 @@ export function getWebviewContent(
       margin-left: 22px;
     }
     .tool-call--open .tool-call__body { display: block; }
+    /* Command and output blocks carry their own frame and scroll. A second
+       frame and scroll box around them halved the width in a narrow sidebar. */
+    .tool-call__body:has(.tool-call__code) {
+      background: transparent;
+      border: 0;
+      padding: 4px 0 0;
+      max-height: none;
+      overflow: visible;
+    }
 
     .tool-call__section + .tool-call__section {
       border-top: 1px solid var(--border);
@@ -1934,9 +2383,7 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       font-weight: 600;
-      letter-spacing: 0.06em;
       margin-bottom: 6px;
-      text-transform: uppercase;
     }
     .tool-call__payload {
       margin: 0;
@@ -1954,8 +2401,11 @@ export function getWebviewContent(
       font-size: var(--type-code-size);
       line-height: var(--type-code-height);
       max-height: 240px;
-      overflow: auto;
-      white-space: pre;
+      overflow-x: hidden;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: normal;
+      overflow-wrap: anywhere;
     }
     .tool-call__exit {
       margin-top: 6px;
@@ -2306,6 +2756,22 @@ export function getWebviewContent(
     }
     .actions-menu.open { display: flex; }
 
+    /* A menu taller than its box shows a soft edge where more rows wait. The
+       covers scroll with the content and hide the shadows at either end. */
+    .actions-menu { --scroll-ground: var(--bg-overlay); }
+    #controlsPopover, .slash-menu-list { --scroll-ground: var(--bg-popover); }
+    .actions-menu, #controlsPopover, .slash-menu-list {
+      background-image:
+        linear-gradient(var(--scroll-ground) 30%, transparent),
+        linear-gradient(transparent, var(--scroll-ground) 70%),
+        linear-gradient(var(--vscode-scrollbar-shadow, transparent), transparent),
+        linear-gradient(transparent, var(--vscode-scrollbar-shadow, transparent));
+      background-position: top, bottom, top, bottom;
+      background-size: 100% 20px, 100% 20px, 100% 8px, 100% 8px;
+      background-repeat: no-repeat;
+      background-attachment: local, local, scroll, scroll;
+    }
+
     .actions-menu-item {
       display: flex;
       align-items: center;
@@ -2592,6 +3058,11 @@ export function getWebviewContent(
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
     }
+    .slash-menu-filter:focus {
+      border-color: var(--vscode-focusBorder, var(--accent-teal));
+      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
+      outline-offset: -1px;
+    }
     .slash-menu-filter[hidden] { display: none; }
     .slash-menu-section + .slash-menu-section {
       margin-top: 4px;
@@ -2695,13 +3166,18 @@ export function getWebviewContent(
      * VS Code sidebars commonly render at 260–400 px. A single Controls summary
      * keeps mode and effort visible without pushing Send outside the composer.
      */
+    /* The mode's name stays in the chip's accessible name and tooltip; in a
+       narrow panel the chip shows only its glyph so the model name fits. */
+    @media (max-width: 420px) {
+      .controls-summary__label { display: none; }
+    }
+
     @media (max-width: 480px) {
-      .controls-summary { max-width: 70px; }
+      /* Effort is one click away in the mode chip's popover; the model name is not. */
+      .model-pill-effort { display: none; }
     }
 
     @media (max-width: 400px) {
-      /* Effort is one click away in the same popover; the model name is not. */
-      .model-pill-effort { display: none; }
       .subagents__row:has(.subagents__action) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -2710,21 +3186,34 @@ export function getWebviewContent(
       .subagents__row:has(.subagents__action) .subagents__title { grid-column: 1 / -1; }
     }
 
+    /* A default-width sidebar (about 300 px) has room for the boundary, the
+       account and plan, and the actions only if the duplicates give way: the
+       composer's model pill already names the provider of a your-key route, so
+       the pill keeps the boundary word whole instead of "Your key · Anthro…".
+       Settings lives in VS Code's view title gear and in More, never in a
+       second header gear. */
+    @media (max-width: 380px) {
+      #sessionIdentitySeparator, #sessionProviderLabel { display: none; }
+    }
+
     @media (max-width: 340px) {
+      .composer-bottom { gap: 0; padding-inline: 4px; }
+      .model-pill { padding: 0 4px; }
+      .model-pill::after, .controls-summary::after { display: none; }
       .context-usage.visible { display: none; }
+      .brand-mark { display: none; }
       .header { padding-inline: 8px; }
       .header-left { gap: 4px; max-width: calc(100% - 92px); overflow: hidden; }
       .header-actions { gap: 0; }
       .header-title { display: none; }
       .session-identity { max-width: calc(100vw - 136px); }
-      .controls-summary { max-width: 88px; }
     }
 
     @media (max-width: 280px) {
       .composer-bottom { flex-wrap: wrap; }
+      .header-account[data-state='signed-in'] .header-account__label { display: none; }
+      .header-account[data-state='signed-in'] { padding-inline: 4px; }
       .model-pill { flex: 1 1 0; }
-      .controls-summary { max-width: 58px; }
-      .controls-summary .controls-summary__icon { display: none; }
     }
 
     .answer-surface-email, .answer-surface-writing { min-width: 0; margin-block: 12px; }
@@ -2795,9 +3284,7 @@ export function getWebviewContent(
       .header-actions .icon-btn { flex-shrink: 0; }
       .composer-bottom { flex-wrap: wrap; row-gap: 6px; }
       .controls-summary { min-width: 44px; }
-      .code-block-actions { position: static; justify-content: flex-end; flex-wrap: wrap; padding: 4px; }
-      .code-block-wrapper pre { padding-top: 8px; }
-      .code-lang { position: static; display: block; padding: 4px 8px; }
+      .code-block-header { flex-wrap: wrap; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -2936,7 +3423,7 @@ export function getWebviewContent(
 <body>
 
   <!-- ── Header ── -->
-  <div class="header">
+  <div class="header" role="banner">
     <div class="header-left">
       <span class="brand-mark" aria-hidden="true"><img src="${markUri}" alt="" width="18" height="18" /></span>
       <span class="header-title">Chat</span>
@@ -2956,9 +3443,6 @@ export function getWebviewContent(
     <div class="header-actions">
       <button class="icon-btn" id="sessionsBtn" title="Sessions" aria-label="Sessions">
         <span class="codicon codicon-history" aria-hidden="true"></span>
-      </button>
-      <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
-        <span class="codicon codicon-settings-gear" aria-hidden="true"></span>
       </button>
       <button class="icon-btn" id="newChatBtn" title="New chat" aria-label="New chat">
         <span class="codicon codicon-add" aria-hidden="true"></span>
@@ -2988,7 +3472,7 @@ export function getWebviewContent(
             <span>Focus view</span>
             <span class="codicon codicon-check focus-view-check" aria-hidden="true"></span>
           </button>
-          ${SURFACE_MENU_ITEMS.filter((item) => item.id !== 'account')
+          ${SURFACE_MENU_ITEMS.filter((item) => !TOOLBAR_SURFACE_IDS.has(item.id))
             .map(
               (item) => `<button
             type="button"
@@ -3028,6 +3512,10 @@ export function getWebviewContent(
           </button>
         </div>
       </span>
+      <button type="button" class="header-account" id="headerAccount" aria-label="Account" title="Account" hidden>
+        <span class="header-account__avatar" id="headerAccountAvatar" aria-hidden="true"></span>
+        <span class="header-account__label" id="headerAccountLabel"></span>
+      </button>
     </div>
   </div>
 
@@ -3093,62 +3581,6 @@ export function getWebviewContent(
     <div class="sessions-sheet-list" id="sessionsSheetList" role="list"></div>
   </section>
 
-  <section
-    class="onboarding"
-    id="onboarding"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="onboardingTitle"
-    ${showOnboarding ? '' : 'hidden'}
-  >
-    <div class="onboarding-shell">
-      <p class="onboarding-progress" id="onboardingProgress">Setup · 1 of 4</p>
-
-      <article class="onboarding-step" data-onboarding-step="0">
-        <h2 id="onboardingTitle" tabindex="-1">Work with your code</h2>
-        <p class="onboarding-lede" id="onboardingWorkspaceLede">
-          Ask about this workspace or describe the change you want to make.
-        </p>
-        <div class="onboarding-inline-actions">
-          <button type="button" class="onboarding-link" id="onboardingWorkspaceAction" hidden>Open folder</button>
-          <button type="button" class="onboarding-link signin-prompt" data-action="sign-in" hidden>Sign in to AGI</button>
-        </div>
-      </article>
-
-      <article class="onboarding-step" data-onboarding-step="1" hidden>
-        <h2 tabindex="-1">Follow cloud tasks</h2>
-        <p class="onboarding-lede">
-          Cloud runs started on any device are listed by the command ${PRODUCT_NAMES.code}: Show Cloud Tasks, where you can follow, approve, or stop them.
-        </p>
-      </article>
-
-      <article class="onboarding-step" data-onboarding-step="2" hidden>
-        <h2 tabindex="-1">Review changes in your editor</h2>
-        <p class="onboarding-lede">
-          Proposed code opens in VS Code's own diff view before you accept it.
-        </p>
-      </article>
-
-      <article class="onboarding-step" data-onboarding-step="3" hidden>
-        <h2 tabindex="-1">Choose how actions are approved</h2>
-        <p class="onboarding-lede">
-          The mode menu controls which actions need your approval.
-        </p>
-        <div class="onboarding-inline-actions">
-          <button type="button" class="onboarding-link" id="onboardingPermissionDocs">Permission docs</button>
-          <button type="button" class="onboarding-link" id="onboardingPrivacySettings">Privacy &amp; data controls</button>
-          <button type="button" class="onboarding-link" id="onboardingGetHelp">Get help</button>
-        </div>
-      </article>
-
-      <div class="onboarding-actions">
-        <button type="button" class="onboarding-button onboarding-button--secondary" id="onboardingBack" disabled>Back</button>
-        <button type="button" class="onboarding-skip" id="onboardingSkip">Skip intro</button>
-        <button type="button" class="onboarding-button onboarding-button--primary" id="onboardingNext">Next</button>
-      </div>
-    </div>
-  </section>
-
   <div class="runtime-status" id="runtimeStatus" role="status" aria-live="polite">
     <strong id="runtimeStatusTitle" tabindex="-1">Developer runtime needs setup</strong>
     <span id="runtimeStatusMessage">Checking the workspace developer runtime…</span>
@@ -3188,8 +3620,8 @@ export function getWebviewContent(
   </div>
 
   <!-- ── Messages ── -->
-  <h2 class="visually-hidden" id="transcriptHeading">Conversation</h2>
-  <div class="transcript">
+  <div class="transcript" role="main" aria-labelledby="transcriptHeading">
+    <h1 class="visually-hidden" id="transcriptHeading">Conversation</h1>
     <button class="transcript-prompt" id="transcriptPrompt" type="button" aria-label="Jump to prompt" hidden>
       <span class="codicon codicon-arrow-up" aria-hidden="true"></span>
       <span class="transcript-prompt__text" id="transcriptPromptText"></span>
@@ -3202,7 +3634,7 @@ export function getWebviewContent(
   </div>
 
   <!-- ── Input ── -->
-  <div class="input-area">
+  <div class="input-area" role="region" aria-label="${escapeHtml(t('webview.landmark.composer'))}">
     <details class="subagents" id="subagentsPanel" aria-label="Subagents" hidden>
       <summary id="subagentsSummary"></summary>
       <ul class="subagents__list" id="subagentsList" tabindex="0" aria-label="Subagent status"></ul>
@@ -3315,7 +3747,7 @@ export function getWebviewContent(
     </div>
 
     <!-- Model picker popover -->
-    <div class="model-popover" id="modelPopover" role="menu" aria-label="Select model"></div>
+    <div class="model-popover" id="modelPopover" role="dialog" aria-label="Models"></div>
     <div class="model-popover" id="controlsPopover" role="menu" aria-label="Mode and reasoning effort"></div>
 
     <!-- Composer card -->
@@ -3378,7 +3810,6 @@ export function getWebviewContent(
             aria-label="Chat input"
             aria-autocomplete="list"
             aria-controls="mentionDropdown"
-            aria-expanded="false"
           ></textarea>
         </div>
       </div>
@@ -3388,7 +3819,7 @@ export function getWebviewContent(
         <button class="controls-summary" id="controlsSummary" title="Mode and reasoning effort" aria-label="Mode and reasoning effort"><span class="codicon codicon-${modeIcon} controls-summary__icon" aria-hidden="true"></span><span class="controls-summary__label">${modeLabel}</span></button>
         <span class="context-usage" id="contextUsage"></span>
         <span class="follow-up-status" id="followUpStatus" role="status" aria-live="polite"></span>
-        <button class="model-pill" id="modelPill" title="Model" aria-haspopup="menu" aria-expanded="false">Auto</button>
+        <button class="model-pill" id="modelPill" title="Model" aria-haspopup="dialog" aria-expanded="false">Auto</button>
         <button class="icon-btn" id="dictationBtn" type="button" title="Dictate with AGI Cloud" aria-label="Dictate with AGI Cloud" aria-pressed="false" hidden>
           <span class="codicon codicon-mic" aria-hidden="true"></span>
         </button>
@@ -3432,6 +3863,11 @@ export function getWebviewContent(
     }
 
     const vscodeHost = acquireVsCodeApi();
+    // Cmd+Esc and Ctrl+Esc belong to VS Code keybindings (Open Chat); a modified
+    // Escape must not also dismiss a menu, the Getting started card, or stop a turn.
+    function isPlainEscape(event) {
+      return event.key === 'Escape' && !event.metaKey && !event.ctrlKey && !event.altKey;
+    }
     const sessionBinding = { origin: '${bindingOrigin}', epoch: ${bindingEpoch} };
     const composerBinding = { instance: '${nonce}', revision: 0 };
     function composerSnapshot() {
@@ -3602,13 +4038,15 @@ export function getWebviewContent(
     const browseContextRemove = document.getElementById('browseContextRemove');
     const actionsBtn = document.getElementById('actionsBtn');
     const actionsMenu = document.getElementById('actionsMenu');
+    const headerAccount = document.getElementById('headerAccount');
+    const headerAccountAvatar = document.getElementById('headerAccountAvatar');
+    const headerAccountLabel = document.getElementById('headerAccountLabel');
     const menuAccountName = document.getElementById('menuAccountName');
     const menuAccountPlan = document.getElementById('menuAccountPlan');
     const menuAccountAction = document.getElementById('menuAccountAction');
     const menuAccountActionLabel = document.getElementById('menuAccountActionLabel');
     const newChatBtn = document.getElementById('newChatBtn');
     const sessionsBtn = document.getElementById('sessionsBtn');
-    const settingsBtn = document.getElementById('settingsBtn');
     const sessionsSheet = document.getElementById('sessionsSheet');
     const sessionsSheetClose = document.getElementById('sessionsSheetClose');
     const sessionsSheetList = document.getElementById('sessionsSheetList');
@@ -3643,17 +4081,17 @@ export function getWebviewContent(
     const runtimeSettingsBtn = document.getElementById('runtimeSettingsBtn');
     const runtimeRetryBtn = document.getElementById('runtimeRetryBtn');
     const runtimeHelpBtn = document.getElementById('runtimeHelpBtn');
-    const onboardingGetHelp = document.getElementById('onboardingGetHelp');
-    const onboardingEl = document.getElementById('onboarding');
-    const onboardingSteps = Array.from(document.querySelectorAll('[data-onboarding-step]'));
-    const onboardingProgress = document.getElementById('onboardingProgress');
-    const onboardingBack = document.getElementById('onboardingBack');
-    const onboardingNext = document.getElementById('onboardingNext');
-    const onboardingSkip = document.getElementById('onboardingSkip');
-    const onboardingPermissionDocs = document.getElementById('onboardingPermissionDocs');
-    const onboardingPrivacySettings = document.getElementById('onboardingPrivacySettings');
-    const onboardingWorkspaceLede = document.getElementById('onboardingWorkspaceLede');
-    const onboardingWorkspaceAction = document.getElementById('onboardingWorkspaceAction');
+    // The Getting started card and the three ways in live in the empty state,
+    // which New chat re-mounts from a template. So they are looked up when used,
+    // their state is kept here and repainted on mount, and their clicks are
+    // handled by one delegated listener.
+    var onboardingVisible = Boolean(document.getElementById('onboarding') && !document.getElementById('onboarding').hidden);
+    var checklistDone = {};
+    var lastWorkspaceStatus = null;
+    var focusCardOnMount = false;
+    // VSCODE-SIGNIN-SIDEBAR-NO-PROGRESS-01: { userCode, verificationUrl } while a
+    // device sign-in waits for approval, else null.
+    var signInPending = null;
 
     // ── Usage meter DOM refs ──────────────────────────────────────────────────
     const usageMeterBanner = document.getElementById('usageMeterBanner');
@@ -3678,6 +4116,10 @@ export function getWebviewContent(
     // ThreadSummary.trustMode from the CLI proves whether this developer session is Local,
     // BYOK, or Managed Cloud. Keep the header neutral until that summary arrives.
     var sessionBoundaryAuthoritative = false;
+    var activeSessionTrustMode = null;
+    // Whether the CLI holds a key for a your-key route: 'checking' until its key
+    // list answers, 'unknown' when this CLI cannot say.
+    var activeKeyStatus = 'unknown';
     var webSearchDenial = null;
     var webSearchNeedsKey = false;
     var activeAccountIdentity = null;
@@ -3707,35 +4149,7 @@ export function getWebviewContent(
         cloudGateCopyApplied = false;
       }
     }
-    var onboardingStep = 0;
-
-    // ── First-run onboarding helpers ──────────────────────────────────────────
-    function renderOnboardingNext() {
-      if (!onboardingNext) return;
-      onboardingNext.textContent = onboardingStep < onboardingSteps.length - 1
-        ? 'Next'
-        : runtimeBlock === null ? 'Open chat' : 'Done';
-    }
-
-    function renderOnboardingStep(shouldFocus) {
-      if (!onboardingEl || onboardingSteps.length === 0) return;
-      onboardingStep = Math.max(0, Math.min(onboardingSteps.length - 1, onboardingStep));
-      onboardingSteps.forEach(function(step, index) {
-        step.hidden = index !== onboardingStep;
-      });
-      if (onboardingProgress) {
-        onboardingProgress.textContent = 'Setup · ' + (onboardingStep + 1) + ' of ' + onboardingSteps.length;
-      }
-      if (onboardingBack) onboardingBack.disabled = onboardingStep === 0;
-      renderOnboardingNext();
-      var heading = onboardingSteps[onboardingStep].querySelector('h2');
-      if (heading) {
-        heading.id = 'onboardingStepTitle' + onboardingStep;
-        onboardingEl.setAttribute('aria-labelledby', heading.id);
-        if (shouldFocus) heading.focus();
-      }
-    }
-
+    // ── Getting started checklist (E43) ──────────────────────────────────────
     function focusAfterOnboarding() {
       if (runtimeBlock === null) {
         if (userInput && !userInput.disabled) userInput.focus();
@@ -3745,124 +4159,124 @@ export function getWebviewContent(
         runtimeStatusTitleEl.focus();
       }
     }
-
-    function setOnboardingVisible(visible) {
-      if (!onboardingEl) return;
-      var wasVisible = !onboardingEl.hidden;
-      onboardingEl.hidden = !visible;
-      onboardingEl.setAttribute('aria-hidden', String(!visible));
-      [
-        messagesEl,
-        document.querySelector('.input-area'),
-        document.querySelector('.header-actions'),
-        runtimeStatusEl,
-        usageMeterBanner,
-        usageMeterCollapsed,
-      ].forEach(function(element) {
-        if (element) element.inert = visible;
-      });
-      if (visible) {
-        onboardingStep = 0;
-        renderOnboardingStep(true);
-      } else if (wasVisible) {
+    function paintChecklistItem(name) {
+      var card = document.getElementById('onboarding');
+      var item = card ? card.querySelector('[data-check="' + name + '"]') : null;
+      if (!item) return;
+      var done = checklistDone[name] === true;
+      item.dataset.done = String(done);
+      var mark = item.querySelector('.getting-started__mark');
+      if (mark) mark.setAttribute('aria-label', done ? L10N.gsDone : L10N.gsNotDone);
+    }
+    function setChecklistItem(name, done) {
+      checklistDone[name] = done;
+      paintChecklistItem(name);
+    }
+    // The card is not modal: the composer and the rest of the panel stay usable
+    // while it is open. A replay (Show Getting Started) moves focus to it.
+    function setOnboardingVisible(visible, focusCard) {
+      onboardingVisible = visible;
+      var card = document.getElementById('onboarding');
+      if (!card) return;
+      var hadFocus = card.contains(document.activeElement);
+      card.hidden = !visible;
+      if (visible && focusCard) {
+        var title = document.getElementById('onboardingTitle');
+        if (title) title.focus();
+      } else if (!visible && hadFocus) {
         focusAfterOnboarding();
       }
     }
-
-    function onboardingFocusableElements() {
-      if (!onboardingEl) return [];
-      return Array.prototype.slice.call(
-        onboardingEl.querySelectorAll(
-          'button:not([disabled]):not([hidden]), [href]:not([hidden]), input:not([disabled]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])',
-        ),
-      ).filter(function(element) {
-        return element.getAttribute('aria-hidden') !== 'true' && element.closest('[hidden]') === null;
-      });
-    }
-
     function completeOnboarding() {
       setOnboardingVisible(false);
       vscode.postMessage({ type: 'completeOnboarding' });
     }
-
-    function renderOnboardingWorkspaceState(status) {
-      renderOnboardingNext();
-      if (onboardingSteps.length === 0) return;
-      var heading = onboardingSteps[0].querySelector('h2');
-      if (!heading || !onboardingWorkspaceLede || !onboardingWorkspaceAction) return;
+    function paintWorkspaceItem() {
+      var lede = document.getElementById('onboardingWorkspaceLede');
+      var action = document.getElementById('onboardingWorkspaceAction');
+      var status = lastWorkspaceStatus;
+      if (!lede || !action || status === null) return;
       if (status === 'probing') {
-        heading.textContent = 'Checking the developer runtime…';
-        onboardingWorkspaceLede.textContent = 'AGI is connecting to the CLI for this workspace.';
-        onboardingWorkspaceAction.hidden = true;
+        lede.textContent = L10N.gsProbing;
+        action.hidden = true;
       } else if (status === 'workspace-required') {
-        heading.textContent = 'Open a workspace to begin.';
-        onboardingWorkspaceLede.textContent =
-          'Choose a folder before AGI can read project context, attach files, or propose reviewable changes.';
-        onboardingWorkspaceAction.textContent = 'Open folder';
-        onboardingWorkspaceAction.hidden = false;
+        lede.textContent = L10N.gsNoFolder;
+        action.textContent = L10N.gsOpenFolder;
+        action.hidden = false;
       } else if (status === 'workspace-untrusted') {
-        heading.textContent = 'Review this workspace first.';
-        onboardingWorkspaceLede.textContent =
-          'AGI keeps project files and tools disabled while VS Code is in Restricted Mode.';
-        onboardingWorkspaceAction.textContent = 'Manage trust';
-        onboardingWorkspaceAction.hidden = false;
+        lede.textContent = L10N.gsUntrusted;
+        action.textContent = L10N.gsManageTrust;
+        action.hidden = false;
       } else if (status === 'unavailable') {
-        heading.textContent = 'Connect the developer runtime.';
-        onboardingWorkspaceLede.textContent = runtimeCliMissing
-          ? 'This workspace is open, but the AGI CLI is not installed here yet.'
-          : 'This workspace is open, but the local AGI runtime is not ready yet.';
-        onboardingWorkspaceAction.textContent = runtimeCliMissing
-          ? 'Install AGI CLI'
-          : 'Open runtime setup';
-        onboardingWorkspaceAction.hidden = false;
+        lede.textContent = runtimeCliMissing ? L10N.gsCliMissing : L10N.gsRuntimeDown;
+        action.textContent = runtimeCliMissing ? L10N.gsInstallCli : L10N.gsRuntimeSetup;
+        action.hidden = false;
       } else {
-        heading.textContent = 'Work with your code';
-        onboardingWorkspaceLede.textContent =
-          'Ask about this workspace or describe the change you want to make.';
-        onboardingWorkspaceAction.hidden = true;
+        lede.textContent = L10N.gsReady;
+        action.hidden = true;
       }
     }
-
-    if (onboardingBack) {
-      onboardingBack.addEventListener('click', function() {
-        if (onboardingStep === 0) return;
-        onboardingStep -= 1;
-        renderOnboardingStep(true);
-      });
+    function renderOnboardingWorkspaceState(status) {
+      lastWorkspaceStatus = status;
+      renderComposerSignIn();
+      setChecklistItem('workspace', status === 'ready');
+      paintWorkspaceItem();
     }
-    if (onboardingNext) {
-      onboardingNext.addEventListener('click', function() {
-        if (onboardingStep === onboardingSteps.length - 1) {
-          completeOnboarding();
-          return;
-        }
-        onboardingStep += 1;
-        renderOnboardingStep(true);
-      });
+    function paintSignInPending(needsSignIn) {
+      var row = document.getElementById('signInPending');
+      if (!row) return;
+      var pending = signInPending;
+      row.hidden = pending === null || !needsSignIn;
+      if (pending === null) return;
+      var text = document.getElementById('signInPendingText');
+      var copy = document.getElementById('signInPendingCopy');
+      var open = document.getElementById('signInPendingOpen');
+      if (text) {
+        text.textContent = pending.userCode
+          ? fillText(L10N.signInPendingCode, { code: pending.userCode })
+          : L10N.signInPendingNoCode;
+      }
+      if (copy) copy.hidden = !pending.userCode;
+      if (open) {
+        var url = typeof pending.verificationUrl === 'string' ? pending.verificationUrl : '';
+        var lower = url.toLowerCase();
+        var safe = lower.indexOf('https://') === 0 || lower.indexOf('http://') === 0;
+        open.hidden = !safe;
+        if (safe) open.setAttribute('href', url);
+      }
     }
-    if (onboardingSkip) onboardingSkip.addEventListener('click', completeOnboarding);
-    if (onboardingPermissionDocs) {
-      onboardingPermissionDocs.addEventListener('click', function() {
+    // Repaints a freshly mounted empty state from the kept state.
+    function paintGettingStarted() {
+      var card = document.getElementById('onboarding');
+      if (card) card.hidden = !onboardingVisible;
+      Object.keys(checklistDone).forEach(paintChecklistItem);
+      paintWorkspaceItem();
+      if (focusCardOnMount && card && !card.hidden) {
+        focusCardOnMount = false;
+        var title = document.getElementById('onboardingTitle');
+        if (title) title.focus();
+      }
+    }
+    document.addEventListener('click', function(event) {
+      var target = event.target;
+      if (!(target instanceof Element)) return;
+      var control = target.closest(
+        '#onboardingSkip, #onboardingModeAction, #onboardingPermissionDocs, #onboardingPrivacySettings, #onboardingGetHelp, #onboardingWorkspaceAction, .empty-state-way'
+      );
+      if (!control) return;
+      if (control.id === 'onboardingSkip') {
+        completeOnboarding();
+      } else if (control.id === 'onboardingModeAction') {
+        // Opened after this click finishes, so the close-on-outside-click
+        // handling of the same click cannot close it again.
+        setTimeout(function() { if (controlsSummary) controlsSummary.click(); }, 0);
+      } else if (control.id === 'onboardingPermissionDocs') {
         vscode.postMessage({ type: 'openPermissionDocs' });
-      });
-    }
-    if (onboardingPrivacySettings) {
-      onboardingPrivacySettings.addEventListener('click', function() {
+      } else if (control.id === 'onboardingPrivacySettings') {
         vscode.postMessage({ type: 'openPrivacySettings' });
-      });
-    }
-    if (onboardingGetHelp) {
-      onboardingGetHelp.addEventListener('click', function() {
+      } else if (control.id === 'onboardingGetHelp') {
         vscode.postMessage({ type: 'openHelp' });
-      });
-    }
-    if (runtimeHelpBtn) {
-      runtimeHelpBtn.addEventListener('click', function() {
-        vscode.postMessage({ type: 'openHelp' });
-      });
-    }
-    if (onboardingWorkspaceAction) {
-      onboardingWorkspaceAction.addEventListener('click', function() {
+      } else if (control.id === 'onboardingWorkspaceAction') {
         vscode.postMessage({
           type: runtimeBlock === 'workspace-required'
             ? 'openWorkspace'
@@ -3872,35 +4286,27 @@ export function getWebviewContent(
                 ? 'installCli'
                 : 'openSettings'
         });
-      });
-    }
-    if (onboardingEl) {
-      onboardingEl.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          completeOnboarding();
-          return;
-        }
-        if (event.key !== 'Tab') return;
-        // The screen-reader contract says this is a modal dialog. The inert state
-        // protects the rest of the sidebar, but it does not cycle focus back
-        // to the dialog's first/last control when keyboard users reach an end.
-        var focusable = onboardingFocusableElements();
-        if (focusable.length === 0) return;
-        var first = focusable[0];
-        var last = focusable[focusable.length - 1];
-        var active = document.activeElement;
-        if (!focusable.includes(active)) {
-          event.preventDefault();
-          (event.shiftKey ? last : first).focus();
-        } else if (event.shiftKey && active === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && active === last) {
-          event.preventDefault();
-          first.focus();
-        }
+      } else if (control.dataset.action === 'copy-signin-code') {
+        vscode.postMessage({ type: 'openSurface', payload: { surfaceId: 'copySignInCode' } });
+      } else if (control.dataset.action === 'cancel-signin') {
+        vscode.postMessage({ type: 'cancelSignIn' });
+      } else if (control.dataset.action === 'own-key') {
+        vscode.postMessage({ type: 'openSurface', payload: { surfaceId: 'providerKeys' } });
+      } else if (control.dataset.action === 'local-model') {
+        setTimeout(function() { if (modelPill) modelPill.click(); }, 0);
+      }
+    });
+    document.addEventListener('keydown', function(event) {
+      if (!isPlainEscape(event)) return;
+      var card = document.getElementById('onboarding');
+      if (!card || card.hidden || !(event.target instanceof Node) || !card.contains(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      completeOnboarding();
+    });
+    if (runtimeHelpBtn) {
+      runtimeHelpBtn.addEventListener('click', function() {
+        vscode.postMessage({ type: 'openHelp' });
       });
     }
 
@@ -3929,6 +4335,7 @@ export function getWebviewContent(
     var SESSION_IDENTITY_BY_SOURCE = {
       'unbounded': { label: 'Local', boundary: 'local', showProvider: false, title: 'Workspace-local runtime - nothing leaves this machine' },
       'user-api-key': { label: 'Your key', boundary: 'byok', showProvider: true, title: 'Your own API key - requests go straight to the provider' },
+      'user-api-key-missing': { label: 'Not set up', boundary: 'none', showProvider: false, title: 'No AGI sign-in and no saved provider key, so this chat cannot run yet. Sign in to AGI, add a provider key in Settings, or pick a model on this device' },
       'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
       'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include Managed Cloud developer access' },
       'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or Managed Cloud boundary' },
@@ -3945,9 +4352,11 @@ export function getWebviewContent(
         renderBlockedWorkspaceIdentity();
         return;
       }
-      if (!sessionBoundaryAuthoritative) {
+      var keyUnconfirmed = activeRuntimeSource === 'user-api-key' && activeKeyStatus === 'checking';
+      if (!sessionBoundaryAuthoritative || keyUnconfirmed) {
         // Naming a route the CLI has not confirmed would be a claim about where
-        // the prompt goes. Say nothing until the session summary arrives.
+        // the prompt goes. Say nothing until the session summary arrives, and
+        // say "Your key" only once the CLI's key list shows one.
         sessionBoundaryLabel.textContent = '';
         sessionProviderLabel.textContent = '';
         sessionIdentitySeparator.hidden = true;
@@ -3959,7 +4368,10 @@ export function getWebviewContent(
       }
       // An unrecognised source falls back to the cloud label on purpose: never
       // claim "Local" for a boundary this webview cannot identify.
-      var spec = SESSION_IDENTITY_BY_SOURCE[activeRuntimeSource] || SESSION_IDENTITY_BY_SOURCE['managed-plan'];
+      var specKey = activeRuntimeSource === 'user-api-key' && activeKeyStatus === 'missing'
+        ? 'user-api-key-missing'
+        : activeRuntimeSource;
+      var spec = SESSION_IDENTITY_BY_SOURCE[specKey] || SESSION_IDENTITY_BY_SOURCE['managed-plan'];
       var showProviderIdentity = spec.showProvider;
       sessionBoundaryLabel.textContent = spec.label;
       sessionProviderLabel.textContent = showProviderIdentity ? activeProviderIdentity : '';
@@ -4039,7 +4451,12 @@ export function getWebviewContent(
       setup.disabled = !show;
     }
 
-    function applyAuthoritativeSessionBoundary(trustMode, provider) {
+    function applyAuthoritativeSessionBoundary(trustMode, provider, keyStatus) {
+      var sameBoundary = sessionBoundaryAuthoritative && activeSessionTrustMode === trustMode &&
+        activeProviderIdentity === (provider || '');
+      if (keyStatus) activeKeyStatus = keyStatus;
+      else if (!sameBoundary) activeKeyStatus = 'unknown';
+      activeSessionTrustMode = trustMode;
       sessionBoundaryAuthoritative = true;
       activeProviderIdentity = provider || '';
       updateRuntimePill(trustMode === 'local'
@@ -4211,8 +4628,16 @@ export function getWebviewContent(
         renderUsageBuckets(null);
         applyCloudGateCopy();
         return;
+      } else if (payload.remaining !== null && payload.remaining > 0 && !payload.showUpgrade) {
+        // Comfortably inside every limit: nothing to warn about, so no row on
+        // every chat. Usage stays one click away in Account & usage.
+        usageMeterBanner.style.display = 'none';
+        usageMeterCollapsed.style.display = 'none';
+        renderUsageBuckets(null);
+        applyCloudGateCopy();
+        return;
       } else {
-        // managed-plan
+        // managed-plan, near or at a limit, or usage that could not be read
         bucketsPayload = payload;
         meterBarWrap.style.display = payload.remaining !== null ? 'flex' : 'none';
         var pct = payload.remaining !== null ? payload.remaining * 100 : 100;
@@ -4470,12 +4895,22 @@ export function getWebviewContent(
     }
 
     var currentModelLabel = 'Auto';
+    // A local model id carries its publisher ("qwen/qwen4-35b-a3b"), which ate
+    // the narrow pill before the part that tells two models apart. The pill
+    // shows the model's own name; its title keeps the full id.
+    function pillModelName(label) {
+      var text = String(label || '');
+      var slash = text.lastIndexOf('/');
+      return slash > 0 && slash < text.length - 1 && text.indexOf(' ') === -1
+        ? text.slice(slash + 1)
+        : text;
+    }
     function renderModelPill() {
       if (!modelPill) return;
       var effortShort = effortLabel(activeEffort);
       var nameEl = document.createElement('span');
       nameEl.className = 'model-pill-name';
-      nameEl.textContent = currentModelLabel;
+      nameEl.textContent = pillModelName(currentModelLabel);
       modelPill.replaceChildren(nameEl);
       if (activeSupportsEffort && effortShort) {
         var effortEl = document.createElement('span');
@@ -4519,6 +4954,9 @@ export function getWebviewContent(
       contextUsageEl.textContent = '';
       contextUsageEl.className = 'context-usage';
       contextUsageEl.removeAttribute('title');
+      ['role', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-label'].forEach(function (name) {
+        contextUsageEl.removeAttribute(name);
+      });
       announceContextLimit(false);
     }
 
@@ -4560,13 +4998,22 @@ export function getWebviewContent(
       var usagePercent = (usedTokens / contextWindow) * 100;
       var pct = Math.min(100, Math.round(usagePercent));
       var warn = contextWarningPercent > 0 && usedTokens >= contextWindow * contextWarningPercent / 100;
-      contextUsageEl.textContent = used + ' / ' + formatContextTokens(contextWindow);
-      contextUsageEl.className = 'context-usage visible' +
-        (warn ? ' is-critical' : pct >= 75 ? ' is-high' : '');
-      contextUsageEl.title = pluralText(L10N.contextUsed, contextWindow, {
+      // From 75% the composer shows a compact "82%" with a small ring; the full
+      // figures are its accessible name and tooltip (lead decision for F14).
+      var fullUsage = pluralText(L10N.contextUsed, contextWindow, {
         used: usedTokens.toLocaleString(),
         percent: pct,
       });
+      contextUsageEl.textContent = pct + '%';
+      contextUsageEl.className = 'context-usage visible' +
+        (warn ? ' is-critical' : pct >= 75 ? ' is-high' : '');
+      contextUsageEl.title = fullUsage;
+      contextUsageEl.setAttribute('role', 'meter');
+      contextUsageEl.setAttribute('aria-valuemin', '0');
+      contextUsageEl.setAttribute('aria-valuemax', '100');
+      contextUsageEl.setAttribute('aria-valuenow', String(pct));
+      contextUsageEl.setAttribute('aria-label', fullUsage);
+      contextUsageEl.style.setProperty('--context-pct', String(pct));
       announceContextLimit(warn, pct);
     }
 
@@ -4602,6 +5049,14 @@ export function getWebviewContent(
           continueWith.className = 'error-retry';
           continueWith.dataset.action = 'continue-with-model';
           continueWith.textContent = presentation.alternative.label;
+          if (presentation.alternative.onDevice) {
+            continueWith.dataset.onDevice = 'true';
+            continueWith.title = 'Runs on this device with no sign-in or key. Nothing leaves this machine.';
+            var onDeviceHint = document.createElement('div');
+            onDeviceHint.className = 'error-hint';
+            onDeviceHint.textContent = 'Or keep going without signing in, on a model on this device.';
+            block.appendChild(onDeviceHint);
+          }
           continueWith.addEventListener('click', function () {
             if (continueWith.disabled) return;
             continueWith.disabled = true;
@@ -4627,7 +5082,10 @@ export function getWebviewContent(
                 : { kind: presentation.action.kind },
             });
           });
-          actions.appendChild(unlock);
+          // Signing in is the main way forward; the on-device model is the other.
+          var onDeviceOffer = actions.querySelector('[data-on-device="true"]');
+          if (onDeviceOffer) actions.insertBefore(unlock, onDeviceOffer);
+          else actions.appendChild(unlock);
         }
         if (presentation.detail) {
           // A native <details> put the whole hit target on 11px of inline text.
@@ -4737,6 +5195,7 @@ export function getWebviewContent(
       var mounted = emptyStateTemplate.cloneNode(true);
       messagesEl.appendChild(mounted);
       emptyStateEl = mounted;
+      paintGettingStarted();
       renderComposerSignIn();
       applyCloudGateCopy();
       syncStartSuggestions();
@@ -4950,13 +5409,7 @@ export function getWebviewContent(
         });
       });
       row.appendChild(bookmark);
-      if (meta && meta.label) {
-        var metaEl = document.createElement('span');
-        metaEl.className = 'message-meta';
-        metaEl.textContent = meta.label;
-        if (meta.detail) metaEl.title = meta.detail;
-        row.appendChild(metaEl);
-      }
+      if (meta && meta.label) appendAnswerMeta(row, meta);
       messageEl.appendChild(row);
     }
 
@@ -5007,40 +5460,66 @@ export function getWebviewContent(
       messageEl.insertBefore(author, messageEl.firstChild);
     }
 
+    // Token and prompt-cache counts are receipts, not part of the answer: they
+    // sit behind the model label in the reply's action row, where a keyboard or
+    // screen reader user opens them like any other disclosure.
     function answerMeta(payload) {
-      if (!payload || !payload.modelLabel) return null;
+      if (!payload) return null;
       var tokens = (payload.inputTokens || 0) + (payload.outputTokens || 0);
+      var cache = promptCacheUsage(payload);
+      if (!payload.modelLabel && !cache) return null;
       return {
-        label: payload.modelLabel,
-        detail: tokens > 0
+        label: payload.modelLabel || L10N.promptCache,
+        detail: payload.modelLabel && tokens > 0
           ? pluralText(L10N.answerTokens, tokens, {
               model: payload.modelLabel,
               input: (payload.inputTokens || 0).toLocaleString(),
               output: (payload.outputTokens || 0).toLocaleString(),
             })
-          : payload.modelLabel,
+          : '',
+        cache: cache,
       };
     }
 
-    function appendPromptCacheUsage(messageEl, payload) {
-      if (!payload) return;
-      const parts = [];
+    function promptCacheUsage(payload) {
+      var parts = [];
       if (payload.cacheReadTokens > 0) {
         parts.push(pluralText(L10N.cacheRead, payload.cacheReadTokens));
       }
       if (payload.cacheWriteTokens > 0) {
         parts.push(pluralText(L10N.cacheWrite, payload.cacheWriteTokens));
       }
-      if (parts.length === 0) return;
-      const cache = document.createElement('div');
-      cache.className = 'message-cache';
-      cache.textContent = L10N.promptCache;
-      for (const part of parts) {
-        const count = document.createElement('span');
-        count.textContent = part;
-        cache.append(' · ', count);
+      return parts.length ? [L10N.promptCache].concat(parts).join(' · ') : '';
+    }
+
+    function appendAnswerMeta(row, meta) {
+      if (!meta.detail && !meta.cache) {
+        var plain = document.createElement('span');
+        plain.className = 'message-meta';
+        plain.textContent = meta.label;
+        row.appendChild(plain);
+        return;
       }
-      messageEl.appendChild(cache);
+      var details = document.createElement('details');
+      details.className = 'message-meta';
+      var summary = document.createElement('summary');
+      summary.textContent = meta.label;
+      details.appendChild(summary);
+      var body = document.createElement('div');
+      body.className = 'message-meta__detail';
+      if (meta.detail) {
+        var tokensLine = document.createElement('div');
+        tokensLine.textContent = meta.detail;
+        body.appendChild(tokensLine);
+      }
+      if (meta.cache) {
+        var cacheLine = document.createElement('div');
+        cacheLine.className = 'message-cache';
+        cacheLine.textContent = meta.cache;
+        body.appendChild(cacheLine);
+      }
+      details.appendChild(body);
+      row.appendChild(details);
     }
 
     function addMessage(role, text, deferScroll) {
@@ -5153,9 +5632,19 @@ export function getWebviewContent(
         if (historyMessage.role === 'assistant') {
           var assistantHistoryEl = addMessage('assistant', '', true);
           if (historyMessage.turnId) assistantHistoryEl.dataset.savedTurnId = historyMessage.turnId;
+          // A turn that narrates between tool steps saves several assistant
+          // segments; like a live reply, only its last segment gets the action
+          // row, so the earlier ones do not each reserve an empty row.
+          var nextHistory = conversation.messages[historyIndex + 1];
+          var continuesTurn = Boolean(historyMessage.turnId && nextHistory &&
+            nextHistory.role === 'assistant' && nextHistory.turnId === historyMessage.turnId &&
+            nextHistory.text && nextHistory.text.trim() &&
+            !historyMessage.bookmarked && !historyMessage.rating);
           if (historyMessage.text.trim()) {
             renderAssistantInto(assistantHistoryEl, historyMessage.text || '');
             bindCodeBlockActions(assistantHistoryEl);
+          }
+          if (historyMessage.text.trim() && !continuesTurn) {
             appendMessageActions(
               assistantHistoryEl,
               historyMessage.text || '',
@@ -5248,7 +5737,7 @@ export function getWebviewContent(
     }
     window.addEventListener('resize', autoResize);
 
-    var MODE_OPTIONS = ${serializeForInlineScript(DEVELOPER_MODE_OPTIONS)};
+    var MODE_OPTIONS = ${serializeForInlineScript(developerModeOptions())};
     var activeEffortLevels = null;
     var EFFORT_OPTIONS = ${serializeForInlineScript(DEVELOPER_EFFORT_OPTIONS)};
 
@@ -5295,6 +5784,10 @@ export function getWebviewContent(
         description2.className = 'model-popover__description';
         description2.textContent = choice.description;
         option.appendChild(description2);
+        if (choice.detail) {
+          option.title = choice.detail;
+          option.setAttribute('aria-description', choice.detail);
+        }
 
         option.addEventListener('click', function(event) {
           var target = event.currentTarget;
@@ -5367,6 +5860,13 @@ export function getWebviewContent(
       if (modelPill) modelPill.setAttribute('aria-expanded', 'true');
     }
 
+    var MODEL_FILTER_IDS = ${serializeForInlineScript(MODEL_PICKER_FILTER_IDS)};
+    var MODEL_FILTER_LABELS = ${serializeForInlineScript(MODEL_PICKER_FILTER_LABEL)};
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    // The picker follows AGI Mobile's sheet: a title, a Filters row, a search field, Auto, the
+    // models on this device, and one row per provider that opens to its other models.
+    var modelSheet = null;
+
     function fallbackModelGroups() {
       var models = [];
       if (modelSelect) {
@@ -5381,6 +5881,7 @@ export function getWebviewContent(
         }
       }
       return models.length > 0 ? [{
+        kind: 'models',
         label: 'Availability resolving',
         description: 'The host validates routing before selection',
         boundary: 'unavailable',
@@ -5388,86 +5889,429 @@ export function getWebviewContent(
       }] : [];
     }
 
-    function openModelPopover(groups, currentModel) {
+    function sheetIcon(pathData, className) {
+      var svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('class', className);
+      var path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', pathData);
+      svg.appendChild(path);
+      return svg;
+    }
+
+    var CHEVRON_DOWN_PATH = 'M6 9l6 6 6-6';
+    var CHEVRON_UP_PATH = 'M6 15l6-6 6 6';
+    var CHECK_PATH = 'M5 12l5 5 9-10';
+    var CLOSE_PATH = 'M6 6l12 12M18 6L6 18';
+    var SEARCH_PATH = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4';
+
+    function providerMark(model) {
+      if (model.mark) return sheetIcon(model.mark, 'model-sheet__mark');
+      var tile = document.createElement('span');
+      tile.className = 'model-sheet__mark model-sheet__mark--letter';
+      tile.setAttribute('aria-hidden', 'true');
+      tile.textContent = (model.providerLabel || model.label || '?').charAt(0).toUpperCase();
+      return tile;
+    }
+
+    function modelSheetRow(model, nested) {
+      var active = modelSheet.selectedIds.indexOf(model.id) !== -1;
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'model-sheet__row' + (nested ? ' model-sheet__row--nested' : '') + (active ? ' is-active' : '');
+      row.setAttribute('role', 'menuitemradio');
+      row.setAttribute('aria-checked', String(active));
+      row.dataset.modelId = model.id;
+      row.disabled = Boolean(model.disabled);
+      if (model.disabled) row.setAttribute('aria-disabled', 'true');
+      if (model.kind === 'auto') {
+        row.appendChild(sheetIcon('M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5z', 'model-sheet__mark'));
+      } else if (model.kind !== 'local') {
+        row.appendChild(providerMark(model));
+      }
+      var text = document.createElement('span');
+      text.className = 'model-sheet__text';
+      var label = document.createElement('span');
+      label.className = 'model-sheet__label';
+      label.textContent = model.label || model.id;
+      text.appendChild(label);
+      var note = model.disabled && model.lockNote ? model.lockNote : model.description;
+      if (note) {
+        var description = document.createElement('span');
+        description.className = 'model-sheet__description';
+        description.textContent = note;
+        text.appendChild(description);
+      }
+      row.appendChild(text);
+      if (active) row.appendChild(sheetIcon(CHECK_PATH, 'model-sheet__check'));
+      row.addEventListener('click', function(event) {
+        var target = event.currentTarget;
+        if (target.disabled) return;
+        var modelId = target.dataset ? target.dataset.modelId : '';
+        if (!modelId) return;
+        // The privileged host re-checks tier/provider reachability. Keep the last confirmed pill
+        // until its canonical model event lands; otherwise a rejected selection is displayed as active.
+        closeModelPopover();
+        vscode.postMessage({ type: 'selectModel', payload: { modelId: modelId } });
+      });
+      return row;
+    }
+
+    function sheetSection(title, description) {
+      var section = document.createElement('div');
+      section.className = 'model-sheet__section';
+      var heading = document.createElement('span');
+      heading.className = 'model-sheet__section-title';
+      heading.textContent = title;
+      section.appendChild(heading);
+      if (description) {
+        var detail = document.createElement('span');
+        detail.className = 'model-sheet__section-description';
+        detail.textContent = description;
+        section.appendChild(detail);
+      }
+      return section;
+    }
+
+    function sheetCard() {
+      var card = document.createElement('div');
+      card.className = 'model-sheet__card';
+      return card;
+    }
+
+    function modelMatchesSheet(model) {
+      var query = modelSheet.query.trim().toLowerCase();
+      if (query && (model.label || model.id).toLowerCase().indexOf(query) === -1 &&
+          (model.providerLabel || '').toLowerCase().indexOf(query) === -1) {
+        return false;
+      }
+      for (var i = 0; i < modelSheet.filters.length; i++) {
+        if (!model.filters || model.filters.indexOf(modelSheet.filters[i]) === -1) return false;
+      }
+      return true;
+    }
+
+    function providerLines(models) {
+      var lines = [];
+      var byKey = {};
+      models.forEach(function(model) {
+        var key = model.providerKey || model.providerLabel || 'models';
+        if (!byKey[key]) {
+          byKey[key] = { key: key, label: model.providerLabel || model.label, models: [] };
+          lines.push(byKey[key]);
+        }
+        byKey[key].models.push(model);
+      });
+      return lines.map(function(line) {
+        var lead = line.models.find(function(model) { return modelSheet.selectedIds.indexOf(model.id) !== -1; }) ||
+          line.models.find(function(model) { return !model.disabled; }) ||
+          line.models[0];
+        return {
+          key: line.key,
+          label: line.label,
+          lead: lead,
+          others: line.models.filter(function(model) { return model !== lead; })
+        };
+      });
+    }
+
+    function renderModelSheetList() {
+      var list = modelSheet.list;
+      list.innerHTML = '';
+      var filtering = modelSheet.query.trim() !== '' || modelSheet.filters.length > 0;
+
+      if (filtering) {
+        var matches = modelSheet.models.filter(modelMatchesSheet);
+        if (matches.length === 0) {
+          var none = document.createElement('div');
+          none.className = 'model-popover__empty';
+          none.setAttribute('role', 'status');
+          none.textContent = 'No models match';
+          list.appendChild(none);
+          return;
+        }
+        var found = sheetCard();
+        matches.forEach(function(model) { found.appendChild(modelSheetRow(model, false)); });
+        list.appendChild(found);
+        return;
+      }
+
+      if (modelSheet.auto) {
+        var autoCard = sheetCard();
+        autoCard.appendChild(modelSheetRow(modelSheet.auto, false));
+        list.appendChild(autoCard);
+      }
+
+      modelSheet.localGroups.forEach(function(group) {
+        list.appendChild(sheetSection(group.label, group.description));
+        var localCard = sheetCard();
+        group.models.forEach(function(model) {
+          localCard.appendChild(modelSheetRow(Object.assign({ kind: 'local' }, model), false));
+        });
+        list.appendChild(localCard);
+      });
+
+      // Where a prompt goes stays visible: one heading per trust boundary, then its providers.
+      modelSheet.boundaries.forEach(function(boundary) {
+        list.appendChild(sheetSection(boundary.title, boundary.description));
+        var card = sheetCard();
+        providerLines(boundary.models).forEach(function(line) {
+          var wrap = document.createElement('div');
+          wrap.className = 'model-sheet__line';
+          var head = document.createElement('div');
+          head.className = 'model-sheet__line-head';
+          head.appendChild(modelSheetRow(line.lead, false));
+          var open = modelSheet.openProvider === boundary.title + '|' + line.key;
+          if (line.others.length > 0) {
+            var more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'model-sheet__more';
+            more.setAttribute('role', 'menuitem');
+            more.setAttribute('aria-expanded', String(open));
+            // Say how many models the collapsed provider row holds back.
+            var moreLabel = pluralText(open ? L10N.modelSheetHideMore : L10N.modelSheetShowMore,
+              line.others.length, { provider: line.label });
+            more.setAttribute('aria-label', moreLabel);
+            more.title = moreLabel;
+            more.dataset.focusKey = 'more|' + boundary.title + '|' + line.key;
+            more.appendChild(sheetIcon(open ? CHEVRON_UP_PATH : CHEVRON_DOWN_PATH, 'model-sheet__chevron'));
+            more.addEventListener('click', function() {
+              var id = boundary.title + '|' + line.key;
+              modelSheet.openProvider = modelSheet.openProvider === id ? null : id;
+              renderModelSheetList();
+              refocusSheet('more|' + id);
+            });
+            head.appendChild(more);
+          }
+          wrap.appendChild(head);
+          if (open) {
+            line.others.forEach(function(model) { wrap.appendChild(modelSheetRow(model, true)); });
+          }
+          card.appendChild(wrap);
+        });
+        list.appendChild(card);
+      });
+    }
+
+    function refocusSheet(focusKey) {
+      var target = modelPopoverEl.querySelector('[data-focus-key="' + focusKey + '"]');
+      if (!target) return;
+      var items = menuItemsOf(modelPopoverEl);
+      var index = items.indexOf(target);
+      if (index >= 0) focusMenuItem(modelPopoverEl, index);
+      else target.focus();
+    }
+
+    function filterSummary() {
+      return modelSheet.filters.length === 0
+        ? 'All models'
+        : modelSheet.filters.map(function(id) { return MODEL_FILTER_LABELS[id]; }).join(', ');
+    }
+
+    function renderModelSheetFilters() {
+      var holder = modelSheet.filtersHolder;
+      holder.innerHTML = '';
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'model-sheet__option';
+      row.setAttribute('role', 'menuitem');
+      row.setAttribute('aria-expanded', String(modelSheet.filtersOpen));
+      row.setAttribute('aria-label', 'Filters, ' + filterSummary());
+      row.dataset.focusKey = 'filters';
+      var name = document.createElement('span');
+      name.className = 'model-sheet__option-label';
+      name.textContent = 'Filters';
+      var value = document.createElement('span');
+      value.className = 'model-sheet__option-value';
+      value.textContent = filterSummary();
+      row.appendChild(name);
+      row.appendChild(value);
+      row.appendChild(sheetIcon(modelSheet.filtersOpen ? CHEVRON_UP_PATH : CHEVRON_DOWN_PATH, 'model-sheet__chevron'));
+      row.addEventListener('click', function() {
+        modelSheet.filtersOpen = !modelSheet.filtersOpen;
+        renderModelSheetFilters();
+        refocusSheet('filters');
+      });
+      holder.appendChild(row);
+      if (!modelSheet.filtersOpen) return;
+      var chips = document.createElement('div');
+      chips.className = 'model-sheet__chips';
+      chips.setAttribute('role', 'group');
+      chips.setAttribute('aria-label', 'Filters');
+      MODEL_FILTER_IDS.forEach(function(id) {
+        var on = modelSheet.filters.indexOf(id) !== -1;
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'model-sheet__chip' + (on ? ' is-on' : '');
+        chip.setAttribute('role', 'menuitemcheckbox');
+        chip.setAttribute('aria-checked', String(on));
+        chip.setAttribute('aria-label', MODEL_FILTER_LABELS[id] + ' models only');
+        chip.dataset.focusKey = 'chip|' + id;
+        chip.textContent = MODEL_FILTER_LABELS[id];
+        chip.addEventListener('click', function() {
+          modelSheet.filters = on
+            ? modelSheet.filters.filter(function(each) { return each !== id; })
+            : modelSheet.filters.concat([id]);
+          renderModelSheetFilters();
+          renderModelSheetList();
+          refocusSheet('chip|' + id);
+        });
+        chips.appendChild(chip);
+      });
+      holder.appendChild(chips);
+    }
+
+    // A refresh re-renders an open sheet in place (the local runtime finished
+    // listing its models): the query, filters, open provider, scroll and the
+    // focused row survive, so the list does not jump under the user.
+    function openModelPopover(groups, currentModel, refresh) {
       if (!modelPopoverEl) return;
       var safeGroups = Array.isArray(groups) && groups.length > 0 ? groups : fallbackModelGroups();
+      var previous = refresh && modelSheet ? modelSheet : null;
+      var keepScroll = previous ? modelPopoverEl.scrollTop : 0;
+      var focusedEl = previous && modelPopoverEl.contains(document.activeElement) ? document.activeElement : null;
+      var keepFocus = !focusedEl
+        ? null
+        : focusedEl.tagName === 'INPUT'
+          ? { search: true, start: focusedEl.selectionStart, end: focusedEl.selectionEnd }
+          : focusedEl.dataset && focusedEl.dataset.modelId
+            ? { modelId: focusedEl.dataset.modelId }
+            : focusedEl.dataset && focusedEl.dataset.focusKey
+              ? { focusKey: focusedEl.dataset.focusKey }
+              : null;
       modelPopoverEl.innerHTML = '';
 
-      if (safeGroups.length === 0) {
+      var autoGroup = safeGroups.find(function(group) { return group && group.kind === 'auto'; });
+      var autoModels = autoGroup && Array.isArray(autoGroup.models) ? autoGroup.models : [];
+      var autoRow = autoModels.find(function(model) { return model.id === 'auto'; }) || autoModels[0] || null;
+      var autoIds = autoModels.map(function(model) { return model.id; });
+      var boundaryTitles = { cloud: 'Managed Cloud', byok: 'Your providers', unavailable: 'Unavailable' };
+      var boundaries = [];
+      var models = [];
+      safeGroups.forEach(function(group) {
+        if (!group || group.kind === 'auto' || group.kind === 'local' || !Array.isArray(group.models)) return;
+        var title = boundaryTitles[group.boundary] || group.label || 'Models';
+        var boundary = boundaries.find(function(each) { return each.title === title; });
+        if (!boundary) {
+          boundary = { title: title, description: group.description, models: [] };
+          boundaries.push(boundary);
+        }
+        group.models.forEach(function(model) {
+          if (!model || !model.id) return;
+          var entry = Object.assign({ lockNote: group.label }, model);
+          boundary.models.push(entry);
+          models.push(entry);
+        });
+      });
+
+      modelSheet = {
+        query: previous ? previous.query : '',
+        filters: previous ? previous.filters : [],
+        filtersOpen: previous ? previous.filtersOpen : false,
+        openProvider: previous ? previous.openProvider : null,
+        // Auto's saved routing choices all show as the one Auto row.
+        selectedIds: autoIds.indexOf(currentModel) !== -1 ? [autoRow ? autoRow.id : currentModel] : [currentModel],
+        auto: autoRow ? Object.assign({}, autoRow, { kind: 'auto', label: autoRow.label || 'Auto' }) : null,
+        localGroups: safeGroups.filter(function(group) {
+          return group && group.kind === 'local' && Array.isArray(group.models) && group.models.length > 0;
+        }),
+        boundaries: boundaries.filter(function(boundary) { return boundary.models.length > 0; }),
+        models: models,
+        list: null,
+        filtersHolder: null
+      };
+
+      var header = document.createElement('div');
+      header.className = 'model-sheet__header';
+      var title = document.createElement('span');
+      title.className = 'model-sheet__title';
+      title.textContent = 'Models';
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'model-sheet__close';
+      close.tabIndex = -1;
+      close.setAttribute('aria-label', 'Close');
+      close.appendChild(sheetIcon(CLOSE_PATH, 'model-sheet__chevron'));
+      close.addEventListener('click', function() {
+        closeModelPopover();
+        if (modelPill) modelPill.focus();
+      });
+      header.appendChild(title);
+      header.appendChild(close);
+      modelPopoverEl.appendChild(header);
+
+      var filtersCard = sheetCard();
+      // The Filters row is a menuitem, so its container is a menu (axe aria-required-parent).
+      filtersCard.setAttribute('role', 'menu');
+      filtersCard.setAttribute('aria-label', L10N.modelSheetFilters);
+      modelSheet.filtersHolder = filtersCard;
+      modelPopoverEl.appendChild(filtersCard);
+      renderModelSheetFilters();
+
+      var search = document.createElement('label');
+      search.className = 'model-sheet__search';
+      search.appendChild(sheetIcon(SEARCH_PATH, 'model-sheet__chevron'));
+      var input = document.createElement('input');
+      input.type = 'search';
+      input.placeholder = 'Search models';
+      input.setAttribute('aria-label', 'Search models');
+      input.setAttribute('autocomplete', 'off');
+      input.spellcheck = false;
+      input.dataset.modelSearch = '';
+      input.value = modelSheet.query;
+      input.addEventListener('input', function() {
+        modelSheet.query = input.value;
+        renderModelSheetList();
+      });
+      search.appendChild(input);
+      modelPopoverEl.appendChild(search);
+
+      var list = document.createElement('div');
+      list.className = 'model-sheet__list';
+      // The sheet is a non-modal dialog holding a search field and a menu of
+      // models; a role=menu container cannot hold the search field or Close.
+      list.setAttribute('role', 'menu');
+      list.setAttribute('aria-label', L10N.modelSheetList);
+      modelSheet.list = list;
+      modelPopoverEl.appendChild(list);
+      renderModelSheetList();
+
+      if (models.length === 0 && !autoRow && modelSheet.localGroups.length === 0) {
         var empty = document.createElement('div');
         empty.className = 'model-popover__empty';
         empty.textContent = 'No models available';
-        modelPopoverEl.appendChild(empty);
-      }
-
-      for (var groupIndex = 0; groupIndex < safeGroups.length; groupIndex++) {
-        var group = safeGroups[groupIndex];
-        if (!group || !Array.isArray(group.models) || group.models.length === 0) continue;
-
-        var groupLabel = document.createElement('div');
-        groupLabel.className = 'model-popover__group';
-        if (group.boundary) groupLabel.dataset.boundary = group.boundary;
-        var groupTitle = document.createElement('span');
-        groupTitle.className = 'model-popover__group-title';
-        groupTitle.textContent = group.label || 'Models';
-        groupLabel.appendChild(groupTitle);
-        if (group.description) {
-          var groupDescription = document.createElement('span');
-          groupDescription.className = 'model-popover__group-description';
-          groupDescription.textContent = group.description;
-          groupLabel.appendChild(groupDescription);
-        }
-        modelPopoverEl.appendChild(groupLabel);
-
-        for (var modelIndex = 0; modelIndex < group.models.length; modelIndex++) {
-          var model = group.models[modelIndex];
-          if (!model || !model.id) continue;
-
-          var option = document.createElement('button');
-          option.type = 'button';
-          option.className = 'model-popover__option' + (model.id === currentModel ? ' is-active' : '');
-          option.setAttribute('role', 'menuitemradio');
-          option.setAttribute('aria-checked', String(model.id === currentModel));
-          option.dataset.modelId = model.id;
-          option.disabled = Boolean(model.disabled);
-          if (model.disabled) option.setAttribute('aria-disabled', 'true');
-
-          var label = document.createElement('span');
-          label.className = 'model-popover__label';
-          label.textContent = model.label || model.id;
-          option.appendChild(label);
-
-          if (model.description) {
-            var description = document.createElement('span');
-            description.className = 'model-popover__description';
-            description.textContent = model.description;
-            option.appendChild(description);
-          }
-
-          option.addEventListener('click', function(event) {
-            if (event.currentTarget.disabled) return;
-            var target = event.currentTarget;
-            var modelId = target && target.dataset ? target.dataset.modelId : '';
-            if (!modelId) return;
-            // The privileged host re-checks tier/provider reachability. Keep
-            // the last confirmed pill until its canonical model event lands;
-            // otherwise a rejected selection is displayed as active.
-            closeModelPopover();
-            vscode.postMessage({ type: 'selectModel', payload: { modelId: modelId } });
-          });
-
-          modelPopoverEl.appendChild(option);
-        }
+        list.appendChild(empty);
       }
 
       modelPopoverEl.classList.add('open');
       if (modelPill) modelPill.setAttribute('aria-expanded', 'true');
-      // Land on the current model so arrow keys start somewhere meaningful.
+      // The sheet opens at its top, as AGI Mobile's does: title, filters and
+      // search in view, keyboard focus in search. The checked model keeps its
+      // check and is the list's one tabbable row; ArrowDown from search enters
+      // the list.
       var options = menuItemsOf(modelPopoverEl);
       var activeIndex = options.findIndex(function (option) {
-        return option.getAttribute('aria-checked') === 'true';
+        return option.getAttribute('aria-checked') === 'true' && option.getAttribute('role') === 'menuitemradio';
       });
-      focusMenuItem(modelPopoverEl, activeIndex >= 0 ? activeIndex : 0);
+      options.forEach(function (option, i) {
+        option.setAttribute('tabindex', i === (activeIndex >= 0 ? activeIndex : 0) ? '0' : '-1');
+      });
+      if (previous) {
+        modelPopoverEl.scrollTop = keepScroll;
+        if (keepFocus && keepFocus.search) {
+          input.focus({ preventScroll: true });
+          input.setSelectionRange(keepFocus.start, keepFocus.end);
+        } else if (keepFocus) {
+          var again = keepFocus.modelId
+            ? modelPopoverEl.querySelector('[data-model-id="' + CSS.escape(keepFocus.modelId) + '"]')
+            : modelPopoverEl.querySelector('[data-focus-key="' + CSS.escape(keepFocus.focusKey) + '"]');
+          if (again) again.focus({ preventScroll: true });
+        }
+        return;
+      }
+      modelPopoverEl.scrollTop = 0;
+      input.focus({ preventScroll: true });
     }
 
     // ── Markdown rendering, delegated to window.agiRender ────────────────
@@ -5590,14 +6434,15 @@ export function getWebviewContent(
             }
             pendingApplyButton = b;
             b.disabled = true;
-            b.textContent = 'Opening…';
-            vscode.postMessage({
-              type: 'proposeDiff',
-              payload: {
-                code: text,
-                language: getCodeLanguage(codeEl)
-              }
-            });
+            b.textContent = L10N.applyOpening;
+            // Code blocks applied from one reply form one batch on the host, so
+            // the editor can offer Accept or Reject for the whole reply.
+            var replyEl = b.closest('.message');
+            var replyRow = replyEl ? replyEl.querySelector(':scope > .message-actions[data-answer-key]') : null;
+            var replyKey = replyRow ? replyRow.dataset.answerKey : '';
+            var diffPayload = { code: text, language: getCodeLanguage(codeEl) };
+            if (replyKey && replyKey.length <= 200) diffPayload.replyKey = replyKey;
+            vscode.postMessage({ type: 'proposeDiff', payload: diffPayload });
             return;
           }
           if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
@@ -5620,9 +6465,12 @@ export function getWebviewContent(
             sendMessage(undefined, text);
           },
           copy: function(text) {
-            if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') return;
+            if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+              return Promise.reject(new Error('clipboard unavailable'));
+            }
             return navigator.clipboard.writeText(text);
-          }
+          },
+          copyLabels: { copied: L10N.copied, failed: L10N.copyFailed }
         });
       }
     }
@@ -5997,7 +6845,7 @@ export function getWebviewContent(
           highlightSlashItem(slashHighlight - 1);
           return;
         }
-        if (e.key === 'Escape') {
+        if (isPlainEscape(e)) {
           e.preventDefault();
           closeSlashMenu();
           return;
@@ -6009,7 +6857,7 @@ export function getWebviewContent(
           return;
         }
       }
-      if (e.key === 'Escape' && mentionQuery !== null && !mentionDropdown.classList.contains('visible')) {
+      if (isPlainEscape(e) && mentionQuery !== null && !mentionDropdown.classList.contains('visible')) {
         hideMentionDropdown();
       }
       // @mention dropdown navigation
@@ -6035,18 +6883,18 @@ export function getWebviewContent(
           if (sel && sel._mentionReference) insertMention(sel._mentionReference);
           return;
         }
-        if (e.key === 'Escape') {
+        if (isPlainEscape(e)) {
           e.preventDefault();
           hideMentionDropdown();
           return;
         }
       }
-      if (e.key === 'Escape' && dictationPending) {
+      if (isPlainEscape(e) && dictationPending) {
         e.preventDefault();
         cancelDictation();
         return;
       }
-      if (e.key === 'Escape' && escapeStops && streaming && stopBtn) {
+      if (isPlainEscape(e) && escapeStops && streaming && stopBtn) {
         e.preventDefault();
         stopBtn.click();
         return;
@@ -6180,11 +7028,6 @@ export function getWebviewContent(
     }
 
     if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
-    if (settingsBtn) {
-      settingsBtn.addEventListener('click', function () {
-        vscode.postMessage({ type: 'openSettings' });
-      });
-    }
 
     // ── Popover keyboard support (VSCX-14) ────────────────────────────────────
     // These containers claim role="menu", which tells a screen-reader user that
@@ -6217,9 +7060,24 @@ export function getWebviewContent(
       container.addEventListener('keydown', function (e) {
         var items = menuItemsOf(container);
         if (items.length === 0) return;
+        // A search field inside a menu keeps its own caret keys.
+        var inField = e.target && e.target.tagName === 'INPUT';
+        if (inField && (e.key === 'Home' || e.key === 'End')) return;
         var current = items.indexOf(document.activeElement);
+        if (inField && current < 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          // From a search field, ArrowDown enters the rows below it and
+          // ArrowUp the rows above it, so the filters are not in the way.
+          var field = e.target;
+          var below = items.findIndex(function (item) {
+            return Boolean(field.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
+          });
+          e.preventDefault();
+          if (e.key === 'ArrowDown') focusMenuItem(container, below >= 0 ? below : 0);
+          else focusMenuItem(container, below > 0 ? below - 1 : items.length - 1);
+          return;
+        }
 
-        if (e.key === 'Escape') {
+        if (isPlainEscape(e)) {
           e.preventDefault();
           e.stopPropagation();
           close();
@@ -6618,7 +7476,7 @@ export function getWebviewContent(
     }
     if (sessionsSheet) {
       sessionsSheet.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') {
+        if (isPlainEscape(event)) {
           event.preventDefault();
           closeSessionsSheet();
         }
@@ -6942,24 +7800,101 @@ export function getWebviewContent(
         var icon = menuAccountAction.querySelector('.codicon');
         if (icon) icon.className = 'codicon codicon-' + (accountSignedIn ? 'sign-out' : 'sign-in');
       }
+      renderHeaderAccount();
       renderComposerSignIn();
+    }
+
+    // The account and plan sit in the header, where people look for them; the
+    // menu and Settings only repeat them. Signed out, the same place is the one
+    // obvious "Sign in", and it signs in rather than explaining how to.
+    // The first letter or digit of the first and last words that have one, so
+    // "Test (Ultra)" reads "TU", not "T(", and "Ana-María López" reads "AL".
+    function accountInitials(name) {
+      var initials = String(name || '').trim().split(/\\s+/).map(function (word) {
+        var match = /[\\p{L}\\p{N}]/u.exec(word);
+        return match ? match[0] : '';
+      }).filter(Boolean);
+      if (initials.length === 0) return '';
+      var first = initials[0];
+      var last = initials.length > 1 ? initials[initials.length - 1] : '';
+      return (first + last).toLocaleUpperCase();
+    }
+
+    function renderHeaderAccount() {
+      if (!headerAccount || !headerAccountLabel || !headerAccountAvatar) return;
+      if (activeAccountStatus === 'loading') {
+        headerAccount.hidden = true;
+        return;
+      }
+      headerAccount.hidden = false;
+      headerAccount.dataset.state = activeAccountStatus;
+      if (accountSignedIn) {
+        var identity = activeAccountIdentity;
+        var name = identity ? (identity.displayName || identity.email || '') : '';
+        var plan = identity && identity.planName ? identity.planName : '';
+        headerAccountAvatar.hidden = false;
+        headerAccountAvatar.textContent = accountInitials(name) || '·';
+        headerAccountLabel.textContent = plan || 'Signed in';
+        var who = name ? 'Signed in as ' + name : 'Signed in';
+        if (identity && identity.email && identity.email !== name) who += ' (' + identity.email + ')';
+        var described = who + (plan ? ' · ' + plan + ' plan' : '') + '. Open account and usage.';
+        headerAccount.title = described;
+        headerAccount.setAttribute('aria-label', described);
+        return;
+      }
+      headerAccountAvatar.hidden = true;
+      headerAccountAvatar.textContent = '';
+      headerAccountLabel.textContent = activeAccountStatus === 'expired' ? L10N.signInAgain : 'Sign in';
+      var signInHint = activeAccountStatus === 'expired'
+        ? L10N.cloudSessionExpired
+        : 'Sign in to AGI to use cloud models on your plan';
+      headerAccount.title = signInHint;
+      headerAccount.setAttribute('aria-label', signInHint);
+    }
+
+    if (headerAccount) {
+      headerAccount.addEventListener('click', function () {
+        vscode.postMessage({
+          type: 'openSurface',
+          payload: { surfaceId: accountSignedIn ? 'account' : 'signIn' },
+        });
+      });
     }
 
     // ── Composer status line ──────────────────────────────────────────────────
     function renderComposerSignIn() {
-      if (composerStatusSignIn) {
-        var independentSession = sessionBoundaryAuthoritative &&
-          (activeRuntimeSource === 'unbounded' || activeRuntimeSource === 'user-api-key');
-        composerStatusSignIn.hidden = accountSignedIn || independentSession;
-      }
+      // A local chat, or one on a key the CLI actually holds, runs without AGI.
+      var independentSession = sessionBoundaryAuthoritative &&
+        (activeRuntimeSource === 'unbounded' ||
+          (activeRuntimeSource === 'user-api-key' && activeKeyStatus !== 'missing'));
       // The first view says how to sign in, not only the line under the composer.
-      var needsSignIn = activeAccountStatus === 'signed-out' &&
-        !(sessionBoundaryAuthoritative &&
-          (activeRuntimeSource === 'unbounded' || activeRuntimeSource === 'user-api-key'));
+      var needsSignIn = activeAccountStatus === 'signed-out' && !independentSession;
+      // While the signed-out empty state is on screen it already offers Sign in,
+      // so the composer's link (kept for a chat in the "Not set up" state) waits.
+      var emptyStateNode = document.getElementById('emptyState');
+      var signInPanelShown = needsSignIn &&
+        Boolean(emptyStateNode && emptyStateNode.style.display !== 'none');
+      if (composerStatusSignIn) {
+        composerStatusSignIn.hidden = accountSignedIn || independentSession || signInPanelShown;
+      }
       var signInPrompts = document.querySelectorAll('.signin-prompt');
       for (var promptIndex = 0; promptIndex < signInPrompts.length; promptIndex++) {
         signInPrompts[promptIndex].hidden = !needsSignIn;
       }
+      // Own key and local models need the CLI; while it is missing or the
+      // workspace is blocked, the runtime notice's action comes first.
+      var otherWays = document.querySelectorAll('.empty-state-way[data-action="own-key"], .empty-state-way[data-action="local-model"]');
+      for (var wayIndex = 0; wayIndex < otherWays.length; wayIndex++) {
+        otherWays[wayIndex].hidden = !needsSignIn || runtimeBlock !== null || signInPending !== null;
+      }
+      // While a sign-in waits, the panel says so instead of offering Sign in again.
+      for (var pendingIndex = 0; pendingIndex < signInPrompts.length; pendingIndex++) {
+        if (signInPending !== null && signInPrompts[pendingIndex].closest('.empty-state-ways')) {
+          signInPrompts[pendingIndex].hidden = true;
+        }
+      }
+      paintSignInPending(needsSignIn);
+      if (activeAccountStatus !== 'loading') setChecklistItem('account', !needsSignIn);
     }
 
     document.addEventListener('click', function (event) {
@@ -7103,7 +8038,7 @@ export function getWebviewContent(
         }
       });
       modelPill.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && modelPopoverEl && modelPopoverEl.classList.contains('open')) {
+        if (isPlainEscape(e) && modelPopoverEl && modelPopoverEl.classList.contains('open')) {
           e.preventDefault();
           closeModelPopover();
           modelPill.focus();
@@ -7113,6 +8048,19 @@ export function getWebviewContent(
 
     if (modelPopoverEl) {
       wireMenuKeyboard(modelPopoverEl, modelPill, closeModelPopover);
+      // A character typed on a row goes to the picker's search field, which filters in place.
+      modelPopoverEl.addEventListener('keydown', function(e) {
+        if (!modelSheet || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.target && e.target.tagName === 'INPUT') return;
+        if (e.key.length !== 1 || e.key === ' ') return;
+        var field = modelPopoverEl.querySelector('[data-model-search]');
+        if (!field) return;
+        e.preventDefault();
+        field.value += e.key;
+        modelSheet.query = field.value;
+        field.focus();
+        renderModelSheetList();
+      });
       modelPopoverEl.addEventListener('click', function(e) {
         e.stopPropagation();
       });
@@ -7378,9 +8326,14 @@ export function getWebviewContent(
 
       approvalCards[payload.requestId] = { el: card, actions: actions };
       messagesEl.appendChild(card);
-      followTranscriptEnd();
+      // The turn is blocked on this card, so it is brought into view whether or
+      // not the reader had scrolled up, and with its last row showing: in a
+      // narrow sidebar the stacked buttons made it taller than the space above
+      // the composer, and Deny and Abort sat below the fold. Focus must not
+      // scroll back up to the first button.
+      followTranscriptEnd(true);
       var first = actions.querySelector('.approval-card__action');
-      if (first && followingTranscript) first.focus();
+      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
       return card;
     }
 
@@ -7701,7 +8654,10 @@ export function getWebviewContent(
         icon = document.createElement('img');
         icon.className = 'attachment-chip__thumb';
         icon.alt = '';
+        // A blob: URL is local to this webview (img-src allows blob: for these
+        // thumbnails only, VSCODE-THUMBNAIL-BLOB-CSP-01); it is released once drawn.
         icon.src = URL.createObjectURL(file);
+        icon.addEventListener('load', function () { URL.revokeObjectURL(icon.src); }, { once: true });
       } else {
         icon = document.createElement('span');
         icon.className = 'codicon codicon-' + fileIconFor(name);
@@ -7789,6 +8745,14 @@ export function getWebviewContent(
         var chip = makeAttachmentChip(f.name, 'uploading', f);
         if (attachmentStrip) attachmentStrip.appendChild(chip);
         pendingAttachmentChips[batchKey].push({ name: f.name, chip: chip });
+      }
+      // Files past the batch limit were dropped silently (VSCODE-DROP-ATTACHMENT-OVERFLOW-01).
+      var skippedCount = fileList.length - files.length;
+      if (skippedCount > 0 && attachmentStrip) {
+        attachmentStrip.appendChild(makeAttachmentChip(
+          pluralText(L10N.attachmentsOverflow, skippedCount, { max: String(${MAX_COMPOSER_ATTACHMENT_BATCH}) }),
+          'failed'
+        ));
       }
       saveComposerDraft();
       renderAttachmentStrip();
@@ -8004,7 +8968,6 @@ export function getWebviewContent(
             msg.payload && msg.payload.modelLabel ? 'AGI (' + msg.payload.modelLabel + ') replied:' : 'AGI replied:'
           );
           bindCodeBlockActions(currentAssistantEl);
-          appendPromptCacheUsage(currentAssistantEl, msg.payload);
           appendMessageActions(currentAssistantEl, accumulatedContent, answerMeta(msg.payload));
           if (turnSources.length > 0) appendSources(currentAssistantEl, turnSources);
           if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
@@ -8135,6 +9098,7 @@ export function getWebviewContent(
           }
           if (messagesEl.querySelector('.message') === null && emptyStateEl) {
             emptyStateEl.style.display = '';
+            renderComposerSignIn();
           }
           addErrorMessage(msg.payload, true);
         } else {
@@ -8225,7 +9189,11 @@ export function getWebviewContent(
 
       else if (msg.type === 'modelPickerData') {
         var payload = msg.payload || {};
-        openModelPopover(payload.groups || [], payload.currentModel || modelSelect.value);
+        var sheetOpen = Boolean(modelPopoverEl && modelPopoverEl.classList.contains('open'));
+        // A late refresh never reopens a sheet the user already closed.
+        if (!payload.refresh || sheetOpen) {
+          openModelPopover(payload.groups || [], payload.currentModel || modelSelect.value, payload.refresh === true);
+        }
       }
 
       else if (msg.type === 'providerBadge') {
@@ -8233,7 +9201,16 @@ export function getWebviewContent(
       }
 
       else if (msg.type === 'sessionBoundary') {
-        applyAuthoritativeSessionBoundary(msg.payload.trustMode, msg.payload.provider);
+        applyAuthoritativeSessionBoundary(
+          msg.payload.trustMode, msg.payload.provider, msg.payload.keyStatus);
+      }
+
+      else if (msg.type === 'sessionKeyStatus') {
+        var keyStatus = msg.payload && msg.payload.status;
+        if (keyStatus === 'configured' || keyStatus === 'missing' || keyStatus === 'unknown') {
+          activeKeyStatus = keyStatus;
+          renderSessionIdentity();
+        }
       }
 
       else if (msg.type === 'mcpAuthRequired') {
@@ -8376,8 +9353,26 @@ export function getWebviewContent(
         }
       }
 
+      else if (msg.type === 'signInPending') {
+        var pendingPayload = msg.payload;
+        signInPending = pendingPayload && typeof pendingPayload.verificationUrl === 'string'
+          ? { userCode: typeof pendingPayload.userCode === 'string' ? pendingPayload.userCode : null, verificationUrl: pendingPayload.verificationUrl }
+          : null;
+        renderComposerSignIn();
+      }
+
       else if (msg.type === 'showOnboarding') {
-        setOnboardingVisible(true);
+        // The card lives in the empty state. With a chat on screen, Show Getting
+        // Started opens a new chat (the current one stays in history) and the
+        // card is focused once that empty state mounts.
+        var emptyNow = document.getElementById('emptyState');
+        if (emptyNow && emptyNow.style.display !== 'none') {
+          setOnboardingVisible(true, true);
+        } else if (!streaming) {
+          onboardingVisible = true;
+          focusCardOnMount = true;
+          startNewChat();
+        }
       }
 
       else if (msg.type === 'hideOnboarding') {
@@ -8454,6 +9449,7 @@ export function getWebviewContent(
         vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
         renderTranscript(msg.payload);
         renderSubagents(msg.payload.subagents);
+        renderComposerSignIn();
         if (messagesEl.childElementCount === 0) {
           // A session the CLI created can resume with nothing to replay. An
           // empty panel says nothing; the empty state at least names the view.
@@ -8581,7 +9577,7 @@ export function getWebviewContent(
 
       else if (msg.type === 'diffProposed') {
         settleApplyButton(
-          'Review opened',
+          L10N.applyReviewOpened,
           'Review the proposed change in ' + (msg.payload.filePath || 'the active editor') + '.'
         );
       }
@@ -8726,7 +9722,6 @@ export function getWebviewContent(
       mentionIndex = -1;
       mentionStart = -1;
       mentionQuery = null;
-      userInput.setAttribute('aria-expanded', 'false');
       userInput.removeAttribute('aria-activedescendant');
     }
 
@@ -8763,7 +9758,6 @@ export function getWebviewContent(
         mentionDropdown.appendChild(item);
       });
       mentionDropdown.className = 'mention-dropdown visible';
-      userInput.setAttribute('aria-expanded', 'true');
       userInput.setAttribute('aria-activedescendant', 'mention-option-0');
     }
 
@@ -9487,6 +10481,7 @@ export function getWebviewContent(
     const emptyStateTemplate = emptyStateEl.cloneNode(true);
     function hideEmptyState() {
       if (emptyStateEl) { emptyStateEl.style.display = 'none'; }
+      renderComposerSignIn();
     }
 
     var recentChats = { conversations: [], total: 0 };
@@ -9611,11 +10606,6 @@ export function getWebviewContent(
       }
       var suggestions = emptyStateEl.querySelector('.start-suggestions');
       emptyStateEl.insertBefore(block, suggestions);
-    }
-    if (onboardingEl && !onboardingEl.hidden) {
-      setOnboardingVisible(true);
-    } else if (onboardingEl) {
-      setOnboardingVisible(false);
     }
 
     // ── Signal ready ──────────────────────────────────────────────────────────

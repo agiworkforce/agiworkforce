@@ -1,7 +1,7 @@
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
-import { platformRequestHeaders } from '../../platform/platformHeaders';
+import { accountRequestSignal, platformRequestHeaders } from '../../platform/platformHeaders';
 import { readAccountRefusal } from '../../utils/accountRefusal';
 import { getExtensionUserAgent, getExtensionVersion } from '../../platform/version';
 
@@ -39,6 +39,7 @@ async function sendFeedbackRequest(
         Authorization: `Bearer ${token}`,
         ...platformRequestHeaders(),
       },
+      signal: accountRequestSignal(),
       ...(body === undefined
         ? {}
         : {

@@ -21,6 +21,42 @@ export const CONTINUE_IN_CLOUD_COMMAND = 'agi-workforce.continueInCloud';
 const CONTINUE_IN_CLOUD = 'Continue in the cloud';
 const OPEN_SESSION = 'Open session';
 
+/** How long a retry of the same request reuses its ids, so the cloud answers it once. */
+const RETRY_WINDOW_MS = 15 * 60_000;
+const recentAttempts = new Map<string, { requestId: string; turnKey: string; at: number }>();
+
+/**
+ * The ids of a Continue in the Cloud request for this repository, branch and goal: the ones a
+ * recent attempt used when that attempt's outcome was not known, so running it again after a
+ * timeout reaches the session and task it already started instead of a second one
+ * (VSCODE-CLOUD-HANDOFF-RETRY-ID-01). The cloud deduplicates sessions by requestId and turns by
+ * their idempotency key.
+ */
+export function attemptIds(key: string, now = Date.now()): { requestId: string; turnKey: string } {
+  const recent = recentAttempts.get(key);
+  if (recent !== undefined && now - recent.at < RETRY_WINDOW_MS) return recent;
+  const fresh = { requestId: randomUUID(), turnKey: randomUUID(), at: now };
+  recentAttempts.set(key, fresh);
+  return fresh;
+}
+
+/** Ends an attempt whose outcome is known, so the next request is a new one. */
+export function settleAttempt(key: string): void {
+  recentAttempts.delete(key);
+}
+
+/**
+ * Why the task step failed, or `undefined` when AGI Cloud may still be running it: the request
+ * timed out or lost the network while the turn kept working, or a repeat found the first still
+ * running (409). Those are not "the task did not start" (VSCODE-CLOUD-TURN-TIMEOUT-RECOVERY-01).
+ */
+export function definiteTurnFailure(error: unknown): string | undefined {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === 409) return undefined;
+  if (typeof status === 'number') return describeCloudRunFailure(error);
+  return undefined;
+}
+
 export function describeCloudSourceRefusal(source: WorkspaceCloudSource | null): string | null {
   if (source === null) {
     return 'Open a folder whose git remote is on GitHub. The cloud session clones the repository from there.';
@@ -131,6 +167,8 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
   );
   if (choice !== CONTINUE_IN_CLOUD) return;
 
+  const attemptKey = `${source.repositoryUrl}\u0000${source.branch}\u0000${goal}`;
+  const ids = attemptIds(attemptKey);
   let sessionId: string;
   try {
     const created = await vscode.window.withProgress(
@@ -140,7 +178,7 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
       },
       () =>
         api.create({
-          requestId: randomUUID(),
+          requestId: ids.requestId,
           title: cloudSessionTitle(goal),
           repositoryUrl: source.repositoryUrl,
           repositoryBranch: source.branch,
@@ -149,6 +187,9 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
     );
     sessionId = created.session.id;
   } catch (error) {
+    if (typeof (error as { status?: unknown } | null)?.status === 'number') {
+      settleAttempt(attemptKey);
+    }
     void vscode.window.showErrorMessage(
       `${PRODUCT_NAMES.code}: the cloud session could not start, ${describeCloudRunFailure(error)}`,
     );
@@ -161,8 +202,9 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
         location: vscode.ProgressLocation.Notification,
         title: `${PRODUCT_NAMES.code}: the cloud session is working`,
       },
-      () => api.startAgentTurn(sessionId, { goal, model: model.id, idempotencyKey: randomUUID() }),
+      () => api.startAgentTurn(sessionId, { goal, model: model.id, idempotencyKey: ids.turnKey }),
     );
+    settleAttempt(attemptKey);
     const label = CLOUD_CODE_STOP_REASON_LABELS[turn.stopReason];
     const shown = cloudCodeStopReasonIsFailure(turn.stopReason)
       ? vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${label}`, OPEN_SESSION)
@@ -171,10 +213,18 @@ export async function continueInCloud(host: ContinueInCloudHost): Promise<void> 
       await vscode.commands.executeCommand(OPEN_CLOUD_CODE_SESSION_COMMAND, sessionId);
     }
   } catch (error) {
-    const choice = await vscode.window.showErrorMessage(
-      `${PRODUCT_NAMES.code}: the cloud session started but its task did not, ${describeCloudRunFailure(error)}`,
-      OPEN_SESSION,
-    );
+    const failure = definiteTurnFailure(error);
+    if (failure !== undefined) settleAttempt(attemptKey);
+    const choice =
+      failure === undefined
+        ? await vscode.window.showWarningMessage(
+            `${PRODUCT_NAMES.code}: stopped waiting for the cloud session, which may still be working on the task. Open it to follow its progress; running this again with the same task reaches the same session.`,
+            OPEN_SESSION,
+          )
+        : await vscode.window.showErrorMessage(
+            `${PRODUCT_NAMES.code}: the cloud session started but its task did not, ${failure}`,
+            OPEN_SESSION,
+          );
     if (choice === OPEN_SESSION) {
       await vscode.commands.executeCommand(OPEN_CLOUD_CODE_SESSION_COMMAND, sessionId);
     }

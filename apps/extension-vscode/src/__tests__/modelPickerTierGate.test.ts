@@ -123,6 +123,50 @@ describe('own provider key and local runtime on plans without managed editor mod
   });
 });
 
+describe('buildGroupedQuickPickItems, row facts', () => {
+  const PLAN_WORDS = / plan( and up)?\b/u;
+  const modelRows = (tier: string) =>
+    buildGroupedQuickPickItems(tier).filter(
+      (item) => item.modelId !== undefined && !isAutoPickerModelId(item.modelId),
+    );
+
+  it('names a plan only on a row the account cannot use yet', () => {
+    for (const tier of ['free', 'premium', 'ultra']) {
+      for (const row of modelRows(tier)) {
+        if (row.lock === undefined) {
+          expect(row.description, `${tier} ${row.modelId}`).not.toMatch(PLAN_WORDS);
+        } else if (row.lock.kind === 'upgrade') {
+          expect(row.description, `${tier} ${row.modelId}`).toMatch(PLAN_WORDS);
+        }
+      }
+    }
+  });
+
+  it('keeps a usable row to one capability and its speed', () => {
+    for (const tier of ['premium', 'ultra']) {
+      const usable = modelRows(tier).filter((row) => row.lock === undefined);
+      expect(usable.length).toBeGreaterThan(0);
+      for (const row of usable) {
+        expect(row.description.split(' · ').length, row.description).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('on Premium still names the plan behind a locked flagship row', () => {
+    const locked = modelRows('premium').filter((row) => row.lock?.kind === 'upgrade');
+    expect(locked.length).toBeGreaterThan(0);
+    for (const row of locked) {
+      expect(row.description).toContain(BILLING_PLAN_PRICING.max.label);
+    }
+  });
+
+  it('on Free names the plan that unlocks every managed row', () => {
+    const rows = modelRows('free');
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.lock !== undefined)).toBe(true);
+  });
+});
+
 function headingAbove(
   items: ReturnType<typeof buildGroupedQuickPickItems>,
   index: number,

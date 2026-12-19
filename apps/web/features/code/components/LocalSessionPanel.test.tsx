@@ -407,7 +407,7 @@ describe('local session permissions', () => {
     const user = userEvent.setup();
     renderPanel();
 
-    await user.click(composer().getByRole('button', { name: 'Permissions: Ask' }));
+    await user.click(composer().getByRole('button', { name: 'Permissions: Ask first' }));
     await user.click(await screen.findByRole('menuitemradio', { name: /^Plan/ }));
     await user.type(composer().getByRole('textbox'), 'look{Enter}');
 
@@ -426,7 +426,7 @@ describe('local session permissions', () => {
     window.localStorage.setItem(MODE_KEY, 'auto');
     renderPanel();
 
-    await user.click(composer().getByRole('button', { name: 'Permissions: Auto' }));
+    await user.click(composer().getByRole('button', { name: 'Permissions: Edit and run' }));
     await user.click(await screen.findByRole('menuitemradio', { name: /^Bypass permissions/ }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -453,12 +453,12 @@ describe('local session permissions', () => {
     );
     renderPanel();
 
-    await user.click(composer().getByRole('button', { name: 'Permissions: Auto' }));
+    await user.click(composer().getByRole('button', { name: 'Permissions: Edit and run' }));
     await user.click(await screen.findByRole('menuitemradio', { name: /^Bypass permissions/ }));
     await user.type(composer().getByRole('textbox'), 'delete the build folder{Enter}');
 
     expect(
-      await composer().findByRole('button', { name: 'Permissions: Auto' }),
+      await composer().findByRole('button', { name: 'Permissions: Edit and run' }),
     ).toBeInTheDocument();
     expect(composer().getByRole('textbox')).toHaveValue('delete the build folder');
     expect(screen.getByText(/Bypass permissions was not allowed/)).toBeInTheDocument();
@@ -472,22 +472,24 @@ describe('local session permissions', () => {
     );
   });
 
-  it('steps Ask, Auto, Plan on Ctrl+Shift+M in the message box, sends it, and never reaches bypass', async () => {
+  it('steps Ask first, Edit and run, Plan on Ctrl+Shift+M in the message box, sends it, and never reaches bypass', async () => {
     const user = userEvent.setup();
     renderPanel();
     const box = composer().getByRole('textbox');
     await user.click(box);
 
     await user.keyboard(CYCLE_KEYS);
-    expect(composer().getByRole('button', { name: 'Permissions: Auto' })).toBeInTheDocument();
-    expect(screen.getByText('Permissions: Auto')).toBeInTheDocument();
+    expect(
+      composer().getByRole('button', { name: 'Permissions: Edit and run' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Permissions: Edit and run')).toBeInTheDocument();
     expect(box).toHaveFocus();
     expect(box).toHaveValue('');
 
     await user.keyboard(CYCLE_KEYS);
     expect(composer().getByRole('button', { name: 'Permissions: Plan' })).toBeInTheDocument();
     await user.keyboard(CYCLE_KEYS);
-    expect(composer().getByRole('button', { name: 'Permissions: Ask' })).toBeInTheDocument();
+    expect(composer().getByRole('button', { name: 'Permissions: Ask first' })).toBeInTheDocument();
     await user.keyboard(CYCLE_KEYS);
 
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -508,14 +510,14 @@ describe('local session permissions', () => {
     await user.keyboard('{Shift>}{Tab}{/Shift}');
 
     expect(composer().getByRole('textbox')).not.toHaveFocus();
-    expect(composer().getByRole('button', { name: 'Permissions: Ask' })).toBeInTheDocument();
+    expect(composer().getByRole('button', { name: 'Permissions: Ask first' })).toBeInTheDocument();
     expect(window.localStorage.getItem(MODE_KEY)).toBeNull();
   });
 
   it('names the shortcut on the permissions control', () => {
     renderPanel();
 
-    expect(composer().getByRole('button', { name: 'Permissions: Ask' })).toHaveAttribute(
+    expect(composer().getByRole('button', { name: 'Permissions: Ask first' })).toHaveAttribute(
       'title',
       expect.stringContaining('Ctrl+Shift+M'),
     );

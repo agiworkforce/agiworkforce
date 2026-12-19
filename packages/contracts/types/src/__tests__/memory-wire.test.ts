@@ -447,3 +447,18 @@ describe('managed memory request validation', () => {
       expect(readManagedMemoryCommandRequest(body).ok).toBe(false);
   });
 });
+
+describe('memory command turn note', () => {
+  it('keeps a non-empty turnNote and drops a blank or non-string one', () => {
+    const base = { command: { kind: 'remember', subject: 'I use tabs' }, status: 'stored' };
+    expect(parseManagedMemoryCommandResponse({ ...base, turnNote: 'Saved.' })?.turnNote).toBe(
+      'Saved.',
+    );
+    expect(parseManagedMemoryCommandResponse({ ...base, turnNote: '  ' })).not.toHaveProperty(
+      'turnNote',
+    );
+    expect(parseManagedMemoryCommandResponse({ ...base, turnNote: 7 })).not.toHaveProperty(
+      'turnNote',
+    );
+  });
+});

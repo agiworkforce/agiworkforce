@@ -114,8 +114,9 @@ pub(super) async fn execute_run_command(
     let network_notice = (network == crate::sandbox::NetworkPolicy::Deny
         && command_requests_network(command))
     .then(|| network_blocked_notice(require_confirmation));
+    let run_in_dir = working_dir.clone().unwrap_or_else(|| cwd.clone());
     let result: std::io::Result<std::process::Output> = {
-        let run_in = working_dir.clone().unwrap_or_else(|| cwd.clone());
+        let run_in = run_in_dir.clone();
         let cmd = command.to_string();
         let structured = structured.clone();
         let sandbox_result = async move {
@@ -181,9 +182,16 @@ pub(super) async fn execute_run_command(
             tool_name: "run_command".to_string(),
             success: output.status.success(),
             output: format!(
-                "{notice}Exit code: {}\n{}",
+                "{notice}Exit code: {}\n{}{}",
                 exit_description(output.status),
-                captured_output(&output.stdout, &output.stderr)
+                captured_output(&output.stdout, &output.stderr),
+                if unrestricted {
+                    ""
+                } else if names_a_hidden_credential_location(command, &run_in_dir) {
+                    HIDDEN_CREDENTIAL_NOTE
+                } else {
+                    sandbox_refusal_note(output.status.success(), &output.stderr)
+                }
             ),
         }),
         Err(e) if e.kind() != std::io::ErrorKind::TimedOut => Ok(ToolResult {
@@ -568,6 +576,16 @@ pub(super) async fn approve_command(
             working_dir,
             &crate::path_security::validation_workspace(),
         ),
+        reads_outside: paths_outside_the_workspace(
+            command,
+            working_dir,
+            &crate::path_security::validation_workspace(),
+        ),
+        reads_sensitive: sensitive_operands(
+            command,
+            working_dir,
+            &crate::path_security::validation_workspace(),
+        ),
         shell_reading: crate::shell_snapshot::shell_names()
             .map_or(ShellReading::AsWritten, |names| {
                 read_through_aliases(command, &names)
@@ -594,6 +612,13 @@ struct RunSite {
     /// ([`runs_git_below_the_root`]), so no rule, saved allow or Safe
     /// verdict stands in for asking.
     git_below_the_root: bool,
+    /// Paths outside the workspace the line names
+    /// ([`paths_outside_the_workspace`]), so a Safe verdict does not stand in
+    /// for asking.
+    reads_outside: Vec<std::path::PathBuf>,
+    /// Operands that name a credential file ([`sensitive_operands`]), so a
+    /// Safe verdict does not stand in for asking.
+    reads_sensitive: Vec<String>,
     /// How the user's shell reads the line through its aliases and
     /// functions ([`read_through_aliases`]).
     shell_reading: ShellReading,
@@ -754,6 +779,213 @@ fn runs_git_below_the_root(
             })
 }
 
+/// What a sandboxed command's "Operation not permitted" means, appended to
+/// its result so the model does not take the sandbox's refusal for a macOS
+/// privacy setting and tell the user to weaken one, such as granting Full
+/// Disk Access. Empty when the command reported no such refusal.
+pub(crate) const SANDBOX_REFUSAL_NOTE: &str = "\n[This command ran in AGI's sandbox and failed with \"Operation not permitted\". If that is about a path outside the workspace, a credential location (keys, cloud and tool sign-ins, browser profiles, the CLI's own sign-in) or another session's temporary files, the sandbox refused it, not a macOS or Linux setting: the sandbox reads everywhere but credential locations and writes only inside the workspace and the command's own temporary folder. In that case do not suggest changing System Settings privacy, Full Disk Access or file permissions; ask the user to open the file or paste the one value the task needs.]";
+
+fn sandbox_refusal_note(succeeded: bool, stderr: &[u8]) -> &'static str {
+    if succeeded {
+        return "";
+    }
+    let stderr = String::from_utf8_lossy(stderr);
+    if stderr.contains("Operation not permitted") {
+        SANDBOX_REFUSAL_NOTE
+    } else {
+        ""
+    }
+}
+
+/// What a command naming a hidden credential location is told: the sandbox
+/// hides such a path whole, so a test such as `[ -f ~/.aws/credentials ]`
+/// fails as if nothing were there.
+pub(crate) const HIDDEN_CREDENTIAL_NOTE: &str = "\n[This command names a credential location that AGI's sandbox hides from every command (keys, cloud and tool sign-ins, browser profiles, the CLI's own sign-in). Inside the sandbox it looks missing or unreadable whether or not it exists, so do not tell the user it does not exist, and do not suggest changing System Settings privacy, Full Disk Access or file permissions. If the task needs it, ask the user to check it or paste the one value it needs.]";
+
+/// True when an operand of `command`, resolved from `base` and through `~`,
+/// lies in one of [`crate::sandbox::credential_locations`].
+fn names_a_hidden_credential_location(command: &str, base: &std::path::Path) -> bool {
+    let hidden: Vec<std::path::PathBuf> = crate::sandbox::credential_locations()
+        .iter()
+        .map(|path| resolved_path(path))
+        .collect();
+    operand_words(command).iter().any(|word| {
+        let path = if word == "~" || word.starts_with("~/") {
+            match dirs::home_dir() {
+                Some(home) => home.join(word.trim_start_matches('~').trim_start_matches('/')),
+                None => return false,
+            }
+        } else if word.starts_with('/') {
+            std::path::PathBuf::from(word)
+        } else {
+            base.join(word)
+        };
+        let path = resolved_path(&path);
+        hidden.iter().any(|location| path.starts_with(location))
+    })
+}
+
+/// True when an operand of `command` names a file the credential-file policy
+/// covers ([`sensitive_operands`], from the session's workspace).
+pub(crate) fn command_names_a_credential_file(command: &str) -> bool {
+    !sensitive_operands(command, None, &crate::path_security::validation_workspace()).is_empty()
+}
+
+/// System folders a command may name without asking: what any program runs
+/// from, and the folders the sandbox let a command read before it read the
+/// whole machine. The home folder and the shared temporary folders are not
+/// among them.
+const SYSTEM_READ_FOLDERS: &[&str] = &[
+    "/bin",
+    "/sbin",
+    "/usr",
+    "/opt",
+    "/etc",
+    "/private/etc",
+    "/dev",
+    "/System",
+    "/Library",
+    "/private/var/db",
+    "/private/var/select",
+    "/proc",
+    "/lib",
+    "/lib64",
+];
+
+/// The paths outside the workspace that `command` names, as the shell would
+/// pass them: absolute words, words starting `~`, and words that climb with
+/// `..`, including the value of a `--option=path`. A sandboxed command reads
+/// the whole machine but the credential locations
+/// (docs/decisions/wire-or-cut.md, "The profile a command runs under"), so a
+/// read-only line that would otherwise run unasked, such as `cat` of another
+/// project's `.env`, asks first when it reaches past the workspace. The system
+/// folders in [`SYSTEM_READ_FOLDERS`] never ask. A word with an expansion is
+/// not read here: such a line is never Safe.
+fn paths_outside_the_workspace(
+    command: &str,
+    working_dir: Option<&std::path::Path>,
+    workspace: &std::path::Path,
+) -> Vec<std::path::PathBuf> {
+    use std::path::{Component, Path, PathBuf};
+    let workspace = resolved_path(workspace);
+    let base = working_dir.map_or_else(|| workspace.clone(), resolved_path);
+    let mut outside = Vec::new();
+    for word in operand_words(command) {
+        let word = word.as_str();
+        let path = if word == "~" || word.starts_with("~/") {
+            match dirs::home_dir() {
+                Some(home) => home.join(word.trim_start_matches('~').trim_start_matches('/')),
+                None => continue,
+            }
+        } else if word.starts_with('/') {
+            PathBuf::from(word)
+        } else if Path::new(word)
+            .components()
+            .any(|component| component == Component::ParentDir)
+        {
+            base.join(word)
+        } else {
+            continue;
+        };
+        let path = resolved_path(&path);
+        let system = path == Path::new("/")
+            || SYSTEM_READ_FOLDERS
+                .iter()
+                .any(|folder| path.starts_with(folder));
+        if !path.starts_with(&workspace) && !system && !outside.contains(&path) {
+            outside.push(path);
+        }
+    }
+    outside
+}
+
+/// The operands of every command on `command`: each word after the program
+/// that is not an option, and the value of a `--option=value`. Redirection
+/// targets are not among them; a line with a redirection is never Safe.
+fn operand_words(command: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    for unit in crate::safety::command_shape::command_units(command) {
+        for argv in unit.argvs() {
+            for word in argv.iter().skip(1) {
+                let operand = match word.strip_prefix('-') {
+                    Some(option) => match option.split_once('=') {
+                        Some((_, value)) => value,
+                        None => continue,
+                    },
+                    None => word.as_str(),
+                };
+                if !operand.is_empty() && !words.iter().any(|seen| seen == operand) {
+                    words.push(operand.to_string());
+                }
+            }
+        }
+    }
+    words
+}
+
+/// The operands of `command` that name a file the credential-file policy
+/// covers, as written or where the path leads once its links are followed,
+/// each also as a filesystem that ignores case compares it
+/// ([`crate::path_security::names_a_credential_file`]). The read tools refuse
+/// such a file; a shell line naming one asks first, inside the workspace or
+/// out, so a Safe `cat .env` never runs unasked. Templates such as
+/// `.env.example` are not covered.
+fn sensitive_operands(
+    command: &str,
+    working_dir: Option<&std::path::Path>,
+    workspace: &std::path::Path,
+) -> Vec<String> {
+    use std::path::Path;
+    let base = working_dir.map_or_else(|| resolved_path(workspace), resolved_path);
+    operand_words(command)
+        .into_iter()
+        .filter(|word| {
+            let named = Path::new(word.as_str());
+            let landing = resolved_path(&if named.is_absolute() {
+                named.to_path_buf()
+            } else if let Some(rest) = word.strip_prefix("~/") {
+                dirs::home_dir().map_or_else(|| base.join(word), |home| home.join(rest))
+            } else {
+                base.join(named)
+            });
+            let inside = landing.strip_prefix(&base).unwrap_or(&landing);
+            crate::path_security::names_a_credential_file(named)
+                || crate::path_security::names_a_credential_file(inside)
+                || crate::path_security::names_a_credential_file(&landing)
+        })
+        .collect()
+}
+
+/// `path` with `.` and `..` folded away and its longest existing prefix
+/// resolved through its links.
+fn resolved_path(path: &std::path::Path) -> std::path::PathBuf {
+    use std::path::{Component, PathBuf};
+    let mut normal = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::ParentDir => {
+                normal.pop();
+            }
+            Component::CurDir => {}
+            other => normal.push(other),
+        }
+    }
+    let mut existing = normal.as_path();
+    let mut rest = Vec::new();
+    loop {
+        if let Ok(real) = existing.canonicalize() {
+            return rest.iter().rev().fold(real, |path, part| path.join(part));
+        }
+        match (existing.parent(), existing.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_os_string());
+                existing = parent;
+            }
+            _ => return normal,
+        }
+    }
+}
+
 /// True when a command started now runs without the OS sandbox, the same
 /// decision the run and background paths make before they start one.
 fn runs_unsandboxed() -> bool {
@@ -792,6 +1024,8 @@ async fn approve_command_under_policy(
     // sandbox: the floor is best effort, and the sandbox contains the rest.
     let asks = require_confirmation
         && (site.git_below_the_root
+            || !site.reads_outside.is_empty()
+            || !site.reads_sensitive.is_empty()
             || site.shell_reading == ShellReading::Unreadable
             || crate::permissions::PermissionStore::load_or_ask().asks_before(command));
     let as_run = match &site.shell_reading {
@@ -890,28 +1124,58 @@ async fn approve_command_under_policy(
                                 .to_string(),
                         );
                     }
+                    if !site.reads_outside.is_empty() {
+                        let named: Vec<String> = site
+                            .reads_outside
+                            .iter()
+                            .take(3)
+                            .map(|path| path.display().to_string())
+                            .collect();
+                        let more = site.reads_outside.len().saturating_sub(named.len());
+                        details.push(format!(
+                            "Reaches outside the workspace: {}{}",
+                            named.join(", "),
+                            if more > 0 {
+                                format!(" and {more} more")
+                            } else {
+                                String::new()
+                            }
+                        ));
+                    }
+                    if !site.reads_sensitive.is_empty() {
+                        details.push(format!(
+                            "Names a file that may hold a secret: {}",
+                            site.reads_sensitive.join(", ")
+                        ));
+                    }
                     if hook_bypass {
                         details.push(git_hook_bypass_reason().to_string());
                     }
 
-                    if let Some(decision) = request_approval(
-                        approval_callback,
-                        ApprovalRequest::new(
-                            ApprovalRequestKind::Exec {
-                                command: command.to_string(),
-                            },
-                            prompt_msg,
-                            details,
-                        )
-                        .saving_always_allow(
-                            !policy_requires_approval
-                                && crate::features::exec::exec_policy::can_persist_allow_command(
-                                    command,
-                                ),
-                        ),
+                    let request = ApprovalRequest::new(
+                        ApprovalRequestKind::Exec {
+                            command: command.to_string(),
+                        },
+                        prompt_msg,
+                        details,
                     )
-                    .await
-                    {
+                    .saving_always_allow(
+                        !policy_requires_approval
+                            && site.reads_sensitive.is_empty()
+                            && crate::features::exec::exec_policy::can_persist_allow_command(
+                                command,
+                            ),
+                    );
+                    // A read past the workspace or of a credential file is
+                    // answered for this call alone: a client's "approve shell
+                    // commands for session" must not answer it unseen.
+                    let request =
+                        if site.reads_outside.is_empty() && site.reads_sensitive.is_empty() {
+                            request
+                        } else {
+                            request.requiring_explicit_decision()
+                        };
+                    if let Some(decision) = request_approval(approval_callback, request).await {
                         if !approval_allows(decision) {
                             return Ok(Err(ToolResult {
                                 tool_name: tool_name.to_string(),
@@ -2721,6 +2985,245 @@ mod tests {
                 "{command}"
             );
         }
+    }
+
+    #[test]
+    fn a_line_that_names_a_path_past_the_workspace_is_found() {
+        let home = tempfile::Builder::new()
+            .prefix(".agi-outside-paths-")
+            .tempdir_in(dirs::home_dir().expect("home"))
+            .expect("home fixture");
+        let home = home.path().canonicalize().unwrap();
+        let workspace = home.join("project");
+        let sibling = home.join("other-project");
+        std::fs::create_dir_all(workspace.join("src")).unwrap();
+        std::fs::create_dir_all(&sibling).unwrap();
+        let env = sibling.join(".env");
+        let quoted = crate::sandbox::shell_quote(&env.to_string_lossy());
+        for command in [
+            format!("cat {quoted}"),
+            "cat ../other-project/.env".to_string(),
+            "cat src/../../other-project/.env".to_string(),
+            format!("head -n 5 src/a.js {quoted}"),
+            format!("grep --file={quoted} src"),
+            format!("ls src && cat {quoted}"),
+        ] {
+            assert_eq!(
+                paths_outside_the_workspace(&command, Some(&workspace), &workspace),
+                vec![env.clone()],
+                "{command}"
+            );
+        }
+        assert_eq!(
+            paths_outside_the_workspace("cat .env", Some(&workspace.join("src")), &workspace),
+            Vec::<std::path::PathBuf>::new()
+        );
+        let home_word = paths_outside_the_workspace("cat ~/.zshrc", None, &workspace);
+        assert_eq!(
+            home_word,
+            vec![dirs::home_dir()
+                .unwrap()
+                .canonicalize()
+                .unwrap()
+                .join(".zshrc")]
+        );
+        for inside in [
+            "cat src/a.js",
+            "ls -la",
+            "cat ./src/../src/a.js",
+            "ls /usr/bin /etc/hosts /dev/null /",
+            "git log --oneline -5",
+            "which npm",
+        ] {
+            assert!(
+                paths_outside_the_workspace(inside, Some(&workspace), &workspace).is_empty(),
+                "{inside}"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn an_operand_naming_a_credential_file_is_found_inside_the_workspace_or_out() {
+        let root = tempfile::tempdir().expect("root");
+        let root = root.path().canonicalize().unwrap();
+        let workspace = root.join("project");
+        std::fs::create_dir_all(workspace.join("config")).unwrap();
+        std::fs::create_dir_all(workspace.join("src")).unwrap();
+        std::fs::write(workspace.join(".env"), "SECRET=1").unwrap();
+        let mut named_operands = vec![
+            ("cat .env", ".env"),
+            ("cat ./.ENV", "./.ENV"),
+            ("head -n1 config/secrets.json", "config/secrets.json"),
+            ("grep x ../other/.env", "../other/.env"),
+            ("cat src/app.js .env.local", ".env.local"),
+        ];
+        // A link to a credential file is followed; making one needs a Unix symlink.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(workspace.join(".env"), workspace.join("notes.txt"))
+                .unwrap();
+            named_operands.push(("cat notes.txt", "notes.txt"));
+        }
+        for (command, named) in named_operands {
+            assert_eq!(
+                sensitive_operands(command, Some(&workspace), &workspace),
+                vec![named.to_string()],
+                "{command}"
+            );
+        }
+        for command in [
+            "cat .env.example",
+            "cat src/app.js",
+            "ls -la",
+            "grep -n env src",
+        ] {
+            assert!(
+                sensitive_operands(command, Some(&workspace), &workspace).is_empty(),
+                "{command}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_secret_read_is_never_offered_always_allow() {
+        let policy = crate::features::exec::exec_policy::default_policy();
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let record = Arc::clone(&seen);
+        let callback: ApprovalCallback = Arc::new(move |request: ApprovalRequest| {
+            record.lock().unwrap().push((
+                request.saves_always_allow,
+                request.requires_explicit_decision,
+            ));
+            Box::pin(async move { ApprovalDecision::Deny })
+        });
+        for (command, sensitive) in [
+            ("cat .env", vec![".env".to_string()]),
+            ("cat /Users/someone/x.txt", Vec::new()),
+        ] {
+            let _ = approve_command_under_policy(
+                &policy,
+                "run_command",
+                command,
+                Vec::new(),
+                true,
+                RunSite {
+                    reads_outside: vec![std::path::PathBuf::from("/Users/someone/x.txt")],
+                    reads_sensitive: sensitive,
+                    ..RunSite::default()
+                },
+                Some(&callback),
+            )
+            .await
+            .expect("approval");
+        }
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 2);
+        assert!(!seen[0].0, "a secret read offered Always allow");
+        assert!(
+            seen.iter().all(|(_, explicit)| *explicit),
+            "a G1 read could be answered by a session approval: {seen:?}"
+        );
+    }
+
+    #[test]
+    fn a_sandbox_refusal_is_explained_as_the_sandbox_not_a_system_setting() {
+        let refused = b"cat: /Users/someone/.ssh/id_ed25519: Operation not permitted\n";
+        let note = sandbox_refusal_note(false, refused);
+        assert!(note.contains("not a macOS or Linux setting"));
+        assert!(note.contains("do not suggest changing System Settings privacy, Full Disk Access"));
+        assert_eq!(
+            sandbox_refusal_note(true, refused),
+            "",
+            "a command that succeeded gets no note"
+        );
+        assert_eq!(
+            sandbox_refusal_note(false, b"cat: x: No such file or directory\n"),
+            ""
+        );
+        assert!(command_names_a_credential_file("cat .env"));
+        assert!(!command_names_a_credential_file("cat .env.example"));
+    }
+
+    #[test]
+    fn a_command_naming_a_hidden_credential_location_is_told_it_only_looks_missing() {
+        let base = std::env::current_dir().unwrap();
+        let home = dirs::home_dir().unwrap();
+        assert!(names_a_hidden_credential_location(
+            "[ -f ~/.aws/credentials ]",
+            &base
+        ));
+        assert!(names_a_hidden_credential_location(
+            &format!("cat {}", home.join(".ssh/id_ed25519").display()),
+            &base
+        ));
+        assert!(!names_a_hidden_credential_location("cat src/app.js", &base));
+        assert!(!names_a_hidden_credential_location(
+            "[ -f ~/.zshrc ]",
+            &base
+        ));
+        assert!(HIDDEN_CREDENTIAL_NOTE.contains("do not tell the user it does not exist"));
+    }
+
+    #[tokio::test]
+    async fn a_safe_read_of_a_credential_file_asks() {
+        let policy = crate::features::exec::exec_policy::default_policy();
+        let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+        let refused = approve_command_under_policy(
+            &policy,
+            "run_command",
+            "cat .env",
+            Vec::new(),
+            true,
+            RunSite {
+                reads_sensitive: vec![".env".to_string()],
+                ..RunSite::default()
+            },
+            Some(&deny),
+        )
+        .await
+        .expect("approval")
+        .expect_err("reading a credential file must ask");
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert_eq!(refused.output, "User denied command execution");
+    }
+
+    #[tokio::test]
+    async fn a_safe_read_past_the_workspace_asks_and_inside_it_does_not() {
+        let policy = crate::features::exec::exec_policy::default_policy();
+        let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+        let refused = approve_command_under_policy(
+            &policy,
+            "run_command",
+            "cat /Users/someone/other/.env",
+            Vec::new(),
+            true,
+            RunSite {
+                reads_outside: vec![std::path::PathBuf::from("/Users/someone/other/.env")],
+                ..RunSite::default()
+            },
+            Some(&deny),
+        )
+        .await
+        .expect("approval")
+        .expect_err("a read past the workspace must ask");
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert_eq!(refused.output, "User denied command execution");
+
+        let (deny, calls) = counting_callback(ApprovalDecision::Deny);
+        let inside = approve_command_under_policy(
+            &policy,
+            "run_command",
+            "cat src/pricing.js",
+            Vec::new(),
+            true,
+            RunSite::default(),
+            Some(&deny),
+        )
+        .await
+        .expect("approval");
+        assert!(inside.is_ok());
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
     }
 
     fn shell_names(script: &str, listed: &str) -> crate::shell_snapshot::ShellNames {

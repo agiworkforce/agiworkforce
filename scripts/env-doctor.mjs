@@ -231,6 +231,7 @@ const platformProvidedKeys = new Set([
   'COMPUTERNAME',
   'COMSPEC',
   'DEV',
+  'DEVELOPER_DIR',
   'DISABLE_TELEMETRY',
   'DO_NOT_TRACK',
   'EDITOR',

@@ -24,7 +24,13 @@ vi.mock('../platform/config', async (importOriginal) => {
   const actual = await importOriginal<ScanModule1>();
   return { ...actual, Config: { ...actual.Config, telemetryEnabled: () => telemetry.enabled } };
 });
-vi.mock('../platform/platformHeaders', () => ({ platformRequestHeaders: () => ({}) }));
+type PlatformHeadersModule = typeof import('../platform/platformHeaders');
+
+vi.mock('../platform/platformHeaders', async (importOriginal) => ({
+  ...(await importOriginal<PlatformHeadersModule>()),
+  platformRequestHeaders: () => ({}),
+  accountRequestSignal: () => new AbortController().signal,
+}));
 
 import {
   activateProductAnalytics,

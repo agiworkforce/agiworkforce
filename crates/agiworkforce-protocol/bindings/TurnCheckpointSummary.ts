@@ -16,7 +16,18 @@ export type TurnCheckpointSummary = {
    * Absent while the turn runs.
    */
   finishedAt?: string;
+  /**
+   * The files this turn changed itself: what its file tools wrote, and in
+   * a turn that ran a command with no other conversation beside it,
+   * everything that changed while it ran.
+   */
   files: Array<CheckpointFile>;
+  /**
+   * Files that changed while the turn ran but not by its own tools: another
+   * conversation in the same folder, or a person. Shown apart and never
+   * counted as the turn's.
+   */
+  outsideFiles?: Array<CheckpointFile>;
   /**
    * Untracked files too large to snapshot, which neither this turn's review
    * nor a rewind covers.

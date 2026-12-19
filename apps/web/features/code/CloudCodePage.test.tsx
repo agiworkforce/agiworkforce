@@ -4767,10 +4767,10 @@ describe('the environment the composer starts a session in', () => {
     }));
     render(<CloudCodePage api={createApi()} />);
 
-    const permissions = await screen.findByText('Permissions: Auto');
+    const permissions = await screen.findByText('Permissions: Edit and run');
     expect(permissions).toHaveAttribute(
       'title',
-      'Edits files without asking. Asks before commands and git hook or MCP changes.',
+      'Edits files and runs safe commands without asking. Asks before other commands and git hook or MCP changes.',
     );
     expect(screen.queryByRole('button', { name: /^Approval mode/ })).not.toBeInTheDocument();
     expect(screen.queryByText(TOOL_APPROVAL_POLICY_OPTIONS[0]!.hint)).not.toBeInTheDocument();

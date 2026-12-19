@@ -126,6 +126,12 @@ export interface ManagedMemoryCommandResponse {
   message?: string;
   requiresConfirmation?: boolean;
   memories?: ManagedMemoryCommandMatch[];
+  /**
+   * The server's note for the model about this outcome, for a client that
+   * cannot report `memory_command` on its chat request and sends the note as
+   * turn input instead, so the wording has one owner.
+   */
+  turnNote?: string;
 }
 
 export interface ManagedMemoryImportRequest {
@@ -409,6 +415,9 @@ export function parseManagedMemoryCommandResponse(
       ? { requiresConfirmation: value['requiresConfirmation'] }
       : {}),
     ...(memories ? { memories } : {}),
+    ...(typeof value['turnNote'] === 'string' && value['turnNote'].trim() !== ''
+      ? { turnNote: value['turnNote'] }
+      : {}),
   };
 }
 

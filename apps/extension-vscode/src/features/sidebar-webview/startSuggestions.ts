@@ -39,13 +39,26 @@ export function oneLine(description: string, limit = 60): string {
   return first.length <= limit ? first : `${first.slice(0, limit - 1).trimEnd()}…`;
 }
 
+/**
+ * The empty state offers only skills this repository supplies. User and plugin
+ * skills are installed once for every workspace (writing, marketing, research),
+ * so listing the first three alphabetically put "ab-testing, ads, ai-seo" in
+ * front of a developer opening a code repository. The leaders' coding panels
+ * start from recent work, not from a catalog.
+ */
+export function projectSkillSuggestions(
+  skills: SkillListResponse['skills'],
+): StartSuggestions['skills'] {
+  return skills
+    .filter((skill) => skill.scope === 'project' && skill.enabled && skill.consented)
+    .slice(0, START_SUGGESTION_LIMIT)
+    .map((skill) => ({ name: skill.name, description: oneLine(skill.description) }));
+}
+
 async function enabledSkills(adapter: CliCapabilityAdapter): Promise<StartSuggestions['skills']> {
   const result = await adapter.call<SkillListResponse>('skills');
   if (result.status !== 'ok') return [];
-  return result.value.skills
-    .filter((skill) => skill.enabled && skill.consented)
-    .slice(0, START_SUGGESTION_LIMIT)
-    .map((skill) => ({ name: skill.name, description: oneLine(skill.description) }));
+  return projectSkillSuggestions(result.value.skills);
 }
 
 async function connectedApps(

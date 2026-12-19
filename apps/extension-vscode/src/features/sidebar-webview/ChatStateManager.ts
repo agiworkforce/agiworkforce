@@ -39,10 +39,30 @@ import {
   providerDisplayLabel,
   routingProfileForModel,
   isAutoPickerModelId,
+  localModelPickerRows,
   modelDisplayLabel,
+  modelKeyProvider,
+  ON_DEVICE_GROUP_LABEL,
   UNKNOWN_PROVIDER_BRAND_COLOR,
   type ModelRoute,
 } from '../model-picker/modelConstants';
+import { pickerModelFacts, type PickerModelFacts } from '../model-picker/pickerFacts';
+
+/** One section of the sidebar's model picker; `models` sections carry what grouping by provider needs. */
+export interface ModelPickerGroup {
+  kind: 'auto' | 'local' | 'models';
+  label: string;
+  description: string;
+  boundary: 'local' | 'byok' | 'cloud' | 'unavailable';
+  models: Array<
+    {
+      id: string;
+      label: string;
+      description: string;
+      disabled?: boolean;
+    } & Partial<PickerModelFacts>
+  >;
+}
 import { localModelNotRunningMessage } from '../../core/cloudModelBoundary';
 import { workingTextEditor } from '../../platform/lastTextEditor';
 import {
@@ -77,6 +97,7 @@ import type { DeveloperChildTask } from '@agiworkforce/types/protocol';
 import {
   presentChatError,
   presentTurnFailure,
+  withOnDeviceAlternative,
   safeRecoveryHref,
   type ChatErrorHint,
   type ChatErrorPresentation,
@@ -111,6 +132,7 @@ import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import {
   accountCapabilityDecision,
   clearAccountTierCache,
+  onDidChangeAccountTier,
   recordAccountIdentityTier,
   resolveTier,
 } from '../../integrations/tierResolver';
@@ -119,6 +141,7 @@ import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import {
   getActiveWorkspaceFolder,
   getActiveWorkspaceFolderSync,
+  getDefaultWorkspaceFolder,
 } from '../../platform/workspaceFolders';
 import { EXTENSION_ID } from '../../platform/version';
 import {
@@ -169,6 +192,7 @@ import {
   backgroundCommandStatus,
   showBackgroundCommandOutput,
   showSubagentTranscript,
+  showTurnCheckpointChanges,
   showTurnCheckpointDiff,
 } from './developerOutput';
 import {
@@ -177,9 +201,20 @@ import {
   resolveCloudCodeApi,
 } from '../cloud-tasks';
 import { githubRepositoryName, workspaceGitHubRepositories } from '../context-handoff';
-import { resolveAccountPresence } from '../surfaces/accountAccess';
+import {
+  onDidSettleAccountChoice,
+  refreshAgentPlan,
+  resolveAccountPresence,
+} from '../surfaces/accountAccess';
+import {
+  cancelPendingSignIn,
+  currentPendingSignIn,
+  onDidChangePendingSignIn,
+  type PendingSignInView,
+} from '../account-auth/deviceCodeActions';
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
+import { runTurnMemoryCommand } from '../../memory/memoryCommands';
 import {
   enforceAgentModeConsent,
   allowedAgentEffort,
@@ -191,6 +226,7 @@ import {
   buildContextAttachment,
   resolveContextMenuState,
   captureEditorContext,
+  editorContextForSession,
   withholdGitIgnoredContext,
   type ContextMenuItemState,
   type EditorContextChip,
@@ -376,6 +412,7 @@ export type WebviewToExtMessage =
   | { type: 'proposeDiff'; payload: { code: string; language: string } }
   | { type: 'openFilePicker' }
   | { type: 'newChat' }
+  | { type: 'cancelSignIn' }
   | { type: 'openAccount' }
   | { type: 'completeOnboarding' }
   | { type: 'openPermissionDocs' }
@@ -500,6 +537,7 @@ export type ExtToWebviewMessage =
       };
     }
   | { type: 'sessionNotice'; payload: { message: string } }
+  | { type: 'signInPending'; payload: PendingSignInView | null }
   | { type: 'streamReplaced'; payload: { text: string } }
   | { type: 'sideQuestionDelta'; payload: { requestId: string; delta: string } }
   | {
@@ -628,7 +666,13 @@ export type ExtToWebviewMessage =
       payload: {
         trustMode: Exclude<DeveloperSessionTrustMode, 'unknown'>;
         provider?: string;
+        /** Present on a your-key route until the CLI's key list has answered. */
+        keyStatus?: 'checking';
       };
+    }
+  | {
+      type: 'sessionKeyStatus';
+      payload: { status: 'configured' | 'missing' | 'unknown' };
     }
   | {
       type: 'composerDraft';
@@ -696,13 +740,10 @@ export type ExtToWebviewMessage =
   | {
       type: 'modelPickerData';
       payload: {
-        groups: Array<{
-          label: string;
-          description: string;
-          boundary: 'local' | 'byok' | 'cloud' | 'unavailable';
-          models: Array<{ id: string; label: string; description: string; disabled?: boolean }>;
-        }>;
+        groups: ModelPickerGroup[];
         currentModel: string;
+        /** Updates a sheet already open; a closed sheet stays closed. */
+        refresh?: true;
       };
     }
   | { type: 'diffProposed'; payload: { sessionId: string; filePath: string } }
@@ -1019,6 +1060,11 @@ interface ReplyBookmark {
 const REPLY_BOOKMARKS_KEY = 'agiWorkforce.replyBookmarks';
 const MODEL_EFFORTS_KEY = 'agiWorkforce.modelReasoningEfforts';
 const EDIT_AUTOMATICALLY_THREADS_KEY = 'agiWorkforce.editAutomaticallyThreads';
+/** How long the model sheet waits for local models before it opens without them. */
+const MODEL_PICKER_LOCAL_BUDGET_MS = 1_500;
+const UNSENT_MESSAGE_KEY_PREFIX = 'agiWorkforce.unsentMessage.';
+/** An unsent message older than this is not offered back. */
+const UNSENT_MESSAGE_MAX_AGE_MS = 24 * 60 * 60_000;
 const MAX_REPLY_BOOKMARKS = 100;
 let replyBookmarkWrites: Promise<unknown> = Promise.resolve();
 let modelEffortWrites: Promise<unknown> = Promise.resolve();
@@ -1083,6 +1129,8 @@ export class ChatStateManager {
   private _lastUserTurn?: ChatTurn;
   private _mode: AgentMode | undefined;
   private _editAutomatically = false;
+  /** Threads whose "Connecting MCP servers…" row is showing. */
+  private readonly _mcpConnecting = new Set<string>();
   private _effortLadder: readonly DeveloperReasoningEffort[] = developerEffortLadder(false);
   private _nextEffort?: { model: string; effort: DeveloperReasoningEffort };
   private _meterCollapsed = false;
@@ -1114,6 +1162,16 @@ export class ChatStateManager {
   private _localServers: NonNullable<LocalModelListResponse['localServers']> = [];
   /** Models the CLI can run here on the user's own key or a local runtime. */
   private _hostRunnable: ReadonlySet<string> = new Set();
+  /**
+   * A session started here that has not answered yet. A model picked while it
+   * is the open chat is the user's next default, not a choice for a
+   * conversation that has nothing in it: otherwise the first run's failed Auto
+   * turn turned the user's local pick into a one-chat choice that New chat
+   * silently dropped.
+   */
+  private _unansweredThreadId: string | undefined;
+  /** The workspace runtime the last local-model listing came from. */
+  private _discoveryRuntime: LocalRuntimeClient | undefined;
   private _runtimeReady = false;
   /** Why the CLI could not start, kept so a refusal can say so before a plan check. */
   private _cliMissingMessage: string | undefined;
@@ -1172,6 +1230,19 @@ export class ChatStateManager {
     this._cliCapabilities = new CliCapabilityAdapter(this._localRuntimes);
     this._editorContextListeners.push(
       onApprovalAnsweredOnPhone((answer) => this._approvalAnsweredOnPhone(answer)),
+      // A device sign-in waiting for approval shows in the chat, with its code and Cancel
+      // (VSCODE-SIGNIN-SIDEBAR-NO-PROGRESS-01).
+      onDidChangePendingSignIn((pending) =>
+        this._post({ type: 'signInPending', payload: pending }),
+      ),
+      // A plan changed in the browser redraws the header and the usage meter here without a
+      // reload; the model picker reads the tier each time it opens (A4).
+      onDidChangeAccountTier(() => {
+        void this._followAccountTierChange();
+      }),
+      onDidSettleAccountChoice(() => {
+        void this.refreshAccountPresentation();
+      }),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('agiWorkforce.agent.effort')) {
           this._syncEffortFromConfiguration();
@@ -1222,7 +1293,10 @@ export class ChatStateManager {
   async selectModel(modelId: string): Promise<'conversation' | 'default'> {
     this._resumeAttemptSeq++;
     const model = this._normalizeModelSelection(modelId);
-    const scope = this._thread === undefined ? 'default' : 'conversation';
+    const scope =
+      this._thread === undefined || this._thread.id === this._unansweredThreadId
+        ? 'default'
+        : 'conversation';
     if (scope === 'default') {
       await vscode.workspace
         .getConfiguration('agiWorkforce')
@@ -1415,6 +1489,8 @@ export class ChatStateManager {
         if (this._context.globalState.get<boolean>(ONBOARDING_SEEN_KEY) === true) {
           this._post({ type: 'hideOnboarding' });
         }
+        this._post({ type: 'signInPending', payload: currentPendingSignIn() });
+        await this._restoreUnsentMessage();
         await this._discoverLocalModels(this._thread?.runtime);
         const model =
           this._thread === undefined
@@ -1563,6 +1639,7 @@ export class ChatStateManager {
       }
 
       case 'cancel': {
+        void this._workspaceState?.update(this._unsentMessageKey(), undefined);
         this._resumeAttemptSeq++;
         this._dropSteeringSends('Steer cancelled by Stop.');
         trackProductEvent('generation_stopped', this._thread?.trustMode);
@@ -1592,7 +1669,13 @@ export class ChatStateManager {
         break;
       }
 
+      case 'cancelSignIn': {
+        cancelPendingSignIn();
+        break;
+      }
+
       case 'newChat': {
+        void this._workspaceState?.update(this._unsentMessageKey(), undefined);
         this._resumeAttemptSeq++;
         this._startNewEpoch(null);
         this._dropQueuedSends('Queued follow-up cancelled by New Chat.');
@@ -2023,144 +2106,20 @@ export class ChatStateManager {
       }
 
       case 'openModelPopover': {
-        const localModels = await this._discoverLocalModels();
-        const currentModel = this._activeModel;
-        const tier = await resolveTier(this._context);
-        // No thread route here: a sidebar turn on another provider starts a new
-        // session, so the active thread's route must not relock or widen the list.
-        const allItems = buildGroupedQuickPickItems(tier, undefined, this._hostRunnable);
-        const groups: Array<{
-          label: string;
-          description: string;
-          boundary: 'local' | 'byok' | 'cloud' | 'unavailable';
-          models: Array<{ id: string; label: string; description: string; disabled?: boolean }>;
-        }> = [];
-        const autoItem = allItems.find((item) => item.modelId === 'auto');
-        if (autoItem?.modelId !== undefined) {
-          const autoBoundary =
-            tier === 'byok' ? 'byok' : autoItem.disabled === true ? 'unavailable' : 'cloud';
-          groups.push({
-            label: 'Recommended',
-            description:
-              autoBoundary === 'byok'
-                ? 'Auto uses your configured providers; requests go directly to them'
-                : autoBoundary === 'cloud'
-                  ? 'Auto routes within your Managed Cloud plan'
-                  : tier === undefined || tier === 'local'
-                    ? 'Sign in or add a provider key to use Auto'
-                    : managedAutoUnlockText(),
-            boundary: autoBoundary,
-            models: allItems
-              .filter(
-                (item): item is typeof item & { modelId: string } =>
-                  item.modelId !== undefined && isAutoPickerModelId(item.modelId),
-              )
-              .map((item) => ({
-                id: item.modelId,
-                label: item.label.replace(/^\$\([^)]+\)\s*/, ''),
-                description: item.description ?? '',
-                ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
-              })),
-          });
+        // The cloud and Auto rows come from the catalog and the plan, so the sheet opens at once;
+        // only the local rows wait for the runtime, which a cold start can hold for many seconds
+        // (VSCODE-PICKER-WAITS-FOR-RUNTIME-01).
+        const discovery = this._discoverLocalModels();
+        const early = await Promise.race([
+          discovery.then((models) => ({ models })),
+          new Promise<undefined>((resolve) => setTimeout(resolve, MODEL_PICKER_LOCAL_BUDGET_MS)),
+        ]);
+        if (early !== undefined) {
+          await this._postModelPicker(early.models);
+        } else {
+          await this._postModelPicker('starting');
+          await this._postModelPicker(await discovery, { refresh: true });
         }
-        groups.push({
-          label: 'On this device',
-          description: 'Ollama and LM Studio stay inside the local runtime',
-          boundary: 'local',
-          models: [
-            ...(localModels.length > 0
-              ? localModels.map((model) => ({
-                  id: model.id,
-                  label: model.id,
-                  description:
-                    model.provider === 'ollama' ? 'Ollama · On device' : 'LM Studio · On device',
-                }))
-              : this._localServers.length > 0
-                ? []
-                : [
-                    {
-                      id: '__local_setup__',
-                      label: 'No local models found',
-                      description: 'Start Ollama or LM Studio and load a model',
-                      disabled: true,
-                    },
-                  ]),
-            ...this._localServers
-              .filter((server) => localModels.length === 0 || server.health !== 'running')
-              .map((server) => ({
-                id: `__local_setup__${server.provider}`,
-                label: LOCAL_SERVER_NAMES[server.provider],
-                description: localServerHealthText(server),
-                disabled: true,
-              })),
-          ],
-        });
-        let currentGroup:
-          | {
-              label: string;
-              description: string;
-              boundary: 'local' | 'byok' | 'cloud' | 'unavailable';
-              models: Array<{ id: string; label: string; description: string; disabled?: boolean }>;
-            }
-          | undefined;
-
-        const manualGroups: Array<{ group: (typeof groups)[number]; heading: string }> = [];
-
-        for (const item of allItems) {
-          if (item.modelId !== undefined && isAutoPickerModelId(item.modelId)) continue;
-          if (item.kind === vscode.QuickPickItemKind.Separator) {
-            if (item.label !== '') {
-              currentGroup = { label: '', description: '', boundary: 'unavailable', models: [] };
-              groups.push(currentGroup);
-              manualGroups.push({ group: currentGroup, heading: item.label });
-            }
-          } else if (item.modelId !== undefined) {
-            if (currentGroup === undefined) {
-              currentGroup = {
-                label: 'Availability resolving',
-                description: 'The selected model is revalidated before every turn',
-                boundary: 'unavailable',
-                models: [],
-              };
-              groups.push(currentGroup);
-            }
-            currentGroup.models.push({
-              id: item.modelId,
-              label: item.label.replace(/^\$\([^)]+\)\s*/, ''),
-              description: item.description ?? '',
-              ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
-            });
-          }
-        }
-
-        for (const { group, heading } of manualGroups) {
-          // On a plan without managed editor models, a usable row can only be
-          // one the CLI runs on the user's own key.
-          const ownKeyGroup = group.models.some((model) => model.disabled !== true);
-          group.boundary = isManagedModelAccessBlocked(tier)
-            ? ownKeyGroup
-              ? 'byok'
-              : 'unavailable'
-            : tier === 'byok'
-              ? 'byok'
-              : 'cloud';
-          group.label =
-            group.boundary === 'byok'
-              ? `Your providers · ${heading}`
-              : group.boundary === 'cloud'
-                ? `Managed Cloud · ${heading}`
-                : `Unavailable · ${heading}`;
-          group.description =
-            group.boundary === 'byok'
-              ? 'Requests go directly to this provider using your key'
-              : group.boundary === 'cloud'
-                ? 'Prompts are sent to AGI infrastructure under your plan'
-                : tier === 'local'
-                  ? 'Sign in or add a provider key to unlock these models'
-                  : managedModelUnlockText();
-        }
-
-        this._post({ type: 'modelPickerData', payload: { groups, currentModel } });
         break;
       }
 
@@ -2285,8 +2244,11 @@ export class ChatStateManager {
       }
 
       case 'proposeDiff': {
-        const { code, language } = (
-          msg as { type: 'proposeDiff'; payload: { code: string; language: string } }
+        const { code, language, replyKey } = (
+          msg as {
+            type: 'proposeDiff';
+            payload: { code: string; language: string; replyKey?: string };
+          }
         ).payload;
         const editor = workingTextEditor();
         if (editor === undefined) {
@@ -2316,7 +2278,9 @@ export class ChatStateManager {
             proposal.originalText,
             proposal.newText,
             proposal.range,
-            { filePath },
+            // Code blocks applied from one reply are one batch, so the file shows Accept or
+            // Reject Entire Batch once two of them wait (VSCODE-BATCH-DIFF-CODELENS-UNREACHABLE-01).
+            { filePath, ...(replyKey === undefined ? {} : { batchId: `reply:${replyKey}` }) },
           );
           this._post({
             type: 'diffProposed',
@@ -2336,9 +2300,13 @@ export class ChatStateManager {
   }
 
   public async pushAccountStatus(shouldPost: () => boolean = () => true): Promise<void> {
+    // First, so a session borrowed from a CLI that no longer holds it is dropped before the state
+    // is read: otherwise the header keeps an account no chat can run on.
+    const cli = await resolveAccountPresence(this._secrets, this._cliCapabilities);
     const state = await getAccountAuthState(this._secrets);
-    if (state.status !== 'signed-in') {
-      const cli = await resolveAccountPresence(this._secrets, this._cliCapabilities);
+    // Signed in as different accounts: chats run and bill as the agent's, so only that one shows
+    // (VSCODE-EDITOR-CLI-ACCOUNT-MISMATCH-01).
+    if (state.status !== 'signed-in' || cli.mismatch !== undefined) {
       if (cli.source === 'cli' && cli.cli !== undefined) {
         await recordAccountIdentityTier(this._context, cli.cli.tier, null);
         if (shouldPost()) {
@@ -2357,6 +2325,14 @@ export class ChatStateManager {
             },
           });
         }
+        return;
+      }
+      // Asking for the token just adopted the CLI's session as the editor's
+      // own. The state read above predates that, and posting it would show
+      // "Sign in" to someone whose chat, usage and projects already run on
+      // their account, with nothing later to correct it.
+      if (cli.signedIn && (await getAccountAuthState(this._secrets)).status === 'signed-in') {
+        await this.pushAccountStatus(shouldPost);
         return;
       }
       if (shouldPost()) {
@@ -2408,6 +2384,18 @@ export class ChatStateManager {
           ? { denied: false }
           : { denied: true, title: denial.title, message: denial.message },
     });
+  }
+
+  /**
+   * A plan changed in the browser: the agent drops the plan and model list it keeps for a few
+   * minutes, the header and meter redraw, and the models the agent can run on the plan are read
+   * again, so Select Model and the picker stop offering an upgrade the plan already has (A4).
+   */
+  private async _followAccountTierChange(): Promise<void> {
+    await refreshAgentPlan(this._cliCapabilities);
+    await this.refreshAccountPresentation();
+    const runtime = this._thread?.runtime ?? this._discoveryRuntime;
+    if (runtime !== undefined) await this._discoverLocalModels(runtime).catch(() => undefined);
   }
 
   public async refreshAccountPresentation(): Promise<void> {
@@ -2819,6 +2807,236 @@ export class ChatStateManager {
   }
 
   private _restoreKey: string | undefined;
+
+  /** Posts the model sheet's groups; `'starting'` while the local runtime is still coming up. */
+  private async _postModelPicker(
+    localModels: LocalModelSummary[] | 'starting',
+    { refresh = false }: { refresh?: boolean } = {},
+  ): Promise<void> {
+    const currentModel = this._activeModel;
+    const tier = await resolveTier(this._context);
+    // The provider keys come from the runtime too, so the first sheet, posted while the runtime
+    // is still starting, leaves them for the refresh.
+    const configuredKeys =
+      localModels !== 'starting' && (tier === 'byok' || isManagedModelAccessBlocked(tier))
+        ? await this._configuredProviderKeys(this._thread?.runtime ?? this._discoveryRuntime)
+        : undefined;
+    // No thread route here: a sidebar turn on another provider starts a new
+    // session, so the active thread's route must not relock or widen the list.
+    const allItems = buildGroupedQuickPickItems(tier, undefined, this._hostRunnable);
+    const groups: ModelPickerGroup[] = [];
+    const autoItem = allItems.find((item) => item.modelId === 'auto');
+    if (autoItem?.modelId !== undefined) {
+      const autoBoundary =
+        tier === 'byok' ? 'byok' : autoItem.disabled === true ? 'unavailable' : 'cloud';
+      const noProviderKey = configuredKeys !== undefined && configuredKeys.size === 0;
+      groups.push({
+        kind: 'auto',
+        label: 'Recommended',
+        description:
+          autoBoundary === 'byok' && noProviderKey
+            ? 'Sign in to AGI or add a provider key to use Auto'
+            : autoBoundary === 'byok'
+              ? 'Auto uses your configured providers; requests go directly to them'
+              : autoBoundary === 'cloud'
+                ? 'Auto routes within your Managed Cloud plan'
+                : tier === undefined || tier === 'local'
+                  ? 'Sign in or add a provider key to use Auto'
+                  : managedAutoUnlockText(),
+        boundary: autoBoundary,
+        models: allItems
+          .filter(
+            (item): item is typeof item & { modelId: string } =>
+              item.modelId !== undefined && isAutoPickerModelId(item.modelId),
+          )
+          .map((item) => ({
+            id: item.modelId,
+            label: item.label.replace(/^\$\([^)]+\)\s*/, ''),
+            description: item.description ?? '',
+            ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
+          })),
+      });
+    }
+    groups.push({
+      kind: 'local',
+      label: ON_DEVICE_GROUP_LABEL,
+      description: 'Ollama and LM Studio stay inside the local runtime',
+      boundary: 'local',
+      models: [
+        ...(localModels === 'starting'
+          ? [
+              {
+                id: '__local_setup__starting',
+                label: 'Starting the local runtime…',
+                description: 'Local models appear here once it is ready',
+                disabled: true,
+              },
+            ]
+          : localModels.length > 0
+            ? localModelPickerRows(localModels)
+            : this._localServers.length > 0
+              ? []
+              : [
+                  {
+                    id: '__local_setup__',
+                    label: 'No local models found',
+                    description: 'Start Ollama or LM Studio and load a model',
+                    disabled: true,
+                  },
+                ]),
+        ...this._localServers
+          .filter(
+            (server) =>
+              localModels !== 'starting' &&
+              (localModels.length === 0 || server.health !== 'running'),
+          )
+          .map((server) => ({
+            id: `__local_setup__${server.provider}`,
+            label: LOCAL_SERVER_NAMES[server.provider],
+            description: localServerHealthText(server),
+            disabled: true,
+          })),
+      ],
+    });
+    let currentGroup: ModelPickerGroup | undefined;
+
+    const manualGroups: Array<{ group: (typeof groups)[number]; heading: string }> = [];
+
+    for (const item of allItems) {
+      if (item.modelId !== undefined && isAutoPickerModelId(item.modelId)) continue;
+      if (item.kind === vscode.QuickPickItemKind.Separator) {
+        if (item.label !== '') {
+          currentGroup = {
+            kind: 'models',
+            label: '',
+            description: '',
+            boundary: 'unavailable',
+            models: [],
+          };
+          groups.push(currentGroup);
+          manualGroups.push({ group: currentGroup, heading: item.label });
+        }
+      } else if (item.modelId !== undefined) {
+        if (currentGroup === undefined) {
+          currentGroup = {
+            kind: 'models',
+            label: 'Availability resolving',
+            description: 'The selected model is revalidated before every turn',
+            boundary: 'unavailable',
+            models: [],
+          };
+          groups.push(currentGroup);
+        }
+        currentGroup.models.push({
+          id: item.modelId,
+          label: item.label.replace(/^\$\([^)]+\)\s*/, ''),
+          description: item.description ?? '',
+          ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
+          ...pickerModelFacts(item.modelId),
+        });
+      }
+    }
+
+    for (const { group, heading } of manualGroups) {
+      // On a plan without managed editor models, a usable row can only be
+      // one the CLI runs on the user's own key.
+      const ownKeyGroup = group.models.some((model) => model.disabled !== true);
+      group.boundary = isManagedModelAccessBlocked(tier)
+        ? ownKeyGroup
+          ? 'byok'
+          : 'unavailable'
+        : tier === 'byok'
+          ? 'byok'
+          : 'cloud';
+      // "Using your key" is said only of a provider the CLI holds a key for.
+      // Signed out with no keys, these rows can run nowhere yet.
+      const keyProvider =
+        group.models[0] === undefined ? undefined : modelKeyProvider(group.models[0].id);
+      const keyMissing =
+        group.boundary === 'byok' &&
+        configuredKeys !== undefined &&
+        keyProvider !== undefined &&
+        !configuredKeys.has(keyProvider);
+      if (keyMissing) {
+        group.boundary = 'unavailable';
+        group.models = group.models.map((model) => ({ ...model, disabled: true }));
+      }
+      group.label = keyMissing
+        ? `Needs your key · ${heading}`
+        : group.boundary === 'byok'
+          ? `Your providers · ${heading}`
+          : group.boundary === 'cloud'
+            ? `Managed Cloud · ${heading}`
+            : `Unavailable · ${heading}`;
+      group.description = keyMissing
+        ? `Sign in to AGI to use these on your plan, or add your ${heading} key in Settings`
+        : group.boundary === 'byok'
+          ? 'Requests go directly to this provider using your key'
+          : group.boundary === 'cloud'
+            ? 'Prompts are sent to AGI infrastructure under your plan'
+            : tier === 'local'
+              ? 'Sign in or add a provider key to unlock these models'
+              : managedModelUnlockText();
+    }
+
+    this._post({
+      type: 'modelPickerData',
+      payload: { groups, currentModel, ...(refresh ? { refresh: true as const } : {}) },
+    });
+  }
+
+  /** Whether this chat is in the edit-only posture (Auto for edits, every command asked). */
+  editsAutomatically(): boolean {
+    return this._mode === 'auto' && this._editAutomatically;
+  }
+
+  /** Sets the agent mode the way the composer's mode menu does, consent included. */
+  async chooseAgentMode(mode: AgentMode, editAutomatically: boolean): Promise<void> {
+    await this.handleMessage({
+      type: 'setMode',
+      payload: editAutomatically && mode === 'auto' ? { mode, editAutomatically: true } : { mode },
+    });
+  }
+
+  private _unsentMessageKey(): string {
+    return `${UNSENT_MESSAGE_KEY_PREFIX}${this._restoreKey ?? 'sidebar'}`;
+  }
+
+  /**
+   * Keeps what the user just sent until the runtime accepts the turn, so closing the window
+   * while it still says "Sending" (a cold runtime start can take many seconds) does not lose the
+   * message (VSCODE-UNSENT-MESSAGE-LOST-ON-CLOSE-01).
+   */
+  private async _rememberUnsentMessage(text: string): Promise<void> {
+    if (this._workspaceState === undefined || text.trim() === '') return;
+    await this._workspaceState.update(this._unsentMessageKey(), { text, at: Date.now() });
+  }
+
+  private async _forgetUnsentMessage(text: string): Promise<void> {
+    const saved = this._workspaceState?.get<{ text: string }>(this._unsentMessageKey());
+    if (saved?.text !== text) return;
+    await this._workspaceState?.update(this._unsentMessageKey(), undefined);
+  }
+
+  /** Puts a message the last window never delivered back in the composer, once. */
+  private async _restoreUnsentMessage(): Promise<void> {
+    if (this._workspaceState === undefined) return;
+    if (this._turnLifecycleActive || this._inFlightSend !== undefined) return;
+    const saved = this._workspaceState.get<{ text?: unknown; at?: unknown }>(
+      this._unsentMessageKey(),
+    );
+    if (typeof saved?.text !== 'string' || saved.text.trim() === '') return;
+    await this._workspaceState.update(this._unsentMessageKey(), undefined);
+    if (typeof saved.at === 'number' && Date.now() - saved.at > UNSENT_MESSAGE_MAX_AGE_MS) return;
+    this._post({ type: 'composerDraft', payload: { text: saved.text, references: [] } });
+    this._post({
+      type: 'sessionNotice',
+      payload: {
+        message:
+          'Your last message did not reach AGI before the window closed. It is back in the composer: send it again when you are ready.',
+      },
+    });
+  }
 
   bindRestoreKey(key: string, restore: boolean): void {
     this._restoreKey = key;
@@ -3246,13 +3464,60 @@ export class ChatStateManager {
     provider?: string,
   ): void {
     this._postDictationAvailability();
+    const thread = this._thread;
+    // "Your key" is a claim that a key exists. The CLI names the provider route
+    // even when nothing is saved for it, so the label waits for the key list.
+    const verifyKey = trustMode === 'byok' && provider !== undefined && thread !== undefined;
     this._post({
       type: 'sessionBoundary',
       payload: {
         trustMode,
         ...(provider === undefined ? {} : { provider: providerDisplayLabel(provider) }),
+        ...(verifyKey ? { keyStatus: 'checking' } : {}),
       },
     });
+    if (verifyKey) void this._postSessionKeyStatus(thread, provider);
+  }
+
+  private async _postSessionKeyStatus(
+    thread: DeveloperThreadState,
+    provider: string,
+  ): Promise<void> {
+    const configured = await this._configuredProviderKeys(thread.runtime);
+    if (this._thread !== thread) return;
+    this._post({
+      type: 'sessionKeyStatus',
+      payload: {
+        status:
+          configured === undefined
+            ? 'unknown'
+            : configured.has(provider.toLowerCase())
+              ? 'configured'
+              : 'missing',
+      },
+    });
+  }
+
+  /**
+   * Provider ids the CLI holds a key for, from its own key list. `undefined`
+   * when this CLI does not offer the list or could not read it, so a caller
+   * keeps the route's own word instead of guessing either way.
+   */
+  private async _configuredProviderKeys(
+    runtime: LocalRuntimeClient | undefined,
+  ): Promise<ReadonlySet<string> | undefined> {
+    if (runtime === undefined) return undefined;
+    try {
+      if (!(await runtime.offers('providerKeys'))) return undefined;
+      const list = await runtime.listProviderKeys();
+      return new Set(
+        list.providers
+          .filter((entry) => entry.configured)
+          .map((entry) => entry.provider.toLowerCase()),
+      );
+    } catch {
+      return undefined;
+    }
   }
 
   private _postProviderBadgeForSession(thread: { provider?: string }, fallbackModel: string): void {
@@ -3342,12 +3607,36 @@ export class ChatStateManager {
 
     if (!stillCurrent()) return;
     if (checkpoint) {
+      // Files another chat or a person changed while this reply ran are not its changes: named,
+      // never shown as its diff (G2).
+      const outside = checkpoint.outsideFiles ?? [];
+      if (outside.length > 0) {
+        void vscode.window.showInformationMessage(
+          `${PRODUCT_NAMES.code}: changed outside this chat while it ran, not shown here: ${outside
+            .slice(0, 5)
+            .join(', ')}${outside.length > 5 ? `, and ${outside.length - 5} more` : ''}.`,
+        );
+      }
       if (checkpoint.files.length === 0) {
         void vscode.window.showInformationMessage('This reply has no saved file changes.');
         return;
       }
+      const turnCheckpoint = checkpoint;
       try {
-        await showTurnCheckpointDiff(checkpoint);
+        // VS Code's own diff views: each file before the turn against the file now. A CLI without
+        // checkpoint/file gets the patch as text, as before.
+        const opened = await showTurnCheckpointChanges(turnCheckpoint, (path) =>
+          thread.runtime.readTurnCheckpointFile(thread.id, turnId, path),
+        ).catch(async (error: unknown) => {
+          if (!(error instanceof LocalRuntimeProtocolError)) throw error;
+          await showTurnCheckpointDiff(turnCheckpoint);
+          return undefined;
+        });
+        if (opened !== undefined && opened.skipped.length > 0) {
+          void vscode.window.showInformationMessage(
+            `${PRODUCT_NAMES.code}: binary or very large files are not shown side by side: ${opened.skipped.join(', ')}.`,
+          );
+        }
       } catch {
         void vscode.window.showWarningMessage('Could not open the saved turn diff.');
       }
@@ -3783,7 +4072,7 @@ export class ChatStateManager {
     const thread = this._thread;
     if (thread === undefined) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: open a developer session to see its checkpoints.`,
+        `${PRODUCT_NAMES.code}: this chat has no checkpoints yet. Send a prompt first; a checkpoint is saved with each one.`,
       );
       return;
     }
@@ -3837,6 +4126,12 @@ export class ChatStateManager {
       placeHolder: 'What goes back to this point',
     });
     if (choice === undefined || !this._isCurrentNavigation(navigation, true)) return;
+    if (
+      (choice.restore === 'code' || choice.restore === 'both') &&
+      (await this._restoreFromTurnCheckpoint(thread, navigation, picked, choice.restore))
+    ) {
+      return;
+    }
     const fork = choice.restore === 'fork_and_code';
     const confirmAction = fork ? FORK_AND_REWIND : REWIND;
     const confirmed = await vscode.window.showWarningMessage(
@@ -3887,6 +4182,128 @@ export class ChatStateManager {
     if (files || forkNotice) {
       void vscode.window.showInformationMessage([files, forkNotice].filter(Boolean).join(' '));
     }
+  }
+
+  /**
+   * Restore code (with or without the conversation) from the turn checkpoints, which know what this
+   * chat's own tools wrote: those files are restored; files that changed while a turn ran a command
+   * are offered ticked; files changed after this chat's edit, or by another chat or a person, are
+   * offered unticked; nothing else is touched (G2, VSCODE-CONCURRENT-TURN-CHECKPOINT-CROSSTALK-01).
+   * Returns false when this checkpoint has no turn checkpoint, so the caller rewinds as before.
+   */
+  private async _restoreFromTurnCheckpoint(
+    thread: DeveloperThreadState,
+    navigation: ConversationNavigation,
+    picked: { label: string; checkpoint: { checkpointIndex: number } },
+    restore: 'code' | 'both',
+  ): Promise<boolean> {
+    const runtime = thread.runtime;
+    const base = {
+      threadId: thread.id,
+      turnId: '',
+      checkpointIndex: picked.checkpoint.checkpointIndex,
+      restore,
+    };
+    let preview: Awaited<ReturnType<LocalRuntimeClient['revertThread']>>;
+    try {
+      if (!(await runtime.offers('checkpoints'))) return false;
+      preview = await runtime.revertThread({ ...base, preview: true });
+    } catch (error) {
+      // A checkpoint with no turn checkpoint (no git, or one recorded before it), or a CLI without
+      // thread/revert: the per-file rewind, which also leaves files changed since alone, runs.
+      if (!(error instanceof LocalRuntimeProtocolError) || error.code !== RUNTIME_NOT_FOUND_CODE) {
+        return false;
+      }
+      void vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${error.message}`);
+      return true;
+    }
+    if (!this._isCurrentNavigation(navigation, true)) return true;
+    type FileItem = vscode.QuickPickItem & { path: string };
+    const optional: FileItem[] = [
+      ...preview.changedDuringFiles.map((path) => ({
+        label: path,
+        description: 'Changed while this turn ran, by commands or outside edits',
+        picked: true,
+        path,
+      })),
+      ...preview.changedSinceFiles.map((path) => ({
+        label: path,
+        description: 'Changed after this turn',
+        picked: false,
+        path,
+      })),
+      ...preview.outsideFiles.map((path) => ({
+        label: path,
+        description: 'Changed by another chat or a person',
+        picked: false,
+        path,
+      })),
+    ];
+    let chosen: string[] = preview.changedDuringFiles;
+    if (optional.length > 0) {
+      const selection = await vscode.window.showQuickPick(optional, {
+        canPickMany: true,
+        title: `${PRODUCT_NAMES.code}, Rewind to “${picked.label}”`,
+        placeHolder:
+          preview.writtenFiles.length > 0
+            ? `${preview.writtenFiles.length} file(s) this chat wrote are restored. Tick any of these to restore too.`
+            : 'Tick the files to restore. Nothing else is changed.',
+      });
+      if (selection === undefined || !this._isCurrentNavigation(navigation, true)) return true;
+      chosen = selection.map((item) => item.path);
+    }
+    const restoring = [...preview.writtenFiles, ...chosen];
+    if (restoring.length === 0 && restore === 'code') {
+      void vscode.window.showInformationMessage(
+        `${PRODUCT_NAMES.code}: nothing to restore. No file this chat wrote has changed since that point.`,
+      );
+      return true;
+    }
+    const named = restoring.slice(0, 10).join('\n');
+    const more = restoring.length > 10 ? `\n…and ${restoring.length - 10} more` : '';
+    const confirmed = await vscode.window.showWarningMessage(
+      `Rewind to “${picked.label}”?`,
+      {
+        modal: true,
+        detail: [
+          restoring.length > 0 ? `These files go back to how they were:\n${named}${more}` : '',
+          restore === 'both'
+            ? 'Every later message is removed from the session. This cannot be undone.'
+            : 'The conversation stays as it is.',
+          'Files you did not tick are left as they are.',
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
+      },
+      REWIND,
+    );
+    if (confirmed !== REWIND || !this._isCurrentNavigation(navigation)) return true;
+    let outcome: Awaited<ReturnType<LocalRuntimeClient['revertThread']>>;
+    try {
+      outcome = await runtime.revertThread({ ...base, alsoRestore: chosen });
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return true;
+    }
+    if (restore === 'both' && this._isCurrentNavigation(navigation)) {
+      await this._resumeConversation(thread.id, navigation.attempt, navigation);
+    }
+    const restored = outcome.files.length;
+    void vscode.window.showInformationMessage(
+      [
+        restored > 0 ? tPlural('checkpoints.filesRestored', restored) : '',
+        outcome.skippedFiles.length > 0
+          ? tPlural('checkpoints.skippedFiles', outcome.skippedFiles.length, {
+              files: outcome.skippedFiles.join(', '),
+            })
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || `${PRODUCT_NAMES.code}: the conversation went back to that point.`,
+    );
+    return true;
   }
 
   sessionDisallowedTools(): readonly string[] {
@@ -3974,7 +4391,7 @@ export class ChatStateManager {
     const thread = this._thread;
     if (thread === undefined) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: open a developer session to summarize it.`,
+        `${PRODUCT_NAMES.code}: there is nothing to summarize yet. Send a prompt first.`,
       );
       return;
     }
@@ -4161,7 +4578,7 @@ export class ChatStateManager {
     const thread = this._thread;
     if (thread === undefined) {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: open a developer session to export it.`,
+        `${PRODUCT_NAMES.code}: there is nothing to export yet. Send a prompt first, or open a chat from Recent chats.`,
       );
       return;
     }
@@ -4228,7 +4645,14 @@ export class ChatStateManager {
         ? this._contextUsage
         : undefined;
     const contextWindow = usage?.contextWindow ?? catalogContextWindow(model);
-    const account = await this._cliCapabilities.accountStatus();
+    // The editor's own sign-in counts first: the CLI may be missing or signed out while the
+    // editor is signed in (VSCODE-STATUS-CLI-UNREACHABLE-01).
+    const presence = await resolveAccountPresence(this._secrets, this._cliCapabilities);
+    const account = presence.signedIn ? undefined : await this._cliCapabilities.accountStatus();
+    const identity =
+      presence.source === 'extension'
+        ? await fetchAccountIdentity(this._secrets).catch(() => undefined)
+        : undefined;
     const workspace = await getActiveWorkspaceFolder();
     const runtime =
       thread?.runtime ??
@@ -4290,10 +4714,11 @@ export class ChatStateManager {
       },
       {
         label: '$(account) Account',
-        description:
-          account.status === 'ok' && account.value.signedIn
-            ? (account.value.email ?? 'Signed in')
-            : 'Not signed in',
+        description: presence.signedIn
+          ? (presence.cli?.email ?? identity?.email ?? identity?.displayName ?? 'Signed in')
+          : account?.status === 'ok'
+            ? 'Not signed in'
+            : 'Not checked: the AGI CLI did not answer',
         detail: 'Select for plan limits and usage',
         run: () => vscode.commands.executeCommand('agi-workforce.showAccountUsage'),
       },
@@ -4534,9 +4959,14 @@ export class ChatStateManager {
 
   private async _discoverLocalModels(runtime?: LocalRuntimeClient): Promise<LocalModelSummary[]> {
     try {
-      let activeRuntime = runtime;
+      // An open chat lists models and reports status from its own runtime: in a multi-root
+      // window the editor's folder may be another root, whose runtime starting slowly or
+      // failing must not disable this chat (VSCODE-MULTIROOT-SECOND-RUNTIME-DISABLES-CHAT-01).
+      let activeRuntime = runtime ?? this._thread?.runtime;
       if (activeRuntime === undefined) {
-        const workspace = await getActiveWorkspaceFolder();
+        // Background discovery: a multi-root window must not be asked to pick a folder at
+        // startup (VSCODE-MULTIROOT-STARTUP-PICKER-01).
+        const workspace = getDefaultWorkspaceFolder();
         if (workspace === undefined) {
           this._runtimeReady = false;
           this._localModelProviders.clear();
@@ -4567,6 +4997,7 @@ export class ChatStateManager {
         activeRuntime = this._localRuntimes.forWorkspace(workspace.uri.fsPath);
       }
       const response = await activeRuntime.listLocalModels();
+      this._discoveryRuntime = activeRuntime;
       this._localModelProviders.clear();
       for (const model of response.models) {
         this._localModelProviders.set(model.id, model.provider);
@@ -4768,6 +5199,7 @@ export class ChatStateManager {
     };
     this._dismissedEditorContext.clear();
     this._lastUserTurn = { role: 'user', text, references: request.references };
+    void this._rememberUnsentMessage(text);
     void this.pushEditorContext();
 
     if (
@@ -4797,6 +5229,7 @@ export class ChatStateManager {
         !Config.requireShellApproval() &&
         (await this._trySteerActiveTurn(request))
       ) {
+        void this._forgetUnsentMessage(text);
         return;
       }
       this._enqueueSend(request, 'queued');
@@ -4825,6 +5258,9 @@ export class ChatStateManager {
         this._cancelRequested = false;
         this._inFlightSend = current;
         const started = await this._runSendMessage(current, queued, conversationEpoch);
+        // Whatever the outcome (answered, refused with an error the user saw, or stopped), the
+        // message is no longer one the window might lose.
+        void this._forgetUnsentMessage(current.text);
         if (!started && queued && conversationEpoch === this._conversationEpoch) {
           this._post({
             type: 'followUpStatus',
@@ -5284,6 +5720,7 @@ export class ChatStateManager {
           updatedAt: thread.updatedAt,
         };
         threadCreated = true;
+        this._unansweredThreadId = thread.id;
         this._post({ type: 'composerThreadStarted', payload: { threadId: thread.id } });
         this._rememberOpenThread();
         if (this._editAutomatically) await this._rememberEditAutomatically(thread.id);
@@ -5461,7 +5898,19 @@ export class ChatStateManager {
         const memoryInput = buildMemoryContextInput(
           (await getAccountMemoryStore()?.turnFacts()) ?? [],
         );
-        const editorContext = await withholdGitIgnoredContext(await request.editorContext);
+        // A typed "remember …" or "forget …" runs before the turn, and the server's note on
+        // what it did goes in with the prompt (MEMORY-COMMANDS-VSCODE-01).
+        const memoryCommandInput = await runTurnMemoryCommand(
+          request.text,
+          getAccountMemoryStore(),
+          { projectId: activeProject?.id },
+        );
+        // A file active in another root of the window goes in with its contents, as an @mention
+        // of it would, instead of being dropped (VSCODE-CROSS-ROOT-ACTIVE-FILE-DROPPED-01).
+        const editorContext = await editorContextForSession(
+          await withholdGitIgnoredContext(await request.editorContext),
+          cwd,
+        );
         const contextFiles = await contextFilesForWorkspace(cwd, editorContext.contextFiles);
         const editorContextInputs: UserInput[] = editorContext.texts.map((text) => ({
           type: 'text',
@@ -5491,6 +5940,7 @@ export class ChatStateManager {
             ...(customInstructionInput === undefined ? [] : [customInstructionInput]),
             ...(styleInput === undefined ? [] : [styleInput]),
             ...typedInputs,
+            ...(memoryCommandInput === undefined ? [] : [memoryCommandInput]),
             ...editorContextInputs,
             ...mentionInputs,
             ...(memoryInput === undefined ? [] : [memoryInput]),
@@ -5519,6 +5969,7 @@ export class ChatStateManager {
           startTurn.then((turn) => ({ kind: 'started' as const, turn })),
           preStartOverflow.then(() => ({ kind: 'overflow' as const })),
         ]);
+        if (startOutcome.kind === 'started') void this._forgetUnsentMessage(text);
         if (startOutcome.kind === 'overflow') {
           void startTurn
             .then((turn) => {
@@ -6375,6 +6826,52 @@ export class ChatStateManager {
     this._post({ type: 'subagents', payload: { tasks: [...this._subagents.values()] } });
   }
 
+  /**
+   * Stop ends the reply, not the commands the agent deliberately started in the background,
+   * which keep running and can still change files. Says so right away and offers to end them
+   * (VSCODE-STOP-LEAVES-BACKGROUND-COMMANDS-01).
+   */
+  private async _offerToStopBackgroundCommands(
+    runtime: LocalRuntimeClient,
+    threadId: string,
+  ): Promise<void> {
+    let running: Array<{ id: string; command: string }>;
+    try {
+      running = (await runtime.listBackgroundCommands(threadId)).commands.filter(
+        (command) => command.state === 'running',
+      );
+    } catch {
+      return;
+    }
+    if (running.length === 0) return;
+    const named = running
+      .slice(0, 2)
+      .map((command) => command.command.slice(0, 80))
+      .join('; ');
+    const stopAll = running.length === 1 ? 'Stop it' : 'Stop them';
+    const choice = await vscode.window.showWarningMessage(
+      running.length === 1
+        ? `${PRODUCT_NAMES.code}: the reply stopped, but a command it started is still running in the background: ${named}`
+        : `${PRODUCT_NAMES.code}: the reply stopped, but ${running.length} commands it started are still running in the background: ${named}${running.length > 2 ? '; …' : ''}`,
+      stopAll,
+      'Keep running',
+    );
+    if (choice !== stopAll) return;
+    const failed: string[] = [];
+    for (const command of running) {
+      try {
+        await runtime.stopBackgroundCommand(threadId, command.id);
+      } catch {
+        failed.push(command.id);
+      }
+    }
+    if (failed.length > 0) {
+      void vscode.window.showErrorMessage(
+        `${PRODUCT_NAMES.code}: could not stop ${failed.join(', ')}. Open Background Commands to try again.`,
+      );
+    }
+  }
+
   private async _openBackgroundCommands(): Promise<void> {
     const thread = this._thread;
     if (!thread) {
@@ -6723,6 +7220,30 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'mcp_status') {
+      // A turn waits for the thread's MCP servers to connect before it starts, which can take
+      // as long as a server's start timeout; say so instead of showing only "Sending"
+      // (VSCODE-MCP-WAIT-SILENT-01).
+      const progressId = `mcp-connect-${event.threadId}`;
+      if (event.status === 'loading') {
+        this._mcpConnecting.add(event.threadId);
+        this._post({
+          type: 'progressUpdate',
+          payload: { progressId, summary: 'Connecting MCP servers…', status: 'running' },
+        });
+        return;
+      }
+      if (this._mcpConnecting.has(event.threadId)) {
+        this._mcpConnecting.delete(event.threadId);
+        this._post({
+          type: 'progressUpdate',
+          payload: {
+            progressId,
+            summary:
+              event.status === 'ready' ? 'MCP servers connected' : 'MCP servers did not connect',
+            status: event.status === 'ready' ? 'completed' : 'failed',
+          },
+        });
+      }
       if (event.status === 'unavailable') {
         this._post({
           type: 'token',
@@ -6937,6 +7458,7 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'turn_completed') {
+      if (this._unansweredThreadId === event.threadId) this._unansweredThreadId = undefined;
       this._expirePendingApprovals(event.turnId);
       const servedModel = this._servedModelByTurn.get(event.turnId);
       this._servedModelByTurn.delete(event.turnId);
@@ -7028,7 +7550,15 @@ export class ChatStateManager {
     this._clearTurnWrites(event.turnId);
     if (event.failure !== undefined && event.failure !== null) {
       this._recoveryHref = safeRecoveryHref(event.failure.recoveryHref);
-      this._post({ type: 'error', payload: presentTurnFailure(event.failure) });
+      const failedOnDevice =
+        this._thread?.id === event.threadId && this._thread.trustMode === 'local';
+      this._post({
+        type: 'error',
+        payload: withOnDeviceAlternative(
+          presentTurnFailure(event.failure),
+          failedOnDevice ? [] : [...this._localModelProviders.keys()],
+        ),
+      });
     } else {
       // A runtime too old to send `failure` says nothing about the cause, so the
       // category stays unknown; resending is still the only move the user has.
@@ -7048,7 +7578,49 @@ export class ChatStateManager {
     return true;
   }
 
+  /**
+   * Stop means stop: follow-ups queued behind the stopped turn are not sent. Their text goes back
+   * to the composer, their attachments with it, and the chat says how many were held
+   * (VSCODE-STOP-SENDS-QUEUED-FOLLOWUP-01). A turn that ends on its own still sends them.
+   */
+  private _holdQueuedSendsAfterStop(): void {
+    const held: PendingChatSend[] = [];
+    for (const command of this._sendQueue.dequeueAll()) {
+      const request = this._releaseQueuedPayload(command.id);
+      if (request !== undefined && request.cancelled !== true) held.push(request);
+    }
+    if (held.length === 0) return;
+    const message =
+      held.length === 1
+        ? 'Stopped. 1 queued message was not sent. It is back in the composer.'
+        : `Stopped. ${held.length} queued messages were not sent. They are back in the composer.`;
+    for (const request of held) {
+      request.cancelled = true;
+      const attachmentIds = request.attachments.map((entry) => entry.id);
+      this._pendingAttachments.push(...request.attachments.splice(0));
+      if (attachmentIds.length > 0) {
+        this._post({ type: 'attachmentsReleased', payload: { ids: attachmentIds } });
+      }
+      this._post({
+        type: 'followUpStatus',
+        payload: {
+          kind: 'cancelled',
+          message,
+          queueDepth: 0,
+          attachmentIds: [],
+          clientMessageId: request.clientMessageId,
+        },
+      });
+    }
+    this._post({
+      type: 'composerDraft',
+      payload: { text: held.map((request) => request.text).join('\n\n'), references: [] },
+    });
+    this._post({ type: 'sessionNotice', payload: { message } });
+  }
+
   private async _interruptActiveTurn(): Promise<void> {
+    this._holdQueuedSendsAfterStop();
     const active = this._activeTurn;
     if (active === undefined) {
       this._cancelRequested = true;
@@ -7069,6 +7641,7 @@ export class ChatStateManager {
       // This can reach the view before the CLI's turn_interrupted event, so it
       // carries the stop too; whichever arrives first marks the reply.
       if (ownsView()) this._post({ type: 'done', payload: { stopped: true } });
+      void this._offerToStopBackgroundCommands(active.runtime, active.threadId);
     } catch (error) {
       if (ownsView()) {
         this._postError(

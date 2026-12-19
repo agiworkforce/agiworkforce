@@ -26,7 +26,10 @@ driven by the AGI CLI running on your own machine.
 - **AGI CLI 0.0.1 or newer** available as `agi` on your `PATH`. Chat, agent
   runs, and session history all run through the local `agi app-server`
   process. Run **AGI Code: Install AGI CLI** to install it, or point
-  `agiWorkforce.cliPath` at a binary you already have.
+  `agiWorkforce.cliPath` at a binary you already have. Asking before a command
+  reads outside the workspace or a secret file, approving project MCP servers,
+  and restoring one turn's changes need the latest AGI CLI; an older CLI still
+  runs chats and edits without them.
 - A trusted workspace. In a restricted workspace, the local `agi app-server`
   process is not started, so chat, agent runs, and session history wait until
   you trust the folder; git and terminal commands and inline completions are
@@ -42,7 +45,7 @@ driven by the AGI CLI running on your own machine.
 1. Install the extension and open a folder you trust.
 2. Make sure `agi` runs from your terminal, or run **AGI Code: Install AGI CLI**.
 3. Click the **AGI Code** icon in the Activity Bar, or press
-   `Ctrl+Shift+A` (`Cmd+Shift+A` on macOS).
+   `Ctrl+Shift+A` (`Cmd+Shift+A` on macOS) or `Ctrl+Esc` (`Cmd+Esc` on macOS).
 4. Ask a question, or type `@agi` in VS Code's own Chat view.
 
 Run **AGI Code: Show Getting Started** at any time to reopen the
@@ -68,13 +71,17 @@ proposed change, `Ctrl/Cmd+Shift+A` or `Ctrl/Cmd+Shift+Enter` accepts it and
 usual meaning.
 `agiWorkforce.autoApplyFixes` is off by default.
 
-**Agent modes with explicit approval.** `ask` confirms edits and commands.
-`auto` (the default) reads and edits workspace files without asking, while
-running commands and changing git hooks or MCP settings still ask first.
-`plan` proposes a plan before editing, and `bypass` skips approval prompts only
-after you confirm the risk. Use the composer control or
-**AGI Code: Choose Agent Mode**; normal Tab and Shift+Tab focus traversal is never
-repurposed to change authority.
+**Approval modes you choose.** **Ask first** asks before file edits and before
+commands that need approval; read-only actions and commands classified as safe,
+such as running your tests, can run without a prompt. **Edit automatically**
+applies ordinary edits and asks before every shell command. **Edit and run** (the
+default) applies ordinary edits and runs commands classified as safe, while other
+commands, reads outside the workspace, files that may hold secrets, git hooks and
+MCP settings still ask first. **Plan** proposes a plan before editing, and
+**Bypass permissions** skips approval prompts only after you confirm the risk.
+Turn on `agiWorkforce.agent.requireShellApproval` to be asked before every
+command. Use the composer control or **AGI Code: Choose Agent Mode**; normal Tab
+and Shift+Tab focus traversal is never repurposed to change authority.
 
 **Model selection that reflects what you can actually use.**
 **AGI Code: Select Model** lists the models available to the resolved plan and
@@ -108,23 +115,27 @@ AGI Cloud returns the transcript to the composer. You can edit it before sending
 
 ## Commands
 
-Every command is available from the Command Palette under **Code**.
+Every command is available from the Command Palette under **AGI Code**.
 The most used ones:
 
-| Command                         | Default keybinding                     |
-| ------------------------------- | -------------------------------------- |
-| AGI Code: Open Chat             | `Ctrl+Shift+A` / `Cmd+Shift+A`         |
-| AGI Code: Open Chat in Editor   | None                                   |
-| AGI Code: New Conversation      | `Ctrl+Shift+Alt+N` / `Cmd+Shift+Alt+N` |
-| AGI Code: Explain Selection     | `Ctrl+Shift+Alt+E` / `Cmd+Shift+Alt+E` |
-| AGI Code: Ask About Code        | `Ctrl+Shift+Alt+A` / `Cmd+Shift+Alt+A` |
-| AGI Code: Explain Error         | `Ctrl+Shift+Alt+X` / `Cmd+Shift+Alt+X` |
-| AGI Code: Choose Agent Mode     | `Ctrl+Shift+Alt+G` / `Cmd+Shift+Alt+G` |
-| AGI Code: Run Terminal Command  | `Ctrl+Shift+Alt+T` / `Cmd+Shift+Alt+T` |
-| AGI Code: Select Model          | None                                   |
-| AGI Code: Restart Local Runtime | None                                   |
-| AGI Code: Account & Usage       | None                                   |
-| AGI Code: Send Feedback         | None                                   |
+| Command                         | Default keybinding                                        |
+| ------------------------------- | --------------------------------------------------------- |
+| AGI Code: Open Chat             | `Ctrl+Shift+A` / `Cmd+Shift+A`, or `Ctrl+Esc` / `Cmd+Esc` |
+| AGI Code: Open Chat in Editor   | None                                                      |
+| AGI Code: New Conversation      | `Ctrl+Shift+Alt+N` / `Cmd+Shift+Alt+N`                    |
+| AGI Code: Explain Selection     | `Ctrl+Shift+Alt+E` / `Cmd+Shift+Alt+E`                    |
+| AGI Code: Ask About Code        | `Ctrl+Shift+Alt+A` / `Cmd+Shift+Alt+A`                    |
+| AGI Code: Explain Error         | `Ctrl+Shift+Alt+X` / `Cmd+Shift+Alt+X`                    |
+| AGI Code: Choose Agent Mode     | `Ctrl+Shift+Alt+G` / `Cmd+Shift+Alt+G`                    |
+| AGI Code: Run Terminal Command  | `Ctrl+Shift+Alt+T` / `Cmd+Shift+Alt+T`                    |
+| AGI Code: Select Model          | None                                                      |
+| AGI Code: Restart Local Runtime | None                                                      |
+| AGI Code: Account & Usage       | None                                                      |
+| AGI Code: Send Feedback         | None                                                      |
+
+Once you have used VS Code's own Agents window, `Ctrl/Cmd+Shift+A` opens that window
+instead, so use `Ctrl/Cmd+Esc` for AGI Code. On Windows the system may take `Ctrl+Esc` for
+the Start menu.
 
 ## Settings
 
@@ -132,7 +143,7 @@ The most used ones:
 | -------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `agiWorkforce.cliPath`                       | `agi`                                 | Executable used to start the local `app-server`. Changing it restarts running runtimes.          |
 | `agiWorkforce.model`                         | `auto`                                | Default model. `auto` routes each turn by task across the models your plan can reach.            |
-| `agiWorkforce.agent.mode`                    | `auto`                                | `ask`, `auto`, `plan`, or `bypass` for new conversations.                                        |
+| `agiWorkforce.agent.mode`                    | `auto`                                | `ask` (Ask first), `auto` (Edit and run), `plan` or `bypass` for new conversations.              |
 | `agiWorkforce.agent.effort`                  | `medium`                              | Reasoning effort, from `none` to `max`, for providers with an explicit effort axis.              |
 | `agiWorkforce.agent.thinking`                | `false`                               | Extended thinking for cloud-backed editor utilities only.                                        |
 | `agiWorkforce.composer.followUpBehavior`     | `queue`                               | Whether a message sent mid-turn queues or steers. `Ctrl/Cmd+Enter` uses the other behavior once. |

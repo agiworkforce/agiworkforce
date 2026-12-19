@@ -182,6 +182,27 @@ describe('composer send state and controls', () => {
     expect(document.querySelector('#actionsBtn')?.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('gives a restored turn one action row, under its last segment', () => {
+    boot();
+    deliver({
+      type: 'conversationLoaded',
+      payload: {
+        threadId: 'segments',
+        title: 'Segments',
+        trustMode: 'local',
+        messages: [
+          { role: 'user', text: 'Do it' },
+          { role: 'assistant', text: 'Reading the file first.', index: 1, turnId: 't1' },
+          { role: 'assistant', text: 'Done: added the comments.', index: 2, turnId: 't1' },
+        ],
+      },
+    });
+    const replies = document.querySelectorAll('.message.assistant');
+    expect(replies).toHaveLength(2);
+    expect(replies[0]?.querySelector('.message-actions')).toBeNull();
+    expect(replies[1]?.querySelector('.message-actions')).not.toBeNull();
+  });
+
   it('renders saved replies as bookmarked and applies acknowledgement only to the matching reply', () => {
     const post = boot();
     const messages = [

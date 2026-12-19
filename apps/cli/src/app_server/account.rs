@@ -138,11 +138,17 @@ pub fn managed_credential() -> Option<(String, Option<i64>)> {
         }
     }
     let store = AuthStore::load().ok()?;
+    let base = managed_api_base()?;
     for key in MANAGED_AUTH_KEYS {
         match store.entries.get(key) {
-            Some(AuthEntry::OAuth {
-                access, expires, ..
-            }) if !access.is_empty() => {
+            Some(
+                entry @ AuthEntry::OAuth {
+                    access, expires, ..
+                },
+            ) if !access.is_empty() => {
+                if entry.issued_elsewhere(&base).is_some() {
+                    return None;
+                }
                 return Some((access.clone(), (*expires > 0).then_some(*expires)));
             }
             Some(AuthEntry::ApiKey { key: value }) if !value.is_empty() => {
@@ -302,16 +308,62 @@ pub fn device_auth_base() -> String {
         .unwrap_or_else(|| crate::auth::agiworkforce_api_base().to_string())
 }
 
-fn install_device_grant(store: &mut AuthStore, entry: AuthEntry) {
+fn install_device_grant(store: &mut AuthStore, entry: AuthEntry, deployment: Option<&str>) {
+    let entry = match deployment {
+        Some(deployment) => stamp_issuer(entry, deployment),
+        None => entry,
+    };
     store.entries.remove("managed_cloud");
     store.entries.insert("agiworkforce".to_string(), entry);
 }
 
+/// Records the deployment a grant was issued by (a fresh sign-in) or renewed
+/// against (which also stamps a grant written before issuers were recorded).
+fn stamp_issuer(entry: AuthEntry, deployment: &str) -> AuthEntry {
+    match entry {
+        AuthEntry::OAuth {
+            refresh,
+            access,
+            expires,
+            ..
+        } => AuthEntry::OAuth {
+            refresh,
+            access,
+            expires,
+            issuer: Some(deployment.to_string()),
+        },
+        other => other,
+    }
+}
+
+/// The deployment a stored grant belongs to when that is not `api_base`.
+fn grant_issued_elsewhere(grant: &ManagedGrant, api_base: &str) -> Option<RejectedSessionRecovery> {
+    grant
+        .entry
+        .issued_elsewhere(api_base)
+        .map(|issuer| RejectedSessionRecovery::OtherDeployment {
+            signed_in: issuer.to_string(),
+            using: api_base.to_string(),
+        })
+}
+
+/// The deployment (origin) a device grant comes from: the device-auth base the
+/// sign-in or renewal ran against. The API base can name another server (only
+/// `AGIWORKFORCE_API_BASE` set, `AGI_AUTH_BASE` left on its default), and
+/// stamping that would bind a production grant to a loopback server.
+fn issuing_deployment(auth_base: &str) -> Option<String> {
+    reqwest::Url::parse(auth_base)
+        .ok()
+        .map(|url| url.origin().ascii_serialization())
+        .filter(|origin| origin != "null")
+}
+
 pub fn save_device_grant(entry: AuthEntry) -> Result<()> {
+    let deployment = issuing_deployment(&device_auth_base());
     AuthStore::transaction_replacing_unreadable(
         |store, unreadable| {
             forget_unreadable_managed(unreadable);
-            install_device_grant(store, entry);
+            install_device_grant(store, entry, deployment.as_deref());
             Ok(())
         },
         |_| forget_account_on_this_device(),
@@ -475,6 +527,9 @@ pub async fn renew_managed_session_if_expiring() -> Option<String> {
         _ => return None,
     }
     let api_base = managed_api_base()?;
+    if let Some(elsewhere) = grant_issued_elsewhere(&grant, &api_base) {
+        return elsewhere.message();
+    }
     let auth_base = device_auth_base();
     if !recovery_deployment_unchanged(&api_base, &auth_base) {
         return Some("The account and device-auth deployments differ. Sign in again with matching endpoints.".to_string());
@@ -488,6 +543,13 @@ pub enum RejectedSessionRecovery {
     Renewed(String),
     Ended(String),
     Refused(String),
+    /// The stored grant was issued by another deployment than the one this run
+    /// uses; its tokens are not sent here, and signing in again is not the
+    /// only way out (pointing the run at `signed_in` is the other).
+    OtherDeployment {
+        signed_in: String,
+        using: String,
+    },
     Unavailable,
 }
 
@@ -495,6 +557,9 @@ impl RejectedSessionRecovery {
     fn message(self) -> Option<String> {
         match self {
             Self::Ended(message) | Self::Refused(message) => Some(message),
+            Self::OtherDeployment { signed_in, using } => {
+                Some(crate::auth::other_deployment_message(&signed_in, &using))
+            }
             Self::Renewed(_) | Self::Unavailable => None,
         }
     }
@@ -525,6 +590,10 @@ async fn renewal_result(
     }
     match result {
         crate::oauth::DeviceSessionRenewal::Renewed(entry) => {
+            let entry = stamp_issuer(
+                entry,
+                &issuing_deployment(auth_base).unwrap_or_else(|| api_base.to_string()),
+            );
             let access = match &entry {
                 AuthEntry::OAuth { access, .. } => access.clone(),
                 _ => return RejectedSessionRecovery::Unavailable,
@@ -586,6 +655,9 @@ pub async fn recover_rejected_session(
     let Some(grant) = grant else {
         return RejectedSessionRecovery::Unavailable;
     };
+    if let Some(elsewhere) = grant_issued_elsewhere(&grant, api_base) {
+        return elsewhere;
+    }
     if grant.access() != rejected_access {
         return if same_managed_session(rejected_access, grant.access()) {
             RejectedSessionRecovery::Renewed(grant.access().to_string())
@@ -635,10 +707,18 @@ async fn revoke_snapshot(
 ) -> bool {
     let mut confirmed = true;
     for key in MANAGED_AUTH_KEYS {
-        if let Some(AuthEntry::OAuth {
-            access, refresh, ..
-        }) = entries.get(key)
+        if let Some(
+            entry @ AuthEntry::OAuth {
+                access, refresh, ..
+            },
+        ) = entries.get(key)
         {
+            // A grant from another deployment is never sent here, not even to
+            // revoke it: it is forgotten locally and reported as unconfirmed.
+            if entry.issued_elsewhere(base).is_some() {
+                confirmed = false;
+                continue;
+            }
             if !access.is_empty() || !refresh.is_empty() {
                 confirmed &= crate::oauth::revoke_device_session(base, access, refresh).await;
             }
@@ -745,7 +825,123 @@ mod tests {
             access: access.to_string(),
             refresh: refresh.to_string(),
             expires: 1,
+            issuer: None,
         }
+    }
+
+    #[test]
+    fn a_grant_is_stamped_with_the_server_that_issued_it_not_the_api_base() {
+        // `AGIWORKFORCE_API_BASE=http://localhost:3000` with `AGI_AUTH_BASE` left on
+        // production: the grant comes from production and must say so.
+        assert_eq!(
+            issuing_deployment("https://agiworkforce.com/api").as_deref(),
+            Some("https://agiworkforce.com")
+        );
+        assert_eq!(
+            issuing_deployment("http://localhost:3000/api").as_deref(),
+            Some("http://localhost:3000")
+        );
+        assert_eq!(issuing_deployment("not a url"), None);
+        let stamped = stamp_issuer(
+            grant("access", "refresh"),
+            &issuing_deployment("https://agiworkforce.com/api").unwrap(),
+        );
+        assert!(stamped.issued_elsewhere("http://localhost:3000").is_some());
+        assert!(stamped
+            .issued_elsewhere("https://agiworkforce.com")
+            .is_none());
+    }
+
+    #[test]
+    fn a_renewal_stamps_a_legacy_grant_with_the_deployment_it_was_renewed_against() {
+        let legacy = grant("old-access", "old-refresh");
+        assert_eq!(legacy.issuer(), None);
+        let mut store = AuthStore::default();
+        store.entries.insert("agiworkforce".to_string(), legacy);
+        let expected = stored_managed_grant(&store).unwrap();
+        // What oauth::renew_device_session returns carries no issuer of its own.
+        let renewed = stamp_issuer(grant("new-access", "new-refresh"), "http://localhost:3000");
+        assert!(replace_grant(&mut store, &expected, Some(renewed)));
+        let stored = stored_managed_grant(&store).unwrap();
+        assert_eq!(stored.access(), "new-access");
+        assert_eq!(stored.entry.issuer(), Some("http://localhost:3000"));
+    }
+
+    #[test]
+    fn a_renewal_never_drops_the_issuer_of_a_stamped_grant() {
+        let stamped = stamp_issuer(
+            grant("old-access", "old-refresh"),
+            "https://agiworkforce.com",
+        );
+        let renewed = stamp_issuer(
+            grant("new-access", "new-refresh"),
+            "https://agiworkforce.com",
+        );
+        assert_eq!(stamped.issuer(), renewed.issuer());
+        assert_eq!(renewed.issuer(), Some("https://agiworkforce.com"));
+    }
+
+    #[test]
+    fn a_legacy_production_grant_is_refused_against_loopback_before_any_renewal_request() {
+        use base64::Engine;
+        let claims = serde_json::json!({ "sub": "user-1", "sid": "s-1", "iss": "https://clerk.agiworkforce.com" });
+        let access = format!(
+            "h.{}.s",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
+        );
+        let mut store = AuthStore::default();
+        store
+            .entries
+            .insert("agiworkforce".to_string(), grant(&access, "prod-refresh"));
+        let stored = stored_managed_grant(&store).unwrap();
+        // recover_rejected_session and renew_managed_session_if_expiring return this
+        // before renewal_result, the only place a refresh token is sent.
+        assert!(matches!(
+            grant_issued_elsewhere(&stored, "http://localhost:3000"),
+            Some(RejectedSessionRecovery::OtherDeployment { .. })
+        ));
+        assert!(grant_issued_elsewhere(&stored, "https://agiworkforce.com").is_none());
+    }
+
+    #[test]
+    fn a_legacy_development_grant_renews_against_loopback_and_is_then_stamped() {
+        use base64::Engine;
+        let claims = serde_json::json!({ "sub": "user-1", "sid": "s-1", "iss": "https://fond-heron-12.clerk.accounts.dev" });
+        let access = format!(
+            "h.{}.s",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(claims.to_string())
+        );
+        let mut store = AuthStore::default();
+        store
+            .entries
+            .insert("agiworkforce".to_string(), grant(&access, "dev-refresh"));
+        let expected = stored_managed_grant(&store).unwrap();
+        assert!(grant_issued_elsewhere(&expected, "http://localhost:3000").is_none());
+        let renewed = stamp_issuer(grant(&access, "dev-refresh-2"), "http://localhost:3000");
+        assert!(replace_grant(&mut store, &expected, Some(renewed)));
+        assert_eq!(
+            stored_managed_grant(&store).unwrap().entry.issuer(),
+            Some("http://localhost:3000")
+        );
+    }
+
+    #[test]
+    fn a_grant_from_another_deployment_is_reported_as_such_not_as_expired() {
+        let mut store = AuthStore::default();
+        store.entries.insert(
+            "agiworkforce".to_string(),
+            stamp_issuer(grant("access", "refresh"), "http://localhost:3000"),
+        );
+        let stored = stored_managed_grant(&store).unwrap();
+        assert!(grant_issued_elsewhere(&stored, "http://localhost:3000").is_none());
+        let message = grant_issued_elsewhere(&stored, "https://agiworkforce.com")
+            .and_then(RejectedSessionRecovery::message)
+            .expect("another deployment is reported");
+        assert_eq!(
+            message,
+            "Signed in to http://localhost:3000; this run uses https://agiworkforce.com. Sign in here \
+             with `agi login`, or set AGIWORKFORCE_API_BASE to http://localhost:3000."
+        );
     }
 
     #[test]
@@ -835,11 +1031,18 @@ mod tests {
                 key: "byok".to_string(),
             },
         );
-        install_device_grant(&mut store, grant("new", "new-refresh"));
+        install_device_grant(
+            &mut store,
+            grant("new", "new-refresh"),
+            Some("http://localhost:3000"),
+        );
         assert!(!store.entries.contains_key("managed_cloud"));
         assert_eq!(
             store.entries.get("agiworkforce"),
-            Some(&grant("new", "new-refresh"))
+            Some(&stamp_issuer(
+                grant("new", "new-refresh"),
+                "http://localhost:3000"
+            ))
         );
         assert_eq!(
             store.entries.get("anthropic"),

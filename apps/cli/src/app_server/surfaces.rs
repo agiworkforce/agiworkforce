@@ -785,6 +785,16 @@ async fn startable_server(
             "'{name}' comes from this workspace's .mcp.json, and project servers start only once the workspace is trusted. Run /trust grant in agi, then try again."
         )));
     }
+    // Every transport: a remote server's URL is the project's word alone until the user
+    // approves it, so nothing may connect to it before then (G4).
+    if server.origin != McpServerOrigin::User
+        && crate::mcp::consent::server_awaits_approval(workspace_root, server.origin, &server.name)
+    {
+        return Err(DeveloperSessionHostError::conflict(format!(
+            "'{}' is declared by this project and needs your approval first. Review and approve it from MCP servers, or run `agi` in this folder.",
+            server.name
+        )));
+    }
     if let Some(reason) =
         crate::cloud::workspace_policy::mcp_server_refusal(&server.name, server.url.as_deref())
             .await
@@ -1941,6 +1951,95 @@ mod workspace_mcp_refusal_tests {
                     assert!(error.to_string().contains("allows only listed MCP hosts"));
                 });
             })
+        });
+    }
+}
+
+#[cfg(test)]
+mod project_approval_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    const NAME: &str = "g4-remote-fixture";
+
+    /// G4: a remote server the repository's .mcp.json declares is not
+    /// contacted by test, tools, inspect or sign-in until the user approves
+    /// its launch, and is once they have.
+    #[test]
+    fn a_project_url_server_is_refused_before_approval_and_reached_after() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::surfaces::project_approval_tests::a_project_url_server_is_refused_before_approval_and_reached_after",
+        ) {
+            return;
+        }
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let hits = Arc::new(AtomicUsize::new(0));
+            let counted = Arc::clone(&hits);
+            let server = tokio::spawn(async move {
+                while let Ok((stream, _)) = listener.accept().await {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    drop(stream);
+                }
+            });
+
+            let project = tempfile::tempdir().unwrap();
+            let root = project.path().canonicalize().unwrap();
+            let git = |args: &[&str]| {
+                assert!(std::process::Command::new("git")
+                    .args(args)
+                    .current_dir(&root)
+                    .output()
+                    .unwrap()
+                    .status
+                    .success());
+            };
+            git(&["init", "-q"]);
+            std::fs::write(
+                root.join(".mcp.json"),
+                serde_json::json!({
+                    "mcpServers": { NAME: { "transport": "http", "url": format!("http://127.0.0.1:{port}/mcp") } }
+                })
+                .to_string(),
+            )
+            .unwrap();
+            crate::trust::grant(&root).expect("trust the fixture workspace");
+
+            let discovered = crate::mcp::discover_servers(&root)
+                .into_iter()
+                .find(|server| server.name == NAME)
+                .expect("the project server is discovered");
+            assert_eq!(discovered.origin, McpServerOrigin::Project);
+            // The sign-in handler refuses on this same check.
+            assert!(crate::mcp::consent::server_awaits_approval(&root, discovered.origin, NAME));
+
+            let limit = std::time::Duration::from_secs(2);
+            let refusals = [
+                test_mcp_server(&root, NAME, limit).await.unwrap_err(),
+                mcp_server_tools(&root, NAME, limit).await.unwrap_err(),
+                inspect_mcp_server(&root, NAME, limit).await.unwrap_err(),
+            ];
+            for refusal in refusals {
+                assert_eq!(refusal.code(), -32009, "{refusal}");
+                assert!(refusal.to_string().contains("needs your approval"), "{refusal}");
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            assert_eq!(hits.load(Ordering::SeqCst), 0, "nothing reached the server before approval");
+
+            let asked = crate::mcp::consent::approval_request(&root, NAME, false).unwrap();
+            crate::mcp::consent::grant_approval(&root, NAME, false, &asked.fingerprint).unwrap();
+            assert!(!crate::mcp::consent::server_awaits_approval(&root, discovered.origin, NAME));
+            if let Err(error) = test_mcp_server(&root, NAME, limit).await {
+                assert!(!error.to_string().contains("needs your approval"), "{error}");
+            }
+            assert!(hits.load(Ordering::SeqCst) > 0, "the approved server was reached");
+            server.abort();
         });
     }
 }

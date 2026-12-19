@@ -6,12 +6,11 @@ import { resolveContained } from '@agiworkforce/utils/path-containment';
 import { describeRejection, safeResolveWorkspacePath } from '../../utils/pathSafety';
 import { buildInstructionContextSnapshot, type InstructionContextSnapshot } from '../instructions';
 import { projectInstructionFolder } from '../../data/projectInstructions';
-import { resolvedContextWithholdReason, settingsWithholdReason } from '../../data/contextExclusion';
+import { resolvedContextWithholdReason } from '../../data/contextExclusion';
 import { inferLanguageFromUri } from '../../data/contextBuilder';
 
 const GROUP_INSTRUCTIONS = 'instructions';
 const GROUP_PINNED = 'pinned';
-const GROUP_AUTO = 'auto';
 
 export type WorkspaceContextFileResult =
   { ok: true; uri: vscode.Uri } | { ok: false; message: string };
@@ -57,9 +56,11 @@ export async function validateWorkspaceContextFile(
 }
 
 /**
- * The Context panel's files and the given editor files that may go to a turn
- * in `cwd`: inside it, and passing the workspace context policy. Every turn
- * reads context files through here; the panel's own list is unvalidated.
+ * The files the user added to context and the given editor files (the ones the
+ * composer shows as chips) that may go to a turn in `cwd`: inside it, and
+ * passing the workspace context policy. Every turn reads context files through
+ * here; the panel's own list is unvalidated. Open tabs are never added here on
+ * their own: a file reaches a turn only through a chip or an explicit add.
  */
 export async function contextFilesForWorkspace(
   cwd: string,
@@ -96,7 +97,6 @@ export class ContextItem extends vscode.TreeItem {
     public readonly isPinned: boolean,
     fileSize: number,
     languageId: string,
-    isActive: boolean = false,
   ) {
     super(path.basename(filePath), vscode.TreeItemCollapsibleState.None);
 
@@ -104,9 +104,9 @@ export class ContextItem extends vscode.TreeItem {
     this.description = `${languageId}, ${sizeLabel}`;
     this.tooltip = `${vscode.workspace.asRelativePath(filePath)} (${languageId}, ${sizeLabel})`;
     this.contextValue = isPinned ? 'pinnedFile' : 'autoFile';
-    this.iconPath = new vscode.ThemeIcon(isPinned ? 'pinned' : isActive ? 'circle-filled' : 'file');
+    this.iconPath = new vscode.ThemeIcon(isPinned ? 'pinned' : 'file');
     this.accessibilityInformation = {
-      label: `${path.basename(filePath)}, ${isPinned ? 'pinned' : isActive ? 'active' : 'context'} file`,
+      label: `${path.basename(filePath)}, ${isPinned ? 'pinned' : 'context'} file`,
       role: 'treeitem',
     };
     this.command = {
@@ -119,20 +119,14 @@ export class ContextItem extends vscode.TreeItem {
 
 class ContextGroupItem extends vscode.TreeItem {
   constructor(
-    public readonly groupId: typeof GROUP_INSTRUCTIONS | typeof GROUP_PINNED | typeof GROUP_AUTO,
+    public readonly groupId: typeof GROUP_INSTRUCTIONS | typeof GROUP_PINNED,
     count: number,
   ) {
     const label =
-      groupId === GROUP_INSTRUCTIONS
-        ? `Instructions (${count})`
-        : groupId === GROUP_PINNED
-          ? `Pinned Files (${count})`
-          : `Auto-detected (${count})`;
+      groupId === GROUP_INSTRUCTIONS ? `Instructions (${count})` : `Pinned Files (${count})`;
     super(label, vscode.TreeItemCollapsibleState.Expanded);
     this.contextValue = `group-${groupId}`;
-    this.iconPath = new vscode.ThemeIcon(
-      groupId === GROUP_INSTRUCTIONS ? 'book' : groupId === GROUP_PINNED ? 'pin' : 'search',
-    );
+    this.iconPath = new vscode.ThemeIcon(groupId === GROUP_INSTRUCTIONS ? 'book' : 'pin');
     this.accessibilityInformation = {
       label,
       role: 'treeitem',
@@ -172,21 +166,25 @@ export class ContextPanelProvider
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
   private readonly _pinnedFiles: Set<string> = new Set();
-  private _autoFiles: Map<string, { languageId: string; isActive: boolean }> = new Map();
   private _instructionContext: InstructionContextSnapshot | undefined;
   private _instructionFolder: string | undefined;
   private readonly _editorListener: vscode.Disposable;
   private _disposed = false;
 
+  private _instructionsRequested = false;
+
+  /**
+   * The instruction list comes from the CLI, so it is read the first time the
+   * Context surface is shown, not at activation, which would start a runtime
+   * for a window that never opens chat.
+   */
   constructor(private readonly _extensionContext?: vscode.ExtensionContext) {
-    this._refreshAutoFiles();
     this._instructionFolder = projectInstructionFolder()?.uri.fsPath;
-    void this.refreshInstructionContext();
     this._editorListener = vscode.window.onDidChangeActiveTextEditor(() => {
       const folder = projectInstructionFolder()?.uri.fsPath;
       if (folder === this._instructionFolder) return;
       this._instructionFolder = folder;
-      void this.refreshInstructionContext();
+      if (this._instructionsRequested) void this.refreshInstructionContext();
     });
   }
 
@@ -208,21 +206,17 @@ export class ContextPanelProvider
   }
 
   getContextFiles(): string[] {
-    const result: string[] = [...this._pinnedFiles];
-    for (const p of this._autoFiles.keys()) {
-      if (!this._pinnedFiles.has(p)) result.push(p);
-    }
-    return result;
+    return [...this._pinnedFiles];
   }
 
   refreshAutoContext(): void {
-    this._refreshAutoFiles();
     this._onDidChangeTreeData.fire();
     void this.refreshInstructionContext();
   }
 
   async refreshInstructionContext(): Promise<void> {
     if (this._extensionContext === undefined || this._disposed) return;
+    this._instructionsRequested = true;
     try {
       this._instructionContext = await buildInstructionContextSnapshot(this._extensionContext);
       if (!this._disposed) this._onDidChangeTreeData.fire();
@@ -238,20 +232,19 @@ export class ContextPanelProvider
 
   getChildren(element?: ContextTreeNode): ContextTreeNode[] {
     if (element === undefined) {
+      if (!this._instructionsRequested) void this.refreshInstructionContext();
       const instructionCount =
         (this._instructionContext?.effectiveScope === 'none' ? 0 : 1) +
         (this._instructionContext?.projectSources.length ?? 0);
-      const groups: ContextGroupItem[] = [
+      return [
         new ContextGroupItem(GROUP_INSTRUCTIONS, instructionCount),
         new ContextGroupItem(GROUP_PINNED, this._pinnedFiles.size),
       ];
-      if (this._autoFiles.size > 0)
-        groups.push(new ContextGroupItem(GROUP_AUTO, this._autoFiles.size));
-      return groups;
     }
     if (element instanceof ContextGroupItem) {
-      if (element.groupId === GROUP_INSTRUCTIONS) return this._buildInstructionItems();
-      return element.groupId === GROUP_PINNED ? this._buildPinnedItems() : this._buildAutoItems();
+      return element.groupId === GROUP_INSTRUCTIONS
+        ? this._buildInstructionItems()
+        : this._buildPinnedItems();
     }
     return [];
   }
@@ -336,45 +329,18 @@ export class ContextPanelProvider
   private _buildPinnedItems(): ContextItem[] {
     return [...this._pinnedFiles].map((fp) => {
       const { size, languageId } = this._getFileMeta(fp);
-      return new ContextItem(fp, true, size, languageId, false);
+      return new ContextItem(fp, true, size, languageId);
     });
   }
 
-  private _buildAutoItems(): ContextItem[] {
-    const items: ContextItem[] = [];
-    for (const [fp, meta] of this._autoFiles) {
-      if (this._pinnedFiles.has(fp)) continue;
-      const { size, languageId } = this._getFileMeta(fp, meta.languageId);
-      items.push(new ContextItem(fp, false, size, languageId, meta.isActive));
-    }
-    return items;
-  }
-
-  private _refreshAutoFiles(): void {
-    const next = new Map<string, { languageId: string; isActive: boolean }>();
-    const activeUri = vscode.window.activeTextEditor?.document.uri.toString();
-    for (const group of vscode.window.tabGroups.all) {
-      for (const tab of group.tabs) {
-        if (!(tab.input instanceof vscode.TabInputText)) continue;
-        const uri = tab.input.uri;
-        if (uri.scheme !== 'file' || settingsWithholdReason(uri.fsPath) !== undefined) continue;
-        next.set(uri.fsPath, {
-          languageId: inferLang(uri),
-          isActive: uri.toString() === activeUri,
-        });
-      }
-    }
-    this._autoFiles = next;
-  }
-
-  private _getFileMeta(filePath: string, hint?: string): { size: number; languageId: string } {
+  private _getFileMeta(filePath: string): { size: number; languageId: string } {
     let size = 0;
     try {
       size = fs.statSync(filePath).size;
     } catch {
       /* virtual fs */
     }
-    return { size, languageId: hint ?? inferLang(vscode.Uri.file(filePath)) };
+    return { size, languageId: inferLang(vscode.Uri.file(filePath)) };
   }
 }
 

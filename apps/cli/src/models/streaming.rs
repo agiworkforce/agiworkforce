@@ -138,6 +138,16 @@ const PROVIDER_CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_
 /// than introducing a second bound, and there is deliberately no overall
 /// request timeout, a streaming turn's total duration is legitimately
 /// unbounded, so `.timeout()` here would cut long answers off mid-stream.
+/// How long a stream from `provider_id` may go without a byte before it is
+/// treated as dropped.
+fn stream_idle_timeout(provider_id: &str) -> std::time::Duration {
+    if provider_id == super::provider_name(&Provider::ManagedCloud) {
+        super::MANAGED_STREAM_IDLE_TIMEOUT
+    } else {
+        STREAM_IDLE_TIMEOUT
+    }
+}
+
 fn provider_client() -> &'static Client {
     static CLIENT: std::sync::OnceLock<Client> = std::sync::OnceLock::new();
     CLIENT.get_or_init(|| {
@@ -480,9 +490,11 @@ fn managed_cloud_url_for_base(raw_base: &str, path: &str) -> Result<String> {
     })
 }
 
+/// The same base the credential gate (`tier_cache::load_jwt`) checks the
+/// stored sign-in against, so a token is only ever sent where it was issued.
 fn managed_cloud_raw_base() -> String {
     std::env::var("AGIWORKFORCE_API_BASE")
-        .unwrap_or_else(|_| "https://agiworkforce.com".to_string())
+        .unwrap_or_else(|_| crate::tier_cache::default_api_base().to_string())
 }
 
 #[cfg(feature = "voice")]
@@ -802,7 +814,7 @@ async fn run_spec_observing(
         gemini_thinking_budget: None,
         num_ctx: None,
         ollama_think: None,
-        idle_timeout: STREAM_IDLE_TIMEOUT,
+        idle_timeout: stream_idle_timeout(&spec.id),
     };
     reasoning.apply(&mut req);
     let mut resolved_model = None;
@@ -1063,7 +1075,7 @@ async fn run_managed_cloud(
             &managed_approval_resume_spec(jwt)?,
             &body,
             model,
-            STREAM_IDLE_TIMEOUT,
+            super::MANAGED_STREAM_IDLE_TIMEOUT,
             &mut on_event,
         )
         .await;
@@ -1338,6 +1350,20 @@ pub async fn stream_completion(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_managed_stream_is_dropped_sooner_than_a_direct_one() {
+        let managed = super::super::provider_name(&Provider::ManagedCloud);
+        assert_eq!(
+            stream_idle_timeout(managed),
+            super::super::MANAGED_STREAM_IDLE_TIMEOUT
+        );
+        assert!(super::super::MANAGED_STREAM_IDLE_TIMEOUT < STREAM_IDLE_TIMEOUT);
+        // 30 times the service's 2 s heartbeat, so a slow network never trips it.
+        assert!(super::super::MANAGED_STREAM_IDLE_TIMEOUT >= std::time::Duration::from_secs(60));
+        assert_eq!(stream_idle_timeout("anthropic"), STREAM_IDLE_TIMEOUT);
+    }
+
     use super::*;
 
     #[test]
@@ -2351,6 +2377,7 @@ mod tests {
                 refresh: "refresh-stale".to_string(),
                 access: stale,
                 expires: chrono::Utc::now().timestamp_millis() - 3_600_000,
+                issuer: None,
             })
             .expect("store the lapsed session");
             Self {

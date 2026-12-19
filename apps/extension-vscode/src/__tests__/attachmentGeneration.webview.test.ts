@@ -141,6 +141,23 @@ describe('VS Code sidebar attachment generations', () => {
     },
   );
 
+  it('says how many pasted files were left out past the batch limit (VSCODE-DROP-ATTACHMENT-OVERFLOW-01)', () => {
+    boot();
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      kind: 'file',
+      getAsFile: () =>
+        new File([new Uint8Array([index])], `file-${index}.txt`, { type: 'text/plain' }),
+    }));
+    Object.defineProperty(event, 'clipboardData', { value: { items } });
+    document.getElementById('userInput')?.dispatchEvent(event);
+
+    expect(document.querySelectorAll('.attachment-chip.uploading')).toHaveLength(8);
+    const notice = document.querySelector('.attachment-chip.failed')?.textContent ?? '';
+    expect(notice).toContain('2 more not attached');
+    expect(notice).toContain('up to 8 at a time');
+  });
+
   it('renders the bounded-history warning as a visible session notice', () => {
     boot();
 

@@ -67,11 +67,6 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     markInUse('chat-view');
     this._view = webviewView;
 
-    webviewView.webview.options = {
-      enableScripts: true,
-      localResourceRoots: webviewResourceRoots(this._extensionUri),
-    };
-
     const nonce = getNonce();
     const initialMode = this._stateManager.mode ?? Config.agentMode();
     const initialEffort = this._stateManager.effort ?? Config.agentEffort();
@@ -93,6 +88,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         epoch: this._stateManager.conversationEpoch(),
       },
     );
+    // After the document: setting options re-renders whatever html the view holds, and an empty
+    // one has no Content-Security-Policy, which VS Code reports on every launch.
+    webviewView.webview.options = {
+      enableScripts: true,
+      localResourceRoots: webviewResourceRoots(this._extensionUri),
+    };
 
     this._messageListener?.dispose();
     this._messageListener = webviewView.webview.onDidReceiveMessage(async (msg) => {
@@ -355,6 +356,17 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   public refreshRuntimeStatus(): void {
     void this._stateManager.refreshRuntimeStatus();
+  }
+
+  public editsAutomatically(): boolean {
+    return this._stateManager.editsAutomatically();
+  }
+
+  public chooseAgentMode(
+    mode: 'ask' | 'auto' | 'plan' | 'bypass',
+    editAutomatically: boolean,
+  ): Promise<void> {
+    return this._stateManager.chooseAgentMode(mode, editAutomatically);
   }
 
   public resetConversation(): void {

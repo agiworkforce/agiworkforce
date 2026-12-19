@@ -1,5 +1,12 @@
 const TURN_CONTEXT_OPEN = '<turn_context>';
 const TURN_CONTEXT_CLOSE = '</turn_context>';
+/**
+ * The block rides on the person's own message, and a model once answered it as
+ * if they had written it ("Noted, the current UTC time is …"). This line says
+ * who set it.
+ */
+const TURN_CONTEXT_PROVENANCE =
+  'Set by AGI for this turn, not written by the user. Use it only where it matters; do not reply to it or mention it.';
 
 /**
  * Facts true only for this turn, such as the current time, travel after the
@@ -8,11 +15,13 @@ const TURN_CONTEXT_CLOSE = '</turn_context>';
  * conversation uncached.
  */
 export function formatTurnContext(text: string): string {
-  return `${TURN_CONTEXT_OPEN}\n${text.trim()}\n${TURN_CONTEXT_CLOSE}`;
+  // The leading blank line keeps the tag off the person's last word: a model
+  // reading "ls ../" right before "<turn_context>" once ran `ls ../<turn_context>`.
+  return `\n\n${TURN_CONTEXT_OPEN}\n${TURN_CONTEXT_PROVENANCE}\n${text.trim()}\n${TURN_CONTEXT_CLOSE}`;
 }
 
 export function isTurnContextText(text: unknown): boolean {
-  return typeof text === 'string' && text.startsWith(TURN_CONTEXT_OPEN);
+  return typeof text === 'string' && text.trimStart().startsWith(TURN_CONTEXT_OPEN);
 }
 
 /**
@@ -25,5 +34,9 @@ export function splitTrailingTurnContext(
 ): { before: string; context: string } | undefined {
   const index = text.lastIndexOf(TURN_CONTEXT_OPEN);
   if (index <= 0) return undefined;
-  return { before: text.slice(0, index).trimEnd(), context: text.slice(index) };
+  const before = text.slice(0, index).trimEnd();
+  if (before === '') return undefined;
+  // Back to the block formatTurnContext made, blank line included, since a
+  // provider may still read the two blocks as one run of text.
+  return { before, context: `\n\n${text.slice(index)}` };
 }

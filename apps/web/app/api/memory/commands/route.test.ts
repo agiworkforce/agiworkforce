@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(async (..._args: unknown[]) => [] as unknown[]),
   scopedDb: vi.fn(),
   runMemoryCommand: vi.fn(),
+  turnNote: vi.fn((..._args: unknown[]): string | null => null),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -25,6 +26,7 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/services/memory-commands', () => ({
   runMemoryCommand: (...a: unknown[]) => mocks.runMemoryCommand(...a),
   memoryCommandSource: () => 'web',
+  memoryCommandTurnNote: (...a: unknown[]) => mocks.turnNote(...a),
 }));
 
 const { POST } = await import('./route');
@@ -75,6 +77,26 @@ describe('POST /api/memory/commands', () => {
     expect(body.status).toBe('stored');
     expect(body.message).toBe('Saved to memory: I use TypeScript');
     expect(body.requiresConfirmation).toBeUndefined();
+    expect(body.turnNote).toBeUndefined();
+  });
+
+  it("returns the server's own turn note for a client that sends it as turn input", async () => {
+    mocks.runMemoryCommand.mockResolvedValue({
+      kind: 'remember',
+      command: { kind: 'remember', subject: 'I use TypeScript', utterance: '' },
+      outcome: { status: 'stored', fact: 'I use TypeScript', category: 'fact', message: 'Saved' },
+    });
+    mocks.turnNote.mockReturnValueOnce('The user asked you to remember "I use TypeScript".');
+
+    const body = await (
+      await POST(postRequest({ message: 'Remember that I use TypeScript' }))
+    ).json();
+
+    expect(mocks.turnNote).toHaveBeenCalledWith('Remember that I use TypeScript', {
+      kind: 'remember',
+      status: 'stored',
+    });
+    expect(body.turnNote).toBe('The user asked you to remember "I use TypeScript".');
   });
 
   it('asks for confirmation before deleting anything', async () => {

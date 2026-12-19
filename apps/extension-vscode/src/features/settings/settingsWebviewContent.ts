@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
+import { currentLocale } from '../../l10n';
 import {
   EFFORT_LABEL,
   BILLING_PLAN_PRICING,
   getSurfaceCapabilityAvailability,
   isFreeBillingPlanTier,
+  PRODUCT_NAMES,
   type DiscoverableSurfaceCapability,
 } from '@agiworkforce/types';
 import {
@@ -113,7 +115,7 @@ ${LOCAL_CAPABILITY_TABS.map(
           </nav>`;
 
   return /* html */ `<!doctype html>
-<html lang="en">
+<html lang="${currentLocale()}">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -121,7 +123,7 @@ ${LOCAL_CAPABILITY_TABS.map(
       content="default-src 'none'; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${webview.cspSource};"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AGI Settings</title>
+    <title>${escapeHtml(PRODUCT_NAMES.code)} Settings</title>
     <style nonce="${nonce}">
       :root {
         color-scheme: light dark;
@@ -1257,7 +1259,7 @@ ${LOCAL_CAPABILITY_TABS.map(
       <aside class="sidebar" aria-label="Settings navigation">
         <div class="brand">
           ${markUri ? `<img class="brand-mark" src="${markUri}" alt="" width="20" height="20" />` : ''}
-          <span class="brand-title">AGI Settings</span>
+          <span class="brand-title">${escapeHtml(PRODUCT_NAMES.code)} Settings</span>
         </div>
         <div class="nav-rail">
         <nav class="nav" id="settingsNav" aria-label="Settings sections">
@@ -1316,7 +1318,7 @@ ${LOCAL_CAPABILITY_TABS.map(
               Configure how AGI works in VS Code. Changes are stored in your VS Code user settings.
             </p>
           </div>
-          <div class="scope-stack" aria-label="Configuration scope">
+          <div class="scope-stack" role="group" aria-label="Configuration scope">
             <span class="pill" id="trustPill" hidden>Trusted workspace</span>
           </div>
         </header>
@@ -1355,9 +1357,9 @@ ${LOCAL_CAPABILITY_TABS.map(
             </div>
             <div class="setting-row">
               <div>
-                <label class="setting-name" for="setting-agent-mode">Agent mode</label>
+                <label class="setting-name" for="setting-agent-mode">Approval mode</label>
                 <span class="setting-description">
-                  Controls when the agent asks before editing files or running commands.
+                  What the agent may do without asking you first, for new chats.
                 </span>
                 <span class="setting-description danger" id="agent-mode-bypass-note" hidden>
                   ${escapeHtml(DEVELOPER_AGENT_MODE_LABELS.bypass)} requires a separate risk confirmation before it can activate.
@@ -1392,7 +1394,7 @@ ${LOCAL_CAPABILITY_TABS.map(
               <div>
                 <label class="setting-name" for="setting-agent-thinking">Extended thinking</label>
                 <span class="setting-description">
-                  Used by supported cloud-backed utilities. It does not enable Managed Cloud or change a Local or BYOK session boundary.
+                  Lets the editor helpers (Explain, Fix, completions) think longer where the model supports it. It does not change where chats run.
                 </span>
               </div>
               <label class="toggle" title="Extended thinking">
@@ -1409,7 +1411,7 @@ ${LOCAL_CAPABILITY_TABS.map(
               <div>
                 <label class="setting-name" for="setting-require-shell-approval">Ask before every command</label>
                 <span class="setting-description">
-                  Ask before every shell command in new turns, including commands classified as safe. Ordinary edits still run automatically in Auto. Bypass permissions remains an explicit exception. Requires a compatible AGI CLI.
+                  Ask before every shell command in new turns, including commands classified as safe. Ordinary edits still run automatically in Edit and run. Bypass permissions remains an explicit exception. Requires a compatible AGI CLI.
                 </span>
               </div>
               <label class="toggle" title="Ask before every command">
@@ -1427,11 +1429,11 @@ ${LOCAL_CAPABILITY_TABS.map(
           <div class="card">
             <div class="card-heading">
               <h3>Session behavior</h3>
-              <p>Defaults used when the extension starts a new workspace-scoped session.</p>
+              <p>Defaults for new chats in this workspace.</p>
             </div>
             <div class="setting-row">
               <div>
-                <label class="setting-name" for="setting-follow-up-behavior">Active-turn send</label>
+                <label class="setting-name" for="setting-follow-up-behavior">Sending while a response runs</label>
                 <span class="setting-description">
                   Queue starts a new turn after the current response. Steer adds the message to the current turn. Cmd/Ctrl+Enter uses the other behavior once, or Cmd/Ctrl+Shift+Enter when Cmd/Ctrl+Enter sends.
                 </span>
@@ -1549,8 +1551,8 @@ ${LOCAL_CAPABILITY_TABS.map(
         >
           <div class="card">
             <div class="card-heading">
-              <h3>Workspace developer runtime</h3>
-              <p>The CLI owns this workspace-scoped developer session. Local stays on this device, provider BYOK goes directly to the selected provider, and Managed Cloud is used only when that boundary is explicitly selected.</p>
+              <h3>AGI CLI</h3>
+              <p>Chats in this workspace run through the AGI CLI on this computer. Local models stay on this device, your own provider key sends straight to that provider, and AGI Cloud is used only when you choose it.</p>
             </div>
             <div class="setting-row">
               <div>
@@ -2340,7 +2342,7 @@ ${capabilityTabs}
           apiEndpoint: 'API endpoint',
           model: 'Model',
           cliPath: 'CLI path',
-          'composer.followUpBehavior': 'Active-turn send',
+          'composer.followUpBehavior': 'Sending while a response runs',
           'composer.enterBehavior': 'Send key',
           'composer.escapeStops': 'Escape stops response',
           'chat.focusView': 'Focus view',
@@ -2358,7 +2360,7 @@ ${capabilityTabs}
           'inlineCompletions.enabled': 'Inline completions',
           'inlineCompletions.debounceMs': 'Inline completion delay',
           'inlineCompletions.maxLength': 'Inline completion length',
-          'agent.mode': 'Agent mode',
+          'agent.mode': 'Approval mode',
           'agent.effort': 'Reasoning effort',
           'agent.thinking': 'Extended thinking',
           'agent.requireShellApproval': 'Ask before every command',
@@ -2737,7 +2739,9 @@ ${capabilityTabs}
           syncBypassNote();
 
           var modelPreference = document.getElementById('setting-model');
-          if (modelPreference) modelPreference.value = String(state.values.model || 'auto');
+          if (modelPreference) {
+            modelPreference.value = String(state.modelLabel || state.values.model || 'Auto');
+          }
 
           document.getElementById('currentTier').textContent =
             String(state.values.currentTier || 'unknown');

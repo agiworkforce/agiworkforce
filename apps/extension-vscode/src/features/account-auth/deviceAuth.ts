@@ -22,7 +22,7 @@ import {
 import { boundedRefusalText } from '../../utils/accountRefusal';
 import { getExtensionUserAgent } from '../../platform/version';
 import { describeRemoteEnvironment } from '../../platform/remoteEnvironment';
-import { offerDeviceCodeActions } from './deviceCodeActions';
+import { presentDeviceCode } from './deviceCodeActions';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const ACCOUNT_UNAVAILABLE_FALLBACK =
@@ -101,18 +101,42 @@ export function requestDeviceAuthorization(
   return requestSharedDeviceAuthorization(origin, post, 'vscode');
 }
 
+/**
+ * The editor's view of one poll. A server fault (HTTP 5xx) is its own kind so
+ * the loop can keep polling through a short outage instead of throwing away a
+ * code the person may be approving right now; an unreadable answer is a
+ * rejection with a message, never an exception out of the progress.
+ */
+export type EditorDeviceAuthorizationPollResult =
+  DeviceAuthorizationPollResult | { kind: 'service-fault'; message: string };
+
+const UNREADABLE_CREDENTIAL_MESSAGE =
+  'AGI Cloud sent a sign-in answer the editor could not read. Start the sign-in again.';
+
 export async function pollDeviceAuthorization(
   origin: string,
   deviceCode: string,
   post: DeviceAuthPost = postJson,
-): Promise<DeviceAuthorizationPollResult> {
-  const result = await pollSharedDeviceAuthorization(origin, deviceCode, post);
-  if (result.kind !== 'rejected') return result;
-  return {
-    kind: 'rejected',
-    message: boundedRefusalText(result.message) ?? SIGN_IN_REJECTED_FALLBACK,
+): Promise<EditorDeviceAuthorizationPollResult> {
+  let lastStatus = 0;
+  const observedPost: DeviceAuthPost = async (url, payload, headers) => {
+    const response = await post(url, payload, headers);
+    lastStatus = response.status;
+    return response;
   };
+  let result: DeviceAuthorizationPollResult;
+  try {
+    result = await pollSharedDeviceAuthorization(origin, deviceCode, observedPost);
+  } catch {
+    return { kind: 'rejected', message: UNREADABLE_CREDENTIAL_MESSAGE };
+  }
+  if (result.kind !== 'rejected') return result;
+  const message = boundedRefusalText(result.message) ?? SIGN_IN_REJECTED_FALLBACK;
+  return lastStatus >= 500 ? { kind: 'service-fault', message } : { kind: 'rejected', message };
 }
+
+/** Consecutive server faults the editor waits through before it gives up. */
+export const MAX_CONSECUTIVE_POLL_FAULTS = 3;
 
 export async function refreshDeviceSession(
   origin: string,
@@ -200,71 +224,70 @@ export async function signInToAgiCloud(
     openExternal,
     deviceAuthorizationOpenTimeoutMs(vscode.env.remoteName),
   );
-  if (browserOpenResult === 'rejected') {
-    vscode.window.showErrorMessage(
-      `${whereTheBrowserOpens} Open ${authorization.verificationUrl} and enter ${authorization.userCode}.`,
-    );
-    return false;
-  }
-  if (browserOpenResult === 'unconfirmed') {
-    void vscode.window
-      .showWarningMessage(
-        `VS Code could not confirm that the AGI sign-in page opened. ${whereTheBrowserOpens} Device approval is still waiting.`,
-        'Copy sign-in link',
-      )
-      .then(async (action) => {
-        if (action !== 'Copy sign-in link') return;
-        await vscode.env.clipboard.writeText(authorization.verificationUrl);
-        vscode.window.showInformationMessage('AGI sign-in link copied.');
-      });
-  }
-
-  offerDeviceCodeActions(authorization.userCode, authorization.verificationUrl);
-  return vscode.window.withProgress<boolean>(
-    {
-      location: vscode.ProgressLocation.Notification,
-      title: 'Signing in…',
-      cancellable: true,
-    },
-    async (progress, cancelToken) => {
-      progress.report({
-        message: `Approve the code in your browser. ${whereTheBrowserOpens}`,
-      });
-      const deadline = Date.now() + authorization.expiresInMs;
-      let pollIntervalMs = authorization.pollIntervalMs;
-
-      while (Date.now() + pollIntervalMs <= deadline) {
-        if (cancelToken.isCancellationRequested) return false;
-        await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
-        if (cancelToken.isCancellationRequested) return false;
-
-        const result = await pollDeviceAuthorization(origin, authorization.deviceCode, post);
-        if (result.kind === 'slow_down') {
-          pollIntervalMs = slowedDevicePollIntervalMs(pollIntervalMs, result);
-          continue;
-        }
-        if (result.kind === 'approved') {
-          await setAccountToken(secrets, result.token, result.expiresAt, result.refreshToken);
-          return true;
-        }
-        if (result.kind === 'denied') {
-          vscode.window.showWarningMessage('Sign-in was denied.');
-          return false;
-        }
-        if (result.kind === 'expired') {
-          vscode.window.showWarningMessage('Sign-in expired. Start again.');
-          return false;
-        }
-        if (result.kind === 'rejected') {
-          vscode.window.showErrorMessage(result.message);
-          return false;
-        }
-      }
-
-      vscode.window.showWarningMessage('Sign-in timed out. Please try again.');
-      return false;
-    },
+  // A page that did not open (or could not be confirmed) keeps the device code
+  // alive: the progress names the link and the code, and polling continues, so
+  // opening the link by hand still completes this sign-in.
+  const prompt = presentDeviceCode(
+    authorization.userCode,
+    authorization.verificationUrl,
+    browserOpenResult === 'opened' ? 'opened' : 'not-opened',
+    whereTheBrowserOpens,
   );
+  try {
+    return await vscode.window.withProgress<boolean>(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: 'Signing in…',
+        cancellable: true,
+      },
+      async (progress, cancelToken) => {
+        progress.report({ message: prompt.message });
+        const deadline = Date.now() + authorization.expiresInMs;
+        let pollIntervalMs = authorization.pollIntervalMs;
+        let consecutiveFaults = 0;
+
+        while (Date.now() + pollIntervalMs <= deadline) {
+          if (cancelToken.isCancellationRequested || prompt.isCancelled()) return false;
+          await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+          if (cancelToken.isCancellationRequested || prompt.isCancelled()) return false;
+
+          const result = await pollDeviceAuthorization(origin, authorization.deviceCode, post);
+          if (result.kind === 'service-fault') {
+            consecutiveFaults += 1;
+            if (consecutiveFaults < MAX_CONSECUTIVE_POLL_FAULTS) continue;
+            vscode.window.showErrorMessage(result.message);
+            return false;
+          }
+          consecutiveFaults = 0;
+          if (result.kind === 'slow_down') {
+            pollIntervalMs = slowedDevicePollIntervalMs(pollIntervalMs, result);
+            continue;
+          }
+          if (result.kind === 'approved') {
+            await setAccountToken(secrets, result.token, result.expiresAt, result.refreshToken);
+            return true;
+          }
+          if (result.kind === 'denied') {
+            vscode.window.showWarningMessage('Sign-in was denied.');
+            return false;
+          }
+          if (result.kind === 'expired') {
+            vscode.window.showWarningMessage('Sign-in expired. Start again.');
+            return false;
+          }
+          if (result.kind === 'rejected') {
+            vscode.window.showErrorMessage(result.message);
+            return false;
+          }
+        }
+
+        vscode.window.showWarningMessage('Sign-in timed out. Please try again.');
+        return false;
+      },
+    );
+  } finally {
+    prompt.settle();
+  }
 }
 
 export async function signOutOfAgiCloud(

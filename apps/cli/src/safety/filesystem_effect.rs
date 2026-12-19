@@ -93,10 +93,12 @@ const READS: &[&str] = &[
     "xxd",
 ];
 
-const METADATA: &[&str] = &["chflags", "chgrp", "chmod", "chown", "touch", "xattr"];
+const METADATA: &[&str] = &["chflags", "chgrp", "chmod", "chown", "xattr"];
 
+// `touch` creates a file that is not there, so it is a write, not a change of metadata.
 const WRITES: &[&str] = &[
-    "cp", "install", "ln", "mkdir", "mv", "patch", "rsync", "tee", "truncate", "unzip", "zip",
+    "cp", "install", "ln", "mkdir", "mv", "patch", "rsync", "tee", "touch", "truncate", "unzip",
+    "zip",
 ];
 
 const DELETES: &[&str] = &["rm", "rmdir", "shred", "srm", "unlink"];
@@ -306,6 +308,17 @@ fn sed_argument_edits_in_place(arg: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn touch_is_reported_as_creating_a_file() {
+        assert_eq!(
+            classify_filesystem_effect("touch notes.txt"),
+            FilesystemEffect::Write
+        );
+        assert_eq!(
+            classify_filesystem_effect("chmod +x run.sh"),
+            FilesystemEffect::Metadata
+        );
+    }
     use super::{classify_filesystem_effect, FilesystemEffect};
 
     #[test]

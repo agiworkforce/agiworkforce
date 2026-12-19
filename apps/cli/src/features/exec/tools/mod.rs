@@ -18,6 +18,7 @@ use crate::agent::ToolCall;
 use crate::tui::approval_broker::ApprovalRequestKind;
 
 mod bash;
+pub(crate) use bash::command_names_a_credential_file;
 mod common;
 mod dir_ops;
 mod file_ops;

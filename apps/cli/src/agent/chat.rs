@@ -26,6 +26,13 @@ use super::executor::value_to_legacy_args;
 use super::history::build_assistant_message;
 use super::tools::{execute_mcp_tool, execute_team_tool, is_team_tool};
 use super::{AgentSession, TurnResult};
+/// What the model is told before the prompt that follows a stopped reply.
+pub(crate) const STOPPED_TURN_NOTE: &str = "The user stopped your previous reply before it finished. The \"[stopped]\" at its end was added by AGI, not written by you, so there is nothing to apologise for. A command you started in the background may still be running or may have been ended; check before relying on its result.";
+
+/// Whether `message` is a reply AGI closed with the `[stopped]` marker.
+fn ends_stopped(message: &Message) -> bool {
+    message.text_content().trim_end().ends_with("[stopped]")
+}
 
 /// Turn narration. The TUI renders these same events as transcript cells and a
 /// live status line, and a raw stderr write while it owns the terminal lands
@@ -549,6 +556,20 @@ impl AgentSession {
             },
         )
         .await;
+    }
+
+    /// Tells the model, once, that the reply before the prompt about to be
+    /// sent was stopped by the user, when it was.
+    fn note_stopped_reply(&mut self) {
+        // System messages added since (a refreshed attachment, new instructions)
+        // do not hide the stopped reply; the note itself ends the search.
+        let previous = self.messages.iter().rev().find(|message| {
+            message.role != "system" || message.text_content() == STOPPED_TURN_NOTE
+        });
+        if previous.is_some_and(|message| message.role == "assistant" && ends_stopped(message)) {
+            self.messages
+                .push(Message::text("system", STOPPED_TURN_NOTE));
+        }
     }
 
     pub fn finalize_cancelled_turn(&mut self, partial: &str) {
@@ -1407,6 +1428,13 @@ message -- revise and call `update_plan` again.\n\n",
             .await;
             expanded
         };
+
+        // A stopped reply ends with the `[stopped]` marker AGI wrote, in the
+        // assistant's own message so the history stays well formed. Said
+        // before the next prompt, so the model neither apologises for writing
+        // it nor assumes what it started in the background has ended
+        // (CLI-STOPPED-MARKER-READ-AS-OWN-01).
+        self.note_stopped_reply();
 
         // If there are pending image blocks (from `--file` image attachments),
         // build a multipart user message that includes them alongside the text.
@@ -3369,6 +3397,7 @@ impl TurnHost for TurnHostAdapter<'_> {
         prepared: PreparedCall,
         result: ExecResult,
     ) -> ResultBlock {
+        self.session.turn_writes.note_tool(&prepared.name);
         self.offer_discovered_tools(&prepared.name, &prepared.args, result.ok);
         let hcfg = self.session.hooks_config.clone();
         hooks::run_hooks(
@@ -3423,6 +3452,7 @@ impl TurnHost for TurnHostAdapter<'_> {
         args: serde_json::Value,
         result: ExecResult,
     ) -> ResultBlock {
+        self.session.turn_writes.note_tool(&call.name);
         self.offer_discovered_tools(&call.name, &args, result.ok);
         let hcfg = self.session.hooks_config.clone();
         let post_results = hooks::run_hooks(
@@ -4915,6 +4945,52 @@ mod tests {
             session.messages.last().unwrap().text_content(),
             "The loop is off\n\n[stopped]"
         );
+    }
+
+    #[test]
+    fn the_prompt_after_a_stopped_reply_says_the_marker_was_not_the_models() {
+        let ctx = crate::context::SystemContext {
+            cwd: "/tmp".to_string(),
+            git_branch: None,
+            git_status_summary: None,
+            git_remote_url: None,
+            project_type: None,
+            project_language: None,
+            ci_providers: vec![],
+            monorepo_type: None,
+            package_manager: None,
+            containerization: vec![],
+            editor_configs: vec![],
+            os: "test".to_string(),
+            shell: "test".to_string(),
+        };
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        session
+            .messages
+            .push(Message::text("user", "wait for sleep 45"));
+        session.finalize_cancelled_turn("");
+        session.note_stopped_reply();
+        let note = session.messages.last().unwrap();
+        assert_eq!(note.role, "system");
+        assert_eq!(note.text_content(), STOPPED_TURN_NOTE);
+        let count = session.messages.len();
+        session.note_stopped_reply();
+        assert_eq!(session.messages.len(), count, "the note is added once");
+        session.messages.pop();
+        session.messages.push(Message::text(
+            "system",
+            "<attached_files>...</attached_files>",
+        ));
+        session.note_stopped_reply();
+        assert_eq!(
+            session.messages.last().unwrap().text_content(),
+            STOPPED_TURN_NOTE,
+            "a system message after the stopped reply does not hide it"
+        );
+        session.messages.push(Message::text("user", "next"));
+        session.messages.push(Message::text("assistant", "done"));
+        session.note_stopped_reply();
+        assert_eq!(session.messages.last().unwrap().text_content(), "done");
     }
 
     #[test]

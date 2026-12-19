@@ -9,6 +9,7 @@ import {
 } from '@agiworkforce/types';
 import { setupCommands, type CommandDeps } from '../core/commandSetup';
 import { signIn } from '../features/surfaces/accountAccess';
+import * as accountAccess from '../features/surfaces/accountAccess';
 import { cachedAccountTier } from '../integrations/tierResolver';
 import { __resetSubsystemHealthForTests } from '../core/subsystemHealth';
 import { getTokenCounter } from '../data/tokenCounter';
@@ -154,6 +155,71 @@ describe('account usage in the editor', () => {
     for (const item of items) {
       expect(`${item.label} ${item.description ?? ''}`).not.toMatch(DOLLAR_AMOUNT);
     }
+  });
+
+  it('shows request counts, never "null", when nothing was billed in credits', async () => {
+    vi.mocked(fetchUsageHistory).mockResolvedValue({
+      kind: 'ready',
+      history: {
+        ...HISTORY,
+        totals: { requests: 2, credits: 0 },
+        periods: [{ start: '2026-09-26T00:00:00.000Z', requests: 2, credits: 0 }],
+        byWorkload: [{ key: 'chat', label: null, requests: 2, credits: 0 }],
+        byModel: [{ key: MODEL.id, label: null, requests: 2, credits: 0 }],
+        freshness: { unsettledRequests: 0 },
+      },
+    });
+    const handlers = registerHandlers(new ExtensionContext());
+
+    await handlers.get('agi-workforce.showAccountUsage')?.();
+
+    const items = lastQuickPickItems();
+    expect(items.map((item) => item.label)).toContain('$(graph) 2 requests');
+    for (const item of items) {
+      expect(`${item.label} ${item.description ?? ''}`).not.toContain('null');
+    }
+  });
+
+  it("shows the agent's account, not the editor's, when the two disagree (VSCODE-EDITOR-CLI-ACCOUNT-MISMATCH-01)", async () => {
+    const presence = vi.spyOn(accountAccess, 'resolveAccountPresence').mockResolvedValue({
+      signedIn: true,
+      source: 'cli',
+      cli: { signedIn: true, email: 'b@example.test', tier: 'premium' },
+      mismatch: { editor: 'ada@example.com', cli: 'b@example.test' },
+    } as never);
+    try {
+      const handlers = registerHandlers(new ExtensionContext());
+
+      await handlers.get('agi-workforce.showAccountUsage')?.();
+
+      const items = lastQuickPickItems();
+      const text = items.map((item) => `${item.label} ${item.description ?? ''}`).join('\n');
+      expect(text).toContain('b@example.test');
+      expect(text).not.toContain('ada@example.com');
+      expect(text).not.toContain('Ada Lovelace');
+      expect(descriptionOf(items, '$(verified-filled) AGI Cloud connected')).toContain(
+        'b@example.test',
+      );
+    } finally {
+      presence.mockRestore();
+    }
+  });
+
+  it('shows a signed-out person no BYOK quota rows, only the sign-in', async () => {
+    vi.mocked(getAccountToken).mockResolvedValue(undefined);
+    vi.mocked(fetchTierInfo).mockResolvedValue(null as never);
+    const handlers = registerHandlers(new ExtensionContext());
+
+    await handlers.get('agi-workforce.showAccountUsage')?.();
+
+    const calls = vi.mocked(vscode.window.showQuickPick).mock.calls;
+    const items = (calls.at(-1)?.[0] ?? []) as Item[];
+    for (const item of items) {
+      expect(`${item.label} ${item.description ?? ''}`).not.toMatch(/BYOK|Your provider bills/);
+    }
+    expect((calls.at(-1)?.[1] as vscode.QuickPickOptions | undefined)?.title).toBe(
+      'AGI Code, Account & Usage',
+    );
   });
 
   it('keeps the billed credits row for a plan account whose turns all ran on the plan', async () => {

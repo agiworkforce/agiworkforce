@@ -70,6 +70,7 @@ use agiworkforce_protocol::workspace_files::*;
 use agiworkforce_protocol::workspace_terminal::*;
 #[cfg(unix)]
 use agiworkforce_protocol::worktree_apply::*;
+#[cfg(test)]
 use agiworkforce_worktree::checkpoint::Phase;
 use async_trait::async_trait;
 use base64::Engine as _;
@@ -158,21 +159,45 @@ const WRITER_LABEL: &str = "AGI app-server";
 /// a user who turned memory off on the web is not remembered or read here.
 /// Only the terminal CLI refreshed this before, so a desktop session kept the
 /// last cached answer. Signed out or offline, the cached answer stands.
+/// How long starting or resuming a thread waits for the account's memory
+/// setting and skills. Both requests run on the connection's own loop, so a
+/// slow account service (a cold server compiling its routes) would otherwise
+/// hold every later request on that connection, an `mcp/list` or a
+/// `thread/resume` included, past the client's timeout.
+const ACCOUNT_SETTINGS_REFRESH_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
 async fn refresh_account_memory_setting(privacy: crate::agent::PrivacyMode) -> bool {
     if crate::cloud::CloudClient::admit(privacy).is_err() {
         return false;
     }
-    let (memory, skills) = tokio::join!(
-        crate::cloud::refresh_memory(privacy),
-        crate::cloud::refresh_account_skills(privacy, false),
-    );
-    if let Err(error) = memory {
-        tracing::debug!(%error, "account memory setting not refreshed");
-    }
-    if let Err(error) = skills {
-        tracing::debug!(%error, "account skills not refreshed");
+    let refresh = async move {
+        let (memory, skills) = tokio::join!(
+            crate::cloud::refresh_memory(privacy),
+            crate::cloud::refresh_account_skills(privacy, false),
+        );
+        if let Err(error) = memory {
+            tracing::debug!(%error, "account memory setting not refreshed");
+        }
+        if let Err(error) = skills {
+            tracing::debug!(%error, "account skills not refreshed");
+        }
+    };
+    // Past the wait the thread starts on the settings cached last time, and
+    // the refresh finishes in the background for the next one.
+    if !wait_then_finish_in_background(ACCOUNT_SETTINGS_REFRESH_WAIT, refresh).await {
+        tracing::debug!("account memory and skills still refreshing; using the cached settings");
     }
     true
+}
+
+/// Runs `work` on its own task and waits for it at most `limit`. Returns
+/// whether it finished within the wait; if not, it keeps running.
+async fn wait_then_finish_in_background(
+    limit: std::time::Duration,
+    work: impl std::future::Future<Output = ()> + Send + 'static,
+) -> bool {
+    let mut task = tokio::spawn(work);
+    tokio::time::timeout(limit, &mut task).await.is_ok()
 }
 
 #[derive(Clone, Debug)]
@@ -620,6 +645,23 @@ pub struct CliDeveloperSessionHost {
 struct McpReloadTickets {
     next: AtomicU64,
     latest: StdMutex<HashMap<String, u64>>,
+    /// The newest ticket of each thread whose reload has finished, however
+    /// it ended: published, superseded, failed, timed out or stopped.
+    settled: StdMutex<HashMap<String, u64>>,
+    changed: tokio::sync::Notify,
+}
+
+/// Marks a reload settled when it ends by any path, a return or a panic.
+struct SettleOnDrop {
+    tickets: Arc<McpReloadTickets>,
+    thread_id: String,
+    ticket: u64,
+}
+
+impl Drop for SettleOnDrop {
+    fn drop(&mut self) {
+        self.tickets.settle(&self.thread_id, self.ticket);
+    }
 }
 
 impl McpReloadTickets {
@@ -645,6 +687,60 @@ impl McpReloadTickets {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(thread_id);
+        self.settled
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(thread_id);
+        self.changed.notify_waiters();
+    }
+
+    fn settle(&self, thread_id: &str, ticket: u64) {
+        {
+            let mut settled = self
+                .settled
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let entry = settled.entry(thread_id.to_string()).or_default();
+            *entry = (*entry).max(ticket);
+        }
+        self.changed.notify_waiters();
+    }
+
+    /// Whether the newest reload claimed for `thread_id` has finished, or
+    /// none was ever claimed.
+    fn is_settled(&self, thread_id: &str) -> bool {
+        let latest = self
+            .latest
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(thread_id)
+            .copied();
+        let Some(latest) = latest else {
+            return true;
+        };
+        self.settled
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(thread_id)
+            .is_some_and(|settled| *settled >= latest)
+    }
+
+    /// Waits, at most `limit`, for the thread's newest reload to finish, so a
+    /// turn started while the MCP servers are still connecting is given their
+    /// tools (VSCODE-MCP-FIRST-TURN-MISSING-TOOLS-01). Returns whether it did.
+    async fn wait_settled(&self, thread_id: &str, limit: std::time::Duration) -> bool {
+        let deadline = tokio::time::Instant::now() + limit;
+        loop {
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            changed.as_mut().enable();
+            if self.is_settled(thread_id) {
+                return true;
+            }
+            if tokio::time::timeout_at(deadline, changed).await.is_err() {
+                return self.is_settled(thread_id);
+            }
+        }
     }
 }
 
@@ -1315,7 +1411,13 @@ impl CliDeveloperSessionHost {
         let workspace_root = self.workspace_root.clone();
         let reloads = self.mcp_reloads.clone();
         let ticket = reloads.claim(&thread_id);
+        let settle = SettleOnDrop {
+            tickets: reloads.clone(),
+            thread_id: thread_id.clone(),
+            ticket,
+        };
         tokio::spawn(async move {
+            let _settle = settle;
             // Discovery may launch MCP subprocesses, so it participates in the
             // same admission barrier as requests. Shutdown either waits for
             // this whole pipeline or prevents it from starting.
@@ -4369,6 +4471,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let child_tasks = Arc::new(StdMutex::new(ActiveChildTasks::default()));
         let task_child_tasks = child_tasks.clone();
         let task_prompt_hooks = prompt_hooks.clone();
+        let task_mcp_reloads = self.mcp_reloads.clone();
         let process_owner = crate::process_tree::ProcessTreeOwner::new();
         let handle = tokio::spawn(crate::process_tree::scope(process_owner, async move {
             let _lease_heartbeat = AbortOnDrop(tokio::spawn(renew_writer_lease(
@@ -4387,6 +4490,24 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 )
                 .await;
                 return;
+            }
+            // The tool list is built from the session's MCP manager, which a
+            // reload started with the thread may still be connecting. Waiting
+            // for it, bounded by the reload's own limit, keeps the first turn
+            // of a new conversation from running without those tools.
+            if !task_mcp_reloads.is_settled(&task_thread_id) {
+                if let Ok(notification) = AppServerNotification::new(
+                    method::MCP_LOADING,
+                    serde_json::json!({ "threadId": task_thread_id }),
+                ) {
+                    let _ = task_notifications.send(notification);
+                }
+                task_mcp_reloads
+                    .wait_settled(
+                        &task_thread_id,
+                        std::time::Duration::from_secs(MCP_LOAD_TIMEOUT_SECONDS),
+                    )
+                    .await;
             }
             let mut finishing = None;
             let mut final_status = TurnStatus::Completed;
@@ -4477,6 +4598,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     // Before the mark, so the turn's own messages begin after
                     // any result a stored history was still missing.
                     agent.close_unanswered_tool_calls();
+                    agent.turn_writes = Default::default();
                     review::conversation_mark(&agent.messages)
                 };
                 review::record_turn_start_checkpoint(
@@ -4498,12 +4620,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 agent.pending_image_blocks = input.images;
                 agent.search_next_turn = input.search;
                 agent.quiet = true;
-                agent.on_tool_approval = Some(ToolApprovalSink(approval_callback(
+                agent.on_tool_approval = Some(ToolApprovalSink(restorable_approval_callback(
                     task_thread_id.clone(),
                     task_turn_id.clone(),
                     task_pending.clone(),
                     task_notifications.clone(),
                     task_event_sequence.clone(),
+                    checkpointed.then(|| task_workspace_root.clone()),
                 )));
                 withhold_subagent_tools(&task_workspace_root, &mut agent);
                 agent.on_child_task = Some({
@@ -4748,12 +4871,12 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     )
                 };
             if checkpointed {
-                review::record_checkpoint(
+                let turn_writes = task_session.lock().await.turn_writes.clone();
+                review::record_after_checkpoint(
                     &task_workspace_root,
                     &task_thread_id,
                     &task_turn_id,
-                    Phase::After,
-                    None,
+                    &turn_writes,
                 )
                 .await;
             }
@@ -5307,7 +5430,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         params: AccountStatusParams,
     ) -> Result<AccountStatusResponse, DeveloperSessionHostError> {
         let _guard = self.admit_request().await?;
-        self.accounts.account_status(params).await
+        let refresh = params.refresh;
+        let response = self.accounts.account_status(params).await;
+        // A refresh re-reads the plan (after an upgrade, say), so the model
+        // verdicts this connection holds are dropped with it, whatever the
+        // read returned: the next listing resolves them again.
+        if refresh {
+            *self.host_models.write().await = None;
+        }
+        response
     }
     async fn account_login(&self) -> Result<AccountLoginResponse, DeveloperSessionHostError> {
         self.account_login_for_client(None).await
@@ -5503,7 +5634,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             from_plugin,
             &params.fingerprint,
         ) {
-            Ok(()) => Ok(surfaces::list_mcp_servers(&self.workspace_root)),
+            Ok(()) => {
+                // Sessions already open built their MCP manager with this
+                // server withheld; reload them so the next message has its
+                // tools ("Approve and start"). Turns wait for their reload.
+                self.reload_integrations().await;
+                Ok(surfaces::list_mcp_servers(&self.workspace_root))
+            }
             Err(crate::mcp::consent::GrantRefusal::Changed(current)) => {
                 Err(DeveloperSessionHostError::mcp_approval_stale(
                     format!(
@@ -6290,6 +6427,18 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         review::checkpoint_diff(&self.workspace_root, &params.thread_id, &params.turn_id).await
     }
 
+    async fn checkpoint_file(
+        &self,
+        params: agiworkforce_protocol::developer_session::CheckpointFileParams,
+    ) -> Result<
+        agiworkforce_protocol::developer_session::CheckpointFileResponse,
+        DeveloperSessionHostError,
+    > {
+        let _admission = self.admit_request().await?;
+        self.validate_thread_ownership(&params.thread_id).await?;
+        review::read_checkpoint_file(&self.workspace_root, params).await
+    }
+
     async fn revert_checkpoint_sections(
         &self,
         params: CheckpointSectionsParams,
@@ -6331,6 +6480,24 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             let path = self.persisted_session_path(&params.thread_id).await?;
             self.refuse_foreign_writer(&params.thread_id, &path, "reverted")?;
         }
+        let mut params = params;
+        if let Some(index) = params.checkpoint_index {
+            let message_count = session
+                .lock()
+                .await
+                .checkpoint_log
+                .checkpoints()
+                .get(index as usize)
+                .map(|checkpoint| checkpoint.message_count)
+                .ok_or_else(|| {
+                    DeveloperSessionHostError::not_found(
+                        "That checkpoint is no longer in this session.",
+                    )
+                })?;
+            params.turn_id =
+                review::turn_at_message(&self.workspace_root, &params.thread_id, message_count)
+                    .await?;
+        }
         let target =
             review::rewind_target(&self.workspace_root, &params.thread_id, &params.turn_id).await?;
         let mark = if restores_conversation {
@@ -6362,6 +6529,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     &params.thread_id,
                     &params.turn_id,
                     params.preview,
+                    params.also_restore.as_deref(),
                 )
                 .await?,
             )
@@ -6375,18 +6543,19 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             }
             agent.persist_managed_session().map_err(internal_error)?;
         }
-        let (files, skipped_files, recovery_ref) = outcome
-            .map_or((Vec::new(), Vec::new(), None), |outcome| {
-                (outcome.files, outcome.skipped, outcome.recovery_ref)
-            });
+        let outcome = outcome.unwrap_or_default();
         Ok(ThreadRevertResponse {
             thread_id: params.thread_id,
             turn_id: params.turn_id,
             preview: params.preview,
-            files,
-            skipped_files,
+            files: outcome.restored,
+            written_files: outcome.files,
+            changed_during_files: outcome.changed_during,
+            changed_since_files: outcome.changed_since,
+            outside_files: outcome.outside,
+            skipped_files: outcome.skipped,
             messages_removed: u32::try_from(messages_removed).unwrap_or(u32::MAX),
-            recovery_ref,
+            recovery_ref: outcome.recovery_ref,
         })
     }
 
@@ -6921,12 +7090,62 @@ impl Drop for PendingApprovalGuard {
     }
 }
 
+#[cfg(test)]
 fn approval_callback(
     thread_id: String,
     turn_id: String,
     pending: Arc<Mutex<HashMap<String, PendingApproval>>>,
     notifications: broadcast::Sender<AppServerNotification>,
     sequence: Arc<StdMutex<u64>>,
+) -> crate::tools::ApprovalCallback {
+    restorable_approval_callback(thread_id, turn_id, pending, notifications, sequence, None)
+}
+
+/// Whether every file `kind` writes lies under `root`, the folder this turn's
+/// checkpoint can put back, and outside its `.git`.
+fn writes_only_under(kind: &ApprovalRequestKind, root: &Path) -> bool {
+    let under = |path: &PathBuf| {
+        let path = if path.is_absolute() {
+            path.clone()
+        } else {
+            root.join(path)
+        };
+        let mut normal = PathBuf::new();
+        for component in path.components() {
+            match component {
+                std::path::Component::ParentDir => {
+                    normal.pop();
+                }
+                std::path::Component::CurDir => {}
+                other => normal.push(other),
+            }
+        }
+        normal.starts_with(root)
+            && !normal
+                .strip_prefix(root)
+                .ok()
+                .and_then(|inside| inside.components().next())
+                .is_some_and(|first| first.as_os_str() == ".git")
+    };
+    match kind {
+        ApprovalRequestKind::FileWrite { path } | ApprovalRequestKind::FileEdit { path } => {
+            under(path)
+        }
+        ApprovalRequestKind::Patch { files } => !files.is_empty() && files.iter().all(under),
+        _ => false,
+    }
+}
+
+/// [`approval_callback`] for a turn whose start was checkpointed in
+/// `restorable_root`: an edit to a file there can be put back with "Restore
+/// code", so its card says it can be undone (CLI-EDIT-RISK-IGNORES-CHECKPOINTS-01).
+fn restorable_approval_callback(
+    thread_id: String,
+    turn_id: String,
+    pending: Arc<Mutex<HashMap<String, PendingApproval>>>,
+    notifications: broadcast::Sender<AppServerNotification>,
+    sequence: Arc<StdMutex<u64>>,
+    restorable_root: Option<PathBuf>,
 ) -> crate::tools::ApprovalCallback {
     let runtime = tokio::runtime::Handle::current();
     Arc::new(move |request: ApprovalRequest| {
@@ -6936,9 +7155,16 @@ fn approval_callback(
         let turn_id = turn_id.clone();
         let pending = pending.clone();
         let notifications = notifications.clone();
+        let restorable_root = restorable_root.clone();
         Box::pin(async move {
             let request_id = request.id.to_string();
-            let risk = request.kind.risk();
+            let mut risk = request.kind.risk();
+            if restorable_root
+                .as_deref()
+                .is_some_and(|root| writes_only_under(&request.kind, root))
+            {
+                risk.reversible = true;
+            }
             let exec_command = match &request.kind {
                 ApprovalRequestKind::Exec { command } => Some(command.clone()),
                 _ => None,
@@ -8125,6 +8351,125 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_granted_project_server_reloads_the_sessions_already_open() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::developer_host::tests::a_granted_project_server_reloads_the_sessions_already_open",
+        ) {
+            return;
+        }
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let workspace = tempdir().expect("workspace");
+            let store_dir = tempdir().expect("store");
+            std::fs::write(
+                workspace.path().join(".mcp.json"),
+                r#"{"mcpServers":{"g4-shop":{"command":"agi-g4-fixture-that-does-not-exist"}}}"#,
+            )
+            .unwrap();
+            let host = CliDeveloperSessionHost::new_with_store(
+                CliConfig::default(),
+                workspace.path().to_path_buf(),
+                ManagedSessionStore::new(store_dir.path().to_path_buf()),
+                true,
+            )
+            .expect("host");
+            host.sessions.lock().await.insert(
+                "open-thread".to_string(),
+                Arc::new(Mutex::new(test_agent())),
+            );
+            let claimed = || host.mcp_reloads.next.load(Ordering::Acquire);
+
+            let before = claimed();
+            let stale = host
+                .grant_mcp_approval(McpApprovalGrantParams {
+                    name: "g4-shop".to_string(),
+                    scope: McpServerScope::Project,
+                    fingerprint: "not-what-was-shown".to_string(),
+                })
+                .await;
+            assert!(stale.is_err(), "a stale fingerprint approves nothing");
+            assert_eq!(claimed(), before, "and reloads nothing");
+
+            let asked = host
+                .read_mcp_approval(McpApprovalReadParams {
+                    name: "g4-shop".to_string(),
+                    scope: McpServerScope::Project,
+                })
+                .await
+                .expect("the approval question");
+            host.grant_mcp_approval(McpApprovalGrantParams {
+                name: "g4-shop".to_string(),
+                scope: McpServerScope::Project,
+                fingerprint: asked.fingerprint.clone(),
+            })
+            .await
+            .expect("granted");
+            assert!(
+                claimed() > before,
+                "the open session reloads its MCP servers"
+            );
+            assert!(
+                host.mcp_reloads
+                    .wait_settled("open-thread", std::time::Duration::from_secs(30))
+                    .await
+            );
+        });
+    }
+
+    #[tokio::test]
+    async fn a_refreshed_account_status_drops_the_held_model_verdicts() {
+        let (host, _store, _workspace, _store_dir) = local_thread_host("http://127.0.0.1:1");
+        *host.host_models.write().await = Some(Vec::new());
+
+        let _ = host
+            .account_status(AccountStatusParams { refresh: false })
+            .await;
+        assert!(
+            host.host_models.read().await.is_some(),
+            "a plain status keeps them"
+        );
+
+        let _ = host
+            .account_status(AccountStatusParams { refresh: true })
+            .await;
+        assert!(
+            host.host_models.read().await.is_none(),
+            "a refresh drops them"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_slow_account_settings_refresh_does_not_hold_a_thread_start() {
+        let finished = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let done = finished.clone();
+        let limit = std::time::Duration::from_millis(50);
+        let started = std::time::Instant::now();
+        let in_time = wait_then_finish_in_background(limit, async move {
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            done.store(true, std::sync::atomic::Ordering::SeqCst);
+        })
+        .await;
+        assert!(!in_time);
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(300),
+            "the thread start waited for the slow refresh"
+        );
+        assert!(!finished.load(std::sync::atomic::Ordering::SeqCst));
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        assert!(
+            finished.load(std::sync::atomic::Ordering::SeqCst),
+            "the refresh still finishes in the background"
+        );
+        assert!(
+            wait_then_finish_in_background(limit, async {}).await,
+            "a quick refresh is waited for"
+        );
     }
 
     #[tokio::test]
@@ -11468,6 +11813,92 @@ mod tests {
         drop(held_by_the_turn);
     }
 
+    #[test]
+    fn an_edit_inside_a_checkpointed_folder_is_restorable_and_nothing_else_is() {
+        let root = Path::new("/work/shop");
+        let edit = |path: &str| ApprovalRequestKind::FileEdit {
+            path: PathBuf::from(path),
+        };
+        assert!(writes_only_under(&edit("src/cart.js"), root));
+        assert!(writes_only_under(&edit("/work/shop/src/cart.js"), root));
+        assert!(!writes_only_under(&edit("../other/cart.js"), root));
+        assert!(!writes_only_under(&edit("/etc/hosts"), root));
+        assert!(!writes_only_under(&edit(".git/config"), root));
+        assert!(writes_only_under(
+            &ApprovalRequestKind::Patch {
+                files: vec![PathBuf::from("a.js"), PathBuf::from("b/c.js")]
+            },
+            root
+        ));
+        assert!(!writes_only_under(
+            &ApprovalRequestKind::Patch {
+                files: vec![PathBuf::from("a.js"), PathBuf::from("/tmp/x")]
+            },
+            root
+        ));
+        assert!(!writes_only_under(
+            &ApprovalRequestKind::Exec {
+                command: "npm test".into()
+            },
+            root
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_turn_waits_for_its_threads_mcp_reload_and_no_longer() {
+        let tickets = Arc::new(McpReloadTickets::default());
+        assert!(
+            tickets
+                .wait_settled("never-loaded", std::time::Duration::from_millis(10))
+                .await,
+            "a thread with no reload does not wait"
+        );
+
+        let first = tickets.claim("thread-1");
+        assert!(!tickets.is_settled("thread-1"));
+        let waiter = {
+            let tickets = tickets.clone();
+            tokio::spawn(async move {
+                tickets
+                    .wait_settled("thread-1", std::time::Duration::from_secs(10))
+                    .await
+            })
+        };
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        assert!(
+            !waiter.is_finished(),
+            "the turn went ahead before the reload ended"
+        );
+        drop(SettleOnDrop {
+            tickets: tickets.clone(),
+            thread_id: "thread-1".to_string(),
+            ticket: first,
+        });
+        assert!(waiter.await.unwrap(), "the turn did not see the reload end");
+
+        let older = tickets.claim("thread-1");
+        let newer = tickets.claim("thread-1");
+        tickets.settle("thread-1", older);
+        assert!(
+            !tickets.is_settled("thread-1"),
+            "a superseded reload ending does not release the turn"
+        );
+        assert!(
+            !tickets
+                .wait_settled("thread-1", std::time::Duration::from_millis(30))
+                .await,
+            "the wait is bounded"
+        );
+        tickets.settle("thread-1", newer);
+        assert!(tickets.is_settled("thread-1"));
+        tickets.claim("thread-2");
+        tickets.forget("thread-2");
+        assert!(
+            tickets.is_settled("thread-2"),
+            "a removed thread does not hold a turn"
+        );
+    }
+
     #[tokio::test]
     async fn an_empty_mcp_reload_retires_the_manager_the_session_still_held() {
         let tickets = McpReloadTickets::default();
@@ -12732,6 +13163,8 @@ mod tests {
                 turn_id: "turn".to_string(),
                 preview: false,
                 restore: Default::default(),
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect_err("prefix revert"),
@@ -13078,6 +13511,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect_err("a thread another process is writing cannot be reverted");
@@ -13561,6 +13996,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
         };
         let starting = host.workspace_files.clone().read_owned().await;
@@ -13634,6 +14071,8 @@ mod tests {
                     turn_id: "turn-1".to_string(),
                     preview: false,
                     restore: ThreadRevertRestore::Both,
+                    also_restore: None,
+                    checkpoint_index: None,
                 }),
             )
             .await
@@ -13702,6 +14141,8 @@ mod tests {
                         turn_id: "turn-1".to_string(),
                         preview: false,
                         restore: ThreadRevertRestore::Both,
+                        also_restore: None,
+                        checkpoint_index: None,
                     }),
                 )
                 .await
@@ -13749,6 +14190,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect_err("a turn in another thread of this folder refuses the revert");
@@ -14247,6 +14690,8 @@ mod tests {
             turn_id: "turn-3".to_string(),
             preview: false,
             restore: ThreadRevertRestore::Conversation,
+            also_restore: None,
+            checkpoint_index: None,
         })
         .await
         .expect("rewind to the end of turn 2");
@@ -14544,6 +14989,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: true,
                 restore: ThreadRevertRestore::Code,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("code preview");
@@ -14555,6 +15002,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: true,
                 restore: ThreadRevertRestore::Conversation,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("conversation preview");
@@ -14567,6 +15016,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: true,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("preview");
@@ -14580,6 +15031,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("rewind");

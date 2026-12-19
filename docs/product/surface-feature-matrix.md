@@ -79,7 +79,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Connectors | general_availability | Present | Present | Present | Absent | Present | Absent | Present |
-| Skills | general_availability | Present | Present | Present | Present | Absent | Absent | Present |
+| Skills | general_availability | Present | Present | Present | Partial | Absent | Absent | Present |
 | Plugins | beta | Present | Present | Present | Present | Absent | Absent | Present |
 | MCP | beta | Present | Absent | Absent | Unverified | Unverified | Partial | Present |
 | Tool approvals | general_availability | Present | Present | Present | Unverified | Present | Present | Present |
@@ -89,7 +89,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Code sessions | general_availability | Present | Present | Present | Present | Present | Absent | Present |
+| Code sessions | general_availability | Present | Partial | Present | Present | Partial | Absent | Present |
 | Repository context | not in the feature registry | Unverified | Unverified | Absent | Unverified | Unverified | Absent | Unverified |
 | Terminal | general_availability | Absent | Present | Absent | Present | Present | Absent | Absent |
 | Git | general_availability | Absent | Present | Absent | Present | Unverified | Absent | Absent |
@@ -167,7 +167,7 @@ this document.
 - **desktop**: present. `apps/desktop/src/features/v3/DesktopShellV3.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 184 mapped (151 done, 3 partial, 16 missing, 11 n/a, 3 unverified). Verified: pass on 2026-12-05 at 2a321c7b5f.
 - **mobile**: present. `apps/mobile/app/(app)/chat/[id].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 184 mapped (135 done, 1 partial, 35 missing, 11 n/a, 2 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **cli**: present. `apps/cli/src/tui/tui_app.rs`, reached by `apps/cli/src/tui/mod.rs` (module). Ledger: 184 mapped (107 done, 2 partial, 62 missing, 13 n/a). Verified: no record.
-- **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts`, reached by `apps/extension-vscode/src/providers/chatEditorPanel.ts` (import). Ledger: 184 mapped (96 done, 1 partial, 69 missing, 16 n/a, 2 unverified). Verified: no record.
+- **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts`, reached by `apps/extension-vscode/src/providers/chatEditorPanel.ts` (import). Ledger: 184 mapped (96 done, 1 partial, 69 missing, 16 n/a, 2 unverified). Verified: pass on 2026-12-13 at aaedd36ae5.
 - **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (91 done, 3 partial, 80 missing, 10 n/a). Verified: pass on 2026-12-05 at 2a321c7b5f.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 184 mapped (20 done, 164 n/a). Verified: no record.
 
@@ -416,7 +416,7 @@ this document.
 - **web**: present. `apps/web/lib/services/skill-catalog-service.ts`, reached by `apps/web/app/api/skills/route.ts` (import). Ledger: 36 mapped (19 done, 1 partial, 16 missing). Verified: no record.
 - **desktop**: present. `apps/desktop/src/api/cloudSkills.ts`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 36 mapped (21 done, 15 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/skills/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 36 mapped (10 done, 2 partial, 23 missing, 1 n/a). Verified: no record.
-- **cli**: present. `apps/cli/src/skills.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 36 mapped (12 done, 22 missing, 2 n/a). Verified: no record.
+- **cli**: partial. `apps/cli/src/skills.rs`, reached by `apps/cli/src/lib.rs` (module). Missing: Coding sessions (CLI and VS Code) sync every catalog skill the account has not switched off, marketing skills included: no catalog field says which skills a coding surface gets by default, so only a budgeted index bounds the prompt cost (SKILLS-CODING-SURFACE-DEFAULTS-01, 2026-12-13). Ledger: 36 mapped (12 done, 22 missing, 2 n/a). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src installs or runs a skill. Ledger: 36 mapped (11 done, 25 missing). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src installs or runs a skill. Ledger: 36 mapped (1 done, 2 partial, 33 missing). Verified: no record.
 - **api**: present. `apps/web/app/api/skills/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 36 mapped (1 done, 35 n/a). Verified: no record.
@@ -437,7 +437,7 @@ this document.
 - **desktop**: absent. The public Electron desktop reports localMcp false and uses the hosted connector service. Ledger: 28 mapped (19 done, 4 missing, 5 n/a). Verified: no record.
 - **mobile**: absent. The capability table records canUseLocalMcp false for mobile and nothing under apps/mobile dials an MCP server. Ledger: 28 mapped (5 done, 16 missing, 7 n/a). Verified: no record.
 - **cli**: unverified. Settled by: apps/cli/src/mcp/mod.rs exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 28 mapped (15 done, 4 missing, 9 n/a). Verified: no record.
-- **vscode**: unverified. Settled by: An editor path that dials an MCP server of its own. apps/extension-vscode/src/integrations/localRuntimeClient.ts reaches the CLI runtime, which owns the MCP connection; whether the editor is a client in its own right is not decidable from the tree. Ledger: 28 mapped (9 done, 3 partial, 11 missing, 5 n/a). Verified: no record.
+- **vscode**: unverified. Settled by: An editor path that dials an MCP server of its own. apps/extension-vscode/src/integrations/localRuntimeClient.ts reaches the CLI runtime, which owns the MCP connection; whether the editor is a client in its own right is not decidable from the tree. Ledger: 28 mapped (9 done, 3 partial, 11 missing, 5 n/a). Verified: pass on 2026-12-13 at aaedd36ae5.
 - **chrome**: partial. `apps/extension/src/webmcp.ts`, reached by `apps/extension/src/content.ts` (import). Missing: the server connection lifecycle. apps/extension/src/webmcp.ts exposes the open page to a model as tools; nothing under apps/extension/src dials, authorizes or lists an MCP server, which is what the other surfaces mean by MCP. Ledger: 28 mapped (2 done, 10 missing, 16 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/settings/organization/mcp/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 28 mapped (28 n/a). Verified: no record.
 
@@ -464,10 +464,10 @@ this document.
 ### Code sessions
 
 - **web**: present. `apps/web/lib/services/cloud-code-session-service.ts`, reached by `apps/web/app/api/code/sessions/route.ts` (import). Ledger: 111 mapped (19 done, 50 partial, 36 missing, 6 n/a). Verified: no record.
-- **desktop**: present. `apps/desktop/electron/runtime/developerSessionService.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 110 mapped (67 done, 6 partial, 30 missing, 7 n/a). Verified: no record.
+- **desktop**: partial. `apps/desktop/electron/runtime/developerSessionService.ts`, reached by `apps/desktop/electron/main.ts` (import). Missing: Restore code (thread/revert) restores only the files this chat wrote and skips files changed after the turn or by another chat without naming them; VS Code lists them for the person to tick (DESKTOP-REVERT-SKIPPED-FILES-UNNAMED-01, 2026-12-13). Ledger: 110 mapped (67 done, 6 partial, 30 missing, 7 n/a). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/companion/code/[threadId].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 112 mapped (56 done, 50 missing, 6 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/sessions.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 122 mapped (71 done, 41 missing, 10 n/a). Verified: no record.
-- **vscode**: present. `apps/extension-vscode/src/integrations/developerSessionHandoff.ts`, reached by `apps/extension-vscode/src/core/commandSetup.ts` (import). Ledger: 110 mapped (70 done, 2 partial, 26 missing, 12 n/a). Verified: no record.
+- **vscode**: partial. `apps/extension-vscode/src/integrations/developerSessionHandoff.ts`, reached by `apps/extension-vscode/src/core/commandSetup.ts` (import). Missing: VS Code turns reach the server labelled surface cli, not vscode, until the server offers the vscode surface the same coding tools; routing traces, cost events and surface rules cannot tell them from terminal turns (CLI-SURFACE-LABEL-VSCODE-01, 2026-12-13). Ledger: 110 mapped (70 done, 2 partial, 26 missing, 12 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src opens a code session; the extension hands context off instead. Ledger: 110 mapped (3 done, 107 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/code/sessions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 110 mapped (110 n/a). Verified: no record.
 

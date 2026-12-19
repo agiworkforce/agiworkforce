@@ -31,6 +31,13 @@ pub(crate) use agiworkforce_llm::INVALID_TOOL_ARGS_MARKER;
 /// Maximum time to wait between successive stream chunks before giving up.
 pub(crate) const STREAM_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 
+/// The managed service sends an SSE heartbeat every 2 s for the whole of a
+/// turn (`sse-heartbeat.ts`), so a minute with no byte at all means the
+/// connection is gone, not that the model is thinking. A direct provider may
+/// stay silent while it reasons and keeps [`STREAM_IDLE_TIMEOUT`].
+pub(crate) const MANAGED_STREAM_IDLE_TIMEOUT: std::time::Duration =
+    std::time::Duration::from_secs(60);
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------

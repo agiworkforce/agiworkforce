@@ -20,7 +20,7 @@ import {
 } from './features/cloud-tasks';
 import { getCloudWebOrigin, shareAccountCredentialFrom } from './utils/api';
 import { createServiceOriginChangeDetector } from './integrations/serviceEnvironment';
-import { getActiveWorkspaceFolder } from './platform/workspaceFolders';
+import { getDefaultWorkspaceFolder } from './platform/workspaceFolders';
 import { SHOW_HELP_COMMAND, showHelpMenu } from './features/help/helpMenu';
 import {
   SHOW_APPROVAL_HISTORY_COMMAND,
@@ -141,8 +141,9 @@ export function activate(context: vscode.ExtensionContext): void {
       }),
   );
   activeLocalRuntimes = localRuntimes;
+  // Background lookup: it must never show the multi-root folder picker.
   shareAccountCredentialFrom(async () => {
-    const workspace = await getActiveWorkspaceFolder();
+    const workspace = getDefaultWorkspaceFolder();
     const runtime =
       workspace === undefined ? undefined : localRuntimes.peekWorkspace(workspace.uri.fsPath);
     if (runtime === undefined) return undefined;

@@ -187,6 +187,7 @@ export const DEVELOPER_SESSION_TABLE = {
     WORKTREE_SETUP_FINISHED: 'worktree/managed/setup/finished',
     CHECKPOINT_LIST: 'checkpoint/list',
     CHECKPOINT_DIFF: 'checkpoint/diff',
+    CHECKPOINT_FILE: 'checkpoint/file',
     CHECKPOINT_REVERT: 'checkpoint/revert',
     CHECKPOINT_STAGE: 'checkpoint/stage',
     THREAD_REVERT: 'thread/revert',

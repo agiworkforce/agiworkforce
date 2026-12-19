@@ -671,13 +671,29 @@ pub async fn refresh_account_skills(
     if fresh && !force {
         return Ok(0);
     }
-    let synced = skills::fetch_account_skills(&session.client).await?;
-    skills::write_account_skills(&dir, &synced)
-        .and_then(|()| std::fs::write(&stamp, owner.as_bytes()))
-        .map_err(|error| {
-            CloudError::Transport(format!("could not save the account's skills: {error}"))
+    if !skills::account_skills_belong_to(&dir, Some(owner)) && dir.exists() {
+        // Another account's skills: start from nothing rather than keep them.
+        std::fs::remove_dir_all(&dir).map_err(|error| {
+            CloudError::LocalFile(format!("could not clear another account's skills: {error}"))
         })?;
-    Ok(synced.len())
+    }
+    let outcome = skills::sync_account_skills(&session.client, &dir).await?;
+    std::fs::write(&stamp, owner.as_bytes())
+        .and_then(|()| {
+            if outcome.complete {
+                return Ok(());
+            }
+            // Owned but unfinished: the next session goes on instead of
+            // waiting out the refresh interval.
+            std::fs::File::options()
+                .write(true)
+                .open(&stamp)?
+                .set_modified(std::time::SystemTime::UNIX_EPOCH)
+        })
+        .map_err(|error| {
+            CloudError::LocalFile(format!("could not save the account's skills: {error}"))
+        })?;
+    Ok(outcome.synced)
 }
 
 const ACCOUNT_SKILLS_REFRESH: std::time::Duration = std::time::Duration::from_secs(10 * 60);

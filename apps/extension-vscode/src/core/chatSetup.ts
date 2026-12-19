@@ -22,6 +22,9 @@ import {
 } from '../features/artifacts';
 import { ConnectorsTreeProvider, resolveConnectorsClient } from '../features/connectors';
 import { type LocalRuntimePool } from '../integrations/localRuntimePool';
+import type { ContextInstructionsResponse } from '@agiworkforce/types/protocol';
+import { setInstructionFileLister } from '../data/projectInstructions';
+import { CliCapabilityAdapter } from '../features/surfaces/cliCapabilities';
 
 export interface ChatState {
   conversationTreeProvider: ConversationTreeProvider;
@@ -65,6 +68,14 @@ export function setupChat(
     conversationTreeProvider,
   );
 
+  setInstructionFileLister(async (folder) => {
+    const listed = await new CliCapabilityAdapter(
+      localRuntimes,
+      folder,
+    ).call<ContextInstructionsResponse>('instructions');
+    return listed.status === 'ok' ? listed.value.files : undefined;
+  });
+  context.subscriptions.push(new vscode.Disposable(() => setInstructionFileLister(undefined)));
   const contextPanelProvider = new ContextPanelProvider(context);
   setContextPanelInstance(contextPanelProvider);
   context.subscriptions.push(contextPanelProvider);

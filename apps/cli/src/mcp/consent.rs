@@ -1676,7 +1676,7 @@ pub(crate) fn withheld_notice(withheld: &[Withheld]) -> Option<String> {
     let mut lines = Vec::new();
     if !unapproved.is_empty() {
         lines.push(format!(
-            "MCP: project server(s) {} not started; this project's MCP file or plugins name them and you have not approved that exact launch here. Start `agi` in this folder from a terminal to review them.",
+            "MCP: project server(s) {} not started; this project's MCP file or plugins name them and you have not approved that exact launch here. Review and approve them in your editor's MCP servers list, or start `agi` in this folder from a terminal.",
             unapproved.join(", ")
         ));
     }

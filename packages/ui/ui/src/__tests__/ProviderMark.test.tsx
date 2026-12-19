@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 
 import { ProviderMark, hasProviderMark } from '../ProviderMark';
+import { providerMarkPath } from '../provider-mark-paths';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 const PROVIDERS = [
@@ -18,6 +19,12 @@ const PROVIDERS = [
 afterEach(cleanup);
 
 describe('official provider marks', () => {
+  it.each(PROVIDERS)('gives %s its official path to surfaces without React', (id, icon) => {
+    expect(providerMarkPath(id)).toBe(icon.path);
+    expect(providerMarkPath(id.toUpperCase())).toBe(icon.path);
+    expect(providerMarkPath('not-a-provider')).toBeUndefined();
+  });
+
   it.each(PROVIDERS)(
     'draws %s with the installed official path and inherited theme color',
     (id, icon) => {

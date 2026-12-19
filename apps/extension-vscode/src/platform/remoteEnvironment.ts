@@ -1,4 +1,8 @@
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  MINIMUM_SUPPORTED_RUNTIME_VERSION,
+  PRODUCT_NAMES,
+  isSupportedRuntimeVersion,
+} from '@agiworkforce/types';
 import { execFile } from 'node:child_process';
 import { accessSync, constants as fsConstants, statSync } from 'node:fs';
 import * as os from 'node:os';
@@ -135,9 +139,28 @@ export const runCliVersion: RunVersion = (cliPath) =>
     );
   });
 
+/** The release number in `agi --version` output such as `agi 0.0.11`. */
+const VERSION_IN_OUTPUT =
+  /(?:^|\s|v)(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)(?:\s|$)/u;
+
+/**
+ * Runs the CLI's version command and holds it to the same floor the runtime
+ * applies when it connects, so the check never passes a CLI chat will refuse.
+ */
 export async function probeCli(cliPath: string, runVersion: RunVersion): Promise<CliProbeResult> {
   try {
     const version = await runVersion(cliPath);
+    const release = VERSION_IN_OUTPUT.exec(version)?.[1];
+    if (release === undefined) {
+      return { ok: false, cliPath, reason: 'ran but did not report a version number' };
+    }
+    if (!isSupportedRuntimeVersion(release)) {
+      return {
+        ok: false,
+        cliPath,
+        reason: `is version ${release}, older than the ${MINIMUM_SUPPORTED_RUNTIME_VERSION} ${PRODUCT_NAMES.code} needs`,
+      };
+    }
     return { ok: true, cliPath, version };
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;

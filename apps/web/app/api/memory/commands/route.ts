@@ -6,7 +6,11 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
-import { memoryCommandSource, runMemoryCommand } from '@/lib/services/memory-commands';
+import {
+  memoryCommandSource,
+  memoryCommandTurnNote,
+  runMemoryCommand,
+} from '@/lib/services/memory-commands';
 import { loadProjectMemoryScope } from '@/lib/services/managed-memory-context-service';
 import {
   readManagedMemoryCommandRequest,
@@ -82,6 +86,11 @@ async function handleMemoryCommand(request: NextRequest): Promise<Response> {
 
   if (!result) return NextResponse.json({ command: null } satisfies ManagedMemoryCommandResponse);
 
+  const turnNote = memoryCommandTurnNote(parsed.request.message, {
+    kind: result.kind,
+    status: result.outcome.status,
+  });
+
   if (result.kind === 'forget' && result.outcome.status === 'forgotten') {
     // Ids only. A trail that repeats the memory would outlive the deletion it
     // is recording, which is the opposite of what a forget was asked for.
@@ -105,6 +114,7 @@ async function handleMemoryCommand(request: NextRequest): Promise<Response> {
           memories: result.outcome.removed,
         }
       : {}),
+    ...(turnNote ? { turnNote } : {}),
   } satisfies ManagedMemoryCommandResponse);
 }
 

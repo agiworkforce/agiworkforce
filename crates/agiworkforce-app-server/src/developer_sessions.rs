@@ -24,13 +24,13 @@ use agiworkforce_protocol::developer_session::{
     method, AccountLoginResponse, AccountLoginWaitParams, AccountLoginWaitResponse,
     AccountStatusParams, AccountStatusResponse, AccountTokenResponse, AcknowledgedResponse,
     AppServerCapabilities, AppServerClientInfo, AppServerNotification, AppServerRequest,
-    AppServerResponse, ApprovalResponseParams, CheckpointDiffResponse, CheckpointListResponse,
-    CheckpointSectionsParams, CheckpointSectionsResponse, CheckpointTurnParams,
-    ChildTaskStopParams, ChildTaskStopResponse, ChildTaskTranscriptParams,
-    ChildTaskTranscriptResponse, ContextInstructionsParams, ContextInstructionsResponse,
-    DeveloperSessionHandoff, GitPullRequestParams, GitPullRequestPlanParams,
-    GitPullRequestPlanResponse, GitPullRequestResponse, HandoffAdmission, HookAddParams,
-    HookListResponse, HookRemoveParams, InitializeParams, InitializeResponse,
+    AppServerResponse, ApprovalResponseParams, CheckpointDiffResponse, CheckpointFileParams,
+    CheckpointFileResponse, CheckpointListResponse, CheckpointSectionsParams,
+    CheckpointSectionsResponse, CheckpointTurnParams, ChildTaskStopParams, ChildTaskStopResponse,
+    ChildTaskTranscriptParams, ChildTaskTranscriptResponse, ContextInstructionsParams,
+    ContextInstructionsResponse, DeveloperSessionHandoff, GitPullRequestParams,
+    GitPullRequestPlanParams, GitPullRequestPlanResponse, GitPullRequestResponse, HandoffAdmission,
+    HookAddParams, HookListResponse, HookRemoveParams, InitializeParams, InitializeResponse,
     LocalModelListResponse, ManagedWorktreeCreateParams, ManagedWorktreeListResponse,
     ManagedWorktreeSummary, McpAddParams, McpApprovalGrantParams, McpApprovalReadParams,
     McpApprovalRequest, McpLoginParams, McpLoginResponse, McpServerInspectResponse,
@@ -1164,6 +1164,15 @@ pub trait DeveloperSessionHost: Send + Sync {
         Err(unsupported(method::CHECKPOINT_DIFF))
     }
 
+    /// One file a turn changed, as it stood before the turn, for a side-by-side
+    /// comparison with the file now.
+    async fn checkpoint_file(
+        &self,
+        _params: CheckpointFileParams,
+    ) -> Result<CheckpointFileResponse, DeveloperSessionHostError> {
+        Err(unsupported(method::CHECKPOINT_FILE))
+    }
+
     /// Undo chosen sections of a turn in the files. Irreversible for the
     /// agent's lines, so a caller previews and confirms first.
     async fn revert_checkpoint_sections(
@@ -1465,6 +1474,7 @@ pub const METHOD_EFFECTS: &[(&str, MethodEffect)] = &[
     (method::WORKTREE_SETUP_FINISHED, MethodEffect::Notification),
     (method::CHECKPOINT_LIST, MethodEffect::ReadOnly),
     (method::CHECKPOINT_DIFF, MethodEffect::ReadOnly),
+    (method::CHECKPOINT_FILE, MethodEffect::ReadOnly),
     (method::CHECKPOINT_REVERT, MethodEffect::ChangesState),
     (method::CHECKPOINT_STAGE, MethodEffect::ChangesState),
     (method::THREAD_REVERT, MethodEffect::ChangesState),
@@ -1735,6 +1745,7 @@ pub fn runs_detached(method: &str) -> bool {
             | method::WORKTREE_APPLY_RESULT
             | method::CHECKPOINT_LIST
             | method::CHECKPOINT_DIFF
+            | method::CHECKPOINT_FILE
             | method::CHECKPOINT_REVERT
             | method::CHECKPOINT_STAGE
             | method::THREAD_REVERT
@@ -3544,6 +3555,16 @@ impl DeveloperSessionProcessor {
                 };
                 self.host
                     .checkpoint_diff(params)
+                    .await
+                    .map(serde_json::to_value)
+            }
+            method::CHECKPOINT_FILE => {
+                let params = match parse_params::<CheckpointFileParams>(&request) {
+                    Ok(params) => params,
+                    Err(response) => return *response,
+                };
+                self.host
+                    .checkpoint_file(params)
                     .await
                     .map(serde_json::to_value)
             }

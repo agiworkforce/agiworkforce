@@ -156,26 +156,27 @@ describe('composer popover keyboard support', () => {
   it('inherits the editor font family and size', () => {
     const html = renderWebview();
     expect(html).toContain('font-family: var(--vscode-font-family');
-    expect(html).toContain('--type-body-size: var(--vscode-font-size');
+    // Follows the editor size with a 14 px body floor (VSCODE-TEXT-SIZE-FOLLOWS-EDITOR-01, option B).
+    expect(html).toContain('--type-base-size: max(14px, var(--vscode-font-size, 13px));');
+    expect(html).toContain('--type-body-size: var(--type-base-size);');
+    expect(html).toContain('--type-caption-size: max(13px, calc(var(--type-base-size) - 1px));');
     expect(html).toContain('font-size: var(--type-body-size)');
   });
 
-  it('keeps Tab focus inside the first-run modal dialog', () => {
+  it('shows Getting started as a non-modal card the keyboard can leave and dismiss', () => {
     boot();
     window.dispatchEvent(new MessageEvent('message', { data: { type: 'showOnboarding' } }));
 
-    const modal = document.getElementById('onboarding')!;
-    const first = document.getElementById('onboardingSkip')!;
-    const last = document.getElementById('onboardingNext')!;
+    const card = document.getElementById('onboarding')!;
+    expect(card.hidden).toBe(false);
+    expect(card.getAttribute('role')).not.toBe('dialog');
+    expect(document.activeElement?.id).toBe('onboardingTitle');
+    // Nothing outside the card is made inert while it is open (E43).
+    expect(
+      (document.querySelector('.input-area') as HTMLElement & { inert?: boolean }).inert,
+    ).not.toBe(true);
 
-    last.focus();
-    press(modal, 'Tab');
-    expect(document.activeElement).toBe(first);
-
-    first.focus();
-    modal.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }),
-    );
-    expect(document.activeElement).toBe(last);
+    press(card, 'Escape');
+    expect(card.hidden).toBe(true);
   });
 });

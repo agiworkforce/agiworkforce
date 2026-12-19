@@ -18,9 +18,131 @@ pub enum AuthEntry {
         refresh: String,
         access: String,
         expires: i64, // Unix timestamp milliseconds
+        /// The AGI deployment (API base) that issued this grant. Its tokens are
+        /// attached only to requests for that deployment. Absent on grants
+        /// written before the field existed; those are stamped on their next
+        /// renewal. Older CLIs ignore the key, so the file stays readable.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        issuer: Option<String>,
     },
     #[serde(rename = "api")]
     ApiKey { key: String },
+}
+
+impl AuthEntry {
+    /// The deployment that issued an OAuth grant, when the grant records one.
+    #[cfg(test)]
+    pub(crate) fn issuer(&self) -> Option<&str> {
+        match self {
+            AuthEntry::OAuth { issuer, .. } => issuer.as_deref(),
+            AuthEntry::ApiKey { .. } => None,
+        }
+    }
+
+    /// The deployment this grant belongs to when it is not `base`: a token is
+    /// never attached to a request for, or renewed against, a deployment other
+    /// than its issuer's. A grant written before issuers were recorded is
+    /// judged by its access token's own `iss` claim (decoded, not trusted:
+    /// this only withholds a token, it never grants anything). When that claim
+    /// does not say, the grant goes only to the production deployment, so an
+    /// old production refresh token never reaches a loopback server.
+    ///
+    /// Only the managed credential slots reach this gate. A managed `ApiKey`
+    /// (a legacy token adopted by `adopt_legacy_credential`) records no issuer,
+    /// so it is judged the same way as an OAuth grant without one.
+    pub(crate) fn issued_elsewhere(&self, base: &str) -> Option<String> {
+        let (access, issuer) = match self {
+            AuthEntry::OAuth { access, issuer, .. } => (access, issuer.as_ref()),
+            AuthEntry::ApiKey { key } => (key, None),
+        };
+        if let Some(issuer) = issuer {
+            return (!same_deployment(issuer, base)).then(|| issuer.clone());
+        }
+        let production = crate::tier_cache::default_api_base();
+        let production_base = same_deployment(base, production);
+        match legacy_token_deployment(access) {
+            Some(LegacyDeployment::Production) => {
+                (!production_base).then(|| production.to_string())
+            }
+            Some(LegacyDeployment::Development) => {
+                (!is_loopback_base(base)).then(|| DEVELOPMENT_DEPLOYMENT.to_string())
+            }
+            None => (!production_base).then(|| UNRECORDED_DEPLOYMENT.to_string()),
+        }
+    }
+}
+
+const DEVELOPMENT_DEPLOYMENT: &str = "a development server";
+/// Names a legacy grant whose issuing server neither the grant nor its token
+/// records; [`other_deployment_message`] words that case on its own.
+pub(crate) const UNRECORDED_DEPLOYMENT: &str = "an earlier sign-in whose server was not recorded";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LegacyDeployment {
+    Production,
+    Development,
+}
+
+/// Which kind of deployment minted a legacy access token, from its `iss`
+/// claim: Clerk's development instances live under `*.accounts.dev`, the
+/// production instance under the product's own domain. Anything else
+/// (including the gateway's own constant issuer) says nothing.
+fn legacy_token_deployment(access: &str) -> Option<LegacyDeployment> {
+    let payload = access.split('.').nth(1)?;
+    let decoded = base64url_decode(payload).ok()?;
+    let claims: serde_json::Value = serde_json::from_slice(&decoded).ok()?;
+    let issuer = claims.get("iss")?.as_str()?;
+    let host = reqwest::Url::parse(issuer)
+        .ok()?
+        .host_str()?
+        .to_ascii_lowercase();
+    if host.ends_with(".accounts.dev") {
+        Some(LegacyDeployment::Development)
+    } else if host == "agiworkforce.com" || host.ends_with(".agiworkforce.com") {
+        Some(LegacyDeployment::Production)
+    } else {
+        None
+    }
+}
+
+fn is_loopback_base(base: &str) -> bool {
+    reqwest::Url::parse(base)
+        .ok()
+        .and_then(|url| {
+            url.host_str()
+                .map(|host| matches!(host, "localhost" | "127.0.0.1" | "[::1]"))
+        })
+        .unwrap_or(false)
+}
+
+/// Two API bases name the same deployment when their origins (scheme, host,
+/// port) are equal. An unparsable base never matches.
+pub(crate) fn same_deployment(left: &str, right: &str) -> bool {
+    match (reqwest::Url::parse(left), reqwest::Url::parse(right)) {
+        (Ok(left), Ok(right)) => left.origin() == right.origin(),
+        _ => false,
+    }
+}
+
+/// What a person is told when the stored sign-in belongs to another
+/// deployment than the one this run talks to.
+pub(crate) fn other_deployment_message(signed_in: &str, using: &str) -> String {
+    if signed_in == UNRECORDED_DEPLOYMENT {
+        return format!(
+            "This sign-in was made before AGI recorded which server issued it, so it is not sent \
+             to {using}. Sign in again with `agi login`."
+        );
+    }
+    if signed_in == DEVELOPMENT_DEPLOYMENT {
+        return format!(
+            "Signed in to a development server; this run uses {using}. Sign in here with \
+             `agi login`, or point AGIWORKFORCE_API_BASE at that server."
+        );
+    }
+    format!(
+        "Signed in to {signed_in}; this run uses {using}. Sign in here with `agi login`, \
+         or set AGIWORKFORCE_API_BASE to {signed_in}."
+    )
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -1537,6 +1659,7 @@ mod tests {
                 refresh: "refresh_tok_abc".into(),
                 access: "access_tok_abc".into(),
                 expires: past_ms,
+                issuer: None,
             },
         )]);
         let results = auth_status_from_store(&store, now_ms, true, &[]);
@@ -1580,6 +1703,7 @@ mod tests {
                 refresh: "refresh_tok_abc".into(),
                 access: "access_tok_abc".into(),
                 expires: future_ms,
+                issuer: None,
             },
         )]);
         let results = auth_status_from_store(&store, now_ms, true, &[]);
@@ -1602,6 +1726,7 @@ mod tests {
                 refresh: "ghp_abcdef1234567890".into(),
                 access: "ghp_abcdef1234567890".into(),
                 expires: 0,
+                issuer: None,
             },
         )]);
         let now_ms = chrono::Utc::now().timestamp_millis();
@@ -1621,6 +1746,7 @@ mod tests {
                 refresh: "refresh".into(),
                 access: "access".into(),
                 expires: 0,
+                issuer: None,
             },
         )]);
         let now_ms = chrono::Utc::now().timestamp_millis();
@@ -1653,6 +1779,7 @@ mod tests {
                 refresh: "".into(), // empty refresh token
                 access: "access_tok_abc".into(),
                 expires: 0,
+                issuer: None,
             },
         )]);
         let now_ms = chrono::Utc::now().timestamp_millis();
@@ -1807,6 +1934,7 @@ mod tests {
                     refresh: "refresh_tok_9f2c4ae81b3d5f60".into(),
                     access: "access_tok_7ad13be95c02f4d8".into(),
                     expires: 1_700_000_000_000,
+                    issuer: None,
                 },
             ),
             (
@@ -2223,6 +2351,7 @@ mod tests {
             refresh: "refresh_tok_new_51c0e2".into(),
             access: "access_tok_new_83b7d4".into(),
             expires: 1_700_000_000_000,
+            issuer: None,
         }
     }
 
@@ -2241,6 +2370,7 @@ mod tests {
                     refresh: "refresh_tok_old".into(),
                     access: "access_tok_old".into(),
                     expires: 1,
+                    issuer: None,
                 },
             )]),
         )
@@ -2613,6 +2743,7 @@ mod tests {
                 refresh: "refresh".into(),
                 access: "access".into(),
                 expires: 0,
+                issuer: None,
             },
         )]);
 

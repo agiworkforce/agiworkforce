@@ -215,7 +215,7 @@ describe('per-limit rows stay out of the way until a limit is near', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps the one-line banner and hides the rows while every limit is comfortable', async () => {
+  it('shows no usage row at all while every limit is comfortable', async () => {
     const { payload } = await payloadFromServerSummary({
       ...RAW_USAGE_SUMMARY,
       session_usage_percentage: 10,
@@ -227,8 +227,21 @@ describe('per-limit rows stay out of the way until a limit is near', () => {
     executeWebviewScript();
     postUsageMeter(payload);
 
-    expect(document.getElementById('usageMeterBanner')?.style.display).toBe('flex');
-    expect(document.getElementById('meterText')?.textContent).toContain('used');
+    // VSCODE-USAGE-PANEL-OPEN-ON-EVERY-CHAT-01: the banner is a warning, not a
+    // permanent row; Account & usage holds the figures.
+    expect(document.getElementById('usageMeterBanner')?.style.display).toBe('none');
+    expect(document.getElementById('usageMeterCollapsed')?.style.display).toBe('none');
     expect(document.getElementById('meterBuckets')?.style.display).toBe('none');
+  });
+
+  it('brings the one-line banner back once a limit is near', async () => {
+    const { payload } = await payloadFromServerSummary(RAW_USAGE_SUMMARY);
+    expect(payload.showUpgrade).toBe(true);
+
+    executeWebviewScript();
+    postUsageMeter(payload);
+
+    expect(document.getElementById('usageMeterBanner')?.style.display).toBe('flex');
+    expect(document.getElementById('meterText')?.textContent).toContain('90% used');
   });
 });

@@ -46,6 +46,8 @@ function healthyTree(extra = {}) {
     'apps/cli/src/auth.rs': 'const CREDENTIAL_USE_LOG: &str = "credential-use.jsonl";\n',
     'apps/cli/src/cloud/api_keys.rs': 'pub const API_KEYS_PATH: &str = "/api/settings/api-keys";\n',
     'apps/cli/src/features/a2a/registry.rs': 'const TOKEN_REQUIRED_KEY: &str = "token_required";\n',
+    'apps/cli/src/features/exec/tools/bash/mod.rs':
+      'pub(crate) const HIDDEN_CREDENTIAL_NOTE: &str = "[This command names a hidden location.]";\n',
     ...extra,
   });
 }

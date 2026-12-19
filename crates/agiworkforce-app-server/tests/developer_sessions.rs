@@ -511,16 +511,20 @@ fn initialize() -> AppServerRequest {
     initialize_at(Some(DEVELOPER_SESSION_PROTOCOL_VERSION))
 }
 
+fn test_client_info() -> AppServerClientInfo {
+    AppServerClientInfo {
+        name: "agi_vscode".to_string(),
+        title: "AGI for VS Code".to_string(),
+        version: "0.3.0".to_string(),
+    }
+}
+
 fn initialize_at(protocol_version: Option<u32>) -> AppServerRequest {
     request(
         1,
         method::INITIALIZE,
         InitializeParams {
-            client_info: AppServerClientInfo {
-                name: "agi_vscode".to_string(),
-                title: "AGI for VS Code".to_string(),
-                version: "0.3.0".to_string(),
-            },
+            client_info: test_client_info(),
             experimental_api: false,
             user_input: false,
             protocol_version,

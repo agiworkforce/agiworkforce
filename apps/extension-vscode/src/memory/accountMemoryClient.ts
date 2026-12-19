@@ -8,13 +8,19 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { selectNextCursor } from '@agiworkforce/sync';
 import { z } from 'zod';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import {
+  PRODUCT_BRAND,
+  parseManagedMemoryCommandResponse,
+  type ManagedMemoryCommandRequest,
+  type ManagedMemoryCommandResponse,
+} from '@agiworkforce/types';
 import { accountRequestHeaders } from '../platform/accountHeaders';
 import { t } from '../l10n';
 import type { RejectedAccountTokenReview } from '../utils/api';
 
 export const MEMORY_SYNC_PATH = '/api/memory/sync';
 export const MEMORY_PATH = '/api/memory';
+export const MEMORY_COMMANDS_PATH = '/api/memory/commands';
 export const WORKSPACES_PATH = '/api/settings/workspaces';
 export const MEMORY_SOURCE = 'vscode';
 export const INITIAL_CURSOR = '0';
@@ -90,6 +96,8 @@ export interface AccountMemoryClient {
   push(memories: MemoryPushItem[]): Promise<MemoryPushResponse>;
   deleteAll(): Promise<void>;
   readScope(): Promise<MemoryScope>;
+  /** Runs a typed "remember" or "forget" through the server's command path. */
+  command(request: ManagedMemoryCommandRequest): Promise<ManagedMemoryCommandResponse>;
 }
 
 export function createAccountMemoryClient(config: AccountMemoryClientConfig): AccountMemoryClient {
@@ -158,6 +166,22 @@ export function createAccountMemoryClient(config: AccountMemoryClientConfig): Ac
 
   return {
     pull,
+
+    async command(commandRequest) {
+      const body = await request(MEMORY_COMMANDS_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(commandRequest),
+      });
+      const parsed = parseManagedMemoryCommandResponse(body);
+      if (parsed === null) {
+        throw new AccountMemoryHttpError(
+          'AGI Cloud returned an unreadable memory response.',
+          CONTRACT_VIOLATION_STATUS,
+        );
+      }
+      return parsed;
+    },
 
     async pullAll(since) {
       let cursor = since;

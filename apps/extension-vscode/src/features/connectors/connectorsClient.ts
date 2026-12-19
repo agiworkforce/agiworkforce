@@ -7,6 +7,7 @@ import {
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { accountRequestHeaders } from '../../platform/accountHeaders';
 import { readAccountRefusal } from '../../utils/accountRefusal';
+import { accountRequestSignal } from '../../platform/platformHeaders';
 
 export class ConnectorsHttpError extends Error {
   constructor(
@@ -32,6 +33,7 @@ export function createExtensionConnectorsClient(token: string): ConnectorsClient
     async listConnectors() {
       const response = await fetch(`${baseUrl}${MANAGED_CLOUD_CONNECTORS_PATH}`, {
         headers: accountRequestHeaders(token),
+        signal: accountRequestSignal(),
       });
       if (!response.ok) {
         const refusal = await readAccountRefusal(response);

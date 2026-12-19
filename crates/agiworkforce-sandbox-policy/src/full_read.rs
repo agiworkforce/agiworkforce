@@ -63,7 +63,7 @@ pub struct FullReadSpec<'a> {
 /// Linux, through which a container mounting `/` runs as the user outside
 /// the sandbox, and `~/.Xauthority`, the cookie an X server asks of a
 /// client before it may read the screen or type into another window.
-const CREDENTIAL_PATHS: [&str; 114] = [
+const CREDENTIAL_PATHS: [&str; 118] = [
     ".ssh",
     ".aws",
     ".gnupg",
@@ -133,9 +133,13 @@ const CREDENTIAL_PATHS: [&str; 114] = [
     ".doppler",
     ".config/op",
     ".op",
+    ".password-store",
     ".config/stripe/config.toml",
     ".config/neonctl/credentials.json",
     ".config/doctl/config.yaml",
+    ".config/hcloud/cli.toml",
+    ".oci",
+    ".databrickscfg",
     ".config/pnpm/rc",
     "Library/Preferences/pnpm/rc",
     ".yarnrc.yml",
@@ -819,6 +823,10 @@ mod tests {
             "/Users/someone/.cache/huggingface/token",
             "/Users/someone/.ollama/id_ed25519",
             "/Users/someone/.pgpass",
+            "/Users/someone/.oci",
+            "/Users/someone/.config/hcloud/cli.toml",
+            "/Users/someone/.databrickscfg",
+            "/Users/someone/.password-store",
             "/Users/someone/.zsh_history",
             "/Users/someone/.zsh_sessions",
             "/Users/someone/.bash_history",
@@ -934,6 +942,97 @@ mod tests {
                 .contains("/([.][gG][iI][tT]|[.][gG][iI][tT][mM][oO][dD][uU][lL][eE][sS])(/.*)?$")),
             "a cache is not a project: packages there ship these names: {in_the_cache:?}"
         );
+    }
+
+    /// The cloud CLIs and the secret manager added after the first list: the
+    /// OCI CLI's config and API keys, Hetzner's `hcloud` token file,
+    /// Databricks' profiles and `pass`'s store, each where its tool's own
+    /// documentation puts it.
+    const CLOUD_AND_SECRET_STORE_LOGINS: [&str; 4] = [
+        ".oci",
+        ".config/hcloud/cli.toml",
+        ".databrickscfg",
+        ".password-store",
+    ];
+
+    #[test]
+    fn seatbelt_denies_the_cloud_cli_and_secret_store_logins_after_the_read_allow() {
+        let home = dirs::home_dir().expect("home dir");
+        let args = full_read_args(
+            SandboxBackend::MacosSeatbelt,
+            &spec(&[], NetworkPolicy::AllowExternal),
+            Some(Path::new("/private/tmp/agi-scratch")),
+            "/bin/bash",
+            &[],
+        )
+        .expect("wrap");
+        let profile = &args[1];
+        let read_everywhere = profile
+            .find("(allow file-read*)\n")
+            .expect("reads everywhere");
+        for login in CLOUD_AND_SECRET_STORE_LOGINS {
+            let resolved = crate::wrap::resolve_existing_prefix(&home.join(login));
+            let denied = format!("(deny file-read* (subpath \"{}\"))", resolved.display());
+            assert!(
+                profile.find(&denied).is_some_and(|at| at > read_everywhere),
+                "{denied} is missing after the read allow"
+            );
+        }
+    }
+
+    #[test]
+    fn bubblewrap_hides_the_cloud_cli_and_secret_store_logins_that_exist() {
+        let home =
+            std::env::temp_dir().join(format!("agi-full-read-logins-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join(".oci")).unwrap();
+        std::fs::write(home.join(".oci/config"), "[DEFAULT]").unwrap();
+        std::fs::create_dir_all(home.join(".password-store")).unwrap();
+        std::fs::create_dir_all(home.join(".config/hcloud")).unwrap();
+        std::fs::write(home.join(".config/hcloud/cli.toml"), "token").unwrap();
+        std::fs::write(home.join(".databrickscfg"), "token").unwrap();
+        let unreadable: Vec<PathBuf> = credential_paths(&home)
+            .into_iter()
+            .filter(|path| {
+                CLOUD_AND_SECRET_STORE_LOGINS
+                    .iter()
+                    .any(|login| *path == home.join(login))
+            })
+            .collect();
+        assert_eq!(unreadable.len(), CLOUD_AND_SECRET_STORE_LOGINS.len());
+        let (args, _) = protected_args(
+            SandboxBackend::LinuxBubblewrap,
+            &spec(&[], NetworkPolicy::AllowExternal),
+            &[],
+            &unreadable,
+            None,
+            "node",
+            &[],
+        )
+        .expect("wrap");
+        let joined = args.join(" ");
+        let at = |name: &str| resolve_existing_prefix(&home.join(name));
+        let (oci, store, hcloud, databricks) = (
+            at(".oci"),
+            at(".password-store"),
+            at(".config/hcloud/cli.toml"),
+            at(".databrickscfg"),
+        );
+        let _ = std::fs::remove_dir_all(&home);
+        for folder in [oci, store] {
+            assert!(
+                joined.contains(&format!("--tmpfs {}", folder.display())),
+                "{} is not hidden under an empty tmpfs",
+                folder.display()
+            );
+        }
+        for file in [hcloud, databricks] {
+            assert!(
+                joined.contains(&format!("--ro-bind /dev/null {}", file.display())),
+                "{} is not hidden under /dev/null",
+                file.display()
+            );
+        }
     }
 
     #[test]
