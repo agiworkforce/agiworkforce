@@ -228,7 +228,54 @@ describe('useConnectors, OAuth grants', () => {
     expect(target.searchParams.get('connectorId')).toBe('linear');
     expect(target.searchParams.get('returnPath')).toBe('/connectors?category=Developer');
     expect(toastError).not.toHaveBeenCalled();
-    expect(askConnectorConsent).toHaveBeenCalledWith({ id: 'linear', name: 'Linear' });
+    expect(askConnectorConsent).toHaveBeenCalledWith({
+      id: 'linear',
+      name: 'Linear',
+      requestedPermissions: null,
+    });
+  });
+
+  it('hands the consent dialog what the authorize request will carry, when the server says', async () => {
+    stubLocation('https://app.example.com/connectors');
+    const requested = [
+      {
+        scope: 'read',
+        sentence: 'Reads your Linear issues and projects.',
+        access: 'read' as const,
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse(200, {
+            connectors: [],
+            available: ['linear'],
+            requestedPermissions: { linear: requested },
+          }),
+        )
+        .mockResolvedValueOnce(
+          jsonResponse(409, {
+            error: 'This connector connects through OAuth authorization, not a directory toggle.',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        ),
+    );
+
+    const { result } = renderHook(() => useConnectors());
+    await waitFor(() => expect(result.current.requestedPermissions).toEqual({ linear: requested }));
+
+    await act(async () => {
+      await result.current.connect('linear', 'oauth');
+    });
+
+    expect(askConnectorConsent).toHaveBeenCalledWith({
+      id: 'linear',
+      name: 'Linear',
+      requestedPermissions: requested,
+    });
   });
 
   it('stays on the page and lists nothing as connected when the user denies consent', async () => {
