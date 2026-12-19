@@ -261,6 +261,9 @@ function SimplifiedPreviewNote() {
 
 const INTERRUPTED_ARTIFACT_NOTICE = 'This was saved from a partial response and may be incomplete.';
 
+const PUBLIC_AUDIENCE_CONNECTOR_NOTE =
+  'Anyone with the link is not available: this artifact uses connected apps, which publicly shared artifacts cannot use. Share it with your workspace or with people you invite.';
+
 function publishedAudienceSentence(audience: PublishedArtifactAudience): string {
   if (audience === 'organization')
     return 'Everyone in your workspace who has the link can open it.';
@@ -604,6 +607,9 @@ export function ArtifactPreview({
       ? artifact.id
       : null,
   );
+  // The server refuses a public link for an artifact bound to connected apps,
+  // so the choice is not offered for one.
+  const usesConnectedApps = live.binding !== null;
   const [copied, setCopied] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -3195,7 +3201,12 @@ export function ArtifactPreview({
                   }
                   className="h-7 min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 text-xs text-foreground"
                 >
-                  <option value="public">Anyone with the link</option>
+                  <option
+                    value="public"
+                    disabled={usesConnectedApps && artifactAudience.current !== 'public'}
+                  >
+                    Anyone with the link
+                  </option>
                   {artifactAudience.memberCount !== null && (
                     <option value="organization">
                       Everyone in this workspace ({artifactAudience.memberCount})
@@ -3204,6 +3215,14 @@ export function ArtifactPreview({
                   <option value="invited">Only people you invite</option>
                 </select>
               </div>
+            )}
+            {artifactAudience && usesConnectedApps && (
+              <p
+                className="w-full text-xs text-muted-foreground"
+                data-testid="artifact-audience-connector-note"
+              >
+                {PUBLIC_AUDIENCE_CONNECTOR_NOTE}
+              </p>
             )}
             {artifactAudience?.current === 'invited' && publishedToken && (
               <div className="w-full" data-testid="artifact-invited-viewers">
