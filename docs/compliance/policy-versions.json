@@ -1688,6 +1688,16 @@
             "apps/web/lib/tool-copy.ts"
           ],
           "note": "Substantive, recorded 2026-12-02, amending the 2026-11-30 version before it ships (the last production read, 2026-11-30, still serves 2026-11-13), so the date stays under the owner's rule that it moves to the day this text ships. E29 (docs/decisions/2026-12-02-engineering-decisions.md): the Run actions without asking row now says sends, changes in connected apps and payments ask; the escalation now covers a saved Always allow and a task an outside event started; a scheduled or triggered task pauses for the person instead of being refused. From this version the digest also covers the shared modules the page renders its approval rows from (copySources), so a change there is a new version; the earlier versions keep page-only digests. Needs owner and human legal review before release. Re-dated to 2026-12-04, the day it is first deployed to production, under the owner's standing rule that a release carrying policy text moves the date to the ship day. The text is unchanged (same digest). Production served the 2026-11-21 build (application commit 22649ece43) until this release, so the version under the earlier date was never published by this site."
+        },
+        {
+          "date": "2026-12-04",
+          "digest": "bd9d92fb200c8f24",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ],
+          "note": "Recorded 2026-12-19; the date does not move. Two changes to the published text. Editorial: the section eyebrow labels are removed (design sweep, merge of fix/design-slop-sweep). Factual correction: the Create a document file row now names plain text (.txt) and Markdown (.md) beside Word, PowerPoint, Excel, PDF and CSV, and no longer says five formats are the whole of it, because the tool has made those two formats on every plan since D-2026-12-07-04 (docs/decisions/2026-12-07-skills-and-connectors-on-every-plan.md; apps/web/lib/services/managed-office-file-service.ts; apps/web/app/agent-permissions/__tests__/office-file-claims.test.ts). The row's approval level, reversibility and no-egress statements are unchanged, and no rule, permission or enforcement changes."
         }
       ]
     },
