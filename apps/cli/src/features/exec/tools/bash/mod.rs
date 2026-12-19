@@ -877,7 +877,7 @@ fn paths_outside_the_workspace(
                 Some(home) => home.join(word.trim_start_matches('~').trim_start_matches('/')),
                 None => continue,
             }
-        } else if word.starts_with('/') {
+        } else if word.starts_with('/') || Path::new(word).is_absolute() {
             PathBuf::from(word)
         } else if Path::new(word)
             .components()
@@ -3027,14 +3027,19 @@ mod tests {
                 .unwrap()
                 .join(".zshrc")]
         );
-        for inside in [
+        let inside_lines = [
             "cat src/a.js",
             "ls -la",
             "cat ./src/../src/a.js",
-            "ls /usr/bin /etc/hosts /dev/null /",
             "git log --oneline -5",
             "which npm",
-        ] {
+        ];
+        // The system folders are POSIX paths; Windows has no folder they name.
+        #[cfg(unix)]
+        let system_line = Some("ls /usr/bin /etc/hosts /dev/null /");
+        #[cfg(not(unix))]
+        let system_line = None;
+        for inside in inside_lines.into_iter().chain(system_line) {
             assert!(
                 paths_outside_the_workspace(inside, Some(&workspace), &workspace).is_empty(),
                 "{inside}"
@@ -3155,8 +3160,9 @@ mod tests {
             "[ -f ~/.aws/credentials ]",
             &base
         ));
+        let key = crate::sandbox::shell_quote(&home.join(".ssh/id_ed25519").to_string_lossy());
         assert!(names_a_hidden_credential_location(
-            &format!("cat {}", home.join(".ssh/id_ed25519").display()),
+            &format!("cat {key}"),
             &base
         ));
         assert!(!names_a_hidden_credential_location("cat src/app.js", &base));
