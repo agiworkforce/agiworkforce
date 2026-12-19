@@ -77,15 +77,17 @@ Read 2026-12-19; these pages are the only authority.
   held between 5 s and 10 min, doubled per consecutive failure; five failures end tracking as
   `lost`. A compare-and-set on `poll_seq` makes a job, a live turn and the recovery sweep poll a
   task once. 25 running tasks per account; past it the task is cancelled at the server.
-- **Lifetimes.** `ttlMs` is honoured (seven days when the server sets none); `-32602` ends a task as
+- **Lifetimes.** `ttlMs` is honoured, capped at seven days (also the limit when the server sets
+  none); `-32602` ends a task as
   `expired`; a connector that is gone, turned off or no longer offers tasks ends it as `lost`.
 - **Cancellation.** User stop (`requestCloudAgentRunCancellation`), connector disconnect
   (`disconnectConnectorOAuthGrant`, before credentials go), chat deletion (single and bulk), and
   `POST /api/llm/v1/mcp-tasks/:id/cancel`. The host ends its tracking either way.
 - **Recovery.** The queue drain re-files a poll for any running task more than two minutes overdue
-  and prunes finished tasks (14 days after delivery, 30 days undelivered).
+  and prunes finished tasks 14 days after delivery and every task 37 days after creation (the
+  published retention). The result text is cleared when a turn takes it.
 - **Delivery.** A finished result is claimed once and handed to a model turn as fenced untrusted
-  connector data: at the next step of the live turn (the loop also waits up to two minutes,
+  connector data, capped at the inline size of a blocking tool result: at the next step of the live turn (the loop also waits up to two minutes,
   inside its budget, when the model has nothing else to do), or at the start of the
   conversation's next turn. It arms the injection check like any tool result, passes the account
   secret policy, and a Google result is held for a turn that routes Google user data.
@@ -111,6 +113,12 @@ Read 2026-12-19; these pages are the only authority.
   started automatically (that would spend money without the person; it needs a product decision).
 - With a five-minute drain, background polls after a turn ends happen at most every five minutes.
 - `notifications/tasks` subscriptions are not used; the spec makes polling sufficient.
+- Delivery is claim then use: a turn that fails after claiming a result loses it, and the delivered
+  text is not stored with the conversation, so a later turn cannot read it again.
+- A progress row stays `running` on the message that started the task; the result shows in the
+  turn that receives it.
+- The per-surface rows above are read from code, not seen working on any surface.
+- `mcp-background-tasks-migration.live.test.ts` needs a local `_test` Postgres and has not run.
 
 ## Waves 2 and 3 (plan)
 

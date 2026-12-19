@@ -161,17 +161,24 @@ export async function trackMcpBackgroundTask(
   input: TrackMcpBackgroundTaskInput,
 ): Promise<McpBackgroundTaskRow | 'over_limit'> {
   const owner = { userId: input.userId, organizationId: input.organizationId };
-  const recorded = await recordMcpBackgroundTask(ownerDb(owner), input);
-  if (recorded.kind === 'over_limit') {
-    await mcpTaskPollDeps(owner)
+  // A task the host will not follow is cancelled at the server rather than
+  // left running with nobody to read its result.
+  const cancelUntracked = () =>
+    mcpTaskPollDeps(owner)
       .withTaskServer(
-        {
-          connector_id: input.connectorId,
-          tool_name: input.toolName,
-        } as McpBackgroundTaskRow,
+        { connector_id: input.connectorId, tool_name: input.toolName } as McpBackgroundTaskRow,
         (server) => server.cancel(input.task.taskId),
       )
       .catch(() => undefined);
+  let recorded: Awaited<ReturnType<typeof recordMcpBackgroundTask>>;
+  try {
+    recorded = await recordMcpBackgroundTask(ownerDb(owner), input);
+  } catch (error) {
+    await cancelUntracked();
+    throw error;
+  }
+  if (recorded.kind === 'over_limit') {
+    await cancelUntracked();
     return 'over_limit';
   }
   await enqueueMcpTaskPoll(recorded.row);
@@ -207,6 +214,16 @@ export async function pollMcpTasksForTurn(
     nextDueInMs = nextDueInMs === null ? dueAt : Math.min(nextDueInMs, dueAt);
   }
   return { active, nextDueInMs };
+}
+
+/** How many of a turn's tasks are still running, for a turn resumed from a checkpoint. */
+export async function countActiveMcpBackgroundTasksForTurn(
+  owner: McpTaskOwner,
+  turnId: string,
+  signal?: AbortSignal,
+): Promise<number> {
+  return (await activeMcpBackgroundTasksForTurn(ownerDb(owner, signal), owner.userId, turnId))
+    .length;
 }
 
 /** Whether finished results wait for a model turn, read without claiming them. */
