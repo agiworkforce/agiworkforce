@@ -33,10 +33,10 @@ function definition(name: string, kind: 'read' | 'propose' = 'read'): SupportToo
 
 const ACTIVE_WEB_SUBSCRIPTION: FakeToolResponse = {
   status: 'succeeded',
-  summary: `Read the subscription: ${BILLING_PLAN_PRICING.pro.label}, active.`,
+  summary: `Read the subscription: ${BILLING_PLAN_PRICING.premium.label}, active.`,
   findings: {
-    plan_tier: 'pro',
-    plan_label: BILLING_PLAN_PRICING.pro.label,
+    plan_tier: 'premium',
+    plan_label: BILLING_PLAN_PRICING.premium.label,
     status: 'active',
     subscription_source: 'stripe',
     cancel_at_period_end: false,
@@ -62,7 +62,7 @@ function tools(overrides: Record<string, FakeToolResponse> = {}, extra: string[]
     'account.overview': {
       status: 'succeeded',
       summary: 'Read the account.',
-      findings: { plan_tier: 'pro' },
+      findings: { plan_tier: 'premium' },
     },
     'billing.subscription': ACTIVE_WEB_SUBSCRIPTION,
     'billing.transactions': TRANSACTIONS,
@@ -162,7 +162,7 @@ function context(
       isSignedIn: signedIn,
       userId: signedIn ? 'user_test' : null,
       organizationId: null,
-      planTier: signedIn ? 'pro' : null,
+      planTier: signedIn ? 'premium' : null,
     },
     surface: 'app',
     page: '/settings/billing',
@@ -429,7 +429,7 @@ describe('a confirmable action', () => {
     const invoker = tools();
     modelReplies((userMessage) => ({
       kind: 'answer',
-      answer: `Your plan is ${BILLING_PLAN_PRICING.pro.label} and active. Review the card below: it cancels at the end of the period, so access continues until 12 January 2027.`,
+      answer: `Your plan is ${BILLING_PLAN_PRICING.premium.label} and active. Review the card below: it cancels at the end of the period, so access continues until 12 January 2027.`,
       citedChunkIds: [],
       citedRunIds: [runIdFor(userMessage, 'billing.subscription')],
     }));
@@ -448,7 +448,7 @@ describe('a confirmable action', () => {
     const invoker = tools({
       'billing.subscription': {
         status: 'succeeded',
-        summary: `Read the subscription: ${BILLING_PLAN_PRICING.pro.label}, active.`,
+        summary: `Read the subscription: ${BILLING_PLAN_PRICING.premium.label}, active.`,
         findings: {
           status: 'active',
           subscription_source: 'apple',
@@ -696,7 +696,7 @@ describe('a paid plan the account never received', () => {
     });
     modelReplies((userMessage) => ({
       kind: 'answer',
-      answer: `I checked your subscription: ${BILLING_PLAN_PRICING.pro.label}, active.`,
+      answer: `I checked your subscription: ${BILLING_PLAN_PRICING.premium.label}, active.`,
       citedChunkIds: [],
       citedRunIds: [runIdFor(userMessage, 'billing.subscription')],
     }));
@@ -1116,13 +1116,13 @@ describe('a case-status reply the checks would not support', () => {
     const invoker = tools({
       'account.overview': {
         status: 'succeeded',
-        summary: 'Read the account: plan pro, subscription active, billed through stripe.',
-        findings: { plan_tier: 'pro', subscription_status: 'active' },
+        summary: 'Read the account: plan team_premium, subscription active, billed through stripe.',
+        findings: { plan_tier: 'team_premium', subscription_status: 'active' },
       },
     });
     modelReplies((userMessage) => ({
       kind: 'answer',
-      answer: `I checked your account: you're on ${BILLING_PLAN_PRICING.pro.label}, and your subscription is active.`,
+      answer: `I checked your account: you're on ${BILLING_PLAN_PRICING.team_premium.label}, and your subscription is active.`,
       citedChunkIds: [],
       citedRunIds: [runIdFor(userMessage, 'account.overview')],
     }));

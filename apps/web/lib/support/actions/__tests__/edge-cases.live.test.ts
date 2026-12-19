@@ -366,13 +366,13 @@ describe.skipIf(!live)('refund edge cases through the assistant (live database)'
            (user_id, platform, product_key, product_id, product_kind, plan_tier, units_granted,
             intended_amount_cents, store_transaction_id, purchase_token_hash, status, environment,
             purchased_at)
-         values ($1, 'ios', 'pro_monthly', 'test.fixture.pro', 'subscription', 'pro', 0, 2000,
+         values ($1, 'ios', 'premium_monthly', 'test.fixture.premium', 'subscription', 'premium', 0, 2000,
                  $2, $3, 'active', 'production', now())`,
         [userId, `fixture-${randomUUID()}`, randomUUID().replace(/-/g, '')],
       );
       await db.execute(
         `insert into public.subscriptions (user_id, plan_tier, status, apple_original_transaction_id)
-         values ($1, 'pro', 'active', $2)`,
+         values ($1, 'premium', 'active', $2)`,
         [userId, `fixture-${randomUUID()}`],
       );
       const eligibility = await invoker.invoke(

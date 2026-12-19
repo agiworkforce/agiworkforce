@@ -23,10 +23,10 @@ vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal<PriceTierMappingModule>()),
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_current' ? 'pro' : null,
+    priceId === 'price_current' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'].includes(tier),
-  getTierMapping: () => ({ price_current: { tier: 'pro', interval: 'monthly' } }),
+    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+  getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -95,7 +95,7 @@ function subscriptionObject(overrides: Record<string, unknown> = {}) {
     cancel_at_period_end: false,
     cancel_at: null,
     canceled_at: null,
-    metadata: { plan_tier: 'pro' },
+    metadata: { plan_tier: 'premium' },
     items: {
       data: [
         {
@@ -125,7 +125,7 @@ function subscriptionEvent(
 const EXISTING = {
   id: 'sub_row_1',
   user_id: 'user_123',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active',
   current_period_start: new Date(PERIOD_START * 1000).toISOString(),
 };
@@ -198,7 +198,7 @@ describe('D-02: a pending cancellation is stored however Stripe states it', () =
     const { db, calls } = makeDb(null);
     const event = subscriptionEvent(NOW_SECONDS, {
       cancel_at: PERIOD_END,
-      metadata: { plan_tier: 'pro', user_id: 'user_123' },
+      metadata: { plan_tier: 'premium', user_id: 'user_123' },
     });
 
     await dispatchStripeEvent(db, {} as Stripe, event);

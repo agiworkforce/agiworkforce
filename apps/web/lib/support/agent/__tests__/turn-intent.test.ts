@@ -17,7 +17,7 @@ import {
 } from '../turn/guard';
 import type { SupportTurnThreadMessage } from '../turn-types';
 
-const PREMIUM = BILLING_PLAN_PRICING.pro.label;
+const PREMIUM = BILLING_PLAN_PRICING.premium.label;
 
 function user(body: string, seq = 1): SupportTurnThreadMessage {
   return {
@@ -265,7 +265,7 @@ describe('a passive statement of what happened to a payment', () => {
 
 describe('statements of plan and status', () => {
   const labels = Object.values(BILLING_PLAN_PRICING).map((plan) => plan.label);
-  const findings = [`plan_tier pro\nplan_label ${PREMIUM}\nstatus past_due`];
+  const findings = [`plan_tier premium\nplan_label ${PREMIUM}\nstatus past_due`];
 
   it('refuses a plan the checks do not show', () => {
     expect(

@@ -21,7 +21,7 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/billing-owner-row', () => ({
   readBillingOwnerRow: vi.fn(async () => ({
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'past_due',
     stripe_customer_id: 'cus_TESTOWNER123',
     stripe_subscription_id: 'sub_TESTOWNER123',
@@ -123,7 +123,7 @@ describe('billing.transactions', () => {
             id: 'x',
             platform: 'ios',
             product_kind: 'subscription',
-            plan_tier: 'pro',
+            plan_tier: 'premium',
             intended_amount_cents: 2000,
             refunded_amount_cents: 0,
             status: 'active',

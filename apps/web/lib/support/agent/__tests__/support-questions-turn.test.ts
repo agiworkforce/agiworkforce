@@ -36,15 +36,19 @@ import { SUPPORT_QUESTIONS, type SupportQuestionCase } from './fixtures/support-
 const READS: Record<string, FakeToolResponse> = {
   'account.overview': {
     status: 'succeeded',
-    summary: `Read the account: plan ${BILLING_PLAN_PRICING.pro.label}, subscription active, billed through stripe.`,
-    findings: { plan_tier: 'pro', subscription_status: 'active', email_verification_state: true },
+    summary: `Read the account: plan ${BILLING_PLAN_PRICING.premium.label}, subscription active, billed through stripe.`,
+    findings: {
+      plan_tier: 'premium',
+      subscription_status: 'active',
+      email_verification_state: true,
+    },
   },
   'billing.subscription': {
     status: 'succeeded',
-    summary: `Read the subscription: ${BILLING_PLAN_PRICING.pro.label}, active.`,
+    summary: `Read the subscription: ${BILLING_PLAN_PRICING.premium.label}, active.`,
     findings: {
-      plan_tier: 'pro',
-      plan_label: BILLING_PLAN_PRICING.pro.label,
+      plan_tier: 'premium',
+      plan_label: BILLING_PLAN_PRICING.premium.label,
       status: 'active',
       subscription_source: 'stripe',
       cancel_at_period_end: false,
@@ -172,7 +176,7 @@ function context(
       isSignedIn: signedIn,
       userId: signedIn ? 'user_test' : null,
       organizationId: null,
-      planTier: signedIn ? 'pro' : null,
+      planTier: signedIn ? 'premium' : null,
     },
     surface: 'app',
     page: null,
