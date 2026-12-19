@@ -1,16 +1,21 @@
 import { Keyboard, Mic, Palette, UserRoundPen } from 'lucide-react';
 import {
   SETTINGS_NAV_GROUPS_WEB,
-  SETTINGS_NAV_GROUP_CUSTOMIZE,
   SETTINGS_NAV_GROUP_DESKTOP_APP,
+  SETTINGS_NAV_KEYWORDS,
 } from '@agiworkforce/ui/settings-nav';
 import type {
   SettingsNavGroupResolved,
   SettingsNavItem,
   SettingsNavKey,
 } from '@agiworkforce/ui/settings-nav';
+import type { SettingsNavBadge } from '@agiworkforce/ui';
 import { featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
-import { canonicalWebSettingsSection, isWebSettingsSection } from '../lib/web-settings-sections';
+import {
+  canonicalWebSettingsSection,
+  isWebSettingsSection,
+  webSettingsBlocksFor,
+} from '../lib/web-settings-sections';
 
 const APPEARANCE_NAV_ITEM: SettingsNavItem = {
   key: 'appearance',
@@ -147,8 +152,64 @@ function withFields(
 
 export const SETTINGS_NAV_FEATURES: Partial<Record<SettingsNavKey, string>> = {
   'computer-use': 'computer_use',
-  plugins: 'plugins',
 };
+
+const PLUGIN_PACKS_FEATURE = 'plugins';
+
+/**
+ * The Plugins entry now also holds released connectors and skills, so the
+ * plugin packs' maturity is shown beside the packs on that pane, not on the
+ * entry itself.
+ */
+export function pluginPacksMaturityLabel(): string | null {
+  const definition = featureDefinition(PLUGIN_PACKS_FEATURE);
+  return definition ? featureMaturityLabel(definition.maturity) : null;
+}
+
+/** Rail entries web folds into the Plugins entry; their addresses open its kind filter. */
+export const WEB_SETTINGS_FOLDED_INTO_PLUGINS: readonly SettingsNavKey[] = ['connectors', 'skills'];
+
+const PLUGINS_NAV_KEYWORDS = [
+  'connectors',
+  'connector',
+  'skills',
+  'skill',
+  'mcp',
+  'integration',
+  'integrations',
+];
+
+function foldIntoPlugins(items: SettingsNavItem[]): SettingsNavItem[] {
+  return items
+    .filter((item) => !WEB_SETTINGS_FOLDED_INTO_PLUGINS.includes(item.key))
+    .map((item) =>
+      item.key === 'plugins'
+        ? { ...item, keywords: [...(item.keywords ?? []), ...PLUGINS_NAV_KEYWORDS] }
+        : item,
+    );
+}
+
+/** A count on a folded entry, such as connectors needing reconnection, shows on Plugins. */
+export function foldNavBadges(
+  badges: Partial<Record<string, SettingsNavBadge>> | undefined,
+): Partial<Record<string, SettingsNavBadge>> | undefined {
+  if (!badges) return undefined;
+  const folded: Partial<Record<string, SettingsNavBadge>> = {};
+  for (const [key, badge] of Object.entries(badges)) {
+    if (!badge) continue;
+    const target = WEB_SETTINGS_FOLDED_INTO_PLUGINS.includes(key as SettingsNavKey)
+      ? 'plugins'
+      : key;
+    const existing = folded[target];
+    folded[target] = existing
+      ? {
+          count: existing.count + badge.count,
+          description: `${existing.description} ${badge.description}`,
+        }
+      : badge;
+  }
+  return folded;
+}
 
 function withMaturityLabels(items: SettingsNavItem[]): SettingsNavItem[] {
   return items.map((item) => {
@@ -159,16 +220,12 @@ function withMaturityLabels(items: SettingsNavItem[]): SettingsNavItem[] {
   });
 }
 
-interface WebSettingsNavPlacement {
-  item: SettingsNavItem;
-  after: SettingsNavKey;
-}
-
-export const WEB_SETTINGS_NAV_PLACEMENTS: readonly WebSettingsNavPlacement[] = [
-  { item: APPEARANCE_NAV_ITEM, after: 'general' },
-  { item: PERSONALIZATION_NAV_ITEM, after: 'notifications' },
-  { item: VOICE_NAV_ITEM, after: 'personalization' },
-  { item: KEYBOARD_NAV_ITEM, after: 'voice' },
+/** Entries web adds to the shared list; the rail decides where each one goes. */
+export const WEB_SETTINGS_EXTRA_NAV_ITEMS: readonly SettingsNavItem[] = [
+  APPEARANCE_NAV_ITEM,
+  PERSONALIZATION_NAV_ITEM,
+  VOICE_NAV_ITEM,
+  KEYBOARD_NAV_ITEM,
 ];
 
 export const WEB_SETTINGS_NAV_KEYWORDS: Partial<Record<SettingsNavKey, string[]>> = {
@@ -182,31 +239,88 @@ function withWebKeywords(items: SettingsNavItem[]): SettingsNavItem[] {
   });
 }
 
-function placeWebItems(items: SettingsNavItem[]): SettingsNavItem[] {
-  return WEB_SETTINGS_NAV_PLACEMENTS.reduce((placed, { item, after }) => {
-    const anchor = placed.findIndex((entry) => entry.key === after);
-    if (anchor === -1) return placed;
-    return [...placed.slice(0, anchor + 1), item, ...placed.slice(anchor + 1)];
-  }, items);
-}
-
-export const WEB_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = SETTINGS_NAV_GROUPS_WEB.map(
-  (group) => ({
-    ...group,
-    items: withMaturityLabels(
-      withFields(placeWebItems(withWebKeywords(group.items)), WEB_SETTINGS_NAV_FIELDS),
+/** Every web settings entry, before it is placed in the rail. */
+const WEB_SETTINGS_NAV_ITEMS: SettingsNavItem[] = withMaturityLabels(
+  withFields(
+    foldIntoPlugins(
+      withWebKeywords([
+        ...SETTINGS_NAV_GROUPS_WEB.flatMap((group) => group.items),
+        ...WEB_SETTINGS_EXTRA_NAV_ITEMS,
+      ]),
     ),
-  }),
+    WEB_SETTINGS_NAV_FIELDS,
+  ),
 );
 
+const WEB_SETTINGS_NAV_ITEM_BY_KEY: ReadonlyMap<SettingsNavKey, SettingsNavItem> = new Map(
+  WEB_SETTINGS_NAV_ITEMS.map((item) => [item.key, item]),
+);
+
+/** Each entry's default label, for the headed blocks of a merged pane. */
+export const WEB_SETTINGS_SECTION_LABELS: Readonly<Partial<Record<SettingsNavKey, string>>> =
+  Object.fromEntries(WEB_SETTINGS_NAV_ITEMS.map((item) => [item.key, item.label]));
+
 /**
- * The shell's own settings sit between Settings and Customize, and only when
- * there is a shell: a browser has nothing behind that group to configure.
+ * The rail: three unlabelled groups divided by a rule, the shape the leaders
+ * use (account and money; how the assistant behaves; what plugs into it).
+ * Sections merged into a pane (`WEB_SETTINGS_MERGED_BLOCKS`) and the kinds
+ * Plugins holds are reached through their pane, not listed here.
+ */
+export const WEB_SETTINGS_RAIL: readonly (readonly SettingsNavKey[])[] = [
+  ['account', 'billing', 'usage', 'team'],
+  [
+    'general',
+    'appearance',
+    'personalization',
+    'capabilities',
+    'notifications',
+    'privacy',
+    'safety',
+    'time-focus',
+  ],
+  ['plugins', 'slack', 'help'],
+];
+
+/** An entry that holds merged blocks is also found by their names and fields. */
+function withMergedBlocks(item: SettingsNavItem): SettingsNavItem {
+  const blocks = webSettingsBlocksFor(item.key).slice(1);
+  if (blocks.length === 0) return item;
+  const merged = blocks.flatMap((key) => {
+    const block = WEB_SETTINGS_NAV_ITEM_BY_KEY.get(key);
+    return block ? [block] : [];
+  });
+  const keywordsOf = (entry: SettingsNavItem) =>
+    entry.keywords ?? SETTINGS_NAV_KEYWORDS[entry.key] ?? [];
+  return {
+    ...item,
+    keywords: [
+      ...keywordsOf(item),
+      ...merged.flatMap((block) => [block.label.toLowerCase(), ...keywordsOf(block)]),
+    ],
+    fields: [...(item.fields ?? []), ...merged.flatMap((block) => block.fields ?? [])],
+  };
+}
+
+function railGroup(keys: readonly SettingsNavKey[]): SettingsNavGroupResolved {
+  return {
+    items: keys.flatMap((key) => {
+      const item = WEB_SETTINGS_NAV_ITEM_BY_KEY.get(key);
+      return item ? [withMergedBlocks(item)] : [];
+    }),
+  };
+}
+
+export const WEB_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = WEB_SETTINGS_RAIL.map(railGroup);
+
+/**
+ * The shell's own settings sit before the last group, and only when there is
+ * a shell: a browser has nothing behind that group to configure. The group
+ * keeps its label so its General entry does not read as the app's General.
  */
 export const HOSTED_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = [
-  ...WEB_SETTINGS_NAV_GROUPS.filter((group) => group.label !== SETTINGS_NAV_GROUP_CUSTOMIZE),
+  ...WEB_SETTINGS_NAV_GROUPS.slice(0, -1),
   SETTINGS_NAV_GROUP_DESKTOP_APP,
-  ...WEB_SETTINGS_NAV_GROUPS.filter((group) => group.label === SETTINGS_NAV_GROUP_CUSTOMIZE),
+  ...WEB_SETTINGS_NAV_GROUPS.slice(-1),
 ].map((group) => ({
   ...group,
   items: withMaturityLabels(withFields(group.items, HOSTED_SETTINGS_NAV_FIELDS)),

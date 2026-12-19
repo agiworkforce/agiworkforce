@@ -2,6 +2,7 @@ import { expectSdkBearerCredential } from '../connectors/__tests__/mcp-auth-cont
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SELECTIVELY_RELEASED_CONNECTOR_IDS } from '@agiworkforce/types';
 import { isSelfServiceConnector } from '@/lib/connectors/mcp-endpoints';
+import { isGraphAdapterConnector } from '@/lib/connectors/microsoft-graph';
 import * as grantStore from '@/lib/connectors/oauth-store';
 import { CONNECTOR_CAPABILITIES } from '@/lib/connectors/catalog';
 const connectorRelease = vi.hoisted(() => ({ released: true }));
@@ -302,6 +303,44 @@ describe('OAuth connector catalog gating', () => {
     );
     expect(callTool).toHaveBeenCalledWith('search_contacts', args);
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  // WEB-GMAIL-TOOLS-BEYOND-GRANTED-SCOPES-01
+  it('withholds tools the granted scopes cannot run and says so in their place', async () => {
+    const connectorId = 'google-calendar';
+    mockConfiguredIds.mockReturnValue(new Set([connectorId]));
+    mockProviderOverrides.set(connectorId, {
+      ...PROVIDER,
+      connectorId,
+      displayName: 'Google Calendar',
+      mcpUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+    });
+    mockGrantSummaries.mockResolvedValue([{ connectorId }]);
+    mockResolveAccessToken.mockResolvedValue({
+      status: 'ready',
+      accessToken: 'tok',
+      tokenType: 'Bearer',
+      accountKey: 'default',
+      grantedScopes: ['https://www.googleapis.com/auth/calendar.readonly'],
+    });
+    const listed = catalogWith(connectorId, 'list_events');
+    listed.catalog.tools.push({ ...listed.catalog.tools[0]!, toolName: 'create_event' });
+    mockBuildMcpToolCatalog.mockResolvedValue(listed);
+
+    const defs = await loadUserConnectorToolDefs('user-1');
+
+    expect(defs.map((def) => def.toolName)).toEqual(['list_events', 'agi_reconnect']);
+    expect(defs[1]?.description).toContain('create_event');
+
+    const callTool = vi.fn();
+    mockConnectMcpServer.mockResolvedValue({ callTool, close: async () => undefined });
+    const result = await makeUserConnectorExecutor('user-1')(connectorId, 'create_event', {});
+    expect(parseConnectorAuthorizationRequired(result.content)).toMatchObject({
+      reason: 'insufficient_scope',
+      scopes: expect.arrayContaining(['https://www.googleapis.com/auth/calendar.events']),
+    });
+    expect(callTool).not.toHaveBeenCalled();
+    await evictConnectorOAuthCaches('user-1', connectorId);
   });
 
   it('offers tools for a self-service connector without an operator OAuth registration', async () => {
@@ -696,7 +735,7 @@ describe('selective OAuth connector discovery', () => {
   });
 
   it('discovers the canonical released IDs while withholding all other grants before refresh', async () => {
-    const blocked = ['slack', 'huggingface', 'stripe', 'io.notion/mcp'];
+    const blocked = ['box', 'huggingface', 'paypal', 'io.notion/mcp'];
     const ids = [...SELECTIVELY_RELEASED_CONNECTOR_IDS, ...blocked];
     mockConfiguredIds.mockReturnValue(new Set(ids));
     mockGrantSummaries.mockResolvedValue(ids.map((connectorId) => ({ connectorId })));
@@ -720,12 +759,13 @@ describe('selective OAuth connector discovery', () => {
     expect([...new Set(tools.map((tool) => tool.serverId))].sort()).toEqual(
       [...SELECTIVELY_RELEASED_CONNECTOR_IDS].sort(),
     );
-    expect(mockResolveAccessToken.mock.calls.map((call) => call[1]).sort()).toEqual(
-      [...SELECTIVELY_RELEASED_CONNECTOR_IDS].sort(),
-    );
-    expect(mockBuildMcpToolCatalog).toHaveBeenCalledTimes(
-      SELECTIVELY_RELEASED_CONNECTOR_IDS.length,
-    );
+    // The Microsoft Graph connectors list their tools from the adapter and read
+    // their token only when a tool runs, so discovery neither refreshes nor dials them.
+    const dialled = SELECTIVELY_RELEASED_CONNECTOR_IDS.filter(
+      (id) => !isGraphAdapterConnector(id),
+    ).sort();
+    expect(mockResolveAccessToken.mock.calls.map((call) => call[1]).sort()).toEqual(dialled);
+    expect(mockBuildMcpToolCatalog).toHaveBeenCalledTimes(dialled.length);
   });
 
   it('keeps a per-chat connector denial ahead of token refresh and discovery', async () => {

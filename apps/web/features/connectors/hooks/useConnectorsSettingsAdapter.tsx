@@ -1,6 +1,12 @@
 'use client';
 
-import { Button, Spinner, Switch, translateUiPlural } from '@agiworkforce/ui';
+import {
+  Button,
+  DirectoryActionConfirmation,
+  Spinner,
+  Switch,
+  translateUiPlural,
+} from '@agiworkforce/ui';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
   CLOUD_CODE_PAGE_ROUTE,
@@ -11,7 +17,8 @@ import {
 import { useCapability, useCapabilityDecision } from '@agiworkforce/unified-chat';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { z } from 'zod';
 import {
   CONNECTOR_ACCOUNT_STATE_PATH,
@@ -45,6 +52,7 @@ import { ConnectorAccountSummary } from '@/features/connectors/components/Connec
 import { ConnectorApiKeyForm } from '@/features/connectors/components/ConnectorApiKeyForm';
 import { ConnectorCapabilitiesPanel } from '@/features/connectors/components/ConnectorCapabilitiesPanel';
 import { ConnectorHealthDashboard } from '@/features/connectors/components/ConnectorHealthDashboard';
+import { ToolPermissionsPanel } from '@/features/connectors/components/ToolPermissionsPanel';
 import { McpResourceList } from '@/features/chat/components/mcp/McpResourceList';
 import { ConnectorConsentSummary } from '@/features/connectors/components/ConnectorConsentSummary';
 import {
@@ -70,6 +78,7 @@ import {
   CONNECTOR_REAUTHORIZATION_COPY,
   useDirectoryAdapter,
 } from '@/features/directory';
+import { buildSettingsBrowseHash } from '@/features/directory/routing';
 import { announceBankConnected } from '@features/finance/lib/announce-bank-connected';
 import {
   openConnectorAuthorization,
@@ -101,6 +110,17 @@ const CONNECTOR_ACCOUNT_STATE_SAVE_FAILED = 'Could not save whether this connect
 
 const TOOL_PERMISSIONS_LABEL = 'Tool permissions';
 const TOOL_PERMISSIONS_HINT = 'Choose when the assistant may use each of this connector’s tools.';
+const DISCONNECT_CONFIRM_LABEL = 'Disconnect';
+const DISCONNECT_UNNAMED_CONNECTOR = 'this connector';
+
+export function disconnectConfirmTitle(name: string | null): string {
+  return name ? `Disconnect ${name}?` : `Disconnect ${DISCONNECT_UNNAMED_CONNECTOR}?`;
+}
+
+export function disconnectConfirmDescription(name: string | null): string {
+  const subject = name ?? DISCONNECT_UNNAMED_CONNECTOR;
+  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions cannot be restored. Chats keep what it already fetched. Connecting again asks for your consent again.`;
+}
 
 class LoadFailure extends Error {
   constructor(
@@ -380,6 +400,63 @@ function toolPermissionsTargetFor(
   };
 }
 
+/**
+ * Where a sign-in started from Settings comes back to: the same page with
+ * Settings open on the connector it connected (or on Connectors, for a
+ * connector the directory addresses by another id), so the person lands where
+ * they started and sees its new state.
+ */
+export function settingsConnectorReturnPath(entryId: string | null): string {
+  return `${currentConnectorReturnPath()}${buildSettingsBrowseHash('connectors', entryId)}`;
+}
+
+export const CONNECTOR_TOOL_PERMISSIONS_TESTID = 'connector-tool-permissions';
+
+function ConnectorToolPermissionsSection({
+  connectorId,
+  detail,
+}: {
+  connectorId: string;
+  detail: DirectoryConnectorDetail;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const contentId = useId();
+  return (
+    <section
+      aria-label={TOOL_PERMISSIONS_LABEL}
+      className="rounded-lg border border-border"
+      data-testid={CONNECTOR_TOOL_PERMISSIONS_TESTID}
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={contentId}
+        onClick={() => setExpanded((current) => !current)}
+        className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+      >
+        <span className="min-w-0">
+          <span className="font-medium">{TOOL_PERMISSIONS_LABEL}</span>
+          <span className="mt-0.5 block text-muted-foreground">{TOOL_PERMISSIONS_HINT}</span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <div id={contentId} hidden={!expanded} className="border-t border-border px-3 py-3">
+        {expanded ? (
+          <ToolPermissionsPanel
+            connector={toolPermissionsTargetFor(connectorId, detail)}
+            open
+            inline
+            onOpenChange={(next) => setExpanded(next)}
+          />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export interface ConnectorsSettingsAdapterParams {
   open: boolean;
   authedHeaders: (base?: Record<string, string>) => Promise<Record<string, string>>;
@@ -398,8 +475,6 @@ export interface ConnectorsSettingsAdapterResult {
   directoryHeaderActions: Partial<Record<string, ReactNode>> | undefined;
   planPane: ReactNode | null;
   navBadges: Partial<Record<string, SettingsNavBadge>> | undefined;
-  toolPermissionsConnector: ToolPermissionsConnector | null;
-  setToolPermissionsConnectorId: (id: string | null) => void;
 }
 
 const CONNECTORS_UNAVAILABLE_COPY = 'Connectors are unavailable right now';
@@ -671,8 +746,6 @@ export function useConnectorsSettingsAdapter({
     [selfAddedConnectors, connectorsAllowed],
   );
 
-  const [toolPermissionsConnector, setToolPermissionsConnector] =
-    useState<ToolPermissionsConnector | null>(null);
   const [apiKeyConnectorId, setApiKeyConnectorId] = useState<string | null>(null);
 
   const mergedSettingsConnectors = useMemo(
@@ -737,7 +810,7 @@ export function useConnectorsSettingsAdapter({
       const connectorId = `${CUSTOM_CONNECTOR_ID_PREFIX}${shortId}`;
       const target = withConnectorReturnPath(
         `${CONNECTOR_OAUTH_START_PATH}?connectorId=${encodeURIComponent(connectorId)}`,
-        currentConnectorReturnPath(),
+        settingsConnectorReturnPath(null),
       );
       if (!target) throw new Error(`Could not connect ${name}.`);
       const consent = await requestConnectorConsent({ id: connectorId, name });
@@ -821,7 +894,7 @@ export function useConnectorsSettingsAdapter({
           if (body?.oauthStartPath) {
             const target = withConnectorReturnPath(
               body.oauthStartPath,
-              currentConnectorReturnPath(),
+              settingsConnectorReturnPath(id),
             );
             if (target) {
               const consent = await requestConnectorConsent({ id, name });
@@ -1002,7 +1075,7 @@ export function useConnectorsSettingsAdapter({
     [authedHeaders, githubInstallations],
   );
 
-  const disconnectConnector = useCallback(
+  const removeConnection = useCallback(
     async (id: string) => {
       const csrfToken = await getCsrfToken();
       if (id === 'github') {
@@ -1075,6 +1148,32 @@ export function useConnectorsSettingsAdapter({
     [authedHeaders, githubInstallations],
   );
 
+  const reloadDirectoryConnectors = useRef<(() => Promise<void> | void) | null>(null);
+
+  /**
+   * Disconnecting deletes the connector's saved tool permissions, which no
+   * undo brings back, so the directory asks first: it turns this confirmation
+   * into a dialog that names the consequence and runs the removal on Disconnect.
+   */
+  const disconnectConnector = useCallback(
+    async (id: string): Promise<void> => {
+      const name = id.startsWith(CUSTOM_CONNECTOR_ID_PREFIX)
+        ? (customConnectors.find((c) => `${CUSTOM_CONNECTOR_ID_PREFIX}${c.id}` === id)?.name ??
+          null)
+        : (SETTINGS_CONNECTORS.find((c) => c.id === id)?.name ?? null);
+      throw new DirectoryActionConfirmation(
+        disconnectConfirmTitle(name),
+        disconnectConfirmDescription(name),
+        DISCONNECT_CONFIRM_LABEL,
+        async () => {
+          await removeConnection(id);
+          await reloadDirectoryConnectors.current?.();
+        },
+      );
+    },
+    [customConnectors, removeConnection],
+  );
+
   const addCustomConnector = useCallback(
     async (input: {
       name: string;
@@ -1134,27 +1233,6 @@ export function useConnectorsSettingsAdapter({
       }
     },
     [authedHeaders, refreshCustomConnectors, startCustomConnectorSignIn],
-  );
-
-  const setToolPermissionsConnectorId = useCallback(
-    (id: string | null) => {
-      if (id === null) {
-        setToolPermissionsConnector(null);
-        return;
-      }
-      const match = mergedSettingsConnectors.find((c) => c.id === id);
-      setToolPermissionsConnector(
-        match
-          ? { id: match.id, name: match.name, iconText: match.iconText, iconBg: match.iconBg }
-          : {
-              id,
-              name: id,
-              iconText: id.slice(0, MONOGRAM_LENGTH).toUpperCase(),
-              iconBg: DIRECTORY_CONNECTOR_ICON_BG,
-            },
-      );
-    },
-    [mergedSettingsConnectors],
   );
 
   const navBadges = useMemo(
@@ -1274,16 +1352,11 @@ export function useConnectorsSettingsAdapter({
                   ?.scopes ?? []
               }
             />
-            <button
-              type="button"
-              onClick={() =>
-                setToolPermissionsConnector(toolPermissionsTargetFor(connectorId, detail))
-              }
-              className="w-full rounded-lg border border-border px-3 py-2 text-start text-xs text-foreground transition-colors hover:bg-muted"
-            >
-              <span className="font-medium">{TOOL_PERMISSIONS_LABEL}</span>
-              <span className="mt-0.5 block text-muted-foreground">{TOOL_PERMISSIONS_HINT}</span>
-            </button>
+            <ConnectorToolPermissionsSection
+              key={connectorId}
+              connectorId={connectorId}
+              detail={detail}
+            />
           </>
         ) : (
           <>
@@ -1298,6 +1371,7 @@ export function useConnectorsSettingsAdapter({
     onConnectConnector: connectConnector,
     onDisconnectConnector: disconnectConnector,
   });
+  reloadDirectoryConnectors.current = () => releasedDirectoryAdapter.loadSection?.('connectors');
   const directoryAdapter = useMemo(() => {
     const releaseLocked = connectorsReleased()
       ? releasedDirectoryAdapter
@@ -1324,7 +1398,5 @@ export function useConnectorsSettingsAdapter({
     directoryHeaderActions: planLocked ? { connectors: <ConnectorsUpgradeButton /> } : undefined,
     planPane,
     navBadges,
-    toolPermissionsConnector,
-    setToolPermissionsConnectorId,
   };
 }
