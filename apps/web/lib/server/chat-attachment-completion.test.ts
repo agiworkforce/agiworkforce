@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   getMediaAssetByStoragePathname: vi.fn(),
   getMediaAssetByContentHash: vi.fn(),
   getBoundedPrivateObject: vi.fn(),
+  headPrivateObject: vi.fn(),
   extendUploadScan: vi.fn(),
 }));
 
@@ -20,6 +21,7 @@ vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
   deletePrivateObject: vi.fn(async () => undefined),
   putPrivateObject: vi.fn(async () => undefined),
   getBoundedPrivateObject: mocks.getBoundedPrivateObject,
+  headPrivateObject: mocks.headPrivateObject,
   StoredObjectTooLargeError: class StoredObjectTooLargeError extends Error {},
 }));
 vi.mock('@/lib/server/media-assets', async (importOriginal) => ({
@@ -69,7 +71,9 @@ vi.mock('@/lib/moderation', async (importOriginal) => ({
 
 import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
 import { damagedIdatPng } from '@/app/api/llm/v1/chat/completions/lib/__fixtures__/damaged-idat-png';
-import { deletePrivateObject } from '@/lib/server/object-storage';
+import { deletePrivateObject, putPrivateObject } from '@/lib/server/object-storage';
+import { assertFileStorageAvailable } from '@/lib/server/file-storage';
+import { scanUploadBytes } from '@/lib/security/upload-scan';
 import {
   completeChatAttachmentUpload,
   resolveTemporaryChatUpload,
@@ -116,6 +120,7 @@ beforeEach(() => {
   mocks.getMediaAssetByContentHash.mockResolvedValue(null);
   mocks.insertMediaAsset.mockResolvedValue('asset-1');
   mocks.extendUploadScan.mockImplementation(async (head: unknown) => head);
+  mocks.headPrivateObject.mockResolvedValue({ contentLength: 5 });
 });
 
 describe('completeChatAttachmentUpload conversation provenance', () => {
@@ -341,5 +346,107 @@ describe('completeChatAttachmentUpload, an image whose pixel data does not decod
     await completeImage(picture);
 
     expect(mocks.insertMediaAsset).toHaveBeenCalled();
+  });
+});
+
+describe('completeChatAttachmentUpload reuse of a file already held', () => {
+  const OWN_SEALED = `chat-attachments/${USER_ID}/earlier.txt.sealed`;
+  function heldAsset(storagePathname: string | null) {
+    return {
+      id: 'asset-held',
+      userId: USER_ID,
+      organizationId: null,
+      kind: 'file',
+      mimeType: 'text/plain',
+      byteSize: 5,
+      storageUrl: storagePathname ?? '',
+      storagePathname,
+      metadata: { filename: 'earlier.txt' },
+      conversationId: null,
+      deletedAt: null,
+    };
+  }
+
+  it('reuses the earlier row while its stored object exists, storing nothing new', async () => {
+    mocks.getMediaAssetByContentHash.mockResolvedValue(heldAsset(OWN_SEALED));
+    const { db } = dbReturning([]);
+    const attachment = await complete(db);
+    expect(mocks.headPrivateObject).toHaveBeenCalledWith(OWN_SEALED);
+    expect(attachment.id).toBe('asset-held');
+    expect(putPrivateObject).not.toHaveBeenCalled();
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+  });
+
+  it('repairs the earlier row in place when its object is gone, written as a fresh copy is', async () => {
+    mocks.getMediaAssetByContentHash.mockResolvedValue(heldAsset(OWN_SEALED));
+    mocks.headPrivateObject.mockResolvedValue(null);
+    const { db } = dbReturning([]);
+    const attachment = await complete(db);
+    expect(attachment.id).toBe('asset-held');
+    expect(putPrivateObject).toHaveBeenCalledOnce();
+    expect(putPrivateObject).toHaveBeenCalledWith({
+      key: OWN_SEALED,
+      data: Buffer.from('hello'),
+      contentType: 'text/plain',
+      contentLength: 5,
+    });
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+    // No row is added, so the quota has nothing new to count.
+    expect(assertFileStorageAvailable).not.toHaveBeenCalled();
+    expect(deletePrivateObject).toHaveBeenCalled();
+  });
+
+  it('runs every check before a repair, and writes nothing when the new bytes fail one', async () => {
+    mocks.getMediaAssetByContentHash.mockResolvedValue(heldAsset(OWN_SEALED));
+    mocks.headPrivateObject.mockResolvedValue(null);
+    vi.mocked(scanUploadBytes).mockResolvedValueOnce({
+      ok: false,
+      findings: [{ rule: 'test', severity: 'block' }],
+    } as unknown as Awaited<ReturnType<typeof scanUploadBytes>>);
+    const { db } = dbReturning([]);
+    await expect(complete(db)).rejects.toMatchObject({ statusCode: 400 });
+    expect(putPrivateObject).not.toHaveBeenCalled();
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another account’s chat attachment path', 'chat-attachments/user-2/earlier.txt.sealed'],
+    ['a stored object that is not a chat attachment', 'generated/user-1/image.png'],
+    ['a row with no stored path', null],
+  ])(
+    'never writes into %s; the upload becomes the uploader’s own new asset',
+    async (_name, path) => {
+      mocks.getMediaAssetByContentHash.mockResolvedValue(heldAsset(path));
+      mocks.headPrivateObject.mockResolvedValue(null);
+      const { db } = dbReturning([]);
+      const attachment = await complete(db);
+      expect(attachment.id).toBe('asset-1');
+      expect(putPrivateObject).toHaveBeenCalledWith(
+        expect.objectContaining({ key: `chat-attachments/${USER_ID}/notes.txt.sealed` }),
+      );
+      expect(mocks.insertMediaAsset).toHaveBeenCalledOnce();
+      expect(assertFileStorageAvailable).toHaveBeenCalledOnce();
+    },
+  );
+});
+
+describe('the content-hash lookup a reuse or repair rests on', () => {
+  it('matches only the uploader’s own live rows in the same organization and chat scope', async () => {
+    const { getMediaAssetByContentHash: realContentHashLookup } =
+      await vi.importActual<typeof import('./media-assets')>('./media-assets');
+    const query = vi.fn(async () => []);
+    await realContentHashLookup(
+      USER_ID,
+      'b'.repeat(64),
+      'org-1',
+      { query } as unknown as Parameters<typeof realContentHashLookup>[3],
+      false,
+    );
+    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toMatch(/where user_id = \$1/);
+    expect(sql).toMatch(/organization_id is not distinct from \$3::uuid/);
+    expect(sql).toMatch(/and deleted_at is null/);
+    expect(sql).toMatch(/temporary_chat = case/);
+    expect(params.slice(0, 4)).toEqual([USER_ID, 'b'.repeat(64), 'org-1', false]);
   });
 });

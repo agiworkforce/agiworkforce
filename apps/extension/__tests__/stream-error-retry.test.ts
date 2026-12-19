@@ -271,6 +271,32 @@ describe('a plan-limit failure', () => {
     ).toEqual(['Retry', 'Switch model', 'View plans']);
   });
 
+  it('names no model on a turn a plan limit refused before any model ran', () => {
+    const node = buildBubbleWithTools(
+      failedMessage({
+        content: '',
+        model: 'catalog-model-a',
+        durationMs: 900,
+        errorRecovery: { action: 'upgrade', href: '/upgrade' },
+      }),
+      { onRetry: vi.fn() },
+    );
+    expect(node.querySelector('.sp-answer-meta')).toBeNull();
+  });
+
+  it('offers Upgrade alone at a plan limit no other model clears, since Retry cannot succeed', () => {
+    const node = buildBubbleWithTools(
+      failedMessage({ errorRecovery: { action: 'upgrade', href: '/upgrade' } }),
+      { onRetry: vi.fn(), quotaRecovery: { label: () => 'Upgrade', open: vi.fn() } },
+    );
+
+    expect(
+      Array.from(node.querySelectorAll('.sp-bubble-error-footer button')).map(
+        (button) => button.textContent,
+      ),
+    ).toEqual(['Upgrade']);
+  });
+
   it('keeps the recovery on a failure that also produced tool activity', () => {
     const node = buildBubbleWithTools(
       failedMessage({

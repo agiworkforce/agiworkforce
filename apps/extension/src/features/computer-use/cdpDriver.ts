@@ -1,7 +1,7 @@
 import { MAX_CONTEXT_HTML_CHARS, sanitizePageText } from '../../background/policy';
 import { MAX_DOM_ELEMENTS_FOR_EXTRACTION } from '../../dom-helpers';
 import { createDomTargetHelpers } from '../content/domTargets';
-import { createDomElementReader } from '../content/elementReader';
+import { ELEMENT_LABEL_MAX_CHARS, createDomElementReader } from '../content/elementReader';
 import { LEVER_DOM_CONTROL_RULES } from '../content/autofill/lever';
 import { MAX_ELEMENT_NAME_CHARS, MAX_ELEMENT_OPTIONS } from '../content/pageElements';
 import {
@@ -21,6 +21,17 @@ import {
   parseFrameSources,
 } from './blockedFrames';
 import { noteAgentNavigation, noteNavigationEvent } from './navigationEvidence';
+import {
+  MAX_FRAME_DEPTH,
+  MAX_FRAMES_PER_READ,
+  frameInTree,
+  frameKindRefusal,
+  framesBelowRoot,
+  httpOriginOf,
+  type FrameAdmission,
+  type FrameRef,
+  type FrameUse,
+} from './frameScope';
 import { PROTECTED_FIELD_REFUSAL, type ActionActivation } from './approvalPolicy';
 import type { ResolvedBrowserUserFile } from './userFileUpload';
 import { toScriptLiteral } from './scriptLiteral';
@@ -52,6 +63,7 @@ import {
 import {
   acquireDebugger,
   awaitCdpOperation,
+  childFrameSessions,
   debuggerSessionIdentity,
   ensureDebuggerSessionListeners,
   onDebuggerEvent,
@@ -77,13 +89,15 @@ export {
 } from '@agiworkforce/client-runtime/observation-history';
 
 const DOM_SUMMARY_MAX_CHARS = 8_000;
-export const ELEMENT_LABEL_MAX_CHARS = 60;
+export { ELEMENT_LABEL_MAX_CHARS };
 const AUTOCOMPLETE_WAIT_TIMEOUT_MS = 3_000;
 const AUTOCOMPLETE_POLL_INTERVAL_MS = 50;
 
 export interface IndexedElement {
   readonly selector: string;
   readonly signature: string;
+  /** The frame from another origin the element is in; absent for the page's own document. */
+  readonly frame?: FrameRef;
 }
 
 const elementIndexMaps = new Map<number, Map<number, IndexedElement>>();
@@ -451,6 +465,175 @@ async function isolatedWorldContext(tabId: number, signal?: AbortSignal): Promis
   return contextId;
 }
 
+/**
+ * Who admits a frame from another origin for the run that drives the tab (the site rules, the
+ * person's card). A tab with no admission registered (no run, a caller without the site rules) reads
+ * and acts on no such frame, as before frames were read.
+ */
+const frameAdmissions = new Map<number, FrameAdmission>();
+// The sites the run driving each tab approved for itself (its frames' cards), asked synchronously.
+const frameRunApprovals = new Map<number, (origin: string) => boolean>();
+
+/** The running task's own approvals for a destination reached from a frame; none without a run. */
+function runApprovalFor(tabId: number): { runApproved?: (origin: string) => boolean } {
+  const approved = frameRunApprovals.get(tabId);
+  return approved ? { runApproved: approved } : {};
+}
+
+export const FRAME_NOT_ADMITTED_MESSAGE =
+  'This part of the page comes from another site that this task has not been allowed to use.';
+
+export const FRAME_WITHHELD_MESSAGE =
+  'its content was withheld because it contained instruction-like text, and AGI does not act in it for the rest of this task.';
+
+/**
+ * Frame origins whose text looked like instructions, per run (keyed by the run's own admission, which
+ * follows it from tab to tab): nothing is read or done there for the rest of that run.
+ */
+const withheldOrigins = new WeakMap<FrameAdmission, Set<string>>();
+
+/** A frame from another origin that the site rules or the person refused: a refusal, not a failure. */
+export class FrameRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FrameRefusedError';
+  }
+}
+
+/**
+ * Holds a frame to the rules a top-level page meets before it is read or acted on: never a payment
+ * provider's card form or a human-verification check, never a site the person blocked, and otherwise
+ * the run's own admission (block list, organization policy, sensitive class, served address, card).
+ */
+async function admitFrame(
+  tabId: number,
+  frame: { readonly url: string; readonly frameId?: string },
+  use: FrameUse,
+  signal?: AbortSignal,
+): Promise<void> {
+  const kind = frameKindRefusal(frame.url);
+  if (kind) throw new FrameRefusedError(kind);
+  if (await blockedFrameAmong([frame.url])) throw new FrameRefusedError(BLOCKED_FRAME_MESSAGE);
+  const admission = frameAdmissions.get(tabId);
+  if (!admission) throw new FrameRefusedError(FRAME_NOT_ADMITTED_MESSAGE);
+  const origin = httpOriginOf(frame.url);
+  if (origin && withheldOrigins.get(admission)?.has(origin))
+    throw new FrameRefusedError(`This part of the page: ${FRAME_WITHHELD_MESSAGE}`);
+  try {
+    await admission(frame.url, use, signal);
+  } catch (error) {
+    throwIfCdpCancelled(signal);
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new FrameRefusedError(
+      error instanceof Error ? error.message : FRAME_NOT_ADMITTED_MESSAGE,
+    );
+  }
+  throwIfCdpCancelled(signal);
+}
+
+/**
+ * Admits the frame an element number belongs to, for acting, before the step is judged: the person is
+ * asked about the frame's site (its own card, once per task) before the step itself. An element of
+ * the page's own document needs nothing.
+ */
+export async function admitIndexedFrame(
+  tabId: number,
+  index: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  const frame = resolveIndexedElement(tabId, index)?.frame;
+  if (frame) await admitFrame(tabId, frame, 'act', signal);
+}
+
+/** A command in the session that hosts a frame, under the run's ownership guard. */
+async function sendInSession<T = unknown>(
+  tabId: number,
+  sessionId: string | undefined,
+  method: string,
+  params: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  throwIfCdpCancelled(signal);
+  await commandGuards.get(tabId)?.();
+  throwIfCdpCancelled(signal);
+  const result = await sendDebuggerCommand<T>(
+    tabId,
+    method,
+    params,
+    signal,
+    undefined,
+    undefined,
+    sessionId,
+  );
+  await commandGuards.get(tabId)?.();
+  throwIfCdpCancelled(signal);
+  return result;
+}
+
+/**
+ * This extension's isolated world in `frame`, created for the document the frame was read on. A frame
+ * that navigated since (another loader) or is gone is a changed page: its element numbers are stale.
+ */
+async function frameWorld(tabId: number, frame: FrameRef, signal?: AbortSignal): Promise<number> {
+  const tree = await sendInSession(tabId, frame.sessionId, 'Page.getFrameTree', {}, signal);
+  const now = frameInTree(tree, frame.frameId);
+  if (!now || now.loaderId !== frame.loaderId) {
+    dropFrameElements(tabId, frame);
+    throw new StalePageError(null);
+  }
+  const created = await sendInSession<{ executionContextId?: unknown }>(
+    tabId,
+    frame.sessionId,
+    'Page.createIsolatedWorld',
+    { frameId: frame.frameId, worldName: ISOLATED_WORLD_NAME },
+    signal,
+  );
+  const contextId = created?.executionContextId;
+  if (typeof contextId !== 'number' || !Number.isSafeInteger(contextId) || contextId <= 0)
+    throw new Error('The frame could not be inspected.');
+  return contextId;
+}
+
+/** Element numbers read from a frame's document mean nothing once that document is gone. */
+function dropFrameElements(tabId: number, frame: FrameRef): void {
+  const map = elementIndexMaps.get(tabId);
+  if (!map) return;
+  for (const [index, entry] of map)
+    if (entry.frame?.frameId === frame.frameId && entry.frame.sessionId === frame.sessionId)
+      map.delete(index);
+}
+
+/** `Runtime.evaluate` in the page's own world, or in a frame's world when `scope` names one. */
+async function evaluateIn(
+  tabId: number,
+  scope: FrameRef | null | undefined,
+  params: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<CdpObjectResult> {
+  if (!scope) return sendCommand<CdpObjectResult>(tabId, 'Runtime.evaluate', params, signal);
+  const contextId = await frameWorld(tabId, scope, signal);
+  return sendInSession<CdpObjectResult>(
+    tabId,
+    scope.sessionId,
+    'Runtime.evaluate',
+    { ...params, contextId },
+    signal,
+  );
+}
+
+/** Any other command about a node or object of `scope` (its session), or of the page. */
+async function sendIn<T = unknown>(
+  tabId: number,
+  scope: FrameRef | null | undefined,
+  method: string,
+  params: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  return scope
+    ? sendInSession<T>(tabId, scope.sessionId, method, params, signal)
+    : sendCommand<T>(tabId, method, params, signal);
+}
+
 function gesturePoint(
   start: { x: number; y: number },
   end: { x: number; y: number },
@@ -504,9 +687,15 @@ export function registerActiveTab(
   onDetachedByUser: DebuggerDetachedByUserHandler | null = null,
   assertOwnership?: () => Promise<void> | void,
   assertInputCleanupOwnership?: () => Promise<void> | void,
+  frameAdmission?: FrameAdmission,
+  frameApprovedForRun?: (origin: string) => boolean,
 ): ActiveTabRegistration {
   activeDebuggerTabs.set(tabId, onDetachedByUser);
   if (assertOwnership) commandGuards.set(tabId, assertOwnership);
+  if (frameAdmission) frameAdmissions.set(tabId, frameAdmission);
+  else frameAdmissions.delete(tabId);
+  if (frameApprovedForRun) frameRunApprovals.set(tabId, frameApprovedForRun);
+  else frameRunApprovals.delete(tabId);
   const registration = {
     tabId,
     identity: Symbol('active-tab-registration'),
@@ -521,6 +710,9 @@ export function unregisterActiveTab(tabId: number, registration?: ActiveTabRegis
   if (registration && inputCleanupAuthorities.get(tabId) !== registration) return;
   activeDebuggerTabs.delete(tabId);
   commandGuards.delete(tabId);
+  frameAdmissions.delete(tabId);
+  frameRunApprovals.delete(tabId);
+  readScanText.delete(tabId);
   inputCleanupAuthorities.delete(tabId);
   elementIndexMaps.delete(tabId);
   elementIndexDocuments.delete(tabId);
@@ -553,6 +745,9 @@ async function captureHeldInputFence(
   const url = page.result.value;
   if (typeof url !== 'string' || !/^https?:\/\//u.test(url)) return null;
   if (!keyboard) return { session, authority, url };
+  // A key held in a frame from another origin is released by the cleanup without a focus check there.
+  const focused = await focusedScope(tabId, signal);
+  if (focused !== null) return null;
   const focusSignature = await getFocusedFieldSignature(tabId, signal);
   if (!focusSignature) return null;
   const focus = await sendCommand<CdpObjectResult>(
@@ -613,7 +808,7 @@ async function neutralizeHeldInput(
               'Runtime.callFunctionOn',
               {
                 objectId: fence.focusObjectId,
-                functionDeclaration: `function() { try { return this.isConnected && window.top.location.href === ${toScriptLiteral(fence.url)} && (${FOCUSED_FIELD_ELEMENT_JS})(window.top.document) === this && (${ELEMENT_SIGNATURE_JS})(this) === ${toScriptLiteral(fence.focusSignature)}; } catch { return false; } }`,
+                functionDeclaration: `function() { try { return this.isConnected && location.href === ${toScriptLiteral(fence.url)} && (${FOCUSED_FIELD_ELEMENT_JS})(document) === this && (${ELEMENT_SIGNATURE_JS})(this) === ${toScriptLiteral(fence.focusSignature)}; } catch { return false; } }`,
                 returnByValue: true,
               },
               cleanup.signal,
@@ -773,7 +968,12 @@ export async function waitForStable(
 const DOM_ELEMENT_READER_JS = `(${createDomElementReader.toString()})(${toScriptLiteral(LEVER_DOM_CONTROL_RULES)})`;
 const ELEMENT_SIGNATURE_JS = `(() => { const reader = ${DOM_ELEMENT_READER_JS}; return (element) => reader.signatureFor(element, ${ELEMENT_LABEL_MAX_CHARS}); })()`;
 
-const DOM_TARGET_HELPERS_JS = `(${createDomTargetHelpers.toString()})(window.top.document, ${ELEMENT_SIGNATURE_JS}, ${toScriptLiteral({ maxElements: MAX_DOM_ELEMENTS_FOR_EXTRACTION, maxLocatorCharacters: MAX_CONTEXT_HTML_CHARS, maxDepth: 16 })})`;
+// The document the helpers start from is the one the script runs in: the page in the page's world, a
+// frame in that frame's world (where the top page is another origin and cannot be touched).
+function domTargetHelpersJs(maxElements: number): string {
+  return `(${createDomTargetHelpers.toString()})(document, ${ELEMENT_SIGNATURE_JS}, ${toScriptLiteral({ maxElements, maxLocatorCharacters: MAX_CONTEXT_HTML_CHARS, maxDepth: 16 })})`;
+}
+const DOM_TARGET_HELPERS_JS = domTargetHelpersJs(MAX_DOM_ELEMENTS_FOR_EXTRACTION);
 
 const INTERACTABLE_SELECTOR =
   'button,a[href],input,textarea,select,[role="button"],[role="link"],[role="menuitem"],[role="tab"],[role="slider"],[role="checkbox"],[role="switch"],[role="option"],[role="combobox"],[role="textbox"],[role="spinbutton"],[role="radio"],[role="treeitem"],[draggable="true"],[contenteditable]:not([contenteditable="false"]),[tabindex]';
@@ -847,6 +1047,11 @@ async function targetToCoords(
   reveal = true,
 ): Promise<{ x: number; y: number }> {
   const indexed = await indexedTarget(tabId, target, tool, signal);
+  if (indexed?.frame) {
+    if (tool === 'drag-start' || tool === 'drag-end' || tool === 'drag')
+      throw new Error('Dragging inside a frame from another site is left to the person.');
+    return framePointerPoint(tabId, { ...indexed, frame: indexed.frame }, signal, reveal);
+  }
   if (indexed) {
     return validatePoint(
       await selectorToCoords(
@@ -1029,18 +1234,23 @@ export async function getTargetNearby(
     tabId,
     async () => {
       let element: string;
+      let scope: FrameRef | null = null;
       if (target === 'focused') {
+        const focused = await focusedScope(tabId, signal);
+        if (focused === 'unreadable') return null;
+        scope = focused;
         element = `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
       } else {
         const indexed = await indexedTarget(tabId, target, 'target', signal);
         const point = indexed ? null : validatePoint(target as { x: number; y: number });
+        scope = indexed?.frame ?? null;
         element = indexed
           ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
           : `${POINT_ELEMENT_JS}(${point!.x}, ${point!.y})`;
       }
-      const result = await sendCommand<CdpObjectResult>(
+      const result = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        scope,
         {
           expression: `(() => {
             const el = ${CONTROL_OF_ELEMENT_JS}(${element});
@@ -1097,9 +1307,9 @@ export async function getTargetSignature(
       const element = indexed
         ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
         : `${POINT_ELEMENT_JS}(${point!.x}, ${point!.y})`;
-      const result = await sendCommand<CdpObjectResult>(
+      const result = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        indexed?.frame,
         {
           expression: `(() => { const el = ${CONTROL_OF_ELEMENT_JS}(${element}); return el ? ${ELEMENT_SIGNATURE_JS}(el) : null; })()`,
           returnByValue: true,
@@ -1113,19 +1323,54 @@ export async function getTargetSignature(
   );
 }
 
-/** Whether the element the selector names is a field the user must fill in. True when unsure. */
-export async function isProtectedFieldTarget(
+const MAX_SELECTOR_MATCH_SIGNATURES = 12;
+
+/**
+ * The signatures of the controls a selector matches, for naming the target on an approval card when
+ * the selector does not name one element (the same link appears twice in an article). Nothing acts
+ * on these; the caller shows a label only when every match carries the same one.
+ */
+export async function getSelectorMatchSignatures(
   tabId: number,
   selector: string,
-  expectedSignature: string,
   signal?: AbortSignal,
-): Promise<boolean> {
+): Promise<string[]> {
   return withDebugger(
     tabId,
     async () => {
       const result = await sendCommand<CdpObjectResult>(
         tabId,
         'Runtime.evaluate',
+        {
+          expression: `(() => { let found; try { found = document.querySelectorAll(${toScriptLiteral(selector)}); } catch { return []; } const control = ${CONTROL_OF_ELEMENT_JS}; const signature = ${ELEMENT_SIGNATURE_JS}; return Array.from(found).slice(0, ${MAX_SELECTOR_MATCH_SIGNATURES}).map((el) => { const target = control(el); return target ? signature(target) : null; }).filter((value) => typeof value === 'string'); })()`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      if (result.exceptionDetails) return [];
+      const value = result.result.value;
+      return Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === 'string')
+        : [];
+    },
+    signal,
+  );
+}
+
+/** Whether the element the selector names is a field the user must fill in. True when unsure. */
+export async function isProtectedFieldTarget(
+  tabId: number,
+  selector: string,
+  expectedSignature: string,
+  signal?: AbortSignal,
+  frame?: FrameRef,
+): Promise<boolean> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const result = await evaluateIn(
+        tabId,
+        frame,
         {
           expression: `(() => { const el = ${buildIndexedElementExpression(selector, expectedSignature)}; return el ? ${DOM_ELEMENT_READER_JS}.isProtectedToType(el) : true; })()`,
           returnByValue: true,
@@ -1171,9 +1416,9 @@ export async function getTargetControlState(
       const element = indexed
         ? buildIndexedElementExpression(indexed.selector, expectedSignature)
         : `${POINT_ELEMENT_JS}(${point!.x}, ${point!.y})`;
-      const result = await sendCommand<CdpObjectResult>(
+      const result = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        indexed?.frame,
         {
           expression: `(() => {
         const el = ${element};
@@ -1208,6 +1453,42 @@ export interface BrowserUploadReceipt {
   eventTrusted: false;
 }
 
+/**
+ * SHA-256 of a byte array as lowercase hex, in plain JavaScript. An http page is not a secure
+ * context and has no crypto.subtle, yet the bytes placed in its upload control must still be
+ * checked against the checksum of the file the person approved.
+ */
+export const SHA256_HEX_JS = `(bytes => {
+  const k = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const length = bytes.length;
+  const padded = new Uint8Array(((length + 9 + 63) >> 6) << 6);
+  padded.set(bytes);
+  padded[length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(length / 0x20000000), false);
+  view.setUint32(padded.length - 4, (length << 3) >>> 0, false);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let offset = 0; offset < padded.length; offset += 64) {
+    for (let i = 0; i < 16; i += 1) w[i] = view.getUint32(offset + i * 4, false);
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i += 1) {
+      const t1 = (hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i]) >>> 0;
+      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0; h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0;
+  }
+  return h.map(value => value.toString(16).padStart(8, '0')).join('');
+})`;
+
 export function buildUserFileUploadPreparationExpression(
   selector: string,
   expectedSignature: string,
@@ -1224,9 +1505,13 @@ export function buildUserFileUploadPreparationExpression(
     if (inputType !== 'file' || target.disabled || target.matches(':disabled')) throw new Error('The approved target is not an enabled file input.');
     const files = ${toScriptLiteral(files)};
     if (!target.multiple && files.length > 1) throw new Error('This upload control accepts only one file.');
-    if (!crypto.subtle) throw new Error('This page cannot verify approved file bytes.');
     const accepted = target.accept.split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
-    const digest = async file => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())), byte => byte.toString(16).padStart(2, '0')).join('');
+    const digest = async file => {
+      const content = new Uint8Array(await file.arrayBuffer());
+      return globalThis.crypto?.subtle
+        ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', content)), byte => byte.toString(16).padStart(2, '0')).join('')
+        : ${SHA256_HEX_JS}(content);
+    };
     const transfer = new DataTransfer();
     for (const metadata of files) {
       if (accepted.length && !accepted.some(value => value.startsWith('.') ? metadata.name.toLowerCase().endsWith(value) : value.endsWith('/*') ? metadata.mediaType.toLowerCase().startsWith(value.slice(0, -1)) : metadata.mediaType.toLowerCase() === value)) throw new Error('The selected file type is not accepted by this upload control.');
@@ -1299,6 +1584,7 @@ export function commitPreparedUserFileUpload(prepared: PreparedBrowserUserFileUp
 
 export async function verifyCommittedUserFileUpload(
   prepared: PreparedBrowserUserFileUpload,
+  sha256Hex?: (bytes: Uint8Array) => string,
 ): Promise<BrowserUploadReceipt> {
   const { target, files } = prepared;
   const readFiles = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files')?.get;
@@ -1316,10 +1602,19 @@ export async function verifyCommittedUserFileUpload(
       throw new Error(
         'The site changed the selected file list; it may already have received the approved files.',
       );
-    const digest = Array.from(
-      new Uint8Array(await crypto.subtle.digest('SHA-256', await actual.arrayBuffer())),
-      (byte) => byte.toString(16).padStart(2, '0'),
-    ).join('');
+    const content = new Uint8Array(await actual.arrayBuffer());
+    // An http page has no crypto.subtle; the same digest is then computed by the given function.
+    const subtle = (globalThis.crypto as Crypto | undefined)?.subtle;
+    let digest: string;
+    if (subtle) {
+      digest = Array.from(new Uint8Array(await subtle.digest('SHA-256', content)), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('');
+    } else if (sha256Hex) {
+      digest = sha256Hex(content);
+    } else {
+      throw new Error('This page cannot verify approved file bytes.');
+    }
     if (
       !target.isConnected ||
       currentFiles()?.[index] !== actual ||
@@ -1348,6 +1643,7 @@ async function releaseUploadObjectGroup(
   tabId: number,
   session: symbol | null,
   objectGroup: string,
+  childSessionId?: string,
 ): Promise<void> {
   if (!session || debuggerSessionIdentity(tabId) !== session) return;
   await sendDebuggerCommand(
@@ -1355,6 +1651,9 @@ async function releaseUploadObjectGroup(
     'Runtime.releaseObjectGroup',
     { objectGroup },
     AbortSignal.timeout(INPUT_CLEANUP_TIMEOUT_MS),
+    undefined,
+    undefined,
+    childSessionId,
   ).catch(() => undefined);
 }
 
@@ -1373,6 +1672,8 @@ export async function uploadUserFiles(
   expectedUrl: string,
   expectedSignature: string,
   signal?: AbortSignal,
+  /** The frame document the person approved sending to; null for the page itself. */
+  expectedDestination: string | null = null,
 ): Promise<BrowserUploadReceipt> {
   if (
     !Number.isSafeInteger(index) ||
@@ -1410,38 +1711,63 @@ export async function uploadUserFiles(
       const target = await indexedTarget(tabId, { index }, 'upload_file', signal);
       if (!target || target.signature !== expectedSignature)
         throw new Error('The approved file input is no longer in the current snapshot.');
+      const frame = target.frame;
+      // A file input inside a frame from another origin: that frame is admitted to act and allowed
+      // uploads like a page, and its own document is the one that must not change.
+      let documentUrl = expectedUrl;
+      if (frame) {
+        await admitFrame(tabId, frame, 'act', signal);
+        const current = await evaluateIn(
+          tabId,
+          frame,
+          { expression: 'location.href', returnByValue: true },
+          signal,
+        );
+        if (current.exceptionDetails || typeof current.result.value !== 'string')
+          throw new Error('The frame of the file input could not be verified.');
+        documentUrl = current.result.value;
+        await authorizeBrowserToolCapability(documentUrl, 'upload');
+      }
+      // The files go where the person was told they go: that frame's document, or the page itself.
+      if (frame ? documentUrl !== expectedDestination : expectedDestination !== null)
+        throw new Error('Where the files would go changed after approval. Read the page again.');
       const session = debuggerSessionIdentity(tabId);
       const objectGroup = `agi-user-upload:${crypto.randomUUID()}`;
       try {
-        const prepared = await sendCommand<CdpObjectResult>(
-          tabId,
-          'Runtime.evaluate',
-          {
-            expression: buildUserFileUploadPreparationExpression(
-              target.selector,
-              expectedSignature,
-              expectedUrl,
-              payload,
-            ),
-            awaitPromise: true,
-            returnByValue: false,
-            objectGroup,
-          },
-          signal,
-          undefined,
-          () => {
-            void releaseUploadObjectGroup(tabId, session, objectGroup);
-          },
-        );
+        const preparation = {
+          expression: buildUserFileUploadPreparationExpression(
+            target.selector,
+            expectedSignature,
+            documentUrl,
+            payload,
+          ),
+          awaitPromise: true,
+          returnByValue: false,
+          objectGroup,
+        };
+        const prepared = frame
+          ? await evaluateIn(tabId, frame, preparation, signal)
+          : await sendCommand<CdpObjectResult>(
+              tabId,
+              'Runtime.evaluate',
+              preparation,
+              signal,
+              undefined,
+              () => {
+                void releaseUploadObjectGroup(tabId, session, objectGroup);
+              },
+            );
         if (prepared.exceptionDetails)
           throw new Error(describeEvalException(prepared.exceptionDetails));
         if (!prepared.result.objectId)
           throw new Error('The browser could not prepare the approved files.');
         throwIfCdpCancelled(signal);
         await authorizeBrowserToolCapability(expectedUrl, 'upload');
-        const retained = `window.top.location.href === ${toScriptLiteral(expectedUrl)} && this.target.isConnected && this.target === ${buildIndexedElementExpression(target.selector, expectedSignature)}`;
-        const commit = await sendCommand<CdpObjectResult>(
+        if (frame) await authorizeBrowserToolCapability(documentUrl, 'upload');
+        const retained = `location.href === ${toScriptLiteral(documentUrl)} && this.target.isConnected && this.target === ${buildIndexedElementExpression(target.selector, expectedSignature)}`;
+        const commit = await sendIn<CdpObjectResult>(
           tabId,
+          frame,
           'Runtime.callFunctionOn',
           {
             objectId: prepared.result.objectId,
@@ -1454,12 +1780,13 @@ export async function uploadUserFiles(
           throw new Error(describeEvalException(commit.exceptionDetails));
         if (commit.result.value !== true)
           throw new Error('The browser did not commit the approved files.');
-        const response = await sendCommand<CdpObjectResult>(
+        const response = await sendIn<CdpObjectResult>(
           tabId,
+          frame,
           'Runtime.callFunctionOn',
           {
             objectId: prepared.result.objectId,
-            functionDeclaration: `async function() { if (!(${retained})) throw new Error('The upload target changed; the site may already have received the approved files.'); const receipt = await (${verifyCommittedUserFileUpload.toString()})(this); if (!(${retained})) throw new Error('The upload target changed; the site may already have received the approved files.'); return receipt; }`,
+            functionDeclaration: `async function() { if (!(${retained})) throw new Error('The upload target changed; the site may already have received the approved files.'); const receipt = await (${verifyCommittedUserFileUpload.toString()})(this, ${SHA256_HEX_JS}); if (!(${retained})) throw new Error('The upload target changed; the site may already have received the approved files.'); return receipt; }`,
             awaitPromise: true,
             returnByValue: true,
           },
@@ -1477,11 +1804,142 @@ export async function uploadUserFiles(
           throw new Error('The browser could not verify the selected files.');
         return receipt;
       } finally {
-        await releaseUploadObjectGroup(tabId, session, objectGroup);
+        await releaseUploadObjectGroup(tabId, session, objectGroup, frame?.sessionId);
       }
     },
     signal,
   );
+}
+
+/**
+ * The page point that presses an element inside a frame from another origin. The element is revealed
+ * and placed in its own frame (covered there means covered), its point moved by where the frame's
+ * viewport sits on the page, and the page itself is asked what is at that point: it must be that frame
+ * (for a frame in the page's process, the browser names the deepest frame there; for an
+ * out-of-process frame, its owner element). A cookie banner or anything else over the frame stops it.
+ */
+async function framePointerPoint(
+  tabId: number,
+  indexed: IndexedElement & { frame: FrameRef },
+  signal?: AbortSignal,
+  reveal = true,
+): Promise<{ x: number; y: number }> {
+  const { frame, selector, signature } = indexed;
+  const element = await evaluateIn(
+    tabId,
+    frame,
+    {
+      expression: buildIndexedElementExpression(selector, signature || undefined),
+      returnByValue: false,
+    },
+    signal,
+  );
+  if (element.exceptionDetails) throw new Error(describeEvalException(element.exceptionDetails));
+  const objectId = element.result.objectId;
+  if (!objectId)
+    throw new Error('The target in the frame is no longer available. Read the page again.');
+  if (reveal) await sendIn(tabId, frame, 'DOM.scrollIntoViewIfNeeded', { objectId }, signal);
+  const place = async (): Promise<{ x: number; y: number }> => {
+    const viewport = await frameViewportBox(tabId, frame, signal);
+    if (!viewport)
+      throw new Error(
+        'This frame is drawn in a way AGI cannot point into. Use manual interaction.',
+      );
+    const box = await sendIn<{ model: CdpBoxModel }>(
+      tabId,
+      frame,
+      'DOM.getBoxModel',
+      { objectId },
+      signal,
+    );
+    const [x1, y1, x2, , , y3] = box.model.content;
+    // A frame in the page's process reports page coordinates; an out-of-process one its own.
+    const shift = frame.sessionId ? { x: 0, y: 0 } : { x: viewport.x, y: viewport.y };
+    const preferred = { x: (x1 + x2) / 2 - shift.x, y: (y1 + y3) / 2 - shift.y };
+    const local = await sendIn<CdpObjectResult>(
+      tabId,
+      frame,
+      'Runtime.callFunctionOn',
+      {
+        objectId,
+        functionDeclaration: `function() {
+          if (!this.isConnected || this !== ${buildIndexedElementExpression(selector, signature || undefined)}) throw new Error('The target in the frame changed. Read the page again.');
+          return { point: (${DOM_TARGET_HELPERS_JS}).pointForElement(this, ${toScriptLiteral(preferred)}), width: innerWidth };
+        }`,
+        returnByValue: true,
+      },
+      signal,
+    );
+    if (local.exceptionDetails) throw new Error(describeEvalException(local.exceptionDetails));
+    const value = local.result.value as
+      { point?: { x?: unknown; y?: unknown }; width?: unknown } | undefined;
+    const lx = value?.point?.x;
+    const ly = value?.point?.y;
+    if (typeof lx !== 'number' || typeof ly !== 'number' || typeof value?.width !== 'number')
+      throw new Error('The target in the frame could not be placed.');
+    // A frame drawn at another scale than its own viewport (a transform, a zoomed embed) is not placed.
+    if (Math.abs(value.width - viewport.width) > 2)
+      throw new Error(
+        'This frame is scaled on the page, so AGI cannot point into it. Use manual interaction.',
+      );
+    return validatePoint({ x: Math.round(viewport.x + lx), y: Math.round(viewport.y + ly) });
+  };
+  // What the page itself has at the point must be this frame: a banner or a sticky bar of the page
+  // drawn over the frame there covers it.
+  const onFrameAt = async (point: { x: number; y: number }): Promise<boolean> => {
+    const pageSize = await sendCommand<CdpObjectResult>(
+      tabId,
+      'Runtime.evaluate',
+      { expression: '({ width: innerWidth, height: innerHeight })', returnByValue: true },
+      signal,
+    );
+    const size = pageSize.result.value as { width?: unknown; height?: unknown } | undefined;
+    if (
+      typeof size?.width !== 'number' ||
+      typeof size.height !== 'number' ||
+      point.x >= size.width ||
+      point.y >= size.height
+    )
+      throw new Error('The pointer target is outside the viewport or not visible.');
+    const hit = await sendCommand<{ frameId?: unknown; backendNodeId?: unknown }>(
+      tabId,
+      'DOM.getNodeForLocation',
+      { x: point.x, y: point.y, includeUserAgentShadowDOM: false },
+      signal,
+    ).catch(() => null);
+    if (!frame.sessionId) return hit?.frameId === frame.frameId;
+    const owner = await sendCommand<{ backendNodeId?: unknown }>(
+      tabId,
+      'DOM.getFrameOwner',
+      { frameId: frame.frameId },
+      signal,
+    ).catch(() => null);
+    return typeof owner?.backendNodeId === 'number' && hit?.backendNodeId === owner.backendNodeId;
+  };
+  let point = await place();
+  if (!(await onFrameAt(point)) && reveal) {
+    // Covered where it was revealed (often by a bar fixed to the bottom of the page): brought to the
+    // middle of the view, through the frame and the page around it, and placed again.
+    const centered = await sendIn<CdpObjectResult>(
+      tabId,
+      frame,
+      'Runtime.callFunctionOn',
+      {
+        objectId,
+        functionDeclaration: `function() {
+          if (!this.isConnected || this !== ${buildIndexedElementExpression(selector, signature || undefined)}) throw new Error('The target in the frame changed. Read the page again.');
+          Element.prototype.scrollIntoView.call(this, { block: 'center', inline: 'center', behavior: 'instant' });
+        }`,
+        returnByValue: true,
+      },
+      signal,
+    );
+    if (centered.exceptionDetails)
+      throw new Error(describeEvalException(centered.exceptionDetails));
+    point = await place();
+    if (await onFrameAt(point)) return point;
+  } else if (await onFrameAt(point)) return point;
+  throw new Error('The pointer target is covered by another element.');
 }
 
 async function selectorToCoords(
@@ -1571,7 +2029,7 @@ async function selectorToCoords(
       {
         objectId,
         functionDeclaration: `function() {
-        if (window.top.location.href !== ${toScriptLiteral(originalUrl)} || !this.isConnected || this !== ${buildIndexedElementExpression(selector, expectedSignature)}) throw new Error('The original pointer target changed during reveal.');
+        if (location.href !== ${toScriptLiteral(originalUrl)} || !this.isConnected || this !== ${buildIndexedElementExpression(selector, expectedSignature)}) throw new Error('The original pointer target changed during reveal.');
         return (${DOM_TARGET_HELPERS_JS}).pointForElement(this, ${toScriptLiteral(preferred)});
       }`,
         returnByValue: true,
@@ -1593,7 +2051,7 @@ async function selectorToCoords(
       {
         objectId,
         functionDeclaration: `function() {
-          if (window.top.location.href !== ${toScriptLiteral(originalUrl)} || !this.isConnected || this !== ${buildIndexedElementExpression(selector, expectedSignature)}) throw new Error('The original pointer target changed during reveal.');
+          if (location.href !== ${toScriptLiteral(originalUrl)} || !this.isConnected || this !== ${buildIndexedElementExpression(selector, expectedSignature)}) throw new Error('The original pointer target changed during reveal.');
           Element.prototype.scrollIntoView.call(this, { block: 'center', inline: 'center', behavior: 'instant' });
         }`,
         returnByValue: true,
@@ -1666,6 +2124,7 @@ async function readActivationDestination(
   target: string,
   key: string | null,
   signal?: AbortSignal,
+  scope?: FrameRef | null,
 ): Promise<ActivationDestination> {
   const expression = `(() => {
     const element = ${target};
@@ -1731,12 +2190,7 @@ async function readActivationDestination(
     }
     return result;
   })()`;
-  const response = await sendCommand<CdpObjectResult>(
-    tabId,
-    'Runtime.evaluate',
-    { expression, returnByValue: true },
-    signal,
-  );
+  const response = await evaluateIn(tabId, scope, { expression, returnByValue: true }, signal);
   if (response.exceptionDetails) throw new Error(describeEvalException(response.exceptionDetails));
   const value = response.result.value as ActivationDestination | undefined;
   if (
@@ -1774,12 +2228,26 @@ async function assertKnownActivationDestination(
   point: { x: number; y: number } | null,
   key: string | null,
   signal?: AbortSignal,
+  inFrame?: IndexedElement,
 ): Promise<ActivationDestination> {
-  const target = point
-    ? `${POINT_ELEMENT_JS}(${toScriptLiteral(point.x)}, ${toScriptLiteral(point.y)})`
-    : `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
+  // An element in a frame from another origin is read by its number in its own frame (the point on
+  // the page is checked against that frame separately); the focus is read where the keys land.
+  let scope: FrameRef | null = null;
+  let target: string;
+  if (inFrame?.frame) {
+    scope = inFrame.frame;
+    target = buildIndexedElementExpression(inFrame.selector, inFrame.signature || undefined);
+  } else if (point) {
+    target = `${POINT_ELEMENT_JS}(${toScriptLiteral(point.x)}, ${toScriptLiteral(point.y)})`;
+  } else {
+    const focused = await focusedScope(tabId, signal);
+    if (focused === 'unreadable')
+      throw new Error('The focused control is in a part of the page AGI cannot read.');
+    scope = focused;
+    target = `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
+  }
   const read = (): Promise<ActivationDestination> =>
-    readActivationDestination(tabId, target, key, signal);
+    readActivationDestination(tabId, target, key, signal, scope);
   const initial = await read();
   if (initial.url && initial.kind !== 'none') {
     if (initial.kind === 'download') {
@@ -1792,9 +2260,11 @@ async function assertKnownActivationDestination(
         throw new Error(
           'Browser download links must use http or https without embedded credentials.',
         );
-      await authorizeBrowserToolCapability(initial.pageUrl, 'download');
-      await authorizeBrowserToolCapability(initial.url, 'download');
-    } else await authorizeBrowserToolUrl(initial.url);
+      // From a frame, the task's own approval of that frame's site counts too, for this task only.
+      const run = scope ? runApprovalFor(tabId) : {};
+      await authorizeBrowserToolCapability(initial.pageUrl, 'download', run);
+      await authorizeBrowserToolCapability(initial.url, 'download', run);
+    } else await authorizeBrowserToolUrl(initial.url, scope ? runApprovalFor(tabId) : {});
   }
   const current = await read();
   if (
@@ -1822,15 +2292,22 @@ export async function inspectActivation(
     tabId,
     async () => {
       let element = `(${FOCUSED_FIELD_ELEMENT_JS})(document)`;
+      let scope: FrameRef | null = null;
       if (target !== null) {
         const indexed = await indexedTarget(tabId, target, 'activation', signal);
         const point = indexed ? null : validatePoint(target as { x: number; y: number });
+        scope = indexed?.frame ?? null;
         element = indexed
           ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
           : `${POINT_ELEMENT_JS}(${toScriptLiteral(point!.x)}, ${toScriptLiteral(point!.y)})`;
+      } else {
+        const focused = await focusedScope(tabId, signal);
+        if (focused === 'unreadable')
+          throw new Error('The focused control is in a part of the page AGI cannot read.');
+        scope = focused;
       }
       const { url, kind, method, submitsForm, inDialog, holdsPayment, submitter } =
-        await readActivationDestination(tabId, element, key, signal);
+        await readActivationDestination(tabId, element, key, signal, scope);
       return { url, kind, method, submitsForm, inDialog, holdsPayment, submitter };
     },
     signal,
@@ -1932,6 +2409,11 @@ export async function click(
       const documentBefore = bySelectorOrPoint
         ? await readMainDocument(tabId, signal).catch(() => null)
         : null;
+      const inFrame =
+        typeof target === 'object' && 'index' in target
+          ? resolveIndexedElement(tabId, target.index)
+          : null;
+      if (inFrame?.frame) await admitFrame(tabId, inFrame.frame, 'act', signal);
       let point = await targetToCoords(tabId, target, signal, 'click');
       const { x, y } = point;
       const beforePress = async () => {
@@ -1945,7 +2427,13 @@ export async function click(
         }
         point = await targetToCoords(tabId, target, signal, 'click');
         if ((options.button ?? 'left') !== 'right') {
-          const destination = await assertKnownActivationDestination(tabId, point, null, signal);
+          const destination = await assertKnownActivationDestination(
+            tabId,
+            point,
+            null,
+            signal,
+            inFrame?.frame ? inFrame : undefined,
+          );
           if (
             options.expectedActivation &&
             !sameActivation(destination, options.expectedActivation)
@@ -2057,9 +2545,11 @@ async function focusSelectorTarget(
   tool: string,
   signal?: AbortSignal,
 ): Promise<string> {
-  const target = await sendCommand<CdpObjectResult>(
+  const frame = indexed.frame;
+  if (frame) await admitFrame(tabId, frame, 'act', signal);
+  const target = await evaluateIn(
     tabId,
-    'Runtime.evaluate',
+    frame,
     {
       expression: buildIndexedElementExpression(indexed.selector, indexed.signature),
       returnByValue: false,
@@ -2070,12 +2560,13 @@ async function focusSelectorTarget(
   const objectId = target.result.objectId;
   if (!objectId) throw new Error(`${tool}: indexed target is no longer available.`);
   const isFocused = async (): Promise<boolean> => {
-    const focus = await sendCommand<CdpObjectResult>(
+    const focus = await sendIn<CdpObjectResult>(
       tabId,
+      frame,
       'Runtime.callFunctionOn',
       {
         objectId,
-        functionDeclaration: `function() { return this.isConnected && this === (${FOCUSED_FIELD_ELEMENT_JS})(window.top.document); }`,
+        functionDeclaration: `function() { return this.isConnected && this === (${FOCUSED_FIELD_ELEMENT_JS})(document)${frame ? ' && document.hasFocus()' : ''}; }`,
         returnByValue: true,
       },
       signal,
@@ -2084,8 +2575,14 @@ async function focusSelectorTarget(
     return focus.result.value === true;
   };
   if (await isFocused()) return objectId;
-  await sendCommand(tabId, 'DOM.focus', { objectId }, signal);
+  await sendIn(tabId, frame, 'DOM.focus', { objectId }, signal);
   if (!(await isFocused())) throw new Error(`${tool}: indexed target could not receive focus.`);
+  // Keys go to the page, which hands them to the frame that holds focus: it must be this one.
+  if (frame) {
+    const scope = await focusedScope(tabId, signal);
+    if (scope === 'unreadable' || scope?.frameId !== frame.frameId)
+      throw new Error(`${tool}: the frame did not take the focus.`);
+  }
   return objectId;
 }
 
@@ -2108,12 +2605,14 @@ async function waitForAutocompleteOptions(
   signature: string,
   signal?: AbortSignal,
   ignoreInitialEmpty = false,
+  frame?: FrameRef | null,
 ): Promise<AutocompleteTypingStatus> {
   const deadline = Date.now() + AUTOCOMPLETE_WAIT_TIMEOUT_MS;
   while (Date.now() < deadline) {
     throwIfCdpCancelled(signal);
-    const response = await sendCommand<CdpObjectResult>(
+    const response = await sendIn<CdpObjectResult>(
       tabId,
+      frame,
       'Runtime.callFunctionOn',
       {
         objectId,
@@ -2121,7 +2620,7 @@ async function waitForAutocompleteOptions(
       const input = this;
       const reader = ${DOM_ELEMENT_READER_JS};
       const targets = ${DOM_TARGET_HELPERS_JS};
-      if (!input.isConnected || input !== ${buildIndexedElementExpression(selector, signature)} || input !== (${FOCUSED_FIELD_ELEMENT_JS})(window.top.document)) return { suggestions: 'changed' };
+      if (!input.isConnected || input !== ${buildIndexedElementExpression(selector, signature)} || input !== (${FOCUSED_FIELD_ELEMENT_JS})(document)${frame ? ' || !document.hasFocus()' : ''}) return { suggestions: 'changed' };
       const scopes = reader.autocompleteScopes(input);
       const candidates = scopes.flatMap((scope) => targets.elements(scope).elements);
       const suggestions = reader.autocompleteOptions(input, candidates, ${MAX_ELEMENT_OPTIONS}).length ? 'ready' : reader.autocompleteEmpty(input) ? 'empty' : null;
@@ -2168,28 +2667,40 @@ export async function typeIntoSelector(
   signal?: AbortSignal,
   expectedSignature?: string | null,
   onAutocomplete?: (state: AutocompleteTypingStatus) => void,
+  frame?: FrameRef | null,
 ): Promise<NativeTypingReceipt> {
   return withDebugger(
     tabId,
     async () => {
-      const signature = await getTargetSignature(tabId, selector, signal);
+      const read = await evaluateIn(
+        tabId,
+        frame,
+        {
+          expression: `(() => { const el = ${CONTROL_OF_ELEMENT_JS}(${buildIndexedElementExpression(selector)}); return el ? ${ELEMENT_SIGNATURE_JS}(el) : null; })()`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      const signature =
+        !read.exceptionDetails && typeof read.result.value === 'string' ? read.result.value : null;
       if (!signature) throw new Error('The paired typing target could not be verified.');
       if (expectedSignature && signature !== expectedSignature)
         throw new Error('The typing target changed after approval.');
       const objectId = await focusSelectorTarget(
         tabId,
-        { selector, signature },
+        { selector, signature, ...(frame ? { frame } : {}) },
         'paired type',
         signal,
       );
       const readState = async () => {
-        const response = await sendCommand<CdpObjectResult>(
+        const response = await sendIn<CdpObjectResult>(
           tabId,
+          frame,
           'Runtime.callFunctionOn',
           {
             objectId,
             functionDeclaration: `function() {
-          if (!this.isConnected || this !== ${buildIndexedElementExpression(selector, signature)} || this !== (${FOCUSED_FIELD_ELEMENT_JS})(window.top.document)) throw new Error('The original paired typing target changed.');
+          if (!this.isConnected || this !== ${buildIndexedElementExpression(selector, signature)} || this !== (${FOCUSED_FIELD_ELEMENT_JS})(document)${frame ? ' || !document.hasFocus()' : ''}) throw new Error('The original paired typing target changed.');
           if (this.matches(':disabled') || this.readOnly || this.getAttribute('aria-disabled') === 'true' || this.getAttribute('aria-readonly') === 'true') throw new Error('The typing target is disabled or read-only.');
           for (const constructor of [HTMLInputElement, HTMLTextAreaElement]) {
             try {
@@ -2231,8 +2742,9 @@ export async function typeIntoSelector(
         return state;
       };
       await readState();
-      const probe = await sendCommand<CdpObjectResult>(
+      const probe = await sendIn<CdpObjectResult>(
         tabId,
+        frame,
         'Runtime.callFunctionOn',
         {
           objectId,
@@ -2289,8 +2801,14 @@ export async function typeIntoSelector(
         );
         await readState();
         const remaining = text.slice(first.length);
-        if (remaining) await sendCommand(tabId, 'Input.insertText', { text: remaining }, signal);
-      } else await sendCommand(tabId, 'Input.insertText', { text }, signal);
+        if (remaining) {
+          await assertKeysLandIn(tabId, frame ?? null, signal);
+          await sendCommand(tabId, 'Input.insertText', { text: remaining }, signal);
+        }
+      } else {
+        await assertKeysLandIn(tabId, frame ?? null, signal);
+        await sendCommand(tabId, 'Input.insertText', { text }, signal);
+      }
       await waitForPollInterval(50, signal);
       const after = await readState();
       if (after.value !== expected)
@@ -2305,6 +2823,7 @@ export async function typeIntoSelector(
           signature,
           signal,
           initiallyEmpty,
+          frame,
         );
         if ((await readState()).value !== expected)
           throw new Error('The autocomplete changed or cleared the query while loading.');
@@ -2437,9 +2956,15 @@ export async function pressKey(
       if (targetIndex !== undefined) {
         await focusIndexedTarget(tabId, targetIndex, 'press_key', signal);
       }
-      const focusReadable = await sendCommand<CdpObjectResult>(
+      const focused = await focusedScope(tabId, signal);
+      if (focused === 'unreadable')
+        throw new Error(
+          'The focused control is in an inaccessible or unapproved scope. Use manual interaction.',
+        );
+      if (focused) await admitFrame(tabId, focused, 'act', signal);
+      const focusReadable = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        focused,
         {
           expression: `(() => { const active = document.activeElement; return !active || active.localName === 'body' || active.localName === 'html' || Boolean((${FOCUSED_FIELD_ELEMENT_JS})(document)); })()`,
           returnByValue: true,
@@ -2468,6 +2993,13 @@ export async function pressKey(
             'What the key would submit or open changed after approval. Read the page again before pressing the key.',
           );
       }
+      // A printable key types text: the same last-moment check as typing.
+      // A paste chord types the clipboard's text: it is checked as typing too.
+      const pastes =
+        (/^v$/iu.test(key) &&
+          modifiers.some((modifier) => modifier === 'Control' || modifier === 'Meta')) ||
+        (key === 'Insert' && modifiers.includes('Shift'));
+      await assertKeysLandIn(tabId, focused, signal, Boolean(typingText) || pastes);
       let pressed = false;
       try {
         await sendCommand(
@@ -2699,11 +3231,20 @@ export async function type(
         await focusIndexedTarget(tabId, targetIndex, 'type', signal);
         const indexed = await indexedTarget(tabId, { index: targetIndex }, 'type', signal);
         if (!indexed) throw new Error(staleIndexMessage('type', targetIndex));
-        point = await selectorToCoords(tabId, indexed.selector, signal, indexed.signature);
+        point = indexed.frame
+          ? await targetToCoords(tabId, { index: targetIndex }, signal, 'type')
+          : await selectorToCoords(tabId, indexed.selector, signal, indexed.signature);
       }
-      const writable = await sendCommand<CdpObjectResult>(
+      // The keys land where focus is: the page, or a frame from another origin this run admitted.
+      const focused = await focusedScope(tabId, signal);
+      if (focused === 'unreadable')
+        throw new Error(
+          'The focused text control cannot be inspected. Use a readable input or manual interaction.',
+        );
+      if (focused) await admitFrame(tabId, focused, 'act', signal);
+      const writable = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        focused,
         {
           expression: `(() => { const focused = (${FOCUSED_FIELD_ELEMENT_JS})(document); return Boolean(focused && (focused.localName === 'input' || focused.localName === 'textarea' || focused.isContentEditable)); })()`,
           returnByValue: true,
@@ -2727,9 +3268,9 @@ export async function type(
       // taken: the model is told to type the text and press Enter, which is decided and checked as
       // the Enter it is.
       if (/[\r\n]/u.test(text)) {
-        const multiline = await sendCommand<CdpObjectResult>(
+        const multiline = await evaluateIn(
           tabId,
-          'Runtime.evaluate',
+          focused,
           {
             expression: `(() => { const focused = (${FOCUSED_FIELD_ELEMENT_JS})(document); return Boolean(focused && (focused.localName === 'textarea' || focused.isContentEditable)); })()`,
             returnByValue: true,
@@ -2749,12 +3290,13 @@ export async function type(
           signal,
           expectedSignature ?? indexed.signature,
           onAutocomplete,
+          indexed.frame,
         );
         return point;
       }
-      const widget = await sendCommand<CdpObjectResult>(
+      const widget = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        focused,
         {
           expression: `(() => { const target = (${FOCUSED_FIELD_ELEMENT_JS})(document); const reader = ${DOM_ELEMENT_READER_JS}; return target && reader.isAutocomplete(target) ? { autocomplete: true, selector: (${DOM_TARGET_HELPERS_JS}).locator(target) } : null; })()`,
           returnByValue: true,
@@ -2775,6 +3317,7 @@ export async function type(
           signal,
           expectedSignature,
           onAutocomplete,
+          focused,
         );
         return point;
       }
@@ -2783,6 +3326,7 @@ export async function type(
       // to a password field in between, and nothing typed here may reach one.
       if (targetIndex === undefined && (await isFocusedFieldProtected(tabId, signal)))
         throw new Error(PROTECTED_FIELD_REFUSAL);
+      await assertKeysLandIn(tabId, focused, signal);
       await sendCommand(tabId, 'Input.insertText', { text }, signal);
       return point;
     },
@@ -2805,19 +3349,21 @@ export async function selectOption(
       const indexed = await indexedTarget(tabId, { index }, 'select_option', signal);
       if (!indexed || (expectedSignature && indexed.signature !== expectedSignature))
         throw new Error('The approved select target changed. Read the page again.');
-      const url = await sendCommand<CdpObjectResult>(
+      const frame = indexed.frame;
+      if (frame) await admitFrame(tabId, frame, 'act', signal);
+      const url = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        frame,
         { expression: 'location.href', returnByValue: true },
         signal,
       );
       if (url.exceptionDetails || typeof url.result.value !== 'string')
         throw new Error('The current select page could not be verified.');
       const originalUrl = url.result.value;
-      await authorizeBrowserToolUrl(originalUrl);
-      const remote = await sendCommand<CdpObjectResult>(
+      await authorizeBrowserToolUrl(originalUrl, frame ? runApprovalFor(tabId) : {});
+      const remote = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        frame,
         {
           expression: buildIndexedElementExpression(indexed.selector, indexed.signature),
           returnByValue: false,
@@ -2827,16 +3373,17 @@ export async function selectOption(
       if (remote.exceptionDetails) throw new Error(describeEvalException(remote.exceptionDetails));
       if (!remote.result.objectId) throw new Error('The select target is no longer available.');
       const expression = (mode: 'apply' | 'verify'): string => `function() {
-        if (window.top.location.href !== ${toScriptLiteral(originalUrl)}) throw new Error('The select page changed.');
+        if (location.href !== ${toScriptLiteral(originalUrl)}) throw new Error('The select page changed.');
         const target = this;
         if (!target.isConnected || target !== ${buildIndexedElementExpression(indexed.selector, indexed.signature)}) throw new Error('The original select target changed.');
         const receipt = (${selectOptionElement.toString()})(target, ${toScriptLiteral(choice)}, ${toScriptLiteral(mode)});
-        if (window.top.location.href !== ${toScriptLiteral(originalUrl)} || !target.isConnected || target !== ${buildIndexedElementExpression(indexed.selector, indexed.signature)}) throw new Error('The select target changed; the site may already have received the change.');
+        if (location.href !== ${toScriptLiteral(originalUrl)} || !target.isConnected || target !== ${buildIndexedElementExpression(indexed.selector, indexed.signature)}) throw new Error('The select target changed; the site may already have received the change.');
         return receipt;
       }`;
       const read = async (mode: 'apply' | 'verify'): Promise<SelectOptionReceipt> => {
-        const result = await sendCommand<CdpObjectResult>(
+        const result = await sendIn<CdpObjectResult>(
           tabId,
+          frame,
           'Runtime.callFunctionOn',
           {
             objectId: remote.result.objectId,
@@ -2873,6 +3420,183 @@ export async function selectOption(
 }
 
 /**
+ * Page-side: the frame element that holds focus when focus has gone into a frame this world cannot
+ * read (another origin), followed through open shadow roots and same-origin frames; null otherwise.
+ */
+const FOCUSED_FOREIGN_FRAME_JS = `(() => {
+  const targets = ${DOM_TARGET_HELPERS_JS};
+  let el = document.activeElement;
+  for (let depth = 0; el && depth < 16; depth++) {
+    if (el.shadowRoot && el.shadowRoot.activeElement) { el = el.shadowRoot.activeElement; continue; }
+    if (el.localName === 'iframe' || el.localName === 'frame') {
+      const child = targets.frameDocument(el);
+      if (child) { el = child.activeElement; continue; }
+      return el;
+    }
+    return null;
+  }
+  return null;
+})()`;
+
+/**
+ * Where keystrokes land: the page's own reach (null), a frame from another origin this run admitted
+ * (followed frame by frame, {@link MAX_FRAME_DEPTH} deep), or `unreadable` when focus is in a frame that
+ * cannot be placed or was not admitted. Reads and checks about the focused field run in that scope,
+ * so the protected-field and payment rules see the field the keys reach.
+ */
+async function focusedScope(
+  tabId: number,
+  signal?: AbortSignal,
+): Promise<FrameRef | null | 'unreadable'> {
+  let scope: FrameRef | null = null;
+  let frames: Array<
+    ReturnType<typeof framesBelowRoot>[number] & { readonly sessionId?: string }
+  > | null = null;
+  for (let depth = 0; depth < MAX_FRAME_DEPTH; depth++) {
+    // Asked by value first: only a frame element that holds focus is then fetched as a node.
+    const held = await evaluateIn(
+      tabId,
+      scope,
+      { expression: `Boolean(${FOCUSED_FOREIGN_FRAME_JS})`, returnByValue: true },
+      signal,
+    ).catch(() => {
+      throwIfCdpCancelled(signal);
+      return null;
+    });
+    // Inside a frame, a check that could not answer is not an answer: focus there is not placed.
+    if (scope && (!held || held.exceptionDetails)) return 'unreadable';
+    if (!held || held.exceptionDetails || held.result.value !== true) return scope;
+    const owner = await evaluateIn(
+      tabId,
+      scope,
+      { expression: FOCUSED_FOREIGN_FRAME_JS, returnByValue: false },
+      signal,
+    ).catch(() => {
+      throwIfCdpCancelled(signal);
+      return null;
+    });
+    if (!owner || owner.exceptionDetails) return 'unreadable';
+    const objectId = owner.result.objectId;
+    if (!objectId || owner.result.type !== 'object') return scope;
+    const described = await sendIn<{ node?: { frameId?: unknown } }>(
+      tabId,
+      scope,
+      'DOM.describeNode',
+      { objectId },
+      signal,
+    ).catch(() => null);
+    const frameId = described?.node?.frameId;
+    if (typeof frameId !== 'string') return 'unreadable';
+    if (!frames) {
+      const tree = await sendCommand<RootFrameResult>(tabId, 'Page.getFrameTree', {}, signal).catch(
+        () => null,
+      );
+      const inProcess = framesBelowRoot(tree);
+      const rootId = tree?.frameTree?.frame?.id;
+      frames = [
+        ...inProcess,
+        ...(typeof rootId === 'string'
+          ? await outOfProcessFrames(tabId, inProcess, rootId, signal)
+          : []),
+      ];
+    }
+    const found = frames.find((frame) => frame.frameId === frameId);
+    const origin = found ? httpOriginOf(found.url) : null;
+    if (!found || !origin) return 'unreadable';
+    const next: FrameRef = { ...found, origin };
+    try {
+      await admitFrame(tabId, next, 'read', signal);
+    } catch {
+      throwIfCdpCancelled(signal);
+      return 'unreadable';
+    }
+    scope = next;
+  }
+  // Focus deeper than frames are followed lands where nothing was checked or admitted.
+  const deeper = await evaluateIn(
+    tabId,
+    scope,
+    { expression: `Boolean(${FOCUSED_FOREIGN_FRAME_JS})`, returnByValue: true },
+    signal,
+  ).catch(() => null);
+  if (deeper && !deeper.exceptionDetails && deeper.result.value === true) return 'unreadable';
+  // Inside a frame, a check that could not answer is not an answer: focus there is not placed.
+  if (scope && (!deeper || deeper.exceptionDetails || deeper.result.value !== false))
+    return 'unreadable';
+  return scope;
+}
+
+/**
+ * Right before keys or text are sent: focus is still where it was checked, the page itself or the same
+ * document of the same admitted frame, which holds the page's focus and is admitted to act. A page that
+ * moved focus in between (into another frame, or out of this one) gets nothing.
+ */
+async function assertKeysLandIn(
+  tabId: number,
+  expected: FrameRef | null,
+  signal?: AbortSignal,
+  typesText = true,
+): Promise<void> {
+  const scope = await focusedScope(tabId, signal);
+  // Text is never typed into a password, card, one-time-code or identity field, read where it lands at
+  // the last moment, so a page cannot move focus onto one after the earlier checks.
+  const refuseProtected = async (where: FrameRef | null): Promise<void> => {
+    if (!typesText) return;
+    const verdict = await evaluateIn(
+      tabId,
+      where,
+      {
+        expression: `(() => { const el = (${FOCUSED_FIELD_ELEMENT_JS})(document); return el ? ${DOM_ELEMENT_READER_JS}.isProtectedToType(el) : false; })()`,
+        returnByValue: true,
+      },
+      signal,
+    );
+    if (verdict.exceptionDetails || verdict.result.value === true)
+      throw new Error(PROTECTED_FIELD_REFUSAL);
+  };
+  if (expected === null) {
+    if (scope !== null)
+      throw new Error('The focus moved into another part of the page before typing.');
+    await refuseProtected(null);
+    return;
+  }
+  if (
+    scope === null ||
+    scope === 'unreadable' ||
+    scope.frameId !== expected.frameId ||
+    scope.loaderId !== expected.loaderId ||
+    scope.sessionId !== expected.sessionId
+  )
+    throw new Error('The focus moved out of the approved frame before typing.');
+  await admitFrame(tabId, scope, 'act', signal);
+  const focused = await evaluateIn(
+    tabId,
+    scope,
+    { expression: 'document.hasFocus()', returnByValue: true },
+    signal,
+  );
+  if (focused.exceptionDetails || focused.result.value !== true)
+    throw new Error('The approved frame no longer holds the focus.');
+  await refuseProtected(scope);
+}
+
+/**
+ * The admitted frame from another origin that keystrokes with no element number would land in, or
+ * null when they land in the page's own reach or somewhere that cannot be placed (which the focused
+ * field reads already treat as unreadable).
+ */
+export async function focusedFrame(tabId: number, signal?: AbortSignal): Promise<FrameRef | null> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const scope = await focusedScope(tabId, signal);
+      return scope === 'unreadable' ? null : scope;
+    },
+    signal,
+  );
+}
+
+/**
  * Page-side: the signature of the element keystrokes would land on. Focus is
  * followed into shadow roots and same-origin frames; a frame that cannot be
  * read (a payment or sign-in iframe) answers null, which the gate treats as
@@ -2897,9 +3621,11 @@ export async function getFocusedFieldSignature(
   return withDebugger(
     tabId,
     async () => {
-      const evalResult = await sendCommand<CdpObjectResult>(
+      const focused = await focusedScope(tabId, signal);
+      if (focused === 'unreadable') return null;
+      const evalResult = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        focused,
         {
           expression: `(${FOCUSED_FIELD_SIGNATURE_JS})(document)`,
           returnByValue: true,
@@ -2926,9 +3652,12 @@ export async function readFocusedControl(
   return withDebugger(
     tabId,
     async () => {
-      const evalResult = await sendCommand<CdpObjectResult>(
+      // Focus inside a frame from another origin this run admitted is read in that frame.
+      const focused = await focusedScope(tabId, signal);
+      const inFrame = focused !== 'unreadable' && focused !== null ? focused : null;
+      const evalResult = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        inFrame,
         {
           expression: `((doc) => { const element = (${FOCUSED_FIELD_ELEMENT_JS})(doc); if (element) return JSON.stringify({ signature: (${ELEMENT_SIGNATURE_JS})(element), unreadable: false, host: element.localName.includes('-') && !element.shadowRoot }); const active = doc.activeElement; return JSON.stringify({ signature: null, unreadable: Boolean(active) && ['iframe', 'frame', 'object', 'embed'].includes(active.localName) }); })(document)`,
           returnByValue: true,
@@ -2951,7 +3680,7 @@ export async function readFocusedControl(
           typeof parsed.signature === 'string' && parsed.signature.length > 0
             ? parsed.signature
             : null;
-        if (signature === null && parsed.unreadable === true) {
+        if (signature === null && parsed.unreadable === true && !inFrame) {
           // The focus is in a frame this extension cannot read into. If that frame is on a site the
           // person blocked, a key is refused outright rather than asked about as an unnamed control.
           const active = await sendCommand<CdpObjectResult>(
@@ -2992,9 +3721,13 @@ export async function isFocusedFieldProtected(
   return withDebugger(
     tabId,
     async () => {
-      const result = await sendCommand<CdpObjectResult>(
+      // The field the keys reach decides, in the frame that holds it; focus that cannot be placed is
+      // treated as a protected field.
+      const focused = await focusedScope(tabId, signal);
+      if (focused === 'unreadable') return true;
+      const result = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        focused,
         {
           expression: `(() => { const el = (${FOCUSED_FIELD_ELEMENT_JS})(document); if (el) return ${DOM_ELEMENT_READER_JS}.isProtectedToType(el); return Boolean(document.querySelector('input[type="password"], [autocomplete^="cc-"], [autocomplete="one-time-code"]')); })()`,
           returnByValue: true,
@@ -3012,13 +3745,17 @@ export async function isFocusedFieldProtected(
  * or an order total beside the controls. The address alone does not say, so a submit on such a page
  * is treated as a purchase. A read that fails is unsure, and unsure counts as a sign.
  */
-export async function pageHasPaymentSignal(tabId: number, signal?: AbortSignal): Promise<boolean> {
+export async function pageHasPaymentSignal(
+  tabId: number,
+  signal?: AbortSignal,
+  frame?: FrameRef,
+): Promise<boolean> {
   return withDebugger(
     tabId,
     async () => {
-      const result = await sendCommand<CdpObjectResult>(
+      const result = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        frame,
         {
           expression: `(${detectPaymentSignals.toString()})(document)`,
           returnByValue: true,
@@ -3048,9 +3785,9 @@ export async function readScrollPosition(
       const position = indexed
         ? `(() => { const el = ${buildIndexedElementExpression(indexed.selector, indexed.signature)}; return JSON.stringify({ x: Math.round(el.scrollLeft), y: Math.round(el.scrollTop) }); })()`
         : `JSON.stringify({ x: Math.round(window.scrollX), y: Math.round(window.scrollY) })`;
-      const evalResult = await sendCommand<CdpObjectResult>(
+      const evalResult = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        indexed?.frame,
         {
           expression: position,
           returnByValue: true,
@@ -3309,7 +4046,9 @@ export async function readInteractionState(
           };
           if (current) selection = [endpoint(current.anchorNode, current.anchorOffset), endpoint(current.focusNode, current.focusOffset)];
         }
-        return JSON.stringify({ url: location.href, focus: el ? ${ELEMENT_SIGNATURE_JS}(el) : null, control, hash: hash >>> 0,
+        // A date or time field takes its parts key by key and shows a value only when every part is set.
+        const segmented = Boolean(el && el.localName === 'input' && /^(date|time|month|week|datetime-local)$/.test(el.type));
+        return JSON.stringify({ url: location.href, focus: el ? ${ELEMENT_SIGNATURE_JS}(el) : null, control, segmented, hash: hash >>> 0,
           x: Math.round(scrollX), y: Math.round(scrollY), selection,
           elements: document.querySelectorAll('*').length });
       })()`,
@@ -3318,7 +4057,42 @@ export async function readInteractionState(
         signal,
       );
       if (result.exceptionDetails) return null;
-      return typeof result.result.value === 'string' ? result.result.value : null;
+      if (typeof result.result.value !== 'string') return null;
+      const tree = await sendCommand(tabId, 'Page.getFrameTree', {}, signal).catch(() => null);
+      const frames = framesBelowRoot(tree)
+        .map((frame) => `${frame.frameId}:${frame.loaderId}:${frame.url}`)
+        .join('|');
+      // Keys that land in an admitted frame change the field there, not the page: its focused field,
+      // value and selection are part of the state, so typing there is not read as "nothing changed".
+      const focused = frames ? await focusedScope(tabId, signal).catch(() => null) : null;
+      const frameField =
+        focused && focused !== 'unreadable'
+          ? await evaluateIn(
+              tabId,
+              focused,
+              {
+                expression: `(() => { const el = (${FOCUSED_FIELD_ELEMENT_JS})(document); if (!el) return null; const sensitive = el.getAttribute('type') === 'password'; const value = !sensitive && 'value' in el ? String(el.value).slice(0, 8192) : ''; return JSON.stringify({ focus: ${ELEMENT_SIGNATURE_JS}(el), value, selection: 'selectionStart' in el ? [el.selectionStart, el.selectionEnd] : null, control: ${DOM_ELEMENT_READER_JS}.controlState(el), segmented: el.localName === 'input' && /^(date|time|month|week|datetime-local)$/.test(el.type) }); })()`,
+                returnByValue: true,
+              },
+              signal,
+            )
+              .then((read) =>
+                !read.exceptionDetails && typeof read.result.value === 'string'
+                  ? read.result.value
+                  : null,
+              )
+              .catch(() => null)
+          : null;
+      if (!frames) return result.result.value;
+      try {
+        return JSON.stringify({
+          ...JSON.parse(result.result.value),
+          frames,
+          ...(frameField ? { frameField } : {}),
+        });
+      } catch {
+        return null;
+      }
     },
     signal,
   );
@@ -3337,9 +4111,9 @@ export async function isTargetHovered(
       const element = indexed
         ? buildIndexedElementExpression(indexed.selector, indexed.signature || undefined)
         : `${POINT_ELEMENT_JS}(${point!.x}, ${point!.y})`;
-      const result = await sendCommand<CdpObjectResult>(
+      const result = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        indexed?.frame,
         {
           expression: `(() => { const el = ${element}; return Boolean(el && el.matches(':hover')); })()`,
           returnByValue: true,
@@ -3352,7 +4126,391 @@ export async function isTargetHovered(
   );
 }
 
+/**
+ * One frame's controls and text, read in that frame's own world with the page's element reader. The
+ * numbers continue the page's (`start` is the last one used), so the model holds one list; the text
+ * is the frame's own and is fenced as page data by the caller.
+ */
+function frameReaderExpression(start: number, maxChars: number, maxElements: number): string {
+  return `(() => {
+    const signatureOf = ${ELEMENT_SIGNATURE_JS};
+    const reader = ${DOM_ELEMENT_READER_JS};
+    const targets = ${domTargetHelpersJs(maxElements)};
+    const inspected = targets.elements();
+    const interactable = [...new Set(inspected.elements.filter(el => el.localName !== 'iframe' && el.localName !== 'frame' && (el.matches(${toScriptLiteral(INTERACTABLE_SELECTOR)}) || reader.isAutocompleteOption(el))))];
+    const lines = [];
+    const indexMap = {};
+    let idx = ${Number(start)};
+    let budget = ${Number(maxChars)};
+    let locatorCharacters = 0;
+    let limited = inspected.limited;
+    for (const el of interactable) {
+      const selector = targets.locator(el);
+      if (!selector) continue;
+      let resolvesUniquely = false;
+      try { resolvesUniquely = targets.resolve(selector, signatureOf(el)) === el; } catch { resolvesUniquely = false; }
+      if (!resolvesUniquely) continue;
+      if (locatorCharacters + selector.length > ${MAX_CONTEXT_HTML_CHARS}) { limited = true; break; }
+      const tag = el.localName;
+      const role = el.getAttribute('role') || '';
+      const label = reader.labelFor(el).trim().slice(0, ${ELEMENT_LABEL_MAX_CHARS});
+      const name = el.getAttribute('name') || '';
+      const id = el.getAttribute('id') || '';
+      const elType = el.getAttribute('type') || '';
+      const href = el.getAttribute('href') || '';
+      const placeholder = el.getAttribute('placeholder') || '';
+      let line = '  [' + (idx + 1) + '] ' + tag + (role ? '/' + role : '') + (elType ? ':' + elType : '');
+      if (label) line += ' label=' + JSON.stringify(label);
+      if (name) line += ' name=' + JSON.stringify(name);
+      if (id) line += ' id=' + JSON.stringify(id);
+      if (href) line += ' href=' + JSON.stringify(href.slice(0, 120));
+      if (placeholder) line += ' placeholder=' + JSON.stringify(placeholder);
+      if (reader.isAutocomplete(el)) line += ' selectionRequired=true';
+      const controlState = reader.controlState(el);
+      for (const [key, value] of Object.entries(controlState)) line += ' ' + key + '=' + JSON.stringify(value);
+      const selectedLabel = reader.selectedLabel(el, ${MAX_ELEMENT_NAME_CHARS});
+      if (selectedLabel !== undefined) line += ' selectedLabel=' + JSON.stringify(selectedLabel);
+      const held = reader.valueReport(el, 120);
+      if (held) line += held.state !== undefined ? ' state=' + JSON.stringify(held.state) : ' value=' + JSON.stringify(held.value);
+      if (budget - line.length - 1 < 0) { limited = true; break; }
+      idx += 1;
+      locatorCharacters += selector.length;
+      indexMap[idx] = { selector, signature: signatureOf(el) };
+      lines.push(line);
+      budget -= line.length + 1;
+    }
+    const statuses = inspected.elements.filter(node =>
+      node.matches('output,[role="status"],[role="alert"]') &&
+      node.checkVisibility({opacityProperty:true, visibilityProperty:true}) &&
+      !node.closest('[aria-hidden="true"],[inert]')).slice(0, 8)
+      .map(node => ({ name: String(reader.labelFor(node) || node.id || node.localName).slice(0, ${ELEMENT_LABEL_MAX_CHARS}), text: (node.innerText || '').trim().slice(0, 160) }))
+      .filter(entry => entry.text);
+    const text = (${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim()).slice(0, Math.max(0, budget));
+    return JSON.stringify({ title: document.title.slice(0, 120), lines, indexMap, found: interactable.length, inspected: inspected.elements.length, limited: limited || inspected.blockedFrames > 0, statuses, text });
+  })()`;
+}
+
+interface FrameReading {
+  readonly text: string;
+  readonly entries: ReadonlyMap<number, IndexedElement>;
+  /** What the frames themselves said (their controls and text), without AGI's headings: what is scanned. */
+  readonly scanned: string;
+}
+
+/** All frames together never add more than this to one read, whatever each frame was given. */
+const FRAME_TEXT_MAX_CHARS = DOM_SUMMARY_MAX_CHARS;
+
+// The text each read was judged by for instruction-like words, per tab: the page's own text and what
+// the frames said, never AGI's headings (a frame's host name is not something the page said).
+const readScanText = new Map<number, { readonly content: string; readonly scanned: string }>();
+
+/**
+ * The text of a page read that the injection rules apply to: for a read this driver made, the page's
+ * own text and the frames' own words; for any other text, the text itself.
+ */
+export function pageTextForInjectionScan(tabId: number, content: string): string {
+  const read = readScanText.get(tabId);
+  return read && read.content === content ? read.scanned : content;
+}
+
+/**
+ * Where a frame's viewport starts on the page, in the page's viewport coordinates, and the frame's
+ * drawn size: the content box of the element that owns it in its parent. Only a frame whose owner is
+ * drawn upright and unscaled is placed; anything else is left to the person.
+ */
+async function frameViewportBox(
+  tabId: number,
+  frame: { readonly frameId: string; readonly sessionId?: string; readonly depth: number },
+  signal?: AbortSignal,
+): Promise<{ x: number; y: number; width: number; height: number } | null> {
+  // The owner element is looked up in the page's own session: a frame whose owner lives in another
+  // out-of-process frame is not found there and is not placed in this version.
+  const owner = await sendCommand<{ backendNodeId?: unknown }>(
+    tabId,
+    'DOM.getFrameOwner',
+    { frameId: frame.frameId },
+    signal,
+  ).catch(() => null);
+  if (typeof owner?.backendNodeId !== 'number') return null;
+  const box = await sendCommand<{ model?: CdpBoxModel }>(
+    tabId,
+    'DOM.getBoxModel',
+    { backendNodeId: owner.backendNodeId },
+    signal,
+  ).catch(() => null);
+  const quad = box?.model?.content;
+  if (!quad || quad.length !== 8 || !quad.every((value) => Number.isFinite(value))) return null;
+  const [x1, y1, x2, y2, x3, y3, x4, y4] = quad;
+  if (
+    Math.abs(y1 - y2) > 0.5 ||
+    Math.abs(x2 - x3) > 0.5 ||
+    Math.abs(y3 - y4) > 0.5 ||
+    Math.abs(x4 - x1) > 0.5
+  )
+    return null;
+  return { x: x1, y: y1, width: x2 - x1, height: y3 - y2 };
+}
+
+/**
+ * The frames Chrome runs in their own process (frames from other sites), each the root of its flat
+ * child session, placed under the page's frame it sits in. Their own inner frames are not followed.
+ */
+async function outOfProcessFrames(
+  tabId: number,
+  pageFrames: ReadonlyArray<{ readonly frameId: string; readonly depth: number }>,
+  rootId: string,
+  signal?: AbortSignal,
+): Promise<FrameRef[]> {
+  const found: FrameRef[] = [];
+  for (const child of childFrameSessions(tabId)) {
+    const tree = await sendInSession<{
+      frameTree?: {
+        frame?: { id?: unknown; loaderId?: unknown; url?: unknown; parentId?: unknown };
+      };
+    }>(tabId, child.sessionId, 'Page.getFrameTree', {}, signal).catch(() => null);
+    const frame = tree?.frameTree?.frame;
+    if (
+      !frame ||
+      frame.id !== child.frameId ||
+      typeof frame.loaderId !== 'string' ||
+      typeof frame.url !== 'string'
+    )
+      continue;
+    const origin = httpOriginOf(frame.url);
+    const parentFrameId = typeof frame.parentId === 'string' ? frame.parentId : '';
+    const parentDepth =
+      parentFrameId === rootId
+        ? 0
+        : pageFrames.find((entry) => entry.frameId === parentFrameId)?.depth;
+    if (!origin || parentDepth === undefined || parentDepth + 1 > MAX_FRAME_DEPTH) continue;
+    found.push({
+      frameId: frame.id,
+      loaderId: frame.loaderId,
+      url: frame.url,
+      origin,
+      depth: parentDepth + 1,
+      parentFrameId,
+      sessionId: child.sessionId,
+    });
+  }
+  return found;
+}
+
+/**
+ * The frames from other origins in the page, read after the page itself: up to
+ * {@link MAX_FRAMES_PER_READ}, {@link MAX_FRAME_DEPTH} deep, visible ones only, each admitted under
+ * the site rules first. A frame the page's own reader already reaches (same origin as its parent's
+ * reader) is not read twice; nothing inside a frame that was not read is read.
+ */
+async function readCrossOriginFrames(
+  tabId: number,
+  lastIndex: number,
+  signal?: AbortSignal,
+  fence: ReadFence = READ_FENCE,
+): Promise<FrameReading> {
+  const tree = await sendCommand<RootFrameResult>(tabId, 'Page.getFrameTree', {}, signal).catch(
+    () => null,
+  );
+  const root = tree?.frameTree?.frame;
+  const empty: FrameReading = { text: '', entries: new Map(), scanned: '' };
+  if (!tree || !root || typeof root.id !== 'string') return empty;
+  const rootOrigin = httpOriginOf(root.url) ?? '';
+  // The origin of the reader that reaches each frame read so far; a frame with no entry was not read.
+  const readerOrigin = new Map<string, string>([[root.id, rootOrigin]]);
+  const candidates: FrameRef[] = [];
+  let skippedForLimit = 0;
+  for (const frame of framesBelowRoot(tree)) {
+    const parentReader = readerOrigin.get(frame.parentFrameId);
+    if (parentReader === undefined) continue;
+    const origin = httpOriginOf(frame.url);
+    // about:blank and srcdoc frames, and a same-origin child, belong to the reader above them.
+    if (
+      (frame.origin && frame.origin === parentReader) ||
+      (!origin && /^about:/iu.test(frame.url))
+    ) {
+      if (frame.origin === parentReader || frame.origin === '')
+        readerOrigin.set(frame.frameId, parentReader);
+      continue;
+    }
+    if (!origin) continue;
+    if (candidates.length >= MAX_FRAMES_PER_READ) {
+      skippedForLimit += 1;
+      continue;
+    }
+    const box = await frameViewportBox(tabId, frame, signal);
+    if (!box || box.width < 2 || box.height < 2) continue;
+    candidates.push({ ...frame, origin });
+    readerOrigin.set(frame.frameId, origin);
+  }
+  // Out-of-process frames sit under a page frame that was read; their numbers follow the page's.
+  for (const frame of await outOfProcessFrames(tabId, framesBelowRoot(tree), root.id, signal)) {
+    if (readerOrigin.get(frame.parentFrameId) === undefined) continue;
+    if (candidates.length >= MAX_FRAMES_PER_READ) {
+      skippedForLimit += 1;
+      continue;
+    }
+    const box = await frameViewportBox(tabId, frame, signal);
+    if (!box || box.width < 2 || box.height < 2) continue;
+    candidates.push(frame);
+  }
+  if (candidates.length === 0) return empty;
+  const lines: string[] = [];
+  const scanned: string[] = [];
+  const entries = new Map<number, IndexedElement>();
+  let next = lastIndex;
+  let elementBudget = MAX_DOM_ELEMENTS_FOR_EXTRACTION;
+  const perFrameChars = Math.max(1_200, Math.floor(DOM_SUMMARY_MAX_CHARS / candidates.length));
+  // A frame that was not read (refused, withheld, over the limit, unreadable) takes every frame inside
+  // it along: nothing below a frame that was not read is read.
+  const parentOf = new Map<string, string>(
+    [...framesBelowRoot(tree), ...candidates].map((frame) => [frame.frameId, frame.parentFrameId]),
+  );
+  const skipped = new Set<string>();
+  const insideSkipped = (frameId: string): boolean => {
+    let parent = parentOf.get(frameId);
+    for (let depth = 0; parent && depth < 16; depth++) {
+      if (skipped.has(parent)) return true;
+      parent = parentOf.get(parent);
+    }
+    return false;
+  };
+  for (const frame of candidates) {
+    if (insideSkipped(frame.frameId)) {
+      skipped.add(frame.frameId);
+      continue;
+    }
+    const refusal = await admitFrame(tabId, frame, 'read', signal).then(
+      () => null,
+      (error: unknown) => {
+        throwIfCdpCancelled(signal);
+        return error instanceof Error ? error.message : FRAME_NOT_ADMITTED_MESSAGE;
+      },
+    );
+    lines.push('');
+    if (refusal) {
+      skipped.add(frame.frameId);
+      lines.push(`Frame from ${frame.origin} inside this page: not read. ${refusal}`);
+      continue;
+    }
+    if (elementBudget <= 0) {
+      skipped.add(frame.frameId);
+      lines.push(
+        `Frame from ${frame.origin} inside this page: not read (snapshot limit). Read the page again later.`,
+      );
+      continue;
+    }
+    const result = await evaluateIn(
+      tabId,
+      frame,
+      {
+        expression: frameReaderExpression(next, perFrameChars, elementBudget),
+        returnByValue: true,
+      },
+      signal,
+    ).catch((error: unknown) => {
+      if (error instanceof StalePageError) return null;
+      throwIfCdpCancelled(signal);
+      return null;
+    });
+    const value = result?.exceptionDetails ? null : result?.result.value;
+    let parsed: {
+      title?: unknown;
+      lines?: unknown;
+      indexMap?: Record<string, Partial<IndexedElement>>;
+      found?: unknown;
+      inspected?: unknown;
+      limited?: unknown;
+      statuses?: unknown;
+      text?: unknown;
+    } | null = null;
+    try {
+      parsed = typeof value === 'string' ? JSON.parse(value) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!parsed || !Array.isArray(parsed.lines)) {
+      skipped.add(frame.frameId);
+      lines.push(`Frame from ${frame.origin} inside this page: it could not be read.`);
+      continue;
+    }
+    const frameLines = parsed.lines.filter((line): line is string => typeof line === 'string');
+    const found = new Map<number, IndexedElement>();
+    for (const [key, entry] of Object.entries(parsed.indexMap ?? {})) {
+      const index = Number(key);
+      if (!Number.isSafeInteger(index) || index <= next) continue;
+      if (typeof entry?.selector !== 'string' || typeof entry.signature !== 'string') continue;
+      found.set(index, { selector: entry.selector, signature: entry.signature, frame });
+    }
+    const highest = Math.max(next, ...found.keys());
+    const block: string[] = [
+      `Frame from ${frame.origin} inside this page (${highest - next} addressable of ${typeof parsed.found === 'number' ? parsed.found : 0} found; its numbers work like the page's):`,
+      ...frameLines,
+    ];
+    if (parsed.limited === true)
+      block.push(
+        'Some controls in this frame were not inspected (snapshot limit or frames inside it).',
+      );
+    block.push(fence.begin);
+    if (Array.isArray(parsed.statuses))
+      for (const status of parsed.statuses as Array<{ name?: unknown; text?: unknown }>)
+        if (typeof status?.text === 'string' && status.text)
+          block.push(
+            `Visible status ${JSON.stringify(String(status.name ?? ''))}: ${JSON.stringify(status.text)}`,
+          );
+    if (typeof parsed.text === 'string' && parsed.text) block.push(parsed.text);
+    block.push(fence.end);
+    elementBudget -= typeof parsed.inspected === 'number' ? parsed.inspected : elementBudget;
+    // Instruction-like text in a frame from another site withholds that frame only: its content and
+    // numbers are dropped, and nothing is done in it for the rest of the run. The page's own text is
+    // judged as before by the caller.
+    // The frame's own words are judged, not the heading AGI wrote with its host name.
+    const said = sanitizePageText(block.slice(1).join('\n'));
+    if (scanForInjection(said)) {
+      const admission = frameAdmissions.get(tabId);
+      if (admission)
+        withheldOrigins.set(
+          admission,
+          new Set([...(withheldOrigins.get(admission) ?? []), frame.origin]),
+        );
+      skipped.add(frame.frameId);
+      lines.push(fence.begin, `Frame from ${frame.origin}: ${FRAME_WITHHELD_MESSAGE}`, fence.end);
+      continue;
+    }
+    for (const [index, entry] of found) entries.set(index, entry);
+    lines.push(...block);
+    scanned.push(said);
+    next = highest;
+  }
+  if (skippedForLimit > 0)
+    lines.push(
+      `${skippedForLimit} more frame(s) from other sites were not read (frame limit per read).`,
+    );
+  const text = lines.join('\n');
+  return {
+    text:
+      text.length > FRAME_TEXT_MAX_CHARS
+        ? `${text.slice(0, FRAME_TEXT_MAX_CHARS)}\n(Frames cut at the read limit.)`
+        : text,
+    entries,
+    scanned: scanned.join('\n'),
+  };
+}
+
+/** The fence lines AGI itself writes around page text in a read; nothing else may be such a line. */
+interface ReadFence {
+  readonly begin: string;
+  readonly end: string;
+}
+const READ_FENCE: ReadFence = { begin: PAGE_CONTENT_FENCE_BEGIN, end: PAGE_CONTENT_FENCE_END };
+const KEEP_READ_FENCE = {
+  keepFenceLines: [PAGE_CONTENT_FENCE_BEGIN, PAGE_CONTENT_FENCE_END],
+} as const;
+
+/** Page-side: the fence words in the page's own text, rewritten so they never form a fence line. */
+const NEUTRALIZE_FENCE_WORDS_JS = `((text) => String(text).replace(/\\b(BEGIN|END)(\\s+)UNTRUSTED(\\s+)PAGE(\\s+)CONTENT\\b/giu, (match, word) => '[page text: ' + word.toLowerCase() + ' untrusted page content]'))`;
+
 export async function getPageContent(tabId: number, signal?: AbortSignal): Promise<string> {
+  const fence = READ_FENCE;
   return withDebugger(
     tabId,
     async () => {
@@ -3450,7 +4608,7 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
         lines.push('Open shadow roots and same-origin frames are indexed. Closed shadow interiors are not inspected.');
 
         lines.push('');
-        lines.push(${toScriptLiteral(PAGE_CONTENT_FENCE_BEGIN)});
+        lines.push(${toScriptLiteral(fence.begin)});
         const statuses = inspected.elements.filter(node =>
           node.matches('output,[role="status"],[role="alert"]') &&
           node.checkVisibility({opacityProperty:true, visibilityProperty:true}) &&
@@ -3459,12 +4617,12 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           const value = (node.innerText || '').trim().slice(0, 160);
           if (value) lines.push('Visible status ' + JSON.stringify(reader.labelFor(node) || node.id || node.localName) + ': ' + JSON.stringify(value));
         }
-        const bodyText = (document.body?.innerText || '').replace(/\\s+/g, ' ').trim();
+        const bodyText = (${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim());
         const remaining = MAX - lines.join('\\n').length - 50;
         if (remaining > 0) {
           lines.push(bodyText.slice(0, remaining));
         }
-        lines.push(${toScriptLiteral(PAGE_CONTENT_FENCE_END)});
+        lines.push(${toScriptLiteral(fence.end)});
 
         return JSON.stringify({ summary: lines.join('\\n').slice(0, MAX), indexMap });
       })()`,
@@ -3492,13 +4650,34 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           if (typeof entry?.selector !== 'string' || typeof entry.signature !== 'string') continue;
           newMap.set(index, { selector: entry.selector, signature: entry.signature });
         }
+        // Frames from other origins are read after the page, their numbers continuing its own.
+        const frames = await readCrossOriginFrames(
+          tabId,
+          Math.max(0, ...newMap.keys()),
+          signal,
+          fence,
+        );
+        for (const [index, entry] of frames.entries) newMap.set(index, entry);
         setElementIndexMap(tabId, newMap, readFrom?.identity);
 
-        const sanitizedSummary = sanitizePageText(parsed.summary);
-        const injectionWarning = scanForInjection(sanitizedSummary);
+        const sanitizedSummary = sanitizePageText(
+          frames.text ? `${parsed.summary}\n${frames.text}` : parsed.summary,
+          KEEP_READ_FENCE,
+        );
+        // Judged: the page's own text and what the frames said, not AGI's frame headings.
+        const scannedText = [sanitizePageText(parsed.summary), frames.scanned]
+          .filter(Boolean)
+          .join('\n');
+        const injectionWarning = scanForInjection(scannedText);
         if (injectionWarning) {
-          return `SECURITY WARNING: Possible prompt injection detected in page content.\n${injectionWarning}\n\n${sanitizedSummary}`;
+          const warned = `SECURITY WARNING: Possible prompt injection detected in page content.\n${injectionWarning}\n\n${sanitizedSummary}`;
+          readScanText.set(tabId, {
+            content: warned,
+            scanned: `${injectionWarning}\n${scannedText}`,
+          });
+          return warned;
         }
+        readScanText.set(tabId, { content: sanitizedSummary, scanned: scannedText });
         return sanitizedSummary;
       } catch {
         return val;
@@ -3723,13 +4902,14 @@ export async function readFieldHolds(
   tabId: number,
   selector: string,
   signal?: AbortSignal,
+  frame?: FrameRef,
 ): Promise<{ value?: string; state?: 'filled, value hidden' | 'empty' } | null> {
   return withDebugger(
     tabId,
     async () => {
-      const evalResult = await sendCommand<CdpObjectResult>(
+      const evalResult = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        frame,
         {
           expression: `(() => { const el = ${buildIndexedElementExpression(selector)}; if (!el) return null; const reader = ${DOM_ELEMENT_READER_JS}; return JSON.stringify(reader.valueReport(el, 120)); })()`,
           returnByValue: true,
@@ -3761,13 +4941,14 @@ export async function verifyTypedField(
   expected: string,
   replace: boolean,
   signal?: AbortSignal,
+  frame?: FrameRef,
 ): Promise<boolean | null> {
   return withDebugger(
     tabId,
     async () => {
-      const evalResult = await sendCommand<CdpObjectResult>(
+      const evalResult = await evaluateIn(
         tabId,
-        'Runtime.evaluate',
+        frame,
         {
           expression: `(() => {
         const el = ${buildIndexedElementExpression(selector)};

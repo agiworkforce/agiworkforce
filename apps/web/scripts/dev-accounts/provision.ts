@@ -4,6 +4,8 @@ import {
   ACCOUNT_MINIMUM_AGE,
   BILLING_PLAN_CATALOG_VERSION,
   BILLING_PLAN_PRICING,
+  getDefaultModelFor,
+  getModelMetadataById,
   isSelfServePaidPlanTier,
   quoteTopUp,
 } from '@agiworkforce/types';
@@ -26,12 +28,20 @@ import {
 import { getManagedUsageSummary } from '@/lib/services/managed-usage-summary-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import {
+  beginFreeTrialRequest,
+  FREE_TRIAL_INTERNAL_USAGE_POLICY,
+  settleFreeTrialRequest,
+  type FreeTrialReservation,
+} from '@/lib/services/free-trial-service';
+import {
   ensureProfileExists,
   grantCreditTopUp,
   updateSubscriptionFromStripeSubscription,
 } from '@/app/api/stripe-webhook/lib/db';
 import { DEV_ACCOUNT_RECEIPT_PREFIX, devAccountEmail, type DevAccountSpec } from './catalog';
 import { assertLocalServerAddress } from './environment';
+import { dropDeadStripeCustomerLink, type StripeCustomerLinkStore } from './stripe-customer-link';
+import { fillFreeWindow } from './free-window';
 
 const USD = 'usd';
 const MONTHLY = 'monthly';
@@ -128,6 +138,22 @@ async function clearSeededState(userId: string, account: DevAccountSpec): Promis
     );
   });
 }
+
+const profileStripeCustomerLink: StripeCustomerLinkStore = {
+  async read(userId) {
+    const [profile] = await serviceDb().query<{ stripe_customer_id: string | null }>(
+      'select stripe_customer_id from public.profiles where id = $1',
+      [userId],
+    );
+    return profile?.stripe_customer_id ?? null;
+  },
+  async clear(userId, customerId) {
+    await serviceDb().execute(
+      'update public.profiles set stripe_customer_id = null, updated_at = now() where id = $1 and stripe_customer_id = $2',
+      [userId, customerId],
+    );
+  },
+};
 
 function monthAfter(start: Date): Date {
   const end = new Date(start);
@@ -427,6 +453,60 @@ async function fillFiveHourWindow(userId: string, account: DevAccountSpec, seedR
   }
 }
 
+const FREE_FILL_LEASE_SECONDS = 60;
+
+/**
+ * Leaves a Free account's usage window as full as its spec says, through the Free-trial meter's
+ * own hold and settle, so the panel and the server meet the cap exactly as a real account does.
+ */
+async function fillFreeUsageWindow(
+  userId: string,
+  account: DevAccountSpec,
+  seedRun: string,
+): Promise<void> {
+  const model = getDefaultModelFor(account.plan, 'chat');
+  const provider = getModelMetadataById(model)?.provider;
+  if (!provider) throw new Error(`No provider is known for the Free default model ${model}`);
+  const fill = await fillFreeWindow<FreeTrialReservation>(
+    account.freeWindowPercent as number,
+    `${DEV_ACCOUNT_RECEIPT_PREFIX}:${account.name}:free-window:${seedRun}`,
+    {
+      budgetMicrousd: FREE_TRIAL_INTERNAL_USAGE_POLICY.fiveHourBudgetMicrousd,
+      async begin(requestId, estimatedMicrousd) {
+        const hold = await beginFreeTrialRequest({
+          userId,
+          requestId,
+          estimatedMicrousd,
+          minimumMicrousd: 1,
+          leaseSeconds: FREE_FILL_LEASE_SECONDS,
+          provider,
+          model,
+          feature: 'chat',
+        });
+        return hold.ok
+          ? {
+              ok: true,
+              reservation: hold.reservation,
+              reservedMicrousd: hold.reservation.reservedMicrousd,
+            }
+          : { ok: false };
+      },
+      async settleInFull(reservation) {
+        await settleFreeTrialRequest({
+          reservation,
+          outcome: 'completed',
+          provider,
+          model,
+          cost: { tokenMicrousd: reservation.reservedMicrousd, toolMicrousd: 0 },
+        });
+      },
+    },
+  );
+  if ((account.freeWindowPercent as number) >= PERCENT && !fill.atCap) {
+    throw new Error(`The Free window for ${account.name} did not reach its cap`);
+  }
+}
+
 /**
  * Puts one account in its seeded state through the functions the product
  * itself uses to sign a user up, start a plan, sell credits and meter a turn,
@@ -447,6 +527,7 @@ export async function provisionDevAccount(
     minimumAge: ACCOUNT_MINIMUM_AGE,
   });
   await clearSeededState(userId, account);
+  await dropDeadStripeCustomerLink(userId, profileStripeCustomerLink, getStripeClient().customers);
 
   if (account.billing === 'manual') await provisionManualSubscription(userId, account);
   if (account.billing === 'stripe') await provisionStripeSubscription(userId, account);
@@ -456,6 +537,9 @@ export async function provisionDevAccount(
   if (account.extraUsageTopUpUsd !== undefined) await grantExtraUsage(userId, account, seedRun);
   if (account.fiveHourWindowPercent !== undefined) {
     await fillFiveHourWindow(userId, account, seedRun);
+  }
+  if (account.freeWindowPercent !== undefined) {
+    await fillFreeUsageWindow(userId, account, seedRun);
   }
 }
 

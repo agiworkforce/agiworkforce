@@ -70,6 +70,7 @@ const PERMISSION_EVIDENCE: Readonly<Record<string, PermissionEvidence>> = {
   tabGroups: { api: 'chrome.tabGroups' },
   debugger: { api: 'chrome.debugger' },
   downloads: { api: 'chrome.downloads' },
+  webRequest: { api: 'chrome.webRequest' },
 };
 
 /** Namespaces Chrome exposes to every extension without a permission. */
@@ -95,6 +96,7 @@ const NAMESPACE_BY_PERMISSION: Readonly<Record<string, string>> = {
   tabGroups: 'tabGroups',
   debugger: 'debugger',
   downloads: 'downloads',
+  webRequest: 'webRequest',
   history: 'history',
 };
 

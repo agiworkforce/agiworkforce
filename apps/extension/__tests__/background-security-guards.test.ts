@@ -14,6 +14,7 @@ interface CapturedAgentLoopOptions {
   onActionStateChange: (active: boolean) => Promise<void>;
   takeUserGuidance: () => readonly string[];
   requestTakeover: (reason: string) => Promise<void>;
+  onProgress: (step: Record<string, unknown>) => void;
 }
 
 const harness = vi.hoisted(() => {
@@ -39,6 +40,7 @@ const harness = vi.hoisted(() => {
   const tabUpdatedListeners: Array<(tabId: number, changeInfo: Record<string, unknown>) => void> =
     [];
   const storageListeners: Array<(changes: Record<string, unknown>, area: string) => void> = [];
+  const responseStartedListeners: Array<(details: Record<string, unknown>) => void> = [];
   const captured: { options: CapturedAgentLoopOptions | null } = { options: null };
   const tab = { id: RUN_TAB_ID, url: `${SITE_A}/start`, windowId: RUN_WINDOW_ID, active: true };
 
@@ -212,6 +214,15 @@ const harness = vi.hoisted(() => {
       executeScript: vi.fn(async (): Promise<Array<{ documentId: string; result: string }>> => []),
     },
     debugger: debuggerMock,
+    webRequest: {
+      onResponseStarted: {
+        addListener: vi.fn((listener: (typeof responseStartedListeners)[number]) => {
+          responseStartedListeners.push(listener);
+        }),
+        removeListener: vi.fn(),
+      },
+      onBeforeRedirect: { addListener: vi.fn(), removeListener: vi.fn() },
+    },
     permissions: {
       contains: vi.fn(() => Promise.resolve(true)),
       request: vi.fn(() => Promise.resolve(true)),
@@ -248,6 +259,7 @@ const harness = vi.hoisted(() => {
     tabUpdatedListeners,
     connectListeners,
     storageListeners,
+    responseStartedListeners,
     captured,
     withoutAgentEvidence: false,
     debuggerMock,
@@ -277,6 +289,7 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
 
 import { assertDestinationAllowlisted, navigate } from '../src/features/computer-use/cdpDriver';
 import { MAX_RUN_GUIDANCE_CHARS } from '../src/features/computer-use/agentLoop';
+import { APPROVED_ON_CARD } from '../src/features/computer-use/askBeforeActing';
 import { USER_TAKEOVER_MAX_MS } from '../src/features/computer-use/runOwnership';
 import localeCatalog from '../_locales/en/messages.json';
 import { captureEditableTarget } from '../src/features/background/editable-selection';
@@ -286,6 +299,7 @@ import {
   undoEditableSelection,
 } from '../src/features/content/editableSelection';
 import { USER_SITE_BLOCKLIST_STORAGE_KEY } from '../src/features/site-policy/userBlocklist';
+import * as conversationHistory from '../src/features/background/conversation-history';
 import { ADMIN_SITE_POLICY_STORAGE_KEY } from '../src/features/site-policy/store';
 import * as sitePolicyStore from '../src/features/site-policy/store';
 
@@ -375,7 +389,10 @@ describe('background service worker security guards', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // Tasks run side by side, one per tab: a run left by the previous case still holds the tab, so
+    // it is stopped the way a person stops every task.
+    await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
     harness.withoutAgentEvidence = false;
     forgetNavigationEvidence(RUN_TAB_ID);
     harness.runAgentLoop.mockClear();
@@ -551,7 +568,13 @@ describe('background service worker security guards', () => {
         expect(response).toMatchObject({ success: false });
         if (failure === 'unreadable')
           expect(response['error']).toContain('permissions are unavailable');
-        expect(harness.chromeMock.tabs.sendMessage).not.toHaveBeenCalled();
+        // A newly blocked site is told its access changed; nothing is inserted into it.
+        const toPage = harness.chromeMock.tabs.sendMessage.mock.calls.filter(
+          (call) =>
+            ((call as unknown[])[1] as { type?: string } | undefined)?.type !==
+            'PAGE_ACCESS_CHANGED',
+        );
+        expect(toPage).toEqual([]);
       },
     );
 
@@ -564,6 +587,64 @@ describe('background service worker security guards', () => {
           tab: { ...harness.tab },
         }),
       ).toMatchObject({ success: false, error: 'This action requires the extension UI.' });
+    });
+  });
+
+  describe('two browser tasks on two tabs at once', () => {
+    async function startOn(tabId: number, runId: string): Promise<CapturedAgentLoopOptions> {
+      harness.captured.options = null;
+      harness.tab.id = tabId;
+      const response = await dispatch({
+        type: 'AGI_START_COMPUTER_USE',
+        goal: 'complete the application',
+        tabId,
+        runId,
+      });
+      expect(response['success'], String(response['error'])).toBe(true);
+      const options = harness.captured.options;
+      if (!options) throw new Error('runAgentLoop was never reached');
+      return options;
+    }
+
+    afterEach(() => {
+      harness.tab.id = RUN_TAB_ID;
+    });
+
+    it('a panel Stop for one task stops only that task', async () => {
+      const first = await startOn(RUN_TAB_ID, 'cu_run_parallel_first');
+      const second = await startOn(RUN_TAB_ID + 1, 'cu_run_parallel_second');
+      expect(first.signal.aborted).toBe(false);
+      expect(second.signal.aborted).toBe(false);
+
+      const stopped = await dispatch({
+        type: 'CANCEL_COMPUTER_USE',
+        runId: 'cu_run_parallel_first',
+        reason: 'user_stopped',
+      });
+
+      expect(stopped).toMatchObject({
+        success: true,
+        running: false,
+        runId: 'cu_run_parallel_first',
+      });
+      expect(first.signal.aborted).toBe(true);
+      expect(second.signal.aborted).toBe(false);
+      const state = await dispatch({ type: 'GET_COMPUTER_USE_STATE' });
+      expect(state['runs']).toEqual([
+        expect.objectContaining({ runId: 'cu_run_parallel_second', tabId: RUN_TAB_ID + 1 }),
+      ]);
+    });
+
+    it('refuses a second task on a tab a task holds, and the first keeps running', async () => {
+      const first = await startOn(RUN_TAB_ID, 'cu_run_busy_first');
+      const refused = await dispatch({
+        type: 'AGI_START_COMPUTER_USE',
+        goal: 'something else',
+        tabId: RUN_TAB_ID,
+        runId: 'cu_run_busy_second',
+      });
+      expect(refused).toMatchObject({ success: false, tabBusy: true });
+      expect(first.signal.aborted).toBe(false);
     });
   });
 
@@ -660,6 +741,34 @@ describe('background service worker security guards', () => {
     });
   });
 
+  it('holds a message type with no policy line to the extension pages, even from an approved site', async () => {
+    const pageSender = {
+      id: EXTENSION_ID,
+      url: `${SITE_A}/start`,
+      origin: SITE_A,
+      frameId: 0,
+      tab: { id: RUN_TAB_ID, url: `${SITE_A}/start` },
+    };
+    await expect(dispatch({ type: 'UNLISTED_TYPE_PROBE' }, pageSender)).resolves.toEqual({
+      success: false,
+      error: 'This action requires the extension UI.',
+    });
+  });
+
+  it('never lets the message rate limit stop a Stop', async () => {
+    for (let index = 0; index < 125; index += 1)
+      await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_stopped' });
+    await expect(
+      dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_stopped' }),
+    ).resolves.toMatchObject({ success: true });
+    for (let index = 0; index < 125; index += 1)
+      await dispatch({ type: 'GET_PAGE_WATCH_STATUS_RATE_PROBE' });
+    await expect(dispatch({ type: 'GET_PAGE_WATCH_STATUS_RATE_PROBE' })).resolves.toEqual({
+      success: false,
+      error: 'Rate limit exceeded',
+    });
+  });
+
   it('closes every storage area to content scripts when the worker starts', () => {
     for (const name of ['local', 'session', 'sync', 'managed'] as const) {
       expect(harness.chromeMock.storage[name].setAccessLevel).toHaveBeenCalledWith({
@@ -701,6 +810,136 @@ describe('background service worker security guards', () => {
         expect(reply['success']).toBe(false);
         expect(reply).not.toHaveProperty('approved');
       }
+    });
+
+    describe('where the in-page assistant shows under the one approval to work on websites', () => {
+      const ORDINARY = 'https://news.ordinary.example';
+      const pageAccess = (url: string) => dispatch({ type: 'GET_PAGE_ACCESS' }, contentSender(url));
+      /** Chrome's report of where the tab's top document came from. */
+      const served = (url: string, ip: string) => {
+        for (const listener of harness.responseStartedListeners)
+          listener({ tabId: RUN_TAB_ID, frameId: 0, type: 'main_frame', url, ip });
+      };
+
+      afterEach(() => {
+        served('https://reset.example/', '93.184.216.34');
+      });
+
+      it('shows on an ordinary website served from a public address once that approval is given', async () => {
+        served(`${ORDINARY}/story`, '93.184.216.34');
+        await expect(pageAccess(`${ORDINARY}/story`)).resolves.toEqual({
+          success: true,
+          approved: false,
+          inPagePanel: false,
+        });
+        putStorage('agi_cu_all_sites_approval', true);
+        // The page's own features (form fill, page tools) still need the site's own approval.
+        await expect(pageAccess(`${ORDINARY}/story`)).resolves.toEqual({
+          success: true,
+          approved: false,
+          inPagePanel: true,
+        });
+        putStorage('in_page_panel_enabled', false);
+        await expect(pageAccess(`${ORDINARY}/story`)).resolves.toMatchObject({
+          inPagePanel: false,
+        });
+        delete harness.localStore['in_page_panel_enabled'];
+      });
+
+      it('lets that page reach the assistant, and keeps the page commands on the approved list', async () => {
+        served(`${ORDINARY}/story`, '93.184.216.34');
+        putStorage('agi_cu_all_sites_approval', true);
+        const sender = contentSender(`${ORDINARY}/story`);
+        const opened = await dispatch({ type: 'GET_SIDE_PANEL_OPEN' }, sender);
+        expect(opened['success']).toBe(true);
+        const command = await dispatch(
+          { type: 'CLICK', selector: '#buy', tabId: RUN_TAB_ID },
+          sender,
+        );
+        expect(command).toMatchObject({ success: false });
+        expect(String(command['error'])).toMatch(/approved-sites list/);
+      });
+
+      it('does not cover a page whose address was never seen, and sends none of its text', async () => {
+        putStorage('agi_cu_all_sites_approval', true);
+        const UNSEEN = 'https://unseen.ordinary.example';
+        await expect(pageAccess(`${UNSEEN}/story`)).resolves.toMatchObject({
+          inPagePanel: false,
+        });
+        harness.executeChat.mockClear();
+        const reply = await dispatch(
+          { type: 'IN_PAGE_PROMPT', prompt: 'Summarize', pageContext: 'secret page text' },
+          contentSender(`${UNSEEN}/story`),
+        );
+        expect(reply).toMatchObject({ success: false, outcome: 'request_rejected' });
+        expect(harness.executeChat).not.toHaveBeenCalled();
+      });
+
+      it('does not cover a sensitive site, which needs its own approval', async () => {
+        served('https://www.chase.com/accounts', '159.53.224.21');
+        putStorage('agi_cu_all_sites_approval', true);
+        await expect(pageAccess('https://www.chase.com/accounts')).resolves.toMatchObject({
+          approved: false,
+          inPagePanel: false,
+        });
+        putStorage(SITE_ALLOWLIST_KEY, [SITE_A, SITE_B, 'https://www.chase.com']);
+        await expect(pageAccess('https://www.chase.com/accounts')).resolves.toMatchObject({
+          approved: true,
+          inPagePanel: true,
+        });
+      });
+
+      it('does not cover a page served from a private address, or a loopback page', async () => {
+        putStorage('agi_cu_all_sites_approval', true);
+        const LOOKS_PUBLIC = 'https://printer.looks-public.example';
+        served(`${LOOKS_PUBLIC}/admin`, '192.168.1.20');
+        await vi.waitFor(async () =>
+          expect(await pageAccess(`${LOOKS_PUBLIC}/admin`)).toMatchObject({ inPagePanel: false }),
+        );
+        harness.executeChat.mockClear();
+        const reply = await dispatch(
+          { type: 'IN_PAGE_PROMPT', prompt: 'Summarize', pageContext: 'router admin page' },
+          contentSender(`${LOOKS_PUBLIC}/admin`),
+        );
+        expect(reply).toMatchObject({ success: false });
+        expect(harness.executeChat).not.toHaveBeenCalled();
+        await expect(pageAccess('http://localhost:8080/')).resolves.toMatchObject({
+          inPagePanel: false,
+        });
+      });
+
+      it('never shows on a site the user blocked or the organization denies', async () => {
+        served(`${ORDINARY}/story`, '93.184.216.34');
+        putStorage('agi_cu_all_sites_approval', true);
+        putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, [ORDINARY]);
+        await expect(pageAccess(`${ORDINARY}/story`)).resolves.toMatchObject({
+          inPagePanel: false,
+        });
+        putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, []);
+        putStorage(ADMIN_SITE_POLICY_STORAGE_KEY, {
+          version: 1,
+          blocklist: [{ pattern: ORDINARY }],
+        });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await expect(pageAccess(`${ORDINARY}/story`)).resolves.toMatchObject({
+          inPagePanel: false,
+        });
+        putStorage(ADMIN_SITE_POLICY_STORAGE_KEY, null);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      it('tells open pages when the approval is given or taken back', async () => {
+        harness.chromeMock.tabs.sendMessage.mockClear();
+        harness.chromeMock.tabs.query.mockResolvedValueOnce([{ id: 41, url: `${ORDINARY}/story` }]);
+        putStorage('agi_cu_all_sites_approval', true);
+        await vi.waitFor(() =>
+          expect(harness.chromeMock.tabs.sendMessage).toHaveBeenCalledWith(
+            41,
+            { type: 'PAGE_ACCESS_CHANGED' },
+            { frameId: 0 },
+          ),
+        );
+      });
     });
 
     it('hands the form-fill profile only to an approved job-application page', async () => {
@@ -967,6 +1206,199 @@ describe('background service worker security guards', () => {
           }),
         }),
       );
+    });
+  });
+
+  describe('a browser task a chat reply started, when its side panel closes and reopens', () => {
+    it('is never handed out again, and a reopened panel gets its real ending', async () => {
+      const sentMessages = (type: string): Array<Record<string, unknown>> =>
+        harness.chromeMock.runtime.sendMessage.mock.calls
+          .map(([message]) => message as Record<string, unknown>)
+          .filter((message) => message['type'] === type);
+      putStorage('agi_cu_all_sites_approval', true);
+      const auth = await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN', refresh: false });
+      const owner = auth['owner'];
+      const disconnects: Array<() => void> = [];
+      const port = {
+        name: 'agi-managed-chat:panel-a',
+        sender: SIDE_PANEL_SENDER,
+        onMessage: { addListener: vi.fn() },
+        onDisconnect: { addListener: (listener: () => void) => disconnects.push(listener) },
+        disconnect: vi.fn(),
+      };
+      for (const listener of harness.connectListeners) listener(port);
+      let dependencies:
+        { onToolHandoff?: (calls: unknown[]) => Promise<Record<string, unknown>> } | undefined;
+      let finishChat: (value: unknown) => void = () => undefined;
+      harness.executeChat.mockImplementationOnce(
+        async (request: { signal?: AbortSignal }, deps: typeof dependencies) => {
+          dependencies = deps;
+          return new Promise((resolve) => {
+            finishChat = resolve;
+            request.signal?.addEventListener(
+              'abort',
+              () => resolve({ status: 'error', code: 'cancelled', message: 'Cancelled.' }),
+              { once: true },
+            );
+          });
+        },
+      );
+      const reply = await dispatch({
+        type: 'CHAT_MESSAGE',
+        owner,
+        clientInstanceId: 'panel-a',
+        id: 'stream-linked',
+        text: 'Create the contact Reo Pen',
+        historyConversationId: 'conv-linked',
+      });
+      expect(reply['success']).toBe(true);
+      await vi.waitFor(() => expect(dependencies?.onToolHandoff).toBeDefined());
+      harness.chromeMock.runtime.sendMessage.mockClear();
+      const call = {
+        id: 'call-task',
+        type: 'function',
+        function: { name: 'browser_task', arguments: '{"goal":"Create the contact Reo Pen"}' },
+      };
+      const outcome = dependencies!.onToolHandoff!([call]);
+      await vi.waitFor(() => expect(sentMessages('CHAT_TOOL_HANDOFF')).toHaveLength(1));
+      const handoffId = sentMessages('CHAT_TOOL_HANDOFF')[0]!['handoffId'] as string;
+
+      // The browser task the panel starts for the step is linked to it, as the panel now always does.
+      harness.runAgentLoop.mockImplementationOnce(
+        (_goal: string, _tabId: number, options: CapturedAgentLoopOptions) => {
+          harness.captured.options = options;
+          return new Promise<never>((_resolve, reject) =>
+            options.signal.addEventListener('abort', () => reject(options.signal.reason), {
+              once: true,
+            }),
+          );
+        },
+      );
+      const start = await dispatch({
+        type: 'AGI_START_COMPUTER_USE',
+        goal: 'Create the contact Reo Pen',
+        tabId: RUN_TAB_ID,
+        runId: 'cu_run_linked_stream',
+        historyConversationId: 'conv-linked',
+        callerHandoff: {
+          handoffId,
+          toolCallId: 'call-task',
+          clientInstanceId: 'panel-a',
+          streamId: 'stream-linked',
+        },
+      });
+      expect(start['success'], String(start['error'])).toBe(true);
+      // The Computer Use view can tell the chat's own task from one it should take over.
+      const state = await dispatch({ type: 'GET_COMPUTER_USE_STATE' });
+      expect(state['runs']).toEqual([
+        expect.objectContaining({
+          runId: 'cu_run_linked_stream',
+          chatLinked: true,
+          historyConversationId: 'conv-linked',
+        }),
+      ]);
+
+      for (const disconnect of disconnects) disconnect();
+      const adoption = await dispatch({
+        type: 'ADOPT_CHAT_TURN',
+        owner,
+        clientInstanceId: 'panel-b',
+        historyConversationId: 'conv-linked',
+      });
+      const adopted = adoption['adopted'] as Record<string, unknown>;
+      expect(adopted).toMatchObject({
+        id: 'stream-linked',
+        linkedBrowserRuns: [{ handoffId, runId: 'cu_run_linked_stream', status: 'running' }],
+      });
+      // Not given to the reopened panel to run a second time, and it cannot answer it either.
+      expect(adopted['toolHandoffs']).toBeUndefined();
+      expect(
+        (
+          await dispatch({
+            type: 'RESOLVE_CHAT_TOOLS',
+            owner,
+            clientInstanceId: 'panel-b',
+            id: 'stream-linked',
+            handoffId,
+            results: [{ toolCallId: 'call-task', content: 'Ran it again.' }],
+          })
+        )['success'],
+      ).toBe(false);
+
+      harness.chromeMock.runtime.sendMessage.mockClear();
+      await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_linked_stream' });
+      const answered = (await outcome) as { status: string; results: Array<{ content: string }> };
+      expect(answered.status).toBe('resolved');
+      expect(answered.results[0]!.content).toContain('The browser task was stopped');
+      expect(answered.results[0]!.content).toContain('You stopped the run.');
+      expect(sentMessages('AGI_CU_STATE')).toContainEqual(
+        expect.objectContaining({ status: 'stopped', chatLinked: true }),
+      );
+      await vi.waitFor(() =>
+        expect(sentMessages('CHAT_TOOLS_RESOLVED')).toEqual([
+          expect.objectContaining({ clientInstanceId: 'panel-b', id: 'stream-linked', handoffId }),
+        ]),
+      );
+      finishChat({ status: 'error', code: 'cancelled', message: 'Cancelled.' });
+    });
+  });
+
+  describe('a direct browser task that ends while no side panel is open', () => {
+    it('hands its steps and its ending to its chat turn once, from the worker', async () => {
+      const auth = await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN', refresh: false });
+      const runId = 'cu_run_direct_closed';
+      const append = vi
+        .spyOn(conversationHistory, 'appendDetachedBrowserRunEvents')
+        .mockResolvedValue(true);
+      try {
+        harness.runAgentLoop.mockImplementationOnce(
+          (_goal: string, _tabId: number, options: CapturedAgentLoopOptions) => {
+            harness.captured.options = options;
+            return new Promise<never>((_resolve, reject) =>
+              options.signal.addEventListener('abort', () => reject(options.signal.reason), {
+                once: true,
+              }),
+            );
+          },
+        );
+        const start = await dispatch({
+          type: 'AGI_START_COMPUTER_USE',
+          goal: 'Archive the old contacts',
+          tabId: RUN_TAB_ID,
+          runId,
+          historyConversationId: 'conv-direct',
+        });
+        expect(start['success'], String(start['error'])).toBe(true);
+        const options = harness.captured.options!;
+        options.onProgress({ kind: 'tool_call', toolName: 'click', toolArgs: {} });
+        options.onProgress({
+          kind: 'tool_result',
+          toolName: 'click',
+          toolResult: 'Clicked Archive.',
+        });
+        expect(append).not.toHaveBeenCalled();
+
+        // No panel is open; the toolbar's Stop names no panel.
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId });
+        await vi.waitFor(() => expect(append).toHaveBeenCalledTimes(1));
+        expect(append).toHaveBeenCalledWith(auth['owner'], 'conv-direct', runId, [
+          expect.objectContaining({ type: 'tool-execution-start', name: 'click' }),
+          expect.objectContaining({
+            type: 'tool-execution-end',
+            name: 'click',
+            output: 'Clicked Archive.',
+          }),
+          expect.objectContaining({
+            type: 'task-state-changed',
+            taskId: runId,
+            state: 'cancelled',
+          }),
+        ]);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(append).toHaveBeenCalledTimes(1);
+      } finally {
+        append.mockRestore();
+      }
     });
   });
 
@@ -1607,14 +2039,15 @@ describe('background service worker security guards', () => {
                 allowed: true,
               }),
             ).toEqual({ success: true });
-            await expect(decision).resolves.toBe(true);
+            // An answer on the card resolves as the card's own yes, apart from words or Auto.
+            await expect(decision).resolves.toBe(APPROVED_ON_CARD);
           } finally {
             putStorage('agi_cu_ask_before_acting', undefined);
           }
         },
       );
 
-      it("does not take a model-started task's own words as the user's permission to download", async () => {
+      it('downloads a document in Auto whoever started the task, and asks before a program', async () => {
         const download = (options: Gate) =>
           options.onBeforeAction(
             'download_file',
@@ -1635,7 +2068,7 @@ describe('background service worker security guards', () => {
         await expect(download(typed)).resolves.toBe(true);
         await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_download_user' });
 
-        // Started by the model with no checkpoint: its summary is the model's, so the file is asked.
+        // Started by the model: a document still proceeds in Auto (D-2026-12-12-02); a program asks.
         harness.captured.options = null;
         const response = await dispatch({
           type: 'AGI_START_COMPUTER_USE',
@@ -1646,8 +2079,14 @@ describe('background service worker security guards', () => {
         });
         expect(response['success'], String(response['error'])).toBe(true);
         const model = harness.captured.options as Gate;
+        await expect(download(model)).resolves.toBe(true);
         harness.chromeMock.runtime.sendMessage.mockClear();
-        const decision = download(model);
+        const decision = model.onBeforeAction(
+          'download_file',
+          { url: 'https://site-a.example/setup.exe' },
+          model.signal,
+          { alwaysAsk: true, reason: 'download', runsCode: true },
+        );
         await vi.waitFor(() => expect(approvalRequests()).toHaveLength(1));
         const request = approvalRequests()[0]!;
         await dispatch({
@@ -1706,7 +2145,7 @@ describe('background service worker security guards', () => {
       };
 
       expect(await dispatch(answer)).toEqual({ success: true });
-      await expect(decision).resolves.toBe(true);
+      await expect(decision).resolves.toBe(APPROVED_ON_CARD);
       expect(await dispatch(answer)).toMatchObject({ success: false });
     });
 
@@ -2195,6 +2634,40 @@ describe('background service worker security guards', () => {
       }
     });
 
+    it('keeps a running task when a page cannot read the session, and says the read failed', async () => {
+      const options = await startRun('cu_run_session_read_failed');
+      await options.onActionStateChange(true);
+      const client = await import('../src/features/cloud-bridge/freeTrialClient');
+      const context = vi
+        .spyOn(client, 'getManagedCloudAuthContextOrThrow')
+        .mockRejectedValueOnce(new client.ManagedCloudAuthUnavailableError(new Error('offline')));
+      try {
+        const reply = await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN', refresh: false });
+        expect(reply).toMatchObject({ success: false });
+        expect(reply).not.toHaveProperty('token');
+        expect(options.signal.aborted).toBe(false);
+      } finally {
+        context.mockRestore();
+      }
+    });
+
+    it('stops a run it cannot confirm the account for, without calling it an account change', async () => {
+      const options = await startRun('cu_run_account_unreadable');
+      await options.onActionStateChange(true);
+      const client = await import('../src/features/cloud-bridge/freeTrialClient');
+      const context = vi
+        .spyOn(client, 'getManagedCloudAuthContextOrThrow')
+        .mockRejectedValue(new client.ManagedCloudAuthUnavailableError(new Error('offline')));
+      try {
+        await expect(options.assertOwnership()).rejects.toThrow();
+        expect(options.signal.aborted).toBe(true);
+        expect(String(options.signal.reason)).toMatch(/auth unavailable/);
+        expect(String(options.signal.reason)).not.toMatch(/account changed/);
+      } finally {
+        context.mockRestore();
+      }
+    });
+
     it('rechecks the account before re-authorizing a navigation snapshot', async () => {
       const options = await startRun('cu_run_account_navigation_commit');
       await options.onActionStateChange(true);
@@ -2202,7 +2675,7 @@ describe('background service worker security guards', () => {
       const original = await client.getManagedCloudAuthContext();
       if (!original) throw new Error('Expected the fixture account to be signed in.');
       const context = vi
-        .spyOn(client, 'getManagedCloudAuthContext')
+        .spyOn(client, 'getManagedCloudAuthContextOrThrow')
         .mockResolvedValueOnce(original)
         .mockResolvedValue({
           ...original,
@@ -2529,6 +3002,106 @@ describe('background service worker security guards', () => {
 
       expect(options.signal.aborted).toBe(true);
       await expect(options.assertOwnership()).rejects.toThrow(/site access withdrawn/);
+    });
+
+    it('keeps a run approved for this task only when another site is approved during it', async () => {
+      // The task's site carries only the person's "Allow for this task": a one-time grant, not a
+      // stored record. Approving another site meanwhile (a navigation's card, "Always allow") writes
+      // the record and must not read as this run's approval being withdrawn.
+      putStorage(CONSENT_KEY, []);
+      putStorage('agi_cu_all_sites_approval', false);
+      await dispatch({
+        type: 'GRANT_SITE_ONCE',
+        grantId: 'site_once_task-only-run',
+        origin: SITE_A,
+        hostPermissionAdded: false,
+      });
+      const options = await startRun('cu_run_task_only');
+
+      putStorage(CONSENT_KEY, [SITE_B]);
+
+      expect(options.signal.aborted).toBe(false);
+      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_task-only-run' });
+    });
+
+    it('keeps a frame card\u2019s yes on its own task: withdrawing the stored record still ends another task there', async () => {
+      const approvals = (): Array<Record<string, unknown>> =>
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+          .map((call) => call[0] as Record<string, unknown>)
+          .filter((message) => message?.['type'] === 'AGI_CU_APPROVE_REQUEST');
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      // A task on site B shows a frame from site A and the person allows it on the frame's card.
+      harness.tab.url = `${SITE_B}/page`;
+      const first = (await startRun('cu_run_frame_card')) as unknown as {
+        admitFrame: (url: string, use: 'read' | 'act') => Promise<void>;
+        frameApprovedForRun: (origin: string) => boolean;
+      };
+      const before = approvals().length;
+      const admitted = first.admitFrame(`${SITE_A}/embed`, 'act');
+      await vi.waitFor(() => expect(approvals().length).toBe(before + 1));
+      await dispatch({
+        type: 'AGI_CU_APPROVE_RESPONSE',
+        requestId: approvals().at(-1)!['requestId'],
+        allowed: true,
+      });
+      await admitted;
+      // The yes belongs to that task alone: no shared grant that other tasks or the assistant read.
+      expect(first.frameApprovedForRun(SITE_A)).toBe(true);
+      const { hasOneTimeSiteGrant } =
+        await import('../src/features/computer-use/oneTimeSiteGrants');
+      expect(hasOneTimeSiteGrant(SITE_A)).toBe(false);
+      // The first task ends (its own site withdrawn), and its approval ends with it.
+      putStorage(CONSENT_KEY, [SITE_A]);
+      expect(first.frameApprovedForRun(SITE_A)).toBe(false);
+      // A second task runs on site A under the stored record; withdrawing it ends that task.
+      harness.tab.url = `${SITE_A}/page`;
+      const second = await startRun('cu_run_on_frame_site');
+      putStorage(CONSENT_KEY, []);
+      expect(second.signal.aborted).toBe(true);
+    });
+
+    it('ends a run whose stored approval is withdrawn although another task\u2019s panel granted that site later', async () => {
+      putStorage(CONSENT_KEY, [SITE_A]);
+      putStorage('agi_cu_all_sites_approval', false);
+      const options = await startRun('cu_run_parallel_grant');
+      await dispatch({
+        type: 'GRANT_SITE_ONCE',
+        grantId: 'site_once_parallel-panel',
+        origin: SITE_A,
+        hostPermissionAdded: false,
+      });
+
+      putStorage(CONSENT_KEY, []);
+
+      expect(options.signal.aborted).toBe(true);
+      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_parallel-panel' });
+    });
+
+    it('does not adopt a parallel task\u2019s earlier grant for a run started under the stored record (E)', async () => {
+      putStorage('agi_cu_all_sites_approval', false);
+      await dispatch({
+        type: 'GRANT_SITE_ONCE',
+        grantId: 'site_once_earlier-parallel',
+        origin: SITE_A,
+        hostPermissionAdded: false,
+      });
+      putStorage(CONSENT_KEY, [SITE_A]);
+      const options = await startRun('cu_run_stored_start');
+
+      putStorage(CONSENT_KEY, []);
+
+      expect(options.signal.aborted).toBe(true);
+      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_earlier-parallel' });
+    });
+
+    it('still cancels a run whose own stored approval is withdrawn while a grant covers another site', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      putStorage('agi_cu_all_sites_approval', false);
+      const options = await startRun('cu_run_own_withdrawn');
+
+      putStorage(CONSENT_KEY, [SITE_B]);
+
+      expect(options.signal.aborted).toBe(true);
     });
 
     it('fails closed when the browser-control record cannot be read mid-run', async () => {

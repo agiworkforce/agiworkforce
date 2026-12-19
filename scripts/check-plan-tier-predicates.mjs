@@ -66,6 +66,10 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
     why: 'the resolver: the caller’s own row, then the seat an organization owner’s row grants',
   },
   {
+    path: 'apps/web/lib/services/team-seat-type-service.ts',
+    why: 'binds an unbound Team workspace to the Stripe subscription on its owner’s own row',
+  },
+  {
     path: 'apps/web/lib/services/org-entitlements.ts',
     why: 'an organization is entitled by its owner’s row, read on the privileged connection',
   },

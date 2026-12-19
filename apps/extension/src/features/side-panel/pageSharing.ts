@@ -100,3 +100,15 @@ export function refersToOpenPage(text: string): boolean {
     ) || /\bon\s+(?:the\s+)?(?:page|screen)\b/iu.test(text)
   );
 }
+
+/**
+ * Whether a message points at text the user has selected on the page: "the text I selected",
+ * "explain the highlighted paragraph", "my selection". The selection is part of the page that the
+ * turn already shares, so naming it only tells the model which part the user means.
+ */
+export function refersToPageSelection(text: string): boolean {
+  return (
+    /\b(?:selected|highlighted)\b/iu.test(text) ||
+    /\b(?:my|the|this|current)\s+(?:selection|highlight)\b/iu.test(text)
+  );
+}

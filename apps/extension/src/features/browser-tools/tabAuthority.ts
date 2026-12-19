@@ -94,12 +94,19 @@ export async function authorizeBrowserToolTab(tabId: number): Promise<Authorized
  * page's injected text would carry data off to a site nobody approved, so the
  * destination must be admitted exactly as the tab it leaves.
  */
-export async function authorizeBrowserToolUrl(url: string): Promise<Omit<AuthorizedTab, 'tabId'>> {
-  const authorized = await authorizeBrowserToolCapability(url, 'automation');
+export async function authorizeBrowserToolUrl(
+  url: string,
+  run: RunSiteApproval = {},
+): Promise<Omit<AuthorizedTab, 'tabId'>> {
+  const authorized = await authorizeBrowserToolCapability(url, 'automation', run);
 
   let granted = false;
   try {
-    granted = await hasBrowserControlConsent(authorized.origin);
+    // A site the running task itself approved (a frame's card) counts for that task only; Chrome's own
+    // site access must still hold for it.
+    granted = approvedByRun(run, authorized.origin)
+      ? await hasBrowserControlHostPermission(authorized.origin)
+      : await hasBrowserControlConsent(authorized.origin);
   } catch {
     granted = false;
   }
@@ -111,9 +118,27 @@ export async function authorizeBrowserToolUrl(url: string): Promise<Omit<Authori
   return authorized;
 }
 
+/**
+ * What the running task itself approved: the sites its own cards admitted (a frame inside its page),
+ * which count for that task alone and never enter the shared grants other tasks and the in-page
+ * assistant read. Absent, throwing or answering anything but true, it adds nothing.
+ */
+export interface RunSiteApproval {
+  readonly runApproved?: (origin: string) => boolean;
+}
+
+function approvedByRun(run: RunSiteApproval, origin: string): boolean {
+  try {
+    return run.runApproved?.(origin) === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function authorizeBrowserToolCapability(
   url: string,
   capability: BrowserProfileCapability,
+  run: RunSiteApproval = {},
 ): Promise<Omit<AuthorizedTab, 'tabId'>> {
   const parsed = new URL(url);
   if (parsed.username || parsed.password)
@@ -129,7 +154,10 @@ export async function authorizeBrowserToolCapability(
   // acting there, so the same approvals cover it (the organisation's policy still decides).
   if (
     (capability === 'automation' || capability === 'download') &&
-    (hasOneTimeSiteGrant(origin) || (await allSitesApprovalCovers(origin)))
+    (hasOneTimeSiteGrant(origin) ||
+      // Uploads never: only acting and the downloads acting starts take a task's own approval.
+      approvedByRun(run, origin) ||
+      (await allSitesApprovalCovers(origin)))
   ) {
     const evaluation = evaluateSitePolicy(
       { admin: await readAdminSitePolicy(), userAllowlist: [origin] },

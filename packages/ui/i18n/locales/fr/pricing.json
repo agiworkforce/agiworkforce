@@ -165,6 +165,8 @@
   "freeFeature1": "Chat avec un modèle choisi par AGI ou un autre modèle inclus dans votre offre",
   "freeFeature2": "Aucune carte bancaire requise",
   "freeCta": "Commencer gratuitement",
+  "freeCtaPaid": "Gérer l'offre dans la facturation",
+  "checkoutFailed": "Le paiement n'a pas pu démarrer. Rien n'a été débité. Réessayez dans un instant.",
   "basicTierBody": "La formule cloud payante d'entrée de gamme, pour un travail léger et régulier sur Web, Mobile et Desktop.",
   "basicFeature2": "Routage des modèles multi-fournisseurs",
   "basicFeature3": "Support standard",

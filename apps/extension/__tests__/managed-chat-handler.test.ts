@@ -787,6 +787,40 @@ describe('executeChromeManagedChat', () => {
     expect(options.workMode).not.toBe('agiwork');
   });
 
+  it('asks for Deep Research only on a chat turn, never alongside AGI Work', async () => {
+    const research = dependencies();
+    await executeChromeManagedChat(
+      {
+        id: 'stream-research',
+        text: 'Compare the top three e-bike batteries',
+        modelSelection: 'auto',
+        research: true,
+      },
+      research,
+    );
+    expect(vi.mocked(research.streamChat).mock.calls[0]![2].research).toBe(true);
+
+    const work = dependencies();
+    await executeChromeManagedChat(
+      {
+        id: 'stream-research-work',
+        text: 'Compare the top three e-bike batteries',
+        modelSelection: 'auto',
+        research: true,
+        workMode: 'agiwork',
+      },
+      work,
+    );
+    expect(vi.mocked(work.streamChat).mock.calls[0]![2].research).toBeUndefined();
+
+    const plain = dependencies();
+    await executeChromeManagedChat(
+      { id: 'stream-no-research', text: 'Reply with exactly: ok', modelSelection: 'auto' },
+      plain,
+    );
+    expect(vi.mocked(plain.streamChat).mock.calls[0]![2].research).toBeUndefined();
+  });
+
   describe('the hosted page fetch (EXT-SERVER-FETCH-BOUND-TAB-01)', () => {
     it('is withheld, and the server told so, while browser tools are offered for the turn', async () => {
       const deps = dependencies();
@@ -835,6 +869,22 @@ describe('executeChromeManagedChat', () => {
       const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
       const searches = getModelMetadataById(PAID_ECONOMY_MODEL)?.capabilities.search === true;
       expect(options.webSearch).toBe(searches ? true : undefined);
+    });
+
+    it('sends no hosted search when the user asks for something to be done in the tab', async () => {
+      const deps = dependencies();
+      await executeChromeManagedChat(
+        {
+          id: 'stream-act-in-tab',
+          text: 'Type "Komodo dragon" into the search box on this page and run the search.',
+          modelSelection: PAID_ECONOMY_MODEL,
+          tools: chatBrowserToolDefinitions('act'),
+        },
+        deps,
+      );
+      const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
+      expect(options.webSearch).toBeUndefined();
+      expect(options.webFetch).toBe(false);
     });
   });
 

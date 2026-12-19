@@ -134,6 +134,8 @@ function fillFieldElement(el: Element, value: string): FillOutcome {
 }
 
 function fillSelectField(el: HTMLSelectElement, value: string): boolean {
+  // Every option's text contains the empty string: an empty value would pick the first option.
+  if (value.trim() === '') return false;
   try {
     const options = Array.from(el.options);
     const exactMatch = options.find(

@@ -250,13 +250,21 @@ const mountAndOpen = () => {
   return openPicker();
 };
 
+// A provider's line shows its lead model; the rest open under its chevron.
+const openAllLines = (dialog: HTMLElement) => {
+  for (const more of within(dialog).queryAllByRole('button', { name: /^More from / })) {
+    fireEvent.click(more);
+  }
+  return dialog;
+};
+
 const modelRows = (dialog: HTMLElement) =>
   within(dialog)
     .getAllByRole('button')
     .filter((button) => button.hasAttribute('aria-pressed'));
 
 const allModelsRow = (dialog: HTMLElement) =>
-  within(dialog).getByRole('button', { name: /All models/ });
+  within(dialog).getByRole('button', { name: /^All models/ });
 
 const planPageLink = (dialog: HTMLElement) =>
   within(dialog).getByRole('button', { name: 'What each plan includes' });
@@ -307,7 +315,7 @@ describe('ComposerFooter · picker rows', () => {
         description: 'catalog fixture',
       },
     ]);
-    const dialog = mountAndOpen();
+    const dialog = openAllLines(mountAndOpen());
     const row = within(dialog).getByRole('button', {
       name: (accessibleName) => accessibleName.startsWith(catalogFixture.name),
     });
@@ -320,15 +328,15 @@ describe('ComposerFooter · picker rows', () => {
     expect(within(row).queryByText('Tools')).not.toBeInTheDocument();
   });
 
-  it('shows higher usage in the two-line picker before selecting or hovering', () => {
+  it('tells a screen reader about higher usage on a name-only row', () => {
     const model = registryFixtures.highUsage;
     useRoster([...BASE_MODELS, { ...model, providerKey: model.provider, description: '' }]);
-    const dialog = mountAndOpen();
+    const dialog = openAllLines(mountAndOpen());
     const row = within(dialog).getByRole('button', {
       name: (name) => name.startsWith(model.name),
     });
 
-    expect(within(row).getByText('Higher usage')).toBeVisible();
+    expect(within(row).getByText('Higher usage').closest('.sr-only')).not.toBeNull();
     expect(row).toHaveAccessibleDescription(/Can use plan limits faster than other models/);
     expect(row).toHaveClass('h-12');
     const current = within(dialog).getByRole('button', { name: 'Primary Fixture' });
@@ -384,7 +392,7 @@ describe('ComposerFooter · picker rows', () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(`${newModel.newUntil}T23:00:00Z`));
       useRoster(rosterWithNewModel);
-      const dialog = mountAndOpen();
+      const dialog = openAllLines(mountAndOpen());
       const row = newModelRow(dialog);
       expect(within(row).getByTestId('model-new-badge')).toHaveTextContent('New');
       expect(row.getAttribute('aria-label')).toContain(' - New');
@@ -398,7 +406,7 @@ describe('ComposerFooter · picker rows', () => {
       dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
       vi.setSystemTime(dayAfter);
       useRoster(rosterWithNewModel);
-      const dialog = mountAndOpen();
+      const dialog = openAllLines(mountAndOpen());
       expect(within(newModelRow(dialog)).queryByTestId('model-new-badge')).toBeNull();
     });
   });
@@ -421,24 +429,30 @@ describe('ComposerFooter · picker rows', () => {
     expect(within(locked).getByText(/^Upgrade to use/).className).toContain('max-sm:sr-only');
   });
 
-  it('carries no header and no search field, matching the reference menu', () => {
+  it('opens with a title, a close button, a search field and collapsed filters, as on AGI Mobile', () => {
     const dialog = mountAndOpen();
-    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
     expect(dialog).toHaveAttribute('aria-label', 'Models');
-    expect(within(dialog).queryByText('Models')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Models' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('searchbox', { name: 'Search models' })).toHaveValue('');
+    const filters = within(dialog).getByRole('button', { name: 'Filters: none' });
+    expect(filters).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(filters);
+    expect(within(dialog).getByRole('group', { name: 'Filter models' })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close model picker' }));
+    expect(screen.queryByRole('dialog', { name: 'Models' })).not.toBeInTheDocument();
   });
 
-  it('opens the catalogue on the typed query instead of filtering the short list', () => {
+  it('narrows the list in place on a typed query', () => {
     const dialog = mountAndOpen();
-    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
 
-    // One character is all the short list handles: it opens the catalogue and
-    // the catalogue's own autofocused field takes the rest of the typing.
     fireEvent.keyDown(dialog, { key: 'S' });
 
-    const search = within(dialog).getByRole('textbox', { name: 'Search models' });
+    const search = within(dialog).getByRole('searchbox', { name: 'Search models' });
     expect(search).toHaveValue('S');
-    expect(within(dialog).queryByRole('button', { name: /All models/ })).not.toBeInTheDocument();
+    expect(search).toHaveFocus();
+    expect(within(dialog).getByText('Matching S')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Secondary Fixture' })).toBeInTheDocument();
   });
 
   it('puts one guidance phrase per routing profile on a row, not the catalog tagline', () => {
@@ -462,7 +476,7 @@ describe('ComposerFooter · picker rows', () => {
         description: 'catalog fixture',
       },
     ]);
-    const dialog = mountAndOpen();
+    const dialog = openAllLines(mountAndOpen());
     const row = within(dialog).getByRole('button', {
       name: (accessibleName) => accessibleName.startsWith(catalogFixture.name),
     });
@@ -477,20 +491,17 @@ describe('ComposerFooter · picker query reset', () => {
     useRoster(BASE_MODELS);
   });
 
-  it('clears the typed query and closes the catalogue when the picker closes', () => {
+  it('clears the typed query when the picker closes', () => {
     render(<ComposerFooter />);
     let dialog = openPicker();
     fireEvent.keyDown(dialog, { key: 'S' });
-    expect(within(dialog).getByRole('textbox', { name: 'Search models' })).toHaveValue('S');
+    expect(within(dialog).getByRole('searchbox', { name: 'Search models' })).toHaveValue('S');
 
-    // Escape unwinds the catalogue, then the panel; Tab would cycle inside the
-    // dialog rather than close it, which is the contract.
     fireEvent.keyDown(dialog, { key: 'Escape' });
-    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Models' }), { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Models' })).not.toBeInTheDocument();
 
     dialog = openPicker();
-    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('searchbox', { name: 'Search models' })).toHaveValue('');
     expect(allModelsRow(dialog)).toBeInTheDocument();
   });
 });
@@ -504,24 +515,25 @@ describe('ComposerFooter · picker keyboard', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('focuses the first row on open, walks rows with the arrow keys, and closes on Escape', async () => {
+  it('focuses the first row on open, walks every menu item with the arrow keys, and closes on Escape', async () => {
     const dialog = mountAndOpen();
-    const rows = modelRows(dialog);
-
+    const items = within(dialog)
+      .getAllByRole('button')
+      .filter((button) => button.hasAttribute('data-picker-row'));
+    const filters = within(dialog).getByRole('button', { name: 'Filters: none' });
     const freeSection = within(dialog).getByRole('button', { name: 'Free models' });
+    expect(items[0]).toBe(filters);
+
     await waitFor(() => expect(document.activeElement).toBe(freeSection));
+    const start = items.indexOf(freeSection);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(rows[0]);
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(rows[1]);
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(allModelsRow(dialog));
+    expect(document.activeElement).toBe(items[start + 1]);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(rows[1]);
+    expect(document.activeElement).toBe(freeSection);
     fireEvent.keyDown(document.activeElement!, { key: 'End' });
     expect(document.activeElement).toBe(planPageLink(dialog));
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
-    expect(document.activeElement).toBe(freeSection);
+    expect(document.activeElement).toBe(filters);
 
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Models' })).not.toBeInTheDocument();

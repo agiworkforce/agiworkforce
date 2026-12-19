@@ -30,7 +30,7 @@ function harness(
   leaseOwner = OWNER_A,
 ) {
   const deps = {
-    computerUseRuns: { getActive: () => ({ runId: 'browser-run', authOwner: leaseOwner }) },
+    computerUseRuns: { all: () => [{ runId: 'browser-run', authOwner: leaseOwner }] },
     sameManagedCloudOwner,
     cancelActiveComputerUseRun: vi.fn(),
     invalidateManagedCloudOwner: vi.fn().mockResolvedValue(undefined),
@@ -41,7 +41,7 @@ function harness(
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
   const run = new Function(
     ...Object.keys(deps),
-    `let computerUseStartGeneration = 0; ${compiled} return invalidateRejectedManagedCloudCredential;`,
+    `${compiled} return invalidateRejectedManagedCloudCredential;`,
   )(...Object.values(deps)) as (input: {
     owner: ManagedCloudOwner;
     token: string;

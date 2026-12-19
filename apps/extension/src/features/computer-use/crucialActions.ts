@@ -41,6 +41,34 @@ export function isCrucialAction(requirement: ActionApprovalRequirement): boolean
   return crucialActionCategory(requirement) !== null;
 }
 
+/**
+ * What Auto, the default, still stops for (owner direction 2026-12-12, D-2026-12-12-04): a payment,
+ * deleting or cancelling something of the person's, the final send of a form or a message, a download
+ * that can run code, granting an app access or changing a permission, signing in, and any step on a
+ * bank, health or other sensitive-class site. A purchase and a protected field are handed to the
+ * person before any question. Everything else, a Next, a terms box, an upload, a website's own tool,
+ * runs without asking; `ownWordsAllow` lets the person's own message answer a question before it is
+ * asked.
+ */
+const AUTO_ASKS: ReadonlySet<AlwaysAskReason> = new Set<AlwaysAskReason>([
+  'purchase',
+  'commitment',
+  'payment',
+  'sensitive_input',
+  'authentication',
+  'authorization',
+  'permission_change',
+  'sensitive_site',
+]);
+
 export function asksInAutoMode(requirement: ActionApprovalRequirement): boolean {
-  return isCrucialAction(requirement) || requirement.reason === 'unidentified_input';
+  if (!requirement.alwaysAsk || !requirement.reason) return false;
+  return (
+    AUTO_ASKS.has(requirement.reason) ||
+    requirement.destructive === true ||
+    requirement.finalSubmit === true ||
+    requirement.runsCode === true ||
+    requirement.siteClass !== undefined ||
+    requirement.askEveryTime === true
+  );
 }

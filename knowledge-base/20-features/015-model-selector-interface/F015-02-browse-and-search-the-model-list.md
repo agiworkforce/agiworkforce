@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Web user types a letter with the short list open and lands in the catalogue filtered on it.
+- Web user types a letter with the picker open and the list narrows in place (D-2026-12-12-05).
 - Mobile user opens the sheet and types a provider name.
 - CLI user presses / to refocus search, types, then moves with Up and Down.
 - Chrome user opens All models, searches, and filters by a capability.

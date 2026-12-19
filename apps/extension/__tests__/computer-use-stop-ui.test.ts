@@ -252,6 +252,7 @@ describe('computer-use visible Stop lifecycle', () => {
             runId: 'cu_run_survivor',
             runGeneration: 5,
             tabId: 12,
+            runs: [{ runId: 'cu_run_survivor', runGeneration: 5, tabId: 12, status: 'running' }],
           })
         : Promise.resolve({ success: true, running: false }),
     );
@@ -264,6 +265,48 @@ describe('computer-use visible Stop lifecycle', () => {
     });
     expect(api.panelEl.querySelector('.sp-cu-stop-btn')?.classList.contains('visible')).toBe(true);
     expect(api.panelEl.querySelector('.sp-cu-banner-sub')?.textContent).toContain('still active');
+  });
+
+  it('never takes a chat task, or a task bound to a chat, into the Computer Use tab on reopen', async () => {
+    sendMessage.mockImplementation((message: { type: string }) =>
+      message.type === 'GET_COMPUTER_USE_STATE'
+        ? Promise.resolve({
+            success: true,
+            running: true,
+            runId: 'cu_run_chat',
+            runGeneration: 5,
+            tabId: 12,
+            chatLinked: true,
+            runs: [
+              {
+                runId: 'cu_run_chat',
+                runGeneration: 5,
+                tabId: 12,
+                status: 'running',
+                chatLinked: true,
+              },
+              {
+                runId: 'cu_run_composer',
+                runGeneration: 6,
+                tabId: 13,
+                status: 'running',
+                historyConversationId: 'conv-1',
+              },
+            ],
+          })
+        : Promise.resolve({ success: true, running: false }),
+    );
+    const api = buildComputerUsePanel();
+    document.body.appendChild(api.panelEl);
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: 'GET_COMPUTER_USE_STATE' }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(api.ownsRun('cu_run_chat')).toBe(false);
+    expect(api.ownsRun('cu_run_composer')).toBe(false);
+    expect(api.panelEl.querySelector('.sp-cu-banner-sub')?.textContent ?? '').not.toContain(
+      'still active',
+    );
   });
 
   it('panel teardown cancels only the run incarnation it owns', () => {
@@ -296,6 +339,7 @@ describe('computer-use visible Stop lifecycle', () => {
             runGeneration: 3,
             tabId: 12,
             windowId,
+            runs: [{ runId, runGeneration: 3, tabId: 12, windowId, status: 'running' }],
           })
         : Promise.resolve({ success: true, running: false }),
     );

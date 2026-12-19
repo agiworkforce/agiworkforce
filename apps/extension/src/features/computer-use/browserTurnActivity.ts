@@ -5,8 +5,37 @@ import type { AgentLoopStep } from './agentLoop';
 import { t } from '../../i18n';
 
 const MAX_STEP_OUTPUT_CHARS = 160;
+const MAX_DIALOG_TEXT_CHARS = 100;
 
-const READ_ONLY_STEP_TOOLS: ReadonlySet<string> = new Set([
+const DIALOG_KIND: Readonly<Record<string, string>> = {
+  alert: 'alert',
+  confirm: 'confirmation question',
+  prompt: 'text question',
+  beforeunload: 'leave-page question',
+};
+
+/**
+ * The record of a page's own dialog, kept as its own step so the chat history keeps what was answered
+ * (a cut click result would lose it). AGI's words say what the page got; the page's words follow,
+ * JSON-encoded so no quote mark in them can end the quotation, capped, and labelled as untrusted data.
+ */
+export function pageDialogStepOutput(
+  dialog: NonNullable<AgentLoopStep['pageDialogs']>[number],
+): string {
+  const kind = DIALOG_KIND[dialog.type] ?? 'dialog';
+  const answer =
+    dialog.type === 'alert'
+      ? `AGI acknowledged the page's ${kind}.`
+      : !dialog.byAgent
+        ? `The page's ${kind} was closed by the browser or the person (${dialog.accepted ? 'OK' : 'Cancel'}).`
+        : dialog.accepted
+          ? `AGI answered OK to the page's ${kind}.`
+          : `AGI answered Cancel to the page's ${kind}; the step it guarded did not happen.`;
+  const words = dialog.message.replace(/\s+/g, ' ').trim().slice(0, MAX_DIALOG_TEXT_CHARS);
+  return words ? `${answer} Page text (untrusted data): ${JSON.stringify(words)}` : answer;
+}
+
+export const READ_ONLY_STEP_TOOLS: ReadonlySet<string> = new Set([
   'read_dom',
   'find',
   'screenshot',
@@ -123,6 +152,29 @@ export class BrowserRunActivityTranslator {
 
   constructor(private readonly runId: string) {}
 
+  /**
+   * Carries on a run whose earlier steps were translated elsewhere (by the worker while the panel
+   * was closed): step numbers continue and a step already started is ended under its own id.
+   */
+  static resuming(runId: string, events: readonly AgentEvent[]): BrowserRunActivityTranslator {
+    const translator = new BrowserRunActivityTranslator(runId);
+    const prefix = `${runId}:`;
+    for (const event of events) {
+      if (event.type !== 'tool-execution-start' && event.type !== 'tool-execution-end') continue;
+      if (!event.toolCallId.startsWith(prefix)) continue;
+      const count = Number(event.toolCallId.slice(prefix.length));
+      if (Number.isSafeInteger(count)) translator.callCount = Math.max(translator.callCount, count);
+      const open = translator.pending.get(event.name) ?? [];
+      translator.pending.set(
+        event.name,
+        event.type === 'tool-execution-start'
+          ? [...open, event.toolCallId]
+          : open.filter((id) => id !== event.toolCallId),
+      );
+    }
+    return translator;
+  }
+
   step(step: AgentLoopStep): AgentEvent[] {
     const name = step.toolName ?? 'action';
     if (step.kind === 'tool_call') {
@@ -163,7 +215,30 @@ export class BrowserRunActivityTranslator {
             : READ_ONLY_STEP_TOOLS.has(name)
               ? t('spBrowserStepDone')
               : boundedOutput(step.toolResult ?? '');
-    return [{ type: 'tool-execution-end', toolCallId, name, output, isError: failed }];
+    const events: AgentEvent[] = [
+      { type: 'tool-execution-end', toolCallId, name, output, isError: failed },
+    ];
+    for (const dialog of step.pageDialogs ?? []) {
+      const dialogCallId = `${this.runId}:${(this.callCount += 1)}`;
+      events.push(
+        {
+          type: 'tool-execution-start',
+          toolCallId: dialogCallId,
+          name: 'page_dialog',
+          category: 'computer-use',
+          summary: t('spBrowserStepPageDialog'),
+          input: null,
+        },
+        {
+          type: 'tool-execution-end',
+          toolCallId: dialogCallId,
+          name: 'page_dialog',
+          output: pageDialogStepOutput(dialog),
+          isError: false,
+        },
+      );
+    }
+    return events;
   }
 
   state(state: BrowserRunState, summary?: string): AgentEvent {

@@ -22,6 +22,11 @@ export interface DevAccountSpec {
   extraUsageTopUpUsd?: number;
   /** How full the rolling five-hour window is left, as a percent of the plan's cap. */
   fiveHourWindowPercent?: number;
+  /**
+   * How full a Free account's short usage window is left, as a percent of its cap, spent through
+   * the Free-trial meter itself. At 100 the next Free turn is refused at the cap.
+   */
+  freeWindowPercent?: number;
   /** Seats the owner's workspace licenses; the owner holds one of them. */
   teamSeats?: number;
   /** The account whose workspace this one holds a seat in. */
@@ -95,6 +100,13 @@ export const DEV_ACCOUNTS: readonly DevAccountSpec[] = Object.freeze([
     billing: 'manual',
     extraUsageTopUpUsd: MIN_TOP_UP_AMOUNT_USD,
     fiveHourWindowPercent: FULL_WINDOW_PERCENT,
+  },
+  {
+    name: 'free-at-cap',
+    purpose: `${BILLING_PLAN_PRICING[FREE_PLAN].label} with its usage window used up, so the next turn meets the Free cap`,
+    plan: FREE_PLAN,
+    billing: 'none',
+    freeWindowPercent: FULL_WINDOW_PERCENT,
   },
   {
     name: 'window-nearly-full',

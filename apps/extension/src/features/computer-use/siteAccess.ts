@@ -57,6 +57,8 @@ export interface SiteAccessFacts {
   readonly accountOrigin: boolean;
   /** localhost or a loopback address: Chrome grants these at install, so that grant proves nothing. */
   readonly loopback: boolean;
+  /** A public name served from a private network address: asked about in place, for reading and acting. */
+  readonly servedPrivately?: boolean;
   /** Banking, health, identity and password sites: each needs the user's approval of that site. */
   readonly sensitive: boolean;
   /** The one onboarding approval is on record. */
@@ -91,6 +93,9 @@ export function planSiteAccess(facts: SiteAccessFacts): SiteAccessPlan {
       denial: 'policy',
       ...(facts.policy.message ? { message: facts.policy.message } : {}),
     };
+  // A public name served from a private address asks in place, for a read as for an action; only
+  // true localhost keeps the approved-sites list as its one way in.
+  if (facts.servedPrivately && !facts.approvedForControl) return { action: 'ask' };
   // A local page can serve the user's private tools, and Chrome grants loopback at install,
   // so that grant is not consent to read it: only the approved-sites list admits it.
   if (facts.scope === 'read' && facts.loopback && !facts.approvedForControl)

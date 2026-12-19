@@ -65,7 +65,7 @@ All paths are under `apps/extension`.
 | `src/side_panel.ts`, `side_panel.html/.css` | The main UI |
 | `src/content.ts` | Content script: page reader, in-page launcher, run overlay |
 | `src/options.ts`, `options.html` | Settings: approved sites, browser control grant, data handling, shortcuts, desktop pairing |
-| `src/welcome.ts`, `welcome.html` | First-run page |
+| `src/first_run.ts`, `first_run.html` | One-time first-run toolbar pop-up, opened by `src/features/onboarding/installOffer.ts` |
 | `src/webmcp.ts` | Exposes the open page to a model as tools (partial MCP) |
 | `src/background/` | `policy.ts` (sender and origin gates), `memory-bridge.ts`, `site-policy-publication.ts`, `task-notifications.ts` |
 | `src/features/cloud-bridge/` | Everything that talks to AGI Cloud: `clerkAuth.ts`, `freeTrialClient.ts` (chat transport), `managedChatHandler.ts`, `conversationSync*.ts`, memory, projects, schedules, skills, share, device heartbeat, video clients |
@@ -156,7 +156,7 @@ Test status: recorded passes are manifest-contract and the Chromium smoke (2026-
 | Pipeline | `release-chrome-extension.yml` runs on tags `v-ext-*` or manual dispatch, verifies one ZIP, and reaches the publish job on every tag push or on a manual run with `publish` true (`if: github.event_name == 'push' || inputs.publish == true`, line 233); only the `chrome-web-store` environment approval stands between a tag and a store submission. It submits through Chrome Web Store API v2 with workload identity and no stored keys. | workflow; runbook | [code] |
 | Last tagged runs | `v-ext-0.0.2` failed source validation. `v-ext-0.0.3` (2026-11-21) signed in to Google and failed at the store's publish call with BROAD_HOST_USAGE. No tag above 0.0.3 exists. | blocker 35 | [observed] |
 | Blocker 1: Google sign-in | The workload-identity provider admits only the old repository owner (read 2026-12-03, not re-read), so the next tagged run fails at sign-in. A founder action. | audit/decisions/founder-actions.md | [requirement] |
-| Blocker 2: store warning | The publish script sends `blockOnWarnings: true`, and the all-sites content script and optional hosts raise the broad-host warning (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01, EXT-CONTENT-SCRIPT-ALL-SITES-01). Narrowing them is a permission change that also updates the threat model, the listing and the baseline and needs security-privacy review. | blocker 35 | [requirement] |
+| Blocker 2: store warning | Decided 2026-12-12 (D-2026-12-12-03): broad access stays, and the publish script resubmits past the broad host warning alone; any other warning still stops it. Not yet exercised against the store. | blocker 35 | [statically checked] |
 | Package job rehearsal (local, 2026-12-04, no tag, no upload) | Every step of the workflow's package job passed on the same tree with the repository's public production values, except the smoke's Sync Host probe, blocked on purpose (needs the production Clerk host); the ZIP carries 0.0.6 and its key derives `CWS_EXTENSION_ID`. The unit test count was not recorded. | blocker 35, Local rehearsal | [tested], not release evidence |
 | Release evidence rows | Stable identity, production auth and subscription, conversation persistence, browser-control boundary, responsive and accessible UI, permissions and privacy: none has a record for a live ZIP. | blocker 35 | [unknown] |
 
@@ -182,6 +182,7 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 
 | Gap | Severity | Level |
 |---|---|---|
+| EXT-FRAME-SUPPORT-REMAINDER-01: frame support leaves out nested out-of-process frames, drag in frames and frames in the first page read | Low | [code] |
 | EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01: production sign-in with the Store identity unverified | High | [unknown] |
 | EXT-UNATTENDED-FAILED-RUN-SUCCESS-01: a failed, timed-out, partial or cancelled unattended run is reported as success, so schedules finish instead of retrying (managedChatHandler.ts) | High | [code], second check confirmed |
 | EXT-PURCHASE-SUBMISSION-COVERAGE-01: the checkout guard tests English button labels and misses other submit paths (approvalPolicy.ts) | High | [code] |
@@ -191,14 +192,13 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 | EXT-VIDEO-START-DROPPED-01: source fixed; live managed-provider acceptance pending | High | [tested] |
 | EXT-ARTIFACT-SANDBOX-PARENT-01: production artifact preview awaits exact release identity and sandbox deployment | High | [seen working] locally |
 | CLOUD-UPLOAD-RELAY-AUTH-01: Chrome fixed; Mobile and CLI equivalents await native-client validation | High | [tested] |
-| EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01, EXT-CONTENT-SCRIPT-ALL-SITES-01: store warning and all-sites reach | Medium | [requirement] |
+| EXT-CONTENT-SCRIPT-ALL-SITES-01: all-sites reach (the store warning is accepted, D-2026-12-12-03) | Medium | [requirement] |
 | EXT-DOWNLOAD-CLICK-APPROVAL-01, EXT-FULL-ACCESS-NAVIGATION-PROMPTS-01, EXT-ACTIVE-TASK-APPROVAL-STALE-01, EXT-SESSION-READ-ERROR-CANCELS-TASK-01, EXT-RECORDING-START-SITE-POLICY-01: approval and recording behaviors that differ from what the modes promise | Medium | [code] |
-| EXT-PAGE-READ-WORKSPACE-BLOCKLIST-01, EXT-ORG-SITE-RULES-DISTRIBUTION-01: organization site rules block action but not reads, and arrive only through Chrome enterprise policy | Medium | [code] |
-| EXT-APPLICATION-TARGET-RETRY-01, EXT-AUTOFILL-PHANTOM-FILE-ESCALATION-01, EXT-SCHEDULE-TERMINAL-ACTIONS-01, EXT-MIXED-HOSTED-TOOL-HANDOFF-01 | Medium | [code] |
+| EXT-ORG-SITE-RULES-DISTRIBUTION-01: organization site rules arrive only through Chrome enterprise policy (since 2026-12-13 they block reads as well as actions) | Medium | [code] |
+| EXT-APPLICATION-TARGET-RETRY-01, EXT-SCHEDULE-TERMINAL-ACTIONS-01, EXT-MIXED-HOSTED-TOOL-HANDOFF-01 | Medium | [code] |
 | EXT-HISTORY-FORK-MESSAGE-IDENTITY-01, EXT-HISTORY-BROWSER-SETTLEMENT-01, EXT-MEMORY-OWNER-RESULT-01: history branch identity, task-state settlement and memory lifetime fixes verified in Chrome per the register; other hosts' runtime checks pending | Medium | [seen working] in Chrome, per register |
 | CLIENT-MODEL-NOT-AVAILABLE-RECOVERY-01: Chrome drops the required plan on `model_not_available`; the owner wants a plan gate everywhere | Medium | [code] |
-| EXT-FREE-LIMIT-NOTICE-COPY-01: at the Free limit the failed turn shows the server's four-sentence copy (it offers an own key Chrome does not have, and the waitlist) with Retry beside Upgrade, and the gate card covers its last lines at 420 px | Low | [seen working] 2026-12-04 |
-| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-CHAT-DELETE-RECOVERY-COPY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-SENSITIVE-SITE-READ-APPROVAL-01, EXT-HISTORY-OMITS-CARDS-01, EXT-ACCOUNT-GATE-REFUSAL-OFFERS-PLANS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
+| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-SENSITIVE-SITE-READ-APPROVAL-01, EXT-HISTORY-OMITS-CARDS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
 | EXT-UI-HARDCODED-ENGLISH-01: about 160 visible strings skip the locale catalog; only `en` ships | Low | [code] |
 
 ## How to verify

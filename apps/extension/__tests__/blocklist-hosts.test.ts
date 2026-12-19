@@ -315,7 +315,10 @@ describe('MEDIUM 2: a block reaches the allowlist-only gate', () => {
     );
     const question = worker.slice(
       worker.indexOf('function isOriginApprovedForAutomation'),
-      worker.indexOf('let allSitesApprovalCache'),
+      worker.indexOf(
+        'chrome.storage.onChanged.addListener',
+        worker.indexOf('function isOriginApprovedForBrowserTasks'),
+      ),
     );
     expect(question).toContain('userBlocklistCache === null');
     expect(question).toContain('urlBlockedBy(origin, userBlocklistCache)');

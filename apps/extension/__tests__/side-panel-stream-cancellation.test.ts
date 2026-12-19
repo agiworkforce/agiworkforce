@@ -9,13 +9,17 @@ import { MANAGED_RUN_CANCELLATION_TIMEOUT_MS } from '../src/features/cloud-bridg
 import { withTimeout } from '../src/utils';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
 import { BrowserTaskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
+import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
 import {
+  applyCanonicalAgentEvent,
   applyStreamFailure,
   hydrateStoredChatMessage,
   projectCanonicalAgentActivity,
   reconcileManagedRunActivity,
+  replyAwaitsBrowserStep,
   resolveComposerPrompt,
   settleBrowserActivity,
+  storedBrowserSource,
   type SidePanelChatMessage,
 } from '../src/features/side-panel/chat-state';
 
@@ -32,8 +36,10 @@ const names = [
   'canAdmitComposerMessage',
   'retryFailedMessage',
   'serializeMessagesForHistory',
+  'serializeMessageForHistory',
   'resetConversationView',
   'settleChatToolActivity',
+  'settleEndedReplyActivity',
 ];
 const functions = program.statements
   .filter((node) => ts.isFunctionDeclaration(node) && names.includes(node.name?.text ?? ''))
@@ -82,15 +88,18 @@ function harness() {
     renderMessages = vi.fn(),
     sendPrompt = vi.fn();
   const dependencies = {
+    storedBrowserSource,
     taskSiteGrants: new BrowserTaskSiteGrants(),
     editableRewrites: { isApplying: () => false, reset: vi.fn() },
     _ctx: context,
     ownerByStreamId: new Map([[assistant.id, owner]]),
     cloudRunsByStreamId: new Map([[assistant.id, assistant.cloudAgentRun]]),
+    textAtBrowserStepRequest: new Map(),
     pendingManagedAdmissions: new Set<string>(),
     sameManagedCloudOwner,
     applyStreamFailure,
     reconcileManagedRunActivity,
+    replyAwaitsBrowserStep,
     settleBrowserActivity,
     saveMessages,
     renderMessages,
@@ -104,7 +113,12 @@ function harness() {
     logger: { warn: vi.fn() },
     streamStartedAtById: new Map(),
     updateAttachmentPreview: vi.fn(),
-    composerBrowserRun: null,
+    composerBrowserRunForMessage: () => null,
+    openComposerBrowserRun: () => null,
+    turnEndingReasons: new Map<string, string>(),
+    isAgentActivityTerminal,
+    applyCanonicalAgentEvent,
+    AGENT_EVENT_SCHEMA_VERSION,
     cancelComposerBrowserTask: vi.fn(),
     dismissPendingSiteGrants: vi.fn(),
     dismissAllPendingApprovals: vi.fn(),
@@ -162,6 +176,7 @@ function harness() {
     taskSiteGrants: dependencies.taskSiteGrants,
     admissions: dependencies.pendingManagedAdmissions,
     runs: dependencies.cloudRunsByStreamId,
+    turnEndingReasons: dependencies.turnEndingReasons,
     ...api,
   };
 }
@@ -182,6 +197,29 @@ describe('side panel Stop admission and recovery', () => {
     expect(test.assistant.interrupted).toBe(true);
     expect(test.assistant.streamCancellation).toBeUndefined();
     expect(test.canAdmitComposerMessage('Next')).toBe(true);
+  });
+
+  it('ends a turn whose chat was left before its message was sent, saying so', () => {
+    const test = harness();
+    test.admissions.add(test.assistant.id);
+    test.runs.clear();
+    delete test.assistant.cloudAgentRun;
+    test.assistant.content = '';
+    test.stop(false);
+    expect(test.send).not.toHaveBeenCalled();
+    expect(test.assistant.streaming).toBe(false);
+    expect(test.assistant).toMatchObject({ error: true, errorText: 'spTurnNotSentLeftChat' });
+    expect(test.saveMessages).toHaveBeenCalled();
+  });
+
+  it('keeps the partial text of a turn left before it was sent without adding an ending', () => {
+    const test = harness();
+    test.admissions.add(test.assistant.id);
+    test.runs.clear();
+    delete test.assistant.cloudAgentRun;
+    test.stop(false);
+    expect(test.assistant.content).toBe('The partial reply stays visible.');
+    expect(test.assistant.error).toBeUndefined();
   });
 
   it('clears the owned warning after Retry confirms the run stopped', async () => {
@@ -273,6 +311,52 @@ describe('side panel Stop admission and recovery', () => {
     expect(test.canAdmitComposerMessage('Next step')).toBe(true);
     expect(test.assistant.content).toBe('The partial reply stays visible.');
     expect(test.assistant.errorText).toBeUndefined();
+  });
+
+  it('ends the steps of a reply the user stopped as stopped once the stop is confirmed', async () => {
+    const test = harness();
+    applyCanonicalAgentEvent(test.context.messages, 'stream-a', {
+      schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+      sessionId: 'session-a',
+      turnId: 'turn-a',
+      sequence: 0,
+      emittedAtMs: 1,
+      event: {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'browser_read_page',
+        summary: 'Reading the page',
+        input: null,
+      },
+    });
+    expect(test.assistant.agentActivity?.status).toBe('running');
+    test.stop(true);
+    // As AGI Cloud reports a run stopped while it waited on a browser step: ready for review, with
+    // the cancellation time set.
+    test.responses[0]!.settle({
+      success: true,
+      cancellationConfirmed: true,
+      cloudRun: {
+        ...cancelled,
+        state: 'ready_for_review',
+        cancellationRequestedAt: '2026-12-13T18:44:05.215Z',
+      },
+    });
+    await vi.waitFor(() => expect(test.assistant.stopping).toBe(false));
+    expect(test.assistant.agentActivity?.status).toBe('cancelled');
+  });
+
+  it('keeps the sign-out reason on a reply once the cloud confirms its stop', async () => {
+    const test = harness();
+    test.turnEndingReasons.set('stream-a', 'Stopped because you were signed out.');
+    test.stop(true);
+    test.responses[0]!.settle({ success: true, cancellationConfirmed: true, cloudRun: cancelled });
+    await vi.waitFor(() => expect(test.assistant.streamCancellation).toBeUndefined());
+    expect(test.assistant).toMatchObject({
+      error: true,
+      errorText: 'Stopped because you were signed out.',
+    });
+    expect(test.turnEndingReasons.size).toBe(0);
   });
 
   it('records a page read the user stopped as cancelled, so a reload does not show it working', async () => {

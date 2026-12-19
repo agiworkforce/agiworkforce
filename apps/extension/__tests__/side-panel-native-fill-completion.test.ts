@@ -5,11 +5,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
+import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import {
   applyBrowserActivityEvent,
+  applyCanonicalAgentEvent,
   hydrateStoredChatMessage,
   reconcileManagedRunActivity,
+  replyAwaitsBrowserStep,
   settleBrowserActivity,
   type SidePanelChatMessage,
 } from '../src/features/side-panel/chat-state';
@@ -28,6 +32,7 @@ const names = [
   'completeVerifiedProfileFill',
   'recordBrowserActivity',
   'settleChatToolActivity',
+  'settleEndedReplyActivity',
 ];
 const code = program.statements
   .filter((node) => ts.isFunctionDeclaration(node) && names.includes(node.name?.text ?? ''))
@@ -100,8 +105,13 @@ function harness() {
     browserActivityEnvelope,
     applyBrowserActivityEvent,
     reconcileManagedRunActivity,
+    replyAwaitsBrowserStep,
     settleBrowserActivity,
-    composerBrowserRun: null,
+    isAgentActivityTerminal,
+    AGENT_EVENT_SCHEMA_VERSION,
+    applyCanonicalAgentEvent,
+    composerBrowserRunForMessage: () => null,
+    openComposerBrowserRun: () => null,
     taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
     confirmedIdentifiersByStream: new Map<string, Set<string>>(),
     quotaWarnedStreamIds: new Set<string>(),
@@ -111,6 +121,7 @@ function harness() {
     streamStartedAtById: new Map([[id, Date.now() - 60]]),
     assistantCloudIdByStreamId: new Map([[id, assistantId]]),
     cloudRunsByStreamId: new Map(),
+    textAtBrowserStepRequest: new Map(),
     stopManagedChatKeepalive: vi.fn(),
     removeThinking: vi.fn(),
     answerSaysOtherTabUnavailable: () => false,

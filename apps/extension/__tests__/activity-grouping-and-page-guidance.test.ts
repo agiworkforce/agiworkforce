@@ -99,6 +99,36 @@ describe('what the model is told about the panel', () => {
     expect(sidePanelPageGuidance({ pageAttached: false, readTool: false })).toBeNull();
   });
 
+  it('says acting needs site approval, never that it cannot use the browser, when tools are withheld for it', () => {
+    const text = sidePanelPageGuidance({
+      pageAttached: false,
+      readTool: false,
+      pageAccessNeeded: true,
+    })!;
+    expect(text).toMatch(/needs their approval for the site/);
+    expect(text).toMatch(/Never say you cannot use or see/);
+    // With a tool on the turn the ordinary guidance applies.
+    expect(
+      sidePanelPageGuidance({ pageAttached: false, readTool: true, pageAccessNeeded: true }),
+    ).toContain('call browser_read_page first');
+  });
+
+  it('tells it to do a requested page action in the tab, not answer it from text or a search', () => {
+    const asked = sidePanelPageGuidance({
+      pageAttached: true,
+      readTool: true,
+      actTool: true,
+      actionRequested: true,
+    })!;
+    expect(asked).toContain('Do it there with browser_task');
+    expect(asked).toMatch(/reading the text or searching the web does not do it/);
+    const offered = sidePanelPageGuidance({ pageAttached: false, readTool: true, actTool: true })!;
+    expect(offered).toContain('do it in the tab with browser_task');
+    expect(sidePanelPageGuidance({ pageAttached: true, readTool: true })).not.toContain(
+      'browser_task',
+    );
+  });
+
   it('carries no address or title, which belong to the page and are data', () => {
     for (const input of [
       { pageAttached: true, readTool: true },

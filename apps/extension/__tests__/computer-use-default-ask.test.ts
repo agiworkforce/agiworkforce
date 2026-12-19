@@ -16,7 +16,10 @@ describe('computer-use default = Auto, crucial actions still ask', () => {
   it('background reads the stored mode through the one reader, so unset means Auto', () => {
     expect(background).toContain('readBrowserPermissionMode(askPref[ASK_BEFORE_ACTING_KEY])');
     expect(background).not.toMatch(/askPref\[ASK_BEFORE_ACTING_KEY\]\s*===\s*true/);
-    expect(background).toMatch(/crucial: asksInAutoMode\(requirement\)/);
+    expect(background).toMatch(/return decideBeforeAction\(\{/);
+    expect(read('src/features/computer-use/askBeforeActing.ts')).toMatch(
+      /crucial: asksInAutoMode\(requirement\)/,
+    );
   });
 
   it('the permission mode control starts on the default mode, which is Auto', () => {

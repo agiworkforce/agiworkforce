@@ -11,13 +11,14 @@ import {
   type ManagedCloudConversation,
 } from '@agiworkforce/cloud-contracts';
 import {
+  TERMINAL_AGENT_TASK_STATES,
   getModelMetadataById,
   isWorkspaceReasoningEffort,
   type Effort,
   type InteractiveCard,
   type RoutingTaskType,
 } from '@agiworkforce/types';
-import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import type { AgentEvent, AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import type {
   SidePanelMessageAttachment,
   SidePanelPageReference,
@@ -1286,6 +1287,8 @@ export interface DetachedTurnSettlement {
   content: string;
   errorText?: string;
   cloudMessageId?: string;
+  /** The run the reply ended on, which a reply that ran a browser step moved past. */
+  cloudAgentRun?: ManagedCloudAgentRunReference;
 }
 
 export async function settleDetachedAssistantTurn(
@@ -1315,6 +1318,7 @@ export async function settleDetachedAssistantTurn(
       ...(settlement.cloudMessageId && !turn.cloudMessageId
         ? { cloudMessageId: settlement.cloudMessageId }
         : {}),
+      ...(settlement.cloudAgentRun ? { cloudAgentRun: { ...settlement.cloudAgentRun } } : {}),
     };
     const updated: ConversationEntry = {
       ...entry,
@@ -1323,6 +1327,203 @@ export async function settleDetachedAssistantTurn(
     };
     store.conversations = store.conversations.map((candidate) =>
       candidate === entry ? updated : candidate,
+    );
+    await writeStore(store);
+    return true;
+  });
+}
+
+/**
+ * Which recorded event an activity event is, whoever wrote it: a tool step by its call id, a task
+ * state by its task and state. Two writers of one turn (the panel and the worker) agree on these.
+ */
+function browserEventIdentity(event: AgentEvent): string {
+  return event.type === 'tool-execution-start' || event.type === 'tool-execution-end'
+    ? `${event.type}:${event.toolCallId}`
+    : event.type === 'task-state-changed'
+      ? `${event.type}:${event.taskId}:${event.state}`
+      : JSON.stringify(event);
+}
+
+/**
+ * Adds to a stored turn what a browser task did while no side panel was open to record it: the steps
+ * the turn does not have yet and how the task ended, so the reopened chat shows the real run (its
+ * steps and "Worked for"), not a task frozen at the moment the panel closed. The turn is the last
+ * assistant message that already holds events of `runId`; nothing it has is changed or reordered.
+ */
+export async function appendDetachedBrowserRunEvents(
+  owner: ManagedCloudOwner,
+  conversationId: string,
+  runId: string,
+  events: readonly AgentEvent[],
+): Promise<boolean> {
+  assertManagedCloudOwner(owner);
+  if (!isSafeConversationId(conversationId) || !runId || events.length === 0) return false;
+  const belongsToRun = (event: AgentEvent): boolean =>
+    (event.type === 'task-state-changed' && event.taskId === runId) ||
+    ((event.type === 'tool-execution-start' || event.type === 'tool-execution-end') &&
+      event.toolCallId.startsWith(`${runId}:`));
+  const identity = browserEventIdentity;
+  return mutateStore(async (store) => {
+    const entry = store.conversations.find(
+      (candidate) =>
+        candidate.id === conversationId && sameManagedCloudOwner(candidate.owner, owner),
+    );
+    if (!entry) return false;
+    let index = entry.messages.length - 1;
+    while (
+      index >= 0 &&
+      !(
+        entry.messages[index]?.role === 'assistant' &&
+        (entry.messages[index]?.browserEvents ?? []).some((envelope) =>
+          belongsToRun(envelope.event),
+        )
+      )
+    )
+      index -= 1;
+    const turn = entry.messages[index];
+    const existing = turn?.browserEvents ?? [];
+    const last = existing[existing.length - 1];
+    if (!turn || !last) return false;
+    const seen = new Set(existing.map((envelope) => identity(envelope.event)));
+    let sequence = last.sequence;
+    const added: AgentEventEnvelope[] = [];
+    for (const event of events) {
+      const key = identity(event);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sequence += 1;
+      added.push({
+        schemaVersion: last.schemaVersion,
+        sessionId: last.sessionId,
+        turnId: last.turnId,
+        sequence,
+        emittedAtMs: Date.now(),
+        event: redactBrowserTypingActivity(event),
+      });
+    }
+    if (added.length === 0) return false;
+    const messages = [...entry.messages];
+    messages[index] = { ...turn, browserEvents: [...existing, ...added] };
+    store.conversations = store.conversations.map((candidate) =>
+      candidate === entry
+        ? { ...entry, messages: normalizeMessages(messages), savedAt: Date.now() }
+        : candidate,
+    );
+    await writeStore(store);
+    return true;
+  });
+}
+
+/**
+ * Writes a browser task's latest state into its own turn in a stored conversation, open or not: the
+ * assistant message whose first browser event belongs to `turnId` is replaced. The active
+ * conversation pointer is left alone, so a task finishing in the background never opens its chat.
+ */
+export async function replaceStoredBrowserTurn(
+  owner: ManagedCloudOwner,
+  conversationId: string,
+  turnId: string,
+  message: HistoryMessage,
+): Promise<boolean> {
+  assertManagedCloudOwner(owner);
+  if (!isSafeConversationId(conversationId) || typeof turnId !== 'string' || turnId.length === 0)
+    return false;
+  if (message.role !== 'assistant') return false;
+  return mutateStore(async (store) => {
+    const entry = store.conversations.find(
+      (candidate) =>
+        candidate.id === conversationId && sameManagedCloudOwner(candidate.owner, owner),
+    );
+    if (!entry) return false;
+    const index = entry.messages.findIndex(
+      (candidate) =>
+        candidate.role === 'assistant' && candidate.browserEvents?.[0]?.turnId === turnId,
+    );
+    if (index < 0) return false;
+    const messages = [...entry.messages];
+    messages[index] = message;
+    const updated: ConversationEntry = {
+      ...entry,
+      messages: normalizeMessages(messages),
+      savedAt: Date.now(),
+    };
+    store.conversations = store.conversations.map((candidate) =>
+      candidate === entry ? updated : candidate,
+    );
+    await writeStore(store);
+    return true;
+  });
+}
+
+/**
+ * Merges a browser task's activity into its own turn without touching anything else about the turn:
+ * events and review frames the turn lacks are added, in order, and none it has are removed. The
+ * reply's text, its streaming state and its ending are left as they are, so a panel writing a task's
+ * progress can never undo the worker's settlement of a reply that finished while the panel was away.
+ */
+export async function patchStoredBrowserTurn(
+  owner: ManagedCloudOwner,
+  conversationId: string,
+  turnId: string,
+  patch: {
+    browserEvents?: readonly AgentEventEnvelope[];
+    browserReviewFrames?: readonly BrowserReviewFrame[];
+  },
+): Promise<boolean> {
+  assertManagedCloudOwner(owner);
+  if (!isSafeConversationId(conversationId) || typeof turnId !== 'string' || turnId.length === 0)
+    return false;
+  return mutateStore(async (store) => {
+    const entry = store.conversations.find(
+      (candidate) =>
+        candidate.id === conversationId && sameManagedCloudOwner(candidate.owner, owner),
+    );
+    if (!entry) return false;
+    const index = entry.messages.findIndex(
+      (candidate) =>
+        candidate.role === 'assistant' && candidate.browserEvents?.[0]?.turnId === turnId,
+    );
+    const turn = entry.messages[index];
+    if (!turn) return false;
+    const existing = turn.browserEvents ?? [];
+    const seen = new Set(existing.map((envelope) => browserEventIdentity(envelope.event)));
+    const merged = [...existing];
+    for (const envelope of patch.browserEvents ?? []) {
+      if (envelope.turnId !== turnId) continue;
+      const key = browserEventIdentity(envelope.event);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(envelope);
+    }
+    // One ordered stream for the turn: the projection reads sequences in order.
+    const first = merged[0]?.sequence ?? 0;
+    const events = merged.map((envelope, position) => ({
+      ...envelope,
+      sequence: first + position,
+    }));
+    const frames = [...(turn.browserReviewFrames ?? [])];
+    const framesSeen = new Set(frames.map((frame) => frame.dataUrl));
+    for (const frame of patch.browserReviewFrames ?? []) {
+      if (framesSeen.has(frame.dataUrl)) continue;
+      framesSeen.add(frame.dataUrl);
+      frames.push(frame);
+    }
+    const changed =
+      events.length !== existing.length ||
+      events.some((envelope, position) => envelope.sequence !== existing[position]?.sequence) ||
+      frames.length !== (turn.browserReviewFrames ?? []).length;
+    if (!changed) return false;
+    const messages = [...entry.messages];
+    messages[index] = {
+      ...turn,
+      browserEvents: events,
+      ...(frames.length ? { browserReviewFrames: frames } : {}),
+    };
+    store.conversations = store.conversations.map((candidate) =>
+      candidate === entry
+        ? { ...entry, messages: normalizeMessages(messages), savedAt: Date.now() }
+        : candidate,
     );
     await writeStore(store);
     return true;
@@ -1683,6 +1884,46 @@ function aliasWithRemoteFlags(
   };
 }
 
+/**
+ * The reply this device holds for the account thread's last user message when the account copy does
+ * not have it yet: its run was still going (a side panel closed mid-reply, the server writes the reply
+ * only when the run ends), or this device never sent it. It is kept, never dropped, and is marked as
+ * not yet in the account so the next sync sends it. A reply whose run had finished and that this
+ * device had already saved, but the account no longer has, was removed there and is not brought back.
+ */
+function unsavedReplyAfter(
+  remote: readonly HistoryMessage[],
+  local: readonly HistoryMessage[],
+): HistoryMessage[] {
+  const last = remote[remote.length - 1];
+  if (last?.role !== 'user' || !last.cloudMessageId) return [];
+  const shared = local.findIndex(
+    (message) => message.role === 'user' && message.cloudMessageId === last.cloudMessageId,
+  );
+  const reply = shared < 0 ? undefined : local[shared + 1];
+  if (!reply || reply.role !== 'assistant' || shared + 2 !== local.length) return [];
+  // A run waiting on a browser step the panel was running (its reply's last event asks for a tool)
+  // is still going even though the account reports it ready for review.
+  const lastEvent = reply.agentEvents?.[reply.agentEvents.length - 1]?.event;
+  const runStillGoing =
+    reply.cloudAgentRun !== undefined &&
+    (!TERMINAL_AGENT_TASK_STATES.has(reply.cloudAgentRun.state ?? 'running') ||
+      (lastEvent?.type === 'stop' && lastEvent.reason === 'tool-use'));
+  if (reply.cloudSyncedAt !== undefined && !runStillGoing) return [];
+  if (
+    reply.cloudMessageId &&
+    remote.some((message) => message.cloudMessageId === reply.cloudMessageId)
+  )
+    return [];
+  const {
+    cloudSyncedAt: _syncedAt,
+    cloudSyncedChars: _syncedChars,
+    cloudSyncedFingerprint: _syncedFingerprint,
+    ...unsaved
+  } = reply;
+  return [unsaved];
+}
+
 function retainDeviceActivity(
   message: HistoryMessage,
   previous: readonly HistoryMessage[],
@@ -1716,6 +1957,10 @@ function retainDeviceActivity(
       : {}),
     ...(message.durationMs === undefined && local.durationMs !== undefined
       ? { durationMs: local.durationMs }
+      : {}),
+    // Why this device stopped the turn (a sign-out, a closed panel) is known only here.
+    ...(message.errorText === undefined && local.errorText
+      ? { error: true, errorText: local.errorText }
       : {}),
   };
 }
@@ -1835,15 +2080,22 @@ export async function importManagedCloudConversationHistory(
             );
       if (incoming.messages !== undefined && incoming.messages.length > 0 && messages.length === 0)
         continue;
+      const unsavedReply =
+        incoming.messages === undefined
+          ? []
+          : unsavedReplyAfter(incoming.messages, existing?.messages ?? []);
       const markedMessages =
         incoming.messages === undefined
           ? messages
-          : messages.map((message) => ({
-              ...message,
-              cloudSyncedAt: Date.now(),
-              cloudSyncedChars: message.content.length,
-              cloudSyncedFingerprint: cloudMessageSyncFingerprint(message),
-            }));
+          : [
+              ...messages.map((message) => ({
+                ...message,
+                cloudSyncedAt: Date.now(),
+                cloudSyncedChars: message.content.length,
+                cloudSyncedFingerprint: cloudMessageSyncFingerprint(message),
+              })),
+              ...unsavedReply,
+            ];
       const entry: ConversationEntry = {
         ...(existing ?? {}),
         id: existing?.id ?? remote.id,

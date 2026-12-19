@@ -34,7 +34,11 @@ import {
   totalTeamSeats,
 } from '@agiworkforce/types';
 import { getCheckoutPriceSelection } from '@/lib/server/localized-pricing-service';
-import { isStripeCustomerId, isStripeResourceMissing } from '@/lib/server/stripe-resource-ids';
+import {
+  isStripeCustomerId,
+  isStripeResourceMissing,
+  stripeCustomerIsGone,
+} from '@/lib/server/stripe-resource-ids';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   getSubscriptionBillingOwnerPolicy,
@@ -50,6 +54,10 @@ import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { absoluteUrl } from '@/lib/seo/site';
 import { referralTrialDays } from '@/lib/services/referral-service';
+import {
+  adultEligibilityRefusalResponse,
+  refuseWithoutAdultEligibility,
+} from '@/lib/server/adult-eligibility-gate';
 import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate';
 import { TRIAL_REMINDER_DAYS, formatChargeAmount } from '@/lib/services/trial-reminder-service';
 
@@ -180,6 +188,16 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
   if (rateLimitResponse) {
     return rateLimitResponse;
   }
+
+  // Age is confirmed before money moves: a paid plan is Cloud access, and Cloud refuses an
+  // account with no current 18 and over decision. The pricing page sends the buyer to confirm first.
+  const ageRefusal = await refuseWithoutAdultEligibility({
+    userId,
+    origin: new URL(request.url).origin,
+    returnTo: '/pricing',
+    gate: 'checkout',
+  });
+  if (ageRefusal) return adultEligibilityRefusalResponse(ageRefusal);
 
   await assertPlanChangeAllowed(db, userId);
 
@@ -320,7 +338,7 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
 
   let hadStoredStripeCustomer = false;
 
-  async function createStripeCustomerForUser(): Promise<string> {
+  async function createStripeCustomerForUser(replacing?: string): Promise<string> {
     let customer: Stripe.Customer;
     try {
       customer = await stripe.customers.create(
@@ -330,7 +348,13 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
             user_id: user.id,
           },
         },
-        { idempotencyKey: `checkout-customer:${user.id}` },
+        // Stripe replays a key's first answer for 24 hours, so a replacement needs its own key:
+        // reusing the first one could hand back the very customer that was deleted.
+        {
+          idempotencyKey: replacing
+            ? `checkout-customer:${user.id}:replaces:${replacing}`
+            : `checkout-customer:${user.id}`,
+        },
       );
     } catch (error) {
       logger.error(
@@ -378,27 +402,45 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
   }
 
   if (hadStoredStripeCustomer) {
-    let liveSubscription: Stripe.Subscription | null = null;
+    let storedCustomerGone: boolean;
     try {
-      liveSubscription = await findLiveStripeSubscription(stripe, stripeCustomerId);
+      storedCustomerGone = await stripeCustomerIsGone(stripe.customers, stripeCustomerId);
     } catch (error) {
-      if (!isStripeResourceMissing(error)) {
-        logger.error(
-          { error, userId: user.id, customerId: stripeCustomerId },
-          'Failed to verify existing Stripe subscriptions before checkout',
-        );
-        throw createError.serviceUnavailable(BILLING_UNVERIFIED_MESSAGE).asUserSafe();
-      }
+      logger.error(
+        { error, userId: user.id, customerId: stripeCustomerId },
+        'Failed to read the stored Stripe customer before checkout',
+      );
+      throw createError.serviceUnavailable(BILLING_UNVERIFIED_MESSAGE).asUserSafe();
+    }
 
-      // A stored id Stripe does not recognise cannot be billing a subscription,
-      // so the guard below has nothing to protect. Refusing would leave the
-      // account unable to subscribe; drop the dead link and start a fresh customer.
+    let liveSubscription: Stripe.Subscription | null = null;
+    if (!storedCustomerGone) {
+      try {
+        liveSubscription = await findLiveStripeSubscription(stripe, stripeCustomerId);
+      } catch (error) {
+        if (!isStripeResourceMissing(error)) {
+          logger.error(
+            { error, userId: user.id, customerId: stripeCustomerId },
+            'Failed to verify existing Stripe subscriptions before checkout',
+          );
+          throw createError.serviceUnavailable(BILLING_UNVERIFIED_MESSAGE).asUserSafe();
+        }
+        storedCustomerGone = true;
+      }
+    }
+
+    if (storedCustomerGone) {
+      // A stored customer Stripe does not have, or has deleted, cannot be billing
+      // a subscription, so the guard below has nothing to protect. Refusing would
+      // leave the account unable to subscribe; drop the dead link and start a
+      // fresh customer.
       logger.warn(
         { userId: user.id, customerId: stripeCustomerId },
-        'Stored Stripe customer does not exist in this account; replacing it',
+        'Stored Stripe customer is missing or deleted in this account; replacing it',
       );
+      const deadCustomerId = stripeCustomerId;
       hadStoredStripeCustomer = false;
-      stripeCustomerId = await createStripeCustomerForUser();
+      stripeCustomerId = await createStripeCustomerForUser(deadCustomerId);
     }
 
     if (liveSubscription) {

@@ -402,3 +402,34 @@ describe('the capture-page shortcut without AGI Desktop', () => {
     expect(create.mock.calls[0]![1].iconUrl).not.toBe('icons/icon128.png');
   });
 });
+
+describe('the focus and stop shortcuts', () => {
+  const commandListener = () => {
+    const chromeMock = (globalThis as unknown as { chrome: typeof chrome }).chrome;
+    return (chromeMock.commands.onCommand.addListener as unknown as ReturnType<typeof vi.fn>).mock
+      .calls[0]![0] as (command: string, tab?: Partial<chrome.tabs.Tab>) => void;
+  };
+
+  it('opens the side panel synchronously, while the key press is still the user gesture', async () => {
+    const chromeMock = (globalThis as unknown as { chrome: typeof chrome }).chrome;
+    const open = chromeMock.sidePanel.open as unknown as ReturnType<typeof vi.fn>;
+    const sendMessage = chromeMock.runtime.sendMessage as unknown as ReturnType<typeof vi.fn>;
+    open.mockClear();
+    sendMessage.mockClear();
+
+    commandListener()('focus_side_panel', { id: 42, windowId: 7 });
+
+    expect(open).toHaveBeenCalledWith({ tabId: 42 });
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'FOCUS_COMPOSER' }));
+  });
+
+  it('tells the panel to stop the reply even when no browser task is running', async () => {
+    const chromeMock = (globalThis as unknown as { chrome: typeof chrome }).chrome;
+    const sendMessage = chromeMock.runtime.sendMessage as unknown as ReturnType<typeof vi.fn>;
+    sendMessage.mockClear();
+
+    commandListener()('stop_agent');
+
+    await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith({ type: 'STOP_ACTIVE_TURN' }));
+  });
+});

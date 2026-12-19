@@ -870,7 +870,7 @@ describe('tool failure summaries', () => {
     expect(entry).toMatchObject({
       kind: 'tool',
       status: 'failed',
-      summary: 'The tool failed',
+      summary: 'Search Docs failed',
       error: "TypeError: Cannot read properties of undefined (reading 'access_token')",
     });
     expect(isToolEntry(entry)).toBe(true);
@@ -1185,5 +1185,60 @@ describe('a web search step the turn budget refused', () => {
     const entry = searchStep('3 results');
 
     expect(isToolEntry(entry) ? entry.summary : undefined).toBe('Searching the web');
+  });
+});
+
+describe('a turn read live and the same turn read back from storage', () => {
+  // Stored turns keep agent events but not the text and reasoning deltas, so the outcome must not
+  // depend on the writing marker those deltas create live.
+  function turn(withDeltas: boolean) {
+    const events: AgentEvent[] = [
+      ...(withDeltas ? [{ type: 'reasoning-delta', delta: 'Planning' } as AgentEvent] : []),
+      {
+        type: 'progress-update',
+        progressId: 'tool-draft:1',
+        status: 'running',
+        summary: 'Running code',
+      },
+      ...(withDeltas ? [{ type: 'text-delta', delta: 'Here is the table.' } as AgentEvent] : []),
+      {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'execute_code',
+        category: 'code-execution',
+        summary: 'Running code',
+        input: {},
+      },
+      {
+        type: 'tool-execution-end',
+        toolCallId: 'call-1',
+        name: 'execute_code',
+        output: 'Tool "execute_code" was not run because its arguments were rejected.',
+        isError: true,
+        elapsedMs: 5,
+      },
+      ...(withDeltas ? [{ type: 'text-delta', delta: ' Done.' } as AgentEvent] : []),
+      { type: 'stop', reason: 'end-turn' },
+    ];
+    let state = startAgentActivityLocally({
+      sessionId: 'session-1',
+      turnId: 'turn-1',
+      summary: 'Starting',
+      startedAtMs: 900,
+    });
+    events.forEach((event, index) => {
+      state = applyAgentActivityEvent(state, envelope(index + 1, event));
+    });
+    return state;
+  }
+
+  it('gets the same outcome with or without the writing deltas', () => {
+    expect(turn(true).status).toBe(turn(false).status);
+    expect(turn(false).status).toBe('failed');
+  });
+
+  it('names the tool in a failed step instead of a bare failure', () => {
+    const step = turn(false).entries.find(isToolEntry);
+    expect(step?.summary).toBe('Run code failed');
   });
 });

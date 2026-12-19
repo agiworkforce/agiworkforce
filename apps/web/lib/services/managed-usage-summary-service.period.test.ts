@@ -59,6 +59,11 @@ vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
   getFreeTrialPublicUsage: vi.fn(),
 }));
 
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<LibEarlyAccessFreeUsageProgramModule>()),
+  previewFreeUsageStop: vi.fn(async () => null),
+}));
+
 vi.mock('@/lib/services/bonus-credit-service', async (importOriginal) => ({
   ...(await importOriginal<LibServicesBonusCreditServiceModule>()),
   getPrepaidCreditBalances: vi.fn(async () => null),
@@ -71,6 +76,7 @@ type LibServicesUsageLimitPromotionServiceModule =
 type LibServerRollingUsageModule = typeof import('@/lib/server/rolling-usage');
 type LibServicesFreeTrialServiceModule = typeof import('@/lib/services/free-trial-service');
 type LibServicesBonusCreditServiceModule = typeof import('@/lib/services/bonus-credit-service');
+type LibEarlyAccessFreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
 const db = { query: vi.fn() } as never;
 
@@ -151,5 +157,89 @@ describe('managed usage summary period', () => {
     const summary = await getManagedUsageSummary(db, 'user-1');
 
     expect(summary.period_end).toBeNull();
+  });
+});
+
+describe('managed usage summary, Free program stop', () => {
+  const FREE_USAGE = {
+    usagePercentage: 10,
+    resetAt: null,
+    sessionUsagePercentage: 20,
+    sessionResetAt: null,
+    weeklyUsagePercentage: 15,
+    weeklyResetAt: null,
+    hasUsageRemaining: true,
+    monthlyUsedMicrousd: 0,
+    weeklyUsedMicrousd: 0,
+    fiveHourUsedMicrousd: 0,
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    mocks.getBalance.mockResolvedValue(null);
+    mocks.resolveSubscription.mockResolvedValue(null);
+    const { getFreeTrialPublicUsage } = await import('@/lib/services/free-trial-service');
+    vi.mocked(getFreeTrialPublicUsage).mockResolvedValue(FREE_USAGE as never);
+  });
+
+  it('closes a Free account with room left when the shared daily stop would refuse its turn', async () => {
+    const { previewFreeUsageStop } = await import('@/lib/early-access/free-usage-program');
+    vi.mocked(previewFreeUsageStop).mockResolvedValue({
+      reason: 'public_budget_exhausted',
+      resetAt: '2026-12-14T00:00:00.000Z',
+    });
+
+    const summary = await getManagedUsageSummary(db, 'user-free');
+
+    expect(previewFreeUsageStop).toHaveBeenCalledWith(db, {
+      userId: 'user-free',
+      provider: expect.any(String),
+      feature: 'chat',
+    });
+    expect(summary.has_usage_remaining).toBe(false);
+    expect(summary.program_stop).toEqual({
+      reason: 'public_budget_exhausted',
+      message: expect.stringContaining("today's shared limit"),
+      resets_at: '2026-12-14T00:00:00.000Z',
+    });
+    // The account's own meters still say what it used; the stop is the program's.
+    expect(summary.session_usage_percentage).toBe(20);
+  });
+
+  it('keeps the composer open when only one provider is stopped, such as a paused provider', async () => {
+    const { previewFreeUsageStop } = await import('@/lib/early-access/free-usage-program');
+    vi.mocked(previewFreeUsageStop).mockImplementation(async (_db, { provider }) =>
+      provider === vi.mocked(previewFreeUsageStop).mock.calls[0]?.[1].provider
+        ? { reason: 'provider_paused', resetAt: null }
+        : null,
+    );
+
+    const summary = await getManagedUsageSummary(db, 'user-free');
+
+    expect(vi.mocked(previewFreeUsageStop).mock.calls.length).toBeGreaterThan(1);
+    expect(summary.has_usage_remaining).toBe(true);
+    expect(summary).not.toHaveProperty('program_stop');
+  });
+
+  it('leaves an admitted Free account open and says nothing about a stop', async () => {
+    const summary = await getManagedUsageSummary(db, 'user-free');
+
+    expect(summary.has_usage_remaining).toBe(true);
+    expect(summary).not.toHaveProperty('program_stop');
+  });
+
+  it('asks nothing when the account own windows are already spent', async () => {
+    const { getFreeTrialPublicUsage } = await import('@/lib/services/free-trial-service');
+    vi.mocked(getFreeTrialPublicUsage).mockResolvedValue({
+      ...FREE_USAGE,
+      hasUsageRemaining: false,
+    } as never);
+    const { previewFreeUsageStop } = await import('@/lib/early-access/free-usage-program');
+
+    const summary = await getManagedUsageSummary(db, 'user-free');
+
+    expect(previewFreeUsageStop).not.toHaveBeenCalled();
+    expect(summary.has_usage_remaining).toBe(false);
+    expect(summary).not.toHaveProperty('program_stop');
   });
 });

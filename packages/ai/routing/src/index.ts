@@ -32,6 +32,12 @@
 
 export { applyConversationContext, classifyTaskLocally, estimateTokens } from './classify';
 export {
+  CALLER_PAGE_TOOL_NAMES,
+  offersPageActions,
+  requestsPageAction,
+  routingTaskTypeForPageTurn,
+} from './page-action-intent';
+export {
   classifyResponseOutputIntent,
   classifyImageToolIntent,
   imageToolIntentAllows,
@@ -78,6 +84,7 @@ export {
   routeCostsAboveCreditPrice,
   routePriceExceedsCreditPrice,
   resolveTierMaximumProfile,
+  managedRuntimeProfileForSurfaceTask,
   runtimeProfileImplementsTask,
   shadowMirroringEnabled,
   unhonouredCapabilityPenalty,

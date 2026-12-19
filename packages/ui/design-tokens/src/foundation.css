@@ -181,6 +181,8 @@
     --surface-page: var(--n-25);
     --surface-subtle: var(--n-50);
     --surface-elevated: var(--n-0);
+    --surface-raised: var(--n-0);
+    --surface-raised-hover: var(--n-100);
 
     --text-primary: var(--n-950); /* 16.15 */
     --text-secondary: var(--n-700); /* 7.66 */
@@ -471,6 +473,8 @@
     --surface-page: var(--n-1000);
     --surface-subtle: var(--n-950);
     --surface-elevated: var(--n-900);
+    --surface-raised: var(--n-850);
+    --surface-raised-hover: var(--n-800);
 
     --text-primary: var(--n-25); /* 12.58 */
     --text-secondary: var(--n-300); /* 7.78 */

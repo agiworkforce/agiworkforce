@@ -9,11 +9,11 @@ import { t } from '../../i18n';
 export type ApprovedSiteDefault = BrowserPermissionMode;
 
 export const UNAPPROVED_SITE_DEFAULT_HINT =
-  'Auto is the default: AGI acts on the sites a task needs and asks before it sends, deletes or enters credentials, and it never completes a purchase for you. Ordinary websites are covered by the one approval you gave when you started; banking, health, sign-in and private-network sites ask once each, and sites you blocked are never used.';
+  'Auto is the default: AGI does the whole task on its own and never completes a purchase for you. It asks only before a payment or subscription, deleting or cancelling something of yours, the final Submit or Send, signing in, giving an app access, downloading a program, or a step on a bank, health or similar site. Ordinary websites are covered by the one approval you gave when you started, and sites you blocked are never used.';
 
 /** The full list behind the short hint, shown where "How browser access works" opens. */
 export const AUTO_MODE_DISCLOSURE =
-  'Auto is the default: AGI acts on the sites a task needs and asks before it sends or posts, submits personal details, deletes, enters credentials, accepts terms, grants access or downloads, and it never completes a purchase for you. Ordinary websites are covered by the one approval you gave when you started; banking, health, sign-in, password-manager and private-network sites ask once each; sites you blocked are never read, used or listed. The in-page assistant and page tools run only where that approval, or one you gave a site, covers them. Full access skips routine confirmations and still asks before protected actions. You can stop a task at any time.';
+  'Auto is the default: AGI navigates, clicks, types, fills and submits forms, sends and posts, uploads files you attached, ticks the terms a form needs, downloads ordinary files and manages its tabs without stopping, and it never completes a purchase or types a password, card number, one-time code or ID number for you. It asks only before a payment or subscription, deleting or cancelling something of yours, the final Submit or Send, signing in, giving an app access or changing a permission, downloading a program, and any step on a bank, health, sign-in, password-manager or private-network site. When your own message already says to do one of these, it does not ask again; a delete needs you to ask for that delete. Ordinary websites are covered by the one approval you gave when you started; sites you blocked are never read, used or listed. The in-page assistant and page tools run only where that approval, or one you gave a site, covers them. Ask first confirms every step. You can stop a task at any time.';
 
 export function readApprovedSiteDefault(stored: unknown): ApprovedSiteDefault {
   return readBrowserPermissionMode(stored);
@@ -24,15 +24,13 @@ export function approvedSiteDefaultToStored(value: ApprovedSiteDefault): boolean
 }
 
 export function parseApprovedSiteDefault(value: unknown): ApprovedSiteDefault {
-  return value === 'ask' || value === 'full' || value === 'yolo' ? value : 'auto';
+  return value === 'ask' || value === 'yolo' ? value : 'auto';
 }
 
 export function describeApprovedSiteDefault(value: ApprovedSiteDefault): string {
   if (value === 'yolo') return t('spAutonomyYoloTooltip');
   if (value === 'ask') return 'AGI asks before each action.';
-  if (value === 'full')
-    return 'AGI skips routine confirmations and still asks before protected actions.';
-  return 'AGI acts and asks only before crucial actions.';
+  return 'AGI acts on its own and asks only when a step looks unsafe.';
 }
 
 export interface SitePermissionPolicyStorage {
@@ -81,12 +79,12 @@ export function createSitePermissionPolicySection(
   for (const [value, optionLabel] of [
     ['auto', t('spAutonomyAuto')],
     ['ask', t('spAutonomyAskFirst')],
-    ['full', t('spAutonomyFullAccess')],
     ['yolo', t('spAutonomyYolo')],
   ] as const) {
     const option = document.createElement('option');
     option.value = value;
     option.textContent = optionLabel;
+    option.hidden = value === 'yolo';
     select.appendChild(option);
   }
   select.value = 'auto';

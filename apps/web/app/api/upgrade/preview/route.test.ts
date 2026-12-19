@@ -607,7 +607,7 @@ describe('POST /api/upgrade/preview', () => {
 
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({
-        error: { message: expect.stringMatching(/billing management/i) },
+        error: { message: expect.stringMatching(/Reduce seats from Settings/i) },
       });
       expect(stripeMocks.createInvoicePreview).not.toHaveBeenCalled();
     });

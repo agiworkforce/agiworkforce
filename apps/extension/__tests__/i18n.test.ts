@@ -18,6 +18,7 @@ const manifest = JSON.parse(readFileSync(join(APP_ROOT, 'manifest.json'), 'utf8'
 
 const LOCALIZED_SOURCES = [
   'src/side_panel.ts',
+  'src/features/onboarding/firstRunPopup.ts',
   'src/features/options/logout-control.ts',
   'src/background.ts',
   'src/features/options/all-sites-row.ts',
@@ -30,6 +31,8 @@ const LOCALIZED_SOURCES = [
   'src/features/side-panel/voice.ts',
   'src/features/side-panel/chat-state.ts',
   'src/features/side-panel/bubbles.ts',
+  'src/features/side-panel/answerRating.ts',
+  'src/features/surface/errorScreen.ts',
   'src/features/side-panel/editableRewrite.ts',
   'src/features/side-panel/sources.ts',
   'src/features/side-panel/generatedFiles.ts',
@@ -56,7 +59,6 @@ const LOCALIZED_SOURCES = [
   'src/features/options/preference-rows.ts',
   'src/features/options/read-aloud-row.ts',
   'src/features/options/shortcuts-section.ts',
-  'src/features/onboarding/welcome-page.ts',
   'src/features/side-panel/onboardingPrompt.ts',
   'src/background/task-notifications.ts',
   'src/features/side-panel/autofillSummary.ts',

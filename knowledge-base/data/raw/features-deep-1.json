@@ -10800,7 +10800,7 @@
               "Mobile About you step",
               "First-run setup",
               "VS Code Get started walkthrough",
-              "Chrome welcome page"
+              "Chrome first-run pop-up"
             ],
             "summary": "First-run setup that asks a preferred name and what the person's work is, offers starter prompts, and leads into a first chat. Web (and desktop through it) has a two-step wizard at /welcome; mobile has a name and work step inside local-first setup; CLI, VS Code and Chrome have setup without a name step.",
             "purpose": {
@@ -10825,7 +10825,7 @@
                 "Mobile: first-run screens in apps/mobile/app/(public)/onboarding.tsx: intro, 'About you' step with fields 'Your name' and 'What best describes your work?', then device and model screens.",
                 "CLI: first run of agi shows 'Welcome to <product>' and the setup steps (apps/cli/src/onboarding.rs:795-1040).",
                 "VS Code: Welcome page walkthrough 'Get started with AGI Code' (apps/extension-vscode/package.json:816-890).",
-                "Chrome: welcome tab titled 'AGI in Chrome' and a side-panel onboarding prompt (apps/extension/src/welcome.ts; features/onboarding/welcome-page.ts)."
+                "Chrome: a one-time first-run toolbar pop-up with an Open side panel button and a side-panel onboarding prompt (apps/extension/src/first_run.ts; features/onboarding/installOffer.ts)."
               ],
               "prerequisites": [
                 "Web: signed in, current Terms accepted and adult eligibility confirmed, otherwise /welcome redirects to those pages (welcome/page.tsx:18-20); if onboarding is already completed it redirects to /chat (page.tsx:29-31).",
@@ -11030,9 +11030,9 @@
               },
               {
                 "kind": "screen",
-                "name": "Chrome welcome page",
-                "path": "apps/extension/src/features/onboarding/welcome-page.ts",
-                "role": "Welcome tab builder."
+                "name": "Chrome first-run pop-up",
+                "path": "apps/extension/src/features/onboarding/installOffer.ts",
+                "role": "Opens the one-time toolbar pop-up at install (first_run.html)."
               },
               {
                 "kind": "service",
@@ -11378,7 +11378,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:chrome",
-                "evidence": "welcome.ts and welcome-page.ts."
+                "evidence": "first_run.ts and installOffer.ts."
               }
             ],
             "unknowns": [
@@ -48380,7 +48380,7 @@
               "Whether the HTTP method for saving preferences is PUT or POST.",
               "Which VS Code UI creates schedules, if any.",
               "Whether Desktop (Tauri retained build) has a separate setup wizard; the public Desktop shows the web app (doc: AGENTS.md section 5).",
-              "Chrome welcome page contents (apps/extension/src/features/onboarding/welcome-page.ts) were not opened."
+              "Chrome first-run pop-up contents (apps/extension/src/first_run.ts) were not opened."
             ]
           }
         ]
@@ -69427,7 +69427,7 @@
               {
                 "kind": "screen",
                 "name": "Chrome Welcome page",
-                "path": "apps/extension/src/welcome.ts",
+                "path": "apps/extension/src/first_run.ts",
                 "role": "Welcome page logic; markup in welcome.html."
               },
               {
@@ -81404,7 +81404,7 @@
                 "Seeing at a glance what a model is for."
               ],
               "use_cases": [
-                "Web user types a letter with the short list open and lands in the catalogue filtered on it.",
+                "Web user types a letter with the picker open and the list narrows in place (D-2026-12-12-05).",
                 "Mobile user opens the sheet and types a provider name.",
                 "CLI user presses / to refocus search, types, then moves with Up and Down.",
                 "Chrome user opens All models, searches, and filters by a capability."

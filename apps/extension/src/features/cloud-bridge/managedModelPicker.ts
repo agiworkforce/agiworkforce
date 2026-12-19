@@ -3,7 +3,6 @@ import {
   CHAT_MODEL_TYPES,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   canAccessManualModelSelection,
-  canUseBillingPlanCapability,
   canAccessModelForSubscriptionTier,
   clampEffortToEntitlement,
   getBillingPlanPricing,
@@ -320,13 +319,6 @@ export function resolveSavedModelPick(
 export function getManagedModelBadgeLabel(modelId: string): string {
   if (modelId === 'auto') return AUTO_OPTION.label;
   return getModelMetadataById(modelId)?.name ?? modelId;
-}
-
-export function agiWorkUnlockPlanLabel(): string | undefined {
-  const tier = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((candidate) =>
-    canUseBillingPlanCapability(candidate, 'agi_work'),
-  );
-  return tier ? getBillingPlanPricing(tier).label : undefined;
 }
 
 function manualModelSelectionPlanLabel(): string | undefined {

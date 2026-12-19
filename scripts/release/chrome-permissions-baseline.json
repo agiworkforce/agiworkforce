@@ -25,6 +25,7 @@
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "approved": [
     "optional_permissions:history",
+    "permissions:webRequest",
     "host_permissions:http://*/*",
     "host_permissions:https://*/*"
   ],

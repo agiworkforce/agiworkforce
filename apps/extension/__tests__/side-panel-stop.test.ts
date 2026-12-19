@@ -386,6 +386,37 @@ describe('side panel Stop confirmation', () => {
     expect(sheet.querySelector('.sp-memory-list')?.childElementCount).toBe(0);
   });
 
+  it("offers the account's skills in the @ menu and applies the one picked", async () => {
+    chromeMock.skillReply = async () =>
+      new Response(
+        JSON.stringify({
+          skills: [
+            { name: 'release-notes', description: 'Write release notes', source: 'personal' },
+          ],
+        }),
+        { status: 200 },
+      );
+    const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+    input.focus();
+    input.value = 'Draft this @rel';
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const menu = document.getElementById('sp-mention-menu')!;
+    await vi.waitFor(() => expect(menu.textContent).toContain('release-notes'));
+    expect(menu.textContent).toContain(catalog.spMentionSkills.message);
+    const option = [...menu.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((node) =>
+      node.textContent?.includes('release-notes'),
+    )!;
+    option.click();
+    expect(input.value).toBe('Draft this ');
+    expect(menu.classList.contains('visible')).toBe(false);
+    await vi.waitFor(() =>
+      expect(document.getElementById('sp-attachment-bar')?.textContent ?? '').toContain(
+        'release-notes',
+      ),
+    );
+  });
+
   it.each([true, false])('discards a retired Skills response (success=%s)', async (success) => {
     let reply!: (response: Response) => void;
     chromeMock.skillReply = () => new Promise((resolve) => (reply = resolve));
@@ -620,6 +651,14 @@ describe('side panel Stop confirmation', () => {
       (button) => button.textContent === catalog.spAccountLogOut.message,
     );
     expect(logout).toBeDefined();
+    // The first press asks and says what logging out ends; nothing is stopped or revoked yet.
+    logout!.click();
+    expect(logout!.textContent).toBe(catalog.optLogoutConfirm.message);
+    expect(document.getElementById('sp-more-logout-note')!.textContent).toBe(
+      catalog.optLogoutAsk.message,
+    );
+    expect(account.revoke).not.toHaveBeenCalled();
+    expect(confirm).toBeUndefined();
     logout!.click();
     try {
       await vi.waitFor(() => expect(confirm).toBeDefined());
@@ -640,6 +679,24 @@ describe('side panel Stop confirmation', () => {
     expect(chats()).toHaveLength(1);
   });
 
+  it('lets the person take back a log out they began, with nothing ended', async () => {
+    await startRun();
+    account.revoke.mockClear();
+    document.getElementById('sp-menu-btn')!.click();
+    const items = () => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    const logout = items().find(
+      (button) => button.textContent === catalog.spAccountLogOut.message,
+    )!;
+    logout.click();
+    const cancel = items().find((button) => button.textContent === catalog.optLogoutCancel.message);
+    expect(cancel).toBeDefined();
+    cancel!.click();
+    expect(logout.textContent).toBe(catalog.spAccountLogOut.message);
+    expect(document.getElementById('sp-more-logout-note')!.hidden).toBe(true);
+    expect(cancel!.isConnected).toBe(false);
+    expect(account.revoke).not.toHaveBeenCalled();
+  });
+
   it('still signs out when foreground Stop fails', async () => {
     await startRun();
     account.revoke.mockClear();
@@ -648,6 +705,7 @@ describe('side panel Stop confirmation', () => {
     const logout = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
       (button) => button.textContent === catalog.spAccountLogOut.message,
     );
+    logout!.click();
     logout!.click();
     await vi.waitFor(() => expect(account.revoke).toHaveBeenCalledOnce());
   });
@@ -661,6 +719,7 @@ describe('side panel Stop confirmation', () => {
     const logout = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
       (button) => button.textContent === catalog.spAccountLogOut.message,
     );
+    logout!.click();
     logout!.click();
     await vi.waitFor(() => expect(confirm).toBeDefined());
     await changeOwner('replacement-session');

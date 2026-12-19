@@ -22,7 +22,6 @@ import {
   BROWSER_CONTROL_CONSENT_HEADLINE,
 } from '../computer-use/browserControlConsent';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
-import { WORKER_RESTARTED_REASON } from '../computer-use/runMarker';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
@@ -598,6 +597,19 @@ export const COMPUTER_USE_PANEL_CSS = `
     margin-bottom: 4px;
   }
 
+  .sp-cu-approval-details {
+    color: var(--agi-ext-text-muted);
+    font-size: var(--type-caption-size);
+    margin-bottom: 8px;
+  }
+  .sp-cu-approval-details summary { cursor: pointer; }
+  .sp-cu-approval-details code {
+    display: block;
+    margin-top: 4px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
   .sp-cu-approval-desc {
     color: var(--agi-ext-text-muted);
     font-size: var(--type-caption-size);
@@ -728,6 +740,17 @@ export const COMPUTER_USE_PANEL_CSS = `
   .sp-browser-turn__notice:empty { display: none; }
   .sp-browser-turn__error { color: var(--agi-ext-danger-text); }
   .sp-browser-turn__error:empty { display: none; }
+  /* A site, start or history card waits on the person like the step card above, so it takes the
+     same frame instead of reading as loose transcript text under a rule. */
+  .sp-agent-approval.sp-browser-grant {
+    margin-top: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--agi-ext-warning-border);
+    border-radius: var(--corner-field);
+    background: var(--agi-ext-warning-bg);
+  }
+  .sp-browser-grant .sp-agent-approval__summary { font-weight: 600; }
+  .sp-browser-grant:focus:not(:focus-visible) { outline: none; }
   .sp-browser-grant__body { color: var(--agi-ext-text-muted); }
   .sp-browser-grant__goal {
     color: var(--agi-ext-text);
@@ -806,43 +829,7 @@ const BANNER_PRESENTATION: Record<PanelNoticeKind, { title: string; icon: string
     },
   };
 
-/**
- * User-facing copy for each way a run can end. The background broadcasts a
- * machine reason on `AGI_CU_STATE`; without this the panel silently dropped
- * back to idle and the user was never told why the agent stopped driving.
- */
-const CANCELLATION_REASON_COPY: Record<string, string> = {
-  account_changed:
-    'The signed-in AGI Cloud account changed, so the run was stopped. Sign in again and start the task again to continue.',
-  debugger_detached:
-    'You dismissed Chrome’s browser-debugging bar for this tab, so the run was stopped. Start the task again to let AGI continue; Chrome shows the bar while it has control.',
-  panel_closed: 'The side panel closed, so the run was stopped.',
-  site_access_withdrawn:
-    'Access to this site was withdrawn, so the run was stopped. The site was removed from your approved sites, its browser control was revoked, or your administrator blocked it. Approve the site again in the Computer use tab, then start the task again.',
-  site_blocked_by_user:
-    'The page moved to a site you blocked, so the run was stopped before acting. Unblock the site in the extension options if you want AGI to work there.',
-  site_blocked_by_policy:
-    'The page moved to a site your administrator’s policy does not allow, so the run was stopped before acting.',
-  site_declined:
-    'You did not allow AGI to work on the site the page moved to, so the run was stopped.',
-  site_local_page:
-    'The page moved to a local or private-network page that has not been approved, so the run was stopped before acting.',
-  site_not_approved:
-    'The page moved to a site AGI has not been given access to, so the run was stopped before acting. Turn on “Let AGI work on any website” and start the task again.',
-  superseded: 'A newer run replaced this one.',
-  tab_intent_changed:
-    'The tab left the page this run was approved for, so the run was stopped before acting. Go back to that page and start the task again.',
-  tab_removed: 'The tab this run was driving was closed.',
-  takeover_expired: `The page was not handed back within ${USER_TAKEOVER_MAX_MINUTES} minutes, so the task ended and AGI let go of the tab. Start the task again to continue.`,
-  user_cleared: 'The run was stopped when the log was cleared.',
-  user_stopped: 'You stopped the run.',
-  [WORKER_RESTARTED_REASON]:
-    'Chrome stopped the extension in the background, so this task ended and nothing more will happen on the page. Start the task again to continue.',
-};
-
-export function describeCancellationReason(reason: unknown): string | null {
-  return typeof reason === 'string' ? (CANCELLATION_REASON_COPY[reason] ?? null) : null;
-}
+export { describeCancellationReason } from '../computer-use/browserTaskResult';
 
 /**
  * How long the panel waits for any sign of life from an owned run before it
@@ -876,6 +863,8 @@ export interface BrowserApprovalCardOptions {
   /** The label of the approving button; the other is Skip. */
   allowLabel?: string;
   description: string;
+  /** Technical detail of the target (the selector the step was given), shown folded under the card. */
+  details?: string;
   canAllowForTask: boolean;
   upload?: { binding: BrowserUploadBinding; assertCurrent: () => void | Promise<void> };
   isCurrent: (binding: BrowserUploadBinding) => boolean;
@@ -895,6 +884,19 @@ export interface BrowserApprovalCard {
 }
 
 let approvalCardSequence = 0;
+
+/**
+ * Where an upload's files go, in the card's words: the page's site, or for a form from another site
+ * shown inside the page, that site and the page it sits in.
+ */
+export function uploadRecipient(binding: BrowserUploadBinding): string {
+  const page = new URL(binding.tabUrl).origin;
+  if (!binding.destinationUrl) return page;
+  const destination = new URL(binding.destinationUrl).origin;
+  return destination === page
+    ? page
+    : `${destination}, a form from another site shown inside ${page}`;
+}
 
 export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): BrowserApprovalCard {
   const { description, canAllowForTask, resolve, upload } = options;
@@ -956,7 +958,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
     filePreview.className = 'sp-cu-approval-desc';
     filePreview.setAttribute('aria-live', 'polite');
     cardTitle.textContent = 'Approve file upload';
-    cardDesc.textContent = `${description}\n\nAllow sends the selected files to AGI Cloud for inspection, then sends their approved contents to ${new URL(upload.binding.tabUrl).origin}. Choosing files sends nothing.`;
+    cardDesc.textContent = `${description}\n\nAllow sends the selected files to AGI Cloud for inspection, then sends their approved contents to ${uploadRecipient(upload.binding)}. Choosing files sends nothing.`;
     allowBtn.disabled = true;
     fileInput.addEventListener('change', () => {
       selectedFiles = Array.from(fileInput.files ?? []);
@@ -1092,6 +1094,16 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   btns.appendChild(denyBtn);
   card.appendChild(cardTitle);
   card.appendChild(cardDesc);
+  if (options.details) {
+    const details = document.createElement('details');
+    details.className = 'sp-cu-approval-details';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Details';
+    const code = document.createElement('code');
+    code.textContent = options.details;
+    details.append(summary, code);
+    card.appendChild(details);
+  }
   if (fileInput && filePreview) {
     card.appendChild(fileInput);
     card.appendChild(filePreview);
@@ -1182,7 +1194,6 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   const MODE_COPY: Record<BrowserPermissionMode, { label: string; tooltip: string }> = {
     ask: { label: t('spAutonomyAskFirst'), tooltip: t('spAutonomyAskFirstTooltip') },
     auto: { label: t('spAutonomyAuto'), tooltip: t('spAutonomyAutoTooltip') },
-    full: { label: t('spAutonomyFullAccess'), tooltip: t('spAutonomyFullAccessTooltip') },
     yolo: { label: t('spAutonomyYolo'), tooltip: t('spAutonomyYoloTooltip') },
   };
 
@@ -1192,10 +1203,12 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   const modeSelect = document.createElement('select');
   modeSelect.id = 'sp-cu-mode-select';
   modeSelect.setAttribute('aria-label', t('spAutonomyMenuHeading'));
-  for (const mode of ['ask', 'auto', 'full', 'yolo'] as const) {
+  for (const mode of ['auto', 'ask', 'yolo'] as const) {
     const option = document.createElement('option');
     option.value = mode;
     option.textContent = MODE_COPY[mode].label;
+    // YOLO is shown only while an unattended run holds it; it is not offered as a choice.
+    option.hidden = mode === 'yolo';
     modeSelect.appendChild(option);
   }
 
@@ -1493,9 +1506,16 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     const generation = activeRunGeneration;
     const revision = runStateRevision;
     const [state, windowId] = await Promise.all([readBackgroundRunState(), hostWindow]);
-    if (state?.success !== true || state.running !== true || typeof state.runId !== 'string')
-      return;
-    if (typeof state.windowId === 'number' && state.windowId !== windowId) return;
+    if (state?.success !== true || state.running !== true) return;
+    // Only a run of this tab's own kind is taken back here: a chat's task, or one bound to a chat's
+    // history, is shown in that chat's turn instead.
+    const run = (state.runs ?? []).find(
+      (entry) =>
+        entry.chatLinked !== true &&
+        entry.historyConversationId === undefined &&
+        (typeof entry.windowId !== 'number' || entry.windowId === windowId),
+    );
+    if (!run) return;
     if (
       panelClosed ||
       activeRunId ||
@@ -1503,14 +1523,11 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
       runStateRevision !== revision
     )
       return;
-    setRunState(
-      true,
-      state.runId,
-      typeof state.runGeneration === 'number' ? state.runGeneration : undefined,
-    );
-    if (!ownsRun(state.runId)) return;
+    setRunState(true, run.runId, run.runGeneration);
+    if (!ownsRun(run.runId)) return;
     showHandoffBanner(RUN_RECOVERED_MESSAGE, 'run_stopped');
-    if (state.paused === true) setPaused(true, state.pauseReason);
+    if (run.status === 'paused')
+      setPaused(true, state.runId === run.runId ? state.pauseReason : undefined);
   }
 
   async function requestCancellation(

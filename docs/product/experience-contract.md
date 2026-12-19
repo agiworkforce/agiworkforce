@@ -536,7 +536,6 @@ excluded (117 files).
   palette, onboarding).
 - Options page (`manifest.json:86`, `apps/extension/src/options.html`), sections
   in `apps/extension/src/features/options/`.
-- Welcome page (`apps/extension/src/welcome.html`).
 - In-page panel drawn over a site (`apps/extension/src/features/content/in-page-panel/`).
 
 **VS Code.** From `apps/extension-vscode/package.json` `contributes` and the

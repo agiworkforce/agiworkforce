@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { getMessagePolicy } from '../src/background/policy';
 import {
-  ComputerUseRunCancelledError,
   ComputerUseRunCoordinator,
+  ComputerUseSlotQueue,
   ComputerUseStartCoordinator,
+  ComputerUseTabBusyError,
 } from '../src/features/computer-use/runOwnership';
 
 const OWNER_A = { accountId: 'user-a', authIncarnation: 'session-a' } as const;
@@ -17,7 +18,7 @@ const backgroundSource = readFileSync(resolve(here, '../src/background.ts'), 'ut
 const sidePanelSource = readFileSync(resolve(here, '../src/side_panel.ts'), 'utf8');
 
 describe('computer-use run ownership coordinator', () => {
-  it('supersedes A atomically and makes every delayed A broadcast stale', () => {
+  it('runs tasks on two tabs side by side, each with its own lease', () => {
     const coordinator = new ComputerUseRunCoordinator();
     const runA = coordinator.begin({
       runId: 'run-a',
@@ -28,8 +29,6 @@ describe('computer-use run ownership coordinator', () => {
       authOwner: OWNER_A,
       credential: 'credential-a',
     });
-    const publish = vi.fn();
-
     const runB = coordinator.begin({
       runId: 'run-b',
       generation: 2,
@@ -40,20 +39,41 @@ describe('computer-use run ownership coordinator', () => {
       credential: 'credential-b',
     });
 
-    if (coordinator.isCurrent(runA)) publish('stale-a-result');
-    if (coordinator.isCurrent(runB)) publish('current-b-result');
-
-    expect(runA.controller.signal.aborted).toBe(true);
-    expect(runA.controller.signal.reason).toBeInstanceOf(ComputerUseRunCancelledError);
+    expect(coordinator.isCurrent(runA)).toBe(true);
+    expect(coordinator.isCurrent(runB)).toBe(true);
+    expect(coordinator.forTab(11)).toBe(runA);
+    expect(coordinator.forTab(12)).toBe(runB);
+    expect(coordinator.all()).toEqual([runA, runB]);
     expect(runA.initialCredential).toBe('credential-a');
-    expect(coordinator.getActive()).toBe(runB);
-    expect(publish).toHaveBeenCalledOnce();
-    expect(publish).toHaveBeenCalledWith('current-b-result');
   });
 
-  it('does not let a stale panel stop the newer run', () => {
+  it('refuses a second task on a tab a task holds, and never stops the first', () => {
     const coordinator = new ComputerUseRunCoordinator();
-    coordinator.begin({
+    const runA = coordinator.begin({
+      runId: 'run-a',
+      generation: 1,
+      tabId: 11,
+      tabIntentUrl: 'https://example.com/a',
+      authOwner: OWNER_A,
+      credential: 'credential-a',
+    });
+    expect(() =>
+      coordinator.begin({
+        runId: 'run-b',
+        generation: 2,
+        tabId: 11,
+        tabIntentUrl: 'https://example.com/a',
+        authOwner: OWNER_A,
+        credential: 'credential-a',
+      }),
+    ).toThrow(ComputerUseTabBusyError);
+    expect(coordinator.isCurrent(runA)).toBe(true);
+    expect(runA.controller.signal.aborted).toBe(false);
+  });
+
+  it('cancels one run and leaves the other running', () => {
+    const coordinator = new ComputerUseRunCoordinator();
+    const runA = coordinator.begin({
       runId: 'run-a',
       generation: 1,
       tabId: 11,
@@ -70,9 +90,37 @@ describe('computer-use run ownership coordinator', () => {
       credential: 'credential-b',
     });
 
-    expect(coordinator.cancel('user_stopped', 'run-a')).toBeNull();
+    expect(coordinator.cancel('user_stopped', 'run-a')).toBe(runA);
+    expect(runA.controller.signal.aborted).toBe(true);
+    expect(() => coordinator.assertCurrent(runA)).toThrow();
     expect(coordinator.isCurrent(runB)).toBe(true);
     expect(runB.controller.signal.aborted).toBe(false);
+    expect(coordinator.cancel('user_stopped', 'run-a')).toBeNull();
+  });
+
+  it('never moves a task into a tab another task holds', () => {
+    const coordinator = new ComputerUseRunCoordinator();
+    const runA = coordinator.begin({
+      runId: 'run-a',
+      generation: 1,
+      tabId: 11,
+      windowId: 4,
+      tabIntentUrl: 'https://example.com/a',
+      authOwner: OWNER_A,
+      credential: 'credential-a',
+    });
+    coordinator.begin({
+      runId: 'run-b',
+      generation: 2,
+      tabId: 12,
+      windowId: 4,
+      tabIntentUrl: 'https://example.com/b',
+      authOwner: OWNER_A,
+      credential: 'credential-a',
+    });
+    coordinator.setActionInFlight(runA, true);
+    expect(() => coordinator.beginTabTransition(runA, 12)).toThrow(ComputerUseTabBusyError);
+    expect(runA.tabId).toBe(11);
   });
 
   it('tracks the completion promise instead of detaching unowned work', () => {
@@ -122,7 +170,18 @@ describe('computer-use deferred admission ownership', () => {
     releaseAdmission();
 
     await expect(deferredAdmission).resolves.toBeNull();
-    expect(runs.getActive()).toBeNull();
+    expect(runs.size).toBe(0);
+  });
+
+  it('admits exactly one of two simultaneous starts on the same tab', () => {
+    const starts = new ComputerUseStartCoordinator();
+    starts.begin('cu_run_first', 1, 11);
+    expect(() => starts.begin('cu_run_second', 2, 11)).toThrow(ComputerUseTabBusyError);
+    expect(starts.isCurrent('cu_run_first', 1)).toBe(true);
+    expect(starts.isCurrent('cu_run_second', 2)).toBe(false);
+    // A start on another tab is admitted alongside.
+    starts.begin('cu_run_third', 3, 12);
+    expect(starts.isCurrent('cu_run_third', 3)).toBe(true);
   });
 
   it('a stale panel cannot cancel a newer pending admission', () => {
@@ -144,7 +203,7 @@ describe('computer-use cancellation policy', () => {
 
   it('reasserts Managed Cloud owner and tab intent before credential egress', async () => {
     expect(backgroundSource).toMatch(
-      /const context = await getManagedCloudAuthContext\(\)[\s\S]*sameManagedCloudOwner\(lease\.authOwner, context\.owner\)/,
+      /context = await getManagedCloudAuthContextOrThrow\(\)[\s\S]*sameManagedCloudOwner\(lease\.authOwner, context\.owner\)/,
     );
     const program = ts.createSourceFile(
       'background.ts',
@@ -193,11 +252,9 @@ describe('computer-use cancellation policy', () => {
     );
   });
 
-  it('publishes the old run stop when a replacement start supersedes it', () => {
-    expect(backgroundSource).toContain("cancelActiveComputerUseRun('superseded');");
-    expect(backgroundSource).not.toContain(
-      "cancelActiveComputerUseRun('superseded', undefined, false)",
-    );
+  it('a new start never stops a task on another tab or the same tab', () => {
+    expect(backgroundSource).not.toContain("cancelActiveComputerUseRun('superseded'");
+    expect(backgroundSource).toMatch(/computerUseRuns\.forTab\(cuTabId\)[\s\S]*tabBusy: true/);
   });
 
   it('wires the panel-owned id through pending admission into the active lease', () => {
@@ -205,7 +262,41 @@ describe('computer-use cancellation policy', () => {
       /requestedRunId = `cu_run_\$\{crypto\.randomUUID\(\)\}`[\s\S]*setRunState\(true, requestedRunId\)[\s\S]*type: 'AGI_START_COMPUTER_USE',[\s\S]*runId: requestedRunId/,
     );
     expect(backgroundSource).toMatch(
-      /computerUseStarts\.begin\(cuRunId, startGeneration\)[\s\S]*clearPendingComputerUseStart\(cuRunId\)[\s\S]*const lease = computerUseRuns\.begin\(\{[\s\S]*runId: cuRunId/,
+      /computerUseStarts\.begin\(cuRunId, startGeneration, cuTabId\)[\s\S]*clearPendingComputerUseStart\(cuRunId\)[\s\S]*lease = computerUseRuns\.begin\(\{[\s\S]*runId: cuRunId/,
     );
+  });
+});
+
+describe('browser task slots', () => {
+  it('starts up to the limit, queues the rest in order and starts the next when one ends', async () => {
+    let limit = 2;
+    const slots = new ComputerUseSlotQueue(() => limit);
+    const started: string[] = [];
+    for (const runId of ['a', 'b', 'c', 'd'])
+      void slots.acquire(runId).then(
+        () => started.push(runId),
+        () => undefined,
+      );
+    await Promise.resolve();
+    expect(started).toEqual(['a', 'b']);
+    expect(slots.queued()).toEqual(['c', 'd']);
+    expect(slots.position('d')).toBe(2);
+
+    expect(slots.release('a')).toEqual(['c']);
+    await Promise.resolve();
+    expect(started).toEqual(['a', 'b', 'c']);
+    expect(slots.position('d')).toBe(1);
+
+    limit = 3;
+    expect(slots.pump()).toEqual(['d']);
+  });
+
+  it('takes a stopped start out of line without giving it a slot', async () => {
+    const slots = new ComputerUseSlotQueue(() => 1);
+    await slots.acquire('a');
+    const waiting = slots.acquire('b');
+    expect(slots.withdraw('b', new Error('stopped'))).toBe(true);
+    await expect(waiting).rejects.toThrow('stopped');
+    expect(slots.release('a')).toEqual([]);
   });
 });

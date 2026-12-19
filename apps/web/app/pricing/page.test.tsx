@@ -229,7 +229,10 @@ vi.mock('@features/billing/components/UpgradeWaitlistDialog', () => ({
 }));
 
 import { toast } from 'sonner';
-import { UpgradeAccessRequiredError } from '@features/billing/services/stripe-payments';
+import {
+  AgeConfirmationRequiredError,
+  UpgradeAccessRequiredError,
+} from '@features/billing/services/stripe-payments';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import PricingPage from './page';
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
@@ -658,9 +661,100 @@ describe('PricingPage', () => {
     await waitFor(() => expect(teamCta).toBeEnabled());
     fireEvent.click(teamCta);
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Checkout is unavailable.');
     expect(screen.queryByText('Waitlist for team')).toBeNull();
     await waitFor(() => expect(teamCta).toBeEnabled());
+  });
+
+  it('restores the button and says what happened when checkout answers with a server error', async () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    waitlistMocks.resolveStatus.mockResolvedValue({
+      joinedPlans: ['basic'],
+      upgradeGateEnabled: true,
+      accessGranted: true,
+    });
+    stripeMocks.upgradeToBasicPlan.mockRejectedValueOnce(
+      new Error('Basic checkout could not be started. Nothing was charged. Please try again.'),
+    );
+    serveBasicCheckoutPricing();
+
+    render(<PricingPage />);
+
+    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
+    await waitFor(() => expect(basicCta).toBeEnabled());
+    fireEvent.click(basicCta);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nothing was charged');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeEnabled());
+  });
+
+  it('restores the buttons when the access check itself fails, instead of leaving them dimmed', async () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    waitlistMocks.resolveStatus.mockResolvedValue({
+      joinedPlans: [],
+      upgradeGateEnabled: false,
+      accessGranted: false,
+    });
+    serveBasicCheckoutPricing();
+
+    render(<PricingPage />);
+
+    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
+    await waitFor(() => expect(basicCta).toBeEnabled());
+    waitlistMocks.resolveStatus.mockRejectedValueOnce(new Error('Gateway Timeout'));
+    fireEvent.click(basicCta);
+
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeEnabled());
+  });
+
+  it('sends an account that has not confirmed its age to /login/complete before Stripe, and back to /pricing', async () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    waitlistMocks.resolveStatus.mockResolvedValue({
+      joinedPlans: ['basic'],
+      upgradeGateEnabled: true,
+      accessGranted: true,
+    });
+    stripeMocks.upgradeToBasicPlan.mockRejectedValueOnce(
+      new AgeConfirmationRequiredError('Confirm your age to continue.'),
+    );
+    serveBasicCheckoutPricing();
+
+    render(<PricingPage />);
+
+    const basicCta = await screen.findByRole('button', { name: 'basicCta' });
+    await waitFor(() => expect(basicCta).toBeEnabled());
+    fireEvent.click(basicCta);
+
+    await waitFor(() =>
+      expect(routerMocks.push).toHaveBeenCalledWith('/login/complete?redirectTo=%2Fpricing'),
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows a paying account a billing path on the Free card, not an enabled Start free link', () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    testState.billing = { plan: 'pro', status: 'active' };
+    testState.account.subscription = {
+      tier: 'pro',
+      status: 'active',
+      subscription_source: 'stripe',
+    };
+
+    render(<PricingPage />);
+
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'freeCtaPaid' })).toHaveAttribute(
+      'href',
+      '/settings/billing',
+    );
+  });
+
+  it('keeps Start free for a signed-out visitor', () => {
+    render(<PricingPage />);
+
+    expect(screen.getByRole('link', { name: 'freeCta' })).toBeInTheDocument();
   });
 
   function serveBasicCheckoutPricing() {

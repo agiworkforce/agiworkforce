@@ -22,12 +22,16 @@ vi.mock('@/lib/services/notification-service', () => ({
 }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
-  isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_pro',
+  isPriceIdRegistered: (priceId: string | null | undefined) =>
+    priceId === 'price_pro' || priceId === 'price_basic',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_pro' ? 'premium' : null,
+    priceId === 'price_pro' ? 'premium' : priceId === 'price_basic' ? 'basic' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
     !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
-  getTierMapping: () => ({ price_pro: { tier: 'premium', interval: 'monthly' } }),
+  getTierMapping: () => ({
+    price_pro: { tier: 'premium', interval: 'monthly' },
+    price_basic: { tier: 'basic', interval: 'monthly' },
+  }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -379,14 +383,37 @@ describe('the two event types Stripe sends as aliases of a branch already covere
     vi.clearAllMocks();
   });
 
-  it('provisions nothing until an upgrade stops being pending', async () => {
+  it('provisions nothing until an upgrade stops being pending, yet keeps the billed plan in step', async () => {
+    // Stripe's shape for an unpaid upgrade: the subscription still carries the billed plan's
+    // items and metadata, and the upgrade sits in `pending_update` (seen 2026-12-13,
+    // evt_1Um9R20zEfO6BZMhGbVh75YC). A cancellation made meanwhile must still reach the row.
     const pending = makeStatefulDb(seededSubscription({ plan_tier: 'basic' }));
     await dispatchStripeEvent(pending.db, stripeStub, {
-      ...eventFor('customer.subscription.pending_update_applied', NOW + 1),
-      data: { object: { ...stripeSubscription, pending_update: { expires_at: NOW + 60 } } },
+      ...eventFor('customer.subscription.updated', NOW + 1),
+      data: {
+        object: {
+          ...stripeSubscription,
+          metadata: { user_id: 'user_1', plan_tier: 'basic' },
+          items: { data: [{ price: { id: 'price_basic' }, quantity: 1 }] },
+          cancel_at_period_end: true,
+          canceled_at: NOW + 1,
+          pending_update: {
+            expires_at: NOW + 60,
+            metadata: { user_id: 'user_1', plan_tier: 'pro' },
+            subscription_items: [{ price: { id: 'price_pro' }, quantity: 1 }],
+          },
+        },
+      },
     } as unknown as Stripe.Event);
     expect(pending.table[0]!.plan_tier).toBe('basic');
-    expect(subscriptionServiceMocks.allocateCreditsForPeriod).not.toHaveBeenCalled();
+    expect(pending.table[0]!.cancel_at_period_end).toBe(true);
+    expect(pending.table[0]!.canceled_at).toBe(new Date((NOW + 1) * 1000).toISOString());
+    // Credits follow the billed plan on every update; the unpaid plan never reaches them.
+    for (const call of subscriptionServiceMocks.allocateCreditsForPeriod.mock.calls) {
+      expect(call[2]).toBe('basic');
+    }
+    expect(subscriptionServiceMocks.carryCreditsForUpgradePeriod).not.toHaveBeenCalled();
+    expect(subscriptionServiceMocks.resetCreditsForNewPeriod).not.toHaveBeenCalled();
 
     const applied = makeStatefulDb(seededSubscription({ plan_tier: 'basic' }));
     await dispatchStripeEvent(

@@ -2952,7 +2952,7 @@
               {
                 "kind": "screen",
                 "name": "Chrome Welcome page",
-                "path": "apps/extension/src/welcome.ts",
+                "path": "apps/extension/src/first_run.ts",
                 "role": "Welcome page logic; markup in welcome.html."
               },
               {

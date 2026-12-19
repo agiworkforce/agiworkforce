@@ -7,6 +7,7 @@ const stripeMocks = vi.hoisted(() => ({
   expireCheckoutSession: vi.fn(),
   retrieveCheckoutSession: vi.fn(),
   createCustomer: vi.fn(),
+  retrieveCustomer: vi.fn(),
   listSubscriptions: vi.fn(),
 }));
 
@@ -36,6 +37,10 @@ const priceMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
@@ -83,7 +88,7 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
 vi.mock('stripe', () => ({
   default: class StripeMock {
     static errors = stripeErrors;
-    customers = { create: stripeMocks.createCustomer };
+    customers = { create: stripeMocks.createCustomer, retrieve: stripeMocks.retrieveCustomer };
     subscriptions = { list: stripeMocks.listSubscriptions };
     checkout = {
       sessions: {
@@ -149,6 +154,7 @@ describe('POST /api/checkout with Premium seats', () => {
     priceMocks.select.mockImplementation(async (plan) =>
       plan === 'team_premium' ? PREMIUM : STANDARD,
     );
+    stripeMocks.retrieveCustomer.mockImplementation(async (id: string) => ({ id }));
     stripeMocks.createCustomer.mockResolvedValue({ id: 'cus_owner' });
     stripeMocks.listSubscriptions.mockResolvedValue({ data: [] });
     stripeMocks.listCheckoutSessions.mockResolvedValue({ data: [] });

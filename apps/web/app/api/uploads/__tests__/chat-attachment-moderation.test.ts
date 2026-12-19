@@ -10,6 +10,7 @@ const {
   mockCopyPrivateObjectIfUnchanged,
   mockPutPrivateObject,
   mockDeletePrivateObject,
+  mockHeadPrivateObject,
   mockInsertMediaAsset,
   mockGetMediaAssetByStoragePathname,
   mockGetMediaAssetByContentHash,
@@ -32,6 +33,7 @@ const {
     mockCopyPrivateObjectIfUnchanged: vi.fn(),
     mockPutPrivateObject: vi.fn(async () => ({ key: 'sealed' })),
     mockDeletePrivateObject: vi.fn(),
+    mockHeadPrivateObject: vi.fn(),
     mockInsertMediaAsset: vi.fn(),
     mockGetMediaAssetByStoragePathname: vi.fn(),
     mockGetMediaAssetByContentHash: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
   getBoundedPrivateObject: mockGetBoundedPrivateObject,
   copyPrivateObjectIfUnchanged: mockCopyPrivateObjectIfUnchanged,
   deletePrivateObject: mockDeletePrivateObject,
+  headPrivateObject: mockHeadPrivateObject,
   StoredObjectTooLargeError,
   deleteObject: vi.fn(),
   getObject: vi.fn(),
@@ -117,6 +120,7 @@ beforeEach(() => {
   mockCopyPrivateObjectIfUnchanged.mockResolvedValue(true);
   mockInsertMediaAsset.mockResolvedValue('asset-1');
   mockDeletePrivateObject.mockResolvedValue(undefined);
+  mockHeadPrivateObject.mockResolvedValue(true);
   loggerMock.error.mockClear();
 });
 
@@ -281,8 +285,37 @@ describe('POST /api/uploads/chat-attachment/complete · content deduplication', 
         url: '/api/files/asset-existing',
       },
     });
+    expect(mockHeadPrivateObject).toHaveBeenCalledWith(`${STORAGE_KEY}.scanned`);
     expect(mockInsertMediaAsset).not.toHaveBeenCalled();
     expect(mockPutPrivateObject).not.toHaveBeenCalled();
+    expect(mockDeletePrivateObject).toHaveBeenCalledWith(STORAGE_KEY);
+  });
+
+  it('stores the bytes again under the same asset when its stored copy is gone', async () => {
+    mockGetMediaAssetByContentHash.mockResolvedValue({
+      id: 'asset-existing',
+      userId: 'user-abc',
+      kind: 'image',
+      mimeType: 'image/png',
+      byteSize: PNG_BYTES.byteLength,
+      storageUrl: `${STORAGE_KEY}.scanned`,
+      storagePathname: `${STORAGE_KEY}.scanned`,
+      metadata: { filename: 'already-here.png' },
+      deletedAt: null,
+    });
+    mockHeadPrivateObject.mockResolvedValue(false);
+
+    const response = await POST(completeRequest());
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      attachment: { id: 'asset-existing', url: '/api/files/asset-existing' },
+    });
+    expect(mockPutPrivateObject).toHaveBeenCalledOnce();
+    expect(mockPutPrivateObject).toHaveBeenCalledWith(
+      expect.objectContaining({ key: `${STORAGE_KEY}.scanned`, contentType: 'image/png' }),
+    );
+    expect(mockInsertMediaAsset).not.toHaveBeenCalled();
     expect(mockDeletePrivateObject).toHaveBeenCalledWith(STORAGE_KEY);
   });
 

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   normalizeManagedCloudOwner,
   sameManagedCloudOwner,
@@ -25,6 +25,11 @@ import { CHAT_SEARCH_HISTORY_TOOL } from '../src/features/computer-use/historySe
 import type { ChromeManagedToolHandoffOutcome } from '../src/features/cloud-bridge/managedChatHandler';
 import type { ToolCall, CallerToolContinuation } from '../src/features/computer-use/toolHandoff';
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
+import {
+  browserTaskOutcomeText,
+  buildBrowserTaskToolResult,
+} from '../src/features/computer-use/browserTaskResult';
+import { BrowserRunActivityTranslator } from '../src/features/computer-use/browserTurnActivity';
 
 const source = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../src/background.ts'),
@@ -39,9 +44,13 @@ const CALLS: ToolCall[] = [
   { id: 'call_1', type: 'function', function: { name: CHAT_READ_PAGE_TOOL, arguments: '{}' } },
 ];
 
-function bridge(sendMessage = vi.fn(async () => undefined)) {
+function bridge(
+  sendMessage = vi.fn(async () => undefined),
+  activeChatStreams: Map<string, Record<string, unknown>> = new Map(),
+  appendDetachedBrowserRunEvents = vi.fn(async () => true),
+) {
   const compiled = ts.transpileModule(
-    `${source.slice(start, end)}\nreturn { requestChatToolHandoff, resolveChatToolHandoff, bindCallerBrowserTask, pending: pendingChatToolHandoffs };`,
+    `${source.slice(start, end)}\nreturn { requestChatToolHandoff, resolveChatToolHandoff, bindCallerBrowserTask, adoptPendingChatToolHandoffs, linkedBrowserRunsFor, pending: pendingChatToolHandoffs };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   const dependencies = {
@@ -88,6 +97,14 @@ function bridge(sendMessage = vi.fn(async () => undefined)) {
     MAX_CHAT_TOOL_CALLS_PER_HANDOFF,
     MAX_CHAT_TOOL_RESULT_CHARS,
     CHAT_TOOL_HANDOFF_TIMEOUT_MS,
+    // The toolbar hint for steps waiting on a closed panel reads the worker's open replies.
+    activeChatStreams,
+    t: (key: string) => key,
+    buildBrowserTaskToolResult,
+    browserTaskOutcomeText,
+    BrowserRunActivityTranslator,
+    appendDetachedBrowserRunEvents,
+    logger: { warn: vi.fn() },
   };
   // llm-guardrail-allow: executes repository-owned extension code inside this isolated test fixture.
   const api = new Function(...Object.keys(dependencies), compiled.outputText)(
@@ -115,14 +132,197 @@ function bridge(sendMessage = vi.fn(async () => undefined)) {
       ): void;
     };
     resolveChatToolHandoff(message: Record<string, unknown>): boolean;
+    adoptPendingChatToolHandoffs(
+      active: Record<string, unknown>,
+      streamId: string,
+      clientInstanceId: string,
+    ): unknown[];
+    linkedBrowserRunsFor(active: Record<string, unknown>): unknown[];
     pending: Map<string, unknown>;
   };
-  return { ...api, sendMessage, authority: dependencies.assertCallerConversationAuthority };
+  return {
+    ...api,
+    sendMessage,
+    appendDetachedBrowserRunEvents,
+    authority: dependencies.assertCallerConversationAuthority,
+  };
 }
 
 function activeStream() {
   return { owner: OWNER, clientInstanceId: 'panel-a', controller: new AbortController() };
 }
+
+describe('a browser task a reply started, when its side panel closes', () => {
+  const taskCalls = [
+    {
+      ...CALLS[0]!,
+      id: 'call_task',
+      function: { name: CHAT_BROWSER_TASK_TOOL, arguments: '{"goal":"Create the contact"}' },
+    },
+  ];
+
+  function linkedTask(streams: Map<string, Record<string, unknown>>) {
+    const b = bridge(
+      vi.fn(async () => undefined),
+      streams,
+    );
+    const active = {
+      ...activeStream(),
+      streamId: 'stream-task',
+      historyConversationId: 'conv-task',
+    };
+    streams.set('panel-a:stream-task', active);
+    // A plain reply: no durable caller checkpoint, yet its browser task is linked to the step.
+    const outcome = b.requestChatToolHandoff(active, 'stream-task', taskCalls);
+    const sent = b.sendMessage.mock.calls[0]![0] as Record<string, unknown>;
+    const task = b.bindCallerBrowserTask(
+      {
+        handoffId: sent.handoffId,
+        toolCallId: 'call_task',
+        clientInstanceId: 'panel-a',
+        streamId: 'stream-task',
+      },
+      OWNER,
+      'cu_run_linked',
+    ) as ReturnType<ReturnType<typeof bridge>['bindCallerBrowserTask']> & {
+      custody: boolean;
+      noteStep(step: never): void;
+      settle(outcome: Record<string, unknown>): void;
+    };
+    return { b, active, outcome, task, handoffId: sent.handoffId as string };
+  }
+
+  it('answers the step with what the task did, and never hands it out to be run again', async () => {
+    // The step labels are translated strings.
+    vi.stubGlobal('chrome', { i18n: { getMessage: (key: string) => key } });
+    onTestFinished(() => vi.unstubAllGlobals());
+    const streams = new Map<string, Record<string, unknown>>();
+    const { b, active, outcome, task, handoffId } = linkedTask(streams);
+    expect(task.custody).toBe(false);
+    await expect(task.assertAuthority()).resolves.toBeUndefined();
+
+    active.panelDetached = true;
+    active.panelGone = true;
+    // A reopened panel adopting the reply is not given the step: its task already ran.
+    expect(b.adoptPendingChatToolHandoffs(active, 'stream-task', 'panel-b')).toEqual([]);
+    expect(b.linkedBrowserRunsFor(active)).toHaveLength(1);
+
+    task.noteStep({ kind: 'tool_call', toolName: 'click', toolArgs: {} } as never);
+    task.noteStep({ kind: 'tool_result', toolName: 'click', toolResult: 'Clicked.' } as never);
+    task.complete(
+      {
+        tabId: 17,
+        windowId: 3,
+        url: 'https://crm.example.test/contacts/CR-9',
+        documentId: 'doc-9',
+      },
+      undefined as unknown as TaskTabScope,
+    );
+    task.settle({ status: 'completed', finalMessage: 'Created contact CR-9 for Para Llel.' });
+    const answered = await outcome;
+    expect(answered).toMatchObject({ status: 'resolved' });
+    const content = (answered as { results: Array<{ content: string }> }).results[0]!.content;
+    expect(content).toContain('The browser task finished.');
+    expect(content).toContain('Created contact CR-9 for Para Llel.');
+    expect(b.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'CHAT_TOOLS_RESOLVED', handoffId, id: 'stream-task' }),
+    );
+    // The steps the closed panel never saw, and how the task ended, go into the stored turn.
+    expect(b.appendDetachedBrowserRunEvents).toHaveBeenCalledWith(
+      OWNER,
+      'conv-task',
+      'cu_run_linked',
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'tool-execution-start', name: 'click' }),
+        expect.objectContaining({
+          type: 'task-state-changed',
+          taskId: 'cu_run_linked',
+          state: 'completed',
+        }),
+      ]),
+    );
+    // The panel cannot answer it a second time.
+    expect(
+      b.resolveChatToolHandoff({
+        owner: OWNER,
+        clientInstanceId: 'panel-a',
+        id: 'stream-task',
+        handoffId,
+        results: [{ toolCallId: 'call_task', content: 'The page changed before I could read it.' }],
+      }),
+    ).toBe(false);
+  });
+
+  it('says why a stopped task ended and what it had done', async () => {
+    const streams = new Map<string, Record<string, unknown>>();
+    const { active, outcome, task } = linkedTask(streams);
+    active.panelDetached = true;
+    active.panelGone = true;
+    task.fail();
+    task.settle({ status: 'stopped', reason: 'tab_removed', progress: 'Opened the form.' });
+    const content = ((await outcome) as { results: Array<{ content: string }> }).results[0]!
+      .content;
+    expect(content).toContain('The browser task was stopped before it finished:');
+    expect(content).toContain('The tab this run was driving was closed.');
+    expect(content).toContain('Opened the form.');
+  });
+
+  it('leaves the whole step to a panel that only moved to another chat', async () => {
+    // The step's other calls ran in that panel; only it can report their real results.
+    const streams = new Map<string, Record<string, unknown>>();
+    const { b, active, outcome, task, handoffId } = linkedTask(streams);
+    active.panelDetached = true;
+    task.complete(
+      { tabId: 17, windowId: 3, url: 'https://crm.example.test/', documentId: 'doc-1' },
+      undefined as unknown as TaskTabScope,
+    );
+    task.settle({ status: 'completed', finalMessage: 'Done.' });
+    expect(
+      b.sendMessage.mock.calls.some(
+        ([message]) => (message as Record<string, unknown>)['type'] === 'CHAT_TOOLS_RESOLVED',
+      ),
+    ).toBe(false);
+    expect(
+      b.resolveChatToolHandoff({
+        owner: OWNER,
+        clientInstanceId: 'panel-a',
+        id: 'stream-task',
+        handoffId,
+        results: [{ toolCallId: 'call_task', content: 'Panel report.' }],
+      }),
+    ).toBe(true);
+    await expect(outcome).resolves.toMatchObject({
+      results: [{ toolCallId: 'call_task', content: 'Panel report.' }],
+    });
+  });
+
+  it('leaves the answer to the panel that started the task while it is open', async () => {
+    const streams = new Map<string, Record<string, unknown>>();
+    const { b, outcome, task, handoffId } = linkedTask(streams);
+    task.complete(
+      { tabId: 17, windowId: 3, url: 'https://crm.example.test/', documentId: 'doc-1' },
+      undefined as unknown as TaskTabScope,
+    );
+    task.settle({ status: 'completed', finalMessage: 'Done.' });
+    expect(
+      b.sendMessage.mock.calls.some(
+        ([message]) => (message as Record<string, unknown>)['type'] === 'CHAT_TOOLS_RESOLVED',
+      ),
+    ).toBe(false);
+    expect(
+      b.resolveChatToolHandoff({
+        owner: OWNER,
+        clientInstanceId: 'panel-a',
+        id: 'stream-task',
+        handoffId,
+        results: [{ toolCallId: 'call_task', content: 'Panel report.' }],
+      }),
+    ).toBe(true);
+    await expect(outcome).resolves.toMatchObject({
+      results: [{ toolCallId: 'call_task', content: 'Panel report.' }],
+    });
+  });
+});
 
 describe('background chat tool handoff bridge', () => {
   it('promotes only the native completion of the linked caller task, ignoring panel context claims', async () => {

@@ -87,10 +87,14 @@ export function buildMemorySheet(dependencies: MemorySheetDependencies): MemoryS
   // The account refuses new memories while memory is off, so Add is disabled up
   // front instead of failing after someone has typed one.
   let memoryOff = false;
+  // Disabling the focused field drops focus to the page body, which leaves the
+  // sheet's Escape and Tab handling behind, so focus moves to the next action.
   const setMemoryOff = (off: boolean): void => {
+    const hadFocus = document.activeElement === addInput || document.activeElement === addButton;
     memoryOff = off;
     addInput.disabled = off;
     addButton.disabled = off;
+    if (off && hadFocus) manage.focus();
   };
 
   const setStatus = (text: string): void => {
@@ -262,10 +266,10 @@ export function buildMemorySheet(dependencies: MemorySheetDependencies): MemoryS
       viewGeneration += 1;
       returnFocus = trigger;
       sheet.hidden = false;
-      addButton.disabled = false;
+      addButton.disabled = memoryOff;
       setStatus('');
       list.replaceChildren(el('li', { class: 'sp-memory-empty' }, t('spMemoryLoading')));
-      addInput.focus();
+      (memoryOff ? manage : addInput).focus();
       void refresh();
     },
     close: closeSheet,

@@ -1027,6 +1027,8 @@ describe('extension tokens follow foundation roles and actual backgrounds', () =
     ['--agi-ext-bg', '--surface-page'],
     ['--agi-ext-surface', '--surface-elevated'],
     ['--agi-ext-overlay', '--surface-elevated'],
+    ['--agi-ext-raised', '--surface-raised'],
+    ['--agi-ext-raised-hover', '--surface-raised-hover'],
     ['--agi-ext-hover', '--surface-hover'],
     ['--agi-ext-text', '--text-primary'],
     ['--agi-ext-text-muted', '--text-secondary'],
@@ -1900,6 +1902,8 @@ describe('the Chrome extension map separates fill, text and on-fill roles', () =
       vars['--agi-ext-surface'],
       vars['--agi-ext-overlay'],
       vars['--agi-ext-hover'],
+      vars['--agi-ext-raised'],
+      vars['--agi-ext-raised-hover'],
     ];
     const tintGrounds = [
       vars['--agi-ext-bg'],

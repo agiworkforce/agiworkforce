@@ -41,7 +41,8 @@ same all-websites warning (`.../reference/permissions-list`).
   the card again. The approval is kept until sign-out, an account switch or Chrome's access being
   removed; after it an ordinary site needs no further prompt. This is the product's own gate;
   Chrome's install dialog is not treated as that consent.
-- **D-2026-12-09-12 What still asks, and what never happens.** A sensitive site (a listed banking,
+- **D-2026-12-09-12 What still asks, and what never happens.** (What Auto asks before is replaced by
+  D-2026-12-12-02 in `2026-12-12-extension-autonomous-auto.md`; the rest stands.) A sensitive site (a listed banking,
   health, identity-provider or password-manager brand, or a host named for one) and a local address
   (loopback, private network, single-label names) are approved once per site; the all-sites
   approval never covers them. A site the person blocked, or the organization's policy denies, stops

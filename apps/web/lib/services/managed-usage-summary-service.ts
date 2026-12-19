@@ -2,10 +2,16 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  canAccessModelForSubscriptionTier,
+  CHAT_MODEL_TYPES,
+  getDefaultModelFor,
+  getModelMetadataById,
+  getModels,
   isFreeBillingPlanTier,
   upliftedCap,
   type ManagedUsageBucket,
   type ManagedUsagePrepaidCredits,
+  type ManagedUsageProgramStop,
   type ManagedUsageSummaryResponse,
   seatTypeField,
   wirePlanOf,
@@ -37,6 +43,10 @@ import {
 } from '@/lib/services/bonus-credit-service';
 import { CreditService } from '@/lib/services/credit-service';
 import { getFreeTrialPublicUsage } from '@/lib/services/free-trial-service';
+import {
+  freeUsageRefusalMessage,
+  previewFreeUsageStop,
+} from '@/lib/early-access/free-usage-program';
 import {
   resolveEntitlementBundle,
   usageAllowanceSubject,
@@ -86,6 +96,10 @@ export async function getManagedUsageSummary(
 
   const isFreePlan = isFreeBillingPlanTier(planTier.toLowerCase());
   const freeUsage = isFreePlan ? await getFreeTrialPublicUsage(db, userId) : null;
+  // A Free program stop (the shared daily budget) refuses the next turn while the account's own
+  // windows still have room; the summary says so, so a client closes its composer on the stop.
+  const programStop =
+    freeUsage?.hasUsageRemaining === true ? await readFreeProgramStop(db, userId) : null;
   const usageResetAt = freeUsage?.resetAt ?? toIsoTimestamp(periodEnd);
 
   const planBudget = getPlanUsageBudgetMicrousd(allowanceSubject);
@@ -206,7 +220,9 @@ export async function getManagedUsageSummary(
     ...seatTypeField(wirePlan.seatType),
     usage_percentage: usagePercentage,
     usage_reset_at: usageResetAt,
-    has_usage_remaining: freeUsage?.hasUsageRemaining ?? hasPaidUsageRemaining,
+    has_usage_remaining: programStop
+      ? false
+      : (freeUsage?.hasUsageRemaining ?? hasPaidUsageRemaining),
     period_start: toIsoTimestamp(periodStart),
     period_end: toIsoTimestamp(periodEnd),
     subscription_status: subscription?.status ?? 'none',
@@ -229,5 +245,34 @@ export async function getManagedUsageSummary(
     ...(prepaidCredits ? { prepaid_credits: prepaidCredits } : {}),
     usage_windows: usageWindows,
     ...(promotions ? { limit_promotions: promotions.state } : {}),
+    ...(programStop ? { program_stop: programStop } : {}),
+  };
+}
+
+async function readFreeProgramStop(
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<ManagedUsageProgramStop | null> {
+  // A stop can bind one provider only (a paused provider, a budget line covering some providers),
+  // so the composer closes only when every provider a Free model runs on would refuse the turn.
+  const defaultProvider = getModelMetadataById(getDefaultModelFor('free', 'chat'))?.provider;
+  const providers: string[] = [
+    ...new Set<string>([
+      ...(defaultProvider ? [defaultProvider] : []),
+      ...getModels({ modelTypes: [...CHAT_MODEL_TYPES] })
+        .filter((model) => canAccessModelForSubscriptionTier(model.id, 'free'))
+        .map((model) => model.provider),
+    ]),
+  ];
+  if (providers.length === 0) return null;
+  const stops = await Promise.all(
+    providers.map((provider) => previewFreeUsageStop(db, { userId, provider, feature: 'chat' })),
+  );
+  if (stops.some((stop) => stop === null)) return null;
+  const stop = stops[0] as NonNullable<(typeof stops)[number]>;
+  return {
+    reason: stop.reason,
+    message: freeUsageRefusalMessage(stop.reason, stop.resetAt, 'chat'),
+    resets_at: stop.resetAt,
   };
 }

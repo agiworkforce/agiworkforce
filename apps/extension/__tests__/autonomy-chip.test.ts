@@ -30,8 +30,9 @@ describe('autonomy chip', () => {
     expect(readBrowserPermissionMode(undefined)).toBe('auto');
     expect(readBrowserPermissionMode('auto')).toBe('auto');
     expect(readBrowserPermissionMode(true)).toBe('ask');
-    expect(readBrowserPermissionMode(false)).toBe('full');
-    for (const mode of ['ask', 'auto', 'full'] as const) {
+    // false was Full access, folded into Auto on 2026-12-12.
+    expect(readBrowserPermissionMode(false)).toBe('auto');
+    for (const mode of ['ask', 'auto', 'yolo'] as const) {
       expect(readBrowserPermissionMode(browserPermissionModeToStored(mode))).toBe(mode);
     }
     expect(panel).toContain('renderAutonomyChip(DEFAULT_BROWSER_PERMISSION_MODE)');
@@ -39,13 +40,13 @@ describe('autonomy chip', () => {
     expect(background).toContain('readBrowserPermissionMode(askPref[ASK_BEFORE_ACTING_KEY])');
   });
 
-  it('labels all three modes and tints the permissive one as a warning', () => {
+  it('offers two modes, Auto and Ask first, and tints an unattended run as a warning', () => {
     expect(panel).toContain("t('spAutonomyAskFirst')");
     expect(panel).toContain("t('spAutonomyAuto')");
-    expect(panel).toContain("t('spAutonomyFullAccess')");
-    expect(panel).toContain(".sp-autonomy-chip[data-mode='full']");
+    expect(panel).not.toContain("t('spAutonomyFullAccess')");
+    expect(panel).toContain("yoloOption.hidden = mode !== 'yolo'");
     expect(panel).toMatch(
-      /\.sp-autonomy-chip\[data-mode='full'\] \{[^}]*color: var\(--agi-ext-warning-text\);/,
+      /\.sp-autonomy-chip\[data-mode='yolo'\] \{[^}]*color: var\(--agi-ext-warning-text\);/,
     );
   });
 
@@ -69,9 +70,9 @@ describe('autonomy chip', () => {
     expect(panel).toContain("t('spAutonomyAskFirstAria')");
   });
 
-  it('requires an explicit menu choice before enabling full access', () => {
+  it('changes the mode only from an explicit menu choice', () => {
     const chipHandlerStart = panel.indexOf("autonomyChip.addEventListener('click'");
-    const chipHandlerEnd = panel.indexOf('const fullAccessNotice = el(', chipHandlerStart);
+    const chipHandlerEnd = panel.indexOf('for (const entry of autonomyModes)', chipHandlerStart);
     const chipHandler = panel.slice(chipHandlerStart, chipHandlerEnd);
     expect(chipHandlerStart).toBeGreaterThan(-1);
     expect(chipHandler).not.toContain('chrome.storage.local.set');

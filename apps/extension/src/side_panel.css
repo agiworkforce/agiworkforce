@@ -14,6 +14,10 @@
   padding: 0;
   box-sizing: border-box;
 }
+/* A component rule that sets display must not bring back an element the code hid. */
+[hidden] {
+  display: none !important;
+}
 html,
 body {
   height: 100%;

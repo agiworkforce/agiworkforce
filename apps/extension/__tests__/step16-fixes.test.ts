@@ -268,7 +268,7 @@ describe('CX-02: handing over an order', () => {
       browserActivity: { ...primary, status: 'paused', updatedAtMs: 19_000 },
     } as never);
     const label = node.querySelector('.sp-agent-activity > summary')?.textContent ?? '';
-    expect(label).toContain('Paused after 18s');
+    expect(label).toContain('Waiting for you · 18s');
     expect(label).not.toContain('Working');
   });
 });

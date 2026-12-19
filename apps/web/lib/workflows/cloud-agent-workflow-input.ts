@@ -21,6 +21,7 @@ import type {
   ToolApprovalDecision,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import {
+  PRODUCT_ANALYTICS_SURFACES,
   isEffort,
   isResearchStep,
   type Effort,
@@ -248,6 +249,7 @@ const ManagedBillingSchema = z
         workload: z.enum(USAGE_WORKLOADS).nullable().optional(),
         projectId: z.string().min(1).nullable().optional(),
         sessionId: z.string().min(1).nullable().optional(),
+        surface: z.enum(PRODUCT_ANALYTICS_SURFACES).nullable().optional(),
       })
       .strict()
       .optional(),

@@ -31,7 +31,7 @@ describe('L1 Security - Data Isolation (sender-class gating)', () => {
 
   test('SECURITY: unknown message types fall back to fail-safe default policy', () => {
     const policy = getMessagePolicy('SOME_UNREGISTERED_TYPE');
-    expect(policy.senderClass).toBe('allowlisted-tab');
+    expect(policy.senderClass).toBe('extension-page-only');
     expect(policy.senderClass).not.toBe('discovery');
     for (const t of EXTENSION_PAGE_ONLY_MESSAGE_TYPES) {
       expect(DOM_MUTATION_MESSAGE_TYPES.has(t)).toBe(false);

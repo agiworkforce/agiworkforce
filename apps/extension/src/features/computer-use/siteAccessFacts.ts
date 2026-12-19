@@ -2,6 +2,7 @@ import { evaluateSitePolicy, sitePolicyDenialMessage } from '@agiworkforce/types
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
 import { loadSitePolicyInput, readUserSiteAllowlist } from '../site-policy/store';
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
+import { readOriginServedLocally } from '../site-policy/servedAddresses';
 import { classifySensitiveSite } from './approvalPolicy';
 import { isExtensionAccountOrigin, isLoopbackOrigin } from './accountOrigins';
 import {
@@ -31,6 +32,11 @@ export async function planSiteAccessForUrl(
   }
   if (!origin) return { action: 'deny', denial: 'policy' };
   const sensitive = classifySensitiveSite(url) !== null;
+  // Seen by the debugger for this document, or by the worker's response record for any open tab or
+  // frame of this origin. An unreadable record fails closed.
+  const servedLocally =
+    options.servedFromLocalAddress === true ||
+    (await readOriginServedLocally(origin).catch(() => true));
   const siteRules = await loadSitePolicyInput();
   const policy = evaluateSitePolicy(
     { ...siteRules, userAllowlist: [...siteRules.userAllowlist, origin] },
@@ -42,7 +48,7 @@ export async function planSiteAccessForUrl(
     accountOrigin: isExtensionAccountOrigin(origin),
     // A name the rules call ordinary is local all the same when its document came from a private,
     // loopback or link-local address.
-    loopback: isLoopbackOrigin(origin) || options.servedFromLocalAddress === true,
+    loopback: isLoopbackOrigin(origin) || servedLocally,
     sensitive,
     allSitesRecorded: await readAllSitesApproval().catch(() => false),
     sensitiveReadApproved: sensitive && (await originApprovedForSensitiveRead(origin)),
@@ -52,15 +58,14 @@ export async function planSiteAccessForUrl(
       : { allowed: false, message: sitePolicyDenialMessage(policy, '') },
     // The one approval to work on websites covers ordinary sites by their names. A page whose document
     // came from a private address is a local page: only this site's own approval covers it.
-    approvedForControl:
-      options.servedFromLocalAddress === true
-        ? await originApprovedForBrowserControl(
-            origin,
-            readUserSiteAllowlist,
-            hasBrowserControlConsent,
-            async () => false,
-          )
-        : await originApprovedForBrowserControl(origin),
+    approvedForControl: servedLocally
+      ? await originApprovedForBrowserControl(
+          origin,
+          readUserSiteAllowlist,
+          hasBrowserControlConsent,
+          async () => false,
+        )
+      : await originApprovedForBrowserControl(origin),
     hostPermission: await hasBrowserControlHostPermission(origin).catch(() => false),
   });
 }

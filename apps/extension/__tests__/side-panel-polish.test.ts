@@ -116,9 +116,7 @@ describe('desktop bridge notice', () => {
 describe('site allowlist helper', () => {
   it('is one short sentence', () => {
     const options = read('src/options.ts');
-    expect(options).toContain(
-      "'Approve a site so the assistant can act on it, and remove it any time.'",
-    );
+    expect(options).toContain("'Approve a site so AGI can act on it, and remove it any time.'");
     expect(options).not.toContain('Browser control requires a separate confirmation');
   });
 });

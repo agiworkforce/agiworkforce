@@ -2103,7 +2103,7 @@
         {
           "kind": "test",
           "file": "apps/extension/__tests__/auto-permission-mode.test.ts",
-          "name": "Auto acts without asking and stops for crucial actions"
+          "name": "Auto acts on its own and stops only when a step looks unsafe"
         },
         {
           "kind": "test",

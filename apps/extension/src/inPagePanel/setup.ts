@@ -90,13 +90,13 @@ export async function setupInPagePanel(
 ): Promise<void> {
   if (!/^https?:/.test(location.protocol)) return;
 
+  // The worker decides where the assistant may show: a site approved on its own, or an ordinary site
+  // served from a public address under the one approval; and only while the setting is on.
   const { approved, inPagePanel } = await access;
-  if (!approved || !inPagePanel) {
+  if (!inPagePanel) {
     unmountInPagePanel();
     logger?.debug(
-      approved
-        ? 'in-page panel turned off in settings'
-        : 'in-page panel skipped, origin not approved',
+      approved ? 'in-page panel turned off in settings' : 'in-page panel not offered on this page',
       { origin: window.location.origin },
     );
     return;

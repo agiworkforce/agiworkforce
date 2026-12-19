@@ -24,6 +24,10 @@ import { runPlatformJobAutofill } from './jobAutofill';
 import { detectJobApplication } from './features/content/autofill/detector';
 import { fillApplicationContactBatch } from './features/content/autofill/contactBatch';
 import { capturePageObservation, fillObservedForm } from './features/content/pageObservation';
+import {
+  parsePageTextWindowRequest,
+  type PageTextWindowRequest,
+} from './features/content/pageTextWindow';
 import { fillNativeFormBatch } from './features/content/formBatch';
 import { normalizeShortcutStartUrl } from './features/shortcuts/origin';
 import {
@@ -316,8 +320,18 @@ async function handleMessageAsync(message: ExtensionMessage): Promise<ExtensionR
     case 'GET_PAGE_INFO':
       return handleGetPageInfo();
 
-    case 'GET_PAGE_OBSERVATION':
-      return capturePageObservation(message.pageUrl);
+    case 'GET_PAGE_OBSERVATION': {
+      let windowRequest: PageTextWindowRequest | null;
+      try {
+        windowRequest = parsePageTextWindowRequest(message);
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'The page read request is invalid.',
+        } as ExtensionResponse;
+      }
+      return capturePageObservation(message.pageUrl, windowRequest);
+    }
 
     case 'FILL_OBSERVED_FORM':
       return fillObservedForm(message.plan, message.pageUrl, message.formSnapshotId, {

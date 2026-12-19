@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import ts from 'typescript';
+import { labelPageContext, pageReferencesLine } from '../src/features/side-panel/tabContext';
+import { requestsPageAction } from '@agiworkforce/routing';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
 import {
   pageContextStillDescribes,
@@ -83,7 +85,13 @@ function harness() {
     PAGE_CONTEXT_EMPTY_REASON: 'Empty page',
     PAGE_CONTEXT_LOADING_REASON: 'Loading page',
     setThinkingLabel: vi.fn(),
+    refersToPageSelection: () => false,
+    selectionOnSharedPage: async () => null,
     pageReference: (value: typeof CAPTURE.source) => ({ url: value.url, title: value.title }),
+    labelPageContext,
+    pageReadMayBePdf: (capture: { ok: boolean; text?: string; reason?: string }) =>
+      capture.ok ? !capture.text?.trim() : capture.reason === 'Empty page',
+    attachPdfTabToTurn: vi.fn(async () => false),
     renderMessages: vi.fn(),
     showThinking: vi.fn(),
     t: (key: string) => key,
@@ -180,7 +188,7 @@ describe('DOM-first model turn admission', () => {
     await Promise.resolve();
     expect(h.capture).toHaveBeenCalledOnce();
     expect(h.post).toHaveBeenCalledOnce();
-    expect(h.payload.pageText).toBe(CAPTURE.text);
+    expect(h.payload.pageText).toBe(labelPageContext(CAPTURE.text, CAPTURE.source));
     expect(h.assistant.browserObservation).toEqual({
       tabId: 17,
       url: CAPTURE.source.url,
@@ -249,9 +257,9 @@ describe('DOM-first model turn admission', () => {
       h.payload.pageText = 'An old snapshot';
       h.run();
       h.resolveCapture({ ok: false, reason });
-      await Promise.resolve();
+      // An empty read is first checked for a PDF tab (none here), so the post follows that check.
+      await vi.waitFor(() => expect(h.post).toHaveBeenCalledOnce());
       expect(h.fail).not.toHaveBeenCalled();
-      expect(h.post).toHaveBeenCalledOnce();
       expect(h.payload.pageText).toBeNull();
     },
   );
@@ -341,6 +349,10 @@ function savedProfileTurnHarness() {
     callerToolsAllowedForStream: () => true,
     activePageSource: CAPTURE.source,
     selectModelHistory,
+    pageReferencesLine,
+    requestsPageAction,
+    // Asked to act with no tools, the panel asks for site access; here the person declines it.
+    requestBrowserSiteAccess: vi.fn(async () => ({ status: 'declined' })),
     lastStreamPersistAtMs: 0,
     saveMessagesNow: vi.fn().mockResolvedValue(undefined),
     selectedModelSupportsChatTools: () => true,
@@ -355,6 +367,7 @@ function savedProfileTurnHarness() {
     readTabObservation: read,
     sanitizePageText: (text: string) => text,
     boundPageText: (text: string) => ({ text, truncated: false }),
+    labelPageContext,
     formObservationReference,
     browserTurnMessage: (id: string) => context.messages.find((message) => message.id === id),
     loadContactAutofillProfile: load,
@@ -413,9 +426,9 @@ function savedProfileTurnHarness() {
 }
 
 describe('saved profile at the first managed form request', () => {
-  it('finishes verified profile filling without making a provider request in Full access', async () => {
+  it('finishes verified profile filling without making a provider request in Auto', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     await h.run();
     expect(h.fill).toHaveBeenCalledOnce();
     expect(h.fill).toHaveBeenCalledWith(
@@ -433,7 +446,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('does not invoke a model for confirmation or additional history actions after a verified batch', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.historyPermission.mockResolvedValue(true);
     await h.run();
     expect(h.complete).toHaveBeenCalledOnce();
@@ -442,14 +455,16 @@ describe('saved profile at the first managed form request', () => {
 
   it('keeps browser tools available when a native batch has unresolved fields', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.fill.mockImplementation(async () => '[untrusted form_fill]{"verified":false}[/untrusted]');
     await h.run();
     expect(h.send.mock.calls[0]![6]).toBe('act');
     expect(h.complete).not.toHaveBeenCalled();
+    // The page read again after the fill still names its page.
+    expect(h.send.mock.calls[0]![2].pageText).toMatch(/^Page open in the user's tab <https?:\/\//);
   });
 
-  it.each(['ask', 'auto'])('keeps %s mode on the existing planner path', async (mode) => {
+  it.each(['ask'])('keeps %s mode on the existing planner path', async (mode) => {
     const h = savedProfileTurnHarness();
     h.mode.mockResolvedValue(mode);
     await h.run();
@@ -459,7 +474,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('does not prefill a site without saved browser-control approval', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.approved.mockResolvedValue(false);
     await h.run();
     expect(h.fill).not.toHaveBeenCalled();
@@ -468,7 +483,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('preserves extra field constraints for the planner', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.payload.prompt = 'Fill this form using my saved profile, but leave email blank.';
     await h.run();
     expect(h.fill).not.toHaveBeenCalled();
@@ -477,7 +492,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('requires a current admitted page observation before immediate filling', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     delete h.context.messages.find((message) => message.id === 'stream-1')!.browserObservation;
     await h.run();
     expect(h.fill).not.toHaveBeenCalled();
@@ -486,7 +501,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('passes a native failure to the planner without claiming completion or retaining stale fields', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.fill.mockRejectedValue(new Error('No supported job application form was detected.'));
     await h.run();
     expect(h.send.mock.calls[0]![2].pageText).toContain('No supported job application form');
@@ -498,7 +513,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('refuses a replacement document at the same address after native filling', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.read.mockResolvedValue({ ...REFRESHED_CAPTURE, documentId: 'replacement-document' });
     await h.run();
     expect(h.send).not.toHaveBeenCalled();
@@ -507,7 +522,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('reports an unavailable refreshed read without inventing unchanged field values', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.read.mockRejectedValue(new Error('Refreshed form unavailable'));
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -526,7 +541,7 @@ describe('saved profile at the first managed form request', () => {
     'retires the refreshed form after a %s change during the read',
     async (change) => {
       const h = savedProfileTurnHarness();
-      h.mode.mockResolvedValue('full');
+      h.mode.mockResolvedValue('auto');
       let finish!: (value: typeof REFRESHED_CAPTURE) => void;
       h.read.mockImplementation(
         () =>
@@ -551,7 +566,7 @@ describe('saved profile at the first managed form request', () => {
     'does not start immediate filling after a %s change during the site check',
     async (change) => {
       const h = savedProfileTurnHarness();
-      h.mode.mockResolvedValue('full');
+      h.mode.mockResolvedValue('auto');
       let approve!: (value: boolean) => void;
       h.approved.mockImplementation(
         () =>
@@ -577,7 +592,7 @@ describe('saved profile at the first managed form request', () => {
     'retires the immediate fill continuation after a %s change',
     async (change) => {
       const h = savedProfileTurnHarness();
-      h.mode.mockResolvedValue('full');
+      h.mode.mockResolvedValue('auto');
       let finish!: (value: string) => void;
       h.fill.mockImplementation(
         () =>
@@ -601,6 +616,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('adds requested profile data to only the outbound context, keeping the captured form and history unchanged', async () => {
     const h = savedProfileTurnHarness();
+    h.mode.mockResolvedValue('ask');
     await h.run();
     expect(h.load).toHaveBeenCalledOnce();
     expect(h.send).toHaveBeenCalledOnce();
@@ -664,6 +680,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('re-reads the current profile without resurrecting it after the user clears it', async () => {
     const h = savedProfileTurnHarness();
+    h.mode.mockResolvedValue('ask');
     h.load.mockResolvedValueOnce({ firstName: 'Sage' }).mockResolvedValueOnce(null);
     await h.run();
     await h.run();

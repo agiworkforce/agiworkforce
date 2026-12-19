@@ -38,7 +38,7 @@ describe('physical-input observation follows the run-owned tab', () => {
     const run = beginRun(coordinator, 'run-a', 11);
     const watch = createRunInputWatch({
       lease: run,
-      activeRun: () => coordinator.getActive(),
+      activeRun: (tabId) => coordinator.forTab(tabId),
       send,
     });
 
@@ -60,7 +60,7 @@ describe('physical-input observation follows the run-owned tab', () => {
     const run = beginRun(coordinator, 'run-a', 11);
     const watch = createRunInputWatch({
       lease: run,
-      activeRun: () => coordinator.getActive(),
+      activeRun: (tabId) => coordinator.forTab(tabId),
       send,
     });
 
@@ -75,7 +75,7 @@ describe('physical-input observation follows the run-owned tab', () => {
     const run = beginRun(coordinator, 'run-a', 11);
     const watch = createRunInputWatch({
       lease: run,
-      activeRun: () => coordinator.getActive(),
+      activeRun: (tabId) => coordinator.forTab(tabId),
       send,
     });
     switchTo(coordinator, run, 12);
@@ -94,11 +94,13 @@ describe('physical-input observation follows the run-owned tab', () => {
     const older = beginRun(coordinator, 'run-a', 11);
     const olderWatch = createRunInputWatch({
       lease: older,
-      activeRun: () => coordinator.getActive(),
+      activeRun: (tabId) => coordinator.forTab(tabId),
       send,
     });
+    // The older run has ended and released the tab; a newer run now holds it.
+    coordinator.finish(older);
     const newer = beginRun(coordinator, 'run-b', 11);
-    createRunInputWatch({ lease: newer, activeRun: () => coordinator.getActive(), send });
+    createRunInputWatch({ lease: newer, activeRun: (tabId) => coordinator.forTab(tabId), send });
 
     olderWatch.stop(11);
 
@@ -111,7 +113,7 @@ describe('physical-input observation follows the run-owned tab', () => {
     const older = beginRun(coordinator, 'run-a', 11);
     const olderWatch = createRunInputWatch({
       lease: older,
-      activeRun: () => coordinator.getActive(),
+      activeRun: (tabId) => coordinator.forTab(tabId),
       send,
     });
     beginRun(coordinator, 'run-b', 21);

@@ -91,7 +91,9 @@ describe('chat browser tool declaration cost', () => {
     const read = estimateTokens(JSON.stringify(chatBrowserToolDefinitions('read')));
     const act = estimateTokens(JSON.stringify(chatBrowserToolDefinitions('act')));
     expect(read).toBeLessThanOrEqual(200);
-    expect(act).toBeLessThanOrEqual(400);
+    // 450, from 400 on 2026-12-13 for browser_read_page paging (start/find): about 47 more tokens on
+    // every act turn, against re-reading the same 30k-character first part of a long page.
+    expect(act).toBeLessThanOrEqual(450);
     expect(act * 10).toBeLessThan(full);
   });
 
@@ -610,6 +612,43 @@ describe('executeChromeManagedChat tool continuation', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('does not resend a continuation the gateway kept running elsewhere', async () => {
+    const stillRunning =
+      'This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.';
+    const streamChat = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        stream({ type: 'tool-handoff', calls: [readCall] }, { type: 'done' }),
+      )
+      .mockImplementation(() =>
+        stream({
+          type: 'error',
+          code: 'server_error',
+          message: stillRunning,
+          turnStillRunning: true,
+        }),
+      );
+    const result = await executeChromeManagedChat(
+      {
+        id: 'stream-1',
+        text: 'Read it',
+        modelSelection: 'auto',
+        tools: chatBrowserToolDefinitions('read'),
+      },
+      dependencies({
+        streamChat,
+        onToolHandoff: vi.fn(async () => ({
+          status: 'resolved' as const,
+          results: [{ toolCallId: 'call_1', content: 'Page' }],
+        })),
+      }),
+    );
+    // One call for the first leg and one for the continuation: a second continuation call, under
+    // its fresh idempotency key, would start a second run of a turn that is still going.
+    expect(streamChat).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ status: 'error', code: 'server_error', message: stillRunning });
   });
 
   it('does not retry the first leg of a turn', async () => {

@@ -210,7 +210,11 @@ describe('the decision about a download', () => {
       'https://invoices.example.com/setup.exe',
       'https://invoices.example.com/app.dmg',
     ])
-      expect(click(url), url).toEqual({ alwaysAsk: true, reason: 'download' });
+      expect(click(url), url).toEqual({
+        alwaysAsk: true,
+        reason: 'download',
+        ...(isDangerousDownloadUrl(url) ? { runsCode: true } : {}),
+      });
   });
 
   it('asks before download_file, so that the check for what the person asked for is reached', () => {
@@ -224,7 +228,11 @@ describe('the decision about a download', () => {
       'https://invoices.example.com/inv/123.pdf',
       'https://invoices.example.com/tool.msi',
     ])
-      expect(tool(url), url).toEqual({ alwaysAsk: true, reason: 'download' });
+      expect(tool(url), url).toEqual({
+        alwaysAsk: true,
+        reason: 'download',
+        ...(isDangerousDownloadUrl(url) ? { runsCode: true } : {}),
+      });
   });
 });
 

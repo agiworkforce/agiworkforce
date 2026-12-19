@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/chat',
   useSearchParams: () => new URLSearchParams(),
 }));
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 // vi.mock factories below are hoisted above normal top-level declarations, so
@@ -202,6 +202,14 @@ vi.mock('zustand/middleware', async () => {
 
 import { ComposerFooter } from '../ComposerFooter';
 
+// A provider's line shows its lead model; the rest open under its chevron.
+const renderWithEveryLineOpen = () => {
+  render(<ComposerFooter />);
+  for (const more of screen.queryAllByRole('button', { name: /^More from / })) {
+    fireEvent.click(more);
+  }
+};
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('ComposerFooter · deprecation advance-warning (CLR-01 / mqp-08)', () => {
@@ -218,7 +226,7 @@ describe('ComposerFooter · deprecation advance-warning (CLR-01 / mqp-08)', () =
   });
 
   it('shows a "Leaving <date>" badge for a model inside the warning window', () => {
-    render(<ComposerFooter />);
+    renderWithEveryLineOpen();
 
     const expectedShortLabel = new Date(nearDeprecationDate).toLocaleDateString('en-US', {
       month: 'short',
@@ -244,7 +252,7 @@ describe('ComposerFooter · deprecation advance-warning (CLR-01 / mqp-08)', () =
   });
 
   it('shows no badge yet for a model scheduled outside the warning window', () => {
-    render(<ComposerFooter />);
+    renderWithEveryLineOpen();
 
     const row = screen.getByRole('button', { name: 'Far Future Model' });
     expect(row).toBeInTheDocument();

@@ -62,16 +62,47 @@ export function parseComputerUseRunMarker(value: unknown): ComputerUseRunMarker 
   };
 }
 
-async function readMarker(storage: RunMarkerStorage): Promise<ComputerUseRunMarker | null> {
+/** Parallel tasks each keep one entry; the oldest falls off past this many. */
+const MAX_MARKED_RUNS = 8;
+
+/** The stored runs: the current `{ runs: [...] }` list, or a single marker written by an earlier build. */
+function parseMarkers(value: unknown): ComputerUseRunMarker[] {
+  if (value && typeof value === 'object' && !Array.isArray(value) && 'runs' in value) {
+    const runs = (value as { runs?: unknown }).runs;
+    if (!Array.isArray(runs)) return [];
+    const parsed: ComputerUseRunMarker[] = [];
+    for (const entry of runs) {
+      const marker = parseComputerUseRunMarker(entry);
+      if (marker && !parsed.some((existing) => existing.runId === marker.runId))
+        parsed.push(marker);
+    }
+    return parsed.slice(-MAX_MARKED_RUNS);
+  }
+  const legacy = parseComputerUseRunMarker(value);
+  return legacy ? [legacy] : [];
+}
+
+async function readMarkers(storage: RunMarkerStorage): Promise<ComputerUseRunMarker[]> {
   const stored = await storage.get(COMPUTER_USE_RUN_MARKER_KEY);
-  return parseComputerUseRunMarker(stored?.[COMPUTER_USE_RUN_MARKER_KEY]);
+  return parseMarkers(stored?.[COMPUTER_USE_RUN_MARKER_KEY]);
+}
+
+async function writeMarkers(
+  storage: RunMarkerStorage,
+  runs: readonly ComputerUseRunMarker[],
+): Promise<void> {
+  if (runs.length === 0) await storage.remove(COMPUTER_USE_RUN_MARKER_KEY);
+  else await storage.set({ [COMPUTER_USE_RUN_MARKER_KEY]: { runs: runs.slice(-MAX_MARKED_RUNS) } });
 }
 
 export function markComputerUseRunStarted(
   marker: ComputerUseRunMarker,
   storage: RunMarkerStorage = sessionArea(),
 ): Promise<void> {
-  return serialized(() => storage.set({ [COMPUTER_USE_RUN_MARKER_KEY]: marker }));
+  return serialized(async () => {
+    const others = (await readMarkers(storage)).filter((run) => run.runId !== marker.runId);
+    await writeMarkers(storage, [...others, marker]);
+  });
 }
 
 export function markComputerUseRunTab(
@@ -81,15 +112,17 @@ export function markComputerUseRunTab(
   storage: RunMarkerStorage = sessionArea(),
 ): Promise<void> {
   return serialized(async () => {
-    const marker = await readMarker(storage);
-    if (!marker || marker.runId !== runId || !isTabId(tabId)) return;
-    await storage.set({
-      [COMPUTER_USE_RUN_MARKER_KEY]: {
-        ...marker,
-        tabIds: [...new Set([...marker.tabIds, tabId])].slice(0, MAX_MARKED_TABS),
-        ...(grouped ? { groupedTabId: tabId } : {}),
-      },
-    });
+    if (!isTabId(tabId)) return;
+    const runs = await readMarkers(storage);
+    const index = runs.findIndex((run) => run.runId === runId);
+    if (index < 0) return;
+    const marker = runs[index]!;
+    runs[index] = {
+      ...marker,
+      tabIds: [...new Set([...marker.tabIds, tabId])].slice(0, MAX_MARKED_TABS),
+      ...(grouped ? { groupedTabId: tabId } : {}),
+    };
+    await writeMarkers(storage, runs);
   });
 }
 
@@ -98,38 +131,42 @@ export function markComputerUseRunEnded(
   storage: RunMarkerStorage = sessionArea(),
 ): Promise<void> {
   return serialized(async () => {
-    const marker = await readMarker(storage);
-    if (marker && marker.runId !== runId) return;
-    await storage.remove(COMPUTER_USE_RUN_MARKER_KEY);
+    const runs = await readMarkers(storage);
+    if (!runs.some((run) => run.runId === runId)) return;
+    await writeMarkers(
+      storage,
+      runs.filter((run) => run.runId !== runId),
+    );
   });
 }
 
 /**
- * A marker found when the worker starts belongs to a run that died with the
- * previous worker: no run survives its worker. The run's tabs are released and
- * its panel is told at once instead of waiting on a watchdog.
+ * Markers found when the worker starts belong to runs that died with the previous worker: no run
+ * survives its worker. Each run's tabs are released and its panel is told at once instead of
+ * waiting on a watchdog.
  */
 export function recoverLostComputerUseRun(
   cleanup: LostRunCleanup,
   storage: RunMarkerStorage = sessionArea(),
-): Promise<ComputerUseRunMarker | null> {
+): Promise<ComputerUseRunMarker[]> {
   return serialized(async () => {
     const stored = await storage.get(COMPUTER_USE_RUN_MARKER_KEY);
-    if (stored?.[COMPUTER_USE_RUN_MARKER_KEY] === undefined) return null;
+    if (stored?.[COMPUTER_USE_RUN_MARKER_KEY] === undefined) return [];
     await storage.remove(COMPUTER_USE_RUN_MARKER_KEY);
-    const marker = parseComputerUseRunMarker(stored[COMPUTER_USE_RUN_MARKER_KEY]);
-    if (!marker) return null;
+    const markers = parseMarkers(stored[COMPUTER_USE_RUN_MARKER_KEY]);
     const attempt = (step: () => Promise<unknown>): Promise<unknown> =>
       Promise.resolve().then(step);
-    const { groupedTabId } = marker;
-    await Promise.allSettled([
-      ...marker.tabIds.flatMap((tabId) => [
-        attempt(() => cleanup.stopInputWatch(tabId)),
-        attempt(() => cleanup.detachDebugger(tabId)),
-      ]),
-      ...(groupedTabId === undefined ? [] : [attempt(() => cleanup.ungroupTab(groupedTabId))]),
-    ]);
-    cleanup.announce(marker);
-    return marker;
+    for (const marker of markers) {
+      const { groupedTabId } = marker;
+      await Promise.allSettled([
+        ...marker.tabIds.flatMap((tabId) => [
+          attempt(() => cleanup.stopInputWatch(tabId)),
+          attempt(() => cleanup.detachDebugger(tabId)),
+        ]),
+        ...(groupedTabId === undefined ? [] : [attempt(() => cleanup.ungroupTab(groupedTabId))]),
+      ]);
+      cleanup.announce(marker);
+    }
+    return markers;
   });
 }

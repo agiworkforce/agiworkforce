@@ -42,6 +42,7 @@ import {
   entitledPlanTierOfUsageSummary,
   getDefaultModelFor,
   IMAGE_CARD_KIND,
+  FREE_ACCOUNT_CAP_REFUSAL_REASON,
   INTERACTIVE_CARD_REQUEST_KEY,
   MAX_ATTACHMENT_BYTES,
   messageKindForAgentEvent,
@@ -400,17 +401,58 @@ async function developmentTokenOwner(token: string): Promise<ManagedCloudOwner> 
   };
 }
 
-export async function getManagedCloudAuthContext(
+export class ManagedCloudAuthUnavailableError extends Error {
+  readonly readError: unknown;
+
+  constructor(readError: unknown) {
+    super('The AGI Cloud sign-in could not be read. Try again.');
+    this.name = 'ManagedCloudAuthUnavailableError';
+    this.readError = readError;
+  }
+}
+
+export function getManagedCloudAuthContext(
   forceRefresh = false,
   clerkRead?: Promise<ManagedCloudAuthContext | null>,
 ): Promise<ManagedCloudAuthContext | null> {
+  return readManagedCloudAuthContext(forceRefresh, clerkRead, false);
+}
+
+/**
+ * Like getManagedCloudAuthContext, but a session that could not be read throws
+ * ManagedCloudAuthUnavailableError instead of reading as signed out, so a caller that
+ * would sign the person out or end their task can offer a retry instead.
+ */
+export function getManagedCloudAuthContextOrThrow(
+  forceRefresh = false,
+  clerkRead?: Promise<ManagedCloudAuthContext | null>,
+): Promise<ManagedCloudAuthContext | null> {
+  return readManagedCloudAuthContext(forceRefresh, clerkRead, true);
+}
+
+async function readManagedCloudAuthContext(
+  forceRefresh: boolean,
+  clerkRead: Promise<ManagedCloudAuthContext | null> | undefined,
+  strict: boolean,
+): Promise<ManagedCloudAuthContext | null> {
+  let readFailed = false;
+  let readError: unknown;
   try {
     const context = await (clerkRead ?? getFreshClerkAuthContext(forceRefresh));
     if (context) return context;
   } catch (error) {
     if (forceRefresh) throw error;
+    readFailed = true;
+    readError = error;
   }
 
+  const development = await developmentAuthContext();
+  if (development) return development;
+  if (strict && readFailed) throw new ManagedCloudAuthUnavailableError(readError);
+  return null;
+}
+
+async function developmentAuthContext(): Promise<ManagedCloudAuthContext | null> {
   if (!isDevBuild()) return null;
   try {
     if (typeof chrome === 'undefined' || !chrome.storage?.local) return null;
@@ -800,6 +842,11 @@ export type FreeTrialChunk =
        */
       requestId?: string;
       quota?: ManagedQuotaBlock;
+      /**
+       * The gateway kept this turn running elsewhere and would not run it again here. Sending it
+       * again, under any idempotency key, starts a second paid run, so nothing resends it.
+       */
+      turnStillRunning?: true;
     };
 
 export interface ManagedMemoryCommandTurn {
@@ -818,6 +865,7 @@ export interface ManagedChatStreamOptions {
   workMode?: 'chat' | 'agiwork';
   agiWorkGoal?: string;
   agiWorkPlan?: readonly string[];
+  research?: boolean;
   webSearch?: boolean;
   webFetch?: boolean;
   approvalResume?: ToolApprovalResumeRequest;
@@ -1042,6 +1090,8 @@ function quotaBlock(code: string, recovery: unknown, resetAt?: unknown): Managed
 
 interface GatewayErrorBody {
   code?: string;
+  /** Which limit a shared code stands for, such as the account's own Free cap. */
+  reason?: string;
   message?: string;
   recoveryPath?: string;
   recovery?: unknown;
@@ -1070,6 +1120,7 @@ function readGatewayErrorBody(body: string): GatewayErrorBody {
   if (!error || typeof error !== 'object' || Array.isArray(error)) return {};
   const record = error as Record<string, unknown>;
   const code = normalizeAccessString(record['code'], 100);
+  const reason = normalizeAccessString(record['reason'], 100);
   const message = normalizeAccessString(record['message'], 500);
   const details = record['details'];
   const recoveryPath =
@@ -1078,6 +1129,7 @@ function readGatewayErrorBody(body: string): GatewayErrorBody {
       : undefined;
   return {
     ...(code ? { code } : {}),
+    ...(reason ? { reason } : {}),
     ...(message ? { message } : {}),
     ...(recoveryPath && isGatewayPath(recoveryPath) ? { recoveryPath } : {}),
     recovery: record['recovery'],
@@ -1272,6 +1324,15 @@ const MODEL_REFUSED_MESSAGE =
 
 const POLICY_BLOCKED_MESSAGE = 'Your workspace policy does not allow this AGI Cloud request.';
 
+/** The gateway's code for a turn it kept running elsewhere instead of running it twice. */
+const TURN_STILL_RUNNING_CODE = 'agent_turn_unreachable';
+
+const TURN_STILL_RUNNING_MESSAGE =
+  'This reply is still being worked on but could not be shown here. Open the chat again in a moment to see it.';
+
+const ACCOUNT_GATE_MESSAGE =
+  'This AGI account needs an extra sign-in check before AGI Cloud can answer. Finish it in AGI Cloud settings, then try again.';
+
 function parsedErrorBody(body: string): unknown {
   try {
     return JSON.parse(body);
@@ -1330,12 +1391,17 @@ function accountRefusal(
   const block = accountLimitBlock(gatewayError.code);
   if (block && gatewayError.code) {
     const code = accountLimitFailureCode(block);
+    // The server's sentence for the account's own Free cap offers an own provider key, which
+    // Chrome does not have. Only that reason takes the catalog's
+    // line; a Free program stop (the shared daily limit) keeps the server's own sentence.
+    const accountCap = gatewayError.reason === FREE_ACCOUNT_CAP_REFUSAL_REASON;
     return {
       type: 'error',
       code,
-      message:
-        gatewayError.message ??
-        (code === 'quota_exceeded' ? QUOTA_EXHAUSTED_MESSAGE : block.reason),
+      message: accountCap
+        ? block.reason
+        : (gatewayError.message ??
+          (code === 'quota_exceeded' ? QUOTA_EXHAUSTED_MESSAGE : block.reason)),
       quota: quotaBlock(gatewayError.code, gatewayError.recovery, gatewayError.resetAt),
     };
   }
@@ -1374,6 +1440,15 @@ function accountRefusal(
       return {
         type: 'error',
         message: refusal.message ?? POLICY_BLOCKED_MESSAGE,
+        code: 'policy_blocked',
+      };
+    }
+    // A required passkey or address rule is an account gate: a plan does not lift it, so the
+    // turn is refused without offering plans.
+    if (refusal.kind === 'account') {
+      return {
+        type: 'error',
+        message: refusal.message ?? ACCOUNT_GATE_MESSAGE,
         code: 'policy_blocked',
       };
     }
@@ -1620,6 +1695,7 @@ export async function* streamFreeChat(
             ...(browserTimeZone() ? { client_timezone: browserTimeZone() } : {}),
             ...(options.memoryCommand ? { memory_command: options.memoryCommand } : {}),
             ...(options.skillName ? { skill_name: options.skillName } : {}),
+            ...(options.research ? { research: true } : {}),
             ...(options.webSearch ? { web_search: true } : {}),
             ...(options.webFetch !== undefined ? { web_fetch: options.webFetch } : {}),
             ...(options.extendedThinking ? { thinking_mode: true } : {}),
@@ -1664,6 +1740,16 @@ export async function* streamFreeChat(
 
     if (!response.ok) {
       const body = await readBoundedErrorBody(response);
+      const gatewayError = readGatewayErrorBody(body);
+      if (gatewayError.code === TURN_STILL_RUNNING_CODE) {
+        yield {
+          type: 'error',
+          message: gatewayError.message ?? TURN_STILL_RUNNING_MESSAGE,
+          code: 'server_error',
+          turnStillRunning: true,
+        };
+        return;
+      }
       try {
         const parsed = ToolApprovalResumeErrorResponseSchema.safeParse(JSON.parse(body));
         if (parsed.success) {

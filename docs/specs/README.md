@@ -21,6 +21,8 @@ Checked 2026-12-12 against origin/main `241fadb64b` for the folders listed here 
   inbox, delegation); one `README.md` holding spec and plan, with `tasks.md`. Phase 1 is merged
   except the mobile package; Phases 2 to 4 are open
 - `agi-code-cloud-parity/`: AGI Code cloud sessions at Claude's level; most items still open
+- `chrome-leader-parity/`: AGI Extension at the level of Claude, ChatGPT, Perplexity, Gemini and
+  Merlin in Chrome; one `spec.md` with the side-by-side task and requirements R1 to R14
 - `ceo-dashboard/`: the founder console at `/admin`; one `README.md` holding spec, plan and status
   until phase 1 merges
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`

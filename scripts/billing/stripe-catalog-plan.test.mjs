@@ -254,23 +254,23 @@ test('keeps a retired default price active while its catalog price is still to b
 
 test('plans nothing on a second run', () => {
   const first = accountAsFound();
-  const second = applied(first, plan(first, { renameProducts: true }));
-  const rerun = plan(second, { renameProducts: true });
+  const second = applied(first, plan(first));
+  const rerun = plan(second);
   assert.deepEqual(rerun.problems, []);
   assert.deepEqual(rerun.actions, []);
 });
 
-test('renames products only when asked', () => {
-  const quiet = plan(accountAsFound());
-  assert.ok(!quiet.actions.some((action) => action.params.name));
-  assert.ok(quiet.notes.some((note) => note.includes('"Max 20x"')));
-  const renamed = plan(accountAsFound(), { renameProducts: true }).actions.filter(
+test('renames products to the catalog labels by default, and keeps names only when asked', () => {
+  const renamed = plan(accountAsFound()).actions.filter(
     (action) => action.type === 'update_product' && action.params.name,
   );
   assert.deepEqual(renamed.map((action) => [action.productId, action.params.name]).sort(), [
     ['prod_pro', 'Premium'],
     ['prod_ultra', 'Ultra'],
   ]);
+  const kept = plan(accountAsFound(), { keepProductNames: true });
+  assert.ok(!kept.actions.some((action) => action.params.name));
+  assert.ok(kept.notes.some((note) => note.includes('"Max 20x"')));
 });
 
 test('moves a key off a price that cannot be sold rather than editing its amount', () => {

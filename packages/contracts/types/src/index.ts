@@ -64,6 +64,7 @@ export * from './workflow';
 export * from './provider';
 
 export * from './model-catalog';
+export * from './model-picker-filters';
 export * from './image-generation';
 
 export * from './reasoning-settings';

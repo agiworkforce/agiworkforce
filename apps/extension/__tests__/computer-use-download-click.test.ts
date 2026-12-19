@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settleAutomationAttempt } from '@agiworkforce/types';
 import {
   CLICK_DOWNLOAD_WATCH_MS,
+  describeDownloadOutcomes,
   watchClickDownloads,
   type ClickDownloadApi,
 } from '../src/features/computer-use/clickDownloadWatch';
@@ -46,6 +47,7 @@ vi.mock('../src/features/computer-use/cdpDriver', async (importOriginal) => ({
     submitsForm: harness.submitsForm,
   })),
   readInteractionState: vi.fn(async () => ({})),
+  getTargetControlState: vi.fn(async () => null),
   click: vi.fn(async () => {
     harness.clicked();
     return { x: 1, y: 1 };
@@ -139,10 +141,12 @@ describe('a click that starts a download asks first (EXT-DOWNLOAD-CLICK-APPROVAL
       assertOwnership: async () => undefined,
     });
 
-    expect(onBeforeAction).toHaveBeenCalledWith('click', { index: 1 }, undefined, {
-      alwaysAsk: true,
-      reason: 'download',
-    });
+    expect(onBeforeAction).toHaveBeenCalledWith(
+      'click',
+      { index: 1 },
+      undefined,
+      expect.objectContaining({ alwaysAsk: true, reason: 'download' }),
+    );
     expect(harness.clicked).not.toHaveBeenCalled();
   });
 
@@ -401,5 +405,116 @@ describe('watchClickDownloads holds a click download to the download rule', () =
     await vi.advanceTimersByTimeAsync(CLICK_DOWNLOAD_WATCH_MS);
 
     expect(downloads.created.size).toBe(0);
+  });
+});
+
+// The model used to be told only that it clicked, so a finished download was reported as
+// "couldn't confirm the saved file name".
+describe('the outcome of a download a click started is part of the click result', () => {
+  it('names the file Chrome saved, with its size, once Chrome says it is complete', async () => {
+    harness.kind = 'download';
+    clickThenFinish();
+    const item = {
+      id: 41,
+      referrer: 'https://example.com/page',
+      url: 'http://files.example.com/files/quarterly-sales.csv',
+      finalUrl: 'http://files.example.com/files/quarterly-sales.csv',
+      filename: '/Users/someone/Downloads/quarterly-sales.csv',
+      state: 'complete',
+      paused: false,
+      fileSize: 182,
+      bytesReceived: 182,
+      totalBytes: 182,
+      exists: true,
+    };
+    const search = vi.fn(async () => [item]);
+    Object.assign(downloadsApi, { search });
+    harness.clicked.mockImplementation(() => {
+      const listener = downloadsApi.onCreated.addListener.mock.calls.at(-1)?.[0] as
+        ((created: typeof item) => void) | undefined;
+      listener?.({ ...item, state: 'in_progress', filename: '' });
+    });
+
+    const result = await runAgentLoop('Download the quarterly sales CSV', 7, {
+      runId: 'download-outcome-run',
+      maxSteps: 3,
+      onBeforeAction: async () => true,
+      resolveOwnedCredential: async () => 'test-token',
+      assertOwnership: async () => undefined,
+    });
+
+    const said = String(result.history.find((message) => message.role === 'tool')?.content);
+    expect(said).toContain('saved as quarterly-sales.csv (182 bytes)');
+    // Only the file name: the person's folder is not handed to the model.
+    expect(said).not.toContain('/Users/someone');
+    Reflect.deleteProperty(downloadsApi, 'search');
+  });
+});
+
+describe('a download the person started elsewhere is not reported to the model', () => {
+  it('leaves out a file neither referred by nor served from the task page', async () => {
+    harness.kind = 'download';
+    clickThenFinish();
+    const item = {
+      id: 42,
+      referrer: 'https://bank.example.org/statements',
+      url: 'https://bank.example.org/statement-2026-11.pdf',
+      finalUrl: 'https://bank.example.org/statement-2026-11.pdf',
+      filename: '/Users/someone/Downloads/statement-2026-11.pdf',
+      state: 'complete',
+      paused: false,
+      fileSize: 9000,
+      bytesReceived: 9000,
+      totalBytes: 9000,
+      exists: true,
+    };
+    Object.assign(downloadsApi, { search: vi.fn(async () => [item]) });
+    harness.clicked.mockImplementation(() => {
+      const listener = downloadsApi.onCreated.addListener.mock.calls.at(-1)?.[0] as
+        ((created: typeof item) => void) | undefined;
+      listener?.(item);
+    });
+
+    const result = await runAgentLoop('Download the quarterly sales CSV', 7, {
+      runId: 'download-foreign-run',
+      maxSteps: 3,
+      onBeforeAction: async () => true,
+      resolveOwnedCredential: async () => 'test-token',
+      assertOwnership: async () => undefined,
+    });
+
+    const said = String(result.history.find((message) => message.role === 'tool')?.content);
+    expect(said).not.toContain('statement-2026-11.pdf');
+    Reflect.deleteProperty(downloadsApi, 'search');
+  });
+});
+
+describe('describeDownloadOutcomes', () => {
+  const api = (items: Array<Partial<chrome.downloads.DownloadItem>>) =>
+    ({
+      search: vi.fn(async ({ id }: { id: number }) => items.filter((i) => i.id === id)),
+    }) as unknown as ClickDownloadApi;
+
+  it('reports a failure, a pause for the person, an unfinished file and a lost record honestly', async () => {
+    const lines = await describeDownloadOutcomes([1, 2, 3, 4], {
+      downloads: api([
+        { id: 1, state: 'interrupted', error: 'NETWORK_FAILED', filename: '/d/a.csv' },
+        { id: 2, state: 'in_progress', paused: true, filename: '/d/b.exe' },
+        {
+          id: 3,
+          state: 'in_progress',
+          paused: false,
+          filename: '/d/c.zip',
+          bytesReceived: 10,
+          totalBytes: 99,
+        },
+      ]),
+      timeoutMs: 0,
+    });
+    expect(lines[0]).toBe('Chrome did not finish the download of a.csv: NETWORK_FAILED.');
+    expect(lines[1]).toContain('paused, waiting for the person');
+    expect(lines[2]).toContain('still in progress (10 of 99 bytes');
+    expect(lines[2]).toContain('not confirmed finished');
+    expect(lines[3]).toContain('no longer has a record');
   });
 });

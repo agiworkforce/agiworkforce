@@ -3,9 +3,15 @@ import { AgiMark } from '@agiworkforce/ui';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BILLING_PLAN_PRICING, type SelfServePaidPlanTier } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_PRICING,
+  isPerSeatBillingPlan,
+  type SelfServePaidPlanTier,
+} from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
-import { formatUsdAmount } from '@features/billing/lib/billing-format';
+import { formatRecurringMoney, formatUsdAmount } from '@features/billing/lib/billing-format';
+import { fetchPlanChangeState } from '@features/billing/services/billing-account';
+import type { RecurringPrice } from '@features/billing/lib/billing-account-types';
 import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
@@ -63,9 +69,21 @@ export function UpgradeWelcome({
   const plan = BILLING_PLAN_PRICING[expectedPlan];
   const planLabel = plan.label;
 
-  const monthlyPriceUsd =
-    'monthlyPriceUsd' in plan && typeof plan.monthlyPriceUsd === 'number'
+  // The amount and cadence come from the subscription itself: a yearly or
+  // multi-seat purchase never matches the catalog's monthly per-unit price.
+  const [billedPrice, setBilledPrice] = useState<RecurringPrice | null>(null);
+  const catalogMonthlyUsd =
+    !isPerSeatBillingPlan(expectedPlan) &&
+    'monthlyPriceUsd' in plan &&
+    typeof plan.monthlyPriceUsd === 'number'
       ? plan.monthlyPriceUsd
+      : null;
+  const priceLabel = billedPrice
+    ? billedPrice.amountCents > 0
+      ? formatRecurringMoney(billedPrice.amountCents, billedPrice.currency, billedPrice.interval)
+      : null
+    : catalogMonthlyUsd !== null && catalogMonthlyUsd > 0
+      ? `${formatUsdAmount(catalogMonthlyUsd)}/month`
       : null;
 
   const periodEndKind = planActivated ? planPeriodEndKind(subscription) : null;
@@ -74,6 +92,19 @@ export function UpgradeWelcome({
     periodEndWording && typeof subscription?.current_period_end === 'number'
       ? formatPeriodEnd(subscription.current_period_end)
       : null;
+
+  useEffect(() => {
+    if (!planActivated) return;
+    let cancelled = false;
+    fetchPlanChangeState()
+      .then((state) => {
+        if (!cancelled && state.plan === expectedPlan) setBilledPrice(state.price);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [planActivated, expectedPlan]);
 
   useEffect(() => {
     if (planActivated) return;
@@ -105,11 +136,7 @@ export function UpgradeWelcome({
                 >
                   {planLabel}
                 </span>
-                {monthlyPriceUsd !== null && monthlyPriceUsd > 0 ? (
-                  <span className="text-muted-foreground">
-                    {formatUsdAmount(monthlyPriceUsd)}/month
-                  </span>
-                ) : null}
+                {priceLabel ? <span className="text-muted-foreground">{priceLabel}</span> : null}
                 {periodEnd ? (
                   <>
                     <span aria-hidden="true" className="text-muted-foreground">

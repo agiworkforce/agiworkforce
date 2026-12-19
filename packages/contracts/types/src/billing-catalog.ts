@@ -1310,6 +1310,13 @@ export function largestPlanChatContextCap(
  */
 export const MODEL_EXCEEDS_REMAINING_USAGE_CODE = 'model_exceeds_remaining_usage';
 
+/**
+ * The `reason` a Free refusal (`free_trial_token_budget_reached`) carries when the account's own
+ * Free windows are spent. Any other reason is the Free program's (a shared daily stop, a network
+ * limit, a paused feature), whose sentence the client shows as sent.
+ */
+export const FREE_ACCOUNT_CAP_REFUSAL_REASON = 'account_cap';
+
 const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentation>> = Object.freeze(
   {
     free_trial_token_budget_reached: {

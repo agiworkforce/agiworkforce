@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type MockSubscription = {
@@ -18,6 +18,9 @@ vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: typeof billingState) => unknown) => selector(billingState),
 }));
 
+const planChange = vi.hoisted(() => ({ fetchPlanChangeState: vi.fn() }));
+vi.mock('@features/billing/services/billing-account', () => planChange);
+
 import { UpgradeWelcome } from './UpgradeWelcome';
 import { getBillingPlanPricing } from '@agiworkforce/types';
 
@@ -31,6 +34,8 @@ describe('UpgradeWelcome', () => {
   beforeEach(() => {
     billingState.subscription = { tier: 'premium', status: 'active' };
     billingState.refreshUser.mockClear();
+    planChange.fetchPlanChangeState.mockReset();
+    planChange.fetchPlanChangeState.mockRejectedValue(new Error('unavailable'));
   });
 
   it('does not mistake the previous paid tier for the checkout target', () => {
@@ -112,6 +117,28 @@ describe('UpgradeWelcome', () => {
 
     expect(screen.getByRole('heading', { name: /all set/i })).toBeInTheDocument();
     expect(screen.queryByText(/renews|ends|2026/i)).toBeNull();
+    unmount();
+  });
+
+  it('shows the subscription total and cadence for a yearly multi-seat purchase, not the monthly catalog price', async () => {
+    billingState.subscription = { tier: 'team', status: 'active' };
+    planChange.fetchPlanChangeState.mockResolvedValue({
+      plan: 'team',
+      price: { amountCents: 72000, currency: 'usd', interval: 'yearly' },
+    });
+    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="team" />);
+
+    expect(await screen.findByText('$720/year')).toBeInTheDocument();
+    expect(screen.queryByText(/\/month/)).toBeNull();
+    unmount();
+  });
+
+  it('does not print a per-seat monthly catalog price before the subscription is read', async () => {
+    billingState.subscription = { tier: 'team', status: 'active' };
+    const { unmount } = render(<UpgradeWelcome checkoutState="paid" expectedPlan="team" />);
+
+    await waitFor(() => expect(planChange.fetchPlanChangeState).toHaveBeenCalled());
+    expect(screen.queryByText(/\/month|\/year/)).toBeNull();
     unmount();
   });
 });

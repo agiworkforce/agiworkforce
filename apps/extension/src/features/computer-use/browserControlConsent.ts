@@ -8,6 +8,7 @@ import {
 } from './accountOrigins';
 import { classifySensitiveSite } from './approvalPolicy';
 import { originBlockedByUser } from '../site-policy/blocklistKey';
+import { readOriginAddress } from '../site-policy/servedAddresses';
 
 export const BROWSER_CONTROL_CONSENT_STORAGE_KEY = 'agi_cu_browser_control_consent';
 
@@ -189,6 +190,8 @@ export async function allSitesApprovalCovers(
 ): Promise<boolean> {
   // The user's blocklist outranks every approval, and is read at the moment of the question.
   if (!isOrdinaryWebsite(origin)) return false;
+  // Only an origin seen served from a public address is ordinary; one never seen is not covered.
+  if ((await readOriginAddress(origin).catch(() => 'local' as const)) !== 'public') return false;
   if (await originBlockedByUser(origin, storage)) return false;
   return readAllSitesApproval(storage);
 }

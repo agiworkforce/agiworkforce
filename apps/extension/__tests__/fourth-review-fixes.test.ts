@@ -192,12 +192,19 @@ describe('Medium 2c: the payment check', () => {
   });
 
   it('runs in the extension\u2019s own world, not the page\u2019s', () => {
-    // Every Runtime.evaluate goes through sendCommand, which selects the isolated world.
+    // The check goes through evaluateIn: the page's evaluation through sendCommand, which selects the
+    // isolated world, and a frame's through that frame's own isolated world.
     const driver = read('src/features/computer-use/cdpDriver.ts');
     const body = driver.slice(driver.indexOf('export async function pageHasPaymentSignal'));
-    expect(body.slice(0, 700)).toContain("'Runtime.evaluate'");
-    expect(body.slice(0, 700)).toContain('sendCommand');
+    expect(body.slice(0, 700)).toContain('evaluateIn(');
     expect(body.slice(0, 700)).not.toContain('sendDebuggerCommand');
+    const evaluateIn = driver.slice(driver.indexOf('async function evaluateIn('));
+    expect(evaluateIn.slice(0, 700)).toContain(
+      "sendCommand<CdpObjectResult>(tabId, 'Runtime.evaluate'",
+    );
+    expect(evaluateIn.slice(0, 700)).toContain('frameWorld(');
+    const frameWorld = driver.slice(driver.indexOf('async function frameWorld('));
+    expect(frameWorld.slice(0, 1200)).toContain("'Page.createIsolatedWorld'");
   });
 });
 

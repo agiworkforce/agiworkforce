@@ -28,7 +28,7 @@ Makes a new user's first minutes on every surface work and feel like the leaders
 - `docs/product/experience-contract.md`, `docs/product/demo-journeys.md`, `docs/product/competitive-guidance.md`, `knowledge-base/50-competitors/account-and-sign-in.md`, `knowledge-base/50-competitors/apps-and-install.md`
 - Web: `apps/web/app/login/`, `apps/web/app/welcome/`, `apps/web/app/get-started/`, `apps/web/features/onboarding/`, `apps/web/e2e/onboarding-first-run.spec.ts`
 - Mobile: `apps/mobile/src/features/onboarding/`, `apps/mobile/src/features/auth/`, `apps/mobile/src/features/age-assurance/`
-- Chrome: `apps/extension/src/welcome.ts`, `apps/extension/src/features/onboarding/`, `apps/extension/src/features/side-panel/onboarding.ts`
+- Chrome: `apps/extension/src/first_run.ts`, `apps/extension/src/features/onboarding/`, `apps/extension/src/features/side-panel/onboarding.ts`
 - VS Code: the `walkthroughs` contribution in `apps/extension-vscode/package.json`; CLI: `apps/cli/src/onboarding.rs`
 - `knowledge-base/30-surfaces/`, `audit/ledger/feature-surface-map.json`, open rows for these paths in `audit/registers/known-flaws.md`
 

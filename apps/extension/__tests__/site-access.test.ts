@@ -20,6 +20,20 @@ const unapproved: SiteAccessFacts = {
 };
 
 describe('planSiteAccess', () => {
+  it('asks in place, to read or to act, on a public name served from a private address', () => {
+    const served = { ...unapproved, servedPrivately: true };
+    expect(planSiteAccess({ ...served, scope: 'read' })).toEqual({ action: 'ask' });
+    expect(planSiteAccess({ ...served, scope: 'act' })).toEqual({ action: 'ask' });
+    expect(planSiteAccess({ ...served, approvedForControl: true, hostPermission: true })).toEqual({
+      action: 'grant',
+    });
+    // True localhost keeps the approved-sites list as its only way in for a read.
+    expect(planSiteAccess({ ...unapproved, loopback: true, scope: 'read' })).toEqual({
+      action: 'deny',
+      denial: 'local-page',
+    });
+  });
+
   it('never prompts per site on an ordinary site: it says what is missing', () => {
     // The plan has no mode input on purpose: Ask first, Auto, Full access and YOLO share it.
     expect(planSiteAccess(unapproved)).toEqual({ action: 'needs-approval', gap: 'not-approved' });

@@ -22,8 +22,83 @@ function releaseOptions(fetchImpl: typeof fetch) {
   };
 }
 
+// The store's answer to tag v-ext-0.0.3 (run 44929130411), trimmed to the parts the publisher reads.
+function heldResponse(reasons: string[]) {
+  return jsonResponse(
+    {
+      error: {
+        code: 400,
+        status: 'FAILED_PRECONDITION',
+        details: [
+          {
+            '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+            reason: 'MANUAL_CONFIRMATION_REQUIRED',
+            domain: 'chromewebstore.googleapis.com',
+          },
+          {
+            '@type': 'type.googleapis.com/google.chrome.webstore.v2.WarningsInfo',
+            warnings: reasons.map((reason) => ({ reason, description: reason })),
+          },
+        ],
+      },
+    },
+    400,
+  );
+}
+
+function uploadedThen(...publishResponses: Response[]) {
+  const fetchImpl = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(jsonResponse({ itemId: extensionId }))
+    .mockResolvedValueOnce(
+      jsonResponse({ itemId: extensionId, crxVersion: '1.2.0', uploadState: 'SUCCEEDED' }),
+    );
+  for (const response of publishResponses) fetchImpl.mockResolvedValueOnce(response);
+  return fetchImpl;
+}
+
+describe('the store warnings a release accepts (D-2026-12-12-03)', () => {
+  it('resubmits past the broad host warning alone and reports it', async () => {
+    const fetchImpl = uploadedThen(
+      heldResponse(['BROAD_HOST_USAGE']),
+      jsonResponse({ itemId: extensionId, state: 'PENDING_REVIEW' }),
+    );
+    const result = await publishChromeWebStore(releaseOptions(fetchImpl));
+    expect(result).toMatchObject({
+      outcome: 'submitted',
+      state: 'PENDING_REVIEW',
+      acceptedWarnings: ['BROAD_HOST_USAGE'],
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+    const bodies = fetchImpl.mock.calls.slice(2).map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies.map((body) => body.blockOnWarnings)).toEqual([true, false]);
+    expect(bodies.every((body) => body.skipReview === false)).toBe(true);
+  });
+
+  it('still stops on any other warning, alone or beside the broad host one', async () => {
+    for (const reasons of [['SOME_OTHER_WARNING'], ['BROAD_HOST_USAGE', 'SOME_OTHER_WARNING']]) {
+      const fetchImpl = uploadedThen(heldResponse(reasons));
+      await expect(
+        publishChromeWebStore(releaseOptions(fetchImpl)),
+        reasons.join(),
+      ).rejects.toThrow(/returned HTTP 400/);
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+    }
+  });
+
+  it('still stops on a refusal that is not a warning held for confirmation', async () => {
+    const fetchImpl = uploadedThen(
+      jsonResponse({ error: { code: 403, status: 'PERMISSION_DENIED' } }, 403),
+    );
+    await expect(publishChromeWebStore(releaseOptions(fetchImpl))).rejects.toThrow(
+      /returned HTTP 403/,
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe('Chrome Web Store publisher', () => {
-  it('uploads the exact package and submits it for review with warnings blocked', async () => {
+  it('uploads the exact package and submits it for review with warnings blocked first', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse({ itemId: extensionId }))
@@ -41,6 +116,7 @@ describe('Chrome Web Store publisher', () => {
       version: '1.2.0',
       state: 'PENDING_REVIEW',
       warnings: 0,
+      acceptedWarnings: [],
     });
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     const [uploadUrl, uploadRequest] = fetchImpl.mock.calls[1];

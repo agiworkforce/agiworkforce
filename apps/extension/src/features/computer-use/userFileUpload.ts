@@ -24,8 +24,23 @@ export interface BrowserUploadBinding {
   runGeneration: number;
   tabId: number;
   tabUrl: string;
+  /**
+   * The address of the document that receives the files when it is not the tab's page: a form from
+   * another site shown inside it (a frame). The card names this site, because the files go there.
+   */
+  destinationUrl?: string;
   targetSignature: string;
   owner: ManagedCloudOwner;
+}
+
+function webAddress(value: unknown): value is string {
+  if (!boundedLabel(value, 4_096)) return false;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }
 
 export interface BrowserUploadedFileMetadata {
@@ -70,22 +85,20 @@ export function parseBrowserUploadBinding(value: unknown): BrowserUploadBinding 
     Number(input['runGeneration']) < 0 ||
     !Number.isSafeInteger(input['tabId']) ||
     Number(input['tabId']) < 0 ||
-    !boundedLabel(input['tabUrl'], 4_096) ||
+    !webAddress(input['tabUrl']) ||
+    (input['destinationUrl'] !== undefined && !webAddress(input['destinationUrl'])) ||
     !boundedLabel(input['targetSignature'], 4_096)
   )
     return null;
-  try {
-    const url = new URL(input['tabUrl']);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
-  } catch {
-    return null;
-  }
   return {
     requestId: input['requestId'],
     runId: input['runId'],
     runGeneration: Number(input['runGeneration']),
     tabId: Number(input['tabId']),
     tabUrl: input['tabUrl'],
+    ...(typeof input['destinationUrl'] === 'string'
+      ? { destinationUrl: input['destinationUrl'] }
+      : {}),
     targetSignature: input['targetSignature'],
     owner,
   };
@@ -101,6 +114,7 @@ export function sameBrowserUploadBinding(
     left.runGeneration === right.runGeneration &&
     left.tabId === right.tabId &&
     left.tabUrl === right.tabUrl &&
+    (left.destinationUrl ?? null) === (right.destinationUrl ?? null) &&
     left.targetSignature === right.targetSignature &&
     sameManagedCloudOwner(left.owner, right.owner)
   );

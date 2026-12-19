@@ -969,10 +969,12 @@ describe('P2-5: approval gate, fail-CLOSED on timeout', () => {
       onProgress,
     });
 
-    expect(denyAll).toHaveBeenCalledWith('click', { index: 1 }, undefined, {
-      alwaysAsk: true,
-      reason: 'publish',
-    });
+    expect(denyAll).toHaveBeenCalledWith(
+      'click',
+      { index: 1 },
+      undefined,
+      expect.objectContaining({ alwaysAsk: true, reason: 'publish' }),
+    );
 
     const secondBody = JSON.parse(
       (fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string,

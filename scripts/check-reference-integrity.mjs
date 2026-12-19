@@ -168,8 +168,24 @@ function ignoredPaths(candidates) {
         .filter(Boolean)
         .map((line) => sourceOf.get(line) ?? line),
     );
-  } catch {
-    return new Set();
+  } catch (error) {
+    // Exit 1 means no path is ignored. Exit 128 means git refused one query, for example the
+    // slash form of a symlinked file ("beyond a symbolic link"), and that fails the whole batch;
+    // without asking again every ignored reference would be reported as dangling.
+    if (error?.status !== 128) return new Set();
+    const ignored = new Set();
+    for (const [query, source] of sourceOf) {
+      try {
+        execFileSync('git', ['check-ignore', '-q', '--', query], {
+          cwd: REPO_ROOT,
+          stdio: 'ignore',
+        });
+        ignored.add(source);
+      } catch {
+        // Not ignored, or a query git refuses on its own.
+      }
+    }
+    return ignored;
   }
 }
 

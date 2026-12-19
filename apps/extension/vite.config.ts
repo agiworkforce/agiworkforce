@@ -73,14 +73,16 @@ export default defineConfig(({ mode }) => {
           background: resolve(__dirname, 'src/background.ts'),
           side_panel: resolve(__dirname, 'src/side_panel.ts'),
           options: resolve(__dirname, 'src/options.ts'),
-          welcome: resolve(__dirname, 'src/welcome.ts'),
+          startup_guard: resolve(__dirname, 'src/startup_guard.ts'),
+          first_run: resolve(__dirname, 'src/first_run.ts'),
         },
         output: {
           entryFileNames: (chunk) => {
             if (chunk.name === 'background') return 'src/background.js';
             if (chunk.name === 'side_panel') return 'src/side_panel.js';
             if (chunk.name === 'options') return 'src/options.js';
-            if (chunk.name === 'welcome') return 'src/welcome.js';
+            if (chunk.name === 'startup_guard') return 'src/startup_guard.js';
+            if (chunk.name === 'first_run') return 'src/first_run.js';
             return 'assets/[name]-[hash].js';
           },
           assetFileNames: (asset) => {
@@ -121,7 +123,7 @@ export default defineConfig(({ mode }) => {
           { src: 'src/side_panel.css', dest: 'src' },
           { src: 'src/options.html', dest: 'src' },
           { src: 'src/options.css', dest: 'src' },
-          { src: 'src/welcome.html', dest: 'src' },
+          { src: 'src/first_run.html', dest: 'src' },
         ],
       }),
     ],

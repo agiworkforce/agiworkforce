@@ -194,6 +194,8 @@ describe('processRequest on the Free usage windows', () => {
     expect(error['code']).toBe('free_trial_token_budget_reached');
     expect(error['type']).toBe('insufficient_quota');
     expect(error['resets_at']).toBe(resetAt);
+    // The account's own windows refused, which a client words apart from a program stop.
+    expect(error['reason']).toBe('account_cap');
     const retryAfter = Number(response.headers.get('Retry-After'));
     expect(retryAfter).toBeGreaterThan(3_590);
     expect(retryAfter).toBeLessThanOrEqual(3_600);
@@ -225,6 +227,26 @@ describe('processRequest on the Free usage windows', () => {
     });
     expect(mocks.freeResetAt).toHaveBeenCalledWith('user-free');
     expect(response.status).toBe(429);
+    expect(error['resets_at']).toBe(resetAt);
+    expect(error['reason']).toBe('account_cap');
+  });
+
+  it('tags a Free program stop with its own reason and sentence, not the account cap', async () => {
+    const resetAt = new Date(Date.now() + 3_600_000).toISOString();
+    mocks.beginFree.mockResolvedValue({
+      ok: false,
+      code: 'program_refused',
+      reason: 'public_budget_exhausted',
+      resetAt,
+      feature: 'chat',
+    });
+
+    const { response, error } = await refusal(await freeTurn('free-window-6'));
+
+    expect(response.status).toBe(429);
+    expect(error['code']).toBe('free_trial_token_budget_reached');
+    expect(error['reason']).toBe('public_budget_exhausted');
+    expect(String(error['message'])).toMatch(/shared limit/);
     expect(error['resets_at']).toBe(resetAt);
   });
 

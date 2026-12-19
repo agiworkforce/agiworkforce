@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { ENDED_STRIPE_SUBSCRIPTION_STATUSES } from './subscription-status';
 import { topUpChargedCents } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
@@ -9,6 +10,7 @@ import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import { CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX } from '@/lib/server/payments/domain';
 import type { Stripe } from '@/lib/stripe-types';
 import { duplicateRefundAmount, STRIPE_PAGE_SIZE } from './duplicate-subscription-settlement';
+import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { stripeIdOf } from './stripe-ref';
 
 interface PlanPeriod {
@@ -61,12 +63,24 @@ async function alreadyRevokedMicrousd(
   return Number.isFinite(revoked) ? revoked : 0;
 }
 
+/**
+ * Invoices that bill the period itself. A mid-cycle proration (upgrade, added
+ * seats) also ends on the stored period end, but refunding it returns a part of
+ * the period, not the plan.
+ */
+const BASE_PERIOD_BILLING_REASONS: ReadonlySet<string> = new Set([
+  'subscription_create',
+  'subscription_cycle',
+]);
+
 async function currentPlanAllocation(
   stripe: Stripe,
   charge: Stripe.Charge,
   period: PlanPeriod,
 ): Promise<{
   amount: number;
+  /** Every kept invoice is the period's own subscription_create or subscription_cycle invoice. */
+  basePeriodInvoices: boolean;
   other: { id: string; amount: number; subscription: string | null }[];
 } | null> {
   const periodEnd = seconds(period.current_period_end);
@@ -141,7 +155,10 @@ async function currentPlanAllocation(
       throw new Error('Kept invoice requires complete settled payment attribution');
     }
   }
-  return amount > 0 ? { amount, other } : null;
+  const basePeriodInvoices = [...currentInvoices.values()].every(({ invoice }) =>
+    BASE_PERIOD_BILLING_REASONS.has(invoice.billing_reason ?? ''),
+  );
+  return amount > 0 ? { amount, basePeriodInvoices, other } : null;
 }
 
 async function revokeTopUpRefund(
@@ -213,16 +230,55 @@ async function revokePlanRefund(
   return delta;
 }
 
+/**
+ * The same end the app's own refund flow gives a plan: the Stripe subscription
+ * is canceled without proration or a final invoice. Leaving it billing would
+ * charge the customer again next period for a plan the refund already took
+ * away, and its next ordinary update would hand the plan back. A subscription
+ * already ended in Stripe is left as it is, so a redelivery repeats nothing.
+ */
+async function cancelRefundedSubscription(
+  stripe: Stripe,
+  stripeSubscriptionId: string | null,
+  charge: Stripe.Charge,
+): Promise<boolean> {
+  if (!isStripeSubscriptionId(stripeSubscriptionId)) return false;
+  let live: Stripe.Subscription;
+  try {
+    live = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+  } catch (error) {
+    if (isStripeResourceMissing(error)) return false;
+    throw error;
+  }
+  if (ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(live.status)) return false;
+  await stripe.subscriptions.cancel(
+    stripeSubscriptionId,
+    { prorate: false, invoice_now: false },
+    { idempotencyKey: `refund-cancel:${charge.id}:${stripeSubscriptionId}` },
+  );
+  return true;
+}
+
 async function endRefundedPlan(
   db: DatabaseAdapter,
+  stripe: Stripe,
   userId: string,
   stripeCustomerId: string,
   period: PlanPeriod,
   charge: Stripe.Charge,
 ): Promise<void> {
+  const canceledInStripe = await cancelRefundedSubscription(
+    stripe,
+    period.stripe_subscription_id,
+    charge,
+  );
+
+  // Stored as ended, not as a hold: an ended row is never revived by a stale
+  // or later ordinary subscription update (`updateSubscriptionFromStripeSubscription`).
   await db.execute(
     `update subscriptions
-        set status = 'past_due', plan_tier = 'free', cancel_at_period_end = true
+        set status = 'canceled', plan_tier = 'free', cancel_at_period_end = false,
+            canceled_at = coalesce(canceled_at, now())
       where stripe_customer_id = $1`,
     [stripeCustomerId],
   );
@@ -237,14 +293,19 @@ async function endRefundedPlan(
       previousPlanTier: period.plan_tier ?? 'unknown',
       planTier: 'free',
       source: 'stripe_webhook',
-      status: 'past_due',
+      status: 'canceled',
       reason: 'charge_refunded',
     },
   });
 
   logger.warn(
-    { userId, chargeId: charge.id, previousPlanTier: period.plan_tier ?? 'unknown' },
-    'Entitlement revoked for the fully refunded current period; the Stripe subscription itself was left alone and must be canceled in Stripe if the refund was meant to end it',
+    {
+      userId,
+      chargeId: charge.id,
+      previousPlanTier: period.plan_tier ?? 'unknown',
+      canceledInStripe,
+    },
+    'Plan ended for the fully refunded current period; its Stripe subscription is canceled so it cannot bill again',
   );
 }
 
@@ -362,7 +423,7 @@ export async function handleChargeRefunded(
     { userId: profile.id, chargeId: charge.id, revokedMicrousd },
     'Plan credits revoked in proportion to the refunded share of the current period',
   );
-  if (isFullyRefunded(planCharge)) {
-    await endRefundedPlan(db, profile.id, stripeCustomerId, period, planCharge);
+  if (isFullyRefunded(planCharge) && allocation.basePeriodInvoices) {
+    await endRefundedPlan(db, stripe, profile.id, stripeCustomerId, period, planCharge);
   }
 }

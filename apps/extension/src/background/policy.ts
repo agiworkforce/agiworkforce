@@ -18,8 +18,10 @@ export interface MessageTypePolicy {
   allowsCrossTab: boolean;
 }
 
+// A type with no entry is held to the strictest class: only the extension's own pages may send it,
+// so a handler added without a policy line is never reachable from a web page.
 const DEFAULT_POLICY: MessageTypePolicy = {
-  senderClass: 'allowlisted-tab',
+  senderClass: 'extension-page-only',
   allowsCrossTab: true,
 };
 
@@ -38,10 +40,12 @@ export const MESSAGE_POLICY: Record<string, MessageTypePolicy> = {
   UNDO_EDITABLE_SELECTION: { senderClass: 'extension-page-only', allowsCrossTab: true },
   CAPTURE_EDITABLE_SELECTION: { senderClass: 'extension-page-only', allowsCrossTab: true },
   CHECK_SITE_ONCE: { senderClass: 'extension-page-only', allowsCrossTab: true },
+  CHECK_TASK_SITE_ADDRESS: { senderClass: 'extension-page-only', allowsCrossTab: true },
 
   CREATE_SCHEDULED_TASK: { senderClass: 'extension-page-only', allowsCrossTab: true },
   UPDATE_SCHEDULED_TASK: { senderClass: 'extension-page-only', allowsCrossTab: true },
   DELETE_SCHEDULED_TASK: { senderClass: 'extension-page-only', allowsCrossTab: true },
+  LIST_SCHEDULED_TASKS: { senderClass: 'extension-page-only', allowsCrossTab: true },
   SAVE_SHORTCUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
   DELETE_SHORTCUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
   UPDATE_SHORTCUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
@@ -54,6 +58,7 @@ export const MESSAGE_POLICY: Record<string, MessageTypePolicy> = {
   RESOLVE_CHAT_APPROVAL: { senderClass: 'extension-page-only', allowsCrossTab: true },
   RESOLVE_CHAT_INPUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
   RESOLVE_CHAT_TOOLS: { senderClass: 'extension-page-only', allowsCrossTab: true },
+  DETACH_CHAT_TURN: { senderClass: 'extension-page-only', allowsCrossTab: true },
   GRANT_SITE_ONCE: { senderClass: 'extension-page-only', allowsCrossTab: true },
   REVOKE_SITE_ONCE: { senderClass: 'extension-page-only', allowsCrossTab: true },
   MANAGED_CLOUD_AUTH_CHANGED: { senderClass: 'extension-page-only', allowsCrossTab: true },
@@ -116,8 +121,6 @@ export const MESSAGE_POLICY: Record<string, MessageTypePolicy> = {
   GET_RECORDED_ACTIONS: { senderClass: 'allowlisted-tab', allowsCrossTab: true },
   RECORDING_ACTION: { senderClass: 'allowlisted-tab', allowsCrossTab: false },
   AGI_CU_USER_INPUT: { senderClass: 'allowlisted-tab', allowsCrossTab: false },
-  LIST_SCHEDULED_TASKS: { senderClass: 'allowlisted-tab', allowsCrossTab: true },
-  BRIDGE_URL_CHANGED: { senderClass: 'allowlisted-tab', allowsCrossTab: true },
 };
 
 export function getMessagePolicy(type: string): MessageTypePolicy {
@@ -448,9 +451,34 @@ export const INVISIBLE_UNICODE_RE =
 // A social security number in its usual layout; the shared redaction does not know it.
 const SOCIAL_SECURITY_NUMBER_RE = /\b\d{3}[- ]\d{2}[- ]\d{4}\b/gu;
 
-export function sanitizePageText(raw: string): string {
-  const stripped = raw.replace(INVISIBLE_UNICODE_RE, '');
-  return redactSecrets(stripped).replace(SOCIAL_SECURITY_NUMBER_RE, '[redacted]');
+// The words that open and close the fence around untrusted page content in what the model reads. A
+// page that writes them itself would close the fence early and have the rest read as AGI's own words,
+// so in page text they are rewritten to something that no longer reads as a fence marker. Only a
+// reader that wrote its own fence lines may keep those exact lines (`keepFenceLines`); its page text
+// can never form such a whole line (the reader rewrites the words in the page's text first).
+const PAGE_FENCE_MARKER_RE = /\b(BEGIN|END)(\s+)UNTRUSTED(\s+)PAGE(\s+)CONTENT\b/giu;
+
+function neutralizeFenceWords(text: string): string {
+  return text.replace(
+    PAGE_FENCE_MARKER_RE,
+    (_match, word: string) => `[page text: ${word.toLowerCase()} untrusted page content]`,
+  );
+}
+
+export function sanitizePageText(
+  raw: string,
+  options: { readonly keepFenceLines?: readonly string[] } = {},
+): string {
+  const visible = raw.replace(INVISIBLE_UNICODE_RE, '');
+  const keep = new Set(options.keepFenceLines ?? []);
+  const unfenced =
+    keep.size === 0
+      ? neutralizeFenceWords(visible)
+      : visible
+          .split('\n')
+          .map((line) => (keep.has(line) ? line : neutralizeFenceWords(line)))
+          .join('\n');
+  return redactSecrets(unfenced).replace(SOCIAL_SECURITY_NUMBER_RE, '[redacted]');
 }
 
 export const TELEMETRY_TEXT_MAX_CHARS = 300;

@@ -3921,8 +3921,14 @@ function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest'][
     };
   });
   const pruned = pruneObservationHistory(observations);
+  let firstEdited = -1;
   pruned.forEach((entry, index) => {
     if (entry === observations[index]) return;
+    if (
+      firstEdited < 0 &&
+      JSON.stringify(entry.content) !== JSON.stringify(observations[index]!.content)
+    )
+      firstEdited = index;
     const { multimodal_content: _priorParts, ...message } = messages[index]!;
     if (typeof entry.content === 'string') {
       messages[index] = { ...message, content: entry.content };
@@ -3943,6 +3949,83 @@ function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest'][
       };
     }
   });
+  dropReasoningAfter(messages, firstEdited);
+}
+
+export const CALLER_REPEAT_NOTICE =
+  'This result is identical to an earlier call of this tool with the same arguments in this turn, so nothing has changed. Do not call it again: answer from what you have, or say what you could not reach.';
+/** The identical result that, counted with the earlier copies, makes the next step answer without tools. */
+export const CALLER_REPEAT_STOP = 2;
+
+/**
+ * How many earlier results in this turn came from a call of the same tool with the same arguments
+ * and held the same text. Only exact repeats count, so a page that changed between reads never
+ * trips it. A result already carrying the repeat notice is compared without it.
+ */
+function identicalCallerResults(
+  turnMessages: ProcessedRequest['llmRequest']['messages'],
+  call: Pick<PendingToolCall, 'id'>,
+  content: string,
+): number {
+  const callsById = new Map<string, string>();
+  for (const message of turnMessages) {
+    if (message.role !== 'assistant' || !Array.isArray(message.tool_calls)) continue;
+    for (const entry of message.tool_calls) {
+      const toolCall = entry as {
+        id?: unknown;
+        function?: { name?: unknown; arguments?: unknown };
+      };
+      if (typeof toolCall.id !== 'string' || typeof toolCall.function?.name !== 'string') continue;
+      let args: unknown = {};
+      try {
+        args =
+          typeof toolCall.function.arguments === 'string' && toolCall.function.arguments.trim()
+            ? JSON.parse(toolCall.function.arguments)
+            : {};
+      } catch {
+        continue;
+      }
+      callsById.set(toolCall.id, JSON.stringify([toolCall.function.name, args]));
+    }
+  }
+  // The call is compared as the model wrote it in the assistant step, by name and parsed arguments.
+  const signature = callsById.get(call.id);
+  if (signature === undefined) return 0;
+  const notice = `\n\n[harness] ${CALLER_REPEAT_NOTICE}`;
+  return turnMessages.filter(
+    (message) =>
+      message.role === 'tool' &&
+      typeof message.tool_call_id === 'string' &&
+      message.tool_call_id !== call.id &&
+      callsById.get(message.tool_call_id) === signature &&
+      (message.content.endsWith(notice)
+        ? message.content.slice(0, -notice.length)
+        : message.content) === content,
+  ).length;
+}
+
+/**
+ * Stubbing an observation the model already read edits the history every later reply was produced
+ * after. A provider that binds replayed reasoning to its prefix (Anthropic's preserved thinking)
+ * rejects such a block, so the reasoning of every assistant step after the edit is left out, and
+ * stays out: the provider accepts the newest blocks being left out, never a gap between blocks.
+ * The steps' text and tool calls are kept.
+ */
+function dropReasoningAfter(
+  messages: ProcessedRequest['llmRequest']['messages'],
+  editedIndex: number,
+): void {
+  if (editedIndex < 0) return;
+  for (let index = editedIndex + 1; index < messages.length; index += 1) {
+    const message = messages[index]!;
+    if (message.role !== 'assistant' || message.__canonicalThinking === undefined) continue;
+    const {
+      __canonicalThinking: _reasoning,
+      __canonicalBlockOrder: _order,
+      ...withoutReasoning
+    } = message;
+    messages[index] = withoutReasoning;
+  }
 }
 
 export function isToolOffered(
@@ -4950,6 +5033,9 @@ export async function* runToolLoop(
     thisTurnMessages(),
     isMapSearchNoPlacesResult,
   ).has(MAP_SEARCH_TOOL_NAME);
+  // Set when a caller tool keeps returning the same result for the same call (a page read that
+  // cannot go further): the next step answers without tools instead of asking again.
+  let callerRepeatStop = false;
   const storedResultsNotice = earlierToolResultsNotice(earlierStoredResults);
   if (storedResultsNotice) {
     placeTurnSystemNotices(messages, [storedResultsNotice]);
@@ -7887,7 +7973,13 @@ export async function* runToolLoop(
             call.qualifiedName,
             resultById.get(call.id)!.content,
           );
-          messages.splice(insertion++, 0, { role: 'tool', tool_call_id: call.id, content });
+          const repeats = identicalCallerResults(thisTurnMessages(), call, content);
+          if (repeats >= CALLER_REPEAT_STOP) callerRepeatStop = true;
+          messages.splice(insertion++, 0, {
+            role: 'tool',
+            tool_call_id: call.id,
+            content: repeats > 0 ? `${content}\n\n[harness] ${CALLER_REPEAT_NOTICE}` : content,
+          });
           alreadyResolved.add(call.id);
         }
         for (const observation of callerObservations) {
@@ -8255,7 +8347,11 @@ export async function* runToolLoop(
       // call one, and replies from the results it has instead of the run ending on a step-limit
       // error. A caller-tool run keeps its last step for the client.
       const finalAnswerStep =
-        step === maxSteps && maxSteps > 1 && !options.onStepBudgetCheckpoint && !callerContinuation;
+        (callerRepeatStop && step > 1) ||
+        (step === maxSteps &&
+          maxSteps > 1 &&
+          !options.onStepBudgetCheckpoint &&
+          !callerContinuation);
       if (finalAnswerStep) {
         const last = messages.at(-1);
         if ((last?.role === 'tool' || last?.role === 'user') && typeof last.content === 'string') {

@@ -6,6 +6,7 @@ import ts from 'typescript';
 import {
   DOM_MUTATION_MESSAGE_TYPES,
   EXTENSION_PAGE_ONLY_MESSAGE_TYPES,
+  getMessagePolicy,
   MESSAGE_POLICY,
   isTrustedExtensionPageSender,
 } from '../src/background/policy';
@@ -104,7 +105,7 @@ function executableDispatcher() {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
   const dispatch = runInNewContext(`${code}\ndispatchAuthorizedMessage;`, {
-    EXTENSION_PAGE_ONLY_MESSAGE_TYPES,
+    getMessagePolicy,
     DOM_MUTATION_MESSAGE_TYPES,
     isTrustedExtensionPageSender,
     handleMessageAsync,

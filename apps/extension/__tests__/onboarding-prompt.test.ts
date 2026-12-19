@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,10 +15,6 @@ import {
   onboardingPromptKind,
 } from '../src/features/side-panel/onboarding';
 import { mountOnboardingPrompt } from '../src/features/side-panel/onboardingPrompt';
-import {
-  buildWelcomePage,
-  type WelcomeDependencies,
-} from '../src/features/onboarding/welcome-page';
 import { DATA_HANDLING_DISCLOSURES } from '../src/features/privacy/dataHandling';
 import { createTaskNotifier } from '../src/background/task-notifications';
 
@@ -117,7 +113,8 @@ describe('side panel tour', () => {
     const finishTour = vi.fn();
     const prompt = mountOnboardingPrompt(document.createElement('div'), {
       kind: async () => 'tour',
-      openWelcome: vi.fn(),
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
       dismissPin: vi.fn(),
       finishTour,
       shortcuts: async () => ({ open: 'Command+Shift+K', capture: 'Command+Shift+Y' }),
@@ -141,12 +138,15 @@ describe('side panel tour', () => {
       const finishTour = vi.fn();
       const prompt = mountOnboardingPrompt(document.createElement('div'), {
         kind: async () => 'tour',
-        openWelcome: vi.fn(),
+        acknowledge: vi.fn(),
+        openDataHandling: vi.fn(),
         dismissPin: vi.fn(),
         finishTour,
       });
       await prompt.shown;
-      const [action, skip] = prompt.element.querySelectorAll('button');
+      const [action, skip] = [...prompt.element.querySelectorAll('button')].filter(
+        (button) => !button.hidden,
+      );
       expect(skip!.hidden).toBe(false);
       expect(skip!.textContent).toBe('obTourSkip');
       if (withEscape) {
@@ -167,7 +167,8 @@ describe('side panel tour', () => {
     chromeWith({});
     const prompt = mountOnboardingPrompt(document.createElement('div'), {
       kind: async () => 'tour',
-      openWelcome: vi.fn(),
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
       dismissPin: vi.fn(),
       shortcuts: async () => keys,
     });
@@ -183,7 +184,8 @@ describe('side panel tour', () => {
     let answerShortcuts!: (shortcuts: { open: string; capture: string }) => void;
     const prompt = mountOnboardingPrompt(document.createElement('div'), {
       kind: async () => 'tour',
-      openWelcome: vi.fn(),
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
       dismissPin: vi.fn(),
       finishTour,
       shortcuts: () =>
@@ -225,30 +227,54 @@ describe('slim onboarding prompt', () => {
     const parent = document.createElement('div');
     const prompt = mountOnboardingPrompt(parent, {
       kind: async () => null,
-      openWelcome: vi.fn(),
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
       dismissPin: vi.fn(),
     });
     await prompt.shown;
     expect(prompt.element.classList.contains('visible')).toBe(false);
   });
 
-  it('sends a first-run or changed-disclosure user to the welcome page', async () => {
+  it('lists the data handling notes in the panel and records Got it there', async () => {
     const parent = document.createElement('div');
-    const openWelcome = vi.fn();
+    const acknowledge = vi.fn();
+    const openDataHandling = vi.fn();
     const prompt = mountOnboardingPrompt(parent, {
       kind: async () => 'review',
-      openWelcome,
+      acknowledge,
+      openDataHandling,
       dismissPin: vi.fn(),
     });
     await prompt.shown;
     expect(prompt.element.classList.contains('visible')).toBe(true);
-    const [action, dismiss] = prompt.element.querySelectorAll('button');
-    expect(dismiss!.hidden).toBe(true);
-    action!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(prompt.element.getAttribute('aria-label')).toBe('obReviewLabel');
+    const notes = [...prompt.element.querySelectorAll('.sp-onboarding-disclosures li')];
+    expect(notes.map((note) => note.textContent)).toEqual(
+      DATA_HANDLING_DISCLOSURES.map(({ label }) => label),
+    );
+    const visible = [...prompt.element.querySelectorAll('button')].filter((b) => !b.hidden);
+    expect(visible.map((b) => b.textContent)).toEqual(['obReviewAction', 'obReviewDetails']);
+    visible[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(prompt.element.classList.contains('visible')).toBe(true);
-    action!.click();
-    expect(openWelcome).toHaveBeenCalledOnce();
+    visible[1]!.click();
+    expect(openDataHandling).toHaveBeenCalledOnce();
+    expect(prompt.element.classList.contains('visible')).toBe(true);
+    visible[0]!.click();
+    expect(acknowledge).toHaveBeenCalledOnce();
     expect(prompt.element.classList.contains('visible')).toBe(false);
+  });
+
+  it('keeps the data handling list out of the tour and pin prompts', async () => {
+    const prompt = mountOnboardingPrompt(document.createElement('div'), {
+      kind: async () => 'pin',
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
+      dismissPin: vi.fn(),
+    });
+    await prompt.shown;
+    expect((prompt.element.querySelector('.sp-onboarding-disclosures') as HTMLElement).hidden).toBe(
+      true,
+    );
   });
 
   it('remembers Not now for the pin prompt and gives a visible name equal to the accessible one', async () => {
@@ -256,14 +282,15 @@ describe('slim onboarding prompt', () => {
     const dismissPin = vi.fn();
     const prompt = mountOnboardingPrompt(parent, {
       kind: async () => 'pin',
-      openWelcome: vi.fn(),
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
       dismissPin,
     });
     await prompt.shown;
     for (const button of prompt.element.querySelectorAll('button')) {
       expect(button.hasAttribute('aria-label')).toBe(false);
     }
-    prompt.element.querySelectorAll('button')[1]!.click();
+    [...prompt.element.querySelectorAll('button')].filter((button) => !button.hidden)[1]!.click();
     expect(dismissPin).toHaveBeenCalledOnce();
   });
 
@@ -271,7 +298,8 @@ describe('slim onboarding prompt', () => {
     const parent = document.createElement('div');
     const prompt = mountOnboardingPrompt(parent, {
       kind: async () => 'pin',
-      openWelcome: vi.fn(),
+      acknowledge: vi.fn(),
+      openDataHandling: vi.fn(),
       dismissPin: vi.fn(),
     });
     await prompt.shown;
@@ -281,153 +309,22 @@ describe('slim onboarding prompt', () => {
   });
 });
 
-describe('welcome page', () => {
-  function deps(overrides: Partial<WelcomeDependencies> = {}): WelcomeDependencies {
-    return {
-      isSignedIn: async () => false,
-      signIn: vi.fn(async () => undefined),
-      isPinned: async () => false,
-      openSidePanel: vi.fn(async () => undefined),
-      openSettings: vi.fn(async () => undefined),
-      copyText: vi.fn(async () => undefined),
-      acknowledge: vi.fn(),
-      ...overrides,
-    };
-  }
-
-  beforeEach(() => chromeWith({}));
-
-  it('lists every data handling disclosure the panel used to show', async () => {
-    const page = buildWelcomePage(deps());
-    await page.loaded;
-    document.body.appendChild(page.element);
-    const labels = [...page.element.querySelectorAll('.wl-details summary')].map(
-      (n) => n.textContent,
-    );
-    expect(labels).toEqual(DATA_HANDLING_DISCLOSURES.map((entry) => entry.label));
-  });
-
-  it('shows the sign-in button until the person is signed in', async () => {
-    const signedOut = buildWelcomePage(deps());
-    await signedOut.loaded;
-    expect(signedOut.element.querySelector<HTMLButtonElement>('#wl-login')!.hidden).toBe(false);
-    const signedIn = buildWelcomePage(deps({ isSignedIn: async () => true }));
-    await signedIn.loaded;
-    expect(signedIn.element.querySelector<HTMLButtonElement>('#wl-login')!.hidden).toBe(true);
-    expect(signedIn.element.textContent).toContain('welcomeSignedIn');
-  });
-
-  it('acknowledges before opening the side panel, and says so when Chrome refuses', async () => {
-    const order: string[] = [];
-    const page = buildWelcomePage(
-      deps({
-        acknowledge: () => order.push('ack'),
-        openSidePanel: async () => {
-          order.push('open');
-          throw new Error('needs a gesture');
-        },
-      }),
-    );
-    await page.loaded;
-    page.element.querySelector<HTMLButtonElement>('#wl-open')!.click();
-    await flush();
-    expect(order).toEqual(['ack', 'open']);
-    expect(page.element.textContent).toContain('welcomeTryFailed');
-  });
-
-  it('keeps the injection warning with a link to the security page', async () => {
-    const page = buildWelcomePage(deps());
-    await page.loaded;
-    expect(page.element.querySelector<HTMLAnchorElement>('.wl-warning a')!.href).toMatch(
-      /\/security$/,
-    );
-  });
-
-  it('keeps opening the side panel primary while signed out', async () => {
-    const page = buildWelcomePage(deps());
-    await page.loaded;
-    expect(page.element.querySelector('.wl-action-primary')?.id).toBe('wl-open');
-    expect(page.element.querySelector<HTMLImageElement>('.wl-bar img')?.alt).toBe('');
-  });
-
-  it('copies the example on request and reports it', async () => {
-    const copyText = vi.fn(async () => undefined);
-    const page = buildWelcomePage(deps({ copyText }));
-    await page.loaded;
-    const copy = page.element.querySelector<HTMLButtonElement>('.wl-copy')!;
-    expect(copyText).not.toHaveBeenCalled();
-    copy.click();
-    await flush();
-    expect(copyText).toHaveBeenCalledWith('welcomeExamplePrompt');
-    expect(page.element.querySelector('.wl-example [role=status]')?.textContent).toBe(
-      'welcomeCopied',
-    );
-  });
-
-  it('reports a Settings failure and allows retrying it', async () => {
-    const openSettings = vi.fn(async () => {
-      throw new Error('could not open');
-    });
-    const page = buildWelcomePage(deps({ openSettings }));
-    await page.loaded;
-    const settings = page.element.querySelector<HTMLButtonElement>('.wl-settings')!;
-    settings.click();
-    expect(settings.disabled).toBe(true);
-    await flush();
-    expect(settings.disabled).toBe(false);
-    expect(page.element.querySelector('.wl-settings-status')?.textContent).toBe(
-      'welcomeSettingsFailed',
-    );
-    settings.click();
-    expect(openSettings).toHaveBeenCalledTimes(2);
-    await flush();
-  });
-
-  it('updates pin instructions before sign-in resolves and ignores stale reads', async () => {
-    let settleFirstRead!: (signedIn: boolean) => void;
-    let settleSecondRead!: (signedIn: boolean) => void;
-    const firstRead = new Promise<boolean>((resolveAuth) => {
-      settleFirstRead = resolveAuth;
-    });
-    const secondRead = new Promise<boolean>((resolveAuth) => {
-      settleSecondRead = resolveAuth;
-    });
-    const isSignedIn = vi.fn().mockReturnValueOnce(firstRead).mockReturnValue(secondRead);
-    const page = buildWelcomePage(deps({ isSignedIn, isPinned: async () => true }));
-    await flush();
-    expect(page.element.querySelector<HTMLElement>('.wl-pin-status')!.hidden).toBe(false);
-
-    window.dispatchEvent(new Event('focus'));
-    settleSecondRead(false);
-    await flush();
-    settleFirstRead(true);
-    await page.loaded;
-    expect(page.element.querySelector<HTMLButtonElement>('#wl-login')!.hidden).toBe(false);
-  });
-
-  it('keeps feedback when sign-in opens and the person returns still signed out', async () => {
-    const page = buildWelcomePage(deps());
-    await page.loaded;
-    page.element.querySelector<HTMLButtonElement>('#wl-login')!.click();
-    await flush();
-    window.dispatchEvent(new Event('focus'));
-    await flush();
-    expect(page.element.textContent).toContain('welcomeSignInOpened');
-  });
-});
-
 describe('install lifecycle', () => {
-  const background = readFileSync(resolve(__dirname, '../src/background.ts'), 'utf8');
+  const extensionRoot = resolve(__dirname, '..');
 
-  it('opens the welcome page on install and not on update', () => {
-    const listener = background.slice(background.indexOf('chrome.runtime.onInstalled.addListener'));
-    expect(listener).toMatch(/details\.reason === 'install'[\s\S]{0,200}WELCOME_PAGE_PATH/);
+  it('opens no tab on install or update', () => {
+    const background = readFileSync(resolve(extensionRoot, 'src/background.ts'), 'utf8');
+    const listener = background.slice(
+      background.indexOf('chrome.runtime.onInstalled.addListener'),
+      background.indexOf('function sendNativeMessage'),
+    );
+    expect(listener).not.toContain('chrome.tabs.create');
   });
 
-  it('builds the welcome page as a bundle input and copies its html', () => {
-    const vite = readFileSync(resolve(__dirname, '../vite.config.ts'), 'utf8');
-    expect(vite).toContain("welcome: resolve(__dirname, 'src/welcome.ts')");
-    expect(vite).toContain("{ src: 'src/welcome.html', dest: 'src' }");
+  it('ships no welcome page', () => {
+    const vite = readFileSync(resolve(extensionRoot, 'vite.config.ts'), 'utf8');
+    expect(vite).not.toContain('welcome');
+    expect(existsSync(resolve(extensionRoot, 'src/welcome.html'))).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
+import { labelPageContext } from '../src/features/side-panel/tabContext';
 type ClerkAuthModule = typeof import('../src/features/cloud-bridge/clerkAuth');
 type FreeTrialClientModule = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type CapabilityDocumentModule = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -58,14 +59,46 @@ const chromeMock = vi.hoisted(() => {
         postMessage: vi.fn(),
         disconnect: vi.fn(),
       })),
-      sendMessage: vi.fn((message: { type?: string }, callback?: (response: unknown) => void) => {
-        const response =
-          message.type === 'LIST_SCHEDULED_TASKS'
-            ? { success: true, tasks: [] }
-            : { success: true };
-        callback?.(response);
-        return Promise.resolve(response);
-      }),
+      sendMessage: vi.fn(
+        (message: { type?: string; tabId?: number }, callback?: (response: unknown) => void) => {
+          // The worker reports where the page asked about was served from, as the real one does: the
+          // tab is found by id, a loopback host is 'local' and any other host 'public', and a 'public'
+          // answer is backed by a probe record in the session ledger that the all-sites approval reads.
+          if (message.type === 'CHECK_TASK_SITE_ADDRESS') {
+            const answer = Promise.resolve(
+              (mock.tabs.query as (query: object) => Promise<unknown>)({}),
+            ).then(async (tabs) => {
+              const tab = (Array.isArray(tabs) ? tabs : []).find(
+                (candidate: { id?: number }) => candidate.id === message.tabId,
+              ) as { url?: string } | undefined;
+              if (!tab?.url) return { success: false };
+              const { hostname, origin } = new URL(tab.url);
+              const local =
+                hostname === 'localhost' ||
+                hostname === '127.0.0.1' ||
+                hostname === '[::1]' ||
+                hostname.endsWith('.localhost');
+              if (!local)
+                await mock.storage.session.set({
+                  agi_served_addresses_v1: {
+                    probes: [
+                      { tabId: -1, frameId: 0, origin, ip: '93.184.216.34', time: Date.now() },
+                    ],
+                  },
+                });
+              return { success: true, address: local ? 'local' : 'public', url: tab.url };
+            });
+            void answer.then((response) => callback?.(response));
+            return answer;
+          }
+          const response =
+            message.type === 'LIST_SCHEDULED_TASKS'
+              ? { success: true, tasks: [] }
+              : { success: true };
+          callback?.(response);
+          return Promise.resolve(response);
+        },
+      ),
       getURL: vi.fn((path: string) => `chrome-extension://test/${path}`),
       getManifest: vi.fn(() => ({ version: '1.2.0' })),
       lastError: undefined as { message: string } | undefined,
@@ -223,8 +256,10 @@ function chatMessages(): Array<Record<string, unknown>> {
 const selectionItem = (): HTMLButtonElement =>
   document.getElementById('sp-attach-selection-item') as HTMLButtonElement;
 
-async function approveSite(origins: string[]): Promise<void> {
-  await chromeMock.storage.local.set({ agi_site_allowlist: origins });
+// Adding a selection reads part of the page, so it is held to the page-read gate: the one approval
+// to work on websites, given in the panel, covers an ordinary site; no per-site settings entry.
+async function approveWebsites(approved: boolean): Promise<void> {
+  await chromeMock.storage.local.set({ agi_cu_all_sites_approval: approved });
 }
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -233,7 +268,7 @@ describe('a highlighted passage on the active tab', () => {
   it('is never read or attached just because the panel gains focus', async () => {
     await import('../src/side_panel');
     await vi.waitFor(() => expect((byId('sp-input') as HTMLTextAreaElement).disabled).toBe(false));
-    await approveSite(['https://example.com']);
+    await approveWebsites(true);
     offerSelection('Revenue grew 12% in the third quarter.');
     chromeMock.scripting.executeScript.mockClear();
 
@@ -261,7 +296,9 @@ describe('a highlighted passage on the active tab', () => {
     byId('sp-send-btn').click();
 
     await vi.waitFor(() => expect(chatMessages()).toHaveLength(1));
-    expect(chatMessages()[0]!['pageContext']).toBe('Revenue grew 12% in the third quarter.');
+    expect(chatMessages()[0]!['pageContext']).toBe(
+      labelPageContext('Revenue grew 12% in the third quarter.', { url: TAB.url }, 'selection'),
+    );
     expect(selectionChip()).toBeNull();
     await vi.waitFor(() =>
       expect(byId('sp-messages').textContent).toContain('Selected text · example.com'),
@@ -278,19 +315,21 @@ describe('a highlighted passage on the active tab', () => {
     expect(selectionChip()).toBeNull();
   });
 
-  it('is never read from a site the user has not approved', async () => {
-    await approveSite([]);
+  it('is not read before the one approval to work on websites; the panel asks for it and then reads', async () => {
+    document.getElementById('sp-new-chat-btn')!.click();
+    await approveWebsites(false);
     chromeMock.scripting.executeScript.mockClear();
-    offerSelection('Account number 12345678.');
+    offerSelection('The reef hosts many species.');
     selectionItem().click();
-    await vi.waitFor(() =>
-      expect(byId('sp-attachment-bar').textContent).toContain(
-        'Approve example.com in Extension settings to add text selected there.',
-      ),
-    );
+    // The approval is asked in the panel itself, in one step: no trip to Extension settings.
+    await vi.waitFor(() => expect(byId('sp-access-card').classList.contains('visible')).toBe(true));
+    expect(byId('sp-attachment-bar').textContent).not.toContain('Extension settings');
     expect(chromeMock.scripting.executeScript).not.toHaveBeenCalled();
     expect(selectionChip()).toBeNull();
-    await approveSite(['https://example.com']);
+    await approveWebsites(true);
+    await vi.waitFor(() => expect(selectionChip()).not.toBeNull(), { timeout: 3_000 });
+    expect(selectionChip()!.textContent).toContain('The reef hosts many species.');
+    selectionChip()!.querySelector<HTMLButtonElement>('.sp-attachment-remove')!.click();
   });
 
   it('says so when the page has no readable selection', async () => {

@@ -17,7 +17,11 @@ import {
 } from '../src/features/computer-use/approvalPolicy';
 import {
   actionNeedsApproval,
-  downloadAskedFor,
+  consentAskedFor,
+  decideBeforeAction,
+  APPROVED_ON_CARD,
+  ownWordsAllow,
+  submitAskedFor,
   type BrowserPermissionMode,
 } from '../src/features/computer-use/askBeforeActing';
 import { userAuthoredGoalText } from '../src/features/computer-use/chatBrowserTools';
@@ -61,6 +65,7 @@ type OnBeforeAction = (
 function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal = '') {
   let permissionMode = initialMode;
   let runCurrent = true;
+  let selectorSignatures: string[] = [];
   const pendingComputerUseApprovals = new Map<
     string,
     (message: unknown, sender: unknown) => void
@@ -91,8 +96,10 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
       },
     },
     asksInAutoMode,
-    // What the worker reads to tell a download the person asked for from one the model chose.
-    downloadAskedFor,
+    // What the worker reads to tell consent or a download the person asked for from one the model chose.
+    consentAskedFor,
+    ownWordsAllow,
+    submitAskedFor,
     isolatedQuote,
     userAuthoredGoalText,
     cuGoal: goal,
@@ -101,6 +108,7 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     allowedForTask: new Set<string>(),
     readsWithoutActing,
     actionNeedsApproval,
+    decideBeforeAction,
     normalizeApprovedSiteOrigin,
     originApprovedForBrowserControl: async () => siteApproved,
     computerUseRuns: { isCurrent: () => runCurrent },
@@ -117,6 +125,7 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     approvalWording,
     labelFromSignature,
     getFocusedFieldSignature: async () => null,
+    getSelectorMatchSignatures: async () => selectorSignatures,
     notifyBrowserTask: vi.fn(async () => true),
     notificationTarget: undefined,
   };
@@ -164,7 +173,11 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
   const endRun = () => {
     runCurrent = false;
   };
+  const matchSelector = (signatures: string[]) => {
+    selectorSignatures = signatures;
+  };
   return {
+    matchSelector,
     decide,
     answer,
     sent,
@@ -177,39 +190,41 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
 
 const SITE_TOOL = { name: 'save_draft', arguments: {} };
 
-// D-2026-12-09-12: a download the person's own words did not ask for asks first; one they asked for
-// proceeds, except a file that can run code, which asks anyway. Run through the worker's real
-// `onBeforeAction`, so the check for what the person asked for is shown to be reached.
+// D-2026-12-12-02: in Auto a download the task starts proceeds, asked for or not, except a file that
+// can run code, which asks anyway; Ask first asks. Run through the worker's real `onBeforeAction`.
 describe('production browser approval of a download', () => {
   const ASKED = 'Download the PDF of my statement';
   const pdf = { url: 'https://shop.example/statement.pdf' };
 
-  it('proceeds without a request for a document the person asked for, in Auto and Full access', async () => {
-    for (const mode of ['auto', 'full'] as const) {
-      const test = harness(mode, true, ASKED);
+  it('downloads a document in Auto without a request, asked for or not', async () => {
+    for (const goal of [ASKED, 'Summarize this page']) {
+      const test = harness('auto', true, goal);
       await expect(test.decide('download_file', pdf)).resolves.toBe(true);
-      expect(test.sent, mode).toHaveLength(0);
+      expect(test.sent, goal).toHaveLength(0);
     }
   });
 
-  it('asks first for a document the person did not ask for', async () => {
-    const test = harness('auto', true, 'Summarize this page');
+  it('asks first for a download in Ask first', async () => {
+    const test = harness('ask', true, ASKED);
     const decision = test.decide('download_file', pdf);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true);
-    await expect(decision).resolves.toBe(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
   });
 
-  it('asks anyway for a file that can run code, even when the person asked for a download', async () => {
+  it('downloads a program the person asked for, and asks for one nobody asked for', async () => {
     for (const url of [
       'https://shop.example/setup.exe',
       'https://shop.example/get?file=tool.msi',
     ]) {
-      const test = harness('auto', true, ASKED);
+      const asked = harness('auto', true, ASKED);
+      await expect(asked.decide('download_file', { url })).resolves.toBe(true);
+      expect(asked.sent, url).toHaveLength(0);
+      const test = harness('auto', true, 'Summarize this page');
       const decision = test.decide('download_file', { url });
       await vi.waitFor(() => expect(test.sent, url).toHaveLength(1));
       test.answer(true);
-      await expect(decision).resolves.toBe(true);
+      await expect(decision).resolves.toBe(APPROVED_ON_CARD);
     }
   });
 
@@ -235,53 +250,54 @@ describe('production browser approval honors the per-call contract in every mode
     expect(test.sent).toHaveLength(0);
   });
 
-  it.each(['auto', 'ask', 'full'] as const)(
-    '%s asks before a website-supplied tool runs and before a tab closes',
-    async (mode) => {
-      for (const [toolName, args] of [
-        ['call_site_tool', SITE_TOOL],
-        ['close_tab', { tabId: 7 }],
-      ] as const) {
-        const test = harness(mode);
-        const decision = test.decide(toolName, args);
-        await vi.waitFor(() => expect(test.sent).toHaveLength(1));
-        expect(test.sent[0]).toMatchObject({
-          type: 'AGI_CU_APPROVE_REQUEST',
-          canAllowForTask: false,
-        });
-        test.answer(true);
-        await expect(decision).resolves.toBe(true);
-      }
-    },
-  );
+  it('Auto closes a tab without a prompt and Ask first asks', async () => {
+    const auto = harness('auto');
+    await expect(auto.decide('close_tab', { tabId: 7 })).resolves.toBe(true);
+    expect(auto.sent).toHaveLength(0);
+    const ask = harness('ask');
+    const decision = ask.decide('close_tab', { tabId: 7 });
+    await vi.waitFor(() => expect(ask.sent).toHaveLength(1));
+    ask.answer(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
+  });
 
-  it.each(['auto', 'ask', 'full'] as const)(
-    '%s asks before a crucial step such as sending',
-    async (mode) => {
-      const test = harness(mode);
-      const decision = test.decide('click', { index: 7 }, 'button|button|submit||Send');
+  it('Auto runs a website-supplied tool and Ask first asks before it', async () => {
+    const auto = harness('auto');
+    await expect(auto.decide('call_site_tool', SITE_TOOL)).resolves.toBe(true);
+    expect(auto.sent).toHaveLength(0);
+    for (const [toolName, args] of [['call_site_tool', SITE_TOOL]] as const) {
+      const test = harness('ask');
+      const decision = test.decide(toolName, args);
       await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+      expect(test.sent[0]).toMatchObject({
+        type: 'AGI_CU_APPROVE_REQUEST',
+        canAllowForTask: false,
+      });
       test.answer(true);
-      await expect(decision).resolves.toBe(true);
-    },
-  );
+      await expect(decision).resolves.toBe(APPROVED_ON_CARD);
+    }
+  });
 
-  it('Full access acts without asking on an approved site and still asks elsewhere', async () => {
-    const approved = harness('full', true);
-    await expect(approved.decide('navigate', { url: 'https://shop.example/help' })).resolves.toBe(
+  it('Auto asks once before a send nobody asked for, and sends one the person asked for', async () => {
+    const auto = harness('auto', true, 'Summarize this page');
+    const asked = auto.decide('click', { index: 7 }, 'button|button|submit||Send');
+    await vi.waitFor(() => expect(auto.sent).toHaveLength(1));
+    auto.answer(true);
+    await expect(asked).resolves.toBe(APPROVED_ON_CARD);
+    const told = harness('auto', true, 'Reply to the thread and send it');
+    await expect(told.decide('click', { index: 7 }, 'button|button|submit||Send')).resolves.toBe(
       true,
     );
-    expect(approved.sent).toHaveLength(0);
-
-    const unapproved = harness('full', false);
-    const decision = unapproved.decide('navigate', { url: 'https://shop.example/help' });
-    await vi.waitFor(() => expect(unapproved.sent).toHaveLength(1));
-    unapproved.answer(true);
-    await expect(decision).resolves.toBe(true);
+    expect(told.sent).toHaveLength(0);
+    const ask = harness('ask');
+    const decision = ask.decide('click', { index: 7 }, 'button|button|submit||Send');
+    await vi.waitFor(() => expect(ask.sent).toHaveLength(1));
+    ask.answer(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
   });
 
   it('applies a mode chosen while the task runs to the next action (EXT-ACTIVE-TASK-APPROVAL-STALE-01)', async () => {
-    const test = harness('full', true);
+    const test = harness('auto', true);
     await expect(test.decide('navigate', { url: 'https://shop.example/help' })).resolves.toBe(true);
     expect(test.sent).toHaveLength(0);
 
@@ -289,11 +305,11 @@ describe('production browser approval honors the per-call contract in every mode
     const decision = test.decide('navigate', { url: 'https://shop.example/jobs' });
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true);
-    await expect(decision).resolves.toBe(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
   });
 
   it('does not run a website-supplied tool the user denied', async () => {
-    const test = harness('auto');
+    const test = harness('ask');
     const decision = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(false);
@@ -302,8 +318,8 @@ describe('production browser approval honors the per-call contract in every mode
 
   it('treats an unanswered request as denied when it expires', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const test = harness('auto');
-    const decision = test.decide('close_tab', { tabId: 7 });
+    const test = harness('ask');
+    const decision = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(APPROVAL_TIMEOUT_MS);
     await expect(decision).resolves.toBe(false);
@@ -311,11 +327,11 @@ describe('production browser approval honors the per-call contract in every mode
   });
 
   it('never turns one site-tool approval into permission for the rest of the task', async () => {
-    const test = harness('auto');
+    const test = harness('ask');
     const first = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true, true);
-    await expect(first).resolves.toBe(true);
+    await expect(first).resolves.toBe(APPROVED_ON_CARD);
 
     const second = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(2));
@@ -411,5 +427,36 @@ describe('production browser approval of a download a page started', () => {
     const test = harness('yolo');
     await expect(test.askAboutDownload(QUESTION)).resolves.toBe('unanswered');
     expect(test.sent).toHaveLength(0);
+  });
+});
+
+describe('the approval card for a step given a CSS selector', () => {
+  const selector = '#mw-content-text a[title="Coral Sea"]';
+  const link = 'a|link||Coral Sea||Coral Sea|Coral Sea';
+
+  it('names the link by the words it shows and keeps the selector in its details', async () => {
+    const test = harness('ask');
+    test.matchSelector([link, link]);
+    const decision = test.decide('click', { selector });
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    const request = test.sent[0] as unknown as Record<string, string>;
+    expect(request['title']).toContain('Coral Sea');
+    expect(request['title']).not.toContain('#mw-content-text');
+    expect(request['description']).not.toContain('#mw-content-text');
+    expect(request['details']).toBe(selector);
+    test.answer(false, false, true);
+    await expect(decision).resolves.toBe(false);
+  });
+
+  it('names no control when the matches show different labels', async () => {
+    const test = harness('ask');
+    test.matchSelector([link, 'a|link||Tasman Sea||Tasman Sea|Tasman Sea']);
+    const decision = test.decide('click', { selector: 'a.sea' });
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    const request = test.sent[0] as unknown as Record<string, string>;
+    expect(request['title']).not.toMatch(/Coral Sea|Tasman Sea/);
+    expect(request['details']).toBe('a.sea');
+    test.answer(false, false, true);
+    await expect(decision).resolves.toBe(false);
   });
 });

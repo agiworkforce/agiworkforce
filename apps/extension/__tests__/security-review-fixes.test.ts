@@ -9,7 +9,7 @@ import {
   type ActionApprovalInput,
 } from '../src/features/computer-use/approvalPolicy';
 import {
-  downloadAskedFor,
+  ownWordsAllow,
   isDangerousDownloadUrl,
   goalAuthorizesDownload,
 } from '../src/features/computer-use/askBeforeActing';
@@ -52,6 +52,25 @@ beforeEach(() => {
   vi.stubGlobal('chrome', {
     runtime: { getManifest: packagedManifest },
     i18n: { getMessage: (key: string) => key },
+    // news.example.org was seen served from a public address.
+    storage: {
+      session: {
+        get: async () => ({
+          agi_served_addresses_v1: {
+            '5': [
+              {
+                tabId: 5,
+                frameId: 0,
+                origin: 'https://news.example.org',
+                ip: '93.184.216.34',
+                time: 1,
+              },
+            ],
+          },
+        }),
+        set: async () => undefined,
+      },
+    },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -308,34 +327,19 @@ describe('4. a download is authorized only by the user’s own words', () => {
     expect(isDangerousDownloadUrl('https://x.org/statement.pdf')).toBe(false);
   });
 
-  it('is decided only in Auto and Full access, never YOLO, and only for a named download tool', () => {
-    const asked = (
-      toolName: string,
-      mode: 'ask' | 'auto' | 'full' | 'yolo',
-      goal = 'Download my statement',
-      url: unknown = 'https://x.org/statement.pdf',
-    ) => downloadAskedFor({ reason: 'download', toolName, mode, url, goal });
-    expect(asked('download_file', 'auto')).toBe(true);
-    expect(asked('download_file', 'full')).toBe(true);
-    expect(asked('download_file', 'ask')).toBe(false);
-    expect(asked('download_file', 'yolo')).toBe(false);
-    expect(asked('click', 'auto')).toBe(false);
-    expect(asked('download_file', 'auto', 'Summarize this page')).toBe(false);
-    expect(asked('download_file', 'auto', 'Download my statement', 'https://x.org/setup.exe')).toBe(
+  it("lets only the person's own words answer a program download, and never a purchase", () => {
+    const program = { alwaysAsk: true, reason: 'download', runsCode: true } as const;
+    expect(ownWordsAllow(program, 'Download my statement')).toBe(true);
+    expect(ownWordsAllow(program, 'Summarize this page')).toBe(false);
+    expect(ownWordsAllow({ alwaysAsk: true, reason: 'purchase' }, 'Download my statement')).toBe(
       false,
     );
-    expect(
-      downloadAskedFor({
-        reason: 'purchase',
-        toolName: 'download_file',
-        mode: 'auto',
-        url: 'https://x.org/statement.pdf',
-        goal: 'Download my statement',
-      }),
-    ).toBe(false);
-    // The worker feeds it the person's own words, never the model's summary.
+    // The worker feeds it the person's own words, never the model's summary, and only in Auto.
     const worker = source('background.ts');
-    expect(worker).toContain('downloadAskedFor(');
+    const decision = source('features/computer-use/askBeforeActing.ts');
+    expect(decision).toContain("mode === 'auto' &&");
+    expect(decision).toContain('ownWordsAllow(requirement, input.ownWords())');
+    expect(worker).toContain('return decideBeforeAction({');
     expect(worker).toContain('userAuthoredGoalText(');
     expect(worker).toContain('cuMsg.userRequest');
   });

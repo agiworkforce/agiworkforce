@@ -79,6 +79,7 @@ export const AutoReloadSettingsSchema = z.object({
   consent: z.object({ version: z.string(), acceptedAt: IsoDateSchema }).nullable(),
 });
 
+export { OpenDisputeSchema, type OpenDispute } from '@agiworkforce/cloud-contracts';
 export type AutoReloadSettings = z.infer<typeof AutoReloadSettingsSchema>;
 export type AutoReloadUpdate = AutoReloadSettingsUpdate;
 export type RecurringPrice = z.infer<typeof RecurringPriceSchema>;

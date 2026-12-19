@@ -18,6 +18,7 @@ import {
   conversationAwaitsProjectBinding,
   persistConversationSeed as persistOwnedConversationSeed,
   settleStoredVideoStart,
+  replaceStoredBrowserTurn,
   MAX_CONVERSATION_STORE_BYTES,
   type HistoryMessage,
   type ConversationEntry,
@@ -177,6 +178,37 @@ describe('conversation-history', () => {
     await expect(
       settleStoredVideoStart(OWNER, original, operationId, { taskId: 'vid_late' }),
     ).resolves.toBe(false);
+  });
+
+  it('writes a background task into its own turn of a closed conversation without opening it', async () => {
+    const original = await saveConversation([
+      { role: 'user', content: 'compare the shops', timestamp: 1 },
+      { role: 'assistant', content: 'working', timestamp: 2, browserEvents: [agentEvent()] },
+      { role: 'user', content: 'follow-up', timestamp: 3 },
+    ]);
+    await startNewConversation();
+    const active = await getActiveConversation();
+    const finished: HistoryMessage = {
+      role: 'assistant',
+      content: 'Shop A is cheaper.',
+      timestamp: 2,
+      browserEvents: [agentEvent(), agentEvent(1)],
+    };
+
+    await expect(
+      replaceStoredBrowserTurn(OTHER_OWNER, original, 'chrome-turn', finished),
+    ).resolves.toBe(false);
+    await expect(replaceStoredBrowserTurn(OWNER, original, 'other-turn', finished)).resolves.toBe(
+      false,
+    );
+    await expect(replaceStoredBrowserTurn(OWNER, original, 'chrome-turn', finished)).resolves.toBe(
+      true,
+    );
+    const saved = await getConversation(original);
+    expect(saved?.messages[1]).toMatchObject({ content: 'Shop A is cheaper.' });
+    expect(saved?.messages[1]?.browserEvents).toHaveLength(2);
+    expect(saved?.messages[2]).toMatchObject({ content: 'follow-up' });
+    expect(await getActiveConversation()).toEqual(active);
   });
 
   beforeEach(() => {

@@ -369,7 +369,10 @@ function humanizeToolFailureSummary(
 ): string | undefined {
   const match = raw ? FETCH_FAILURE_PATTERN.exec(raw) : null;
   if (!match) {
-    return raw ? (getToolDisplayLabel(toolName).failedForm ?? GENERIC_TOOL_FAILURE) : undefined;
+    if (!raw) return undefined;
+    const label = getToolDisplayLabel(toolName);
+    if (label.failedForm) return label.failedForm;
+    return toolName.trim() ? `${label.displayName} failed` : GENERIC_TOOL_FAILURE;
   }
   const code = match[1] ?? '';
   const detail = match[2] ?? '';
@@ -401,12 +404,15 @@ const SEARCH_CREDITS_EXHAUSTED_PATTERN =
  * budget refused (webSearchBudgetExhaustedMessage in apps/web/lib/web-search).
  * The call never ran, so its step must not read "Searched the web".
  */
-const SEARCH_BUDGET_REACHED_PATTERN = /^Search budget reached: this turn has already run its \d+ allowed web searches\./;
+const SEARCH_BUDGET_REACHED_PATTERN =
+  /^Search budget reached: this turn has already run its \d+ allowed web searches\./;
 const SEARCH_BUDGET_SKIPPED_SUMMARY = 'Skipped, search limit reached';
 
 function refusedSearchSummary(name: string, output: unknown): string | undefined {
   if (name !== 'web_search' || typeof output !== 'string') return undefined;
-  return SEARCH_BUDGET_REACHED_PATTERN.test(output.trim()) ? SEARCH_BUDGET_SKIPPED_SUMMARY : undefined;
+  return SEARCH_BUDGET_REACHED_PATTERN.test(output.trim())
+    ? SEARCH_BUDGET_SKIPPED_SUMMARY
+    : undefined;
 }
 
 const SEARCH_NOT_NEEDED_PATTERN = /^This request can be answered from the conversation\./;
@@ -501,6 +507,15 @@ export function deriveRunOutcome(
     }
     if (entry.kind !== 'tool' && entry.kind !== 'progress') continue;
     if (entry.kind === 'progress' && entry.progressId === PLAN_OVERVIEW_PROGRESS_ID) continue;
+    // Writing and reasoning markers, tool drafts and local placeholders are not work the run
+    // attempted, and they come from deltas or local state that a stored turn does not keep: counting
+    // them made a live turn read Partial and the same turn read Failed after a reload.
+    if (
+      isGenerationProgressEntry(entry) ||
+      isToolDraftActivityEntry(entry) ||
+      isLocalPlaceholderActivityEntry(entry)
+    )
+      continue;
     if (entry.status === 'pending' || entry.status === 'running') continue;
     if (entry.kind === 'tool' && entry.approval?.decision === 'denied') continue;
     attempted += 1;

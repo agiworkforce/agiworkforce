@@ -255,7 +255,7 @@ describe('composer input clearing', () => {
     const senderStart = source.indexOf('  function sendFromComposer(');
     const senderSource = source.slice(senderStart, source.indexOf('\n  }\n', senderStart) + 5);
     const compiled = ts.transpileModule(
-      `let otherTabsOfferedFor = '';\n${senderSource}\n${listenerSource}`,
+      `let otherTabsOfferedFor = '';\nlet composerContextNotice = null;\n${senderSource}\n${listenerSource}`,
       { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
     ).outputText;
     // llm-guardrail-allow: runs the repository-owned composer listener; draft data is passed as arguments.
@@ -269,6 +269,11 @@ describe('composer input clearing', () => {
       'handleUnattendedCommand',
       'isImeComposingKey',
       'offerOtherTabs',
+      '_ctx',
+      'composerAttachmentIntakes',
+      'composerDocumentsSettled',
+      't',
+      'updateAttachmentPreview',
       compiled,
     )(
       inputEl,
@@ -280,6 +285,11 @@ describe('composer input clearing', () => {
       () => false,
       isImeComposingKey,
       () => false,
+      { isStreaming: false },
+      new Set(),
+      () => true,
+      (key: string) => key,
+      vi.fn(),
     );
     const event = { key: 'Enter', preventDefault: vi.fn() };
     listener(event);

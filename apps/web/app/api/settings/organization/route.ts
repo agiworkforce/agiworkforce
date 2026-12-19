@@ -26,6 +26,7 @@ import {
   persistProvenActiveWorkspaceSelection,
   resolveActiveOrganizationId,
 } from '@/lib/services/active-workspace-service';
+import { readUnboundOwnerTeamSubscription } from '@/lib/services/team-seat-type-service';
 import { requireOrganizationOwner } from '@/lib/services/organization-membership-service';
 import { requireMemberPermission } from '@/lib/services/organization-permission-service';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -292,12 +293,16 @@ async function handleCreate(request: NextRequest) {
         );
       }
 
+      const subscriptionIds = purchasedSeats
+        ? await readUnboundOwnerTeamSubscription(tx, userId)
+        : null;
+
       const [created] = await tx.query<OrganizationRow>(
         `insert into public.organizations
            (name, slug, created_by, licensed_seats, billing_plan_tier, seat_billing_updated_at,
-            licensed_premium_seats)
+            licensed_premium_seats, stripe_subscription_id, stripe_customer_id)
          values ($1, $2, $3, $4, $5,
-                 case when $5::text is null then null else now() end, $6)
+                 case when $5::text is null then null else now() end, $6, $7, $8)
          returning id, name, slug, created_by, created_at, updated_at`,
         [
           parsed.data.name,
@@ -306,6 +311,8 @@ async function handleCreate(request: NextRequest) {
           purchasedSeats?.seats ?? 1,
           purchasedSeats?.planTier ?? null,
           purchasedSeats?.premiumSeats ?? 0,
+          subscriptionIds?.stripeSubscriptionId ?? null,
+          subscriptionIds?.stripeCustomerId ?? null,
         ],
       );
 

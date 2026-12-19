@@ -173,7 +173,7 @@ From reading the code. Not a test result.
 | component | Stop-reason copy and watchdog | `apps/extension/src/features/side-panel/computerUsePanel.ts` | Sentences per stop reason and the 90 second silence check. |
 | config | Manifest incognito rule | `apps/extension/manifest.json` | incognito not_allowed at line 9. |
 | service | Install handler | `apps/extension/src/background.ts` | onInstalled opens the welcome page on install only (7694-7700). |
-| screen | Welcome page | `apps/extension/src/welcome.ts` | First-install page (welcome.html and welcome.ts exist; contents not read). |
+| screen | First-run pop-up | `apps/extension/src/first_run.ts` | One-time toolbar pop-up at install with an Open side panel button (first_run.html). |
 | service | Tab list filter | `apps/extension/src/background.ts` | Excludes incognito tabs at line 4668. |
 | service | Edge publish script | `apps/extension/scripts/publish-edge-addons.mjs` | Release tool for Microsoft Edge Add-ons; shows Edge is a target; not a user message. |
 | test | service-worker-lifecycle.test.ts | `apps/extension/__tests__/service-worker-lifecycle.test.ts` | Worker wake rules and run lost with the worker. |

@@ -36,6 +36,7 @@ const EXPECTED_PERMISSIONS = [
   'tabGroups',
   'debugger',
   'downloads',
+  'webRequest',
 ];
 
 const STORE_SUMMARY_MAX_CHARACTERS = 132;
@@ -108,6 +109,17 @@ describe('Chrome manifest trust contract', () => {
     expect(commands['capture_page']?.suggested_key).toEqual({
       default: 'Alt+Shift+Y',
       mac: 'Command+Shift+Y',
+    });
+  });
+
+  it('offers stop and focus shortcuts without claiming more of the four suggested chords', () => {
+    const commands = manifest['commands'] as Record<
+      string,
+      { suggested_key?: unknown; description?: string }
+    >;
+    expect(commands['stop_agent']).toEqual({ description: '__MSG_commandStopAgent__' });
+    expect(commands['focus_side_panel']).toEqual({
+      description: '__MSG_commandFocusSidePanel__',
     });
   });
 

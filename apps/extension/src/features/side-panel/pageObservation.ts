@@ -1,6 +1,8 @@
+import type { PageTextWindowRequest } from '../content/pageTextWindow';
 import { readPageDocument, sendPageDocumentMessage } from '../browser-tools/documentBridge';
 import { MAX_PAGE_TEXT_CHARACTERS } from '../content/in-page-panel/pageActions';
 import type { SidePanelChatMessage } from './chat-state';
+import { isChromeScriptingRefusal } from './surface-policy';
 
 export function formObservationReference(capture: {
   source: { tabId?: number; url: string };
@@ -21,27 +23,36 @@ export async function readTabObservation(
   tabId: number,
   expectedUrl: string,
   expectedDocumentId?: string,
+  window: PageTextWindowRequest | null = null,
 ): Promise<{
   text: string;
   truncated: boolean;
   documentId: string;
   formSnapshotId?: string;
+  totalLength?: number;
+  nextStart?: number;
+  matchCount?: number;
 }> {
   const reference = await readPageDocument(tabId, expectedUrl, expectedDocumentId);
   const response = (await sendPageDocumentMessage(
     reference,
-    { type: 'GET_PAGE_OBSERVATION', pageUrl: expectedUrl },
+    { type: 'GET_PAGE_OBSERVATION', pageUrl: expectedUrl, ...(window ?? {}) },
     true,
   )) as {
     success?: boolean;
     text?: unknown;
     truncated?: boolean;
     formSnapshotId?: unknown;
+    totalLength?: unknown;
+    nextStart?: unknown;
+    matchCount?: unknown;
     error?: string;
   };
   if (response?.success !== true || typeof response.text !== 'string')
     throw new Error(response?.error ?? 'The page did not return readable context.');
   await readPageDocument(tabId, expectedUrl, reference.documentId);
+  const count = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   return {
     text: response.text,
     truncated: response.truncated === true,
@@ -49,6 +60,9 @@ export async function readTabObservation(
     ...(typeof response.formSnapshotId === 'string'
       ? { formSnapshotId: response.formSnapshotId }
       : {}),
+    ...(count(response.totalLength) ? { totalLength: response.totalLength } : {}),
+    ...(count(response.nextStart) ? { nextStart: response.nextStart } : {}),
+    ...(count(response.matchCount) ? { matchCount: response.matchCount } : {}),
   };
 }
 
@@ -58,8 +72,11 @@ export async function readTabObservation(
  * on any route.
  */
 export function isRetryableReadFailure(message: string): boolean {
-  return !/page changed|no tab with id|chrome:\/\/|extension gallery|chrome-untrusted|view-source|cannot access|host permission|must request permission/i.test(
-    message,
+  return (
+    !isChromeScriptingRefusal(message) &&
+    !/page changed|no tab with id|cannot access|host permission|must request permission/i.test(
+      message,
+    )
   );
 }
 

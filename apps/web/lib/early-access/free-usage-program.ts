@@ -132,6 +132,48 @@ export async function admitFreeUsage(
   return parseAdmissionRow(row);
 }
 
+export interface FreeUsageStop {
+  reason: FreeUsageRefusalReason;
+  /** When the stop lifts by itself, as a turn refused for it would name; null when it does not. */
+  resetAt: string | null;
+}
+
+/**
+ * The Free program stop the account's next metered turn would meet, read without admitting it
+ * (0476, free_usage_admission_preview: no counter lock, no enrolment, no write). Null when the
+ * turn would be admitted, or when the preview cannot be read: this only informs what the client
+ * shows, and the turn itself is still decided, fail-closed, by free_usage_admit.
+ */
+export async function previewFreeUsageStop(
+  db: DatabaseAdapter,
+  input: { userId: string; provider: string; feature: FreeUsageFeature },
+): Promise<FreeUsageStop | null> {
+  try {
+    const [row] = await db.query<{
+      decision: string;
+      reason: string | null;
+      reset_at: string | Date | null;
+    }>('select * from public.free_usage_admission_preview($1, $2, $3, $4)', [
+      input.userId,
+      input.provider,
+      input.feature,
+      OUTSIDE_COHORT_DEFAULT_MODE,
+    ]);
+    if (!row || row.decision !== 'refuse') return null;
+    const reason = asReason(row.reason);
+    const at =
+      row.reset_at instanceof Date
+        ? row.reset_at.toISOString()
+        : typeof row.reset_at === 'string'
+          ? row.reset_at
+          : null;
+    return { reason, resetAt: freeUsageRefusalResetAt(reason, at) };
+  } catch (error) {
+    logger.warn({ error, userId: input.userId }, 'Free admission preview could not be read');
+    return null;
+  }
+}
+
 export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmission {
   if (!row || row.decision !== 'admit') {
     return {
