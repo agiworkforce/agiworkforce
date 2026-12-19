@@ -15,7 +15,16 @@ captioned, cut from screen recordings of the real flows in the local test build 
 Google account. It follows this script except shot 7, which was not recorded (see "Decided before
 recording"). It is not in the repository: it is on the founder's Mac at
 `tmp/google-verification-demo/agiworkforce-google-oauth-demo.mp4` in the main checkout, with the
-edit list (`edit.json`) beside it. What is left is under "After recording", from step 2.
+edit list (`edit.json`) beside it. What is left is under "After recording", from step 3.
+
+**Uploaded on 2026-12-19.** The founder asked for the upload: a compact copy of the same video
+(`agiworkforce-google-oauth-demo-upload.mp4`, HEVC, 9 MB, because the in-app browser's upload
+takes at most 10 MB) is on the `agiworkforce` YouTube channel as Unlisted, titled
+`AGIWORKFORCE: Google OAuth verification demo`. The link is in YouTube Studio and is not written
+here, because an unlisted link is its only protection. The channel's picture is the current mark.
+The founder also asked the same day for every bug found while recording to be fixed and allowed
+a new recording; the link that goes to Google is the one for the recording made on the fixed
+build, so nothing has been pasted into Data Access yet.
 
 ## What Google checks
 
