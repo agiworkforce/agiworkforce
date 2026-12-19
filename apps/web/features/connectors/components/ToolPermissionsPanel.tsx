@@ -15,9 +15,9 @@ import {
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import {
-  CONNECTOR_TOOL_UNSAVED_LEVELS_PATH,
   ConnectorToolUnsavedLevelsResponseSchema,
   connectorCategoryToolName,
+  connectorToolUnsavedLevelsPath,
   unsavedConnectorToolLevel,
   type ConnectorToolCategory,
   type ConnectorToolUnsavedLevelsResponse,
@@ -102,16 +102,22 @@ function shownLevel(level: PermissionLevel, critical: boolean): PermissionLevel 
 }
 
 /**
- * What a tool with no saved verdict does under the account's approval level,
- * as the gate decides it. Until it loads, or if it cannot, every such tool
- * reads as Ask, the level that never overstates what runs unasked.
+ * What each tool with no saved verdict does: the workspace's rule or the
+ * account's approval level, as the gate applies them. Until it loads, or if it
+ * cannot, every such tool reads as Ask, which never overstates what runs.
  */
-function useUnsavedLevels(enabled: boolean): ConnectorToolUnsavedLevelsResponse | null {
+function useUnsavedLevels(
+  connectorId: string,
+  toolNames: readonly string[],
+  enabled: boolean,
+): ConnectorToolUnsavedLevelsResponse | null {
   const [levels, setLevels] = useState<ConnectorToolUnsavedLevelsResponse | null>(null);
+  const path =
+    enabled && toolNames.length > 0 ? connectorToolUnsavedLevelsPath(connectorId, toolNames) : null;
   useEffect(() => {
-    if (!enabled) return;
+    if (!path) return;
     let cancelled = false;
-    fetch(CONNECTOR_TOOL_UNSAVED_LEVELS_PATH, { credentials: 'same-origin', cache: 'no-store' })
+    fetch(path, { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) =>
         response.ok
           ? ConnectorToolUnsavedLevelsResponseSchema.safeParse(await response.json())
@@ -124,7 +130,7 @@ function useUnsavedLevels(enabled: boolean): ConnectorToolUnsavedLevelsResponse 
     return () => {
       cancelled = true;
     };
-  }, [enabled]);
+  }, [path]);
   return levels;
 }
 
@@ -279,14 +285,19 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
   );
   const permissionConnectorId = catalog?.connectorId ?? connector?.id ?? '';
   const saveError = useToolPermissionsStore((s) => s.saveError[permissionConnectorId] ?? null);
-  const unsavedLevels = useUnsavedLevels(open && connector !== null);
+  const tools: readonly string[] = connector
+    ? (catalog?.tools.map((tool) => tool.name) ?? getDeclaredConnectorActions(connector.id))
+    : [];
+  const unsavedLevels = useUnsavedLevels(
+    permissionConnectorId,
+    tools,
+    open && connector !== null && !loading,
+  );
   const unsavedFor = (toolName: string): PermissionLevel =>
     unsavedConnectorToolLevel(unsavedLevels, permissionConnectorId, toolName);
 
   if (!connector) return null;
 
-  const tools: readonly string[] =
-    catalog?.tools.map((tool) => tool.name) ?? getDeclaredConnectorActions(connector.id);
   const criticalTools: ReadonlySet<string> = new Set(
     catalog?.tools.filter((tool) => tool.riskTier === 'critical').map((tool) => tool.name) ?? [],
   );

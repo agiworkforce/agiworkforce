@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import {
+  CONNECTOR_TOOL_PERMISSION_LEVELS,
+  TOOL_APPROVAL_ACTION_LABELS,
+  type ConnectorToolPermissionLevel,
+} from '@agiworkforce/types';
 import { CONNECTOR_TOOL_PERMISSIONS_PATH } from './connectors';
 import {
   ToolApprovalRequestContextWireSchema,
@@ -19,25 +23,38 @@ export const UNREVIEWED_TOOL_APPROVAL: Readonly<ToolApprovalReview> =
   });
 
 /**
- * What a connector tool with no saved verdict does: the declared tools the
- * account's approval level runs without asking, keyed by connector id. Every
- * other tool with no saved verdict asks.
+ * What each of one connector's tools does when the person saved no verdict for
+ * it: the workspace's rule or the account's approval level, as the gate applies
+ * them in a chat. A tool missing from `levels` asks.
  */
 export const CONNECTOR_TOOL_UNSAVED_LEVELS_PATH = `${CONNECTOR_TOOL_PERMISSIONS_PATH}/unsaved-levels`;
+export const CONNECTOR_TOOL_UNSAVED_LEVELS_MAX_TOOLS = 200;
 
 export const ConnectorToolUnsavedLevelsResponseSchema = z.object({
-  runsUnasked: z.record(z.string(), z.array(z.string())),
+  connectorId: z.string(),
+  levels: z.record(z.string(), z.enum(CONNECTOR_TOOL_PERMISSION_LEVELS)),
 });
 export type ConnectorToolUnsavedLevelsResponse = z.infer<
   typeof ConnectorToolUnsavedLevelsResponseSchema
 >;
 
+export function connectorToolUnsavedLevelsPath(
+  connectorId: string,
+  toolNames: readonly string[],
+): string {
+  const query = new URLSearchParams({ connectorId });
+  for (const toolName of toolNames.slice(0, CONNECTOR_TOOL_UNSAVED_LEVELS_MAX_TOOLS)) {
+    query.append('tool', toolName);
+  }
+  return `${CONNECTOR_TOOL_UNSAVED_LEVELS_PATH}?${query.toString()}`;
+}
+
 export function unsavedConnectorToolLevel(
-  levels: ConnectorToolUnsavedLevelsResponse | null,
+  answer: ConnectorToolUnsavedLevelsResponse | null,
   connectorId: string,
   toolName: string,
-): 'allow' | 'ask' {
-  return levels?.runsUnasked[connectorId]?.includes(toolName) === true ? 'allow' : 'ask';
+): ConnectorToolPermissionLevel {
+  return answer?.connectorId === connectorId ? (answer.levels[toolName] ?? 'ask') : 'ask';
 }
 
 export const TOOL_APPROVAL_RISK_LABELS: Readonly<Record<ToolApprovalRiskTier, string>> = {
