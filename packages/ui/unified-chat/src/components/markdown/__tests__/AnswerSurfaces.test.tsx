@@ -311,12 +311,13 @@ describe('answer surfaces', () => {
     const links = [...container.querySelectorAll('[data-answer-surface="citation"] a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://example.com/guide?id=7',
-      'mailto:team@example.com',
     ]);
     expect(links[0]?.getAttribute('target')).toBe('_blank');
     expect(links[0]?.getAttribute('rel')).toBe('noopener noreferrer');
     expect(container.textContent).toContain('Script source');
     expect(container.textContent).toContain('Other origin');
+    expect(container.textContent).toContain('Contact');
+    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(container.querySelector('a[href^="//"]')).toBeNull();
   });

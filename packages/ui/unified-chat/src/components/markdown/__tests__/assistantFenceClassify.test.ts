@@ -44,6 +44,38 @@ describe('classifyAssistantFence email', () => {
   });
 });
 
+describe('classifyAssistantFence citation', () => {
+  it('keeps an http address without its tracking parameters', () => {
+    expect(
+      classifyAssistantFence(
+        'citation',
+        'title: Guide\nurl: https://example.com/guide?utm_source=chat&id=7',
+      ),
+    ).toEqual({
+      kind: 'citation',
+      title: 'Guide',
+      source: '',
+      summary: '',
+      href: 'https://example.com/guide?id=7',
+    });
+  });
+
+  it('keeps a mailto address, which the web card does not link', () => {
+    expect(
+      classifyAssistantFence('citation', 'title: Contact\nurl: mailto:team@example.com'),
+    ).toMatchObject({ kind: 'citation', title: 'Contact', href: 'mailto:team@example.com' });
+  });
+
+  it.each(['javascript:alert(1)', '//evil.example/path', 'file:///etc/passwd', ''])(
+    'falls back to text for the address %j',
+    (address) => {
+      expect(classifyAssistantFence('citation', `title: Source\nurl: ${address}`).kind).toBe(
+        'fallback',
+      );
+    },
+  );
+});
+
 describe('classifyAssistantFence gallery', () => {
   it('keeps the detail line a gallery item declared', () => {
     const fence = classifyAssistantFence(
@@ -61,29 +93,5 @@ describe('classifyAssistantFence gallery', () => {
       },
       { caption: 'Hall', src: 'https://example.com/hall.png', color: '' },
     ]);
-  });
-});
-
-describe('classifyAssistantFence citation', () => {
-  it('keeps the link schemes every native surface opens and refuses the rest', () => {
-    const web = classifyAssistantFence(
-      'citation',
-      'title: Guide\nurl: https://example.com/guide?utm_source=chat&id=7',
-    );
-    expect(web).toMatchObject({ kind: 'citation', href: 'https://example.com/guide?id=7' });
-
-    const mail = classifyAssistantFence('citation', 'title: Contact\nurl: mailto:team@example.com');
-    expect(mail).toMatchObject({ kind: 'citation', href: 'mailto:team@example.com' });
-
-    for (const url of [
-      'javascript:alert(1)',
-      'data:text/html,hi',
-      '//evil.example/path',
-      'tel:1',
-    ]) {
-      expect(classifyAssistantFence('citation', `title: Unsafe\nurl: ${url}`).kind).toBe(
-        'fallback',
-      );
-    }
   });
 });
