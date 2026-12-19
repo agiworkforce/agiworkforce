@@ -621,7 +621,10 @@ describe('loadProjectMemoryScope', () => {
     const query = projectDb({ uses_global_memory: false, deleted_at: null });
 
     await expect(
-      loadProjectMemoryScope({ query }, { userId: 'user-1', projectId: 'project-1' }),
+      loadProjectMemoryScope(
+        { query },
+        { userId: 'user-1', organizationId: null, projectId: 'project-1' },
+      ),
     ).resolves.toEqual({ projectId: 'project-1', usesGlobalMemory: false });
   });
 
@@ -632,7 +635,10 @@ describe('loadProjectMemoryScope', () => {
     });
 
     await expect(
-      loadProjectMemoryScope({ query }, { userId: 'user-1', projectId: 'project-1' }),
+      loadProjectMemoryScope(
+        { query },
+        { userId: 'user-1', organizationId: null, projectId: 'project-1' },
+      ),
     ).resolves.toEqual({ projectId: null, usesGlobalMemory: true });
   });
 });

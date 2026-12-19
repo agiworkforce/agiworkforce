@@ -14,6 +14,7 @@ import {
 import type {
   ManagedMediaImageAspectRatio,
   ManagedMediaImageOperation,
+  ManagedMediaImageRef,
   ManagedMediaVideoAspectRatio,
   ManagedMediaVideoResolution,
 } from '@agiworkforce/cloud-contracts';
@@ -28,15 +29,36 @@ import {
   type VideoInputImages,
 } from '@features/media/services/media-api-service';
 import { IMAGE_GENERATION_FUNCTION_LIMIT_MS } from '@/lib/deadline-policy';
+import type { MediaImageInput } from '@features/media/lib/media-image-refs';
+import {
+  resolveMediaImageRefs,
+  type MediaImageUploadContext,
+} from '@features/media/lib/media-image-upload';
 
-function videoInputImageFields(
+const IMAGE_GENERATE_PATH = '/api/media/image/generate';
+const IMAGE_RETRY_PATH = '/api/media/image/retry';
+const VIDEO_GENERATE_PATH = '/api/media/video/generate';
+
+async function videoInputImageFields(
   inputImages: VideoInputImages | undefined,
-): Pick<VideoGenerationRequest, 'first_frame_image' | 'reference_images'> {
+  context: MediaImageUploadContext,
+): Promise<Pick<VideoGenerationRequest, 'first_frame_image' | 'reference_images'>> {
   if (!inputImages) return {};
   if (inputImages.kind === 'first_frame') {
-    return { first_frame_image: { b64_json: inputImages.imageBase64 } };
+    const [firstFrame] = await resolveMediaImageRefs(
+      [inputImages.image],
+      [VIDEO_GENERATE_PATH],
+      context,
+    );
+    return { first_frame_image: firstFrame! };
   }
-  return { reference_images: inputImages.imagesBase64.map((b64_json) => ({ b64_json })) };
+  return {
+    reference_images: await resolveMediaImageRefs(
+      inputImages.images,
+      [VIDEO_GENERATE_PATH],
+      context,
+    ),
+  };
 }
 
 export interface GenerateVideoOptions {
@@ -113,9 +135,13 @@ export interface GenerateImageOptions {
    * rather than re-deciding it here.
    */
   operation?: ManagedMediaImageOperation;
-  sourceImageBase64?: string;
-  maskImageBase64?: string;
-  referenceImagesBase64?: string[];
+  /**
+   * Images that do not fit the request body inline are uploaded to the
+   * conversation first and sent as `asset_id`.
+   */
+  sourceImage?: MediaImageInput;
+  maskImage?: MediaImageInput;
+  referenceImages?: MediaImageInput[];
   transparentBackground?: boolean;
   cancelScope?: string;
   resumeJobId?: string;
@@ -406,13 +432,39 @@ function deliveredImageResult(
   return { imageUrl: resultUrl, provider, model: catalogModel.id };
 }
 
-function imageEditFields(options: GenerateImageOptions) {
+interface ImageEditFields {
+  source_image?: ManagedMediaImageRef;
+  mask_image?: ManagedMediaImageRef;
+  reference_images?: ManagedMediaImageRef[];
+}
+
+/**
+ * The edit's images as one request carries them. Generate and retry send the
+ * same fields, so they are sized for the smaller of the two bodies.
+ */
+async function imageEditFields(
+  options: GenerateImageOptions,
+  context: MediaImageUploadContext,
+): Promise<ImageEditFields> {
+  const references = options.referenceImages ?? [];
+  const inputs = [
+    ...(options.sourceImage ? [options.sourceImage] : []),
+    ...(options.maskImage ? [options.maskImage] : []),
+    ...references,
+  ];
+  const refs = await resolveMediaImageRefs(
+    inputs,
+    [IMAGE_GENERATE_PATH, IMAGE_RETRY_PATH],
+    context,
+  );
+  let next = 0;
+  const source = options.sourceImage ? refs[next++] : undefined;
+  const mask = options.maskImage ? refs[next++] : undefined;
+  const referenceRefs = refs.slice(next);
   return {
-    ...(options.sourceImageBase64 ? { source_image: { b64_json: options.sourceImageBase64 } } : {}),
-    ...(options.maskImageBase64 ? { mask_image: { b64_json: options.maskImageBase64 } } : {}),
-    ...(options.referenceImagesBase64?.length
-      ? { reference_images: options.referenceImagesBase64.map((b64_json) => ({ b64_json })) }
-      : {}),
+    ...(source ? { source_image: source } : {}),
+    ...(mask ? { mask_image: mask } : {}),
+    ...(referenceRefs.length > 0 ? { reference_images: referenceRefs } : {}),
   };
 }
 
@@ -431,7 +483,7 @@ async function resumeImageJob(input: {
   authority: RequestAuthority;
   jobId: string;
   signal: AbortSignal;
-  editFields: ReturnType<typeof imageEditFields>;
+  editFields: ImageEditFields;
 }): Promise<GeneratedImageResult | null> {
   const { authority, jobId, signal } = input;
   const statusResponse = await authority.fetch(
@@ -448,7 +500,7 @@ async function resumeImageJob(input: {
   if (isImageJobRunning(snapshot)) throw imageJobInProgress(jobId);
   if (snapshot.status !== 'failed' || snapshot.retryable !== true) return null;
 
-  const retryResponse = await authority.fetch('/api/media/image/retry', {
+  const retryResponse = await authority.fetch(IMAGE_RETRY_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ job_id: jobId, ...input.editFields }),
@@ -534,12 +586,20 @@ export function useMediaGeneration() {
         },
       );
       try {
+        // Uploaded under the caller's authority, not the dispatch one: the
+        // dispatch's first request is what starts the generation deadline and
+        // makes a stop a cancel of a paid job, and an upload is neither.
+        const editFields = await imageEditFields(options, {
+          authority,
+          signal: deadline.signal,
+          ...(options.conversationId ? { conversationId: options.conversationId } : {}),
+        });
         if (options.resumeJobId) {
           const resumed = await resumeImageJob({
             authority: dispatchAuthority,
             jobId: options.resumeJobId,
             signal: deadline.signal,
-            editFields: imageEditFields(options),
+            editFields,
           });
           if (resumed) {
             updateJob(jobId, {
@@ -551,7 +611,7 @@ export function useMediaGeneration() {
           }
         }
 
-        const response = await dispatchAuthority.fetch('/api/media/image/generate', {
+        const response = await dispatchAuthority.fetch(IMAGE_GENERATE_PATH, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -565,7 +625,7 @@ export function useMediaGeneration() {
             ...(options.provider ? { provider: options.provider } : {}),
             ...(options.model ? { model: options.model } : {}),
             ...(options.operation ? { operation: options.operation } : {}),
-            ...imageEditFields(options),
+            ...editFields,
             ...(options.transparentBackground ? { transparent_background: true } : {}),
           }),
           signal: deadline.signal,
@@ -644,6 +704,10 @@ export function useMediaGeneration() {
       );
 
       try {
+        const inputImageFields = await videoInputImageFields(options.inputImages, {
+          authority,
+          ...(options.conversationId ? { conversationId: options.conversationId } : {}),
+        });
         const started = await startVideoGeneration(
           {
             prompt,
@@ -656,7 +720,7 @@ export function useMediaGeneration() {
             ...(options.assistantMessageId
               ? { assistant_message_id: options.assistantMessageId }
               : {}),
-            ...videoInputImageFields(options.inputImages),
+            ...inputImageFields,
           },
           authority,
         ).catch((err: unknown) => {

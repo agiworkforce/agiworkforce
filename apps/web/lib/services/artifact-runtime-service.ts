@@ -36,6 +36,7 @@ import {
 import { extractManagedAgentEventEnvelopes } from '@/app/api/llm/v1/chat/completions/lib/managed-agent-stream';
 import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
 import { runsUnattendedWithoutAsking } from '@/lib/services/unattended-tool-gate';
+import { shareOwnerMayServe } from '@/lib/services/share-owner-eligibility';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 import { runToolLoop } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import { sensitiveSourceReachable } from '@/app/api/llm/v1/chat/completions/lib/tool-call-gate';
@@ -176,9 +177,11 @@ export async function readRunnableArtifact(
     [token],
   );
   const row = rows[0];
-  return row
-    ? { publishedArtifactId: row.published_artifact_id, ownerUserId: row.owner_user_id }
-    : null;
+  // app_runnable_published_artifact does not read the owner's account state; every
+  // complete, storage and connectors call resolves through here, so a shut account's app
+  // stops running and writing for every audience, as its public page already does.
+  if (!row || !(await shareOwnerMayServe(row.owner_user_id))) return null;
+  return { publishedArtifactId: row.published_artifact_id, ownerUserId: row.owner_user_id };
 }
 
 interface StorageTarget {

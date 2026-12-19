@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { Menu, MenuItem } from '../Menu';
+import { Menu, MenuItem, MenuSubmenu } from '../Menu';
 
 function renderMenu(triggerRect: Partial<DOMRect>, panelHeight: number, portalled = true) {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
@@ -92,5 +92,53 @@ describe('Menu placement', () => {
       const shift = Number(/translateX\((-?[\d.]+)px\)/.exec(menu.style.transform)?.[1]);
       expect(shift).toBe(424 - 208);
     });
+  });
+});
+
+describe('MenuSubmenu placement', () => {
+  const FLYOUT_HEIGHT = 240;
+
+  function openFlyoutAt(triggerTop: number) {
+    window.innerHeight = 900;
+    window.innerWidth = 1440;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return new DOMRect(40, triggerTop, 180, 32);
+    });
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.getAttribute('aria-label') === 'Move to project' ? FLYOUT_HEIGHT : 32;
+    });
+    render(
+      <Menu trigger={({ toggle }) => <button onClick={toggle}>Open</button>}>
+        {({ close }) => (
+          <MenuSubmenu label="Move to project">
+            <MenuItem close={close} onSelect={() => {}}>
+              Alpha
+            </MenuItem>
+          </MenuSubmenu>
+        )}
+      </Menu>,
+    );
+    fireEvent.click(screen.getByText('Open'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to project' }));
+    return screen.getByRole('menu', { name: 'Move to project' });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('lines up with its trigger when the whole flyout fits below it', () => {
+    const flyout = openFlyoutAt(200);
+    expect(flyout.style.top).toBe('200px');
+  });
+
+  it('shifts up so every item shows when its trigger sits near the bottom', () => {
+    const flyout = openFlyoutAt(820);
+    expect(flyout.style.top).toBe(`${900 - 8 - FLYOUT_HEIGHT}px`);
+    expect(flyout.style.maxHeight).toBe(`${FLYOUT_HEIGHT}px`);
   });
 });

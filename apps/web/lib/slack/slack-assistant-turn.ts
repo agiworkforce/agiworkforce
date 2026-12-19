@@ -191,7 +191,11 @@ async function resolveMemoryPrompt(
       userId: input.userId,
       organizationId: input.organizationId,
     }),
-    loadProjectMemoryScope(input.db, { userId: input.userId, projectId: null }),
+    loadProjectMemoryScope(input.db, {
+      userId: input.userId,
+      organizationId: input.organizationId,
+      projectId: null,
+    }),
   ]);
   const memoryLoader = managedMemoryContextLoader(input.db, {
     userId: input.userId,

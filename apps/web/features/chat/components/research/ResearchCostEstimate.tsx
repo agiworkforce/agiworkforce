@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCredits, nextRequestPaidInCredits } from '@agiworkforce/types';
+import { formatCredits, isAutoModeModelId, nextRequestPaidInCredits } from '@agiworkforce/types';
 import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { estimateResearchCredits, roundedCredits } from '@/lib/billing/credit-estimates';
 import { cn } from '@shared/lib/utils';
@@ -15,6 +15,21 @@ export interface ResearchCostEstimateProps {
 export interface ResearchCostOutlook {
   typical: number | null;
   ceiling: number | null;
+}
+
+/**
+ * The model a research run is priced on. Auto is not a model: the routing owner
+ * resolves it on the server, and the reply that carries the run records the
+ * model it served. That model prices the run; the picker's choice only when it
+ * names a concrete model; otherwise there is no honest single price.
+ */
+export function researchEstimateModelId(
+  servedModelId: string | null | undefined,
+  selectedModelId: string | null | undefined,
+): string | null {
+  if (servedModelId && !isAutoModeModelId(servedModelId)) return servedModelId;
+  if (selectedModelId && !isAutoModeModelId(selectedModelId)) return selectedModelId;
+  return null;
 }
 
 function credits(value: number): string {

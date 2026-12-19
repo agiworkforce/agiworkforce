@@ -78,6 +78,7 @@ export const CONFIG_VARIABLES: readonly ConfigVariableSpec[] = [
   { name: 'AGI_OTEL_SLOW_SPAN_MS', required: false, secret: false },
   { name: 'AGI_OTEL_HEADERS', required: false, secret: true },
   { name: 'NEON_DATABASE_URL', required: true, secret: true },
+  { name: 'DATABASE_URL', required: false, secret: true },
   { name: 'SIGNALING_INTERNAL_SECRET', required: true, secret: true },
   { name: 'ADMIN_API_KEY', required: false, secret: true },
 ];

@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/org-sharing-service');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 vi.mock('server-only', () => ({}));
+// Owner eligibility is asked of the service-role adapter; every owner here is active.
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({
+    query: async (_sql: string, params: unknown[]) => (params[0] as string[]).map((id) => ({ id })),
+  }),
+}));
 
 const { mockResolveOrgMembership } = vi.hoisted(() => ({
   mockResolveOrgMembership: vi.fn(),

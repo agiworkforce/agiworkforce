@@ -134,6 +134,41 @@ describe('chat row menu (Sidebar > SessionItem)', () => {
     expect(onMoveToProject).toHaveBeenCalledWith('s1', 'p1');
   });
 
+  it('offers Remove from project in the flyout for a filed chat and sends a null project', () => {
+    const onMoveToProject = vi.fn();
+    const menu = renderRowMenu({
+      sessions: [{ ...session, projectId: 'p1' }],
+      onMoveToProject,
+    });
+
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Move to project' }));
+    const submenu = screen.getByRole('menu', { name: 'Move to project' });
+    fireEvent.click(within(submenu).getByRole('menuitem', { name: 'Remove from project' }));
+
+    expect(onMoveToProject).toHaveBeenCalledWith('s1', null);
+  });
+
+  it('does not re-send the project a chat is already in', () => {
+    const onMoveToProject = vi.fn();
+    const menu = renderRowMenu({
+      sessions: [{ ...session, projectId: 'p1' }],
+      onMoveToProject,
+    });
+
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Move to project' }));
+    const submenu = screen.getByRole('menu', { name: 'Move to project' });
+    fireEvent.click(within(submenu).getByRole('menuitem', { name: 'agiworkforce' }));
+
+    expect(onMoveToProject).not.toHaveBeenCalled();
+  });
+
+  it('keeps Remove from project out of the flyout for a chat outside any project', () => {
+    const menu = renderRowMenu();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Move to project' }));
+    const submenu = screen.getByRole('menu', { name: 'Move to project' });
+    expect(within(submenu).queryByRole('menuitem', { name: 'Remove from project' })).toBeNull();
+  });
+
   it('omits Move to project entirely when there are no projects', () => {
     const menu = renderRowMenu({ projects: [] });
     expect(itemLabels(menu)).not.toContain('Move to project');

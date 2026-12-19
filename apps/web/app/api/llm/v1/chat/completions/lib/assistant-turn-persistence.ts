@@ -47,6 +47,7 @@ import {
   stampLinearParents,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import type {
+  CitationOffsets,
   PersistedTurnCitation,
   PersistedTurnCodeExecution,
   PersistedTurnGeneratedFile,
@@ -60,10 +61,16 @@ import {
   ASSISTANT_CONTENT_PRESERVED_METADATA_SQL,
   SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL,
 } from '@/lib/server/assistant-content-edits';
-import { isJsonObject, mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
+import { isJsonObject, jsonbObjectSql, mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 import { STOPPED_ASSISTANT_TURN_FINISH_REASON } from './stopped-run-turn';
 
+/** The reader went away first: a Stop, or a connection that dropped. */
 export const TRUNCATED_ASSISTANT_TURN_REASON = 'stream_cancelled';
+/** The turn itself failed: the provider reported or threw an error, or never finished. */
+export const FAILED_ASSISTANT_TURN_REASON = 'stream_failed';
+
+export type AssistantTurnTruncationReason =
+  typeof TRUNCATED_ASSISTANT_TURN_REASON | typeof FAILED_ASSISTANT_TURN_REASON;
 
 // A stopped turn keeps the text the reader had when they pressed Stop. The run
 // goes on generating until it reads the stop, so its own write of the same turn
@@ -71,6 +78,19 @@ export const TRUNCATED_ASSISTANT_TURN_REASON = 'stream_cancelled';
 // to its end replaces it; a plain Continue's text arrives with the client save.
 const STOPPED_TURN_KEPT_SQL = `(web_messages.metadata ->> 'finishReason' = '${STOPPED_ASSISTANT_TURN_FINISH_REASON}'
           and not $12::boolean)`;
+
+// A Continue reuses the failed leg's message id, and the `||` merge keeps every
+// key the incoming write leaves out. A write that finished whole, with a finish
+// reason that is not a failure, therefore drops the stored failure first; its
+// own streamError, if it carries one, still lands. A write that names no finish
+// reason proves nothing (a leg parked on an approval leaves it to the client),
+// so it leaves the stored failure in place.
+const INCOMING_TURN_METADATA_SQL = jsonbObjectSql('excluded.metadata');
+const FINISHED_TURN_PRIOR_METADATA_SQL = `(case when ${INCOMING_TURN_METADATA_SQL} ->> 'truncated' = 'false'
+            and ${INCOMING_TURN_METADATA_SQL} ->> 'finishReason' is not null
+            and ${INCOMING_TURN_METADATA_SQL} ->> 'finishReason' <> 'error'
+          then ${jsonbObjectSql('web_messages.metadata')} - 'streamError'
+          else web_messages.metadata end)`;
 
 // parent_id is absent from the on-conflict set-list for the same reason it is
 // in INSERT_MESSAGE_SQL: lineage is decided once, by the insert that created
@@ -100,7 +120,7 @@ export const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
                   ),
                   `jsonb_build_object('finishReason', '${STOPPED_ASSISTANT_TURN_FINISH_REASON}'::text, 'truncated', true)`,
                 )}
-                else ${mergeJsonbObjectSql('web_messages.metadata', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)} end
+                else ${mergeJsonbObjectSql(FINISHED_TURN_PRIOR_METADATA_SQL, ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)} end
         where web_messages.conversation_id = excluded.conversation_id
           and ${SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}`;
 
@@ -228,6 +248,25 @@ export type AssistantTurnOrigin = Pick<
     >
   >;
 
+/** The `streamError` metadata key: the same shape the wire's `x_stream_error` carries. */
+export interface PersistedTurnStreamError {
+  message: string;
+  code?: string;
+  retryable?: boolean;
+  retryAfterSeconds?: number;
+  requestId?: string;
+}
+
+function assistantTurnTruncationReason(
+  snapshot: AssistantTurnSnapshot,
+): AssistantTurnTruncationReason | null {
+  if (!snapshot.truncated) return null;
+  if (snapshot.truncationReason) return snapshot.truncationReason;
+  return snapshot.streamError || snapshot.finishReason === null || snapshot.finishReason === 'error'
+    ? FAILED_ASSISTANT_TURN_REASON
+    : TRUNCATED_ASSISTANT_TURN_REASON;
+}
+
 export interface AssistantTurnSnapshot {
   content: string;
   model: string;
@@ -242,7 +281,13 @@ export interface AssistantTurnSnapshot {
    * the client renders as an error with Retry. A failed turn with no text is
    * never stored as a reply that merely ran short.
    */
-  streamError?: { message: string; code?: string };
+  streamError?: PersistedTurnStreamError;
+  /**
+   * Why a truncated turn ended. Left out, it is read from the snapshot: a
+   * stored failure, or a writer that knew the stream ended without a terminal
+   * finish, is a failure; anything else is the reader having gone away.
+   */
+  truncationReason?: AssistantTurnTruncationReason;
   /**
    * The pages this turn cited. Written under the same `searchResults` key the
    * client uses, so a reload after a failed client save renders the source
@@ -256,6 +301,12 @@ export interface AssistantTurnSnapshot {
    * list.
    */
   citations?: readonly PersistedTurnCitation[];
+  /**
+   * Where each citation arrived in the stored answer, under the same
+   * `citationOffsets` key the client uses, so a `[n]` the model wrote resolves
+   * to the page cited in the text it closes after a reload.
+   */
+  citationOffsets?: CitationOffsets;
   /**
    * What a code-execution run printed, under the same `codeExecutionResult` key
    * the client uses. Without it a reloaded answer that says "the script prints
@@ -692,6 +743,7 @@ export async function persistAssistantTurn(params: {
     return;
   }
 
+  const truncationReason = assistantTurnTruncationReason(snapshot);
   const metadata: Record<string, unknown> = {
     artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
     serverPersisted: true,
@@ -704,7 +756,7 @@ export async function persistAssistantTurn(params: {
     // Asserted on every write, never spread conditionally: a Continue reuses
     // this message id, and a key left out would keep the cancelled attempt's.
     truncated: snapshot.truncated,
-    truncationReason: snapshot.truncated ? TRUNCATED_ASSISTANT_TURN_REASON : null,
+    truncationReason,
     // Written only when the caller knows it: the `||` merge would let an
     // unknown reason erase the one a client already saved on this row.
     ...(snapshot.finishReason !== undefined ? { finishReason: snapshot.finishReason } : {}),
@@ -722,6 +774,9 @@ export async function persistAssistantTurn(params: {
         : null,
     ...buildAssistantTurnAttribution(processed, snapshot),
     ...(snapshot.fallbackReason ? { fallbackReason: snapshot.fallbackReason } : {}),
+    // Never asserted as null: readers on other surfaces treat a present key as
+    // a failure. A write with no reason of its own leaves the key to the client
+    // save that may know one.
     ...(snapshot.streamError ? { streamError: snapshot.streamError } : {}),
     ...(snapshot.runReference ? { cloudAgentRun: snapshot.runReference } : {}),
     // The on-conflict set-list merges with `||`, so a client save that lands
@@ -729,6 +784,7 @@ export async function persistAssistantTurn(params: {
     // not a competing writer.
     ...(snapshot.sources?.length ? { searchResults: snapshot.sources } : {}),
     ...(snapshot.citations?.length ? { citations: snapshot.citations } : {}),
+    ...(snapshot.citationOffsets ? { citationOffsets: snapshot.citationOffsets } : {}),
     ...(snapshot.codeExecutionResult ? { codeExecutionResult: snapshot.codeExecutionResult } : {}),
     ...(snapshot.generatedFiles?.length ? { generatedFiles: snapshot.generatedFiles } : {}),
     ...(snapshot.research ? { research: snapshot.research } : {}),
@@ -1051,6 +1107,47 @@ export interface PersistedAssistantTurn {
   model: string;
   truncated: boolean;
   truncationReason: string | null;
+  /** The finish the turn was stored with; `stopped` is a Stop, from whichever tab. */
+  finishReason: string | null;
+  /** Why a truncated turn failed, as the reader was or would have been told live. */
+  streamError: PersistedTurnStreamError | null;
+}
+
+const STORED_STREAM_ERROR_MAX_CHARS = 2000;
+const STORED_STREAM_ERROR_FIELD_MAX_CHARS = 200;
+
+function storedText(value: unknown, max: number): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  return value.length > max ? value.slice(0, max) : value;
+}
+
+/**
+ * The column is also written by client saves, and older rows hold a bare
+ * string, so the stored failure is read field by field and bounded.
+ */
+function readStoredStreamError(value: unknown): PersistedTurnStreamError | null {
+  if (typeof value === 'string') {
+    const message = storedText(value, STORED_STREAM_ERROR_MAX_CHARS);
+    return message ? { message } : null;
+  }
+  if (!isJsonObject(value)) return null;
+  const message = storedText(value['message'], STORED_STREAM_ERROR_MAX_CHARS);
+  if (!message) return null;
+  const code = storedText(value['code'], STORED_STREAM_ERROR_FIELD_MAX_CHARS);
+  const requestId = storedText(value['requestId'], STORED_STREAM_ERROR_FIELD_MAX_CHARS);
+  const retryable = value['retryable'];
+  const retryAfterSeconds = value['retryAfterSeconds'];
+  return {
+    message,
+    ...(code ? { code } : {}),
+    ...(typeof retryable === 'boolean' ? { retryable } : {}),
+    ...(typeof retryAfterSeconds === 'number' &&
+    Number.isFinite(retryAfterSeconds) &&
+    retryAfterSeconds >= 0
+      ? { retryAfterSeconds }
+      : {}),
+    ...(requestId ? { requestId } : {}),
+  };
 }
 
 /**
@@ -1086,11 +1183,14 @@ export async function readPersistedAssistantTurn(params: {
     role: 'assistant',
     content: row.content ?? '',
   });
+  const finishReason = storedText(metadata['finishReason'], STORED_STREAM_ERROR_FIELD_MAX_CHARS);
   return {
     content,
     model: row.model ?? '',
     truncated,
     truncationReason,
+    finishReason: finishReason ?? null,
+    streamError: readStoredStreamError(metadata['streamError']),
   };
 }
 
