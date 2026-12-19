@@ -352,9 +352,22 @@ fn select_other_provider() -> Result<AuthChoice> {
     Ok(other_provider_choice_for_index(selection))
 }
 
+/// One row of the local model picker. A model the server holds in memory says
+/// so, because it is the one the picker starts on and the one that answers
+/// without a load.
+fn local_model_row(model: &crate::local_models::DiscoveredLocalModel) -> String {
+    let loaded = if model.loaded { ", loaded" } else { "" };
+    format!(
+        "{}  ({}{loaded}, {})",
+        model.id, model.provider, model.base_url
+    )
+}
+
 /// Choose a local model for the local-only path. Returns
 /// `(model_id, provider, has_reasoning)` to match `select_model`, so a
 /// local-only first run never lands on a cloud default it cannot run offline.
+/// The picker starts where [`crate::local_models::default_model_index`] says,
+/// never on whichever model sorts first.
 async fn select_local_model(preferred_provider: Option<&str>) -> Result<(String, String, bool)> {
     let config = crate::config::CliConfig::load_merged().unwrap_or_default();
     let probes = crate::local_models::discover_all(&config).await;
@@ -368,14 +381,18 @@ async fn select_local_model(preferred_provider: Option<&str>) -> Result<(String,
         None => all_discovered.clone(),
     };
     if !discovered.is_empty() {
-        let labels: Vec<String> = discovered
-            .iter()
-            .map(|m| format!("{}  ({}, {})", m.id, m.provider, m.base_url))
-            .collect();
+        let labels: Vec<String> = discovered.iter().map(local_model_row).collect();
+        let configured = config
+            .default
+            .model_chosen
+            .then_some(config.default.model.as_str());
         let selection = dialoguer::Select::new()
             .with_prompt("  Choose an installed local model")
             .items(fit_menu_rows(&labels))
-            .default(0)
+            .default(crate::local_models::default_model_index(
+                &discovered,
+                configured,
+            ))
             .interact()
             .context("Failed to display local model menu")?;
         let chosen = &discovered[selection];
