@@ -50,6 +50,12 @@ const mockGetInstallationAccessToken = vi.fn();
 const mockGetPrDiff = vi.fn();
 const mockPostIssueComment = vi.fn();
 
+// The installer's active workspace, which the GitHub Code gate resolves when
+// the workspace saved no Code controls.
+vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
+  ...(await importOriginal<ActiveWorkspaceModule>()),
+  resolveActiveOrganizationId: async () => null,
+}));
 vi.mock('@/lib/services/organization-policy-code-gate', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule2>()),
   assertWorkspaceCodeAccess: vi.fn(async () => ({
@@ -61,10 +67,20 @@ vi.mock('@/lib/services/organization-policy-code-gate', async (importOriginal) =
   })),
 }));
 const mockComputePolicy = vi.fn();
-vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
-  evaluateActiveWorkspacePolicy: (...args: unknown[]) => mockComputePolicy(...args),
+  evaluateManagedComputeAccess: (...args: unknown[]) => mockComputePolicy(...args),
 }));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => {
+  const { agiCodeMinimumPlan } = await vi.importActual<ScanModule1>('@agiworkforce/types');
+  return {
+    ...(await importOriginal<EntitlementResolutionModule>()),
+    resolveEntitlementBundle: async () => ({
+      plan: agiCodeMinimumPlan() ?? 'enterprise',
+      subscription: null,
+    }),
+  };
+});
 vi.mock('@/lib/github-app', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   listPrReviewCommentBodies: vi.fn(async () => []),
@@ -427,7 +443,10 @@ describe('POST /api/github/webhook', () => {
           expect(mockComputePolicy).toHaveBeenCalledWith(
             expect.anything(),
             'u1',
-            expect.objectContaining({ resource: 'managed_compute' }),
+            null,
+            'automation',
+            { organizationId: null },
+            'code',
           );
         },
         { timeout: 2000 },
@@ -546,5 +565,7 @@ describe('POST /api/github/webhook', () => {
 type ImportedModule4 = typeof import('@/lib/logger');
 type ImportedModule3 = typeof import('@/lib/rate-limit');
 type ImportedModule2 = typeof import('@/lib/services/organization-policy-code-gate');
-type ImportedModule1 = typeof import('@/lib/services/organization-policy-gate');
+type ImportedModule1 = typeof import('@/lib/services/managed-compute-access');
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 type ImportedModule0 = typeof import('@/lib/github-app');
+type ActiveWorkspaceModule = typeof import('@/lib/services/active-workspace-service');

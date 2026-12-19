@@ -652,6 +652,44 @@ the account rows and tokens they had stored.
   unless the caller supplies their own credential. `sessions/[sessionId]/provider-proxy/[...path]/route.ts`
   gates and meters every proxied inference call the same way the other
   platform-funded compute entry points under `api/code` do.
+- **Revocation reaches a running session within a bounded window, not at
+  once.** For a harness session served through the provider proxy, every
+  refusal `evaluateManagedComputeAccess` returns (the subscription or
+  enterprise billing hold, the workspace's managed-compute policy, its Code
+  feature switch, a spend limit) flows through the proxy's cached decision. The
+  proxy trusts an allowed decision for up to 30 s from when it was written
+  (`CACHE_TTL_SECONDS` in `apps/web/lib/e2b/provider-proxy-access-cache.ts`, a
+  key-value TTL, or a per-instance entry without a store), and a revocation does
+  not clear it, so new calls can be served for up to 30 s after an
+  administrator or billing change. A call already streaming can run to the
+  route's `maxDuration` (300 s). A spend-limit change can take up to 60 s
+  longer, because `evaluateSpendLimit` keeps an allowed decision per server
+  instance for `SPEND_CACHE_TTL_MS` (`apps/web/lib/services/spend-limit-service.ts`)
+  and a cap change clears it on the instance that made the change. A refused
+  decision is never cached.
+- **A Code turn on the server's own loop answers to a revocation at its next
+  turn.** A session with no coding harness, including the coding tasks a
+  GitHub mention starts, calls the model from the server rather than through
+  the proxy. Between steps that loop re-reads the operator switches and
+  reserves the plan's usage, and it asks `evaluateManagedComputeAccess` again
+  at the next turn or, for a GitHub task, before it commits or pushes. So
+  turning Code or managed compute off, a billing hold or a spend limit can let
+  such a turn keep calling the model for up to `CLOUD_CODE_AGENT_TURN_BUDGET_MS`
+  (`apps/web/lib/services/cloud-code-turn-budget.ts`, 740 s).
+- **Code work a GitHub event starts answers to the same gate.** A coding task
+  from an `@agi-workforce` mention and an automatic or requested pull request
+  review both pass `authorizeGitHubCodeWork`
+  (`apps/web/lib/services/github-code-access.ts`): the workspace Code act
+  control, a plan that includes Code, then `evaluateManagedComputeAccess` with
+  the `code` feature, asked as `automation` for the installer's active
+  workspace, whether or not that workspace saved Code controls. A coding task
+  asks again before it commits, pushes or opens a pull request, and reads the
+  operator switches a Code turn reads before it opens a session and again when
+  the turn ends, before it posts the model's reply or pushes. A rule that
+  cannot be read refuses. Replies on GitHub are fixed sentences, never a
+  refusal's reason or an error's message, which can name billing state, an
+  administrator's wording, an operator's lockdown or a plan's limits on a
+  thread that may be public.
 
 #### 1.6a Artifact preview frame
 

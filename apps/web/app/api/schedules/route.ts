@@ -12,12 +12,14 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { AppError, ErrorCode, createError } from '@/lib/errors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { scheduleSweepIntervalMs } from '@/lib/schedules/schedule-sweep-cadence';
 import {
   ScheduleConflictError,
   ScheduleLimitError,
   ScheduleNotFoundError,
   ScheduleValidationError,
   assertScheduleQuota,
+  lockScheduleAllowance,
   createSchedule,
   listSchedules,
   type ScheduleInput,
@@ -95,7 +97,11 @@ async function handleGetSchedules(request: NextRequest) {
     throw createError.validation('agentId must be an agent id');
   }
   const schedules = await listSchedules(db, userId, { limit, offset, projectId, agentId });
-  return NextResponse.json({ schedules, pagination: { limit, offset } });
+  return NextResponse.json({
+    schedules,
+    pagination: { limit, offset },
+    sweepIntervalMs: scheduleSweepIntervalMs(),
+  });
 }
 
 async function handleCreateSchedule(request: NextRequest) {
@@ -128,7 +134,7 @@ async function handleCreateSchedule(request: NextRequest) {
 
   try {
     const schedule = await db.transaction(async (tx) => {
-      await tx.execute('select pg_advisory_xact_lock(hashtext($1))', [`scheduled_tasks:${userId}`]);
+      await lockScheduleAllowance(tx, userId);
       await assertScheduleQuota(tx, userId, planTier);
       return createSchedule(tx, userId, body as unknown as ScheduleInput, {
         planTier,

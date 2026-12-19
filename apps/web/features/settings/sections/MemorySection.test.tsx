@@ -329,7 +329,10 @@ describe('Unexecuted cloud MemorySection controls', () => {
 });
 
 describe('Unexecuted cloud MemorySection while persistent memory is off', () => {
-  beforeEach(() => mockCapabilities.mockReset());
+  beforeEach(() => {
+    mockCapabilities.mockReset();
+    openImport.mockClear();
+  });
 
   it('says why the tool-assisted toggle is locked and links the reason to it', () => {
     const value = capabilities(true);
@@ -368,6 +371,25 @@ describe('Unexecuted cloud MemorySection while persistent memory is off', () => 
       expect(screen.getByRole('switch', { name: label })).not.toBeChecked();
     }
     expect(screen.getByRole('switch', { name: 'Search past chats' })).toBeChecked();
+  });
+
+  it('keeps Start import off and says how to turn memory on before an import can run', async () => {
+    const value = capabilities(true);
+    mockCapabilities.mockReturnValue({ ...value, settings: { ...value.settings, memory: false } });
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    const start = screen.getByRole('button', { name: 'Start import' });
+    expect(start).toBeDisabled();
+    expect(start).toHaveAccessibleDescription('Turn on persistent memory to import memories.');
+    await userEvent.click(start);
+    expect(openImport).not.toHaveBeenCalled();
+  });
+
+  it('keeps Start import off while the workspace has memory off', () => {
+    mockCapabilities.mockReturnValue(capabilities(false));
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    expect(screen.getByRole('button', { name: 'Start import' })).toBeDisabled();
   });
 
   it('shows no locked hint once persistent memory is on', () => {

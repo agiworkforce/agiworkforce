@@ -503,13 +503,18 @@ async function resolveScheduledContext(input: {
       userId: scope.userId,
       organizationId: scope.organizationId,
     }),
-    loadProjectMemoryScope(scope.db, { userId: scope.userId, projectId: task.projectId ?? null }),
+    loadProjectMemoryScope(scope.db, {
+      userId: scope.userId,
+      organizationId: scope.organizationId,
+      projectId: task.projectId ?? null,
+    }),
     // The person's own switches for this agent, read from their thread row. Off is a
     // variant of its own, never a missing scope: every loader reads a missing scope as
     // account memory, which is the opposite of what the switch asks for.
     task.agentId
       ? agentMemoryScope(scope.db, {
           userId: scope.userId,
+          organizationId: scope.organizationId,
           agentId: task.agentId,
           projectId: task.projectId ?? null,
         })

@@ -29,6 +29,7 @@ import {
 import type { AssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence';
 import { hasUnavailableWebSearch } from '@agiworkforce/client-runtime';
 import {
+  awaitsTurnOutcome,
   buildStreamAnnouncement,
   NO_RESPONSE_MESSAGE,
   readAgentActivityStatus,
@@ -271,6 +272,11 @@ export interface ChatMessageListProps {
    * comparing answers at the branch point, not following a new one.
    */
   variantAnchorMessageId?: string | null;
+  /**
+   * A message opened from search. Its row may not be mounted in a long
+   * transcript, so the list scrolls to it by index instead of by element.
+   */
+  jumpToMessageId?: string | null;
   isConversationStreaming?: boolean;
   onRegenerateImage?: (messageId: string, opts: ImageRevisionRequest) => Promise<string>;
   onResumeVideo?: (messageId: string) => void;
@@ -466,6 +472,8 @@ interface MessageGroupRowProps {
   countVariantFollowers?: (id: string) => number;
   onReact?: (id: string, reactionType: 'up' | 'down' | null) => void;
   onPin?: (id: string) => void;
+  /** A temporary chat keeps no server rows, so a turn cannot be rated. */
+  ratingUnavailable?: boolean;
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroupsByMessageId?: Readonly<Record<string, MessageBranchGroup>>;
   branchingMessageId?: string | null;
@@ -522,6 +530,8 @@ interface MessageRowProps {
   countVariantFollowers?: (id: string) => number;
   onReact?: (id: string, reactionType: 'up' | 'down' | null) => void;
   onPin?: (id: string) => void;
+  /** A temporary chat keeps no server rows, so a turn cannot be rated. */
+  ratingUnavailable?: boolean;
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroup?: MessageBranchGroup;
   isBranching: boolean;
@@ -724,6 +734,7 @@ const MessageRow = memo(function MessageRow({
   countVariantFollowers,
   onReact,
   onPin,
+  ratingUnavailable = false,
   onFenceEdit,
   branchGroup,
   isBranching,
@@ -927,6 +938,7 @@ const MessageRow = memo(function MessageRow({
         countVariantFollowers={countVariantFollowers}
         onReact={onReact && displayRole === 'assistant' ? onReact : undefined}
         onPin={onPin}
+        ratingUnavailable={ratingUnavailable}
         onFenceEdit={onFenceEdit}
         onBranch={onBranch && !isRefusedAsFull ? handleBranch : undefined}
         isBranching={isBranching}
@@ -991,6 +1003,7 @@ const MessageGroupRow = memo(
     countVariantFollowers,
     onReact,
     onPin,
+    ratingUnavailable,
     onFenceEdit,
     branchGroupsByMessageId,
     branchingMessageId,
@@ -1041,6 +1054,7 @@ const MessageGroupRow = memo(
             countVariantFollowers={countVariantFollowers}
             onReact={onReact}
             onPin={onPin}
+            ratingUnavailable={ratingUnavailable}
             onFenceEdit={onFenceEdit}
             branchGroup={branchGroupsByMessageId?.[message.id]}
             isBranching={branchingMessageId === message.id}
@@ -1081,6 +1095,7 @@ const MessageGroupRow = memo(
       prev.countVariantFollowers === next.countVariantFollowers &&
       prev.onReact === next.onReact &&
       prev.onPin === next.onPin &&
+      prev.ratingUnavailable === next.ratingUnavailable &&
       prev.onFenceEdit === next.onFenceEdit &&
       prev.branchGroupsByMessageId === next.branchGroupsByMessageId &&
       prev.branchingMessageId === next.branchingMessageId &&
@@ -1225,6 +1240,7 @@ function replyBlocksResend(reply: ChatMessage | undefined): boolean {
 
 const SCROLL_THRESHOLD_PX = 120;
 const ANCHOR_SETTLE_TIMEOUT_MS = 1000;
+const JUMP_TO_MESSAGE_MAX_FRAMES = 60;
 const DEFAULT_TRANSCRIPT_ROW_HEIGHT = 160;
 const DEFAULT_TRANSCRIPT_VIEWPORT_HEIGHT = 640;
 const TRANSCRIPT_SCROLL_KEYS = new Set([
@@ -1281,6 +1297,7 @@ const ChatMessageListComponent = ({
   onSelectVariant,
   activeLeafId = null,
   variantAnchorMessageId = null,
+  jumpToMessageId = null,
   isConversationStreaming = false,
   onRegenerateImage,
   onResumeVideo,
@@ -1993,20 +2010,67 @@ const ChatMessageListComponent = ({
     viewportHeight,
   ]);
 
+  const jumpedToRef = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!jumpToMessageId) {
+      jumpedToRef.current = null;
+      return;
+    }
+    const jumpKey = `${conversationId ?? ''}:${jumpToMessageId}`;
+    if (jumpedToRef.current === jumpKey) return;
+    const rowIndex = groups.findIndex((group) =>
+      group.messages.some((message) => message.id === jumpToMessageId),
+    );
+    if (rowIndex < 0) return;
+    let frame: number | null = null;
+    let attempts = 0;
+    const settle = () => {
+      frame = null;
+      listApiRef.current?.scrollToRow({ align: 'center', behavior: 'auto', index: rowIndex });
+    };
+    const jump = () => {
+      frame = null;
+      const listApi = listApiRef.current;
+      if (!listApi?.element) {
+        attempts += 1;
+        if (attempts < JUMP_TO_MESSAGE_MAX_FRAMES) frame = window.requestAnimationFrame(jump);
+        return;
+      }
+      jumpedToRef.current = jumpKey;
+      if (scrollFrameRef.current !== null) {
+        window.cancelAnimationFrame(scrollFrameRef.current);
+        scrollFrameRef.current = null;
+      }
+      stopAnchoring();
+      questionPinnedRef.current = false;
+      setUserScrolledUp(true);
+      listApi.scrollToRow({ align: 'center', behavior: 'auto', index: rowIndex });
+      frame = window.requestAnimationFrame(settle);
+    };
+    jump();
+    return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [conversationId, groups, jumpToMessageId, stopAnchoring]);
+
   const awaitingApproval =
     isGenerating && readAgentActivityStatus(lastMessage) === 'awaiting-approval';
   const [streamAnnouncement, setStreamAnnouncement] = useState('');
   const announcedPhaseRef = useRef<string | null>(null);
+  const settledOutcomePendingRef = useRef(false);
 
   useEffect(() => {
     const phase = !isGenerating ? 'settled' : awaitingApproval ? 'awaiting' : 'generating';
     if (announcedPhaseRef.current === phase) return;
     const opening = announcedPhaseRef.current === null;
     announcedPhaseRef.current = phase;
+    settledOutcomePendingRef.current = phase === 'settled' && awaitsTurnOutcome(lastMessage);
     if (opening && phase === 'settled' && lastMessage?.role !== 'assistant') return;
     setStreamAnnouncement(
       phase === 'settled'
-        ? useChatStore.getState().accountUsageBlock || isContextWindowFullTurn(lastMessage)
+        ? useChatStore.getState().accountUsageBlock ||
+          isContextWindowFullTurn(lastMessage) ||
+          settledOutcomePendingRef.current
           ? ''
           : buildStreamAnnouncement(lastMessage)
         : phase === 'awaiting'
@@ -2017,6 +2081,16 @@ const ChatMessageListComponent = ({
 
   useEffect(() => {
     if (isGenerating || lastMessage?.role !== 'assistant') return;
+    if (settledOutcomePendingRef.current) {
+      if (awaitsTurnOutcome(lastMessage)) return;
+      settledOutcomePendingRef.current = false;
+      setStreamAnnouncement(
+        useChatStore.getState().accountUsageBlock || isContextWindowFullTurn(lastMessage)
+          ? ''
+          : buildStreamAnnouncement(lastMessage),
+      );
+      return;
+    }
     if (isContextWindowFullTurn(lastMessage)) {
       setStreamAnnouncement((current) => (current === NO_RESPONSE_MESSAGE ? '' : current));
       return;
@@ -2138,12 +2212,15 @@ const ChatMessageListComponent = ({
       onDelete: handleDelete,
       onDeleteVariant,
       countVariantFollowers,
+      // A temporary chat keeps no server rows, so rating, pinning and branching
+      // a turn have nothing to act on there.
       onReact: handleReact,
-      onPin,
+      onPin: temporaryChat ? undefined : onPin,
+      ratingUnavailable: temporaryChat,
       onFenceEdit,
       branchGroupsByMessageId,
       branchingMessageId,
-      onBranch,
+      onBranch: temporaryChat ? undefined : onBranch,
       onSwitchBranch,
       variantInfoByMessageId,
       onSelectVariant,
@@ -2165,6 +2242,7 @@ const ChatMessageListComponent = ({
       contextFullRefusedMessageIds,
     }),
     [
+      temporaryChat,
       branchGroupsByMessageId,
       branchingMessageId,
       countVariantFollowers,
@@ -2480,10 +2558,12 @@ export const ChatMessageList = memo(ChatMessageListComponent, (prev, next) => {
     prev.branchingMessageId === next.branchingMessageId &&
     prev.onBranch === next.onBranch &&
     prev.onSwitchBranch === next.onSwitchBranch &&
+    prev.temporaryChat === next.temporaryChat &&
     prev.variantInfoByMessageId === next.variantInfoByMessageId &&
     prev.onSelectVariant === next.onSelectVariant &&
     prev.activeLeafId === next.activeLeafId &&
     prev.variantAnchorMessageId === next.variantAnchorMessageId &&
+    prev.jumpToMessageId === next.jumpToMessageId &&
     prev.isConversationStreaming === next.isConversationStreaming &&
     prev.turnErrorActive === next.turnErrorActive &&
     prev.transcriptHeader === next.transcriptHeader &&

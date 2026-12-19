@@ -14,7 +14,7 @@ import {
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { MoreHorizontal, Settings2, Share2, Pin, PinOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ProjectHeader, useChatProjectStore as useProjectStore } from '@agiworkforce/unified-chat';
@@ -43,10 +43,15 @@ import {
   projectChatHandoffHref,
   saveProjectChatHandoff,
 } from '@/features/projects/lib/project-chat-handoff';
+import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import { SchedulesEntitlementLoading, SchedulesPage } from '@/features/schedules';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
+import {
+  PROJECT_SHARE_QUERY_PARAM,
+  projectHref,
+} from '@shared/components/layout/sidebar-project-actions';
 import { openUpgrade } from '@shared/lib/app-commands';
 import type {
   UpgradeContext,
@@ -181,6 +186,15 @@ export default function ProjectDetailPage() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const shareRequested = searchParams?.get(PROJECT_SHARE_QUERY_PARAM) === '1';
+  // Share from a sidebar row lands here with ?share=1: open the same dialog the
+  // header menu opens, then drop the flag so a reload does not reopen it.
+  useEffect(() => {
+    if (!shareRequested || !project || isHealthSpace) return;
+    setShareOpen(true);
+    router.replace(projectHref(project.id));
+  }, [shareRequested, project, isHealthSpace, router]);
 
   const [appearancePickerOpen, setAppearancePickerOpen] = useState(false);
   const appearanceRef = useRef<HTMLDivElement>(null);
@@ -1350,7 +1364,7 @@ export default function ProjectDetailPage() {
                 <SourcesPanel
                   key={sourcesRevision}
                   projectId={project.id}
-                  readOnly={!canEditProject}
+                  access={projectSourceAccess(project)}
                 />
               </>
             ) : billingIsLoading || !billingInitialized ? (

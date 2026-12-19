@@ -124,6 +124,7 @@
     "moreOptions": "Weitere Optionen",
     "moreOptionsFor": "Weitere Optionen für {{name}}",
     "moveToProject": "Zu Projekt verschieben",
+    "removeFromProject": "Aus Projekt entfernen",
     "codeAction": "Code",
     "newChatAction": "Neuer Chat",
     "newChatInProject": "Neuer Chat im Projekt",

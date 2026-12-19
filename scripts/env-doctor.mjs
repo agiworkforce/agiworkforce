@@ -234,6 +234,7 @@ const platformProvidedKeys = new Set([
   'DISABLE_TELEMETRY',
   'DO_NOT_TRACK',
   'EDITOR',
+  'GITHUB_REPOSITORY',
   'GITHUB_SHA',
   'HOME',
   'HOSTNAME',
@@ -256,6 +257,15 @@ const platformProvidedKeys = new Set([
   'VISUAL',
   'VITEST',
 ]);
+
+// A name held in a constant (`const FREE_LANE_MODE_ENV = 'AGI_FREE_LANE_MODE'`,
+// `const SANDBOX_MCP_ENV: &str = "AGIWORKFORCE_SANDBOX_MCP"`) and read through it
+// is configuration all the same; the literal scan alone never saw these.
+const TS_ENV_CONSTANT =
+  /\b[A-Z][A-Z0-9_]*_ENV(?:_VAR|_NAME|_KEY)?\s*(?::[^=\n]*)?=\s*['"`]([A-Z][A-Z0-9_]{2,})['"`]/g;
+const RUST_ENV_CONSTANT =
+  /\bconst\s+[A-Z][A-Z0-9_]*_ENV[A-Z0-9_]*\s*:\s*(?:Option<)?&(?:'static\s+)?str>?\s*=\s*(?:Some\()?"([A-Z][A-Z0-9_]*)"|option_env!\(\s*"([A-Z][A-Z0-9_]*)"\s*\)/g;
+const TS_TEST_PATHS = /__tests__\/|__mocks__\/|\.test\.|\.spec\.|\.stories\.|\/e2e\/|\/tests?\//;
 
 const sourceScans = [
   {
@@ -293,6 +303,66 @@ const sourceScans = [
     exclude: /__tests__\/|__mocks__\/|\.test\.|\.spec\.|\/e2e\//,
     pattern:
       /(?:process\.env|import\.meta\.env)(?:\[\s*['"`]([A-Z][A-Z0-9_]*)['"`]\s*\]|\.([A-Z][A-Z0-9_]*))/g,
+  },
+  {
+    scope: 'web',
+    include: /^apps\/web\/.*\.[cm]?[jt]sx?$/,
+    exclude:
+      /^apps\/web\/(?:scripts|e2e|tests)\/|__tests__\/|__mocks__\/|\.test\.|\.spec\.|\.config\.[cm]?[jt]s$/,
+    pattern: TS_ENV_CONSTANT,
+  },
+  {
+    // Shared packages run inside the web server (routing, storage, provider
+    // runtime); a client bundle never sees an unprefixed process.env value.
+    scope: 'web',
+    include: /^packages\/.*\.[cm]?[jt]sx?$/,
+    exclude: new RegExp(`${TS_TEST_PATHS.source}|\\.config\\.[cm]?[jt]s$|\\/scripts\\/`),
+    pattern: /process\.env(?:\[\s*['"`]([A-Z][A-Z0-9_]*)['"`]\s*\]|\.([A-Z][A-Z0-9_]*))/g,
+  },
+  {
+    scope: 'web',
+    include: /^packages\/.*\.[cm]?[jt]sx?$/,
+    exclude: new RegExp(`${TS_TEST_PATHS.source}|\\.config\\.[cm]?[jt]s$|\\/scripts\\/`),
+    pattern: TS_ENV_CONSTANT,
+  },
+  {
+    scope: 'cli',
+    include: /^(?:apps\/cli\/src|crates\/[^/]+\/src)\/.*\.rs$/,
+    exclude: /(?:^|\/)tests\/|_tests?\.rs$/,
+    pattern: RUST_ENV_CONSTANT,
+    productSource: stripRustTestModules,
+  },
+  {
+    scope: 'desktop',
+    include: /^apps\/desktop\/(?:electron|src)\/.*\.[cm]?[jt]sx?$/,
+    exclude: /__tests__\/|__mocks__\/|\.test\.|\.spec\.|\/e2e\//,
+    pattern: TS_ENV_CONSTANT,
+  },
+  {
+    scope: 'desktop',
+    include: /^apps\/desktop\/src-tauri\/src\/.*\.rs$/,
+    exclude: /(?:^|\/)tests\/|_tests?\.rs$/,
+    pattern: RUST_ENV_CONSTANT,
+    productSource: stripRustTestModules,
+  },
+  {
+    scope: 'extension',
+    include: /^apps\/extension\/scripts\/[^/]+\.mjs$/,
+    exclude: /\.test\./,
+    pattern: /process\.env(?:\[\s*['"`]([A-Z][A-Z0-9_]*)['"`]\s*\]|\.([A-Z][A-Z0-9_]*))/g,
+  },
+  {
+    scope: 'signaling',
+    include: /^services\/signaling-server\/src\/.*\.ts$/,
+    exclude: /__tests__\/|\.test\./,
+    pattern: /process\.env(?:\[\s*['"`]([A-Z][A-Z0-9_]*)['"`]\s*\]|\.([A-Z][A-Z0-9_]*))/g,
+  },
+  {
+    // The scanner reads every setting from the environment object index.ts passes in.
+    scope: 'scanner',
+    include: /^services\/upload-scanner\/src\/.*\.ts$/,
+    exclude: /__tests__\/|\.test\./,
+    pattern: /\benv(?:\[\s*['"`]([A-Z][A-Z0-9_]*)['"`]\s*\]|\.([A-Z][A-Z0-9_]*))/g,
   },
   {
     scope: 'cli',
@@ -377,6 +447,17 @@ export function stripRustTestModules(contents) {
   }
   return output.join('');
 }
+
+// Names the constant scans find that are not configuration: the app sets them
+// for itself or a harness sets them, so no example lists them.
+const internalKeys = new Map([
+  ['AGI_AGENT_SPAWNED', 'set by the CLI on the processes it spawns'],
+  ['AGI_SESSION_BROWSER_SOCKET', 'set by the CLI for its own browser helper'],
+  ['AGI_CMEK_DATA_KEY', 'name of a key-ring entry cmek.ts builds; never read from the environment'],
+  ['AGI_DESKTOP_WDIO_DATABASE_KEY', 'set by the WebdriverIO desktop harness'],
+  ['AGI_DESKTOP_WDIO_INSTALL_SECRET', 'set by the WebdriverIO desktop harness'],
+  ['AGIWORKFORCE_BROWSER_PROFILE_ROOT', 'packages/tools/browser-tool, which no shipped app loads'],
+]);
 
 const staleExampleKeys = new Map([
   ['apps/desktop/.env.example', new Set(['VITE_SIGNALING_URL', 'VITE_SIGNALING_HTTP_URL'])],
@@ -507,6 +588,20 @@ function checkExampleContracts() {
       for (const name of result.keys) documented.add(name);
     }
 
+    // A local file is a subset of the full contract: local development never
+    // needs a variable the production example does not list.
+    if (contract.developmentExample !== contract.productionExample) {
+      const full = parsed.get(contract.productionExample)?.keys;
+      const local = parsed.get(contract.developmentExample)?.keys;
+      for (const name of local ?? []) {
+        if (full && !full.has(name)) {
+          errors.push(
+            `${contract.developmentExample}: ${name} is not in ${contract.productionExample}`,
+          );
+        }
+      }
+    }
+
     for (const name of contract.documentedKeys ?? []) {
       if (!documentedByScope.get(scope)?.has(name)) {
         errors.push(`${scope}: runtime-composed key ${name} is documented in no example file`);
@@ -517,7 +612,8 @@ function checkExampleContracts() {
   for (const scan of sourceScans) {
     const documented = documentedByScope.get(scan.scope) ?? new Set();
     for (const [name, path] of scanSourceEnvKeys(scan, scannable)) {
-      if (documented.has(name) || platformProvidedKeys.has(name)) continue;
+      if (documented.has(name) || platformProvidedKeys.has(name) || internalKeys.has(name))
+        continue;
       errors.push(`${scan.scope}: ${path} reads undocumented environment variable ${name}`);
     }
   }

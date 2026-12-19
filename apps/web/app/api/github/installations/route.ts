@@ -16,6 +16,8 @@ import {
 } from '@/lib/github-app';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
+import { PRODUCT_NAMES, planIncludesAgiCode } from '@agiworkforce/types';
+import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 
 const GITHUB_SCOPE = { resolveOrganization: false } as const;
 
@@ -112,6 +114,30 @@ async function handlePatch(request: NextRequest): Promise<NextResponse> {
   }
   if (typeof prReviewEnabled !== 'boolean') {
     return NextResponse.json({ error: 'prReviewEnabled must be a boolean' }, { status: 400 });
+  }
+
+  // Pull request review is an AGI Code feature: only a plan that includes Code
+  // may turn it on. Turning it off is always allowed.
+  if (prReviewEnabled) {
+    let planTier: string;
+    try {
+      planTier = await resolveEntitledPlanTier(db, userId);
+    } catch (err) {
+      logger.error({ err, userId }, 'Plan could not be read for the pull request review setting');
+      return NextResponse.json(
+        { error: 'Could not check your plan. Try again in a moment.' },
+        { status: 503 },
+      );
+    }
+    if (!planIncludesAgiCode(planTier)) {
+      return NextResponse.json(
+        {
+          error: `Pull request reviews need a plan that includes ${PRODUCT_NAMES.code}.`,
+          code: 'plan_required',
+        },
+        { status: 403 },
+      );
+    }
   }
 
   let updated:

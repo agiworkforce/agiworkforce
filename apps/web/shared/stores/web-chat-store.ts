@@ -41,6 +41,7 @@ import type {
   ResearchStep,
 } from '@agiworkforce/types';
 import type { PastChatCitation } from '@agiworkforce/types';
+import type { CitationOffsets } from '@agiworkforce/unified-chat/message-sources';
 import type { FreeModelHandoffReasonCode } from '@/lib/chat-fallback-reason';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import type { AgentEventSource, CloudWorkMode, ManagedMemoryCitations } from '@agiworkforce/types';
@@ -363,6 +364,8 @@ export interface MessageMetadata {
    */
   metadataNotSaved?: true;
   citations?: Array<{ type?: string; cited_text?: string; title?: string; url?: string }>;
+  /** Where each citation arrived in the answer, so a `[n]` resolves to the page it closes. */
+  citationOffsets?: CitationOffsets;
   /** True when this turn's request asked the model to reason, stamped at send time. */
   reasoningRequested?: boolean;
   /** True when this turn's request had web search on, stamped at send time. */

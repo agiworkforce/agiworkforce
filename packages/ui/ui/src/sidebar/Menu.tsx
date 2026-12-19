@@ -1,13 +1,16 @@
 'use client';
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight } from '@agiworkforce/icons';
@@ -47,6 +50,62 @@ const TRIGGER_SELECTOR = 'button, [role="button"]';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
+type RegisterNestedPanel = (panel: HTMLElement) => () => void;
+
+/**
+ * A flyout is portalled out of its parent panel's DOM, so containment alone
+ * reads a press on a flyout item as a press outside the menu: the menu closed
+ * on pointerdown and unmounted the item before its click arrived. Each flyout
+ * registers its panel with the menu it belongs to instead, so ownership comes
+ * from the component tree and a press in an unrelated menu still closes this one.
+ */
+const NestedPanelContext = createContext<RegisterNestedPanel | null>(null);
+
+const MODAL_LAYER_SELECTOR =
+  '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
+
+function formsFixedContainingBlock(element: HTMLElement): boolean {
+  const style = getComputedStyle(element);
+  const isSet = (value: string | undefined) =>
+    value !== undefined && value !== '' && value !== 'none';
+  return (
+    isSet(style.transform) ||
+    isSet(style.translate) ||
+    isSet(style.rotate) ||
+    isSet(style.scale) ||
+    (style.containerType !== undefined &&
+      style.containerType !== '' &&
+      style.containerType !== 'normal') ||
+    isSet(style.filter) ||
+    isSet(style.perspective) ||
+    isSet(style.backdropFilter) ||
+    /paint|layout|strict|content/.test(style.contain) ||
+    /transform|translate|rotate|scale|filter|perspective/.test(style.willChange)
+  );
+}
+
+/**
+ * A modal layer (the narrow-viewport sidebar drawer) traps focus inside its
+ * own DOM and turns pointer events off everywhere else, so a panel portalled
+ * to <body> from inside one rendered but could not take focus: the trap
+ * pulled every item focus straight back and the arrow keys reached nothing.
+ * Portal into that layer instead, unless it or an ancestor would become the
+ * containing block of a `fixed` panel (a centred dialog's translate), where
+ * the viewport coordinates below would land in the wrong place.
+ */
+function resolvePortalTarget(anchor: Element | null): HTMLElement {
+  const layer = anchor?.closest<HTMLElement>(MODAL_LAYER_SELECTOR);
+  if (!layer) return document.body;
+  for (
+    let node: HTMLElement | null = layer;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    if (formsFixedContainingBlock(node)) return document.body;
+  }
+  return layer;
+}
+
 export function Menu({
   trigger,
   children,
@@ -64,8 +123,16 @@ export function Menu({
   const triggerRef = useRef<HTMLElement | null>(null);
   const shiftRef = useRef(0);
   const shiftPassRef = useRef(0);
+  const nestedPanelsRef = useRef(new Set<HTMLElement>());
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  const registerNestedPanel = useCallback<RegisterNestedPanel>((nested) => {
+    nestedPanelsRef.current.add(nested);
+    return () => {
+      nestedPanelsRef.current.delete(nested);
+    };
+  }, []);
 
   const mountedRef = useRef(false);
   const onOpenChangeRef = useRef(onOpenChange);
@@ -176,7 +243,11 @@ export function Menu({
     );
   }, [align, side, portalled]);
 
-  const toggle = () => setOpen((v) => !v);
+  const portalTargetRef = useRef<HTMLElement | null>(null);
+  const toggle = () => {
+    if (!open) portalTargetRef.current = resolvePortalTarget(containerRef.current);
+    setOpen((v) => !v);
+  };
 
   // Runs after the panel is in the DOM but before paint, so the measured
   // placement is the first one the user ever sees.
@@ -210,7 +281,10 @@ export function Menu({
         panelRef.current &&
         (panelRef.current.contains(target) || eventPath.includes(panelRef.current)),
       );
-      if (!insideTrigger && !insidePanel) {
+      const insideNestedPanel = Array.from(nestedPanelsRef.current).some(
+        (nested) => nested.contains(target) || eventPath.includes(nested),
+      );
+      if (!insideTrigger && !insidePanel && !insideNestedPanel) {
         setOpen(false);
       }
     };
@@ -239,8 +313,8 @@ export function Menu({
           ? // pointer-events-auto is load-bearing inside a modal Radix dialog.
             // The sidebar renders in a Sheet at narrow viewports, and Radix's
             // dismissable layer sets `pointer-events: none` on <body> while it
-            // is open. This panel is portalled straight to <body>, outside that
-            // layer, so without saying so it inherits `none` and every row
+            // is open. When this panel falls back to <body>, outside that
+            // layer, it inherits `none` without saying so and every row
             // action, rename, delete, pin, move to project, renders and
             // ignores the tap.
             'pointer-events-auto fixed z-[var(--z-popover)]'
@@ -253,7 +327,9 @@ export function Menu({
         menuClassName,
       )}
     >
-      {children({ close })}
+      <NestedPanelContext.Provider value={registerNestedPanel}>
+        {children({ close })}
+      </NestedPanelContext.Provider>
     </div>
   ) : null;
 
@@ -262,7 +338,11 @@ export function Menu({
       {trigger({ open, toggle })}
       {/* Portal only once mounted: document does not exist during SSR, and this
           package is consumed by the Next.js app. */}
-      {mounted && panel ? (portalled ? createPortal(panel, document.body) : panel) : null}
+      {mounted && panel
+        ? portalled
+          ? createPortal(panel, portalTargetRef.current ?? document.body)
+          : panel
+        : null}
     </div>
   );
 }
@@ -337,13 +417,16 @@ const SUBMENU_GAP_PX = 4;
  * turned out, why that menu mispositioned itself: `computePosition` sized
  * against a panel taller than the viewport).
  *
- * Portalled to `document.body` with a computed fixed position, the same
- * escape hatch the top-level `Menu` panel already uses: nesting an
+ * Portalled out of the parent panel (to the same target the top-level
+ * `Menu` panel resolves) with a computed fixed position: nesting an
  * `absolute` flyout inside a *scrolling* (`overflow-y-auto`) ancestor put it
  * in that ancestor's own containing-block chain, so the flyout's rightward
  * overflow grew the ancestor's scrollable region and shifted the trigger's
  * own wrapper sideways to compensate. Escaping the scroll container instead
- * of positioning within it sidesteps that interaction entirely.
+ * of positioning within it sidesteps that interaction entirely. Like that
+ * panel it sets `pointer-events-auto`: on the <body> fallback inside a modal
+ * drawer it would otherwise inherit `none`, and every press fell through to
+ * the drawer beneath.
  */
 export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
   const [open, setOpen] = useState(false);
@@ -352,8 +435,15 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const registerWithMenu = useContext(NestedPanelContext);
 
   useEffect(() => setMounted(true), []);
+
+  useIsomorphicLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !mounted || !panel || !registerWithMenu) return;
+    return registerWithMenu(panel);
+  }, [open, mounted, registerWithMenu]);
 
   const cancelClose = () => {
     if (closeTimerRef.current !== null) {
@@ -361,8 +451,10 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
       closeTimerRef.current = null;
     }
   };
+  const portalTargetRef = useRef<HTMLElement | null>(null);
   const openNow = () => {
     cancelClose();
+    if (!open) portalTargetRef.current = resolvePortalTarget(triggerRef.current);
     setOpen(true);
   };
   const closeSoon = () => {
@@ -372,6 +464,15 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
   const closeNow = () => {
     cancelClose();
     setOpen(false);
+  };
+  // Hover opens and closes for a mouse only. A touch has no hover: its
+  // emulated mouse events opened the flyout under the finger, the release
+  // landed on a flyout item, and the emulated leave that followed shut it.
+  const openOnHover = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse') openNow();
+  };
+  const closeOnHoverEnd = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse') closeSoon();
   };
 
   useIsomorphicLayoutEffect(() => {
@@ -383,7 +484,14 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
     const left = fitsRight
       ? rect.right + SUBMENU_GAP_PX
       : Math.max(VIEWPORT_MARGIN, rect.left - SUBMENU_GAP_PX - SUBMENU_WIDTH_PX);
-    const top = Math.min(rect.top, window.innerHeight - VIEWPORT_MARGIN);
+    // Lines up with the trigger, then shifts up as far as its content needs:
+    // a row near the bottom of the window otherwise opened a flyout two items
+    // tall and left "Remove from project" below a scroll the user cannot see.
+    const contentHeight = panelRef.current?.scrollHeight ?? 0;
+    const top = Math.max(
+      VIEWPORT_MARGIN,
+      Math.min(rect.top, window.innerHeight - VIEWPORT_MARGIN - contentHeight),
+    );
     setStyle({ top, left, maxHeight: window.innerHeight - top - VIEWPORT_MARGIN });
   }, [open]);
 
@@ -413,8 +521,8 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
       role="menu"
       aria-label={typeof label === 'string' ? label : undefined}
       style={style}
-      onMouseEnter={openNow}
-      onMouseLeave={closeSoon}
+      onPointerEnter={openOnHover}
+      onPointerLeave={closeOnHoverEnd}
       onKeyDown={(e) => {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
@@ -423,23 +531,25 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
           triggerRef.current?.focus();
         }
       }}
-      className="fixed z-[var(--z-popover)] w-52 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-e3"
+      className="pointer-events-auto fixed z-[var(--z-popover)] w-52 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-e3"
     >
       {children}
     </div>
   ) : null;
 
   return (
-    <div className="relative" onMouseEnter={openNow} onMouseLeave={closeSoon}>
+    <div className="relative" onPointerEnter={openOnHover} onPointerLeave={closeOnHoverEnd}>
       <button
         ref={triggerRef}
         type="button"
         role="menuitem"
         aria-haspopup="menu"
         aria-expanded={open}
+        // Opens and never toggles: a mouse press arrives after the hover that
+        // already opened it, so a toggle shut it again at once.
         onClick={(e) => {
           e.stopPropagation();
-          setOpen((v) => !v);
+          openNow();
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') {
@@ -453,7 +563,7 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </button>
-      {mounted && panel ? createPortal(panel, document.body) : null}
+      {mounted && panel ? createPortal(panel, portalTargetRef.current ?? document.body) : null}
     </div>
   );
 }

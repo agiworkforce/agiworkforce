@@ -25,7 +25,12 @@ export {
   type UiTranslation,
 } from './i18n';
 export { translateUi, translateUiPlural } from './lib/translate';
-export { isApplePlatform, primaryModifierLabel, shortcutLabel } from './platformKeys';
+export {
+  isApplePlatform,
+  primaryModifierLabel,
+  shortcutLabel,
+  useApplePlatform,
+} from './platformKeys';
 export {
   Alert,
   AlertTitle,

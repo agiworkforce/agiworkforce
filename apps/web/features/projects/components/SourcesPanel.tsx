@@ -24,6 +24,7 @@ import {
   INDEX_POLL_INTERVAL_MS,
   KnowledgeIndexStatus,
   MAX_INDEX_POLLS,
+  RETRY_INDEX_OWNER_ONLY_NOTE,
   isIndexInProgress,
 } from './KnowledgeIndexStatus';
 import { AddSourcesModal } from './AddSourcesModal';
@@ -40,12 +41,18 @@ import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
 import { fetchGoogleDrivePickerConfig, pickGoogleDriveFiles } from '../lib/google-drive-picker';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
 import { formatFileSize } from '../lib/format-file-size';
+import type { ProjectSourceAccess } from '../lib/project-source-access';
 
 type SortOrder = 'newest' | 'oldest';
 
 type LoadState = 'loading' | 'loaded' | 'error';
 
 const SOURCES_LOAD_TIMEOUT_MS = 15_000;
+
+const GOOGLE_DRIVE_CONNECT_CODES: ReadonlySet<string> = new Set([
+  'google_drive_not_connected',
+  'google_drive_reconnect_required',
+]);
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -80,15 +87,18 @@ function FileKindIcon({ mimeType }: { mimeType: string }) {
 interface Props {
   projectId: string;
   /**
-   * A project reached through an organisation share. Migration 0090 grants the
-   * member SELECT on these files and restricts every write to the owner, so the
-   * list and the preview stay and the upload and delete controls go: the routes
-   * behind them answer 404 for this caller.
+   * The caller's role on the project. Members read a shared project's files
+   * (0090); the owner and Can edit members upload and delete them (0217,
+   * `selectWritableProject`). Retrying an index stays with the owner, whose
+   * retrieval rows it resets, and Google Drive is refused on any shared project
+   * so each person reads Drive with their own access.
    */
-  readOnly?: boolean;
+  access?: ProjectSourceAccess;
 }
 
-export function SourcesPanel({ projectId, readOnly = false }: Props) {
+export function SourcesPanel({ projectId, access = 'owner' }: Props) {
+  const readOnly = access === 'viewer';
+  const isOwner = access === 'owner';
   const [files, setFiles] = useState<ProjectKnowledgeFile[]>([]);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [uploadState, setUploadState] = useState<UploadState>({ status: 'idle' });
@@ -282,11 +292,12 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
       );
       const body = (await response.json().catch(() => ({}))) as {
         results?: { status: 'added' | 'failed'; message?: string; notice?: string }[];
-        error?: { message?: string };
+        error?: { code?: string; message?: string };
       };
       if (response.status === 409) {
         setUploadState({ status: 'idle' });
-        return 'connect';
+        if (GOOGLE_DRIVE_CONNECT_CODES.has(body.error?.code ?? '')) return 'connect';
+        throw new Error(body.error?.message ?? 'Google Drive files could not be added.');
       }
       const results = body.results ?? [];
       const failed = results.filter((result) => result.status === 'failed');
@@ -488,9 +499,11 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
             <SourceTypeIcon>
               <Upload style={{ width: 18, height: 18 }} aria-hidden="true" />
             </SourceTypeIcon>
-            <SourceTypeIcon>
-              <HardDrive style={{ width: 18, height: 18 }} aria-hidden="true" />
-            </SourceTypeIcon>
+            {isOwner ? (
+              <SourceTypeIcon>
+                <HardDrive style={{ width: 18, height: 18 }} aria-hidden="true" />
+              </SourceTypeIcon>
+            ) : null}
           </div>
 
           <h2
@@ -514,8 +527,8 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
             }}
           >
             {readOnly
-              ? 'The owner of this project has not added any sources yet. Only they can add or remove them.'
-              : connectorsReleased()
+              ? 'No sources have been added yet. You can view this project, but only its owner and people who can edit it can add sources.'
+              : connectorsReleased() && isOwner
                 ? 'Add files, text or Google Drive files to give AGI context.'
                 : 'Add files or text to give AGI context.'}
           </p>
@@ -780,11 +793,12 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
                     <KnowledgeIndexStatus
                       indexing={file.indexing ?? null}
                       retrying={retryingIndexFileId === file.id}
-                      canRetry={!readOnly}
+                      canRetry={isOwner}
+                      retryUnavailableNote={isOwner ? undefined : RETRY_INDEX_OWNER_ONLY_NOTE}
                       onRetry={() => void handleRetryIndexing(file)}
                     />
                   </span>
-                  {!readOnly && refreshable.has(file.id) ? (
+                  {isOwner && refreshable.has(file.id) ? (
                     <button
                       type="button"
                       data-testid="sources-refresh"
@@ -869,7 +883,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
         onClose={() => setAddSourcesOpen(false)}
         onUploadFile={uploadSource}
         onUploadText={handleUploadText}
-        onAddFromGoogleDrive={handleAddFromGoogleDrive}
+        onAddFromGoogleDrive={isOwner ? handleAddFromGoogleDrive : undefined}
         isUploading={isUploading}
         accept={ALLOWED_ATTACHMENT_ACCEPT}
       />
@@ -913,6 +927,7 @@ function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
   return (
     <div
       data-testid="sources-drop-overlay"
+      data-file-drop-zone=""
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);

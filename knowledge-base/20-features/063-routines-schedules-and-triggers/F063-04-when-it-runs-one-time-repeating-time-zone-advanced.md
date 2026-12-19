@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F063-04 When it runs: one-time, repeating, time zone, advanced rules
 
-Sets when a routine runs: once at a future time, daily, weekly, monthly, or advanced (fixed interval, custom cron, calendar recurrence rule), always read in a chosen IANA time zone. The cloud checks every 15 minutes, so faster rates are refused. Mobile and Chrome offer only once, daily, weekly, monthly. The CLI takes cron only.
+Sets when a routine runs: once at a future time, daily, weekly, monthly, or advanced (fixed interval, custom cron, calendar recurrence rule), always read in a chosen IANA time zone. The cloud checks every 15 minutes, or once an hour while the database low-power mode is on, and faster rates are refused. Mobile and Chrome offer only once, daily, weekly, monthly. The CLI takes cron only.
 
 Area: [63. Routines, schedules, and triggers](README.md). Requirement items: [S63.11](../../10-requirements/capabilities/063-routines-schedules-and-triggers.md#s6311), [S63.12](../../10-requirements/capabilities/063-routines-schedules-and-triggers.md#s6312), [S63.13](../../10-requirements/capabilities/063-routines-schedules-and-triggers.md#s6313), [S63.14](../../10-requirements/capabilities/063-routines-schedules-and-triggers.md#s6314).
 
@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Next run time and upcoming runs on the card (ScheduleCard.tsx:209-266)
-- Field errors such as 'Choose a future date and time.' (Chrome) or server messages like 'Scheduled tasks are swept every 15 minutes, so a cron expression cannot fire more often than that'
+- Field errors such as 'Choose a future date and time.' (Chrome) or server messages like 'Scheduled tasks are swept every 15 minutes, so a cron expression cannot fire more often than that', which say 'once an hour' while low-power mode is on (packages/platform/utils/src/scheduling/schedule-time.ts:332-373)
 - Mobile refusal of 'hourly' or 'every 15 minutes' text in quick schedule (policy.ts:50-60)
 
 **Settings**
@@ -109,7 +109,7 @@ From reading the code. Not a test result.
 - One-time needs a valid date and must be in the future (schedule-time.ts:200-204; schedule-service.ts:516 test 'rejects a disabled one-time schedule in the past').
 - expiresAt must be in the future and after the first occurrence (schedule-service.ts:719-721, 825).
 - Time zone validated as IANA, up to 100 characters (schedule-time.ts:44-54).
-- Cadence checked against the 15-minute sweep for interval, rrule and cron (schedule-time.ts:259, 325-350; vercel.json:50-51); edits re-check only when timing changes (schedule-service.ts:1121-1140).
+- Cadence checked against the effective sweep interval for interval, rrule and cron: 15 minutes, or an hour in low-power mode. Create, the schedule tool and the web form all take it from scheduleSweepIntervalMs, the form through GET /api/schedules (apps/web/lib/schedules/schedule-sweep-cadence.ts; schedule-time.ts:259, 332-373; apps/web/app/api/schedules/route.ts:100-104; vercel.json:50-51); edits re-check only when timing changes (schedule-service.ts:1121-1140).
 - Retries 0 to 5, first wait 60 seconds to 86,400, delay doubles each retry up to the cap (schedule-service.ts:86-89, 1643-1646).
 - Missed runs: grace is two sweeps (30 minutes, or two hours in low-power mode); policy run_once or skip (schedule-service.ts:81-85, 2102-2118).
 - Mobile supports only once, daily, weekly, monthly and throws a message sending interval or cron to Web (policy.ts:4-8, 40-45).
