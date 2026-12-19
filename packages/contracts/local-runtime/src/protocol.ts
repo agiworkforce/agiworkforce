@@ -6,7 +6,11 @@ import type {
 import type { BrowserPairingState } from './browser-bridge';
 import type { BrowserPaneState } from './browser-pane';
 import type { ComputerUseStatus } from './computer-use';
-import type { DeveloperSessionEvent, WorkspaceTerminalViewport } from './developer-sessions';
+import type {
+  DeveloperSessionEvent,
+  DeveloperTurnFailure,
+  WorkspaceTerminalViewport,
+} from './developer-sessions';
 import type { RemoteControlState } from './remote-control';
 import type { SimulatorStatus } from './simulator';
 import type { DesktopCapability, PermissionScope } from './capabilities';
@@ -39,6 +43,11 @@ export interface DesktopRuntimeErrorShape {
   /** Present on `permission-denied`, so the caller can raise the right prompt. */
   capability?: DesktopCapability;
   scope?: PermissionScope;
+  /**
+   * Present when the coding runtime refused a request and said what kind of
+   * failure it is and what would fix it, so the page can offer that action.
+   */
+  failure?: DeveloperTurnFailure;
 }
 
 export interface DesktopRuntimeRequest {
@@ -52,11 +61,16 @@ export type DesktopRuntimeResponse<T = unknown> =
 export function runtimeFailure(
   code: DesktopRuntimeErrorCode,
   message: string,
-  extra?: { capability?: DesktopCapability; scope?: PermissionScope },
+  extra?: {
+    capability?: DesktopCapability;
+    scope?: PermissionScope;
+    failure?: DeveloperTurnFailure;
+  },
 ): DesktopRuntimeResponse<never> {
   const error: DesktopRuntimeErrorShape = { code, message };
   if (extra?.capability) error.capability = extra.capability;
   if (extra?.scope) error.scope = extra.scope;
+  if (extra?.failure) error.failure = extra.failure;
   return { ok: false, error };
 }
 
@@ -68,6 +82,7 @@ export class DesktopRuntimeError extends Error {
   readonly code: DesktopRuntimeErrorCode;
   readonly capability?: DesktopCapability;
   readonly scope?: PermissionScope;
+  readonly failure?: DeveloperTurnFailure;
 
   constructor(shape: DesktopRuntimeErrorShape) {
     super(shape.message);
@@ -75,6 +90,7 @@ export class DesktopRuntimeError extends Error {
     this.code = shape.code;
     if (shape.capability) this.capability = shape.capability;
     if (shape.scope) this.scope = shape.scope;
+    if (shape.failure) this.failure = shape.failure;
   }
 }
 
