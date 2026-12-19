@@ -2702,7 +2702,7 @@
       "id": "mail-send-needs-a-released-allowed-connector",
       "section": "1.1c Person-initiated email send",
       "kind": "prose",
-      "sentence": "It offers and sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked.",
+      "sentence": "It sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked, and offers a connection only for a released one.",
       "implementation": ["apps/web/lib/connectors/mail-send.ts#resolveCapability"],
       "proof": [
         {
@@ -2713,7 +2713,27 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "refuses when connectors are not released whatever the client sends"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
           "name": "offers nothing when the workspace policy refuses the connector"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "refuses when the account blocked the send tool, even after the confirm"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "offers Connect through the connector start flow when no mail account is connected"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "says coming soon even for a connected account while the connector is unreleased"
         }
       ]
     },
