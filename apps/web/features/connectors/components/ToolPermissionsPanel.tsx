@@ -41,6 +41,7 @@ interface ToolPermissionsPanelProps {
   connector: ConnectorInfo | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  inline?: boolean;
 }
 
 const TITLE_SUFFIX = 'Tool Permissions';
@@ -243,7 +244,58 @@ function PermissionLegend() {
   );
 }
 
-export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPermissionsPanelProps) {
+function PanelFrame({
+  inline,
+  open,
+  onOpenChange,
+  children,
+}: Pick<ToolPermissionsPanelProps, 'inline' | 'open' | 'onOpenChange'> & {
+  children: React.ReactNode;
+}) {
+  if (inline) return <>{children}</>;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {children}
+    </Dialog>
+  );
+}
+
+function PanelSurface({
+  inline,
+  connector,
+  children,
+}: {
+  inline?: boolean;
+  connector: ConnectorInfo;
+  children: React.ReactNode;
+}) {
+  if (inline) return <>{children}</>;
+  return (
+    <DialogContent className="border-border bg-popover sm:max-w-lg">
+      <DialogHeader>
+        <div className="flex items-center gap-3">
+          <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-lg" />
+          <div>
+            <DialogTitle className="text-base font-semibold text-foreground">
+              {connector.name} - {TITLE_SUFFIX}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {PANEL_DESCRIPTION}
+            </DialogDescription>
+          </div>
+        </div>
+      </DialogHeader>
+      {children}
+    </DialogContent>
+  );
+}
+
+export function ToolPermissionsPanel({
+  connector,
+  open,
+  onOpenChange,
+  inline,
+}: ToolPermissionsPanelProps) {
   const resetConnectorPermissions = useToolPermissionsStore((s) => s.resetConnectorPermissions);
   const { confirm, dialog } = useConfirmAction();
   const { catalog, loading, error, retry } = useConnectorCapabilities(
@@ -279,22 +331,8 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="border-border bg-popover sm:max-w-lg">
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-              <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-lg" />
-              <div>
-                <DialogTitle className="text-base font-semibold text-foreground">
-                  {connector.name} - {TITLE_SUFFIX}
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
-                  {PANEL_DESCRIPTION}
-                </DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
-
+      <PanelFrame inline={inline} open={open} onOpenChange={onOpenChange}>
+        <PanelSurface inline={inline} connector={connector}>
           <div className="space-y-3">
             <PermissionLegend />
 
@@ -324,7 +362,7 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
                 </button>
               </div>
             ) : tools.length > 0 ? (
-              <div className="max-h-80 space-y-1.5 overflow-y-auto pe-0.5">
+              <div className={cn('space-y-1.5 pe-0.5', !inline && 'max-h-80 overflow-y-auto')}>
                 {error ? (
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                     <span>{DISCOVERY_DEGRADED_COPY}</span>
@@ -396,8 +434,8 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </PanelSurface>
+      </PanelFrame>
       {dialog}
     </>
   );

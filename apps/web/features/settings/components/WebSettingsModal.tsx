@@ -19,7 +19,6 @@ import {
   replaceSettingsHash,
   settingsHashForSection,
 } from '@/features/directory';
-import { ToolPermissionsPanel } from '@/features/connectors/components/ToolPermissionsPanel';
 import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
@@ -335,13 +334,6 @@ export function WebSettingsModal({
           openCustomConnector={customConnectorOpen}
           onCustomConnectorOpenChange={changeCustomConnectorOpen}
           workRole={workRole}
-        />
-        <ToolPermissionsPanel
-          connector={connectors.toolPermissionsConnector}
-          open={connectors.toolPermissionsConnector !== null}
-          onOpenChange={(next) => {
-            if (!next) connectors.setToolPermissionsConnectorId(null);
-          }}
         />
         <SkillEditorDialog {...skills.skillEditorProps} />
       </SettingsSectionNavigationProvider>
