@@ -2,7 +2,6 @@ import 'server-only';
 
 import type { NextRequest } from 'next/server';
 import type { PluginConnectorRegistration } from '@agiworkforce/cloud-contracts';
-import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { isAppError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
@@ -37,6 +36,9 @@ export interface PluginConnectorSource {
   servers: readonly PluginConnectorServer[];
 }
 
+/** The row-level-security connection `getUserScopedDb` hands this module. */
+type ScopedDb = Awaited<ReturnType<typeof getUserScopedDb>>['db'];
+
 interface ExistingConnector {
   name: string;
   installedByPlugin: string | null;
@@ -45,7 +47,7 @@ interface ExistingConnector {
 
 /** The custom connector a user already has for a server address, which blocks a second one. */
 async function existingConnectorForUrl(
-  db: DatabaseAdapter,
+  db: ScopedDb,
   userId: string,
   url: string,
 ): Promise<ExistingConnector | null> {
