@@ -74,7 +74,7 @@ const MessageSearchComponent = ({
       exit={{ opacity: 0, y: -12 }}
       transition={{ duration: 0.15 }}
       className={cn(
-        'absolute inset-x-0 top-0 z-[var(--z-content-sticky)] border-b border-border/60 bg-background/95 px-3 py-2 backdrop-blur-sm',
+        'absolute inset-x-0 top-0 z-[var(--z-content-sticky)] border-b border-border/60 bg-background px-3 py-2',
         className,
       )}
       role="search"

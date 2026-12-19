@@ -10,7 +10,7 @@ import {
   Pencil,
   Pin,
   PinOff,
-  Sparkles,
+  SlidersHorizontal,
   Star,
   Trash2,
   Upload,
@@ -239,7 +239,7 @@ function SessionItemBase({
         'group relative mb-1 rounded-lg transition-colors',
         isActive ? 'bg-accent' : 'hover:bg-accent',
         isKeyboardFocused && 'ring-2 ring-[var(--focus-ring)] ring-offset-1',
-        session.incognito && 'ring-1 ring-purple-500/20',
+        session.incognito && 'ring-1 ring-border',
       )}
     >
       <div className="flex items-center">
@@ -297,7 +297,7 @@ function SessionItemBase({
                 ROW_FOCUS_RING,
               )}
             >
-              <Sparkles className="h-3 w-3" />
+              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
             </button>
           )}
           <Menu

@@ -1062,14 +1062,12 @@ export default function PerformanceScreen() {
             accessibilityRole="header"
             style={{
               fontSize: typeScale.caption,
-              textTransform: 'uppercase',
-              letterSpacing: 0,
               fontWeight: '600',
               color: c.textMuted,
               marginBottom: 8,
             }}
           >
-            Inference Settings
+            Inference settings
           </Text>
 
           <ToggleRow

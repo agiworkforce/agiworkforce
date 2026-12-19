@@ -13,7 +13,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -41,28 +40,24 @@ const IDS = {
 
 const AROUND_THE_CHAT = [
   {
-    meta: 'Artifacts',
     title: 'Artifacts',
     body: 'Long outputs leave the message stream and open in a panel with a code toggle and version history.',
     href: '/features/artifacts',
     linkLabel: 'Learn more about artifacts',
   },
   {
-    meta: 'Projects',
     title: 'Projects',
     body: "Point a thread at a project and it starts with that project's files, sources, and instructions.",
     href: '/features/projects',
     linkLabel: 'Learn more about projects',
   },
   {
-    meta: 'Memory',
     title: 'Memory',
     body: 'Settings holds what the assistant has kept about you, as a list of sentences you edit directly.',
     href: '/features/memory',
     linkLabel: 'Learn more about memory',
   },
   {
-    meta: 'Tools',
     title: 'Tools and connectors',
     body: `Connected MCP servers and OAuth apps appear in the tool timeline under per-tool permissions.${CONNECTORS_NOTE}`,
     href: '/features/tools',
@@ -80,9 +75,7 @@ export default function AiChatFeaturePage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Features &middot; AI chat</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">One composer.</span>{' '}
-                <span className="agi-lp-line">The model you picked.</span>{' '}
-                <em className="agi-lp-accent">The reply shows its work.</em>
+                AI chat: one composer, the model you picked, and a reply that shows its work.
               </h1>
               <ButtonRow>
                 <Button href={WEB_ENTRY_HREF}>Open {PRODUCT_NAMES.chat}</Button>
@@ -100,9 +93,8 @@ export default function AiChatFeaturePage() {
         <section className="agi-lp-section" aria-labelledby={IDS.moment}>
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <p className="agi-lp-eyebrow">The composer</p>
               <h2 className="agi-lp-h2" id={IDS.moment}>
-                One box, <em className="agi-lp-accent">more than text.</em>
+                The composer takes more than text.
               </h2>
             </div>
             <div className="agi-lp-moments">
@@ -128,8 +120,7 @@ export default function AiChatFeaturePage() {
 
         <Section id="slash-commands" labelledBy={IDS.commands} rule ground="2">
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Commands</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.commands}>
                 Typing a slash opens the command menu.
               </h2>
@@ -137,7 +128,7 @@ export default function AiChatFeaturePage() {
                 The menu lists the built-in commands, the custom commands you saved in Settings, and
                 every skill installed on this surface.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Slash commands"
               rows={[
@@ -160,7 +151,6 @@ export default function AiChatFeaturePage() {
         <Section id="around-the-chat" labelledBy={IDS.links} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Around the chat</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.links}>
                 The chat opens into the rest of the workspace.
               </h2>
@@ -168,7 +158,6 @@ export default function AiChatFeaturePage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {AROUND_THE_CHAT.map((item) => (
                 <div key={item.title} className="agi-ds-card">
-                  <Eyebrow>{item.meta}</Eyebrow>
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                   <Link href={item.href} className="agi-ds-link">
@@ -184,7 +173,7 @@ export default function AiChatFeaturePage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Send the first message. <em className="agi-lp-accent">See what comes back.</em>
+                Send the first message and see what comes back.
               </h2>
               <p className="agi-lp-lede">
                 Chat runs in the browser with the command menu, the model footer, and the artifacts

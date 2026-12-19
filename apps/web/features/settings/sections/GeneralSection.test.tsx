@@ -10,6 +10,7 @@ import { safePlatform } from '@shared/utils/browser-utils';
 import { getDefaultModelFor, getEffortLadder, getModels } from '@agiworkforce/types';
 import { getLastPick, resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
 
+type DefaultModelPreferenceModule = typeof import('@features/chat/lib/default-model-preference');
 type SettingsStoreModule = typeof import('@shared/stores/web-settings-store');
 
 const mocks = vi.hoisted(() => ({
@@ -61,7 +62,7 @@ vi.mock('@shared/stores/model-store', () => ({
 }));
 
 vi.mock('@features/chat/lib/default-model-preference', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@features/chat/lib/default-model-preference')>()),
+  ...(await importOriginal<DefaultModelPreferenceModule>()),
   useKnownPlanTier: () => 'max',
   useDefaultModelPreference: () => ({
     modelId: null,

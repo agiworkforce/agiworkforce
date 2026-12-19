@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+type ConnectorCapabilityModule = typeof import('@/lib/connectors/connector-capability');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -26,7 +28,7 @@ vi.mock('@/lib/agents/agent-turn-config', () => ({
 }));
 vi.mock('@/lib/connectors/mail-send', () => ({ conversationIsManagedCloud: vi.fn() }));
 vi.mock('@/lib/connectors/connector-capability', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/connectors/connector-capability')>()),
+  ...(await importOriginal<ConnectorCapabilityModule>()),
   connectorKillSwitchOpenForTurn: vi.fn(),
 }));
 

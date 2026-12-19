@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowLeft } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import {
@@ -292,7 +293,8 @@ export function SharedLinksSection() {
             minHeight: 24,
           }}
         >
-          ← Privacy
+          <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
+          Privacy
         </SettingsSectionLink>
         <h1
           style={{

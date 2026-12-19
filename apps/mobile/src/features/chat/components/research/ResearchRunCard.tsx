@@ -190,7 +190,6 @@ function PlanStepRow({ step }: { step: ResearchStep }) {
           style={{
             fontSize: typeScale.caption,
             color: colors.textMuted,
-            textTransform: 'uppercase',
           }}
         >
           Your guidance
@@ -228,9 +227,7 @@ function PlanStepRow({ step }: { step: ResearchStep }) {
           </Text>
         ) : null}
       </View>
-      <Text
-        style={{ fontSize: typeScale.caption, color: colors.textMuted, textTransform: 'uppercase' }}
-      >
+      <Text style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
         {STEP_STATUS_LABELS[step.status]}
       </Text>
     </View>
