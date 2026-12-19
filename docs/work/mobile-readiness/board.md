@@ -359,6 +359,12 @@ What a trial merge against the open pull requests showed (2026-12-19, read-only)
   `MessageBubble.tsx` and `MessageSkeleton.tsx` and in five generated knowledge-base files
   (rebuild). It also changes `ChatInput.tsx`, `ModelPickerSheet.tsx`, `ModelRow.tsx`, three mobile
   tests and `apps/cli/src/usage_summary.rs` without a textual conflict.
+  Planned resolution: in `MessageSkeleton.tsx` keep both imports (`contentColumn` and
+  `useReduceMotion`; the merged file uses both). In `MessageBubble.tsx` both sides fixed the same
+  defect (906fe9665c here, 42c5fa056e there): take 705's `rendersWorkPlan` argument and keep this
+  branch's condition inside it, `(agiWorkPlan?.length ?? 0) > 0 ||
+agiWorkPlanReview?.awaitingApproval === true`, with `rendersResearchPlan: Boolean(research)`;
+  then run `MessageBubbleMounts.test.tsx` and `messageTurnNotices.test.ts`.
 - Pull request 700 (Chrome, owned by the session named "Agent teams capability") adds the same
   `0475_stripe_event_utc_and_unprocessable.sql` as 698 and `0476_free_usage_admission_preview.sql`.
 
@@ -374,3 +380,6 @@ At the final merge, besides the resume steps above:
   commit that was merged; `gh pr merge` before that turns on auto-merge instead. Never `--admin`.
 - Update the pull request body: the final number, no "Do not queue yet", and the checks at the
   final head. Record the verification with `pnpm evidence:record` at that head, not before.
+- Another session relayed an owner instruction on 2026-12-19: everything on main by the end of the
+  day, then only `main` left. Deleting this run's branches and worktrees needs the owner's
+  confirmation in this session first; do not delete what other sessions made.
