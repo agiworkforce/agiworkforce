@@ -334,9 +334,17 @@ export function classifyAssistantFence(
   }
   if (normalized === 'citation') {
     const citation = parseCitation(source);
-    const href = citation?.href ? safeHref(citation.href) : null;
+    // The web card links http(s) only. This path keeps its own policy: safeHref also admits a
+    // mailto address, which a native surface hands to the mail app only after it asks.
+    const href = citation ? safeHref(citation.href ?? citation.address) : null;
     if (!citation || !href) return fallback('invalid', normalized, source);
-    return { kind: 'citation', ...citation, href };
+    return {
+      kind: 'citation',
+      title: citation.title,
+      source: citation.source,
+      summary: citation.summary,
+      href,
+    };
   }
   if (normalized === 'status') {
     const rows = parseStatus(source);
