@@ -14,19 +14,39 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.getUserScopedDb }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.csrf }));
-vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: mocks.audit }));
-vi.mock('@/lib/connectors/mcp-background-tasks', async (actual) => ({
-  ...(await actual<typeof import('@/lib/connectors/mcp-background-tasks')>()),
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
+  withRateLimit: vi.fn().mockResolvedValue(null),
+}));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: mocks.getUserScopedDb,
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  requireCsrfToken: mocks.csrf,
+}));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  recordAuditEvent: mocks.audit,
+}));
+vi.mock('@/lib/connectors/mcp-background-tasks', async (importOriginal) => ({
+  ...(await importOriginal<BackgroundTasksModule>()),
   readMcpBackgroundTask: mocks.read,
 }));
-vi.mock('@/lib/connectors/mcp-background-task-jobs', () => ({
+vi.mock('@/lib/connectors/mcp-background-task-jobs', async (importOriginal) => ({
+  ...(await importOriginal<TaskJobsModule>()),
   cancelMcpBackgroundTasks: mocks.cancel,
 }));
 
 import { POST } from './route';
+
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type BackgroundTasksModule = typeof import('@/lib/connectors/mcp-background-tasks');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type CsrfModule = typeof import('@/lib/csrf');
+type TaskJobsModule = typeof import('@/lib/connectors/mcp-background-task-jobs');
 
 const CONVERSATION = '0190a000-0000-4000-8000-0000000000c1';
 const TASK = '0190a000-0000-4000-8000-000000000001';
