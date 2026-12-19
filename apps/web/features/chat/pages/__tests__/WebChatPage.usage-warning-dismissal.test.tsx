@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
+type UseConnectorsModule = typeof import('@features/connectors/hooks/use-connectors');
 type ScanModule3 = typeof import('../../hooks/use-keyboard-shortcuts');
 type ScanModule4 = typeof import('@shared/utils/browser-utils');
 type ScanModule5 = typeof import('@agiworkforce/ui');
@@ -177,7 +178,8 @@ vi.mock('@features/chat/hooks/use-promotional-media-models', () => ({
     retry: () => undefined,
   }),
 }));
-vi.mock('@features/connectors/hooks/use-connectors', () => ({
+vi.mock('@features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<UseConnectorsModule>()),
   useConnectors: () => mocks.connectors,
 }));
 vi.mock('../../hooks/use-artifact-cloud-sync', () => ({ useArtifactCloudSync: vi.fn() }));

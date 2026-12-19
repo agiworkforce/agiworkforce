@@ -1,32 +1,54 @@
 import { describe, expect, it, vi } from 'vitest';
 
 type ConnectorCapabilityModule = typeof import('@/lib/connectors/connector-capability');
+type LoggerModule = typeof import('@/lib/logger');
+type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
+type OauthStoreModule = typeof import('@/lib/connectors/oauth-store');
+type ConnectorPolicyServiceModule = typeof import('@/lib/services/connector-policy-service');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type HealthSpaceServiceModule = typeof import('@/lib/services/health-space-service');
+type AgentTurnConfigModule = typeof import('@/lib/agents/agent-turn-config');
+type MailSendModule = typeof import('@/lib/connectors/mail-send');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/user-connector-tools', () => ({
+vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
+  ...(await importOriginal<UserConnectorToolsModule>()),
   getUserActiveConnectorIds: vi.fn(),
   getUserGithubInstallations: vi.fn(),
 }));
-vi.mock('@/lib/connectors/oauth-store', () => ({
+vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
+  ...(await importOriginal<OauthStoreModule>()),
   getUserConnectorOAuthGrantSummaries: vi.fn(),
 }));
 vi.mock('@/lib/connectors/available-connectors', () => ({
   GITHUB_CONNECTOR_ID: 'github',
   getAvailableConnectorIds: vi.fn(() => []),
 }));
-vi.mock('@/lib/services/connector-policy-service', () => ({ readConnectorPolicy: vi.fn() }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn() }));
-vi.mock('@/lib/services/health-space-service', () => ({
+vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
+  ...(await importOriginal<ConnectorPolicyServiceModule>()),
+  readConnectorPolicy: vi.fn(),
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: vi.fn(),
+}));
+vi.mock('@/lib/services/health-space-service', async (importOriginal) => ({
+  ...(await importOriginal<HealthSpaceServiceModule>()),
   isHealthSpaceConnector: (id: string) => id === 'epic-fhir',
 }));
-vi.mock('@/lib/agents/agent-turn-config', () => ({
+vi.mock('@/lib/agents/agent-turn-config', async (importOriginal) => ({
+  ...(await importOriginal<AgentTurnConfigModule>()),
   agentAllowsConnector: (config: { connectorIds: string[] | null } | null, id: string) =>
     config === null || config.connectorIds === null || config.connectorIds.includes(id),
 }));
-vi.mock('@/lib/connectors/mail-send', () => ({ conversationIsManagedCloud: vi.fn() }));
+vi.mock('@/lib/connectors/mail-send', async (importOriginal) => ({
+  ...(await importOriginal<MailSendModule>()),
+  conversationIsManagedCloud: vi.fn(),
+}));
 vi.mock('@/lib/connectors/connector-capability', async (importOriginal) => ({
   ...(await importOriginal<ConnectorCapabilityModule>()),
   connectorKillSwitchOpenForTurn: vi.fn(),

@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type IdentityModule = typeof import('@/lib/server/identity');
+
 const { getRequestIdentity, reportUnreadableIdentity } = vi.hoisted(() => ({
   getRequestIdentity: vi.fn(),
   reportUnreadableIdentity: vi.fn(),
 }));
 
-vi.mock('@/lib/server/identity', () => ({ getRequestIdentity }));
+vi.mock('@/lib/server/identity', async (importOriginal) => ({
+  ...(await importOriginal<IdentityModule>()),
+  getRequestIdentity,
+}));
 vi.mock('@/lib/server/unreadable-identity', () => ({ reportUnreadableIdentity }));
 
 import { isDirectoryVisitorSignedIn } from '../directory-visitor';

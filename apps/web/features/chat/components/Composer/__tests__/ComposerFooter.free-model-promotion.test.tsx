@@ -6,6 +6,7 @@ type PromotionTestModule0 = typeof import('@shared/stores/model-store');
 type PromotionTestModule1 = typeof import('@shared/stores/web-auth-store');
 type PromotionTestModule2 = typeof import('@shared/stores/web-chat-store');
 type PromotionTestModule3 = typeof import('@features/chat/lib/use-model-favourites');
+type LastPickedModelModule = typeof import('@features/chat/lib/last-picked-model');
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined }),
@@ -49,7 +50,8 @@ vi.mock('@/lib/free-trial-config', () => ({
   FREE_TRIAL_MODEL: 'fixture-free-router',
 }));
 
-vi.mock('@features/chat/lib/last-picked-model', () => ({
+vi.mock('@features/chat/lib/last-picked-model', async (importOriginal) => ({
+  ...(await importOriginal<LastPickedModelModule>()),
   selectWithoutPicking: (select: () => void) => select(),
   recordPickedModel: () => undefined,
 }));

@@ -2,6 +2,8 @@ import { StrictMode, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type IdentityClientModule = typeof import('@/lib/identity/client');
+
 const host = vi.hoisted(() => ({ shell: null as string | null }));
 vi.mock('@agiworkforce/local-runtime-contract', () => ({
   getHostBridge: () => (host.shell ? { shell: host.shell } : null),
@@ -9,7 +11,10 @@ vi.mock('@agiworkforce/local-runtime-contract', () => ({
 const identity = vi.hoisted(() => ({
   state: { isLoaded: true, isSignedIn: true, user: { id: 'user-1' } as { id: string } | null },
 }));
-vi.mock('@/lib/identity/client', () => ({ useCurrentUser: () => identity.state }));
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<IdentityClientModule>()),
+  useCurrentUser: () => identity.state,
+}));
 
 import {
   beginConnectIntent,
