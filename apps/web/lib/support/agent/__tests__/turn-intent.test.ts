@@ -204,6 +204,20 @@ describe('done-claims need the matching completion event', () => {
     expect(unprovenDoneClaims(text, [])).toHaveLength(1);
   });
 
+  it.each([
+    'Use the password reset link on the sign-in page.',
+    'A password reset email goes to the address on your account.',
+  ])('reads %j as naming a reset, not as a claim one was done', (text) => {
+    expect(unprovenDoneClaims(text, [])).toEqual([]);
+  });
+
+  it.each(['Your password has been reset.', 'Your password was reset.', 'I reset your password.'])(
+    'still reads %j as a claim that needs a completion event',
+    (text) => {
+      expect(unprovenDoneClaims(text, [])).toHaveLength(1);
+    },
+  );
+
   it('does not let an unrelated event unlock a refund claim', () => {
     expect(unprovenDoneClaims("I've refunded your charge.", [caseOpened])).toHaveLength(1);
   });

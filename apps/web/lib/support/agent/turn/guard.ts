@@ -230,6 +230,15 @@ function describesTheWay(sentence: string, match: RegExpExecArray): boolean {
   return /\b(?:is|are)\b/.test(match[0]) && /^\s+(?:in|through|from|via|on|using|at)\b/.test(after);
 }
 
+/**
+ * "The password reset link", "a password reset email": with no auxiliary before
+ * it, "reset" after its subject is the name of a thing, not a statement that a
+ * reset happened. "Was reset", "has been reset" and "I reset" still claim it.
+ */
+function namesAReset(match: RegExpExecArray): boolean {
+  return /\breset$/.test(match[0]) && !/\b(?:has|have|is|was|got|been)\b/.test(match[0]);
+}
+
 export interface DoneClaim {
   family: string;
   text: string;
@@ -249,7 +258,7 @@ export function doneClaims(answer: string): DoneClaim[] {
         if (
           match &&
           !NEGATED.test(sentence.slice(0, match.index + match[0].length)) &&
-          !(index !== 0 && describesTheWay(sentence, match))
+          !(index !== 0 && (describesTheWay(sentence, match) || namesAReset(match)))
         ) {
           found.push({ family: family.family, text: match[0], firstPerson: index === 0 });
           break;

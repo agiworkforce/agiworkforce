@@ -21,7 +21,7 @@ import {
   type FakeToolResponse,
 } from '@/lib/support/tools/__tests__/fake-invoker';
 import type { SupportToolDefinitionView } from '@/lib/support/tools/types';
-import { runSupportAssistantTurn } from '../turn';
+import { runSupportAssistantTurn, settingsSections } from '../turn';
 import type { SupportAssistantTurnContext, SupportTurnThreadMessage } from '../turn-types';
 
 const ROUTE = { provider: 'test-provider', modelKey: 'test-model' };
@@ -827,6 +827,18 @@ describe('a specialist statement an article contradicts', () => {
 });
 
 describe('a settings page no source names', () => {
+  it.each([
+    ['Open Settings, Billing to see your plan.', ['billing']],
+    ['Go to Settings, then Usage.', ['usage']],
+    ['Settings > Privacy > Export data', ['privacy']],
+    ['In Settings, the Usage page shows your limits.', ['usage']],
+    ['In Settings, you can see how much you have used.', []],
+    ['In Settings, the limit shown is for the current window.', []],
+    ['Open Settings, and look for your plan.', []],
+  ])('reads the settings pages %j points at', (text, pages) => {
+    expect([...settingsSections(text)]).toEqual(pages);
+  });
+
   it('withholds "stop renewals in Settings, Account" when the checks and articles say otherwise', async () => {
     modelReplies((userMessage) => ({
       kind: 'answer',
