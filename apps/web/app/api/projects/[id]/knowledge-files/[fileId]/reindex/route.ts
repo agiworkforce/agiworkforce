@@ -7,6 +7,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { selectWritableProject } from '@/lib/server/project-write-access';
 import {
   readProjectKnowledgeIndexStates,
   requestProjectKnowledgeReindex,
@@ -14,6 +15,8 @@ import {
 import { dispatchRetrievalIndexWorkflows } from '@/lib/workflows/start-retrieval-index-workflow';
 
 type RouteContext = { params: Promise<{ id: string; fileId: string }> };
+
+const REINDEX_OWNER_ONLY_MESSAGE = 'Only the project owner can retry indexing a source.';
 
 async function handleReindexKnowledgeFile(request: NextRequest, context: RouteContext) {
   const csrfError = await requireCsrfToken(request);
@@ -24,6 +27,15 @@ async function handleReindexKnowledgeFile(request: NextRequest, context: RouteCo
 
   const { db, userId, organizationId } = await getUserScopedDb(request);
   const { id: projectId, fileId } = await context.params;
+
+  const project = await selectWritableProject(db, { userId, organizationId }, projectId);
+  if (!project || project.isArchived) throw createError.notFound('Knowledge file not found');
+  // A source's retrieval document belongs to the project owner (0244), and its
+  // update policy admits only that owner, so an editor's reset would match no
+  // row. Refuse it plainly rather than answer as if the source were missing.
+  if (project.access !== 'owner') {
+    throw createError.forbidden(REINDEX_OWNER_ONLY_MESSAGE).asUserSafe();
+  }
 
   const [file] = await db.query<{ file_name: string }>(
     `select f.file_name

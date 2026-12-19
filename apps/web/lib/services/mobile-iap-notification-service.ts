@@ -7,7 +7,7 @@ import {
   type MobileIapCatalogProduct,
   type MobileIapPlatform,
 } from '@agiworkforce/types';
-import { carriesUsageIntoPlanChange } from '@/lib/billing/plan-upgrade';
+import { carriesUsageIntoUpgrade } from '@/lib/billing/plan-upgrade';
 import { createError, isAppError } from '@/lib/errors';
 import { readStoreTestPurchasesAllowed } from '@/lib/feature-flags/store-test-purchase-gate';
 import { logger } from '@/lib/logger';
@@ -559,13 +559,10 @@ async function applyMobileIapLifecycleEvent(input: {
       }
       if (
         subscription.previous_period_end &&
-        carriesUsageIntoPlanChange(
-          {
-            tier: subscription.previous_plan_tier,
-            catalogVersion: subscription.previous_plan_catalog_version,
-          },
-          { tier: input.event.product.planTier, catalogVersion: subscription.plan_catalog_version },
-        )
+        carriesUsageIntoUpgrade(subscription.previous_plan_tier, input.event.product.planTier, {
+          previous: subscription.previous_plan_catalog_version,
+          next: subscription.plan_catalog_version,
+        })
       ) {
         await SubscriptionService.carryCreditsForUpgradePeriod(
           anchor.user_id,

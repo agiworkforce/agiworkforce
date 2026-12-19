@@ -26,6 +26,7 @@ import { ProjectMemoryPanel } from './ProjectMemoryPanel';
 import { ProjectDefaultModelField } from './ProjectDefaultModelField';
 import { ProjectChatDefaultsField } from './ProjectChatDefaultsField';
 import { sameProjectChatDefaults } from '@/features/projects/lib/project-chat-defaults';
+import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import type { Project } from '@features/projects/stores/project-store';
 import { toUserMessage } from '@/lib/user-error-message';
 import {
@@ -405,7 +406,7 @@ function ProjectSettingsSession({
               <p className="text-xs text-muted-foreground">
                 Context for every chat in this project.
               </p>
-              <KnowledgeFilesPanel projectId={project.id} />
+              <KnowledgeFilesPanel projectId={project.id} access={projectSourceAccess(project)} />
             </div>
           </div>
 

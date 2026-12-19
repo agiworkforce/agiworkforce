@@ -3,53 +3,55 @@ import 'server-only';
 import { getPlanUsageBudgetCents } from '@/lib/server/managed-usage-policy';
 import { isUpgrade, TIER_ORDER } from '@/lib/server/stripe-plan-change';
 
-export interface PlanAtCatalogVersion {
-  tier: string | null | undefined;
-  catalogVersion?: number | null;
+export interface UsageCarryCatalogVersions {
+  previous?: number | null;
+  next?: number | null;
 }
 
 /**
- * Whether a change of plan carries the usage already spent into the new period,
- * on every payment path (Stripe, App Store, Google Play).
- *
- * The owner chose the plan rank: the new plan ranks strictly higher than a paid
- * one, in the order the upgrade route charges by. A sideways change at renewal
- * resets usage like any other renewal. The carry also moves usage onto the new
- * allowance, so a higher rank with a smaller monthly allowance (Ultra to
- * Enterprise) is not carried: SubscriptionService.carryCreditsForUpgradePeriod
- * refuses it, and a webhook that asked would fail on every redelivery.
- * Allowances are read at the same catalog versions the carry reads.
+ * Whether a change of plan carries the usage already spent into the new period.
+ * One rule for the Stripe webhook and both store paths: the new plan ranks
+ * strictly higher than a paid one and its allowance is at least the old one,
+ * compared at the catalog versions the carry itself uses. Rank alone is not
+ * enough: Enterprise ranks above Ultra with a smaller allowance, and carrying
+ * usage onto a smaller allowance throws, failing the event on every redelivery.
+ * A tier the order does not rank is never an upgrade.
  */
-export function carriesUsageIntoPlanChange(
-  previous: PlanAtCatalogVersion,
-  next: PlanAtCatalogVersion,
+export function carriesUsageIntoUpgrade(
+  previousPlanTier: string | null | undefined,
+  nextPlanTier: string,
+  catalogVersions: UsageCarryCatalogVersions,
 ): boolean {
-  const previousTier = previous.tier ?? '';
-  const nextTier = next.tier ?? '';
-  if (!(previousTier in TIER_ORDER) || !(nextTier in TIER_ORDER)) return false;
-  if (!isUpgrade(previousTier, nextTier)) return false;
-  return usageCarryFitsAllowance(previous, next);
+  if (!previousPlanTier || !(previousPlanTier in TIER_ORDER) || !(nextPlanTier in TIER_ORDER)) {
+    return false;
+  }
+  return (
+    usageCarryFitsAllowance(previousPlanTier, nextPlanTier, catalogVersions) &&
+    isUpgrade(previousPlanTier, nextPlanTier)
+  );
 }
 
 /**
  * Whether SubscriptionService.carryCreditsForUpgradePeriod accepts moving the
- * usage spent on `previous` onto `next`: a paid previous plan and a next
- * monthly allowance at least as large. Callers pass exactly the tiers and
- * catalog versions they then hand the carry, so a change this answers yes for
- * is never refused there (a refusal fails the webhook on every redelivery).
+ * usage spent on the previous plan onto the next one: a paid previous plan and
+ * a next monthly allowance at least as large. A checkout that replaces an
+ * unlinked entitlement asks this without the rank, so it must pass exactly the
+ * catalog versions it then hands the carry: a version sold with a smaller
+ * allowance would otherwise pass here and fail the carry on every redelivery.
  */
 export function usageCarryFitsAllowance(
-  previous: PlanAtCatalogVersion,
-  next: PlanAtCatalogVersion,
+  previousPlanTier: string,
+  nextPlanTier: string,
+  catalogVersions: UsageCarryCatalogVersions,
 ): boolean {
-  const previousBudgetCents = getPlanUsageBudgetCents(
-    { tier: previous.tier ?? '', catalogVersion: previous.catalogVersion },
+  const previousBudget = getPlanUsageBudgetCents(
+    { tier: previousPlanTier, catalogVersion: catalogVersions.previous },
     'monthly',
   );
-  if (previousBudgetCents <= 0) return false;
-  const nextBudgetCents = getPlanUsageBudgetCents(
-    { tier: next.tier ?? '', catalogVersion: next.catalogVersion },
+  if (previousBudget <= 0) return false;
+  const nextBudget = getPlanUsageBudgetCents(
+    { tier: nextPlanTier, catalogVersion: catalogVersions.next },
     'monthly',
   );
-  return nextBudgetCents >= previousBudgetCents;
+  return nextBudget >= previousBudget;
 }

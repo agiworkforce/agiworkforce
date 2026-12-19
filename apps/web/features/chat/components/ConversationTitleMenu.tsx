@@ -13,6 +13,7 @@ import {
   Share2,
   Trash2,
   FolderInput,
+  FolderMinus,
   ScrollText,
 } from 'lucide-react';
 import {
@@ -52,7 +53,7 @@ export interface ConversationTitleMenuProps {
   projects: ReadonlyArray<{ id: string; name: string }>;
   projectId?: string | null;
   onRename: (title: string) => void | Promise<boolean>;
-  onMoveToProject?: (projectId: string) => void;
+  onMoveToProject?: (projectId: string | null) => void;
   onArchiveToggle?: () => void;
   onDelete: () => void;
   onPrint?: () => void;
@@ -160,7 +161,7 @@ export function ConversationTitleMenu({
                 {hasInstructions ? 'Edit chat instructions' : 'Add chat instructions'}
               </DropdownMenuItem>
             )}
-            {onMoveToProject && projects.length > 0 && (
+            {onMoveToProject && (projects.length > 0 || projectId) && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <FolderInput className="me-2 h-4 w-4" />
@@ -168,10 +169,23 @@ export function ConversationTitleMenu({
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="max-h-64 overflow-y-auto">
                   {projects.map((p) => (
-                    <DropdownMenuItem key={p.id} onSelect={() => onMoveToProject(p.id)}>
+                    <DropdownMenuItem
+                      key={p.id}
+                      disabled={p.id === projectId}
+                      onSelect={() => onMoveToProject(p.id)}
+                    >
                       <span className="truncate">{p.name}</span>
                     </DropdownMenuItem>
                   ))}
+                  {projectId && (
+                    <>
+                      {projects.length > 0 && <DropdownMenuSeparator />}
+                      <DropdownMenuItem onSelect={() => onMoveToProject(null)}>
+                        <FolderMinus className="me-2 h-4 w-4" />
+                        Remove from project
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             )}

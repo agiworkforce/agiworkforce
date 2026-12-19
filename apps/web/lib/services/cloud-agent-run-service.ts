@@ -62,6 +62,7 @@ import { recordFailure } from '@/lib/observability/metrics';
 import { withSpan } from '@/lib/observability/span';
 import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 import { fingerprintRequestBody } from '@/lib/server/idempotency';
+import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
 import {
   notifyAgentRunEvent,
   trackAgentRunOutcome,
@@ -1423,16 +1424,12 @@ export async function getCloudAgentRun(
   return { run: mapRun(runRow), events };
 }
 
-const RUN_TEXT_MATCH_PREDICATE = `and (conversations.title ilike $10 escape '\\'
-          or first_prompt.content ilike $10 escape '\\')`;
+const RUN_TEXT_MATCH_PREDICATE = `and (conversations.title ilike $10 ${LIKE_ESCAPE_CLAUSE}
+          or first_prompt.content ilike $10 ${LIKE_ESCAPE_CLAUSE})`;
 
 /** Numbered after the text parameter when there is one, so the two stay independent. */
 function runAgentPredicate(parameter: number): string {
   return `and runs.agent_id = $${parameter}::uuid`;
-}
-
-function likeContainsPattern(text: string): string {
-  return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 }
 
 export async function listCloudAgentRuns(
@@ -1537,7 +1534,7 @@ export async function listCloudAgentRuns(
       workModes,
       projectId,
       TERMINAL_STATE_VALUES,
-      ...(text === null ? [] : [likeContainsPattern(text)]),
+      ...(text === null ? [] : [containsLikePattern(text)]),
       ...(agentId === null ? [] : [agentId]),
     ],
   );

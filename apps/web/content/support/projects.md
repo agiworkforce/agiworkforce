@@ -44,8 +44,8 @@ beside a file. Keyword search matches words rather than using semantic search.
 ## Shared projects
 
 A shared project can show the sources you have access to. If its sources
-panel is empty, it says the owner has not added any sources yet and that only
-they can add or remove them. The sources panel does not offer shared readers
+panel is empty, it says you can view the project but only its owner and people
+who can edit it can add sources. The sources panel does not offer shared readers
 upload or delete controls.
 
 ## Duplicate and delete

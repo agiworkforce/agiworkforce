@@ -39,6 +39,10 @@ import { directUploadHeaders } from '@/lib/server/direct-upload-headers';
 import { PROJECT_KNOWLEDGE_UPLOAD_PROTOCOL_VERSION } from '@agiworkforce/cloud-contracts';
 import { createChatAttachmentRelayAuthorization } from '@/lib/server/chat-attachment-completion';
 import { admitAvatarUpload } from './avatar-allowance';
+import {
+  ARCHIVED_PROJECT_SOURCES_MESSAGE,
+  selectWritableProject,
+} from '@/lib/server/project-write-access';
 
 const PresignRequestSchema = z.object({
   kind: z.enum(['avatar', 'knowledge-file', 'chat-attachment']),
@@ -127,19 +131,12 @@ async function handlePresign(request: NextRequest): Promise<NextResponse> {
     if (!projectId) {
       throw createError.validation('projectId is required for knowledge-file uploads');
     }
-    const [project] = await db.query<{ id: string }>(
-      `select id
-         from user_projects
-        where id = $1
-          and user_id = $2
-          and organization_id is not distinct from $3::uuid
-          and is_archived = false
-          and deleted_at is null
-        limit 1`,
-      [projectId, userId, organizationId],
-    );
+    const project = await selectWritableProject(db, { userId, organizationId }, projectId);
     if (!project) {
       throw createError.notFound('Project not found');
+    }
+    if (project.isArchived) {
+      throw createError.conflict(ARCHIVED_PROJECT_SOURCES_MESSAGE);
     }
   }
   if (kind === 'chat-attachment' || kind === 'knowledge-file') {
@@ -289,16 +286,7 @@ async function handleCleanup(request: NextRequest): Promise<NextResponse> {
     throw createError.validation('Invalid project upload key');
   }
 
-  const [project] = await db.query<{ id: string }>(
-    `select id
-       from user_projects
-      where id = $1
-        and user_id = $2
-        and organization_id is not distinct from $3::uuid
-        and deleted_at is null
-      limit 1`,
-    [projectId, userId, organizationId],
-  );
+  const project = await selectWritableProject(db, { userId, organizationId }, projectId);
   if (!project) throw createError.notFound('Project not found');
   await deleteProjectKnowledgeObject(storageKey);
   return NextResponse.json({ success: true });

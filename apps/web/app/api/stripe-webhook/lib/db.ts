@@ -49,7 +49,10 @@ import { toStoredSubscriptionStatus } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
 import { stripeIdOf } from './stripe-ref';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
-import { carriesUsageIntoPlanChange, usageCarryFitsAllowance } from '@/lib/billing/plan-upgrade';
+import {
+  carriesUsageIntoUpgrade as isUsageCarryingUpgrade,
+  usageCarryFitsAllowance,
+} from '@/lib/billing/plan-upgrade';
 import {
   cancelDuplicateSubscription,
   duplicateCollectionSnapshot,
@@ -709,10 +712,9 @@ export async function upsertSubscriptionFromSession(
       existing.plan_tier === previousPlanTier &&
       // The same inputs the carry below receives: the previous plan at the
       // current catalog, the new one at the catalog version this checkout sold.
-      usageCarryFitsAllowance(
-        { tier: previousPlanTier },
-        { tier: planTier, catalogVersion: catalogVersionSold(session.metadata) },
-      )
+      usageCarryFitsAllowance(previousPlanTier, planTier, {
+        next: catalogVersionSold(session.metadata),
+      })
     ) {
       replacedEntitlement = { id: existing.id, planTier: previousPlanTier };
     } else {
@@ -1103,10 +1105,10 @@ export async function updateSubscriptionFromStripeSubscription(
       const carriesUsageIntoUpgrade =
         isNewPeriod &&
         !!existingSub.plan_tier &&
-        carriesUsageIntoPlanChange(
-          { tier: existingSub.plan_tier, catalogVersion: existingSub.plan_catalog_version },
-          { tier: planTier, catalogVersion },
-        );
+        isUsageCarryingUpgrade(existingSub.plan_tier, planTier, {
+          previous: existingSub.plan_catalog_version,
+          next: catalogVersion,
+        });
 
       if (
         carriesUsageIntoUpgrade &&
@@ -1279,10 +1281,9 @@ export async function updateSubscriptionFromStripeSubscription(
             !isStripeSubscriptionId(existing.stripe_subscription_id) &&
             // The same inputs the carry below receives (plan_catalog_version
             // of the row this event creates).
-            usageCarryFitsAllowance(
-              { tier: previousPlanTier },
-              { tier: planTier, catalogVersion: catalogVersionSold(subscription.metadata) },
-            )
+            usageCarryFitsAllowance(previousPlanTier, planTier, {
+              next: catalogVersionSold(subscription.metadata),
+            })
           ) {
             replacedUnlinkedEntitlement = {
               id: existing.id,

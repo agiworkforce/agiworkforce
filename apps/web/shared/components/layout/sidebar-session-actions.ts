@@ -93,13 +93,16 @@ function quoted(label: string | null | undefined, fallback: string): string {
  * - `media_assets` is listed by owner with no join to conversations, and its
  *   `conversation_id` foreign key is ON DELETE SET NULL, so generated images and
  *   videos genuinely outlive the chat.
+ * - The same transaction revokes the chat's share links
+ *   (revokeSharesOfDeletedConversations) and a restore does not reissue them,
+ *   so the copy says they stay off.
  * - Schedules are deliberately NOT named: `scheduled_tasks` has no conversation
  *   column, so no schedule can be bound to a conversation in the first place.
  */
 export function conversationDeleteConfirm(title: string | null | undefined) {
   return {
     title: 'Delete chat?',
-    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Images and videos made here stay in your library.`,
+    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Its share links stop working and stay off if you restore it. Images and videos made here stay in your library.`,
     confirmLabel: 'Delete chat',
   } satisfies DestructiveConfirmCopy;
 }
