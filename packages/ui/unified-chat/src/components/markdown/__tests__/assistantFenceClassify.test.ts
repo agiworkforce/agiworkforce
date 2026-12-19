@@ -44,6 +44,38 @@ describe('classifyAssistantFence email', () => {
   });
 });
 
+describe('classifyAssistantFence citation', () => {
+  it('keeps an http address without its tracking parameters', () => {
+    expect(
+      classifyAssistantFence(
+        'citation',
+        'title: Guide\nurl: https://example.com/guide?utm_source=chat&id=7',
+      ),
+    ).toEqual({
+      kind: 'citation',
+      title: 'Guide',
+      source: '',
+      summary: '',
+      href: 'https://example.com/guide?id=7',
+    });
+  });
+
+  it('keeps a mailto address, which the web card does not link', () => {
+    expect(
+      classifyAssistantFence('citation', 'title: Contact\nurl: mailto:team@example.com'),
+    ).toMatchObject({ kind: 'citation', title: 'Contact', href: 'mailto:team@example.com' });
+  });
+
+  it.each(['javascript:alert(1)', '//evil.example/path', 'file:///etc/passwd', ''])(
+    'falls back to text for the address %j',
+    (address) => {
+      expect(classifyAssistantFence('citation', `title: Source\nurl: ${address}`).kind).toBe(
+        'fallback',
+      );
+    },
+  );
+});
+
 describe('classifyAssistantFence gallery', () => {
   it('keeps the detail line a gallery item declared', () => {
     const fence = classifyAssistantFence(
