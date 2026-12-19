@@ -71,6 +71,25 @@ describe('ConnectorConnectCard · connectable provider', () => {
   });
 });
 
+describe('ConnectorConnectCard · a sign-in whose scopes are not known in advance', () => {
+  it('names the provider consent screen instead of an empty list', () => {
+    render(<ConnectorConnectCard request={request({ scopes: [] })} />);
+
+    expect(screen.queryByLabelText('Requested permissions')).toBeNull();
+    expect(screen.getByTestId('connector-connect-note').textContent).toBe(
+      'Its exact permissions are named on the provider’s own consent screen.',
+    );
+    expect(screen.getByTestId('connector-connect-link')).toBeTruthy();
+  });
+
+  it('says nothing about permissions when the connector cannot be connected', () => {
+    render(<ConnectorConnectCard request={request({ connectUrl: null, scopes: [] })} />);
+
+    expect(screen.queryByTestId('connector-connect-note')).toBeNull();
+    expect(screen.queryByText(/lists no scopes/)).toBeNull();
+  });
+});
+
 describe('ConnectorConnectCard · unconfigured provider (the honest default today)', () => {
   const unavailable = request({ connectUrl: null, scopes: [] });
 

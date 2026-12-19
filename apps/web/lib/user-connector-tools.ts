@@ -1388,7 +1388,6 @@ function connectRequiredResult(params: {
   connectable?: boolean;
   toolName: string;
   reason: ConnectorAuthorizationReason;
-  additionalScopes?: string[];
 }): ConnectorExecResult {
   const payload = buildConnectorAuthorizationRequiredPayload({
     connectorId: params.connectorId,
@@ -1396,7 +1395,6 @@ function connectRequiredResult(params: {
     reason: params.reason,
     ...(params.connectorLabel ? { connectorLabel: params.connectorLabel } : {}),
     ...(params.connectable === undefined ? {} : { connectable: params.connectable }),
-    ...(params.additionalScopes ? { additionalScopes: params.additionalScopes } : {}),
   });
   return {
     handled: true,
@@ -1563,7 +1561,6 @@ function connectRequiredForTarget(
   target: ConnectorMcpTarget,
   toolName: string,
   reason: ConnectorAuthorizationReason,
-  additionalScopes?: string[],
 ): ConnectorExecResult {
   return connectRequiredResult({
     connectorId: target.connectorId,
@@ -1571,7 +1568,6 @@ function connectRequiredForTarget(
     ...(target.discovered ? { connectable: true } : {}),
     toolName,
     reason,
-    ...(additionalScopes ? { additionalScopes } : {}),
   });
 }
 
@@ -1604,7 +1600,7 @@ function toolOutsideGrantedScopes(
     scopesToRequest = scopesToRequestForConnectorTool(connectorId, toolName, grantedScopes);
   }
   if (scopesToRequest && scopesToRequest.length > 0) {
-    return connectRequiredForTarget(target, toolName, 'insufficient_scope', scopesToRequest);
+    return connectRequiredForTarget(target, toolName, 'insufficient_scope');
   }
   return {
     handled: true,
@@ -1665,12 +1661,7 @@ async function executeOAuthConnectorTool(
     await evictConnectorOAuthCaches(userId, connectorId);
 
     if (challenge.status === 403) {
-      return connectRequiredForTarget(
-        target,
-        toolName,
-        'insufficient_scope',
-        challenge.requiredScope?.split(/\s+/).filter(Boolean) ?? [],
-      );
+      return connectRequiredForTarget(target, toolName, 'insufficient_scope');
     }
 
     const refreshed = await resolveTargetAccess(userId, target, true);
