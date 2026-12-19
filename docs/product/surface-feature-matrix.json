@@ -3824,11 +3824,11 @@
             "unverified": 6
           },
           "verification": {
-            "records": 4,
+            "records": 5,
             "latest": {
               "outcome": "partial",
               "testedOn": "2026-12-19",
-              "buildTested": "05b922c453c5bf95f5cf9142012fac2dd789ba68"
+              "buildTested": "6b08a70b096d15d8e0ece471060ea5d1897d1d05"
             }
           }
         },
