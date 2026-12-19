@@ -33,6 +33,10 @@ import {
   openConnectorAuthorization,
   requestConnectorConsent,
 } from '../lib/open-connector-authorization';
+import {
+  RequestedConnectorPermissionsSchema,
+  type RequestedConnectorPermissions,
+} from '../lib/requested-permissions';
 
 export interface ConnectorStatus {
   connectedIds: Set<string>;
@@ -44,6 +48,8 @@ export interface ConnectorStatus {
   needsReauthorizationIds: Set<string>;
   notRespondingIds: Set<string>;
   availableIds: Set<string>;
+  /** What each connector's authorize request will carry; null until the server says. */
+  requestedPermissions: RequestedConnectorPermissions | null;
   setupRequirements: Record<string, ConnectorSetupEntry>;
   loading: boolean;
   error: string | null;
@@ -70,7 +76,10 @@ const ConnectorsResponseSchema = ListConnectorsResponseSchema.pick({
   setup: true,
 })
   .partial({ available: true })
-  .extend({ connectors: z.array(ConnectorRowSchema) });
+  .extend({
+    connectors: z.array(ConnectorRowSchema),
+    requestedPermissions: RequestedConnectorPermissionsSchema.optional().catch(undefined),
+  });
 
 type ConnectorsResponse = z.infer<typeof ConnectorsResponseSchema>;
 
@@ -129,6 +138,32 @@ function fetchConnectorsShared(): Promise<ConnectorsResponse> {
     });
   connectorsInFlight = request;
   return request;
+}
+
+/**
+ * What each connector's authorize request will carry, from the shared
+ * connectors read. Needs no signed-in identity of its own, so a card can ask
+ * from any page; a read that fails leaves it null, which lists nothing.
+ */
+export function useRequestedConnectorPermissions(
+  enabled: boolean,
+): RequestedConnectorPermissions | null {
+  const [value, setValue] = useState<RequestedConnectorPermissions | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    fetchConnectorsShared()
+      .then((json) => {
+        if (!cancelled) setValue(json.requestedPermissions ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setValue(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+  return value;
 }
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
@@ -333,6 +368,8 @@ export function useConnectors(): ConnectorStatus {
   const [needsReauthorizationIds, setNeedsReauthorizationIds] = useState<Set<string>>(new Set());
   const [notRespondingIds, setNotRespondingIds] = useState<Set<string>>(new Set());
   const [availableIds, setAvailableIds] = useState<Set<string>>(new Set());
+  const [requestedPermissions, setRequestedPermissions] =
+    useState<RequestedConnectorPermissions | null>(null);
   const [setupRequirements, setSetupRequirements] = useState<Record<string, ConnectorSetupEntry>>(
     {},
   );
@@ -360,6 +397,7 @@ export function useConnectors(): ConnectorStatus {
       setNeedsReauthorizationIds(new Set());
       setNotRespondingIds(new Set());
       setAvailableIds(new Set());
+      setRequestedPermissions(null);
       setSetupRequirements({});
       setLoading(false);
       setError(null);
@@ -401,6 +439,7 @@ export function useConnectors(): ConnectorStatus {
           setNeedsReauthorizationIds(staleIds);
           setNotRespondingIds(downIds);
           setAvailableIds(new Set(json.available ?? []));
+          setRequestedPermissions(json.requestedPermissions ?? null);
           setSetupRequirements(json.setup ?? {});
           setError(null);
         }
@@ -478,6 +517,7 @@ export function useConnectors(): ConnectorStatus {
               const consent = await requestConnectorConsent({
                 id,
                 name: customNames[id] ?? connectorDisplayName(id),
+                requestedPermissions: requestedPermissions?.[id] ?? null,
               });
               if (consent) openConnectorAuthorization(consent, start, retry);
               return;
@@ -506,7 +546,7 @@ export function useConnectors(): ConnectorStatus {
         });
       }
     },
-    [customNames, isSignedIn, retry, router],
+    [customNames, isSignedIn, requestedPermissions, retry, router],
   );
 
   const connect = useCallback(
@@ -581,6 +621,7 @@ export function useConnectors(): ConnectorStatus {
     needsReauthorizationIds,
     notRespondingIds,
     availableIds,
+    requestedPermissions,
     setupRequirements,
     loading,
     error,

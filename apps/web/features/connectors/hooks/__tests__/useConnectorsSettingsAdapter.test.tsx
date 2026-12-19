@@ -951,6 +951,74 @@ describe('connecting through a provider sign-in', () => {
   });
 });
 
+describe('the consent dialog lists what the authorize request carries', () => {
+  function stubConnect(listBody: Record<string, unknown>) {
+    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/connectors' && init?.method === 'POST') {
+        return {
+          ok: false,
+          status: 409,
+          clone() {
+            return this;
+          },
+          json: async () => ({
+            error: 'This connector connects through OAuth authorization.',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        };
+      }
+      const body = url.includes('/api/connectors/custom')
+        ? { connectors: [] }
+        : url.includes('/api/github/installations')
+          ? { installations: [] }
+          : listBody;
+      return { ok: true, status: 200, json: async () => body };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  }
+
+  it('passes the requested permissions the connectors read reports', async () => {
+    askConnectorConsent.mockResolvedValue(false);
+    const requested = [{ scope: 'read', sentence: 'Reads your Linear issues.', access: 'read' }];
+    stubConnect({ connectors: [], available: [], requestedPermissions: { linear: requested } });
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+    await waitFor(() =>
+      expect(
+        vi.mocked(fetch).mock.calls.some(([input]) => String(input) === '/api/connectors'),
+      ).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear');
+
+    expect(askConnectorConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'linear', requestedPermissions: requested }),
+    );
+  });
+
+  it('passes none when the read does not report them', async () => {
+    askConnectorConsent.mockResolvedValue(false);
+    stubConnect({ connectors: [], available: [] });
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear');
+
+    expect(askConnectorConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'linear', requestedPermissions: null }),
+    );
+  });
+});
+
 describe('coming back from a provider sign-in started in Settings', () => {
   it('returns to the same page with Settings open on that connector', async () => {
     askConnectorConsent.mockResolvedValue(true);
