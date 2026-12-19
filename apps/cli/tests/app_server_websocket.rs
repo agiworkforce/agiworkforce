@@ -304,7 +304,9 @@ async fn a_vscode_connection_turn_is_labelled_cli_until_the_gateway_offers_it_co
             async move {
                 use axum::response::IntoResponse;
                 match uri.path() {
-                    "/api/me" => axum::Json(json!({ "plan": { "tier": "premium" } })).into_response(),
+                    "/api/me" => {
+                        axum::Json(json!({ "plan": { "tier": "premium" } })).into_response()
+                    }
                     path if path.ends_with("/chat/completions") => {
                         recorded.lock().expect("surfaces").push(
                             headers
