@@ -6,7 +6,7 @@ aliases: ["Start with a personal study plan", "study plan request", "Personalize
 area: "38 Learning and study products"
 available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S38.06", "S38.07"]
 depends_on: ["surface:web", "surface:desktop", "mode:cloud", "SYS-chat-turn-pipeline", "F038-01", "F038-06", "SYS-memory-projects-and-context"]
 basis: "code inspection"
@@ -26,15 +26,14 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
+| Desktop | partly built | partly built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

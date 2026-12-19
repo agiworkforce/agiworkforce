@@ -6,7 +6,7 @@ aliases: ["Service status", "Status page", "Incident notices", "Maintenance noti
 area: "88 Support, trust, and policy product"
 available_on: ["web", "desktop", "mobile", "vscode"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "partial", chrome: "missing"}
-verification: {web: "partly seen (1 of 3)", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "partly seen (1 of 3)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S88.09", "S88.10", "S88.11", "S88.12"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:vscode", "api:GET /api/status/notices", "api:GET /api/health", "store:sessionStorage", "SYS-observability-and-operations", "SYS-api-and-contracts", "SYS-execution-boundaries"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | partly seen (1 of 3) |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

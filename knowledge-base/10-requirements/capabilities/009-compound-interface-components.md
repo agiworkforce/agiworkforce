@@ -58,14 +58,14 @@ revision: "f51d16e747"
 
 **Repository picker.** The user can choose which code repository a coding session works in, from a list or by URL/path.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop done, Mobile missing, CLI done, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop done, Mobile done, CLI done, VS Code done
 - Feature: [F009-04 Repository and branch pickers (Code)](../../20-features/009-compound-interface-components/F009-04-repository-and-branch-pickers-code.md)
 
 ## S9.08
 
 **Branch picker.** The user can pick the branch a coding session starts from or works on from a list of the repository's branches.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop done, Mobile missing, CLI missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop done, Mobile done, CLI missing
 - Feature: [F009-04 Repository and branch pickers (Code)](../../20-features/009-compound-interface-components/F009-04-repository-and-branch-pickers-code.md)
 
 ## S9.09

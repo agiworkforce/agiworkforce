@@ -64,6 +64,10 @@ skillspector = "skillspector.cli:app"
 # Enable `uv tool install git+https://github.com/NVIDIA/skillspector.git`
 # for a simpler single-command installation without cloning.
 
+# uv waits seven days before it resolves a newly published release, the same
+# cooldown pnpm and npm apply at the repository root.
+exclude-newer = "7 days"
+
 [project.urls]
 Homepage = "https://github.com/NVIDIA/skillspector"
 Documentation = "https://github.com/NVIDIA/skillspector#readme"

@@ -1036,13 +1036,13 @@ revision: "f51d16e747"
 
 ## GAP-F064-10-NOTBUILT
 
-**Hand off sign-in, human checks and takeover: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
+**Hand off sign-in, human checks and takeover: not built on Web, Desktop, Mobile, CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code
 - Features: [F064-10](../../20-features/064-browser-assistant-experience/F064-10-hand-off-sign-in-human-checks-and-takeover.md)
 - Requirement items: S64.21, S64.22, S64.23, S64.24
-- Detail: Web: S64.21, S64.22, S64.23, S64.24; Desktop: S64.21, S64.22, S64.23, S64.24; Mobile: S64.21, S64.22, S64.23, S64.24; CLI: S64.21, S64.22, S64.23, S64.24; VS Code: S64.21, S64.22, S64.23, S64.24; Chrome: S64.23, S64.24
+- Detail: Web: S64.21, S64.22, S64.23, S64.24; Desktop: S64.21, S64.22, S64.23, S64.24; Mobile: S64.21, S64.22, S64.23, S64.24; CLI: S64.21, S64.22, S64.23, S64.24; VS Code: S64.21, S64.22, S64.23, S64.24
 
 ## GAP-F064-11-01
 

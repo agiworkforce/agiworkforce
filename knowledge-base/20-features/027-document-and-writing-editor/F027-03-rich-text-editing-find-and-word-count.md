@@ -6,7 +6,7 @@ aliases: ["Visual editor", "Rich text editor", "Document editor", "Edit document
 area: "27 Document and writing editor"
 available_on: ["web", "desktop"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S27.02", "S27.13", "S27.14"]
 depends_on: ["surface:web", "surface:desktop", "file:apps/web/features/chat/components/artifacts/document-editor-markdown.ts", "F027-04", "F027-05", "F027-06", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
 | Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | Mobile | not built | not built | n/a |
 | CLI | does not apply | does not apply | n/a |

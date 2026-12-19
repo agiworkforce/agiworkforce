@@ -2,7 +2,7 @@
 
 Status: Web and integration repairs verified; remaining provider, prompt and surface acceptance open
 Owner: Web chat + shared rendering + settings/agents maintainers
-Last verified: 2026-11-01
+Last verified: 2026-12-12 (open items rechecked against known-flaws; code not rerun)
 Purpose: Track the owner's rendering QA and selected notification/agent recommendations, verified causes, evidence and release boundaries.
 Retention: Delete when pending acceptance is completed or transferred to existing defect owners; Git and the original chat retain dated evidence.
 
@@ -579,8 +579,8 @@ counted as a product defect. The browser-discovered plural-image interception,
 wide-matrix clipping and nonworking same-document script preview were reproduced
 and corrected in product source.
 
-Remaining catalog work includes per-command Copy, status notes, chat-sending
-actions and semantic tag tones. @15 describes implemented behavior only and
+Remaining catalog work (per-command Copy, status notes, chat-sending
+actions and semantic tag tones) is row `WEB-CHAT-ANSWER-CATALOG-GAPS-01`. @15 describes implemented behavior only and
 stays internal; live emission and refusal/jailbreak quality remain unmeasured.
 No production deployment or complete route/surface parity is claimed.
 
@@ -594,6 +594,17 @@ Existing defect owners are reused:
   and truncation work remains in the existing compound row.
 
 No duplicate defect rows or separate execution plan were created.
+
+Recheck on 2026-12-12: all three rows above are still present in
+`audit/registers/known-flaws.md`, so those items stay with their owners. The
+remaining catalog work is now row `WEB-CHAT-ANSWER-CATALOG-GAPS-01`. The global
+already-consented web-push endpoint repair (NEW-UX-01) is in source:
+`WebPushOptIn` is mounted app-wide (`AppRuntimeMounts.tsx:26`) and re-registers the
+held subscription when permission is already granted
+(`WebPushOptIn.tsx:48-56`, `web-push-client.ts:144-163`); seen working in a
+browser: unknown. The native, installed VS Code, Android, VoiceOver and TalkBack
+checks have no known-flaws row and need either a row or a live run. The
+shipped repairs in this file are history; Git keeps them.
 
 ## Earlier publication hold
 

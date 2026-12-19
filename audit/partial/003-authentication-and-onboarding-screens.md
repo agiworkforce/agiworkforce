@@ -133,11 +133,10 @@ Code: `apps/mobile/app/(auth)/login.tsx:207-209`, `apps/mobile/src/features/sett
 
 - Done when: Where age limits apply, the user must confirm age or eligibility before use, and under-age users are blocked or restricted.
 - Wave: 3
-- Already works on: mobile
+- Already works on: web, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
 | desktop | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |

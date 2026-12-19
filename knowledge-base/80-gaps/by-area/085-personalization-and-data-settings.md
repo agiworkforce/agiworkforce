@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 85. Personalization and data settings
 
-108 open gaps that touch this area. Area page: [20-features/085-personalization-and-data-settings](../../20-features/085-personalization-and-data-settings/README.md).
+109 open gaps that touch this area. Area page: [20-features/085-personalization-and-data-settings](../../20-features/085-personalization-and-data-settings/README.md).
 
 ## CMP-C461
 
@@ -999,6 +999,16 @@ revision: "f51d16e747"
 - Features: [F085-12](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
 - Requirement items: S85.23
 - Detail: CLI: S85.23; VS Code: S85.23
+
+## GAP-F085-12-PARTLY
+
+**Clear device data, and options that are not offered: partly built on Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Desktop
+- Features: [F085-12](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
+- Requirement items: S85.23
+- Detail: Desktop S85.23: clears web cache, old logs, archived sessions only; no wipe of local chats/settings
 
 ## GAP-F085-99-NOTBUILT
 

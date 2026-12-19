@@ -388,13 +388,13 @@ revision: "f51d16e747"
 
 ## GAP-F045-03-NOTBUILT
 
-**Paint the area to change (mask and selection): not built on Web, Desktop, Chrome**
+**Paint the area to change (mask and selection): not built on Web, Desktop, Mobile, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Chrome
+- Apps: Web, Desktop, Mobile, Chrome
 - Features: [F045-03](../../20-features/045-image-editor/F045-03-paint-the-area-to-change-mask-and-selection.md)
 - Requirement items: S45.05, S45.06, S45.07, S45.08, S45.09, S45.10, S45.11
-- Detail: Web: S45.06, S45.07, S45.08, S45.09, S45.11; Desktop: S45.06, S45.07, S45.08, S45.09, S45.11; Chrome: S45.05, S45.06, S45.07, S45.08, S45.09, S45.10, S45.11
+- Detail: Web: S45.06, S45.07, S45.08, S45.09, S45.11; Desktop: S45.06, S45.07, S45.08, S45.09, S45.11; Mobile: S45.07, S45.11; Chrome: S45.05, S45.06, S45.07, S45.08, S45.09, S45.10, S45.11
 
 ## GAP-F045-04-01
 
@@ -526,13 +526,13 @@ revision: "f51d16e747"
 
 ## GAP-F045-06-NOTBUILT
 
-**Extend and reframe: not built on CLI, Chrome**
+**Extend and reframe: not built on Mobile, CLI, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: Mobile, CLI, Chrome
 - Features: [F045-06](../../20-features/045-image-editor/F045-06-extend-and-reframe.md)
 - Requirement items: S45.16, S45.19
-- Detail: CLI: S45.16, S45.19; Chrome: S45.16, S45.19
+- Detail: Mobile: S45.16; CLI: S45.16, S45.19; Chrome: S45.16, S45.19
 
 ## GAP-F045-07-01
 

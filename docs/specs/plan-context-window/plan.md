@@ -1,6 +1,6 @@
 # Context window by plan: plan
 
-Status: Draft
+Status: Shipped on web, desktop and mobile; pending move of lasting content
 Owner: Platform lead
 Last updated: 2026-12-04
 

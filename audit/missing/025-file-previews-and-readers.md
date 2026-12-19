@@ -12,12 +12,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, vscode, chrome
 
-## S25.09: Presentation preview.
-
-- Done when: Presentations (pptx) preview in the product.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S25.11: Archive-content preview.
 
 - Done when: Archive (zip) contents can be listed/previewed.
@@ -29,12 +23,6 @@ nothing is left.
 - Done when: A document shows page thumbnails for navigation.
 - Wave: 4
 - Build on: web, desktop, mobile, vscode, chrome
-
-## S25.13: Page navigation.
-
-- Done when: Users can navigate pages of a multi-page document.
-- Wave: 4
-- Build on: mobile, vscode, chrome
 
 ## S25.15: Fit-to-width.
 
@@ -81,11 +69,5 @@ nothing is left.
 ## S25.24: Timestamp navigation.
 
 - Done when: Users can navigate audio/video by timestamp.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S25.31: Partial-extraction warning.
-
-- Done when: When only part of a file could be extracted, the product warns the user.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome

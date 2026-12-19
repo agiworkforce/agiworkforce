@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-03
+Last updated: 2026-12-12
 
 Canonical procedure for publishing the `agi` CLI (`apps/cli`) and for every
 release after the first.
@@ -107,8 +107,8 @@ decision. **Lead** steps can be run from this repository.
 
    Expect "Validate CLI source" and all six "Build" jobs green, and the signing
    and release jobs skipped. A red Windows arm64 or Linux arm64 build is fixed
-   here, before any key exists. The workflow has never completed successfully: its latest run, a manual one
-   on 2026-11-11, failed.
+   here, before any key exists. The first release has shipped (`v-cli-0.0.1`, 2026-11-21) and the
+   build matrix has passed since, so on a later release this step is a recheck.
 
    Both Linux builds also run "Require the glibc floor the installer
    promises", which prints the newest glibc each binary needs and fails above
@@ -249,7 +249,7 @@ decision. **Lead** steps can be run from this repository.
    still serves another installer; do not tag until it matches.
 
 8. **Owner. Tag the release** on the commit from step 6 or later. The version
-   is the one in `apps/cli/Cargo.toml` (`0.0.1` today); to release another,
+   is the one in `apps/cli/Cargo.toml` (`0.0.11` on 2026-12-12; the newest published release is `0.0.1`); to release another,
    change it there in a commit first and let Cargo update `Cargo.lock`.
 
    ```bash
@@ -311,7 +311,8 @@ decision. **Lead** steps can be run from this repository.
    Managed mode, and the same command is refused after `/privacy-mode local`
    or `/privacy-mode byok` in the terminal UI.
 
-10. **Lead. Mark the CLI released** in `apps/web/lib/surface-status.ts` and its
+10. **Lead. Mark the CLI released** (done for `0.0.1`: `cli` is `AVAILABLE_NOW_LABEL` in
+    `apps/web/lib/surface-status.ts`) in that file and its
     test, so `/cli`, `/download` and the support article show the install
     command; the owner deploys it.
 

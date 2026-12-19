@@ -29,14 +29,14 @@ revision: "f51d16e747"
 
 **Move conversation.** A move dialog or menu lets the user pick a project for a conversation and files it there.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F010-02 Move and duplicate](../../20-features/010-modal-and-dialog-inventory/F010-02-move-and-duplicate.md)
 
 ## S10.04
 
 **Duplicate resource.** A duplicate action creates an independent copy of a conversation or project and says where the copy is.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Feature: [F010-02 Move and duplicate](../../20-features/010-modal-and-dialog-inventory/F010-02-move-and-duplicate.md)
 
 ## S10.05

@@ -3,7 +3,8 @@ id: "COMP-scheduled-tasks"
 type: "competitor-trace"
 title: "Tasks and schedules"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,51 +14,56 @@ Both leaders ship scheduled tasks: recurring and one-time, run history, notifica
 
 **How the products divide this topic.** Claude chat (Cowork, claude.ai apps) offers scheduled tasks via support.claude.com. Claude Code (code.claude.com) has three separate paths: cloud scheduled tasks (formerly routines, with schedule, API and GitHub triggers), desktop local tasks, and in-session /loop. Cloud tasks need a claude.ai account and paid plans. ChatGPT has Scheduled tasks on web and mobile (help.openai.com): Free gets 3 active, one-time or daily at most; event triggers need Plus or higher and an admin switch in managed workspaces. Codex (learn.chatgpt.com) has desktop automations with local projects and worktrees; CLI and IDE have no Scheduled interface. Dots are a rolling-out ChatGPT feature. The coding tools connect to the chat products through shared account and plan usage. Review date 2026-11-22.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-scheduled-tasks-01](#cap-scheduled-tasks-01) | One-time scheduled task | yes | yes | built | seen working by a person |
-| [CAP-scheduled-tasks-02](#cap-scheduled-tasks-02) | Recurring schedule with presets | yes | yes | built | code inspected only |
-| [CAP-scheduled-tasks-03](#cap-scheduled-tasks-03) | Advanced recurrence and time zone | yes | yes | partly built | code inspected only |
-| [CAP-scheduled-tasks-04](#cap-scheduled-tasks-04) | Create a task by describing it in chat | yes | yes | partly built | seen failing by a person |
-| [CAP-scheduled-tasks-05](#cap-scheduled-tasks-05) | Turn a finished chat answer or task into a schedule | yes | unknown | built | code inspected only |
-| [CAP-scheduled-tasks-06](#cap-scheduled-tasks-06) | Schedule inside an existing chat | unknown | yes | not built | not verified |
-| [CAP-scheduled-tasks-07](#cap-scheduled-tasks-07) | Manage tasks: run now, pause, resume, edit, delete | yes | yes | partly built | seen working by a person |
-| [CAP-scheduled-tasks-08](#cap-scheduled-tasks-08) | Scheduled page with next run, last run and unread indicator | yes | yes | partly built | seen failing by a person |
-| [CAP-scheduled-tasks-09](#cap-scheduled-tasks-09) | Run history and per-run results | yes | yes | partly built | seen failing by a person |
-| [CAP-scheduled-tasks-10](#cap-scheduled-tasks-10) | Missed-run and skipped-run explanation | yes | unknown | built | code inspected only |
-| [CAP-scheduled-tasks-11](#cap-scheduled-tasks-11) | Cloud execution with the device off | yes | yes | built | seen working by a person |
-| [CAP-scheduled-tasks-12](#cap-scheduled-tasks-12) | Local-device scheduled tasks | yes | yes | not built | not verified |
-| [CAP-scheduled-tasks-13](#cap-scheduled-tasks-13) | In-session recurring prompt (loop) and session timers | yes | unknown | not built | not verified |
-| [CAP-scheduled-tasks-14](#cap-scheduled-tasks-14) | Event triggers (mail, chat, code host, webhook) | partly | yes | partly built | code inspected only |
-| [CAP-scheduled-tasks-15](#cap-scheduled-tasks-15) | Trigger filters and conditions | partly | yes | partly built | code inspected only |
-| [CAP-scheduled-tasks-16](#cap-scheduled-tasks-16) | Token-authenticated API trigger | yes | unknown | built | code inspected only |
-| [CAP-scheduled-tasks-17](#cap-scheduled-tasks-17) | Several triggers on one task | yes | no | built | code inspected only |
-| [CAP-scheduled-tasks-18](#cap-scheduled-tasks-18) | Monitoring tasks that stop at an end condition | unknown | yes | partly built | code inspected only |
-| [CAP-scheduled-tasks-19](#cap-scheduled-tasks-19) | Task result notifications | unknown | yes | partly built | code inspected only |
-| [CAP-scheduled-tasks-20](#cap-scheduled-tasks-20) | Approval pauses for unattended runs | yes | yes | built | code inspected only |
-| [CAP-scheduled-tasks-21](#cap-scheduled-tasks-21) | Per-task model, sources, connectors and agent | yes | partly | partly built | code inspected only |
-| [CAP-scheduled-tasks-22](#cap-scheduled-tasks-22) | Plan limits and run caps | yes | yes | partly built | seen working by a person |
-| [CAP-scheduled-tasks-23](#cap-scheduled-tasks-23) | Budget caps and deferred runs after allowance reset | partly | unknown | partly built | code inspected only |
-| [CAP-scheduled-tasks-24](#cap-scheduled-tasks-24) | Share a task by link | unknown | yes | partly built | code inspected only |
-| [CAP-scheduled-tasks-25](#cap-scheduled-tasks-25) | Team and workspace tasks with admin controls | partly | yes | partly built | code inspected only |
-| [CAP-scheduled-tasks-26](#cap-scheduled-tasks-26) | Scheduled runs that publish an artifact | yes | unknown | not built | not verified |
-| [CAP-scheduled-tasks-27](#cap-scheduled-tasks-27) | Isolated worktree or repository for scheduled coding runs | yes | yes | not built | not verified |
-| [CAP-scheduled-tasks-28](#cap-scheduled-tasks-28) | Run in CI on a schedule | yes | unknown | not built | not verified |
-| [CAP-scheduled-tasks-29](#cap-scheduled-tasks-29) | Always-on proactive agent (dots) | unknown | yes | not built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-scheduled-tasks-01](#cap-scheduled-tasks-01) | One-time scheduled task | yes | yes | partly | built | seen working by a person |  |
+| [CAP-scheduled-tasks-02](#cap-scheduled-tasks-02) | Recurring schedule with presets | yes | yes | partly | built | code inspected only |  |
+| [CAP-scheduled-tasks-03](#cap-scheduled-tasks-03) | Advanced recurrence and time zone | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-04](#cap-scheduled-tasks-04) | Create a task by describing it in chat | yes | yes | yes | built | seen failing by a person |  |
+| [CAP-scheduled-tasks-05](#cap-scheduled-tasks-05) | Turn a finished chat answer or task into a schedule | yes | unknown | unknown | built | code inspected only |  |
+| [CAP-scheduled-tasks-06](#cap-scheduled-tasks-06) | Schedule inside an existing chat | unknown | yes | yes | partly built | not verified |  |
+| [CAP-scheduled-tasks-07](#cap-scheduled-tasks-07) | Manage tasks: run now, pause, resume, edit, delete | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-scheduled-tasks-08](#cap-scheduled-tasks-08) | Scheduled page with next run, last run and unread indicator | yes | yes | partly | partly built | seen failing by a person |  |
+| [CAP-scheduled-tasks-09](#cap-scheduled-tasks-09) | Run history and per-run results | yes | yes | partly | partly built | seen failing by a person |  |
+| [CAP-scheduled-tasks-10](#cap-scheduled-tasks-10) | Missed-run and skipped-run explanation | yes | unknown | unknown | built | code inspected only |  |
+| [CAP-scheduled-tasks-11](#cap-scheduled-tasks-11) | Cloud execution with the device off | yes | yes | partly | built | seen working by a person |  |
+| [CAP-scheduled-tasks-12](#cap-scheduled-tasks-12) | Local-device scheduled tasks | yes | yes | partly | partly built | not verified |  |
+| [CAP-scheduled-tasks-13](#cap-scheduled-tasks-13) | In-session recurring prompt (loop) and session timers | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-scheduled-tasks-14](#cap-scheduled-tasks-14) | Event triggers (mail, chat, code host, webhook) | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-15](#cap-scheduled-tasks-15) | Trigger filters and conditions | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-16](#cap-scheduled-tasks-16) | Token-authenticated API trigger | yes | unknown | unknown | built | code inspected only |  |
+| [CAP-scheduled-tasks-17](#cap-scheduled-tasks-17) | Several triggers on one task | yes | no | unknown | built | code inspected only |  |
+| [CAP-scheduled-tasks-18](#cap-scheduled-tasks-18) | Monitoring tasks that stop at an end condition | unknown | yes | yes | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-19](#cap-scheduled-tasks-19) | Task result notifications | unknown | yes | yes | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-20](#cap-scheduled-tasks-20) | Approval pauses for unattended runs | yes | yes | partly | built | code inspected only |  |
+| [CAP-scheduled-tasks-21](#cap-scheduled-tasks-21) | Per-task model, sources, connectors and agent | yes | partly | unknown | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-22](#cap-scheduled-tasks-22) | Plan limits and run caps | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-scheduled-tasks-23](#cap-scheduled-tasks-23) | Budget caps and deferred runs after allowance reset | partly | unknown | partly | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-24](#cap-scheduled-tasks-24) | Share a task by link | unknown | yes | unknown | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-25](#cap-scheduled-tasks-25) | Team and workspace tasks with admin controls | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-scheduled-tasks-26](#cap-scheduled-tasks-26) | Scheduled runs that publish an artifact | yes | unknown | unknown | not built | not verified |  |
+| [CAP-scheduled-tasks-27](#cap-scheduled-tasks-27) | Isolated worktree or repository for scheduled coding runs | yes | yes | partly | not built | not verified |  |
+| [CAP-scheduled-tasks-28](#cap-scheduled-tasks-28) | Run in CI on a schedule | yes | unknown | unknown | not built | not verified |  |
+| [CAP-scheduled-tasks-29](#cap-scheduled-tasks-29) | Always-on proactive agent (dots) | unknown | yes | yes | partly built | not verified |  |
+| [CAP-scheduled-tasks-30](#cap-scheduled-tasks-30) | Daily Brief morning digest | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-scheduled-tasks-01 One-time scheduled task
 
 Run a saved prompt once at a chosen future time, then mark it done.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork), Claude Code: yes**
   - [https://code.claude.com/docs/en/desktop-scheduled-tasks.md](https://code.claude.com/docs/en/desktop-scheduled-tasks.md): Asking for a single future run creates a one-time task that disables itself after firing. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop (Claude Code).
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Schedule trigger can be a one-off run that then shows Completed. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): ChatGPT can run one-time or recurring tasks, managed from a Scheduled page. Free allows one-time or at most daily runs. Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
+- **Gemini app: Tasks schedules (web, mobile app, Mac app); separate from chat scheduled actions: partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): With AI Pro or Ultra a task schedule can run once or repeat; with Plus or no plan a task can run only up to once a day inside a morning, daytime or evening window. Plans: One-off documented for Pro/Ultra only; Free and Plus limited to a daily window.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A user can schedule a one-time run of a saved prompt on Web, Desktop and Mobile; it runs once, shows Completed, and does not fire again.
 
@@ -84,7 +90,7 @@ Run a saved prompt once at a chosen future time, then mark it done.
 
 Repeat a task hourly, daily, weekdays, weekly or monthly, with a next-run time.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork), Claude Code: yes**
   - [https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork): Cowork tasks run hourly, daily, weekly, weekdays or on demand, each run as its own session; runs remotely with the computer off. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web, ios, android.
@@ -92,6 +98,11 @@ Repeat a task hourly, daily, weekdays, weekly or monthly, with a next-run time.
 - **ChatGPT; Codex for the desktop app: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Recurring tasks; hourly and exact times need a paid plan. Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Recurring background tasks with a Scheduled view of active, paused and completed tasks. Plans: eligible plans. Apps: web, desktop, ios, android.
+- **Gemini app: Tasks schedules (web, mobile app, Mac app): partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Pro and Ultra schedules repeat hourly, daily, weekly, monthly or yearly, while Free and Plus get at most one run a day in a time window; a next-run display is not described. Plans: Pro/Ultra full set; Free/Plus once daily in a window.
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Chat scheduled actions repeat on a daily, weekly or monthly pattern; presets and one-off are not described. Plans: Personal account or qualifying Workspace edition; plan tier not stated on the page.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 ('Pause/resume/delete', 'Run history'); cadence list otherwise inferred from competitor parity). Presets for daily, weekdays, weekly and monthly (and hourly on plans that allow it) on every app that can create schedules; each shows its next run.
 
@@ -117,13 +128,17 @@ Repeat a task hourly, daily, weekdays, weekly or monthly, with a next-run time.
 
 Custom cron or recurrence rule, and an explicit time zone for the schedule.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/scheduled-tasks.md](https://code.claude.com/docs/en/scheduled-tasks.md): Standard 5-field cron in local time; no L, W, ? or name aliases. Apps: cli.
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Custom cron not more often than hourly; presets use local time. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, cli.
 - **Codex (desktop app): yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Custom schedule controls plus advanced editing of an RFC 5545 recurrence rule. Apps: desktop.
+- **Gemini app: Tasks schedules: partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Time-based schedules are fixed to the time zone where they were created and keep that time when the user travels; changing it means asking Gemini to edit the schedule. A custom cron or recurrence rule is not described. Plans: Not plan-specific on the page.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Power users can enter cron or a recurrence rule and choose a time zone; invalid input is refused with a plain message.
 
@@ -149,13 +164,29 @@ Custom cron or recurrence rule, and an explicit time zone for the schedule.
 
 Say what and when in plain language and the assistant drafts and saves the scheduled task.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code, Claude (Cowork): yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): /schedule (alias /routines) manages tasks conversationally, including one-off natural-language times. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
   - [https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork): Create from conversation or 'Create with Claude'. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web.
 - **ChatGPT / Codex: yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Describe work and timing in chat and it drafts the prompt and destination; skills can also create tasks. Apps: web, desktop.
+- **Gemini app: chat scheduled actions and Tasks schedules (web, mobile): yes**
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): A user types a prompt that says when and how often to run it and Gemini replies with a schedule summary. Plans: Personal account or qualifying Workspace edition; History on.
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): A task and its timing can be described conversationally in a task thread or Live chat, or built on the Scheduled page from a blank template. Plans: Free (limits by plan); personal account, 18+, History on.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: Ask in chat to schedule a task Size of the work: small.
+
+- web: schedule tool (schedule-tool.ts:185) with plan check; chat prompt tells a plan-locked user that Upgrade plan in Settings adds scheduled tasks (chat-system-prompt.ts:1594-1604)
+- mobile: not checked
+- desktop: not checked
+- cli: claude_parity.rs:322
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/server/tools/schedule-tool.ts:185`; `apps/web/lib/prompts/chat-system-prompt.ts:1594`; `apps/cli/src/claude_parity.rs:322`
 
 **AGI requirement** (inferred; source: competitor parity). Asking the assistant in chat to schedule something creates a task for review before it is saved; a Free user who asks is pointed to Upgrade.
 
@@ -181,12 +212,16 @@ Say what and when in plain language and the assistant drafts and saves the sched
 
 One action on a reply or finished task opens a schedule form with that prompt filled in.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/scheduled-tasks.md](https://code.claude.com/docs/en/scheduled-tasks.md): Skills can be the loop prompt; reminders are made in natural language. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): The page describes creating schedules from a typed prompt and the Scheduled page; a one-click action that turns a finished reply into a schedule is not mentioned.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (comparison file marks Claude yes, ChatGPT partial; catalogue lines found above do not confirm either)). A reply menu has Schedule that carries the prompt into the task form.
 
@@ -211,12 +246,17 @@ One action on a reply or finished task opens a schedule form with that prompt fi
 
 A task that returns to one chat with its context and posts results there.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **Codex (desktop/web); ChatGPT chat: yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Return to an existing chat with its context on minute, daily or weekly cadence. Apps: web, desktop.
+- **Gemini app: Tasks threads and chat scheduled actions: yes**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Schedules live in a task thread's work panel, deleting the thread deletes its schedules, and schedules can be added by talking in that thread. Plans: Free (daily-window limits) to Ultra.
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Each scheduled action has its own chat in the sidebar where results arrive and where the user can ask Gemini to edit it. Plans: Personal account or qualifying Workspace edition.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity, one competitor only). Owner decision needed (see unresolved choices). If built, results return to the same chat.
 
@@ -241,13 +281,33 @@ A task that returns to one chat with its context and posts results there.
 
 A Scheduled page where each task can be started now, paused, edited or deleted.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (cloud), Claude (Cowork): yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Task page lets you Run now, toggle the schedule on or off, edit all fields, or delete. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
   - [https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork): Scheduled sidebar page lists tasks and lets you edit, pause, resume, delete or run on demand. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Edit, pause, resume or delete from the Scheduled page; deleting the chat pauses the task. Apps: web, ios, android.
+- **Gemini app (web Scheduled page; mobile app per Tasks page): yes**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Task schedules have a Run now test, can be paused, resumed, edited and deleted; the Scheduled page groups them as Active, Paused and Completed. Plans: Free to Ultra.
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Chat scheduled actions can be edited, paused, resumed or deleted from More on the Scheduled page; run now is not described there. Plans: Personal account or qualifying Workspace edition.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Duplicate a task is not offered (the Copy icon in SchedulesPage is Copy link, S63.28).
+
+Entry point: Schedules page; agiworkforce schedules run|edit|pause Size of the work: small.
+
+- web: run now, pause, resume, edit, delete built (SchedulesPage.tsx:645,1319)
+- mobile: schedules screen exists, not traced
+- desktop: not checked
+- cli: built: Edit, Pause, Resume, Run, Runs, Delete (lib.rs:1578-1640; schedules.rs:333, run_now since commit ef9c08171e 2026-09-27)
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/schedules/components/SchedulesPage.tsx:645`; `apps/cli/src/schedules.rs:333`; `apps/cli/src/lib.rs:4585`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 ('Pause/resume/delete'); docs/product/experience-contract.md W17). Run now, pause, resume, edit and delete (with a confirmation naming what is lost) on every app that shows schedules.
 
@@ -273,12 +333,17 @@ A Scheduled page where each task can be started now, paused, edited or deleted.
 
 One list of tasks showing next run, last run, failures and which runs need attention.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork), Claude Code: yes**
   - [https://code.claude.com/docs/en/desktop-scheduled-tasks.md](https://code.claude.com/docs/en/desktop-scheduled-tasks.md): Scheduled tasks page lists local and cloud tasks; runs open from a Scheduled sidebar group. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop (Claude Code).
 - **ChatGPT / Codex: yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Scheduled view lists active, paused and completed tasks and recent runs, with an unread indicator for runs needing attention. Plans: eligible plans. Apps: web, desktop, ios, android.
+- **Gemini app (web); phone screenshot IMG_1347 and IMG_1350 show a Scheduled entry: partly**
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): A Scheduled page in the sidebar lists schedules and the schedule's chat shows as unread on web; next-run and last-run columns are not described. Plans: Personal account or qualifying Workspace edition.
+  - `docs/research/mobile-layout-2026-11-12/feature-comparison.md#IMG_1347` (checked 2026-11-12): Owner's phone screenshots IMG_1347 and IMG_1350 show a Scheduled page with Describe a task, a status filter and suggested ideas in the Gemini mobile app (observed 2026-11-12). Plans: Plan not recorded.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (Scheduled destination in consumer shell)). A Scheduled destination on each app shows next run, last run and failure state, with an unread marker for runs needing attention.
 
@@ -304,12 +369,16 @@ One list of tasks showing next run, last run, failures and which runs need atten
 
 Past runs with status and time, each opening the output or the session it produced.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Run history with Succeeded, Failed, Cancelled; each run opens as a full session to inspect, create a PR, continue or archive. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
 - **ChatGPT / Codex: yes**
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): Scheduled run history gained bulk mark-read and archive. Apps: desktop, ios.
+- **Gemini app: chat scheduled actions: partly**
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Every run lands in the schedule's own chat so past outputs can be reopened, but a run-history list with status and time is not described. Plans: Personal account or qualifying Workspace edition.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W17 ('Results and failures enter run history')). Every run is recorded with status, time, cost and output, and its result can be opened. One occurrence creates at most one run.
 
@@ -335,13 +404,17 @@ Past runs with status and time, each opening the output or the session it produc
 
 When an occurrence is missed or skipped the history says so and why.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): /schedule can explain why a run did nothing; history shows warning banners for last-run problems. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli, web.
   - [https://code.claude.com/docs/en/scheduled-tasks.md](https://code.claude.com/docs/en/scheduled-tasks.md): Session tasks fire only while Claude is running and idle, with no catch-up for missed fires. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Runs are skipped when the compute usage limit is reached and may be delayed in busy periods, but the page does not say whether the history explains a missed run.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Skipped, missed, blocked-by-limit and approval-waiting occurrences appear in history with a plain reason.
 
@@ -366,13 +439,19 @@ When an occurrence is missed or skipped the history says so and why.
 
 Tasks run on the vendor's servers while the user's computer is closed.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (cloud tasks), Claude (Cowork remote): yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Cloud tasks run on Anthropic cloud when the laptop is closed; need a claude.ai account. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, cli, desktop.
   - [https://support.claude.com/en/articles/12138966-release-notes](https://support.claude.com/en/articles/12138966-release-notes): Cowork remote sessions run scheduled tasks with no device online; rolling out starting with Max. Plans: Max, others later. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Web scheduled tasks run in ChatGPT with connectors; desktop tasks on local projects need the computer on. Apps: web, ios, android.
+- **Gemini app: Tasks (remote browser) and chat scheduled actions; the pages disagree: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): One passage says the remote browser keeps working if the device is closed while another says schedules will not run while the device is off, so the behaviour is stated inconsistently. Plans: Remote-browser choice needs a Google AI subscription per the permissions page.
+  - [https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/](https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/) (checked 2026-12-07): Google's I/O 2026 post says Spark runs in the cloud and keeps working when the laptop is closed or the phone is locked. Plans: Announced for Ultra beta in the US on 2026-05-19.
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Chat scheduled actions are prepared by Gemini in the hour before delivery with a push notification on mobile. Plans: Personal account or qualifying Workspace edition.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (Cloud Work row: schedules, managed sandbox)). Cloud tasks run with every device off; the app states plainly that this is on AGI servers.
 
@@ -397,13 +476,17 @@ Tasks run on the vendor's servers while the user's computer is closed.
 
 Scheduled tasks that run on the user's own computer with local files, only while the app is open and awake.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (desktop): yes**
   - [https://code.claude.com/docs/en/desktop-scheduled-tasks.md](https://code.claude.com/docs/en/desktop-scheduled-tasks.md): Local tasks run on your machine while the app is open and awake, with local file access; prompt kept as SKILL.md on disk. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
   - [https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork): Choosing a folder turns on Require this computer; local tasks migrate to the cloud where Cowork in the cloud is on. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **Codex (desktop app): yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Desktop tasks run in the project directory or an isolated worktree; computer and app must stay on. Apps: desktop.
+- **Gemini app on Mac and desktop Chrome (Tasks, local browser): partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Local-browser tasks use the user's desktop Chrome and need the device and Chrome awake, and the Mac app can work on files in folders the user connects. Plans: Personal account, 18+, not in EEA, UK, Switzerland or Nigeria.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 ('Local scheduled task'); free local inference on desktop and mobile). A Local scheduled task is a stated concept; it runs on the device with local inference, needs no AGI server, and states that it runs only while the app is open.
 
@@ -429,12 +512,16 @@ Scheduled tasks that run on the user's own computer with local files, only while
 
 Repeat a prompt on an interval inside an open terminal session, with create, list and delete tools.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/scheduled-tasks.md](https://code.claude.com/docs/en/scheduled-tasks.md): /loop repeats a prompt on an interval; CronCreate, CronList, CronDelete; recurring session tasks expire after 7 days; up to 50 per session. Apps: cli.
 - **Codex: unknown**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): CLI and IDE have no Scheduled interface; use web or desktop to manage tasks. Apps: cli, ide.
+- **Not a Gemini app capability; terminal agent sits with Antigravity, not read: unknown**
+  - [https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/](https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/) (checked 2026-12-07): Antigravity 2.0 is described with scheduled background tasks, but an in-session loop timer in a terminal is not described. Plans: Antigravity usage tiers by Google AI plan.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity, Claude Code only). The terminal agent can repeat a prompt in a session. Owner decision needed on whether to match this Claude Code-only feature.
 
@@ -459,13 +546,17 @@ Repeat a prompt on an interval inside an open terminal session, with create, lis
 
 Start a task when something happens in a connected app instead of at a time.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (cloud tasks): partly**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): GitHub event trigger on pull request, release or issue with the Claude GitHub App; each event is its own session; hourly caps drop extra events. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Tasks run on new Gmail mail, Slack messages or GitHub PR activity; set Trigger, Condition, Prompt; up to 30 runs per hour and 720 per day. Plans: Plus, Pro, Business, Enterprise. Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Event tasks cannot combine with a time schedule; related events may be batched. Plans: eligible plans. Apps: web, ios, android.
+- **Gemini app: Tasks schedules (web, mobile, Mac): partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Gmail monitors start a task when an email matches a Gmail filter and topic monitors react to news, finance, sports or local events; chat apps, code hosts and webhooks are not listed. Plans: AI Pro or Ultra only; Free and Plus have time-based schedules only.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Gmail, Slack, GitHub, calendar and signed webhook triggers start a task; runs are rate-limited and deduplicated.
 
@@ -491,12 +582,16 @@ Start a task when something happens in a connected app instead of at a time.
 
 Narrow an event trigger by sender, subject, field or operator.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): GitHub event trigger with per-task and per-account caps. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Gmail filter by sender or subject; Trigger, Condition and Prompt are set. Plans: Plus, Pro, Business, Enterprise. Apps: web.
+- **Gemini app: Tasks Gmail monitors: partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): A Gmail monitor fires on mail that matches a Gmail filter, so sender or subject narrowing is possible through the filter, but other field conditions are not described. Plans: AI Pro or Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Triggers accept a condition so only matching events start a run.
 
@@ -521,12 +616,16 @@ Narrow an event trigger by sender, subject, field or operator.
 
 A documented URL plus token that starts a task run from any script.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Each task gets a fire URL and one-time token; POST /fire starts a session; tokens can be regenerated or deleted. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): The page lists time-based schedules, Gmail monitors and topic monitors and does not mention a token-protected API trigger.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity, Claude Code only). A task has an API trigger with a revocable token; the CLI may not create tokens (owner decision on CLI scope).
 
@@ -551,12 +650,16 @@ A documented URL plus token that starts a task run from any script.
 
 One task combines schedule, API and event triggers.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): One task can combine schedule, API and GitHub triggers. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
 - **ChatGPT / Codex: no**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Event-triggered tasks cannot combine with a time schedule. Plans: eligible plans. Apps: web.
+- **Gemini app: Tasks: unknown**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Pro and Ultra get all three schedule types, but the page does not say whether one task can carry several triggers at once. Plans: AI Pro or Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor parity, Claude Code only). Owner decision needed on combining schedule and event triggers (see unresolved choices).
 
@@ -581,12 +684,16 @@ One task combines schedule, API and event triggers.
 
 A task that watches for a change, notifies only when something changes, and stops when a condition or end date is met.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Monitoring tasks notify on changes, use prior runs and stop at an end condition. Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: web, ios, android.
+- **Gemini app: Tasks topic and Gmail monitors: yes**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Topic monitors watch news, finance, sports and local events and run a task when a specific event occurs, and the Scheduled page keeps a Completed section; Google warns they are not for time-critical needs. Plans: AI Pro or Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity, ChatGPT only). Tasks can be set to notify only on change and to end by date or condition.
 
@@ -611,12 +718,16 @@ A task that watches for a change, notifies only when something changes, and stop
 
 Push or email when a task finishes, fails or needs the user.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Settings > Notifications selects Push, Email or both; mobile push needs a task created in the mobile app. Apps: web, ios, android.
+- **Gemini app: chat scheduled actions (web unread mark, mobile push): yes**
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): On web the schedule's chat is marked unread and on mobile a push notification arrives, even on a locked device depending on settings. Plans: Personal account or qualifying Workspace edition.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-11-13-founder-decisions.md (separate notification switch for scheduled tasks); docs/decisions/2026-09-27-founder-decisions.md (per-task settings not built)). Account-wide switch for scheduled-task notifications, push and email, delivered once.
 
@@ -641,13 +752,18 @@ Push or email when a task finishes, fails or needs the user.
 
 A run that needs permission for a tool stops, asks the user, and resumes after approval or skips.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code, Claude (Cowork): yes**
   - [https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork): Tools set to Always ask may wait or be skipped. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web.
   - [https://code.claude.com/docs/en/headless.md](https://code.claude.com/docs/en/headless.md): --permission-prompts none denies anything that would prompt for unattended runs. Apps: cli.
 - **Codex, ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Desktop runs unattended with default sandbox; approvals may pause event tasks. Apps: desktop.
+- **Gemini tasks and schedules (web, Android, iPhone, Mac; personal accounts 18+, not in the EEA, UK, Switzerland): partly**
+  - [https://support.google.com/gemini/answer/16596215](https://support.google.com/gemini/answer/16596215) (checked 2026-12-07): A task asks before sensitive actions, pauses for sign-in until you take over, and stops if you deny an action, while schedules run in the cloud and do not run if 15 tasks are already running. Plans: Usage depends on the Google AI subscription.
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): The schedules page says nothing about an approval pause and points to a separate permissions article. Plans: AI Pro and Ultra up to 50 schedules; Free and AI Plus up to 10.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 6 and 9 (fail closed); docs/product/experience-contract.md W17). Unattended runs never exceed granted permissions; needing approval pauses the run and notifies the user.
 
@@ -673,13 +789,17 @@ A run that needs permission for a tool stops, asks the user, and resumes after a
 
 Choose model, tools, sources, agent and permission mode for each task.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code, Claude (Cowork): yes**
   - [https://code.claude.com/docs/en/desktop-scheduled-tasks.md](https://code.claude.com/docs/en/desktop-scheduled-tasks.md): Create form takes instructions, folder, schedule, permission mode and model. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): A task is a saved prompt, repositories and connectors. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
 - **ChatGPT, Codex: partly**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Web tasks use uploads, connectors, skills and plugins; cannot access a local folder between runs. Apps: web.
+- **Gemini app: Tasks: unknown**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): A template schedule has a name, instructions under Plan and a run time; choosing a model or per-task connectors is not described.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md (S63.10 effort not built)). Each task has its own model (by family slot, not a fixed ID), connectors and sources. Per-task effort is not built by owner decision.
 
@@ -704,12 +824,32 @@ Choose model, tools, sources, agent and permission mode for each task.
 
 Limits on active tasks, run frequency and event runs per plan.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): 100 scheduled runs per hour per account; Run now and API fires 30 per hour per task; draws subscription usage, overage via credits. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Active tasks capped at 3 Free/Go, 5 Plus, 10 Business/Edu, 15 Pro/Enterprise; background usage counts against the plan. Plans: Free through Enterprise. Apps: web, ios, android.
+- **Gemini app: Tasks schedules and chat scheduled actions: yes**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Task schedules allow 50 active with Pro or Ultra and 10 with Plus or no plan, with 15 tasks running at once. Plans: Free/Plus 10; Pro/Ultra 50.
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Chat scheduled actions allow up to 10 active at a time. Plans: Personal account or qualifying Workspace edition.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Mobile does not show how many scheduled tasks the plan allows (the server still refuses past it).
+
+Entry point: Schedules page Size of the work: small.
+
+- web: Server refuses past the plan limit (api/schedules/route.ts:43-48); page shows plan notice (SchedulesPage.tsx:159)
+- mobile: schedules screen exists; no cap count shown (not found in features/schedules)
+- desktop: same as web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/app/api/schedules/route.ts:43`; `apps/web/features/schedules/components/SchedulesPage.tsx:159`; `packages/contracts/types/src/billing-catalog.ts:586`
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 8 (rate limits are configuration); docs/decisions/2026-11-13-founder-decisions.md). Caps and minimum intervals are read from the subscription catalog and shown as Upgrade only to Free users; completed runs count against the one allowance.
 
@@ -735,12 +875,16 @@ Limits on active tasks, run frequency and event runs per plan.
 
 Cap what a task may spend, and hold a blocked run until the allowance resets.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/workflows.md](https://code.claude.com/docs/en/workflows.md): A workflow pauses at a usage limit and auto-continues after reset on a subscription. Plans: All paid. Apps: cli, desktop, ide.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: Tasks: partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): A schedule does not run if the compute-based usage limit is reached at run time; a per-task spend cap or holding the run until reset is not described. Plans: Limits rise with Google AI plan.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor parity, partial). Per-task spend cap, and a held run when the allowance is out. Owner decision needed on deferred runs (neither leader documents it for scheduled tasks).
 
@@ -765,12 +909,16 @@ Cap what a task may spend, and hold a blocked run until the allowance resets.
 
 Share a snapshot of a task's prompt and schedule so the recipient creates their own copy.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt): Task shared as title, instructions, schedule and time zone, with no chat history, memories or files; recipient schedules their own copy. Plans: Free through Enterprise. Apps: web.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Sharing a schedule or task by link is not mentioned; sharing exists for skills, not for schedules.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor parity, ChatGPT only). Owner decision needed on matching this ChatGPT-only feature; if built, the link carries no chats, memory or files.
 
@@ -795,13 +943,18 @@ Share a snapshot of a task's prompt and schedule so the recipient creates their 
 
 Shared recurring tasks run by a workspace, with admin switches for scheduled and event-triggered tasks.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Owners can turn tasks off org-wide; tasks are per-account and not shared. Plans: Team, Enterprise. Apps: web.
 - **ChatGPT, Codex: yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Team Tasks run in cloud via the team service account; event triggers controlled by an admin permission. Plans: Business, Enterprise. Apps: web.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Shared recurring tasks with approved company tools; admins configure connections. Plans: Enterprise. Apps: web.
+- **Gemini app: chat scheduled actions yes for qualifying Workspace; Tasks no for work accounts: partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Task schedules need a personal Google Account and are unavailable with work or school accounts and in the EEA, Nigeria, Switzerland and the UK. Plans: Personal accounts only.
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Scheduled actions work on a personal account or a work or school account on a qualifying Workspace edition. Plans: Qualifying Workspace editions.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Admins can switch scheduled and event tasks on or off by role. Shared team tasks are an owner choice.
 
@@ -826,12 +979,16 @@ Shared recurring tasks run by a workspace, with admin switches for scheduled and
 
 A task run can create and publish an artifact as its output.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (cloud tasks): yes**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): In auto mode a run can publish an artifact, private until shared. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: Tasks: unknown**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks create files and Markdown opens in Canvas, but publishing a scheduled run's output as a shared page is not described.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity, Claude Code only). Owner decision needed (Claude Code only).
 
@@ -855,12 +1012,17 @@ A task run can create and publish an artifact as its output.
 
 A scheduled run gets its own git worktree or repo checkout.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/desktop-scheduled-tasks.md](https://code.claude.com/docs/en/desktop-scheduled-tasks.md): Worktree option gives each run its own git worktree. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/automations.md](https://learn.chatgpt.com/docs/automations.md): Run in the project directory or an isolated worktree; frequent runs accumulate worktrees. Apps: desktop.
+- **Antigravity App (automations) and CLI: partly**
+  - [https://antigravity.google/docs/features?tab=cli](https://antigravity.google/docs/features?tab=cli) (checked 2026-12-07): Automations send messages to agents on a timer and projects support Git worktrees for agents working in isolated folders, but the page does not say a scheduled run gets its own worktree. Plans: Not stated.
+  - [https://antigravity.google/docs/slash-commands/](https://antigravity.google/docs/slash-commands/) (checked 2026-12-07): /automation sets up a recurring background task (App only) and /schedule wakes the agent later in the same conversation. Plans: Not stated.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 ('Worktree/session isolation when editing files')). Scheduled runs that edit files use worktree or session isolation.
 
@@ -884,12 +1046,16 @@ A scheduled run gets its own git worktree or repo checkout.
 
 Cron-triggered automation inside a code host's CI.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/github-actions.md](https://code.claude.com/docs/en/github-actions.md): Cron-triggered automation such as a daily report with granted tools; schedules run from the default branch. Apps: cli.
 - **Codex: unknown**
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): Codex access tokens for Enterprise let admins create tokens for scripts, schedulers and CI runners. Plans: Enterprise. Apps: web.
+- **Coding tools (Antigravity or Gemini CLI) not read: unknown**
+  - [https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/](https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/) (checked 2026-12-07): The post covers Antigravity CLI and SDK but does not describe cron runs inside a code host's CI.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Owner decision needed.
 
@@ -913,13 +1079,19 @@ Cron-triggered automation inside a code host's CI.
 
 An assistant that keeps working between chats, tracks several tasks, and decides when to notify.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT (dots, rolling out, Pro U.S. beta in places): yes**
   - [https://learn.chatgpt.com/docs/dots/tasks-and-memory.md](https://learn.chatgpt.com/docs/dots/tasks-and-memory.md): A dot tracks several tasks, keeps recurring work in a Scheduled view, and can edit Work automations after confirmation. Apps: desktop, web, ios, android.
   - [https://learn.chatgpt.com/docs/dots/controls.md](https://learn.chatgpt.com/docs/dots/controls.md): Pause halts the main task; delegated tasks are stopped in Activity and recurring ones in Scheduled. Apps: desktop, web, ios, android.
+- **Gemini app: Tasks (formerly Gemini Spark) on web, mobile and Mac: yes**
+  - [https://gemini.google/overview/agent/spark/](https://gemini.google/overview/agent/spark/) (checked 2026-12-07): Tasks is described as running in the background and is free for adults in 190 countries and territories excluding the EEA, Switzerland, the UK and Nigeria. Plans: Free (usage limits rise with Google AI plans).
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Spark was renamed Task and handles ongoing, recurring or event-triggered goals from the same place as chat. Plans: Personal account, 18+, History on.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): A Daily Brief built on Gmail and Calendar rolled out to Google AI subscribers in the US on 2026-05-19. Plans: Google AI Plus, Pro, Ultra in the US.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity, ChatGPT only, rolling out). Owner decision needed.
 
@@ -938,6 +1110,24 @@ An assistant that keeps working between chats, tracks several tasks, and decides
 1. Stopping a running task does not cancel its schedule.
 
 **Verification: not verified.** None.
+
+## CAP-scheduled-tasks-30 Daily Brief morning digest
+
+A personalised morning summary built in the background from connected mail and calendar that ranks items and suggests next steps.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app (US): yes**
+  - [https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/](https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/) (checked 2026-12-07): Daily Brief works in the background across Gmail and Calendar, prioritises by goals and takes thumbs feedback. Plans: US only; Google AI Plus, Pro, Ultra; Free shows an unlabelled icon in the plan grid.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): The plan grid has a checkmark for Daily brief under Plus, Pro and Ultra and an unexplained icon under no plan. Plans: Plus, Pro, Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

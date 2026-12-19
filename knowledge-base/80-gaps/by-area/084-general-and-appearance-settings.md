@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 84. General and appearance settings
 
-94 open gaps that touch this area. Area page: [20-features/084-general-and-appearance-settings](../../20-features/084-general-and-appearance-settings/README.md).
+95 open gaps that touch this area. Area page: [20-features/084-general-and-appearance-settings](../../20-features/084-general-and-appearance-settings/README.md).
 
 ## CMP-C533
 
@@ -677,6 +677,16 @@ revision: "f51d16e747"
 - Features: [F084-08](../../20-features/084-general-and-appearance-settings/F084-08-sound-effects-and-haptics.md)
 - Requirement items: S84.16
 - Detail: Web: S84.16; Mobile: S84.16; CLI: S84.16; VS Code: S84.16; Chrome: S84.16
+
+## GAP-F084-08-PARTLY
+
+**Sound effects and haptics: partly built on Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Desktop
+- Features: [F084-08](../../20-features/084-general-and-appearance-settings/F084-08-sound-effects-and-haptics.md)
+- Requirement items: S84.16
+- Detail: Desktop S84.16: only the agent-notification sound is switchable; no general interface sound effects toggle
 
 ## GAP-F084-09-01
 

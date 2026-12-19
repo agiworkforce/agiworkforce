@@ -5,8 +5,8 @@ title: "Add a server (remote or local)"
 aliases: ["Add custom connector", "Add custom MCP connector", "Add custom MCP", "agi mcp add", "/mcp add", "Add an MCP server (VS Code)", "Remote MCP server URL", "S58.02", "S58.03", "S58.16", "S58.27"]
 area: "58 MCP and interactive extension products"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "built", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "partial", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S58.02", "S58.03", "S58.16", "S58.27"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "mode:cloud", "mode:local", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-authorization-and-workspaces", "F058-03"]
 basis: "code inspection"
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built (this page lists unfinished parts) | built | not seen by a person |
-| VS Code | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | built (this page lists unfinished parts) | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

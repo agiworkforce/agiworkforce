@@ -1,6 +1,6 @@
 # agiworkforce UI/UX gap tracker
 
-<!-- ui-gaps-csv-sha256: 3094485077ec6e6f2f51e1705f01ce136b6f78079990956b02d39228aece0f61 -->
+<!-- ui-gaps-csv-sha256: d723fb414b7e5e09e127857110bd2130aa58732a4135c0f933295a36621971dd -->
 
 > Canonical comparison tracker normalized from the ChatGPT, Codex, and Claude UI/UX audit.
 > `audit/registers/ui-gaps.csv` is the source of truth; this document is generated with
@@ -4711,7 +4711,7 @@ Claude's home composer shows a 'You've used 75% of your weekly limit' banner dir
 
 **Evidence**
 
-apps/desktop/src/features/v3/EmptyChat.tsx, apps/desktop/src/features/chat/BrandedGreeting.tsx, composer-adjacent controls not present in these files; no home-level usage banner found
+apps/desktop/src/features/v3/EmptyChat.tsx, composer-adjacent controls not present in this file; no home-level usage banner found. Rechecked 2026-12-12: apps/desktop/src/features/chat/BrandedGreeting.tsx no longer exists on origin/main.
 
 **Suggested fix**
 
@@ -7565,7 +7565,7 @@ The reference Language row defaults to 'Auto detect' with the sub-line 'Language
 
 **Evidence**
 
-apps/desktop/src/features/settings/GeneralSettings.tsx:116-132 (Select over SUPPORTED_LANGUAGES only) versus :100-114 (Theme Select includes a 'system' item); grepped 'auto.detect|autoDetect' in stores/settingsStore.ts, no match
+apps/desktop/src/features/settings/tabs/General/index.tsx (moved from GeneralSettings.tsx, still imports SUPPORTED_LANGUAGES; no auto-detect option found 2026-12-12) versus :100-114 (Theme Select includes a 'system' item); grepped 'auto.detect|autoDetect' in stores/settingsStore.ts, no match
 
 **Suggested fix**
 

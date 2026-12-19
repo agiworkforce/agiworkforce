@@ -130,16 +130,6 @@ nothing is left.
 | mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
-## S63.19: Manual run.
-
-- Done when: A "Run now" control starts the routine immediately and the run completes with a result.
-- Wave: 3
-- Already works on: web, desktop, mobile, vscode, chrome
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
-
 ## S63.22: Run-history list.
 
 - Done when: A list of a routine's past runs with status and time.
@@ -154,11 +144,10 @@ nothing is left.
 
 - Done when: An existing routine's timing and settings can be edited and saved.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S63.29: Share routine template.
