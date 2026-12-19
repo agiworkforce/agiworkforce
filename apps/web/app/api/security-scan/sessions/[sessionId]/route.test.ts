@@ -38,7 +38,7 @@ const scanContext = {
   db: {},
   owner: { userId: 'user-1', organizationId: null },
   sessionId: SESSION_ID,
-  planTier: 'pro',
+  planTier: 'premium',
 };
 
 function post(body: unknown): NextRequest {

@@ -27,14 +27,14 @@ beforeEach(() => {
 
 describe('usage promotions switch', () => {
   it('reads the flag failing closed', async () => {
-    await readUsagePromotionsOn('user-1', 'pro');
+    await readUsagePromotionsOn('user-1', 'premium');
     const [subject, options] = state.calls[0]!;
-    expect(subject).toMatchObject({ userId: 'user-1', plan: 'pro' });
+    expect(subject).toMatchObject({ userId: 'user-1', plan: 'premium' });
     expect(options).toMatchObject({ failClosed: true });
   });
 
   it('reads off when the flag store cannot be read', async () => {
     state.failure = new Error('override read failed');
-    await expect(readUsagePromotionsOn('user-1', 'pro')).resolves.toBe(false);
+    await expect(readUsagePromotionsOn('user-1', 'premium')).resolves.toBe(false);
   });
 });

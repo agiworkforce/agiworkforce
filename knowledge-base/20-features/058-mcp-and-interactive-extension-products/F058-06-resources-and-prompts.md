@@ -6,7 +6,7 @@ aliases: ["Resources and prompts", "MCP resources", "MCP prompts", "Select a res
 area: "58 MCP and interactive extension products"
 available_on: ["web", "desktop", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "missing", cli: "partial", vscode: "partial", chrome: "n/a"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S58.09", "S58.10"]
 depends_on: ["surface:web", "surface:desktop", "surface:cli", "surface:vscode", "surface:mobile", "mode:cloud", "mode:local", "SYS-chat-turn-pipeline", "SYS-connectors-plugins-and-skills", "SYS-security-and-privacy", "SYS-memory-projects-and-context", "F058-01", "api:GET /api/connectors/[connectorId]/capabilities"]
 basis: "code inspection"
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | partly built | partly built | not seen by a person |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

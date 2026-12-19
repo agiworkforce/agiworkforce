@@ -1,4 +1,3 @@
-
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -48,7 +47,7 @@ beforeEach(() => {
   retrieveSessionMock.mockResolvedValue({
     id: 'cs_test_checkout123',
     client_reference_id: 'user_123',
-    metadata: { user_id: 'user_123', plan_tier: 'max_15x' },
+    metadata: { user_id: 'user_123', plan_tier: 'ultra' },
     payment_status: 'paid',
     status: 'complete',
   });
@@ -70,7 +69,7 @@ describe('BillingPage', () => {
       }),
     );
     expect(redirectMock).not.toHaveBeenCalled();
-    expect(screen.getByText('upgrade splash paid max_15x')).toBeInTheDocument();
+    expect(screen.getByText('upgrade splash paid ultra')).toBeInTheDocument();
     expect(retrieveSessionMock).toHaveBeenCalledWith('cs_test_checkout123');
   });
 
@@ -84,7 +83,7 @@ describe('BillingPage', () => {
     retrieveSessionMock.mockResolvedValueOnce({
       id: 'cs_test_checkout123',
       client_reference_id: 'another_user',
-      metadata: { user_id: 'another_user', plan_tier: 'max_15x' },
+      metadata: { user_id: 'another_user', plan_tier: 'ultra' },
       payment_status: 'paid',
       status: 'complete',
     });
@@ -104,7 +103,7 @@ describe('BillingPage', () => {
     retrieveSessionMock.mockResolvedValueOnce({
       id: 'cs_test_checkout123',
       client_reference_id: 'another_user',
-      metadata: { user_id: 'user_123', plan_tier: 'max_15x' },
+      metadata: { user_id: 'user_123', plan_tier: 'ultra' },
       payment_status: 'paid',
       status: 'complete',
     });
@@ -126,7 +125,7 @@ describe('BillingPage', () => {
     retrieveSessionMock.mockResolvedValueOnce({
       id: 'cs_test_checkout123',
       client_reference_id: null,
-      metadata: { user_id: 'user_123', plan_tier: 'pro' },
+      metadata: { user_id: 'user_123', plan_tier: 'premium' },
       payment_status: 'paid',
       status: 'complete',
     });
@@ -141,14 +140,14 @@ describe('BillingPage', () => {
     );
 
     expect(redirectMock).not.toHaveBeenCalled();
-    expect(screen.getByText('upgrade splash paid pro')).toBeInTheDocument();
+    expect(screen.getByText('upgrade splash paid premium')).toBeInTheDocument();
   });
 
   it('uses neutral copy for a verified checkout without a paid status', async () => {
     retrieveSessionMock.mockResolvedValueOnce({
       id: 'cs_test_checkout123',
       client_reference_id: 'user_123',
-      metadata: { user_id: 'user_123', plan_tier: 'pro' },
+      metadata: { user_id: 'user_123', plan_tier: 'premium' },
       payment_status: 'no_payment_required',
       status: 'complete',
     });
@@ -160,7 +159,7 @@ describe('BillingPage', () => {
         }),
       }),
     );
-    expect(screen.getByText('upgrade splash confirmed pro')).toBeInTheDocument();
+    expect(screen.getByText('upgrade splash confirmed premium')).toBeInTheDocument();
   });
 
   it('does not show a checkout result whose purchased plan cannot be verified', async () => {

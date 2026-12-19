@@ -66,7 +66,7 @@ const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-sc
 
 const LIVE_MODEL = getRoutingSlotModel('voice_live');
 const PROVIDER = String(getModelMetadataById(LIVE_MODEL)?.provider ?? '');
-const PLAN = 'pro';
+const PLAN = 'premium';
 const BACKEND_MODEL = getVoiceLiveBackendModel(PLAN);
 const API_KEY = 'sk-test-voice-cutoff';
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';

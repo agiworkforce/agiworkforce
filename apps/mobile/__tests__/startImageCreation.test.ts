@@ -107,8 +107,8 @@ describe('startImageCreation', () => {
     useChatViewStore.setState({ mediaMode: 'text' });
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'images-owner' } as never);
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] } as never);
-    useModelStore.setState({ selectedModel: getDefaultCloudModelIdForTier('pro')! } as never);
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] } as never);
+    useModelStore.setState({ selectedModel: getDefaultCloudModelIdForTier('premium')! } as never);
   });
 
   it('enters image mode, creates the Cloud chat titled from the prompt, opens it, then starts the image', async () => {

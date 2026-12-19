@@ -22,8 +22,8 @@ describe('billing plan vocabulary', () => {
   });
 
   it('keeps the query hook on the same union', () => {
-    const fromHook: BillingPlan = 'max_15x' satisfies PlanTier;
+    const fromHook: BillingPlan = 'ultra' satisfies PlanTier;
     const fromScreen: PlanTier = fromHook;
-    expect(fromScreen).toBe('max_15x');
+    expect(fromScreen).toBe('ultra');
   });
 });

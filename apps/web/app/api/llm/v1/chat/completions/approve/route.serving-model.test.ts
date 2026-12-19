@@ -118,7 +118,7 @@ function distinctFrom(...modelIds: string[]): string {
   return found;
 }
 
-const ROUTED_MODEL = getDefaultModelFor('pro', 'chat');
+const ROUTED_MODEL = getDefaultModelFor('premium', 'chat');
 const FAILOVER_MODEL = distinctFrom(ROUTED_MODEL);
 const RESUMED_MODEL = distinctFrom(ROUTED_MODEL, FAILOVER_MODEL);
 const AUTO_SELECTION: ModelSelection = {
@@ -203,7 +203,7 @@ function resumedRequest(model: string) {
     provider: 'anthropic',
     requestedModel: model,
     originalModel: model,
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     modelSelection: { kind: 'picked', modelId: model },
     chatRequest: { model, messages: [], stream: true, work_mode: 'agiwork' },
     llmRequest: { model, messages: [], max_tokens: 4096, stream: true },
@@ -248,7 +248,7 @@ describe('an approved turn that fails over after it resumes', () => {
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     mocks.claim.mockResolvedValue(claimedCheckpoint());
     mocks.processRequest.mockResolvedValue(resumedRequest(ROUTED_MODEL));

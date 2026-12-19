@@ -1,6 +1,6 @@
 # Context window by plan, and New chat with a summary
 
-Status: Draft, decided (E38 in `docs/decisions/2026-12-04-engineering-decisions.md`, amended by
+Status: Shipped on web, desktop and mobile; pending move of lasting content (decided E38 in `docs/decisions/2026-12-04-engineering-decisions.md`, amended by
 D-2026-12-07-01 in `docs/decisions/2026-12-07-founder-decisions.md`)
 Owner: Platform lead
 Last updated: 2026-12-07
@@ -414,3 +414,12 @@ closes (AGENTS.md section 3).
   This is a later decision.
 - Raising caps per organisation for Enterprise. `'custom'` is not in the type yet.
 - Showing context meters on Free.
+
+## Retirement
+
+Checked 2026-12-12. The code shipped, but this spec is the only home of requirements R1 to R5
+(caps by plan, the card copy, the continuation contract, surface table) and the acceptance list.
+Only the decisions live in `docs/decisions/`. Before deleting this folder, move R1 to R5 and the
+acceptance list into `docs/product/requirements.md` (behavior) and `docs/architecture/` (the
+admission order and the continuation contract), and the open Chrome, VS Code, CLI and mobile follow-ups into
+`audit/registers/known-flaws.md`.

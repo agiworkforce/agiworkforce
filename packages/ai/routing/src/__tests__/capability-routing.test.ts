@@ -37,7 +37,7 @@ const WEB = {
   enableTaskFamilyStage: false,
 };
 
-const TIERS = ['free', 'pro', 'max', 'enterprise'] as const;
+const TIERS = ['free', 'premium', 'max', 'enterprise'] as const;
 
 function supports(modelKey: string, capability: string): boolean {
   return registry.capabilities[modelKey]?.[capability] === true;

@@ -54,7 +54,7 @@ describe('resolveTrialDaysForCheckout', () => {
   const stripe = {} as Stripe;
   const firstTimeReferredSubscriber = {
     stripe,
-    plan: 'pro',
+    plan: 'premium',
     userId: 'user_123',
     stripeCustomerId: null,
     referralTrialDays: 7,
@@ -81,7 +81,7 @@ describe('resolveTrialDaysForCheckout', () => {
 
     expect(await resolveTrialDaysForCheckout(firstTimeReferredSubscriber)).toBeNull();
     expect(loggerMocks.error).toHaveBeenCalledWith(
-      { userId: 'user_123', plan: 'pro' },
+      { userId: 'user_123', plan: 'premium' },
       expect.stringContaining('Billing notice email is not configured'),
     );
   });

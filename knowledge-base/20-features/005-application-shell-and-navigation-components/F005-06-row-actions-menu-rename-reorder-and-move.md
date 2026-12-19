@@ -6,7 +6,7 @@ aliases: ["Row menu", "More options", "Rename conversation", "Move to project", 
 area: "5 Application shell and navigation components"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "partial", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "not seen by a person"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S5.20", "S5.21", "S5.22", "S5.23"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:local", "mode:cloud", "api:PUT /api/chat/conversations/[id]", "api:DELETE /api/chat/conversations/[id]", "SYS-security-and-privacy", "SYS-sync-and-continuity", "SYS-data-model-and-migrations", "F005-04", "F005-05"]
 basis: "code inspection"
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built (this page lists unfinished parts) | built | not seen by a person |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

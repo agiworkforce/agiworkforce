@@ -16,12 +16,12 @@ interface Catalogued {
   budget: number;
 }
 
-const PRO_SUBSCRIPTION = {
-  tier: 'pro',
-  display_name: 'Pro',
+const PREMIUM_SUBSCRIPTION = {
+  tier: 'premium',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 } as const;
 
 function catalogued(model: AIModel): Catalogued | null {
@@ -69,7 +69,7 @@ let anchor: Catalogued;
 let target: Catalogued;
 
 beforeAll(async () => {
-  useBillingStore.setState({ subscription: PRO_SUBSCRIPTION, unauthenticated: false });
+  useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION, unauthenticated: false });
   useModelStore.setState({ selectedModelId: AVAILABLE_MODELS[0]!.id });
   seedConversation([]);
   const user = userEvent.setup();
@@ -101,7 +101,7 @@ function overflowingTurn(): Record<string, unknown> {
 }
 
 beforeEach(() => {
-  useBillingStore.setState({ subscription: PRO_SUBSCRIPTION, unauthenticated: false });
+  useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION, unauthenticated: false });
   useModelStore.setState({ selectedModelId: anchor.model.id });
   seedConversation([]);
 });

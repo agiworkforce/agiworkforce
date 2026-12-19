@@ -851,7 +851,7 @@ describe('Cloud Account destructive action ownership', () => {
         JSON.stringify({
           error: refusal,
           reason: 'active_subscription',
-          planTier: 'pro',
+          planTier: 'premium',
           status: 'past_due',
           cancelAtPeriodEnd: false,
         }),

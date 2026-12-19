@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Plugins tab.** A Plugins section lists available and installed plugins.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F054-01 Customize area and tabs](../../20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
@@ -47,7 +47,7 @@ revision: "f51d16e747"
 
 **Public marketplace.** A user can browse a public plugin marketplace and install from it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI unverified, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI unverified, VS Code done, Chrome missing
 - Feature: [F054-02 Browse and search the marketplace](../../20-features/054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-24
 - An owner decision is open on this item.
@@ -56,7 +56,7 @@ revision: "f51d16e747"
 
 **Private organization marketplace.** An organization has a private marketplace of plugins for its members.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F054-04 Organization private marketplace and admin assignment](../../20-features/054-plugin-marketplace-and-customization/F054-04-organization-private-marketplace-and-admin-assignm.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-24
 
@@ -64,7 +64,7 @@ revision: "f51d16e747"
 
 **Repository-backed marketplace.** A user can add a git repository as a plugin marketplace and install plugins listed in it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI done, VS Code partial, Chrome missing
 - Feature: [F054-03 Add a git repository as a marketplace](../../20-features/054-plugin-marketplace-and-customization/F054-03-add-a-git-repository-as-a-marketplace.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-24
 
@@ -72,7 +72,7 @@ revision: "f51d16e747"
 
 **Search and filters.** A user can search the plugin catalogue and filter the results.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI unverified, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI unverified, VS Code partial, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F054-02 Browse and search the marketplace](../../20-features/054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md)
 
@@ -80,28 +80,28 @@ revision: "f51d16e747"
 
 **Role/use-case categories.** Plugins are grouped into role or use-case categories a user can browse.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F054-02 Browse and search the marketplace](../../20-features/054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md)
 
 ## S54.10
 
 **Featured plugins.** The marketplace highlights featured plugins.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F054-05 Featured, recommended and categories](../../20-features/054-plugin-marketplace-and-customization/F054-05-featured-recommended-and-categories.md)
 
 ## S54.11
 
 **Recommended plugins.** The marketplace recommends plugins for the user.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-05 Featured, recommended and categories](../../20-features/054-plugin-marketplace-and-customization/F054-05-featured-recommended-and-categories.md)
 
 ## S54.12
 
 **Publisher detail.** A user can see details about a plugin's publisher.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-06 Plugin detail: what it includes and what it needs](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -109,7 +109,7 @@ revision: "f51d16e747"
 
 **Plugin detail.** A user can open a plugin's detail page.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F054-06 Plugin detail: what it includes and what it needs](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
@@ -118,7 +118,7 @@ revision: "f51d16e747"
 
 **Included Skills.** A plugin shows the skills it includes, and they become usable when installed.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F054-06 Plugin detail: what it includes and what it needs](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
@@ -127,7 +127,7 @@ revision: "f51d16e747"
 
 **Included connectors.** A plugin shows the connectors it includes, and they work when installed.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-06 Plugin detail: what it includes and what it needs](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -135,7 +135,7 @@ revision: "f51d16e747"
 
 **Included agents.** A plugin shows the agents it includes, and they are usable when installed.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-06 Plugin detail: what it includes and what it needs](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -143,7 +143,7 @@ revision: "f51d16e747"
 
 **Included commands.** A plugin shows the commands it includes, and they are usable when installed.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-06 Plugin detail: what it includes and what it needs](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -158,7 +158,7 @@ revision: "f51d16e747"
 
 **Required permissions.** Before and after installing, a user sees the permissions a plugin requires.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code partial, Chrome missing
 - Feature: [F054-07 Safety before install: permissions, scan, compatibility, dependencies](../../20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -166,7 +166,7 @@ revision: "f51d16e747"
 
 **Supported surfaces.** A plugin shows which surfaces it works on.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F054-06 Plugin detail: what it includes and what it needs](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - An owner decision is open on this item.
@@ -175,7 +175,7 @@ revision: "f51d16e747"
 
 **Install.** A user can install a plugin.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Seen in a real run: Web UI_ONLY
 - Feature: [F054-08 Install, configure and bundled connections](../../20-features/054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
@@ -184,7 +184,7 @@ revision: "f51d16e747"
 
 **Configure.** A user can configure an installed plugin's settings.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code done, Chrome missing
 - Feature: [F054-08 Install, configure and bundled connections](../../20-features/054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -192,14 +192,14 @@ revision: "f51d16e747"
 
 **Authenticate bundled connections.** A user can authenticate the connections a plugin bundles.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-08 Install, configure and bundled connections](../../20-features/054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md)
 
 ## S54.24
 
 **Enable/disable.** A user can turn an installed plugin off and on without uninstalling it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Feature: [F054-09 Turn off, update, pin, uninstall](../../20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -207,7 +207,7 @@ revision: "f51d16e747"
 
 **Update.** A user can update an installed plugin to a newer version.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-09 Turn off, update, pin, uninstall](../../20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -215,7 +215,7 @@ revision: "f51d16e747"
 
 **Pin version.** A user can pin a plugin to a specific version.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-09 Turn off, update, pin, uninstall](../../20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -238,7 +238,7 @@ revision: "f51d16e747"
 
 **Uninstall.** A user can uninstall a plugin.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-09 Turn off, update, pin, uninstall](../../20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -261,7 +261,7 @@ revision: "f51d16e747"
 
 **Security-scan result.** A user can see a plugin's security-scan result.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F054-07 Safety before install: permissions, scan, compatibility, dependencies](../../20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-22
 
@@ -269,7 +269,7 @@ revision: "f51d16e747"
 
 **Compatibility warning.** The product warns when a plugin is not compatible with this surface or version.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F054-07 Safety before install: permissions, scan, compatibility, dependencies](../../20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23
 
@@ -277,7 +277,7 @@ revision: "f51d16e747"
 
 **Missing-dependency repair.** When a plugin's dependency is missing, the product offers to fix it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F054-07 Safety before install: permissions, scan, compatibility, dependencies](../../20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md)
 
 ## S54.35

@@ -27,7 +27,7 @@ describe('readResearchConnectorSources', () => {
     await readResearchConnectorSources({
       userId: 'user-1',
       organizationId: null,
-      planTier: 'pro',
+      planTier: 'premium',
       connectorIds: ['notion'],
       queries: ['quarterly plan'],
       isToolDenied: () => false,
@@ -56,7 +56,7 @@ describe('readResearchConnectorSources', () => {
       readResearchConnectorSources({
         userId: 'user-1',
         organizationId: null,
-        planTier: 'pro',
+        planTier: 'premium',
         connectorIds: ['notion'],
         queries: ['first question', 'second question'],
         isToolDenied: () => false,

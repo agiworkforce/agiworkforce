@@ -3,7 +3,8 @@ id: "COMP-context-management"
 type: "competitor-trace"
 title: "Context management"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,46 +14,66 @@ Context management splits in two. Claude and ChatGPT chat document context windo
 
 **How the products divide this topic.** Claude chat (support.claude.com) documents: per-model windows on paid plans, automatic summarising of earlier messages when code execution is on, a length-limit error that differs from the usage limit, project retrieval, and upload limits. Claude Code (code.claude.com plus the Claude Code cheatsheet on support.claude.com) is a separate coding tool. It documents /compact, /context, /clear, /rewind summarise, an autocompact threshold, compaction hooks and a thrash guard. It connects to Claude chat only through shared plans and usage; one page says the ring also shows plan usage shared across Claude Code surfaces. ChatGPT (help.openai.com, chatgpt.com/pricing) documents window size by plan, a Free-plan context-window-full notice that can start a new chat with a summary, long pastes over 10,000 characters becoming attachments, upload limits, project file limits, and branch in new chat. Codex (learn.chatgpt.com, some help.openai.com pages) is a separate coding tool with manual compaction, tunable auto-compaction, compaction hooks and 272k to 1M windows. Work and Codex share a plan with ChatGPT and have their own larger window. Plan limits matter: Claude's windows and project retrieval are paid-plan items; ChatGPT's window grows from Free to Pro; the full-chat notice is documented for Free. ChatGPT whole-chat compaction is not documented in the catalogue for the chat product, only for Codex; ChatGPT chat has has: unknown there. Memory and cross-chat recall belong to the memory topic and are touched here only where they decide what is sent each turn. Public Desktop is Electron showing the hosted web app, so Desktop chat behaviour is web behaviour; the Tauri code is internal. Competitor review date for all evidence: 2026-11-22. No model names are written here; window sizes are quoted as sizes only.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-context-management-01](#cap-context-management-01) | Context window size by model and plan | yes | yes | partly built | not verified |
-| [CAP-context-management-02](#cap-context-management-02) | Automatic summarising of older turns | yes | unknown | partly built | code inspected only |
-| [CAP-context-management-03](#cap-context-management-03) | Context-full notice and continue in a new chat | yes | yes | partly built | not verified |
-| [CAP-context-management-04](#cap-context-management-04) | Manual compact with a focus instruction | yes | yes | partly built | code inspected only |
-| [CAP-context-management-05](#cap-context-management-05) | Auto-compaction threshold and idle compaction settings | yes | yes | partly built | code inspected only |
-| [CAP-context-management-06](#cap-context-management-06) | Compaction loop guard | yes | unknown | not built | not verified |
-| [CAP-context-management-07](#cap-context-management-07) | What survives compaction | yes | yes | partly built | code inspected only |
-| [CAP-context-management-08](#cap-context-management-08) | Summarise from or up to a chosen message | yes | unknown | not built | not verified |
-| [CAP-context-management-09](#cap-context-management-09) | Context usage meter and breakdown | yes | unknown | partly built | code inspected only |
-| [CAP-context-management-10](#cap-context-management-10) | Choose a larger window variant | yes | yes | not built | not verified |
-| [CAP-context-management-11](#cap-context-management-11) | Long paste becomes an attachment | unknown | yes | built | code inspected only |
-| [CAP-context-management-12](#cap-context-management-12) | Chat attachment limits and plan caps | yes | yes | partly built | seen working by a person |
-| [CAP-context-management-13](#cap-context-management-13) | What an attachment puts into the window | yes | yes | partly built | not verified |
-| [CAP-context-management-14](#cap-context-management-14) | Project knowledge retrieval when it exceeds the window | yes | partly | built | seen failing by a person |
-| [CAP-context-management-15](#cap-context-management-15) | Per-turn context selection and manifest | partly | yes | partly built | not verified |
-| [CAP-context-management-16](#cap-context-management-16) | Summary versioning and untrusted-content fencing | no | no | built | code inspected only |
-| [CAP-context-management-17](#cap-context-management-17) | Branch a chat from an earlier message | partly | yes | built | seen working by a person |
-| [CAP-context-management-18](#cap-context-management-18) | Edit an earlier message and re-run | yes | yes | partly built | seen working by a person |
-| [CAP-context-management-19](#cap-context-management-19) | Clear and rewind | yes | partly | built | code inspected only |
-| [CAP-context-management-20](#cap-context-management-20) | Subagents with their own context | yes | yes | unknown | not verified |
-| [CAP-context-management-21](#cap-context-management-21) | Compaction lifecycle hooks | yes | yes | built | code inspected only |
-| [CAP-context-management-22](#cap-context-management-22) | Long chat browsing: contents list and lazy loading | unknown | yes | partly built | not verified |
-| [CAP-context-management-23](#cap-context-management-23) | Conversation length and attachment size drive usage | yes | unknown | partly built | seen working by a person |
-| [CAP-context-management-24](#cap-context-management-24) | Past chats as context | yes | yes | built | seen working by a person |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-context-management-01](#cap-context-management-01) | Context window size by model and plan | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-context-management-02](#cap-context-management-02) | Automatic summarising of older turns | yes | unknown | unknown | partly built | code inspected only |  |
+| [CAP-context-management-03](#cap-context-management-03) | Context-full notice and continue in a new chat | yes | yes | no | partly built | not verified |  |
+| [CAP-context-management-04](#cap-context-management-04) | Manual compact with a focus instruction | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-context-management-05](#cap-context-management-05) | Auto-compaction threshold and idle compaction settings | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-context-management-06](#cap-context-management-06) | Compaction loop guard | yes | unknown | unknown | not built | not verified |  |
+| [CAP-context-management-07](#cap-context-management-07) | What survives compaction | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-context-management-08](#cap-context-management-08) | Summarise from or up to a chosen message | yes | unknown | unknown | not built | not verified |  |
+| [CAP-context-management-09](#cap-context-management-09) | Context usage meter and breakdown | yes | unknown | unknown | partly built | code inspected only |  |
+| [CAP-context-management-10](#cap-context-management-10) | Choose a larger window variant | yes | yes | partly | not built | not verified |  |
+| [CAP-context-management-11](#cap-context-management-11) | Long paste becomes an attachment | unknown | yes | unknown | built | code inspected only |  |
+| [CAP-context-management-12](#cap-context-management-12) | Chat attachment limits and plan caps | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-context-management-13](#cap-context-management-13) | What an attachment puts into the window | yes | yes | yes | built | not verified |  |
+| [CAP-context-management-14](#cap-context-management-14) | Project knowledge retrieval when it exceeds the window | yes | partly | unknown | built | seen failing by a person |  |
+| [CAP-context-management-15](#cap-context-management-15) | Per-turn context selection and manifest | partly | yes | partly | partly built | not verified |  |
+| [CAP-context-management-16](#cap-context-management-16) | Summary versioning and untrusted-content fencing | no | no | unknown | built | code inspected only |  |
+| [CAP-context-management-17](#cap-context-management-17) | Branch a chat from an earlier message | partly | yes | yes | built | seen working by a person |  |
+| [CAP-context-management-18](#cap-context-management-18) | Edit an earlier message and re-run | yes | yes | partly | partly built | seen working by a person |  |
+| [CAP-context-management-19](#cap-context-management-19) | Clear and rewind | yes | partly | partly | built | code inspected only |  |
+| [CAP-context-management-20](#cap-context-management-20) | Subagents with their own context | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-context-management-21](#cap-context-management-21) | Compaction lifecycle hooks | yes | yes | partly | built | code inspected only |  |
+| [CAP-context-management-22](#cap-context-management-22) | Long chat browsing: contents list and lazy loading | unknown | yes | unknown | partly built | not verified |  |
+| [CAP-context-management-23](#cap-context-management-23) | Conversation length and attachment size drive usage | yes | unknown | yes | partly built | seen working by a person |  |
+| [CAP-context-management-24](#cap-context-management-24) | Past chats as context | yes | yes | yes | built | seen working by a person |  |
 
 ## CAP-context-management-01 Context window size by model and plan
 
 The product states how much text a chat can hold, and the size depends on the model and the plan.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat); Claude Code is the same page, separate tool: yes**
   - [https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans](https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans): Chat on paid plans: 1M, 500K or 200K tokens depending on model; Claude Code mostly 1M; Cowork sizes listed separately. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android; cli for Claude Code.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Instant window 27K on Free, 54K on Go and Plus, 128K on Pro. Reasoning window varies on Free, 256K on Go and Plus, 400K on Pro. Usable input is smaller because instructions, memory and reasoning share the window. Plans: Free, Go, Plus, Pro. Apps: web.
   - [https://learn.chatgpt.com/docs/models.md](https://learn.chatgpt.com/docs/models.md): Codex defaults of 272k and 500k tokens, raisable to 1 million in config (Codex, separate tool). Apps: cli, desktop.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Context window is 32k tokens with no plan, 128k on AI Plus and 1 million on AI Pro and AI Ultra. Plans: No plan, Plus, Pro, Ultra.
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Deep Think uses a 192K window; a 1M window holds about 1,500 pages of text or 30,000 lines of code. Plans: Pro and Ultra for 1M.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Web chat shows no running context percentage.
+
+Entry point: Model details in the picker; mobile context sheet Size of the work: medium.
+
+- web: model details show context ceiling; web chat has no live context meter (ContextUsageMeter is only in packages/ui ChatInput, not used by web chat); notice shows only when full
+- mobile: built: ContextDetailsSheet shows used of window with percent
+- desktop: not checked
+- cli: built: context percent in TUI (tui_app.rs:12182)
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ModelCatalogue.tsx:263`; `packages/ui/unified-chat/src/components/ChatInput.tsx:1394`; `apps/web/features/chat/components/ContextWindowFullNotice.tsx:1`; `apps/mobile/src/features/chat/components/ContextDetailsSheet.tsx:93`
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md:291 (maintain context limits in the current catalog)). Each model's context size comes from the model catalog, is shown where a person picks a model, and is the number every limit check and compaction uses.
 
@@ -79,7 +100,7 @@ The product states how much text a chat can hold, and the size depends on the mo
 
 When a chat outgrows the window, older turns are replaced by a summary and the chat continues.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat); Claude Code does the same as a separate tool: yes**
   - [https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans](https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans): With code execution on, Claude summarises earlier messages as the window fills so chats continue; full history stays referenceable; long chats use more of the limit. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
@@ -88,6 +109,10 @@ When a chat outgrows the window, older turns are replaced by a summary and the c
 - **ChatGPT (chat); Codex is separate: unknown**
   - [https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq](https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq): When a chat is full the person is told and can start a new chat; the catalogue shows no automatic summarising for the chat product. Plans: Free and paid. Apps: web, ios, android.
   - [https://learn.chatgpt.com/docs/glossary.md](https://learn.chatgpt.com/docs/glossary.md): Codex: older context is summarised so long-running work continues (Codex only). Apps: cli, desktop, ide.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A long chat keeps going: older turns are summarised, the latest turns stay verbatim, the person sees a marker where this happened, and the full history stays readable.
 
@@ -114,7 +139,7 @@ When a chat outgrows the window, older turns are replaced by a summary and the c
 
 When a chat cannot hold more, the product says so and offers a way on, such as a new chat that can carry a summary.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat): yes**
   - [https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages](https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages): An oversized message gives a length limit error; paid plans with code execution auto-summarise earlier messages while keeping full history. Plans: Paid plans. Apps: not stated.
@@ -122,6 +147,10 @@ When a chat cannot hold more, the product says so and offers a way on, such as a
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001639-why-does-chatgpt-say-context-window-full-or-chat-memory-full](https://help.openai.com/en/articles/20001639-why-does-chatgpt-say-context-window-full-or-chat-memory-full): On Free, long chats can fill; the notice offers a new chat, optionally with a summary that may omit details, or an upgrade to continue the original. Deleting saved memories does not free space. Plans: Free. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq](https://help.openai.com/en/articles/9275245-chatgpt-free-tier-faq): Earlier messages stay readable; the limit is per conversation and unrelated to Memory. Plans: Free and paid. Apps: web, ios, android.
+- **Gemini app (web, Android, iPhone): no**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Google's limits page says only that exceeding the context window can make answers ignore some of the supplied content, with no notice or new-chat handoff described. Plans: Context window 32k Free, 128k AI Plus, 1M AI Pro and Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/experience-contract.md W04 on explicit failure states). If a send cannot fit even after summarising, say why in plain words and offer: shorten the message, or start a new chat that carries a summary the person can read first. Never fail silently.
 
@@ -147,7 +176,7 @@ When a chat cannot hold more, the product says so and offers a way on, such as a
 
 A command that summarises the chat now, optionally told what to keep.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/commands.md](https://code.claude.com/docs/en/commands.md): /compact summarises the conversation to free context, optionally with focus instructions. Apps: cli.
@@ -155,6 +184,27 @@ A command that summarises the chat now, optionally told what to keep.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Manual conversation compaction on demand; progress appears as a compaction item. Apps: cli, desktop, ide.
   - [https://learn.chatgpt.com/guides/best-practices.md](https://learn.chatgpt.com/guides/best-practices.md): Session commands include /compact. Apps: not stated.
+- **Antigravity CLI (Google's coding tool, successor to Gemini CLI); the consumer Gemini chat has no compact command: yes**
+  - [https://antigravity.google/docs/slash-commands/](https://antigravity.google/docs/slash-commands/) (checked 2026-12-07): The /compact command summarizes the conversation into a checkpoint, and free text after it, such as what to keep, is accepted although no formal focus option is documented. Plans: Not stated.
+  - [https://antigravity.google/docs/cli/conversations/](https://antigravity.google/docs/cli/conversations/) (checked 2026-12-07): The conversations page confirms you can add instructions after /compact and run /context to see the token breakdown. Plans: Not stated.
+  - [https://geminicli.com/docs/reference/commands/](https://geminicli.com/docs/reference/commands/) (checked 2026-12-07): Legacy Gemini CLI: its /compress command replaces the whole chat context with a summary to save tokens; no focus instruction is documented for it. Plans: Not stated; Gemini CLI retired for unpaid and Google One users 2026-06-18.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A user cannot compact a web chat or cloud code session on demand, or give a focus instruction.
+
+Entry point: CLI /compact, VS Code /compact; none on web Size of the work: medium.
+
+- web: not built: only automatic compaction on the server; no compact command or button in web chat or cloud code
+- mobile: not found
+- desktop: slash command exists in packages/ui but the Electron window shows the hosted web app
+- cli: built: /compact
+- chrome: not checked
+- vscode: built: /compact (thread/compact)
+
+- Code (re-traced 2026-12-12): `packages/ui/unified-chat/src/lib/slashCommands.ts:254-262`; `apps/web/app/api/llm/v1/chat/completions/lib/context-compaction.test.ts`; `apps/cli/src/compaction.rs:112`; `apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:109`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/requirements.md:193 lists context compaction among Claude Code features AGI tracks). Coding sessions offer a compact command with an optional focus, and the result reports how much was freed.
 
@@ -180,13 +230,18 @@ A command that summarises the chat now, optionally told what to keep.
 
 The person or admin can set how full the window gets before compaction, and some tools also compact an idle session.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/commands.md](https://code.claude.com/docs/en/commands.md): /autocompact sets how full the window gets before compaction; saved to user settings. Apps: cli.
   - [https://code.claude.com/docs/en/costs.md](https://code.claude.com/docs/en/costs.md): Idle compaction, session recap and prompt suggestions use tokens in the background. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/config-file/config-reference.md](https://learn.chatgpt.com/docs/config-file/config-reference.md): Auto-compaction can be set by token threshold (total or new growth) or by percentage after a final response, and the compaction prompt can be overridden. Apps: cli, ide, desktop.
+- **Gemini CLI (not the consumer app): partly**
+  - [https://geminicli.com/docs/cli/settings/](https://geminicli.com/docs/cli/settings/) (checked 2026-12-07): A setting, model.compressionThreshold (default 0.5), sets the fraction of context use that triggers compression, and no idle-session compaction setting is listed. Plans: Not stated on the page.
+  - [https://geminicli.com/docs/reference/commands/](https://geminicli.com/docs/reference/commands/) (checked 2026-12-07): The /compress command replaces the chat context with a summary on demand. Plans: Not stated on the page.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: AGENTS.md section 8 (limits are configuration, not constants) read with competitor parity). Where a power surface compacts automatically, the threshold is a setting, not a constant, and background compaction cost is visible.
 
@@ -212,12 +267,16 @@ The person or admin can set how full the window gets before compaction, and some
 
 If one huge output refills the window after each summary, compaction stops and shows an error instead of looping.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/how-claude-code-works.md](https://code.claude.com/docs/en/how-claude-code-works.md): Auto-compaction stops after a few tries when a huge output keeps refilling context and shows an error. Apps: cli.
 - **Codex: unknown**
   - [https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan): Troubleshooting only: if context repeatedly auto-compacts, start a new chat with a summary. Apps: desktop.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 9 (no silent failures)). Compaction never loops. After a few tries it stops, says what filled the window, and suggests a way out.
 
@@ -242,7 +301,7 @@ If one huge output refills the window after each summary, compaction stops and s
 
 Durable instructions and the plan are put back after a summary, so a rule given only in chat is the part that can be lost.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/context-window.md](https://code.claude.com/docs/en/context-window.md): After compaction, project instructions, auto memory, plan, skill descriptions and up to five recent files are re-injected; invoked skills are capped at 5,000 tokens each, 25,000 total. Apps: cli.
@@ -250,6 +309,10 @@ Durable instructions and the plan are put back after a summary, so a rule given 
   - [https://code.claude.com/docs/en/costs.md](https://code.claude.com/docs/en/costs.md): A Compact instructions section in the instructions file tells compaction what to preserve. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/hooks.md](https://learn.chatgpt.com/docs/hooks.md): SessionStart hooks add developer context also after compaction. Apps: cli, desktop.
+- **Gemini CLI (legacy coding tool; its own docs say Antigravity CLI replaced it for unpaid and Google One users on 2026-06-18; Antigravity's docs do not cover this): partly**
+  - [https://geminicli.com/docs/cli/gemini-md/](https://geminicli.com/docs/cli/gemini-md/) (checked 2026-12-07): GEMINI.md instruction files are sent to the model with every prompt, so durable rules persist whatever happens to chat history, but the page says nothing about what is kept or restored after /compress. Plans: Not stated; Gemini CLI retired for unpaid and Google One users 2026-06-18.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/competitive-guidance.md:371 (load instructions within context budgets, separate durable guidance from task data)). After compaction the instruction files, active plan and pinned context are re-applied, and the person is told that chat-only instructions may be dropped.
 
@@ -275,12 +338,16 @@ Durable instructions and the plan are put back after a summary, so a rule given 
 
 The person picks a point in the chat and only the part before or after it is compressed.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/checkpointing.md](https://code.claude.com/docs/en/checkpointing.md): Summarize from here / up to here compresses the part after or before a chosen point into a summary; files unchanged; originals stay in the transcript. Apps: cli, ide.
 - **Codex: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (one competitor only)). Coding sessions can compress part of a session at a chosen message and keep the original text recoverable.
 
@@ -304,13 +371,17 @@ The person picks a point in the chat and only the part before or after it is com
 
 A readout of how full the window is, and in coding tools a breakdown by what fills it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (Claude chat shows warnings only): yes**
   - [https://code.claude.com/docs/en/context-window.md](https://code.claude.com/docs/en/context-window.md): /context shows usage by category with suggestions and which memory files loaded. Apps: cli.
   - [https://code.claude.com/docs/en/desktop.md](https://code.claude.com/docs/en/desktop.md): Context card or ring shows fullness by category; the ring also shows plan usage shared across Claude Code surfaces. Apps: desktop.
 - **ChatGPT; Codex: unknown**
   - [https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan): No context meter found for the chat product in the catalogue; per-chat credit use is shown in Usage and billing for credit-billed plans. Apps: desktop.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md:357 (Code surface carries context usage) and :268 (model, effort and context usage)). Code sessions show context fullness on every surface and can break it down by category. Chat warns before the window fills.
 
@@ -336,13 +407,17 @@ A readout of how full the window is, and in coding tools a breakdown by what fil
 
 A person can opt in or out of a 1M-token window on models that offer it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (and Claude chat, which sets windows by model): yes**
   - [https://code.claude.com/docs/en/context-window.md](https://code.claude.com/docs/en/context-window.md): A 1M window is selectable on supported models through a [1m] variant; availability varies by plan. Apps: cli.
   - [https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans](https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans): Some 1M access in Claude Code needs the [1m] suffix and usage credits enabled on Pro. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/models.md](https://learn.chatgpt.com/docs/models.md): Default windows can be raised to 1 million via model_context_window in config. Apps: cli, desktop.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): The 1M window is tied to the AI Pro and Ultra plans rather than a per-chat opt-in or opt-out. Plans: Pro, Ultra.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Where a model offers more than one window, the person can choose, with the cost effect stated.
 
@@ -367,13 +442,17 @@ A person can opt in or out of a 1M-token window on models that offer it.
 
 A very long pasted text turns into an attachment so it does not flood the composer or the window; it can be put back.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): On every plan, pastes over 10,000 characters become an attachment; Show in text field moves it back. Plans: all plans. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Long pastes convert to an attachment to protect the context window. Plans: All plans. Apps: web, desktop, ios, android.
+- **Gemini app (web and mobile): unknown**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): The attach-files page does not mention long pasted text turning into an attachment. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A paste over a set size becomes an attachment that can be put back into the message.
 
@@ -399,7 +478,7 @@ A very long pasted text turns into an attachment so it does not flood the compos
 
 Published limits on file size, file count, image size and upload rate for chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8241126-upload-files-to-claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude): Chat: 500 MB per file, up to 20 files per chat, images up to 8000x8000 pixels, PDFs up to 1000 pages; larger PDFs error as too large. Apps: web, desktop, ios, android.
@@ -407,6 +486,25 @@ Published limits on file size, file count, image size and upload rate for chat.
   - [https://help.openai.com/en/articles/8555545-uploading-files-and-audio-to-chatgpt](https://help.openai.com/en/articles/8555545-uploading-files-and-audio-to-chatgpt): 512 MB per document, 2M tokens per text file, about 50 MB per spreadsheet, 20 MB per image; 80 uploads per 3 hours (Free 3 per day); 25 GB storage per user. Plans: Free and paid. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Feb 13, 2026: up to 20 files per message. Apps: web.
   - [https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq](https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq): Images up to 20 MB; how many fit in a conversation depends on image size and text. Apps: web, ios, android.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Up to 10 files per prompt, 100 MB per file (videos 2 GB), video 5 minutes and audio 10 minutes (1 hour and 3 hours on Pro or Ultra), ZIPs of up to 10 files, code folders up to 5,000 files and 100 MB. Plans: No plan; higher media length on Pro and Ultra.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Per-plan limits are not shown on mobile; Chrome has no sensitive-file refusal (not found).
+
+Entry point: Composer attach button Size of the work: small.
+
+- web: built: plan-based size and count limits enforced on the server and shown in the composer ('Up to N files, X each')
+- mobile: validates against published plan limits but shows no limit text (grep found none)
+- desktop: not checked
+- cli: not checked
+- chrome: no sensitive-file refusal found
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/server/attachment-allowance.ts:107`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:971-974`; `apps/mobile/src/features/chat/utils/attachmentValidation.ts:35-47`
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md W04). Each attachable format either gives usable model input or an explicit unsupported or extraction-failed state. Type, size and count limits come from one canonical source, and a failed upload keeps the draft.
 
@@ -432,13 +530,17 @@ Published limits on file size, file count, image size and upload rate for chat.
 
 How an uploaded file reaches the model: whole text in the window, or part in a search index.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8241126-upload-files-to-claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude): Project files: text extraction only except multimodal PDFs; total content must fit the window. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/10166901-use-google-workspace-connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors): Several Drive files can be added if they fit in context; only text is extracted, not images. Apps: web, desktop.
 - **ChatGPT (Enterprise help page): yes**
   - [https://help.openai.com/en/articles/10029836-optimizing-file-uploads-in-chatgpt-enterprise](https://help.openai.com/en/articles/10029836-optimizing-file-uploads-in-chatgpt-enterprise): On a 128k window, up to 110k document tokens go in context (55k split among several documents) and the rest goes to a private vector index; about 350 mixed pages fill it. Plans: Enterprise. Apps: web.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Attached content is read inside the context window, and very large uploads can lead to missed details; Drive files need History on and Workspace connected. Plans: All; Drive import needs History.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/experience-contract.md W04 (explicit extraction-failed state)). The product states how attachments are used: whole in the window, or searched when too large, and says when a file was only partly read.
 
@@ -464,13 +566,17 @@ How an uploaded file reaches the model: whole text in the window, or part in a s
 
 Project files that fit are in context; when they do not, the product searches them instead.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects](https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects): When project knowledge nears the limit Claude switches to retrieval, expanding capacity up to 10x, with a visible indicator and a project knowledge search tool call. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/9517075-what-are-projects](https://support.claude.com/en/articles/9517075-what-are-projects): Context is not shared across chats unless added to knowledge. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/8555545-uploading-files-and-audio-to-chatgpt](https://help.openai.com/en/articles/8555545-uploading-files-and-audio-to-chatgpt): Project file counts per plan: Free 5, Go and Plus 25, Edu, Pro, Business, Enterprise 40. The catalogue does not describe a window-to-search switch for projects. Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini notebooks: unknown**
+  - [https://support.google.com/gemini/answer/16972047](https://support.google.com/gemini/answer/16972047) (checked 2026-12-07): Notebooks accept up to 600 sources depending on plan; how sources are retrieved when they exceed the window is not described. Plans: Depends on Google AI plan.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Project knowledge stays usable beyond the window by retrieval, with a visible sign that retrieval is on and a citation to the file part used.
 
@@ -496,13 +602,17 @@ Project files that fit are in context; when they do not, the product searches th
 
 Before each turn the product chooses what to send (instructions, project blocks, past chats, memories) within the budget, and can show what shaped a reply.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/context-window.md](https://code.claude.com/docs/en/context-window.md): Instructions, auto memory, tool names and skill descriptions load before the first prompt; path-scoped rules load when matching files are read. Apps: cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): May 5, 2026: a Sources icon shows the memories, past chats, custom instructions, and for Plus and Pro library files and Gmail that shaped a reply, with correct, delete or not-relevant actions. Plans: Free, Go, Plus, Pro. Apps: web.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Shared window also holds system instructions, memories and reasoning. Plans: Free, Go, Plus, Pro. Apps: web.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/16598469](https://support.google.com/gemini/answer/16598469) (checked 2026-12-07): You can ask Gemini whether it used info from past chats; used past chats are labelled Previous chats in Sources and related content. Plans: Personal account, 18+, Keep Activity on.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md:371 (instructions loaded within context budgets, separate from untrusted text); AGENTS.md section 6 (no silent cross-boundary routing)). Each turn sends only what fits and is allowed, and the person can see which sources were included or left out.
 
@@ -528,12 +638,16 @@ Before each turn the product chooses what to send (instructions, project blocks,
 
 Stored summaries stay valid only for the messages they cover, and summaries of outside content are fenced so they are not treated as instructions. Neither competitor documents this.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - no page found in the saved documentation
 - **ChatGPT: no**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: AGI-only; AGENTS.md section 6 (fail closed)). An edited or deleted message invalidates the summary that covered it, and a summary of tool or web content is marked untrusted.
 
@@ -558,7 +672,7 @@ Stored summaries stay valid only for the messages they cover, and summaries of o
 
 Fork a conversation at a chosen message into a new chat or branch, keeping the original.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat); Claude Code: partly**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Editing an earlier message makes a separate chat version with its own artifacts. Apps: web, desktop.
@@ -566,6 +680,10 @@ Fork a conversation at a chosen message into a new chat or branch, keeping the o
 - **ChatGPT; Codex: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Sep 4, 2025: the message menu lets you fork a conversation from that point (Branch in new chat). Plans: Free, Go, Plus, Pro. Apps: web.
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): Desktop: fork a chat from an earlier message to try another approach. Apps: desktop.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Branch in a new chat sits in the menu below a response and leaves the original chat unchanged. Plans: Personal account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A person can branch from any message, and the branch starts with only the context up to that point.
 
@@ -591,12 +709,16 @@ Fork a conversation at a chosen message into a new chat or branch, keeping the o
 
 Change a sent message, including one with attachments, and the chat re-runs from there.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Editing an earlier message makes a separate chat version. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Feb 27, 2026 and Jun 8, 2026: web and iOS edit prompts that include image attachments. Apps: web, ios, android.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Editing a previous prompt regenerates the response; editing a prompt that carries attachments is not described. Plans: Signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). An edit re-runs from that point with the original attachments kept, and the later turns are kept as a viewable earlier version.
 
@@ -621,13 +743,17 @@ Change a sent message, including one with attachments, and the chat re-runs from
 
 Start from empty context, or go back to an earlier turn with code and conversation restored.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/checkpointing.md](https://code.claude.com/docs/en/checkpointing.md): Every prompt snapshots file edits; the 100 most recent checkpoints keep snapshots and are saved with the conversation, so rewind works after resuming. Apps: cli, ide.
   - [https://support.claude.com/en/articles/14553413-claude-code-cheatsheet](https://support.claude.com/en/articles/14553413-claude-code-cheatsheet): /clear wipes chat history but keeps project memory. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **Codex: partly**
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Fork, resume, archive, unarchive, delete and rename threads. Apps: cli, desktop, ide.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): New chat starts empty; rewinding conversation and code to an earlier turn is not described (Canvas has doc version stepping). Plans: All.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 9 (code gets a checkpoint)). Coding sessions can clear context and rewind code, conversation or both to an earlier prompt.
 
@@ -652,12 +778,31 @@ Start from empty context, or go back to an earlier turn with code and conversati
 
 Delegated work runs in a separate window and returns only a summary, keeping the main chat small.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/tools-reference.md](https://code.claude.com/docs/en/tools-reference.md): The Agent tool spawns a subagent with a separate context window; only the final result returns to the parent. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/long-running-work.md](https://learn.chatgpt.com/docs/long-running-work.md): Each chat keeps its own context and goal; worktrees give parallel chats separate checkouts. Apps: desktop.
+- **Gemini CLI (not the consumer app): yes**
+  - [https://geminicli.com/docs/core/subagents/](https://geminicli.com/docs/core/subagents/) (checked 2026-12-07): Subagents run in a separate context loop to save tokens in the main history and report their result back to the main agent; they are on by default. Plans: Not stated on the page.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Web chat, cloud code, mobile and Chrome cannot run subagents with their own context.
+
+Entry point: CLI subagent task tool; subagent view in local sessions and VS Code Size of the work: large.
+
+- web: not built in web chat or cloud code: no model-callable subagent tool under apps/web/lib; web only shows subagent threads of a local session
+- mobile: not found
+- desktop: not checked
+- cli: built: own conversation per child, audited
+- chrome: not found
+- vscode: shows child tasks (ChatStateManager.ts:567)
+
+- Code (re-traced 2026-12-12): `apps/cli/src/subagent.rs:138`; `apps/cli/src/agent/chat.rs:3152`; `apps/web/features/code/components/LocalSessionPanel.tsx:171`; `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:567`
 
 **AGI requirement** (inferred; source: competitor parity). Delegated agents work in a separate window and return a summary, with their token use counted.
 
@@ -682,12 +827,16 @@ Delegated work runs in a separate window and returns only a summary, keeping the
 
 Scripts can run before or after compaction, and may block it or add summary instructions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/hooks.md](https://code.claude.com/docs/en/hooks.md): PreCompact can block compaction or add summary instructions; PostCompact receives the summary. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/hooks.md](https://learn.chatgpt.com/docs/hooks.md): Pre and PostCompact hooks run before and after, with manual or auto trigger. Apps: cli, desktop.
+- **Gemini CLI (legacy coding tool; replaced by Antigravity CLI for unpaid and Google One users on 2026-06-18 per its docs); Antigravity hook events not read: partly**
+  - [https://geminicli.com/docs/hooks/reference/](https://geminicli.com/docs/hooks/reference/) (checked 2026-12-07): A PreCompress hook runs before history is summarized, but it is advisory only: it can show a message and cannot block compression or add summary instructions. Plans: Not stated; Gemini CLI retired for unpaid and Google One users 2026-06-18.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Developer surfaces expose compaction hook events.
 
@@ -712,12 +861,16 @@ Scripts can run before or after compaction, and may block it or add summary inst
 
 Long chats stay fast and navigable.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jun 8, 2026: chats over five responses get a table of contents. Aug 21, 2026: long conversations load in smaller sections (rolling out). Apps: web.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (inferred; source: competitor parity). A long chat renders only what is visible and offers a way to jump through it.
 
@@ -742,13 +895,17 @@ Long chats stay fast and navigable.
 
 Longer chats, big attachments and tool use spend the plan's allowance faster, and the product says so.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9797557-usage-limit-best-practices](https://support.claude.com/en/articles/9797557-usage-limit-best-practices): Message length, attachment size, conversation length, tool use, model and effort all affect how fast limits are used. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/10684626-enable-and-use-web-search](https://support.claude.com/en/articles/10684626-enable-and-use-web-search): On Free, a fetched article enters context and can use much of the limit. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Limits are compute-based and depend on prompt complexity, models and features used and chat length; heavy tasks such as Deep Research use more. Plans: All; multiples 2x Plus, 4x Pro, 5x or 20x Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: owner decision recorded in project memory: Free usage screens show only Upgrade; docs/product/commercial.md not read in detail). The product explains that long chats cost more and uses compaction to bound the cost. Free accounts see only Upgrade, never meters.
 
@@ -773,12 +930,17 @@ Longer chats, big attachments and tool use spend the plan's allowance faster, an
 
 The product retrieves earlier chats to ground a new turn. This overlaps the memory topic.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9797557-usage-limit-best-practices](https://support.claude.com/en/articles/9797557-usage-limit-best-practices): Paid plans can search earlier conversations and use memory and project summaries to avoid repeating context. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jan 15, 2026: with reference chat history on, Plus and Pro retrieve specifics from past chats and show the chats used as sources. Plans: Plus, Pro. Apps: web.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/16598469](https://support.google.com/gemini/answer/16598469) (checked 2026-12-07): With Memory on, Gemini uses past chats to personalise answers; needs Keep Activity, age 18+, personal account, not in Live chats. Plans: Personal account.
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Gemini can look up earlier chats by topic or time frame on request. Plans: Personal account, 18+.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 6 (Local, BYOK and managed cloud are separate trust boundaries)). Past chats can ground a turn only when the person allows it, never from temporary or deleted chats, and never from Local into cloud.
 

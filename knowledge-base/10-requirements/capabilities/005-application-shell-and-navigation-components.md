@@ -153,7 +153,7 @@ revision: "f51d16e747"
 
 **Item overflow menu.** Each row has an overflow (⋯) menu with its actions (share, rename, pin, archive, move, delete).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code partial, Chrome done
 - Feature: [F005-06 Row actions: menu, rename, reorder and move](../../20-features/005-application-shell-and-navigation-components/F005-06-row-actions-menu-rename-reorder-and-move.md)
 
 ## S5.21

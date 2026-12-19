@@ -6,7 +6,7 @@ aliases: ["Footnotes", "S20.14", "footnote reference [^1]", "Footnotes section"]
 area: "20 Markdown and text rendering"
 available_on: ["web", "desktop", "mobile", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S20.14"]
 depends_on: ["SYS-shared-ui-and-design", "SYS-chat-turn-pipeline", "file:packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | built | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

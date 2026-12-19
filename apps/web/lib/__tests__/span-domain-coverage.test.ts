@@ -186,7 +186,7 @@ describe('span domain coverage', () => {
         turnId: '11111111-1111-4111-8111-111111111111',
         stepIndex: 0,
         decision: 'approve',
-        planTier: 'pro',
+        planTier: 'premium',
       }),
     ).rejects.toThrow();
 

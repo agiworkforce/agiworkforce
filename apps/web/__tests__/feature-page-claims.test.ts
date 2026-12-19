@@ -211,11 +211,11 @@ describe('/agi-work, the plan', () => {
 
   /**
    * packages/contracts/types/src/billing-catalog.ts maps `agi_work` to
-   * PRO_TIERS, and ChatComposerNew.tsx renders the Chat | AGI Work control only
+   * PREMIUM_AND_ABOVE_TIERS, and ChatComposerNew.tsx renders the Chat | AGI Work control only
    * when `canUseBillingPlanCapability(tier, 'agi_work')` holds.
    */
   it('keeps the plan gate on the entry paid plan and above', () => {
-    expect(collapsed(AGI_WORK)).toContain(`\${BILLING_PLAN_PRICING.pro.label} plans and above`);
+    expect(collapsed(AGI_WORK)).toContain(`\${BILLING_PLAN_PRICING.premium.label} plans and above`);
   });
 
   /**
@@ -252,7 +252,7 @@ describe('/agi-code, session forking', () => {
 describe(`/agi-code, ${CLOUD} on the developer surfaces`, () => {
   /**
    * packages/contracts/types/src/billing-catalog.ts maps `developer_surfaces`
-   * to PRO_TIERS, and apps/web/lib/free-chat-surface-policy.ts puts the CLI and
+   * to PREMIUM_AND_ABOVE_TIERS, and apps/web/lib/free-chat-surface-policy.ts puts the CLI and
    * VS Code under that capability, so neither is open to a Free account.
    */
   it('names the plans from the catalog instead of calling it open by default', () => {

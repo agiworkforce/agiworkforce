@@ -3,7 +3,8 @@ id: "COMP-research"
 type: "competitor-trace"
 title: "Deep research"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,50 +14,71 @@ Both leaders offer a plan-first, cited, multi-step research mode. ChatGPT adds e
 
 **How the products divide this topic.** Claude (chat) research is documented on support.claude.com. Claude Code (code.claude.com) is a separate coding tool. It ships a bundled /deep-research workflow and web search and fetch tools; chat Claude uses the same /deep-research command name (ch05:55). ChatGPT deep research is documented on help.openai.com. Pages on learn.chatgpt.com describe Codex (the coding tool) and ChatGPT Work. Codex has web search modes, and the catalogue shows no standalone Codex research report. Plan limits: Claude Research is paid only (Pro, Max, Ultra, Team, Enterprise). ChatGPT deep research is limited on Free and Go, included on Plus, maximum on Pro; Enterprise and Edu have caps; Business, Enterprise and Edu use credits. All competitor evidence was reviewed 2026-11-22 from the catalogue only. AGI evidence is code reading, except web-search runs in the web scorecard.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-research-01](#cap-research-01) | Start a deep research run | yes | yes | partly built | code inspected only |
-| [CAP-research-02](#cap-research-02) | Review and edit the research plan before it runs | unknown | yes | partly built | code inspected only |
-| [CAP-research-03](#cap-research-03) | Clarifying questions before research | unknown | partly | unknown | not verified |
-| [CAP-research-04](#cap-research-04) | Choose research sources: web, uploads, connected apps | partly | yes | partly built | code inspected only |
-| [CAP-research-05](#cap-research-05) | Restrict research to chosen websites | unknown | yes | partly built | code inspected only |
-| [CAP-research-06](#cap-research-06) | Research through connected apps (read-only) | yes | yes | partly built | code inspected only |
-| [CAP-research-07](#cap-research-07) | Research on phones | partly | partly | partly built | code inspected only |
-| [CAP-research-08](#cap-research-08) | Steer, pause, resume or cancel a run in progress | unknown | yes | partly built | seen failing by a person |
-| [CAP-research-09](#cap-research-09) | Live progress and activity view | unknown | yes | built | code inspected only |
-| [CAP-research-10](#cap-research-10) | Cited report with outline and full-screen reader | yes | yes | partly built | code inspected only |
-| [CAP-research-11](#cap-research-11) | Export a research report | unknown | yes | partly built | code inspected only |
-| [CAP-research-12](#cap-research-12) | Research history, reopen and rerun | unknown | partly | partly built | code inspected only |
-| [CAP-research-13](#cap-research-13) | Research allowance, cost estimate and limits | partly | yes | partly built | code inspected only |
-| [CAP-research-14](#cap-research-14) | Plan access for research | yes | yes | built | code inspected only |
-| [CAP-research-15](#cap-research-15) | Which model runs research | yes | yes | built | code inspected only |
-| [CAP-research-16](#cap-research-16) | Web search with citations | yes | yes | partly built | seen working by a person |
-| [CAP-research-17](#cap-research-17) | Citation display and sources panel | yes | yes | partly built | seen failing by a person |
-| [CAP-research-18](#cap-research-18) | Claim cross-checking in research | yes | unknown | not built | not verified |
-| [CAP-research-19](#cap-research-19) | Delegated and parallel research agents | yes | unknown | unknown | not verified |
-| [CAP-research-20](#cap-research-20) | Page fetch and reading a pasted link | yes | unknown | built | code inspected only |
-| [CAP-research-21](#cap-research-21) | Search modes cached, live and off for coding tools | yes | yes | partly built | not verified |
-| [CAP-research-22](#cap-research-22) | Research inside projects | yes | yes | unknown | seen failing by a person |
-| [CAP-research-23](#cap-research-23) | Company knowledge across connected tools | yes | yes | not built | not verified |
-| [CAP-research-24](#cap-research-24) | Admin controls for research and web access | partly | yes | partly built | code inspected only |
-| [CAP-research-25](#cap-research-25) | Proactive read-only research | unknown | yes | not built | not verified |
-| [CAP-research-26](#cap-research-26) | Completion notice and scheduled research | unknown | unknown | partly built | code inspected only |
-| [CAP-research-27](#cap-research-27) | Report to interactive page and other outputs | unknown | unknown | partly built | code inspected only |
-| [CAP-research-28](#cap-research-28) | Specialist research: science, clinical and shopping | yes | yes | not built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-research-01](#cap-research-01) | Start a deep research run | yes | yes | yes | built | code inspected only |  |
+| [CAP-research-02](#cap-research-02) | Review and edit the research plan before it runs | unknown | yes | yes | partly built | code inspected only |  |
+| [CAP-research-03](#cap-research-03) | Clarifying questions before research | unknown | partly | unknown | built | not verified |  |
+| [CAP-research-04](#cap-research-04) | Choose research sources: web, uploads, connected apps | partly | yes | yes | partly built | code inspected only |  |
+| [CAP-research-05](#cap-research-05) | Restrict research to chosen websites | unknown | yes | unknown | partly built | code inspected only |  |
+| [CAP-research-06](#cap-research-06) | Research through connected apps (read-only) | yes | yes | yes | built | code inspected only |  |
+| [CAP-research-07](#cap-research-07) | Research on phones | partly | partly | partly | partly built | code inspected only |  |
+| [CAP-research-08](#cap-research-08) | Steer, pause, resume or cancel a run in progress | unknown | yes | unknown | partly built | seen failing by a person |  |
+| [CAP-research-09](#cap-research-09) | Live progress and activity view | unknown | yes | unknown | built | code inspected only |  |
+| [CAP-research-10](#cap-research-10) | Cited report with outline and full-screen reader | yes | yes | yes | built | code inspected only |  |
+| [CAP-research-11](#cap-research-11) | Export a research report | unknown | yes | partly | partly built | code inspected only |  |
+| [CAP-research-12](#cap-research-12) | Research history, reopen and rerun | unknown | partly | partly | partly built | code inspected only |  |
+| [CAP-research-13](#cap-research-13) | Research allowance, cost estimate and limits | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-research-14](#cap-research-14) | Plan access for research | yes | yes | yes | built | code inspected only |  |
+| [CAP-research-15](#cap-research-15) | Which model runs research | yes | yes | partly | built | code inspected only |  |
+| [CAP-research-16](#cap-research-16) | Web search with citations | yes | yes | yes | partly built | seen working by a person | All three leaders have this: build now |
+| [CAP-research-17](#cap-research-17) | Citation display and sources panel | yes | yes | yes | partly built | seen failing by a person | All three leaders have this: build now |
+| [CAP-research-18](#cap-research-18) | Claim cross-checking in research | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-research-19](#cap-research-19) | Delegated and parallel research agents | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-research-20](#cap-research-20) | Page fetch and reading a pasted link | yes | unknown | unknown | built | code inspected only |  |
+| [CAP-research-21](#cap-research-21) | Search modes cached, live and off for coding tools | yes | yes | unknown | partly built | not verified |  |
+| [CAP-research-22](#cap-research-22) | Research inside projects | yes | yes | partly | built | seen failing by a person |  |
+| [CAP-research-23](#cap-research-23) | Company knowledge across connected tools | yes | yes | partly | partly built | not verified |  |
+| [CAP-research-24](#cap-research-24) | Admin controls for research and web access | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-research-25](#cap-research-25) | Proactive read-only research | unknown | yes | partly | not built | not verified |  |
+| [CAP-research-26](#cap-research-26) | Completion notice and scheduled research | unknown | unknown | partly | partly built | code inspected only |  |
+| [CAP-research-27](#cap-research-27) | Report to interactive page and other outputs | unknown | unknown | yes | partly built | code inspected only |  |
+| [CAP-research-28](#cap-research-28) | Specialist research: science, clinical and shopping | yes | yes | unknown | not built | not verified |  |
+| [CAP-research-29](#cap-research-29) | Double-check a reply against Google Search | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-research-30](#cap-research-30) | Notebooks as Deep Research sources | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-research-31](#cap-research-31) | Interactive visuals and simulators inside research reports | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-research-01 Start a deep research run
 
 A visible entry point that switches a message into a multi-step research run that searches, reads and writes a cited report.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11088861-use-research-on-claude](https://support.claude.com/en/articles/11088861-use-research-on-claude): A plus-menu Research toggle makes Claude run chained multi-step searches over the web and enabled connectors and produce a cited report; needs web search on. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude): Type /deep-research or choose Research under the plus button; Claude searches the web automatically when helpful, with no toggle. Plans: rolling out. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Three entry points: typing /Deepresearch, choosing Deep research in the + tools menu, or from the sidebar menu. Plans: Varies by plan; limited on Free and Go, included on Plus, maximum on Pro (https://chatgpt.com/pricing). Apps: web.
+- **Gemini app (web; also listed for mobile): yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Deep Research is chosen from the Add Files menu in the prompt box and turns a question into a multi-step research report. Plans: All users (Thinking model); Pro and Ultra add the Pro model and higher limits; 18+.
+  - [https://gemini.google/overview/deep-research/](https://gemini.google/overview/deep-research/) (checked 2026-12-07): The overview page lists Deep Research on desktop and mobile in 150 countries and 45+ languages. Plans: Plan not stated on the page.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Free accounts cannot start it (off by decision D-2026-12-01-05); the CLI, VS Code and Chrome have no entry.
+
+Entry point: Composer + menu > Research (paid plans) Size of the work: small.
+
+- web: Research row in the composer plus menu; Free sees an Upgrade row, paid toggles it
+- mobile: Research toggle in AddToChatSheet (cloud mode, canUseDeepResearch)
+- desktop: shows hosted web
+- cli: no entry (plans.rs lists deep_research only as a plan feature name)
+- chrome: no entry found
+- vscode: no entry found
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:726`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6254`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6274`; `apps/mobile/src/features/chat/components/AddToChatSheet.tsx:237-243`; `packages/contracts/types/src/billing-catalog.ts:347`; `docs/decisions/2026-12-01-free-and-plan-limits.md:40`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/experience-contract.md line 340 lists a tool/research/search selector). Every app that can reach AGI servers offers a clear Deep research entry in the composer. It starts a research run, not a normal chat turn.
 
@@ -83,13 +105,17 @@ A visible entry point that switches a message into a multi-step research run tha
 
 Before searching, the product shows the planned steps and lets the user edit them, then approve.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Describe the outcome, review and edit a proposed plan, follow progress and interrupt to change focus or sources; yields a cited report. Plans: Varies by plan. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Feb 10, 2026: limit research to chosen websites and connected apps, edit the plan beforehand, adjust direction while running, view fullscreen report from a sidebar entry. Plans: Free, Go, Plus, Pro. Apps: web.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Gemini shows a research plan after the prompt, the user can click Edit plan, then Start research. Plans: All users.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md line 781 (W08 Research: review the plan before approved work begins; cancellation stops new side effects)). Show an editable plan before any search or paid work begins. Cancelling at the plan stops all side effects.
 
@@ -115,12 +141,16 @@ Before searching, the product shows the planned steps and lets the user edit the
 
 The product asks the user short questions to narrow the task before it starts researching.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Nov 24, 2025: shopping research uses clarifying questions, deep research and memory for a personalized buyer's guide. The catalogue does not describe clarifying questions for general deep research. Plans: Free, Go, Plus, Pro. Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): The page describes a plan to edit but does not mention clarifying questions before the run.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (proposed; source: checklist item 82 in docs/product/competitive-guidance.md; no project document requires it). A run may ask clarifying questions before searching, and the user can skip them.
 
@@ -146,12 +176,16 @@ The product asks the user short questions to narrow the task before it starts re
 
 The user picks which sources a run may use, such as the open web, uploaded files and connected apps.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11088861-use-research-on-claude](https://support.claude.com/en/articles/11088861-use-research-on-claude): Research searches the web and enabled connectors; it needs web search on. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Defaults to public web and uploaded files; supported connected apps (for example Google Drive, SharePoint) read-only; Sites > Manage sites can restrict to given domains or prioritize them. Apps: web.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): A Sources control lets the user keep Google Search, add Gmail and Drive, attach uploaded files or add NotebookLM notebooks, and deselect Search to limit sources. Plans: All users; Gmail and Drive need the Workspace connected app.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md line 781 (allowed source controls are enforced, not just included in a prompt)). Before and during a run, the user chooses web, uploaded files and connected apps. The server enforces the choice; a prompt hint is not enough.
 
@@ -178,13 +212,17 @@ The user picks which sources a run may use, such as the open web, uploaded files
 
 The user limits a run to named sites or tells it to prefer them.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Sites > Manage sites can restrict to given domains or prioritize them. Apps: web.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Focus on chosen websites and connected apps, redesigned sidebar entry, create and edit the plan, adjust mid-run, fullscreen report view. Plans: Enterprise, Edu. Apps: web.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): The only restriction described is turning Google Search off; limiting a run to named websites is not mentioned.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md line 781 (allowed source controls are enforced)). A run can be limited to, or steered towards, chosen domains and the run must obey it.
 
@@ -210,7 +248,7 @@ The user limits a run to named sites or tells it to prefer them.
 
 Research reads data from apps such as Drive, Gmail, Slack or GitHub that the user connected, and cites it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11088861-use-research-on-claude](https://support.claude.com/en/articles/11088861-use-research-on-claude): During research Claude calls enabled connector tools automatically, including Gmail, Calendar and Docs. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop.
@@ -218,6 +256,24 @@ Research reads data from apps such as Drive, Gmail, Slack or GitHub that the use
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes](https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes): Deep research can use Drive, SharePoint, Dropbox, Box, Outlook, Gmail, Calendar, Linear, GitHub, HubSpot and Teams; Drive sync gives semantic search with admin scoping. Plans: Business, Enterprise, Edu. Apps: web.
   - [https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt): Deep research can use custom apps for read/fetch actions but not write actions. Apps: web.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Gmail and Drive can be chosen as sources once the Google Workspace app is connected, and charts or simulators are not available when they are used. Plans: All users with Workspace connected.
+  - [https://gemini.google/overview/deep-research/](https://gemini.google/overview/deep-research/) (checked 2026-12-07): The overview adds Chat as an optional Workspace source, which the help page does not list.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Only the 13 released connectors can feed research while CONNECTOR_RELEASE_STATE is coming_soon.
+
+Entry point: Run Deep Research with a released connector connected Size of the work: small.
+
+- web: Research reads connectors only through their search and fetch tools (constants SEARCH_TOOL and FETCH_TOOL), so write tools are not called; limited to the 13 released connectors
+- mobile: not checked
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/services/research-connector-source-service.ts:14-15`; `apps/web/app/api/llm/v1/chat/completions/lib/research-sources.ts:182`; `apps/web/features/chat/components/research/ResearchActivity.tsx:204`; `packages/contracts/types/src/connector-release.ts:13-29`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md line 175 says connected apps can take part in search and deep research subject to plan, region, role, workspace, interface, route and connection policy). Research may read connected apps the user enabled for the run, and must never run write actions. Each source is cited.
 
@@ -244,12 +300,17 @@ Research reads data from apps such as Drive, Gmail, Slack or GitHub that the use
 
 What research does on phones: whether the web-only or full set of sources is used.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11088861-use-research-on-claude](https://support.claude.com/en/articles/11088861-use-research-on-claude): Research started in the mobile app searches the web only without error; use web or Desktop to include connectors, and local MCP servers are never used. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Plan, sources and cited report are listed for web, ios and android; the catalogue does not say whether mobile uses connectors. Plans: Varies by plan. Apps: web, ios, android.
+- **Gemini mobile app: partly**
+  - [https://gemini.google/overview/deep-research/](https://gemini.google/overview/deep-research/) (checked 2026-12-07): Deep Research is offered on mobile and notifies the user when finished. Plans: Plan not stated.
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Start steps are written for the computer; the mobile notification on completion is described but which sources work on phones is not.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor behaviour is a silent skip on Claude; AGI's own explicit-boundary requirement). If a phone run uses fewer sources than the web, it says which sources were left out. It never skips them silently.
 
@@ -275,13 +336,17 @@ What research does on phones: whether the web-only or full set of sources is use
 
 While a run works, the user adds guidance, pauses, resumes or cancels without starting over.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Nov 5, 2025: for deep research or Pro runs, click update in the sidebar and send new info without restarting. Apps: web.
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Follow progress and interrupt to change focus or sources. Plans: Varies by plan. Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): The user can leave the chat while it runs; steering, pausing or cancelling a run is not described.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md line 781 (cancellation stops new side effects; resume an interrupted report without rerunning completed actions unnecessarily)). A running run accepts new guidance and changes course. Cancel stops new side effects. An interrupted run resumes without redoing completed actions.
 
@@ -308,12 +373,16 @@ While a run works, the user adds guidance, pauses, resumes or cancels without st
 
 A view of the run's phase, searches, sources and time while it works.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Fullscreen report with table of contents, sources used and activity history; downloadable as Markdown, Word or PDF. Apps: web.
+- **Gemini app: unknown**
+  - [https://gemini.google/overview/deep-research/](https://gemini.google/overview/deep-research/) (checked 2026-12-07): The overview names four stages (planning, searching, reasoning, reporting) but the pages do not describe a live activity view.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/competitive-guidance.md item 85 (progress, visited sources, no fabricated activity)). Show phase, search and source counts, elapsed time and a timeline of steps, with no invented activity.
 
@@ -339,12 +408,30 @@ A view of the run's phase, searches, sources and time while it works.
 
 The finished report opens in a reader with title, summary, sections, linked citations and a source list.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11088861-use-research-on-claude](https://support.claude.com/en/articles/11088861-use-research-on-claude): Research produces a cited report from chained multi-step searches. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Fullscreen report with table of contents, sources used and activity history. Apps: web.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): A finished report opens in the Canvas panel where it can be shared, exported, read and turned into other formats. Plans: All users.
+  - [https://support.google.com/gemini/answer/14143489](https://support.google.com/gemini/answer/14143489) (checked 2026-12-07): A Sources button opens a right-hand panel of links and inline citations tie links to statements. Plans: Signed in.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: The report shows no conflicting-evidence section and takes no attachments; the CLI, VS Code and Chrome have no reader.
+
+Entry point: Open a finished research report in chat or the reports gallery Size of the work: medium.
+
+- web: ResearchReportView has a table of contents and a full-screen reader; reports gallery
+- mobile: ReportsScreen
+- desktop: shows hosted web
+- cli: no reader
+- chrome: no reader
+- vscode: no reader
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/research/ResearchReportView.tsx:468`; `apps/web/features/chat/components/research/ResearchReportView.tsx:579`; `apps/web/features/chat/components/research/ResearchReportView.tsx:711`; `apps/mobile/src/features/research/ReportsScreen.tsx`
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md line 781 (W08)). Every factual claim in a report has supporting evidence or an explicit uncertainty note, and each citation resolves to the supporting material.
 
@@ -371,13 +458,18 @@ The finished report opens in a reader with title, summary, sections, linked cita
 
 Download a finished report as Markdown, Word or PDF with citations kept.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Share icon > Download as PDF yields formatted reports with tables, images and linked citations, for new and past reports. Apps: web.
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Downloadable as Markdown, Word or PDF. Apps: web.
+- **Gemini app (web), Canvas panel Share and export: partly**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Reports can be exported to Google Docs, copied or shared; PDF export is not mentioned. Plans: All users.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas content can go to Docs or Slides, Slides can be saved as PDF, and documents with LaTeX can be exported as PDF. Plans: Not plan-stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md line 781 (export and reopen the report with sources intact)). A report exports to common formats and the export keeps citations and the source list.
 
@@ -403,12 +495,16 @@ Download a finished report as Markdown, Word or PDF with citations kept.
 
 A list of past reports that can be reopened, plus refresh or rerun.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes](https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes): Legacy deep research mode was removed; current deep research and past results remain. Plans: All plans.
+- **Gemini app: partly**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Past reports are under Recent in the sidebar when History is on; rerunning or refreshing is not described. Plans: All users.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity for reopening; refresh and rerun is an AGI addition). Past reports are listed and reopen with their sources. A finished report can be refreshed or rerun.
 
@@ -434,7 +530,7 @@ A list of past reports that can be reopened, plus refresh or rerun.
 
 Show how many research runs or credits are left, and warn about cost before starting.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11088861-use-research-on-claude](https://support.claude.com/en/articles/11088861-use-research-on-claude): Research follows normal limits but consumes them faster because of many sources. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
@@ -442,6 +538,11 @@ Show how many research runs or credits are left, and warn about cost before star
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): In-product counter shows remaining tasks; fixed monthly allowances reset 30 days after first use; availability varies by country. Plans: Varies by plan. Apps: web.
   - [https://help.openai.com/en/articles/11481834-chatgpt-rate-card-business-enterpriseedu-credit-based-pricing](https://help.openai.com/en/articles/11481834-chatgpt-rate-card-business-enterpriseedu-credit-based-pricing): Deep research 50 credits per task; Edu gets 5 deep research queries per rolling 24 hours. Plans: Business, Enterprise, Edu.
+- **Gemini app: partly**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Daily and concurrent request limits apply and Gemini warns when the user nears the daily limit. Plans: Pro and Ultra get higher limits.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Deep Research is rated High cost against shared plan limits, with exact counts under Settings and Usage limits. Plans: Free standard; Plus 2x; Pro 4x; Ultra more.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-15-founder-decisions.md line 207 (deep research meters provider search cost by the existing policy; limits are config)). Research allowance and cost come from the one AGI Subscription system. Each app shows remaining allowance before a run starts and warns when a run is large. Limits are configuration, not constants. Free users see only an Upgrade prompt, not meters.
 
@@ -468,12 +569,17 @@ Show how many research runs or credits are left, and warn about cost before star
 
 Which plans include research.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://claude.com/pricing](https://claude.com/pricing): Research is paid only; artifacts, connectors, voice, web search and memory are on every plan. Plans: Free, Pro, Max, Ultra. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Deep research by plan: limited on Free and Go; included on Plus; maximum on Pro. Apps for deep research limited on Free and Go, full on Plus and Pro. Plans: Free, Go, Plus, Pro. Apps: web, ios, android.
+- **Gemini app: yes**
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): The plan grid shows a checkmark for Deep Research under no plan, Plus, Pro and Ultra. Plans: Free, Plus, Pro, Ultra.
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Everyone can use the Thinking model for reports; Pro and Ultra can pick Pro, and Ultra reports can include visuals. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-11 (Research on Pro, Max, Team and Enterprise; server refuses what the document denies)). Research access comes from the capability document; every app reads it and the server refuses a request the document denies.
 
@@ -499,12 +605,16 @@ Which plans include research.
 
 Whether the user's chosen model is used for research, or the product fixes one.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11088861-use-research-on-claude](https://support.claude.com/en/articles/11088861-use-research-on-claude): Research ignores the chat's chosen model and runs on a fixed top model with a fallback; Team and Enterprise members whose admin disabled both models cannot use research. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Runs on the latest model by default; users may pick a legacy model. Apps: web.
+- **Gemini app: partly**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): The user chooses between Thinking and, on Pro and Ultra, Pro for reports; other models are not offered. Plans: Free: Thinking; Pro/Ultra: Pro.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: model agnostic and provider agnostic requirements in the task brief; the gate itself is project code). Research works with any model that declares the research capability, or a tool-capable model with a large enough context window. The user sees which model ran it.
 
@@ -530,13 +640,32 @@ Whether the user's chosen model is used for research, or the product fixes one.
 
 The assistant searches the live web and answers with inline citations and a source list.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10684626-enable-and-use-web-search](https://support.claude.com/en/articles/10684626-enable-and-use-web-search): Claude searches the live web, shows a searching indicator and answers with citations, links and quotes. Plans: All plans. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/11095361-when-should-i-use-web-search-extended-thinking-and-research](https://support.claude.com/en/articles/11095361-when-should-i-use-web-search-extended-thinking-and-research): Web search suits quick lookups of one or two calls; research suits five-plus-call reports over one to three minutes. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt](https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt): Available to signed-out users and every plan within usage limits; auto-triggered or via Search or / in the composer; inline citations, a Sources list and maps on iOS and Android. Plans: All plans. Apps: web, ios, android.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/14143489](https://support.google.com/gemini/answer/14143489) (checked 2026-12-07): When Gemini finds sources a Sources button appears with the links, inline citations tie them to statements, and web images show their origin. Plans: Signed in; plan not stated.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Search by image, location-aware search and index-served search are not built; citation defects remain (WEB-CITATION-CHIP-SOURCE-01).
+
+Entry point: Any web chat with web search on Size of the work: medium.
+
+- web: Web search with citation chips; image results (CAP-search-08) and live weather and places tools now exist; location awareness, search by image and an own index not found
+- mobile: not checked
+- desktop: shows hosted web
+- cli: search tool
+- chrome: not checked
+- vscode: search tool
+
+- Code (re-traced 2026-12-12): `apps/web/lib/web-search/required-search.ts:1`; `apps/web/lib/web-search/image-search-tool.ts:1`; `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:7960`; `audit/registers/known-flaws.md:19`
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-15-founder-decisions.md line 205 (search allowance by plan, config driven)). Search runs automatically when useful, can be forced from the composer, and shows inline citations and a sources list. Free gets 20 included searches per 30 days and paid chat 300; limits stay configuration.
 
@@ -563,12 +692,31 @@ The assistant searches the live web and answers with inline citations and a sour
 
 Inline citation chips, a sources list with titles, and hover previews.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10684626-enable-and-use-web-search](https://support.claude.com/en/articles/10684626-enable-and-use-web-search): Answers carry citations, links and quotes; image results show source links. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt](https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt): Inline citations with hover preview on desktop web, a Sources list, image sources, and maps. Apps: web, ios, android.
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/14143489](https://support.google.com/gemini/answer/14143489) (checked 2026-12-07): Selecting Sources opens a side panel of links, large quotes add the page to the list and related files or emails appear when Workspace is connected; hover previews are not described. Plans: Signed in.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A citation chip can still open a wrong source and a grouped chip opens only the first source; panel titles like 'Iana' and 'References' were not re-checked.
+
+Entry point: Sources chips and panel under any cited answer or report Size of the work: medium.
+
+- web: Chips, sources panel and a same-origin favicon route (rate limited, probes the site) exist; open rows WEB-CITATION-CHIP-SOURCE-01 and WEB-GROUPED-CITATION-LINKS-01; panel title defects not re-checked
+- mobile: CitationChip and Sources sheet; open row MOBILE-SOURCE-ICON-LOCAL-THREAD-01
+- desktop: shows hosted web
+- cli: not checked
+- chrome: sources.ts
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `audit/registers/known-flaws.md:19`; `audit/registers/known-flaws.md:80`; `audit/registers/known-flaws.md:652`; `packages/ui/unified-chat/src/components/markdown/CitationChip.tsx:45`; `apps/web/app/api/favicon/route.ts:32`; `commit e520c80d94`
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md line 781 (citations resolve to the material supporting the claim)). Each claim carries a marker that identifies its source; the source shows title, site, URL and date when known; unavailable sources are marked.
 
@@ -595,12 +743,16 @@ Inline citation chips, a sources list with titles, and hover previews.
 
 The research workflow tests each claim across sources and drops or flags the ones it cannot support.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/workflows.md](https://code.claude.com/docs/en/workflows.md): Bundled /deep-research workflow fans out web searches across angles, fetches and cross-checks sources, votes on each claim and returns a cited report with refuted claims dropped; unverifiable claims are listed as unverified. Needs the WebSearch tool. Plans: All paid plans, API, Bedrock, Google Cloud Agent Platform, Foundry. Apps: cli, desktop, ide.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): The Deep Research page does not describe cross-checking each claim; a separate double-check feature on ordinary replies is dated 2024 in the release notes.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity with the Claude Code workflow and checklist item 84 in docs/product/competitive-guidance.md (conflicting evidence, uncertainty)). A research report distinguishes supported, refuted and unverified claims, and shows conflicting sources side by side.
 
@@ -626,13 +778,17 @@ The research workflow tests each claim across sources and drops or flags the one
 
 Splitting a research job across several helper agents and merging the results.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/sub-agents.md](https://code.claude.com/docs/en/sub-agents.md): Documented patterns: isolate high-volume output, run parallel research subagents, chain subagents in sequence; many detailed results consume main context. Apps: cli, ide, desktop.
   - [https://code.claude.com/docs/en/workflows.md](https://code.claude.com/docs/en/workflows.md): Claude writes a JavaScript script that runs many subagents in the background; suited to audits, migrations and cross-checked research. Plans: All paid plans, API, Bedrock, Google Cloud Agent Platform, Foundry. Apps: cli, desktop, ide.
 - **Codex: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://gemini.google/overview/deep-research/](https://gemini.google/overview/deep-research/) (checked 2026-12-07): The overview says the run browses up to hundreds of sites in four stages but does not describe helper agents.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity with Claude Code; owner has not decided whether coding surfaces get a research run). Coding surfaces can run research through helper agents that return only a summary, with visible cost and a stop control.
 
@@ -658,13 +814,17 @@ Splitting a research job across several helper agents and merging the results.
 
 The assistant reads a page by URL for research, with caching and limits.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/tools-reference.md](https://code.claude.com/docs/en/tools-reference.md): WebFetch answers a question about a URL via a separate model call; 15-minute cache, 5-minute download deadline, reads first 100,000 characters; refuses localhost. Apps: cli, ide.
   - [https://support.claude.com/en/articles/10684626-enable-and-use-web-search](https://support.claude.com/en/articles/10684626-enable-and-use-web-search): With web search on, Claude fetches whole pages from URLs you give it; on Free the full article enters context and can burn much of the usage limit. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Reading a pasted link with caching and limits is not described on the Deep Research page.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 6 (egress passes the host policy)). Pasted links are read in full, refuse local and private addresses, and show when a page could not be read.
 
@@ -690,13 +850,21 @@ The assistant reads a page by URL for research, with caching and limits.
 
 The coding tools let users choose search from a stored index, live pages or none, and cap search calls.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/tools-reference.md](https://code.claude.com/docs/en/tools-reference.md): Interactive sessions cap at 200 searches (subagents count), refilling about 100 per hour; the WebSearch backend is not configurable and is unavailable on Bedrock. Apps: cli, ide.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/config-file/config-basic.md](https://learn.chatgpt.com/docs/config-file/config-basic.md): Cached (default) serves an OpenAI-maintained index; indexed gates external access via the index; live fetches fresh pages; disabled turns the tool off. Apps: cli, ide.
   - [https://learn.chatgpt.com/docs/web-search.md](https://learn.chatgpt.com/docs/web-search.md): Local Codex defaults to cached search; full-access runs default to live and --search enables live for a CLI run. Apps: cli, ide, desktop.
+- **Gemini CLI (not the consumer app): unknown**
+  - [https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/](https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/) (checked 2026-12-07): The I/O developer post does not describe cached, live or off search modes for coding agents.
+  - [https://geminicli.com/docs/cli/settings/](https://geminicli.com/docs/cli/settings/) (checked 2026-12-07): The CLI settings reference lists no cached, live or off search mode and no cap on search calls. Plans: Not stated.
+  - [https://geminicli.com/docs/reference/policy-engine/](https://geminicli.com/docs/reference/policy-engine/) (checked 2026-12-07): Policy rules can allow or deny a named tool, which could switch web search off, but no cached index mode is described; check the CLI tools reference. Plans: Not stated.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity with Codex and Claude Code). Coding surfaces offer cached, live and off search with a domain allow-list and a per-session call cap.
 
@@ -722,12 +890,17 @@ The coding tools let users choose search from a stored index, live pages or none
 
 Research and search use a project's files and instructions as context.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects](https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects): RAG-enabled projects stay compatible with web search, extended thinking and research; no setup and users cannot toggle it. Plans: Paid plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10169521-projects-in-chatgpt](https://help.openai.com/en/articles/10169521-projects-in-chatgpt): Canvas, image generation, voice, web search, apps, and on paid plans agent mode and deep research work in projects. Plans: Paid for agent and deep research. Apps: web, ios, android.
+- **Gemini app (computer tab for Deep Research; notebooks on web and mobile): partly**
+  - [https://support.google.com/gemini/answer/16972047?hl=en](https://support.google.com/gemini/answer/16972047?hl=en) (checked 2026-12-07): Chats inside a notebook can include web searches and use Gemini tools, with the notebook's sources and instructions as context. Plans: Source limit depends on the Google AI plan (up to 600).
+  - [https://support.google.com/gemini/answer/15719111?hl=en](https://support.google.com/gemini/answer/15719111?hl=en) (checked 2026-12-07): Deep Research can take uploaded files, Drive and Gmail, and NotebookLM notebooks as sources, but the page does not say it applies a notebook's instructions. Plans: Signed-in 18+; Pro model needs Pro or Ultra.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/experience-contract.md W05 on project knowledge). A research run started inside a project may use that project's files and instructions, within project permissions.
 
@@ -752,12 +925,16 @@ Research and search use a project's files and instructions as context.
 
 A cited answer drawn from approved company apps while respecting each user's permissions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12489464-use-enterprise-search](https://support.claude.com/en/articles/12489464-use-enterprise-search): Preconfigured project in the sidebar that searches connected company tools with cited answers; works on Desktop and web, not on iOS or Android; counts toward standard limits. Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes](https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes): Composer option that searches connected tools such as Slack, SharePoint, Drive, GitHub and returns cited answers respecting each user's permissions. Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini app with Workspace connected app; Gemini Enterprise not read: partly**
+  - [https://knowledge.workspace.google.com/admin/gemini/turn-google-apps-in-gemini-on-or-off](https://knowledge.workspace.google.com/admin/gemini/turn-google-apps-in-gemini-on-or-off) (checked 2026-12-07): Workspace apps are on by default for Workspace customers and Gemini draws on Gmail, Drive, Calendar and similar content when admins allow it. Plans: Workspace.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity; owner has not set a business-plan scope). Offer a cited answer across connected work apps, respecting each user's access.
 
@@ -782,13 +959,17 @@ A cited answer drawn from approved company apps while respecting each user's per
 
 Workspace admins limit or turn off research, search and connected-app use.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans](https://support.claude.com/en/articles/13930452-manage-custom-roles-on-enterprise-plans): Roles can use All capabilities (includes beta and research preview) or All generally available, versus Only selected. Plans: Enterprise. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt](https://help.openai.com/en/articles/10500283-deep-research-in-chatgpt): Admins control access via RBAC; apps must support deep research and be enabled; activity is covered by the Compliance API. Plans: Enterprise, Edu. Apps: web.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Lockdown Mode (opt-in, Jun 4, 2026) restricts live browsing, deep research, agent mode and file downloads to cut prompt-injection exfiltration. Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: web.
+- **Workspace admin console: partly**
+  - [https://knowledge.workspace.google.com/admin/gemini/turn-google-apps-in-gemini-on-or-off](https://knowledge.workspace.google.com/admin/gemini/turn-google-apps-in-gemini-on-or-off) (checked 2026-12-07): Admins can turn Gemini's access to Workspace apps on or off per organizational unit or group; a research-specific switch is not on that page. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 6 (security fails closed)). Admins can turn research and web search on or off per role. A user-level lockdown can cut outward research paths.
 
@@ -814,12 +995,16 @@ Workspace admins limit or turn off research, search and connected-app use.
 
 A background helper that researches connected information and keeps private notes without taking actions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/dots/controls.md](https://learn.chatgpt.com/docs/dots/controls.md): The dot researches connected apps and keeps private notes to suggest next steps; the research tools cannot send messages, change content or control browser or computer. Apps: ios, android, desktop, web.
+- **Gemini app: Daily Brief (US): partly**
+  - [https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/](https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/) (checked 2026-12-07): Daily Brief works in the background across linked apps like Gmail and Calendar to surface urgent items and suggest next steps. Plans: US only; Google AI Plus, Pro, Ultra.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor feature; no project document requires it). If AGI offers background research, it is read-only and the user can see what it read.
 
@@ -845,12 +1030,17 @@ A background helper that researches connected information and keeps private note
 
 Tell the user when a run finishes, and rerun research on a schedule.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web notice, mobile notification); Tasks monitors: partly**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): The web shows a notice by the chat when a report is ready and mobile sends a device notification. Plans: All users.
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Recurring and monitor schedules exist for tasks, but repeating a Deep Research run on a schedule is not described. Plans: Pro/Ultra for monitors.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: AGI addition; the owner has not decided scheduling). A finished or failed run notifies the user in-app and by push. Recurring research is an optional later feature.
 
@@ -876,12 +1066,17 @@ Tell the user when a run finishes, and rerun research on a schedule.
 
 Turn a finished report into an interactive page, slides or audio.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app Canvas: yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): In the Canvas panel the user can click Create to make an Audio Overview or describe a visualization. Plans: Interactive visuals in reports need Ultra.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas can turn a document into slides, web pages, infographics, quizzes, apps and Audio Overviews. Plans: 18+ for some.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: AGI addition; ledger S35.31 and S110.05). A finished report can become an interactive page in one step; slides and audio are optional.
 
@@ -906,13 +1101,21 @@ Turn a finished report into an interactive page, slides or audio.
 
 Research modes tuned for science, medicine or shopping with trusted sources.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16563838-get-started-with-claude-science](https://support.claude.com/en/articles/16563838-get-started-with-claude-science): Beta desktop app where Claude writes and runs code in a sandbox, reads granted folders, pulls from scientific databases via connectors and saves versioned artifacts with provenance. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001202-chatgpt-for-clinicians](https://help.openai.com/en/articles/20001202-chatgpt-for-clinicians): Answers drawn from peer-reviewed studies and guidelines with citations; deep research builds cited literature reports. Plans: Clinicians. Apps: web.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Nov 24, 2025: shopping research makes a personalized buyer's guide with links. Plans: Free, Go, Plus, Pro. Apps: web, ios, android.
+- **Gemini app Deep Research (web and mobile): unknown**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plans page lists Deep Search in Google Finance (US only) but no science, clinical or shopping research modes in the Gemini app.
+  - [https://gemini.google/overview/deep-research/](https://gemini.google/overview/deep-research/) (checked 2026-12-07): Deep Research is described as one general web, Gmail, Drive and file research flow with a reviewable plan, and the page names no science, clinical or shopping mode. Plans: Not tied to a plan on the page.
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plan table lists Deep Research by usage tier and no specialist research modes; check the Tools menu and the shopping entry in the app. Plans: Free (lowest tier) to Ultra.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity; owner has not decided scope). Specialist research is optional and comes after the general research mode is solid.
 
@@ -932,6 +1135,57 @@ Research modes tuned for science, medicine or shopping with trusted sources.
 2. Every claim in it carries a citation.
 
 **Verification: not verified.** Not run.
+
+## CAP-research-29 Double-check a reply against Google Search
+
+A button highlights statements in an answer and shows search results that support or contradict them.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app (dated entry; not re-confirmed on a current help page): yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release notes of 2024-02-01 and 2023-09-19 describe double-check highlighting verifiable statements with links found by Search. Plans: Not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-research-30 Notebooks as Deep Research sources
+
+A saved notebook of documents can be added as a source for a research run.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): NotebookLM notebooks and uploaded files can be added under Sources in a Deep Research request. Plans: All users.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-research-31 Interactive visuals and simulators inside research reports
+
+Reports can include charts, diagrams and interactive simulators.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app Deep Research: yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Ultra reports can include charts, diagrams, schematics and interactive simulators, but not when Gmail or Drive sources are used. Plans: Google AI Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

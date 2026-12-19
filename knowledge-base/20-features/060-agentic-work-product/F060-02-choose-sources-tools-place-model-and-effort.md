@@ -6,7 +6,7 @@ aliases: ["Choose sources, tools, place, model and effort", "Tools this task may
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "chrome"]
 implementation: {web: "partial", desktop: "built", mobile: "partial", cli: "missing", vscode: "missing", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S60.05", "S60.06", "S60.07", "S60.08", "S60.09"]
 depends_on: ["SYS-model-catalog-and-routing", "SYS-inference-providers", "SYS-local-inference", "SYS-execution-boundaries", "SYS-connectors-plugins-and-skills", "SYS-memory-projects-and-context", "SYS-files-artifacts-and-storage", "F060-01", "surface:desktop", "mode:cloud", "plan:pro", "table:cloud_agent_runs"]
 basis: "code inspection"
@@ -31,7 +31,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | CLI | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | VS Code | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
-| Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
 Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).

@@ -63,7 +63,7 @@ type ConnectorPolicyGateModule = typeof import('@/lib/services/connector-policy-
 type TypesModule = typeof import('@agiworkforce/types');
 
 const USER = 'user-1';
-const PLANS = ['free', 'basic', 'pro', 'max', 'enterprise'] as const;
+const PLANS = ['free', 'basic', 'premium', 'max', 'enterprise'] as const;
 const COMING_SOON = 'Connectors are coming soon.';
 
 function request(): NextRequest {
@@ -101,10 +101,13 @@ describe('the connector release switch at the shared gates', () => {
     connectorRelease.released = true;
 
     await expect(
-      connectorsAllowedForTurn(request(), USER, { subscriptionTier: 'pro', chatSurface: 'web' }),
+      connectorsAllowedForTurn(request(), USER, {
+        subscriptionTier: 'premium',
+        chatSurface: 'web',
+      }),
     ).resolves.toBe(true);
     await expect(
-      connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: 'pro' }),
+      connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: 'premium' }),
     ).resolves.toBe(true);
     expect(mocks.readKillSwitchGate).toHaveBeenCalledTimes(2);
   });
@@ -123,7 +126,7 @@ describe('the connector release switch at the shared gates', () => {
     ).resolves.toBe(false);
     expect(mocks.readKillSwitchGate).not.toHaveBeenCalled();
 
-    for (const plan of ['basic', 'pro', 'max', 'team', 'enterprise']) {
+    for (const plan of ['basic', 'premium', 'max', 'team', 'enterprise']) {
       await expect(
         connectorsAllowedWithoutRequest({ userId: USER, organizationId: null, planTier: plan }),
         plan,

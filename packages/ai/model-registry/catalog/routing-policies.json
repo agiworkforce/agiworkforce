@@ -721,7 +721,7 @@
     "tierMaximumProfiles": {
       "free": "economy",
       "basic": "economy",
-      "pro": "balanced",
+      "premium": "balanced",
       "max": "premium",
       "enterprise": "premium",
       "byok": "premium"
@@ -736,7 +736,7 @@
         "fast_anthropic",
         "advanced_qwen"
       ],
-      "pro": [
+      "premium": [
         "workhorse_general",
         "general_balanced",
         "escalation_coding",

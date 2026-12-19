@@ -69,7 +69,7 @@ function dependencies(
   return {
     getAuthToken: vi.fn(async () => 'token'),
     getModelAccess: vi.fn(async () => ({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: ADMITTED,
       allowedAutoModes: ['auto', 'auto-economy'],
     })),

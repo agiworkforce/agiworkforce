@@ -99,7 +99,7 @@ describe('runAuthGate terms acceptance', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getClerkAuthUser.mockResolvedValue({ userId: 'user-1', boundSurface: 'web' });
-    mocks.getSubscription.mockResolvedValue(subscription('pro'));
+    mocks.getSubscription.mockResolvedValue(subscription('premium'));
     mocks.readTermsStanding.mockResolvedValue({ kind: 'current' });
   });
 

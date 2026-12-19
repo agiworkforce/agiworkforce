@@ -15,7 +15,7 @@ describe('managed usage public contract', () => {
 
   it('projects an untrusted summary onto the percentage-only public DTO', () => {
     const parsed = parseManagedUsageSummaryResponse({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       usage_percentage: 25,
       usage_reset_at: '2026-08-01T00:00:00.000Z',
       has_usage_remaining: true,
@@ -34,7 +34,7 @@ describe('managed usage public contract', () => {
     });
 
     expect(parsed).toEqual({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       usage_percentage: 25,
       usage_reset_at: '2026-08-01T00:00:00.000Z',
       has_usage_remaining: true,
@@ -52,7 +52,7 @@ describe('managed usage public contract', () => {
 
   it('carries a published credit balance and whether it is spendable', () => {
     const parsed = parseManagedUsageSummaryResponse({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       usage_percentage: 25,
       usage_reset_at: null,
       has_usage_remaining: true,
@@ -76,7 +76,7 @@ describe('managed usage public contract', () => {
   it('rejects a credit balance that is not a whole non-negative cent count', () => {
     expect(() =>
       parseManagedUsageSummaryResponse({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         usage_percentage: 25,
         usage_reset_at: null,
         has_usage_remaining: true,
@@ -97,7 +97,7 @@ describe('managed usage public contract', () => {
   it('rejects invalid public summary values at runtime', () => {
     expect(() =>
       parseManagedUsageSummaryResponse({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         usage_percentage: 101,
         usage_reset_at: null,
         has_usage_remaining: false,
@@ -200,7 +200,7 @@ describe('managed usage public contract', () => {
   it('rejects a negative credit amount', () => {
     expect(() =>
       parseManagedUsageSummaryResponse({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         usage_percentage: 0,
         usage_reset_at: null,
         has_usage_remaining: true,

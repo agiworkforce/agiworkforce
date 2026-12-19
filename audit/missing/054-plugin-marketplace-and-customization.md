@@ -6,18 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S54.10: Featured plugins.
-
-- Done when: The marketplace highlights featured plugins.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S54.11: Recommended plugins.
-
-- Done when: The marketplace recommends plugins for the user.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S54.31: Installation approval request.
 
 - Done when: A member can request admin approval to install a blocked plugin.

@@ -2,17 +2,29 @@
 id: 'DOC-70-qa-start-here-where-things-stand'
 type: 'qa-method'
 title: 'Where things stand'
-last_reviewed: '2026-12-05'
+last_reviewed: '2026-12-12'
 revision: '16bb58ce3b'
 ---
 
-# Where things stand (2026-11-28)
+# Where things stand (2026-11-28, checked 2026-12-12)
 
 Every line says which build it refers to. This is the single entry point: what has been seen working lives in one tracked record, and a tool says which rows a change has put in doubt.
 
+## Checked 2026-12-12
+
+Read against `audit/registers/known-flaws.md`, `audit/blockers/`, `origin/main` (`241fadb64b`) and the code. What is different from the text below:
+
+- **The record has grown.** `audit/ledger/verification-records.jsonl` has 362 lines: 187 person-style records (Web 91, CLI 25, Mobile 22, Chrome 18, Desktop 16, VS Code 15) and 175 test records. All are local builds; nothing is seen working in production. The count of 178 below was true on 2026-12-05.
+- **Visual QA is no longer Web only.** Records dated 2026-12-06 exist for Desktop, Mobile, Chrome, CLI and VS Code (build `628f2cbcc9` for most). They show screens from screenshots, many on Free accounts, not whole journeys; the engineering-org log says the screenshot work of the other five apps was not re-checked, so treat their findings as open rows in the register until each is read.
+- **"Other apps" below is out of date.** Free-plan records exist for every app now, on local builds (see the Free launch page). The 0 of 14, 0 of 56, 0 of 24 and 0 of 14 basics counts are from 2026-11-24 and no later basics run is recorded.
+- **The Web counts are unchanged.** `stale-verifications.mjs --counts` on 2026-12-12 prints the same 637 rows and the same status counts as the table below, because `results/web/verifications.csv` was last committed on 2026-12-04. That means the table is a record of what was seen then, not proof that the 14 `failed_recheck` and 14 `not_fixed` rows are still failing; the later web fixes (#685 and earlier) were not rechecked row by row.
+- **Production.** Deploys were recorded on 2026-12-06, 2026-12-07 and 2026-12-09 and migrations are applied through 0469. The served commit was not read, so which fixes users have today is unknown. The deploy workflow is still disabled by hand.
+- **Blocked or waiting.** The CLI 0.0.11 release awaits the founder (blocker 14); Desktop has never been released (blocker 38); Chrome Store release is blocked on the stable key and a clean-profile sign-in (blocker 35); Android store screenshots (blocker 36).
+- **Still waiting on the owner.** The three decisions in `rules.md` were not found answered in `audit/decisions/`.
+
 ## Update of 2026-12-05
 
-The counts below are Web-only and dated 2026-11-28. Newer results for all six apps are in `audit/ledger/verification-records.jsonl` (178 lines on 2026-12-05, local builds only; nothing is seen working in production). The visual QA program of 2026-12-05 finished Web; Desktop, Mobile, Chrome, CLI and VS Code are pending. Method, hooks and CI: `docs/standards/qa-governance.md`.
+The counts below are Web-only and dated 2026-11-28. Newer results for all six apps are in `audit/ledger/verification-records.jsonl` (178 lines on 2026-12-05, local builds only; nothing is seen working in production). The visual QA program of 2026-12-05 finished Web; the other five apps were run on 2026-12-06 (see the check above). Method, hooks and CI: `docs/standards/qa-governance.md`.
 
 ## Read these, in this order
 
@@ -59,7 +71,7 @@ The Free plan on all six apps, line by line against the launch gate, with the le
 
 ## Other apps
 
-From the runs of 2026-11-24 on an older base: Desktop 0 of 14 basics, Mobile 0 of 56, VS Code 0 of 24, Chrome 0 of 14, CLI 9 of 108 (6 partial, 3 fail). Since then, Free-plan records exist for Chrome and the CLI on local builds (2026-12-04), none for Desktop, Mobile or VS Code; see the Free launch page. The 7,200 plan items and the code reading for each feature page ([20-features](../../20-features/README.md)) are unchanged. All gaps: [80-gaps](../../80-gaps/README.md).
+From the runs of 2026-11-24 on an older base: Desktop 0 of 14 basics, Mobile 0 of 56, VS Code 0 of 24, Chrome 0 of 14, CLI 9 of 108 (6 partial, 3 fail). Since then, Free-plan records exist for all six apps on local builds (2026-12-04 to 2026-12-06; checked 2026-12-12); see the Free launch page. The 7,200 plan items and the code reading for each feature page ([20-features](../../20-features/README.md)) are unchanged. All gaps: [80-gaps](../../80-gaps/README.md).
 
 ## Waiting on the owner
 

@@ -87,7 +87,7 @@ revision: "f51d16e747"
 
 **Remix/fork.** From a public shared conversation a viewer copies it into their own account and keeps working on it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Mobile missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Mobile done
 - Feature: [F107-07 Shared chats: read, copy into my account, and attribution](../../20-features/107-discovery-social-and-public-content-products/F107-07-shared-chats-read-copy-into-my-account-and-attribu.md)
 - Competitor trace: CAP-sharing-and-collaboration-01, CAP-sharing-and-collaboration-07
 
@@ -123,7 +123,7 @@ revision: "f51d16e747"
 
 **Block/mute controls.** A user can block or mute another user or creator so their content no longer appears.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile partial
 - Feature: [F107-08 Comments, blocking and muting](../../20-features/107-discovery-social-and-public-content-products/F107-08-comments-blocking-and-muting.md)
 
 ## S107.17

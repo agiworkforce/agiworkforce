@@ -2,7 +2,7 @@
 
 Status: Code fixes made on branch fix/mobile-ipad-layout; owner steps and the items under Open remain
 Owner: Mobile maintainers, with the founder for the owner steps
-Last verified: 2026-12-03
+Last verified: 2026-12-12 (code read against origin/main 241fadb64b; owner steps and store checks not rechecked)
 Purpose: What could get the first iOS submission of AGI Mobile rejected, what was fixed, and what is left.
 Retention: Delete when version 0.0.1 is approved and every item under Open is fixed or moved to its owner.
 
@@ -70,14 +70,14 @@ without the first four.
 
 ## Open
 
-| ID                 | Severity | What                                                                                                                                                      |
-| ------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PRIVACY-1          | likely   | Confirm in the first store .ipa that no SDWebImage.framework is embedded and SDWebImage.bundle has PrivacyInfo.xcprivacy                                  |
-| PRIVACY-9          | possible | Deleting an account does not revoke Sign in with Apple tokens, which Apple's account deletion guidance asks for; server side                              |
-| WEB-CHAT-PROMPT-01 | possible | The pinned chat prompt (v26) still tells phone users "Subscription"; v31 fixes it and needs its eval gate, the pin and a deploy                           |
-| METADATA-10        | possible | AGI Lite is Llama 3.2 1B; the Llama licence asks for "Built with Llama" and a copy of the licence; counsel                                                |
-| METADATA-11        | possible | Provider logos in the Cloud model picker have no recorded permission; counsel                                                                             |
-| CONTENT-1 to 7     | possible | Hide works on one device only; no app-side filter on open-weight Local models; reports from signed-out Local mode never reach AGI; plugins have no report |
+| ID                 | Severity | What                                                                                                                                                                                                         |
+| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PRIVACY-1          | likely   | Confirm in the first store .ipa that no SDWebImage.framework is embedded and SDWebImage.bundle has PrivacyInfo.xcprivacy                                                                                     |
+| PRIVACY-9          | possible | Deleting an account does not revoke Sign in with Apple tokens (the delete route only tells the person to remove the app by hand), which Apple's account deletion guidance asks for; server side              |
+| WEB-CHAT-PROMPT-01 | possible | The pinned chat prompt is still v26 (`CHAT_SYSTEM_PROMPT_PINNED_VERSION`) and tells phone users "Subscription"; v31 fixes it and v32 to v34 build on it; promotion needs the eval gate, the pin and a deploy |
+| METADATA-10        | possible | AGI Lite is Llama 3.2 1B; the Llama licence asks for "Built with Llama" and a copy of the licence; counsel                                                                                                   |
+| METADATA-11        | possible | Provider logos in the Cloud model picker have no recorded permission; counsel                                                                                                                                |
+| CONTENT-1 to 7     | possible | Hide works on one device only; no app-side filter on open-weight Local models; reports from signed-out Local mode never reach AGI; plugins have no report                                                    |
 
 The remaining possible findings, with evidence, are in the audit run of 2026-12-03 summarised
 here; the defects among them are rows in `audit/registers/known-flaws.md`.

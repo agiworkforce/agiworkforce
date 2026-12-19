@@ -1678,7 +1678,7 @@
               },
               "floors": {
                 "type": "object",
-                "additionalProperties": { "enum": ["free", "basic", "pro", "max"] }
+                "additionalProperties": { "enum": ["free", "basic", "premium", "max"] }
               }
             }
           }
@@ -2078,7 +2078,7 @@
                 "required": ["minTier"],
                 "properties": {
                   "minTier": {
-                    "enum": ["free", "basic", "pro", "max", "enterprise"]
+                    "enum": ["free", "basic", "premium", "max", "enterprise"]
                   }
                 }
               }

@@ -6,7 +6,7 @@ aliases: ["Read aloud", "Read message aloud", "Stop reading message", "Stop read
 area: "50 Audio overviews, speech generation, and music"
 available_on: ["web", "desktop", "mobile", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S50.01"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:local", "mode:cloud", "mode:own-key", "provider:openai", "api:POST /api/voice/speech", "file:apps/web/lib/hooks/useTTS.ts", "file:apps/web/lib/read-aloud-policy.ts", "file:apps/mobile/src/features/voice/services/voiceOutput.ts", "store:localStorage agi:tts-voice-uri", "store:chrome.storage.local agi_read_aloud", "SYS-voice-and-media", "SYS-subscriptions-entitlements-and-usage", "SYS-execution-boundaries", "SYS-model-catalog-and-routing", "SYS-local-inference", "F050-02"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | built | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

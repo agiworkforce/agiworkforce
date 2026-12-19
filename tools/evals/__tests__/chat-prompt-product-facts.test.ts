@@ -38,7 +38,7 @@ describe('the product-facts rows under chat.system@34', () => {
   it('runs the Gmail and Google Drive rows on a Free and a paid plan', () => {
     const plans = COMING_SOON_ROWS.map(([id]) => row(id).plan ?? 'free');
     expect(plans.filter((plan) => plan === 'free')).toHaveLength(2);
-    expect(plans.filter((plan) => plan === 'pro')).toHaveLength(2);
+    expect(plans.filter((plan) => plan === 'premium')).toHaveLength(2);
   });
 
   it('tells the Slack row about the Slack app apart from the Slack connector', async () => {

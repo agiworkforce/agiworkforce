@@ -232,7 +232,7 @@ async function installLargeFileServer(page: Page): Promise<LargeFileServer> {
 }
 
 async function openChat(page: Page): Promise<LargeFileServer> {
-  await signInAsDevAccount(page, 'pro');
+  await signInAsDevAccount(page, 'premium');
   const server = await installLargeFileServer(page);
   await page.goto(CHAT_ROUTE, { waitUntil: 'domcontentloaded' });
   await expect(page.getByLabel(COMPOSER_LABEL)).toBeVisible({ timeout: LOAD_TIMEOUT_MS });

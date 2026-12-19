@@ -232,17 +232,17 @@ describe('tier-aware ceilings', () => {
     const { resolveTierRateLimit } = await import('../rate-limit');
 
     for (const key of ['llm-completion', 'chat-message'] as const) {
-      expect(resolveTierRateLimit(key, 'max_15x')).toBeGreaterThan(
-        resolveTierRateLimit(key, 'free'),
+      expect(resolveTierRateLimit(key, 'ultra')).toBeGreaterThan(resolveTierRateLimit(key, 'free'));
+      expect(resolveTierRateLimit(key, 'premium')).toBeGreaterThan(
+        resolveTierRateLimit(key, 'basic'),
       );
-      expect(resolveTierRateLimit(key, 'pro')).toBeGreaterThan(resolveTierRateLimit(key, 'basic'));
     }
   });
 
   it('scales every metered ceiling with the concurrency the plan advertises', async () => {
     const { resolveTierRateLimit, rateLimitConfigs } = await import('../rate-limit');
 
-    for (const tier of ['free', 'basic', 'pro', 'max', 'max_15x', 'team'] as const) {
+    for (const tier of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
       const advertised = getPlanMaxConcurrentTurns(tier);
       expect(advertised).not.toBeNull();
 
@@ -267,7 +267,7 @@ describe('tier-aware ceilings', () => {
     const { resolveTierRateLimit, rateLimitConfigs } = await import('../rate-limit');
 
     for (const key of ['2fa-verify', 'llm-completion-ip', 'api-key-create'] as const) {
-      expect(resolveTierRateLimit(key, 'max_15x')).toBe(rateLimitConfigs[key].limit);
+      expect(resolveTierRateLimit(key, 'ultra')).toBe(rateLimitConfigs[key].limit);
     }
   });
 
@@ -275,16 +275,16 @@ describe('tier-aware ceilings', () => {
     const { checkRateLimit, resolveTierRateLimit, rateLimitConfigs } =
       await import('../rate-limit');
     const id = 'user:tier-enforced';
-    const ceiling = resolveTierRateLimit('chat-message', 'max_15x');
+    const ceiling = resolveTierRateLimit('chat-message', 'ultra');
     expect(ceiling).toBeGreaterThan(rateLimitConfigs['chat-message'].limit);
 
     for (let i = 0; i < ceiling; i++) {
-      const r = await checkRateLimit(req, 'chat-message', id, 'max_15x');
+      const r = await checkRateLimit(req, 'chat-message', id, 'ultra');
       expect(r.success).toBe(true);
       expect(r.limit).toBe(ceiling);
     }
 
-    const blocked = await checkRateLimit(req, 'chat-message', id, 'max_15x');
+    const blocked = await checkRateLimit(req, 'chat-message', id, 'ultra');
     expect(blocked.success).toBe(false);
   });
 });
@@ -315,12 +315,12 @@ describe('the plan of the authenticated caller sets the ceiling', () => {
   });
 
   it('gives a paid caller the ceiling of their plan without any route passing planTier', async () => {
-    planLookup.entitledPlanTier.mockResolvedValue('max_15x');
+    planLookup.entitledPlanTier.mockResolvedValue('ultra');
     const { checkRateLimit, resolveTierRateLimit } = await import('../rate-limit');
 
     const result = await checkRateLimit(req, 'chat-message', 'user:plan-paid');
 
-    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'max_15x'));
+    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'ultra'));
     expect(result.limit).toBeGreaterThan(await baseCeiling('chat-message'));
     expect(planLookup.entitledPlanTier).toHaveBeenCalledWith(expect.anything(), 'plan-paid');
   });
@@ -329,7 +329,7 @@ describe('the plan of the authenticated caller sets the ceiling', () => {
     clerk.verifyToken.mockResolvedValue({ sub: 'user_plan_bearer' });
     process.env['CLERK_SECRET_KEY'] = 'sk_test_rate_limit';
     process.env['NEXT_PUBLIC_APP_URL'] = 'https://app.agiworkforce.test';
-    planLookup.entitledPlanTier.mockResolvedValue('pro');
+    planLookup.entitledPlanTier.mockResolvedValue('premium');
     const { checkRateLimit, resolveTierRateLimit } = await import('../rate-limit');
     const bearer = {
       headers: new Headers({ authorization: 'Bearer a.clerk.jwt' }),
@@ -339,12 +339,12 @@ describe('the plan of the authenticated caller sets the ceiling', () => {
     const result = await checkRateLimit(bearer, 'llm-completion');
 
     expect(result.identifier).toBe('user:user_plan_bearer');
-    expect(result.limit).toBe(resolveTierRateLimit('llm-completion', 'pro'));
+    expect(result.limit).toBe(resolveTierRateLimit('llm-completion', 'premium'));
   });
 
   it('resolves a provider subject through its identity mapping to the account', async () => {
     planLookup.query.mockResolvedValue([{ user_id: 'account-7' }]);
-    planLookup.entitledPlanTier.mockResolvedValue('pro');
+    planLookup.entitledPlanTier.mockResolvedValue('premium');
     const { checkRateLimit } = await import('../rate-limit');
 
     await checkRateLimit(req, 'chat-message', 'user:subject-7');
@@ -373,7 +373,7 @@ describe('the plan of the authenticated caller sets the ceiling', () => {
   });
 
   it('answers repeat requests from one lookup', async () => {
-    planLookup.entitledPlanTier.mockResolvedValue('pro');
+    planLookup.entitledPlanTier.mockResolvedValue('premium');
     const { checkRateLimit } = await import('../rate-limit');
 
     await checkRateLimit(req, 'chat-message', 'user:plan-cached');
@@ -412,7 +412,7 @@ describe('the plan of the authenticated caller sets the ceiling', () => {
 
 describe('managed concurrent-turn ceiling', () => {
   const POLICY_ENV = 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY';
-  const PAID_TIER = 'pro';
+  const PAID_TIER = 'premium';
   const paidCeiling = getPlanMaxConcurrentTurns(PAID_TIER)!;
 
   beforeEach(() => {
@@ -573,7 +573,7 @@ describe('managed concurrent-turn ceiling', () => {
 
 describe('managed concurrent-turn ceiling that refuses on any outage', () => {
   const POLICY_ENV = 'AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY';
-  const PAID_TIER = 'pro';
+  const PAID_TIER = 'premium';
 
   beforeEach(() => {
     vi.resetModules();

@@ -57,7 +57,7 @@ function createSchedule(agentId?: string | null) {
     ...(agentId === undefined ? {} : { agentId }),
     model: 'auto',
     requestId: 'request-1',
-    planTier: 'pro',
+    planTier: 'premium',
     surface: 'web',
     killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   });
@@ -65,7 +65,7 @@ function createSchedule(agentId?: string | null) {
 
 beforeEach(() => {
   mocks.query.mockReset().mockResolvedValue([]);
-  mocks.planTier.mockReset().mockResolvedValue('pro');
+  mocks.planTier.mockReset().mockResolvedValue('premium');
   mocks.assertScheduleQuota.mockReset().mockResolvedValue(undefined);
   mocks.createSchedule
     .mockReset()

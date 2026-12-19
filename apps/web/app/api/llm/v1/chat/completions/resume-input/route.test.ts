@@ -236,7 +236,7 @@ function processedRequest() {
     conversationId: CONVERSATION_ID,
     provider: 'anthropic',
     requestedModel: 'claude-test',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     chatRequest: {
       model: 'claude-test',
       messages: suspendedMessages.map(({ __canonicalThinking: _p, ...message }) => message),
@@ -272,7 +272,7 @@ describe('POST /api/llm/v1/chat/completions/resume-input, durable MRTR boundary'
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     checkpointMocks.claim.mockResolvedValue(claimedCheckpoint);
     mockProcessRequest.mockResolvedValue(processedRequest());

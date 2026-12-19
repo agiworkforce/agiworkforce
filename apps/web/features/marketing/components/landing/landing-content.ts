@@ -461,8 +461,8 @@ export const PRICING = {
       cadence: 'a month',
     },
     {
-      name: BILLING_PLAN_PRICING.pro.label,
-      price: monthly(BILLING_PLAN_PRICING.pro.monthlyPriceUsd),
+      name: BILLING_PLAN_PRICING.premium.label,
+      price: monthly(BILLING_PLAN_PRICING.premium.monthlyPriceUsd),
       cadence: 'a month',
     },
     {

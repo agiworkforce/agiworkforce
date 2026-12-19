@@ -59,7 +59,9 @@ nothing is left.
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
+| chrome | partial | capability filter only, no per-row modality badges | capability filter only, no per-row modality badges |
+
+Code: `apps/extension/src/side_panel.ts:12829-12843`, `apps/extension/src/features/cloud-bridge/managedModelPicker.ts:93-93`
 
 ## S15.13: Output-modality badges.
 

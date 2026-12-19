@@ -27,7 +27,7 @@ const BILLED_OPENAI_MODEL = requireCatalogModelId(
     (model.tierPolicy?.minTier === 'free' || model.tierPolicy?.minTier === 'basic'),
 );
 const PAID_OPENAI_MODEL = requireCatalogModelId(
-  (model) => model.provider === 'openai' && model.tierPolicy?.minTier === 'pro',
+  (model) => model.provider === 'openai' && model.tierPolicy?.minTier === 'premium',
 );
 // The Free budget below is half of one full turn at this cap, so the first
 // provider turn spends it whatever the catalogue price of the model is.
@@ -1032,7 +1032,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.provider = 'openai';
     processed.chatRequest.model = PAID_OPENAI_MODEL;
     processed.llmRequest.model = PAID_OPENAI_MODEL;
-    processed.subscriptionTier = 'pro';
+    processed.subscriptionTier = 'premium';
     processed.managedUsage = {
       db: {} as never,
       userId: 'user-1',
@@ -1093,7 +1093,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.provider = 'openai';
     processed.chatRequest.model = PAID_OPENAI_MODEL;
     processed.llmRequest.model = PAID_OPENAI_MODEL;
-    processed.subscriptionTier = 'pro';
+    processed.subscriptionTier = 'premium';
     processed.managedUsage = {
       db: {} as never,
       userId: 'user-1',
@@ -1187,7 +1187,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
   it('uses the stable global provider operation key on a durable continuation', async () => {
     const processed = makeProcessed();
-    processed.subscriptionTier = 'pro';
+    processed.subscriptionTier = 'premium';
     processed.managedUsage = {
       db: {} as never,
       userId: 'user-1',

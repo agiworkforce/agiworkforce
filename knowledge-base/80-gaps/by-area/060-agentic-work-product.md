@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 60. Agentic work product
 
-117 open gaps that touch this area. Area page: [20-features/060-agentic-work-product](../../20-features/060-agentic-work-product/README.md).
+119 open gaps that touch this area. Area page: [20-features/060-agentic-work-product](../../20-features/060-agentic-work-product/README.md).
 
 ## CMP-C119
 
@@ -433,13 +433,23 @@ revision: "f51d16e747"
 
 ## GAP-F060-01-NOTBUILT
 
-**Start a task from a goal: not built on CLI, VS Code**
+**Start a task from a goal: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code
+- Apps: CLI, VS Code, Chrome
 - Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
-- Requirement items: S60.04
-- Detail: CLI: S60.04; VS Code: S60.04
+- Requirement items: S60.03, S60.04
+- Detail: CLI: S60.04; VS Code: S60.04; Chrome: S60.03, S60.04
+
+## GAP-F060-01-PARTLY
+
+**Start a task from a goal: partly built on Chrome**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F060-01](../../20-features/060-agentic-work-product/F060-01-start-a-task-from-a-goal.md)
+- Requirement items: S60.01
+- Detail: Chrome S60.01: work mode is a toggle in the chat model menu, not a dedicated work-task composer
 
 ## GAP-F060-02-01
 
@@ -488,13 +498,13 @@ revision: "f51d16e747"
 
 ## GAP-F060-02-NOTBUILT
 
-**Choose sources, tools, place, model and effort: not built on Web, CLI, VS Code**
+**Choose sources, tools, place, model and effort: not built on Web, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, CLI, VS Code
+- Apps: Web, CLI, VS Code, Chrome
 - Features: [F060-02](../../20-features/060-agentic-work-product/F060-02-choose-sources-tools-place-model-and-effort.md)
 - Requirement items: S60.05, S60.06, S60.07, S60.08, S60.09
-- Detail: Web: S60.07; CLI: S60.05, S60.06, S60.07, S60.08, S60.09; VS Code: S60.05, S60.06, S60.07, S60.08, S60.09
+- Detail: Web: S60.07; CLI: S60.05, S60.06, S60.07, S60.08, S60.09; VS Code: S60.05, S60.06, S60.07, S60.08, S60.09; Chrome: S60.05, S60.06, S60.07
 
 ## GAP-F060-03-01
 
@@ -872,13 +882,13 @@ revision: "f51d16e747"
 
 ## GAP-F060-08-NOTBUILT
 
-**Retry, restart and duplicate: not built on CLI, VS Code, Chrome**
+**Retry, restart and duplicate: not built on Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F060-08](../../20-features/060-agentic-work-product/F060-08-retry-restart-and-duplicate.md)
 - Requirement items: S60.24, S60.25, S60.26
-- Detail: CLI: S60.24, S60.25; VS Code: S60.24, S60.25, S60.26; Chrome: S60.24, S60.25, S60.26
+- Detail: Mobile: S60.24; CLI: S60.24, S60.25; VS Code: S60.24, S60.25, S60.26; Chrome: S60.24, S60.25, S60.26
 
 ## GAP-F060-09-01
 
@@ -943,6 +953,16 @@ revision: "f51d16e747"
 - Features: [F060-09](../../20-features/060-agentic-work-product/F060-09-save-a-task-as-a-routine-or-a-skill.md)
 - Requirement items: S60.27, S60.28
 - Detail: CLI: S60.27; VS Code: S60.27, S60.28; Chrome: S60.27, S60.28
+
+## GAP-F060-09-PARTLY
+
+**Save a task as a routine or a skill: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F060-09](../../20-features/060-agentic-work-product/F060-09-save-a-task-as-a-routine-or-a-skill.md)
+- Requirement items: S60.28
+- Detail: Web S60.28: Save as skill exists on chat messages, not as an action on the finished task/run | Desktop S60.28: Save as skill exists on chat messages, not as an action on the finished task/run
 
 ## GAP-F060-10-01
 

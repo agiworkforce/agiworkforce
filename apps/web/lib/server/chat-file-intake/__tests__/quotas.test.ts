@@ -108,7 +108,9 @@ describe('chargeDailyLargeFileBytes', () => {
   it('refuses rather than lets an upload through uncounted, saying the counter is down', async () => {
     vi.mocked(getKeyValueStore).mockReturnValue(null);
     await expect(
-      unavailableWith(chargeDailyLargeFileBytes({ userId: USER, planTier: 'pro', byteCount: MIB })),
+      unavailableWith(
+        chargeDailyLargeFileBytes({ userId: USER, planTier: 'premium', byteCount: MIB }),
+      ),
     ).resolves.toBe(LARGE_FILE_COUNTER_UNAVAILABLE_CODE);
 
     const failing = createMemoryKeyValueStore();
@@ -117,7 +119,7 @@ describe('chargeDailyLargeFileBytes', () => {
       unavailableWith(
         chargeDailyLargeFileBytes({
           userId: USER,
-          planTier: 'pro',
+          planTier: 'premium',
           byteCount: MIB,
           nowMs: START_MS,
           store: failing,
@@ -135,7 +137,7 @@ describe('chargeDailyLargeFileBytes', () => {
       unavailableWith(
         chargeDailyLargeFileBytes({
           userId: USER,
-          planTier: 'pro',
+          planTier: 'premium',
           byteCount: MIB,
           nowMs: START_MS,
         }),
@@ -166,7 +168,7 @@ describe('chargeDailyLargeFileBytes', () => {
   it('gives refunds back to the day they were charged on', async () => {
     await chargeDailyLargeFileBytes({
       userId: USER,
-      planTier: 'pro',
+      planTier: 'premium',
       byteCount: 40 * MIB,
       nowMs: START_MS,
     });
@@ -192,8 +194,8 @@ describe('assertLargeFileIntakeSlot', () => {
   });
 
   it('admits under the plan’s count and refuses at it', () => {
-    expect(() => assertLargeFileIntakeSlot({ planTier: 'pro', inFlight: 2 })).not.toThrow();
-    expect(() => assertLargeFileIntakeSlot({ planTier: 'pro', inFlight: 3 })).toThrow();
+    expect(() => assertLargeFileIntakeSlot({ planTier: 'premium', inFlight: 2 })).not.toThrow();
+    expect(() => assertLargeFileIntakeSlot({ planTier: 'premium', inFlight: 3 })).toThrow();
   });
 });
 

@@ -256,14 +256,14 @@ describe('events derived from facts the product already records', () => {
     trackAuditedProductEvent({
       userId: 'user_1',
       eventType: 'plan_changed',
-      detail: { planTier: 'pro', previousPlanTier: 'free', source: 'stripe_webhook' },
+      detail: { planTier: 'premium', previousPlanTier: 'free', source: 'stripe_webhook' },
     });
     await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalled());
 
     const params = mocks.execute.mock.calls[0]?.[1] as unknown[];
     expect(params[2]).toBe('plan_changed');
     expect(JSON.parse(String(params[5]))).toEqual({
-      planTier: 'pro',
+      planTier: 'premium',
       previousPlanTier: 'free',
       source: 'stripe_webhook',
     });

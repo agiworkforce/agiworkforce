@@ -33,7 +33,7 @@ revision: "f51d16e747"
 
 **Worktree picker.** The user picks or creates a git worktree for a coding session so parallel work stays isolated.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing
 - Feature: [F066-01 Start a session in a folder, branch or worktree](../../20-features/066-coding-workspace-frontend/F066-01-start-a-session-in-a-folder-branch-or-worktree.md)
 - Competitor trace: CAP-coding-workflows-23
 
@@ -157,7 +157,7 @@ revision: "f51d16e747"
 
 **Inline review comments.** The user leaves review comments on specific lines of a change, and the agent can act on them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile missing, CLI missing, VS Code missing
 - Feature: [F066-05 Review the agent's changes](../../20-features/066-coding-workspace-frontend/F066-05-review-the-agent-s-changes.md)
 - Competitor trace: CAP-coding-workflows-09
 
@@ -165,7 +165,7 @@ revision: "f51d16e747"
 
 **Hunk acceptance/rejection.** The user accepts or rejects individual hunks of an agent change.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile missing, CLI done, VS Code done
 - Feature: [F066-05 Review the agent's changes](../../20-features/066-coding-workspace-frontend/F066-05-review-the-agent-s-changes.md)
 - Competitor trace: CAP-coding-workflows-09
 
@@ -173,7 +173,7 @@ revision: "f51d16e747"
 
 **Checkpoint list.** The user sees a list of checkpoints (saved states of code and conversation) for the session.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile missing, CLI done, VS Code done
 - Feature: [F066-06 Checkpoints and rewind](../../20-features/066-coding-workspace-frontend/F066-06-checkpoints-and-rewind.md)
 - Competitor trace: CAP-editing-regeneration-and-branching-16
 
@@ -181,7 +181,7 @@ revision: "f51d16e747"
 
 **Restore checkpoint.** The user restores the session's code and conversation to an earlier checkpoint.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile missing, CLI done, VS Code done
 - Feature: [F066-06 Checkpoints and rewind](../../20-features/066-coding-workspace-frontend/F066-06-checkpoints-and-rewind.md)
 - Competitor trace: CAP-editing-regeneration-and-branching-16
 
@@ -189,7 +189,7 @@ revision: "f51d16e747"
 
 **Plan mode.** The user switches the agent into a plan mode where it proposes a plan and makes no edits until approved.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile missing, CLI done, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done
 - Feature: [F066-07 Plan mode, edit mode and permission control](../../20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md)
 - Competitor trace: CAP-coding-workflows-21
 

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 41. Temporary and private experiences
 
-90 open gaps that touch this area. Area page: [20-features/041-temporary-and-private-experiences](../../20-features/041-temporary-and-private-experiences/README.md).
+92 open gaps that touch this area. Area page: [20-features/041-temporary-and-private-experiences](../../20-features/041-temporary-and-private-experiences/README.md).
 
 ## CMP-C461
 
@@ -487,13 +487,13 @@ revision: "f51d16e747"
 
 ## GAP-F041-03-NOTBUILT
 
-**Memory and custom-instruction choices in temporary chat: not built on CLI, VS Code**
+**Memory and custom-instruction choices in temporary chat: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code
+- Apps: CLI, VS Code, Chrome
 - Features: [F041-03](../../20-features/041-temporary-and-private-experiences/F041-03-memory-and-custom-instruction-choices-in-temporary.md)
 - Requirement items: S41.04, S41.05, S41.06
-- Detail: CLI: S41.04, S41.05, S41.06; VS Code: S41.04, S41.05, S41.06
+- Detail: CLI: S41.04, S41.05, S41.06; VS Code: S41.04, S41.05, S41.06; Chrome: S41.04, S41.06
 
 ## GAP-F041-04-01
 
@@ -531,6 +531,16 @@ revision: "f51d16e747"
 - Features: [F041-04](../../20-features/041-temporary-and-private-experiences/F041-04-plugins-and-connectors-in-temporary-chat.md)
 - Requirement items: S41.07
 - Detail: Mobile: S41.07; CLI: S41.07; VS Code: S41.07
+
+## GAP-F041-04-PARTLY
+
+**Plugins and connectors in temporary chat: partly built on Chrome**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F041-04](../../20-features/041-temporary-and-private-experiences/F041-04-plugins-and-connectors-in-temporary-chat.md)
+- Requirement items: S41.07
+- Detail: Chrome S41.07: Generic note only; does not show which plugins/connectors work in a temporary chat.
 
 ## GAP-F041-05-01
 
@@ -579,13 +589,23 @@ revision: "f51d16e747"
 
 ## GAP-F041-05-NOTBUILT
 
-**Files and generated images in temporary chats: not built on Mobile, CLI, VS Code**
+**Files and generated images in temporary chats: not built on Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, CLI, VS Code
+- Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F041-05](../../20-features/041-temporary-and-private-experiences/F041-05-files-and-generated-images-in-temporary-chats.md)
 - Requirement items: S41.08, S41.09
-- Detail: Mobile: S41.09; CLI: S41.08, S41.09; VS Code: S41.08, S41.09
+- Detail: Mobile: S41.09; CLI: S41.08, S41.09; VS Code: S41.08, S41.09; Chrome: S41.09
+
+## GAP-F041-05-PARTLY
+
+**Files and generated images in temporary chats: partly built on Chrome**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F041-05](../../20-features/041-temporary-and-private-experiences/F041-05-files-and-generated-images-in-temporary-chats.md)
+- Requirement items: S41.08
+- Detail: Chrome S41.08: Says files stay out of Library; does not explain retention duration.
 
 ## GAP-F041-06-01
 

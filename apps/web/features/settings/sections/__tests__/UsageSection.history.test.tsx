@@ -122,7 +122,7 @@ afterEach(() => {
 
 describe('Settings > Usage history', () => {
   it('tells a paid account what its usage went on, by day, product area, model and project', async () => {
-    stubUsageApi('pro', () => ({ ok: true, body: history() }));
+    stubUsageApi('premium', () => ({ ok: true, body: history() }));
     renderSection();
 
     expect(await screen.findByText('Where your usage went')).toBeTruthy();
@@ -144,7 +144,7 @@ describe('Settings > Usage history', () => {
   });
 
   it('states requests only, never credits, for usage the plan paid for', async () => {
-    stubUsageApi('pro', () => ({
+    stubUsageApi('premium', () => ({
       ok: true,
       body: history({
         totals: { requests: 9, inputTokens: 900, outputTokens: 270, credits: 0 },
@@ -163,7 +163,7 @@ describe('Settings > Usage history', () => {
   });
 
   it('shows the newest day first so the most recent spend is not below the fold', async () => {
-    stubUsageApi('pro', () => ({ ok: true, body: history() }));
+    stubUsageApi('premium', () => ({ ok: true, body: history() }));
     renderSection();
 
     await waitFor(() => expect(screen.getByText('By day')).toBeTruthy());
@@ -182,7 +182,7 @@ describe('Settings > Usage history', () => {
 
   it('regroups the history by week when asked, and exports the same grouping', async () => {
     const requested: string[] = [];
-    stubUsageApi('pro', (url) => {
+    stubUsageApi('premium', (url) => {
       requested.push(url);
       return url.endsWith('granularity=week')
         ? {
@@ -212,7 +212,7 @@ describe('Settings > Usage history', () => {
   });
 
   it('says requests are still settling rather than presenting the total as final', async () => {
-    stubUsageApi('pro', () => ({ ok: true, body: history() }));
+    stubUsageApi('premium', () => ({ ok: true, body: history() }));
     renderSection();
 
     expect(
@@ -221,7 +221,7 @@ describe('Settings > Usage history', () => {
   });
 
   it('distinguishes an account with no settled usage from a failed read', async () => {
-    stubUsageApi('pro', () => ({
+    stubUsageApi('premium', () => ({
       ok: true,
       body: history({
         totals: { requests: 0, inputTokens: 0, outputTokens: 0, credits: 0 },
@@ -240,7 +240,9 @@ describe('Settings > Usage history', () => {
 
   it('admits it could not read the history and offers a retry', async () => {
     let failing = true;
-    stubUsageApi('pro', () => (failing ? { ok: false, body: {} } : { ok: true, body: history() }));
+    stubUsageApi('premium', () =>
+      failing ? { ok: false, body: {} } : { ok: true, body: history() },
+    );
     renderSection();
 
     expect(await screen.findByText('Could not load your usage history.')).toBeTruthy();
@@ -256,7 +258,7 @@ describe('Settings > Usage history', () => {
   });
 
   it('refuses a body that is not this account usage history rather than rendering it', async () => {
-    stubUsageApi('pro', () => ({ ok: true, body: summary('pro') }));
+    stubUsageApi('premium', () => ({ ok: true, body: summary('premium') }));
     renderSection();
 
     expect(await screen.findByText('Could not load your usage history.')).toBeTruthy();
@@ -267,7 +269,7 @@ describe('Settings > Usage history', () => {
       ok: true,
       body: { ticket: { subject: 'Billing report: Jul 24 to Aug 23' }, staffNotified: true },
     }));
-    stubUsageApi('pro', () => ({ ok: true, body: history() }), report);
+    stubUsageApi('premium', () => ({ ok: true, body: history() }), report);
     renderSection();
     await screen.findByText('By day');
 
@@ -300,7 +302,7 @@ describe('Settings > Usage history', () => {
 
   it('files nothing until the report says what looks wrong', async () => {
     const report = vi.fn();
-    stubUsageApi('pro', () => ({ ok: true, body: history() }), report);
+    stubUsageApi('premium', () => ({ ok: true, body: history() }), report);
     renderSection();
     await screen.findByText('By day');
 
@@ -315,7 +317,7 @@ describe('Settings > Usage history', () => {
 
   it('shows the reason a report was refused', async () => {
     stubUsageApi(
-      'pro',
+      'premium',
       () => ({ ok: true, body: history() }),
       () => ({ ok: false, body: { error: { message: 'That period is outside your history.' } } }),
     );

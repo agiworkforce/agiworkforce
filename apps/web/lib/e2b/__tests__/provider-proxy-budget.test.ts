@@ -42,7 +42,7 @@ describe('coding-harness daily ceiling', () => {
     const fits = await evaluateCodeHarnessDailyCeiling({
       db,
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       estimatedCostCents: 20,
     });
     expect(fits).toMatchObject({ allowed: true, ceilingCents: 500, spentCents: 480 });
@@ -50,7 +50,7 @@ describe('coding-harness daily ceiling', () => {
     const crosses = await evaluateCodeHarnessDailyCeiling({
       db,
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       estimatedCostCents: 21,
     });
     expect(crosses.allowed).toBe(false);
@@ -61,7 +61,7 @@ describe('coding-harness daily ceiling', () => {
     const pro = await evaluateCodeHarnessDailyCeiling({
       db,
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       estimatedCostCents: 1,
     });
     const max = await evaluateCodeHarnessDailyCeiling({
@@ -92,7 +92,7 @@ describe('coding-harness daily ceiling', () => {
     const decision = await evaluateCodeHarnessDailyCeiling({
       db,
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       estimatedCostCents: 1,
     });
     expect(decision.allowed).toBe(false);

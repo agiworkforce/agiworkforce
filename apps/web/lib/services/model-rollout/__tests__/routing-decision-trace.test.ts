@@ -31,7 +31,7 @@ const TRACE = {
   selection: 'auto',
   taskType: 'simple_chat',
   trustMode: 'managed_cloud',
-  tier: 'pro',
+  tier: 'premium',
   region: 'us',
   status: 'selected',
   code: null,

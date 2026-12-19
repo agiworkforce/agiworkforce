@@ -43,14 +43,14 @@ revision: "f51d16e747"
 
 **API playground.** Developers can send test requests to the API from a browser playground and see the response.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done
 - Feature: [F105-05 Try a request in the browser](../../20-features/105-developer-platform-and-console/F105-05-try-a-request-in-the-browser.md)
 
 ## S105.06
 
 **Request builder.** Developers can compose an API request (model, params, messages) in a form and copy it as code.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done
 - Feature: [F105-05 Try a request in the browser](../../20-features/105-developer-platform-and-console/F105-05-try-a-request-in-the-browser.md)
 
 ## S105.07
@@ -64,7 +64,7 @@ revision: "f51d16e747"
 
 **Tool-call inspector.** Developers can inspect the tool calls (arguments, results) made during an API request.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial
 - Feature: [F105-12 Inspectors and data tools (not built)](../../20-features/105-developer-platform-and-console/F105-12-inspectors-and-data-tools-not-built.md)
 
 ## S105.09

@@ -40,7 +40,7 @@ vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   evaluateManagedComputeAccess: mocks.access,
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'pro' })) },
+  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'premium' })) },
 }));
 vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

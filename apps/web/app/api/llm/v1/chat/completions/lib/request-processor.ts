@@ -2114,7 +2114,7 @@ export function applyWorkMode(
 export type WorkModeEntitlementError = {
   code: 'agi_work_plan_required';
   message: string;
-  requiredTier: 'pro';
+  requiredTier: 'premium';
 };
 
 export function getWorkModeEntitlementError(
@@ -2129,8 +2129,8 @@ export function getWorkModeEntitlementError(
   }
   return {
     code: 'agi_work_plan_required',
-    message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.pro.label} or higher.`,
-    requiredTier: 'pro',
+    message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.premium.label} or higher.`,
+    requiredTier: 'premium',
   };
 }
 

@@ -261,7 +261,7 @@ describe('a Free account in the side panel', () => {
   });
 
   it('leaves a paid plan its near-limit warning and the share it has used', async () => {
-    await refreshAs({ tier: 'pro', sessionUsedPercent: 80, hasUsageRemaining: true });
+    await refreshAs({ tier: 'premium', sessionUsedPercent: 80, hasUsageRemaining: true });
 
     expect(document.getElementById('sp-quota-badge')).toBeNull();
     expect(byId('sp-usage-warning-text').textContent).toContain('80%');

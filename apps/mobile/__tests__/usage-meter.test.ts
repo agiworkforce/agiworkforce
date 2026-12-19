@@ -2,8 +2,8 @@ import { api } from '../services/api';
 import { fetchUsageSnapshot } from '../services/usage';
 
 const SUMMARY = {
-  plan_tier: 'pro',
-  effective_plan_tier: 'pro',
+  plan_tier: 'premium',
+  effective_plan_tier: 'premium',
   usage_percentage: 37,
   usage_reset_at: '2026-11-01T00:00:00.000Z',
   has_usage_remaining: true,
@@ -31,8 +31,8 @@ describe('mobile usage meter', () => {
   it('preserves Ultra’s absent session window and active weekly allowance', async () => {
     jest.spyOn(api, 'get').mockResolvedValueOnce({
       ...SUMMARY,
-      plan_tier: 'max_15x',
-      effective_plan_tier: 'max_15x',
+      plan_tier: 'ultra',
+      effective_plan_tier: 'ultra',
       session_usage_percentage: 0,
       session_reset_at: null,
       credits: {

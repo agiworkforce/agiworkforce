@@ -21,7 +21,7 @@ import { requireMobileCloudModel } from '../test-utils/modelFixtures';
 
 const MAX_ONLY_MODEL_ID = requireMobileCloudModel(
   (model) =>
-    canAccessCloudModelForTier(model.id, 'max') && !canAccessCloudModelForTier(model.id, 'pro'),
+    canAccessCloudModelForTier(model.id, 'max') && !canAccessCloudModelForTier(model.id, 'premium'),
   'Max-only Mobile Cloud model',
 ).id;
 
@@ -41,7 +41,7 @@ beforeEach(() => {
 
 describe('MOBILE-072, a plan downgrade never swaps the model in silence', () => {
   it('tells the user which model it left and which one it landed on', () => {
-    useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+    useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
 
     expect(mockAlert).toHaveBeenCalledTimes(1);
     expect(alertBody()).toContain(getDisplayName(MAX_ONLY_MODEL_ID));
@@ -50,14 +50,14 @@ describe('MOBILE-072, a plan downgrade never swaps the model in silence', () => 
   });
 
   it('stays quiet when the plan changes but the model is still included', () => {
-    const proModel = getDefaultCloudModelIdForTier('pro');
-    if (!proModel) throw new Error('the Pro tier must resolve a default cloud model');
-    useModelStore.setState({ selectedModel: proModel, selectedProvider: 'cloud_managed' });
+    const premiumModel = getDefaultCloudModelIdForTier('premium');
+    if (!premiumModel) throw new Error('the Premium tier must resolve a default cloud model');
+    useModelStore.setState({ selectedModel: premiumModel, selectedProvider: 'cloud_managed' });
 
-    useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+    useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
 
     expect(mockAlert).not.toHaveBeenCalled();
-    expect(useModelStore.getState().selectedModel).toBe(proModel);
+    expect(useModelStore.getState().selectedModel).toBe(premiumModel);
   });
 
   it('says nothing about a local model, which no plan can take away', () => {

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-12
 
 How to build, sign, notarize and verify the public AGI Desktop (Electron)
 installers for macOS. The retained Tauri app has its own procedure in

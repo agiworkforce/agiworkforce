@@ -453,7 +453,7 @@ const VIDEO_SUBSCRIPTION = {
   id: 'sub_test_123',
   user_id: 'user-test-id',
   status: 'active',
-  plan_tier: 'max_15x',
+  plan_tier: 'ultra',
   current_period_start: new Date('2026-01-01'),
   current_period_end: new Date('2026-02-01'),
   stripe_subscription_id: 'stripe_sub_test',

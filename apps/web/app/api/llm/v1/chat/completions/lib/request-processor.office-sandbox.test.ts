@@ -42,7 +42,7 @@ describe('a file-creation turn gets the code sandbox', () => {
 
   it('turns code execution on for a paid plan once the office template is set', () => {
     vi.stubEnv(E2B_CHAT_TEMPLATE_ENV, 'office-template');
-    const request = intent(deckTurn(), 'pro');
+    const request = intent(deckTurn(), 'premium');
     expect(request.office_creation).toBe(true);
     expect(request.code_execution).toBe(true);
   });
@@ -57,26 +57,26 @@ describe('a file-creation turn gets the code sandbox', () => {
   });
 
   it('stays off without the office template, a sandbox that can start, or when the switch is 0', () => {
-    expect(intent(deckTurn(), 'pro').code_execution).toBeUndefined();
+    expect(intent(deckTurn(), 'premium').code_execution).toBeUndefined();
     vi.stubEnv(E2B_CHAT_TEMPLATE_ENV, 'office-template');
     vi.stubEnv('AGI_E2B_EXECUTION', '0');
-    expect(intent(deckTurn(), 'pro').code_execution).toBeUndefined();
+    expect(intent(deckTurn(), 'premium').code_execution).toBeUndefined();
     vi.stubEnv('AGI_E2B_EXECUTION', '1');
     vi.stubEnv(OFFICE_SANDBOX_SKILLS_ENV, '0');
-    expect(intent(deckTurn(), 'pro').code_execution).toBeUndefined();
+    expect(intent(deckTurn(), 'premium').code_execution).toBeUndefined();
   });
 
   it('keeps a choice the caller made and a prompt that says not to run code', () => {
     vi.stubEnv(E2B_CHAT_TEMPLATE_ENV, 'office-template');
-    expect(intent(deckTurn({ code_execution: false }), 'pro').code_execution).toBe(false);
+    expect(intent(deckTurn({ code_execution: false }), 'premium').code_execution).toBe(false);
     expect(
-      intent(deckTurn(), 'pro', 'web', `${DECK_PROMPT} Do not run code.`).code_execution,
+      intent(deckTurn(), 'premium', 'web', `${DECK_PROMPT} Do not run code.`).code_execution,
     ).toBeUndefined();
   });
 
   it('leaves developer surfaces that run their own file tools alone', () => {
     vi.stubEnv(E2B_CHAT_TEMPLATE_ENV, 'office-template');
-    expect(intent(deckTurn(), 'pro', 'cli').code_execution).toBeUndefined();
+    expect(intent(deckTurn(), 'premium', 'cli').code_execution).toBeUndefined();
   });
 
   it('does nothing on a turn that creates no file', () => {
@@ -84,7 +84,7 @@ describe('a file-creation turn gets the code sandbox', () => {
     const prompt = 'What is a good way to start composting at home?';
     const request = intent(
       deckTurn({ messages: [{ role: 'user', content: prompt }] }),
-      'pro',
+      'premium',
       'web',
       prompt,
     );
@@ -113,16 +113,16 @@ describe('a text file too long to send whole gets the code sandbox (E2E-65)', ()
   });
 
   it('lets code read the file on a paid plan whose sandbox can start', () => {
-    expect(read(streamed, 'pro')).toBe(true);
+    expect(read(streamed, 'premium')).toBe(true);
   });
 
   it('keeps the file whole on Free, the developer surfaces, an opt-out, a caller choice and no sandbox', () => {
     expect(read(streamed, 'free')).toBe(false);
-    expect(read(streamed, 'pro', 'cli')).toBe(false);
-    expect(read(streamed, 'pro', 'web', `${QUESTION} Do not run code.`)).toBe(false);
-    expect(read({ ...streamed, code_execution: false }, 'pro')).toBe(false);
+    expect(read(streamed, 'premium', 'cli')).toBe(false);
+    expect(read(streamed, 'premium', 'web', `${QUESTION} Do not run code.`)).toBe(false);
+    expect(read({ ...streamed, code_execution: false }, 'premium')).toBe(false);
     vi.stubEnv('AGI_E2B_EXECUTION', '0');
-    expect(read(streamed, 'pro')).toBe(false);
+    expect(read(streamed, 'premium')).toBe(false);
   });
 
   it('turns code execution on for a file left to the sandbox, keeping a caller choice', () => {
@@ -136,7 +136,7 @@ describe('a text file too long to send whole gets the code sandbox (E2E-65)', ()
       applyImplicitManagedToolIntent(request, {
         prompt: QUESTION,
         taskType: 'general',
-        planTier: 'pro',
+        planTier: 'premium',
         surface: 'web',
         textFileLeftToSandbox: true,
       });

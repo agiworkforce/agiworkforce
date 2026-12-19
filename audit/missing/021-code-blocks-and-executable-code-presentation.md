@@ -6,24 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S21.05: Line numbers.
-
-- Done when: Code blocks can show line numbers.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S21.06: Line wrapping.
-
-- Done when: The reader can toggle long code lines between wrapping and horizontal scroll.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S21.07: Expand/collapse.
-
-- Done when: Long code blocks are collapsed with a control to expand/collapse them.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S21.11: Error-line highlighting.
 
 - Done when: A line referenced by an execution error or diagnostic is highlighted in the code.

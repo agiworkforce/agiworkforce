@@ -9,5 +9,5 @@
     "schedules",
     "officeFiles"
   ],
-  "pro": ["canUseVideoGeneration"]
+  "premium": ["canUseVideoGeneration"]
 }

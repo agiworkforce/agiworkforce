@@ -134,7 +134,7 @@ function turnOn(tx: DatabaseAdapter, key: string) {
     model: 'fixture-model',
     estimatedCostMicrousd: TURN_MICROUSD,
     leaseSeconds: 86_400,
-    planTier: 'pro',
+    planTier: 'premium',
     isFlagship: false,
   });
 }
@@ -200,7 +200,7 @@ describe.skipIf(!connectionString)('organization spend ceiling refusals are audi
           reservation,
           operationKey: `provider:${n}`,
           estimatedCostMicrousd: TURN_MICROUSD,
-          planTier: 'pro',
+          planTier: 'premium',
           isFlagship: false,
           observedCostMicrousd,
         });

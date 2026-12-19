@@ -209,7 +209,7 @@ describe('the automatic router over a seeded sweep', () => {
     const decision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: MANAGED,
       requestId: secret,
     });

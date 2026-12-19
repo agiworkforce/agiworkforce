@@ -40,7 +40,7 @@ const topUp = {
 };
 const subscription = {
   ...MOBILE_IAP_PRODUCT_DEFINITIONS.find(
-    (item) => item.kind === 'subscription' && item.planTier === 'pro',
+    (item) => item.kind === 'subscription' && item.planTier === 'premium',
   )!,
   productId: 'fixture.subscription',
 };
@@ -58,7 +58,7 @@ const LIVE_PERIOD_END = '2999-01-01T00:00:00.000Z';
 
 function ownerRow(overrides: Partial<OwnerRow> = {}): OwnerRow {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     stripe_subscription_id: null,
     apple_original_transaction_id: 'original-1',
@@ -255,7 +255,7 @@ describe('mobile IAP lifecycle ledger', () => {
     const subscriptionUpdate = h.query.mock.calls.find(([sql]) =>
       String(sql).includes('update public.subscriptions'),
     );
-    expect(subscriptionUpdate?.[1]).toEqual(expect.arrayContaining(['pro', true]));
+    expect(subscriptionUpdate?.[1]).toEqual(expect.arrayContaining(['premium', true]));
     expect(
       h.query.mock.calls.some(([sql]) => String(sql).includes('get_or_create_credit_account')),
     ).toBe(true);
@@ -807,7 +807,7 @@ describe('mobile IAP lifecycle ledger', () => {
       'user-1',
       'sub-1',
       'basic',
-      'pro',
+      'premium',
       new Date('2026-08-01T00:00:00.000Z'),
       new Date('2026-09-01T00:00:00.000Z'),
       expect.anything(),

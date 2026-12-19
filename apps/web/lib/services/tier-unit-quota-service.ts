@@ -8,7 +8,7 @@ import {
   getBillingPlanProductLimits,
   getFreeDailyCap,
   getTierPolicy,
-  isMax15xPlanTier,
+  isUltraPlanTier,
   toEnforceableBillingPlanLimit,
   type FreeDailyCap,
   type MonthlyMeteredUnit,
@@ -509,7 +509,7 @@ export async function assertDownloadAllowance(input: {
   }
   if (usage.limitBytes === null || usage.usedBytes + requested <= usage.limitBytes) return;
   const label = getBillingPlanPricing(planTier).label;
-  const recovery = isMax15xPlanTier(planTier)
+  const recovery = isUltraPlanTier(planTier)
     ? `Downloads return on ${usage.resetsAt.slice(0, 10)}.`
     : `Downloads return on ${usage.resetsAt.slice(0, 10)}, or upgrade for a higher limit.`;
   throw new PlanDownloadLimitError(

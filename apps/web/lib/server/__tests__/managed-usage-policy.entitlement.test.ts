@@ -16,7 +16,7 @@ import {
   getPlanWeeklyUsageCredits,
 } from '../managed-usage-policy';
 
-const PAID = ['basic', 'pro', 'max', 'max_15x', 'team', 'team_premium'] as const;
+const PAID = ['basic', 'premium', 'max', 'ultra', 'team', 'team_premium'] as const;
 
 describe('a plan’s managed usage is its catalog entitlement, whatever channel sold it', () => {
   it.each(PAID)('gives every %s subscriber the catalog windows', (tier) => {

@@ -42,7 +42,7 @@ vi.mock('@/lib/services/scheduled-agent-executor', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'pro', subscription: null })),
+  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'premium', subscription: null })),
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -82,7 +82,7 @@ const { runSlackAssistantTurn } = await import('./slack-assistant-turn');
 const { UnattendedPolicyUnreadableError } = await import('@/lib/services/scheduled-agent-executor');
 const { MODEL_POLICY_UNAVAILABLE } = await import('@agiworkforce/routing');
 
-const MODEL = getDefaultModelFor('pro', 'chat');
+const MODEL = getDefaultModelFor('premium', 'chat');
 const ROUTE = {
   provider: 'openai',
   providerModelId: 'provider-model',
@@ -190,7 +190,7 @@ describe('the Slack answer and the turn trust state', () => {
     expect(processed['killSwitchSubject']).toMatchObject({
       userId: 'user-1',
       workspaceId: null,
-      plan: 'pro',
+      plan: 'premium',
       country: null,
       clientVersion: null,
     });
@@ -208,7 +208,7 @@ describe('the Slack resume and the plan', () => {
       expect.objectContaining({ userId: 'user-1', organizationId: null }),
       ROUTE,
       expect.any(String),
-      'pro',
+      'premium',
       false,
     );
     expect(outcome.kind).toBe('awaiting_approval');

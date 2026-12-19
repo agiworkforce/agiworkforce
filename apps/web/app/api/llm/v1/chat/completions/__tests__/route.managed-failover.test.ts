@@ -390,7 +390,7 @@ beforeEach(() => {
   mockGetSubscription.mockResolvedValue({
     id: 'sub_1',
     status: 'active',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     stripe_price_id: 'price_pro',
     current_period_start: new Date().toISOString(),
     current_period_end: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
@@ -537,7 +537,7 @@ describe('managed failover, non-streaming', () => {
     const response = await POST(makeRequest('auto', false));
     expect(response.status).toBeGreaterThanOrEqual(500);
     expect(providerControl.openaiCalls).toBe(0);
-    expect(tierMocks.canAccessModel).toHaveBeenCalledWith(FALLBACK, 'pro');
+    expect(tierMocks.canAccessModel).toHaveBeenCalledWith(FALLBACK, 'premium');
   });
 });
 

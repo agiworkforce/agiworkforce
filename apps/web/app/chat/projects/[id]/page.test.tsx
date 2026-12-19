@@ -223,9 +223,12 @@ describe('project detail composer upgrade entry', () => {
     const stopListening = onAppCommand('open-upgrade', openDialog);
     try {
       render(<ProjectDetailPage />);
-      (latestUpgradeRequest() as (tier: 'pro' | null, context: { reason: string }) => void)('pro', {
-        reason: 'Work handles long tasks.',
-      });
+      (latestUpgradeRequest() as (tier: 'premium' | null, context: { reason: string }) => void)(
+        'premium',
+        {
+          reason: 'Work handles long tasks.',
+        },
+      );
     } finally {
       stopListening();
     }
@@ -233,7 +236,7 @@ describe('project detail composer upgrade entry', () => {
     expect(openDialog).toHaveBeenCalledTimes(1);
     expect(upgradeCommandDetailFrom(openDialog.mock.calls[0]?.[0])).toEqual({
       reason: 'Work handles long tasks.',
-      targetTier: 'pro',
+      targetTier: 'premium',
     });
     expect(push).not.toHaveBeenCalled();
   });

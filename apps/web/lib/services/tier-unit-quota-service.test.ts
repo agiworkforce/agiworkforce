@@ -28,14 +28,14 @@ const FREE_POLICY = TIER_POLICIES.free;
 describe('rounded monthly download allowances', () => {
   beforeEach(() => {
     downloadMocks.count.mockReset().mockResolvedValue(0);
-    downloadMocks.plan.mockReset().mockResolvedValue('max_15x');
+    downloadMocks.plan.mockReset().mockResolvedValue('ultra');
   });
 
   it.each([
     ['basic', 1],
-    ['pro', 3],
+    ['premium', 3],
     ['max', 15],
-    ['max_15x', 30],
+    ['ultra', 30],
   ] as const)('enforces the approved %s allowance', async (planTier, gib) => {
     const usage = await readDownloadUsage({
       userId: 'user-test',
@@ -83,7 +83,7 @@ describe('tier metered-unit allowances', () => {
     expect(FREE_POLICY.voiceMinutesPerMonth).toBe(10);
   });
 
-  it.each(['basic', 'pro', 'team', 'max', 'max_15x', 'enterprise'] as const)(
+  it.each(['basic', 'premium', 'team', 'max', 'ultra', 'enterprise'] as const)(
     'sets no monthly voice minute cap on %s, whose voice is paid from the usage budget',
     async (planTier) => {
       expect(getTierUnitAllowance(planTier, 'voice_minutes')).toEqual({
@@ -175,7 +175,7 @@ describe('tier metered-unit allowances', () => {
     const decision = await assertTierUnitAllowance({
       db,
       userId: 'user-pro',
-      planTier: 'pro',
+      planTier: 'premium',
       unit: 'computer_use_requests',
       requestedUnits: 1,
     });

@@ -77,7 +77,7 @@ describe('SchedulesPageWithProjects billing hydration', () => {
   });
 
   it('opens the run chat by its id, not a new chat with the instructions typed in', () => {
-    billing.state = { subscription: { tier: 'pro' }, isLoading: false, initialized: true };
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
 
     render(<SchedulesPageWithProjects />);
     const props = schedulePageProps.mock.calls.at(-1)?.[0] as {

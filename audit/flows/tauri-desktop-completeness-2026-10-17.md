@@ -1,5 +1,7 @@
 # Tauri Desktop completeness and visual review
 
+> Historical as of 2026-10-17, checked 2026-12-12. This is a point-in-time review of one running executable, not a list of open work. The "pending hosted Cloud" implementation it describes (`HostedCloudController`, `window_open_cloud`, `cloud-host` contract) is not on origin/main. At least one listed defect is fixed: temporary-chat Stop was restored in commit `f2395f53ef`. Retained Tauri is internal; the public Desktop is Electron showing the hosted web app (`apps/desktop/README.md`). Open items from this review that still reproduce belong in `audit/registers/known-flaws.md` or `audit/codex-reaudit/open-work.md` (Retained Tauri validation); none has been moved there yet, so re-verify each against current source first.
+
 Status: Open, point-in-time review
 Owner: Desktop surface maintainers
 Observed: 2026-10-17, America/Chicago

@@ -11,9 +11,9 @@ export const PLAN_LABEL: Readonly<Record<UIPlanTier, string>> = Object.freeze({
   byok: BILLING_PLAN_PRICING.byok.label,
   free: BILLING_PLAN_PRICING.free.label,
   basic: BILLING_PLAN_PRICING.basic.label,
-  pro: BILLING_PLAN_PRICING.pro.label,
+  premium: BILLING_PLAN_PRICING.premium.label,
   max: BILLING_PLAN_PRICING.max.label,
-  max_15x: BILLING_PLAN_PRICING.max_15x.label,
+  ultra: BILLING_PLAN_PRICING.ultra.label,
   team: BILLING_PLAN_PRICING.team.label,
   team_premium: BILLING_PLAN_PRICING.team_premium.label,
   enterprise: BILLING_PLAN_PRICING.enterprise.label,
@@ -24,10 +24,10 @@ export const PLAN_DESCRIPTION: Readonly<Record<UIPlanTier, string>> = Object.fre
   byok: 'Local app with your own provider keys',
   free: 'Cloud chat with free usage',
   basic: 'Cloud, basic models',
-  pro: `${BILLING_PLAN_PRICING.pro.label}, balanced models, higher usage`,
+  premium: `${BILLING_PLAN_PRICING.premium.label}, balanced models, higher usage`,
   max: `${BILLING_PLAN_PRICING.max.label}, flagship models and higher usage`,
-  max_15x: `${BILLING_PLAN_PRICING.max_15x.label}, flagship models and the highest individual usage`,
-  team: `${BILLING_PLAN_PRICING.pro.label} capabilities with shared team administration`,
+  ultra: `${BILLING_PLAN_PRICING.ultra.label}, flagship models and the highest individual usage`,
+  team: `${BILLING_PLAN_PRICING.premium.label} capabilities with shared team administration`,
   team_premium: `${BILLING_PLAN_PRICING.max.label} usage and models with shared team administration`,
   enterprise: 'Organization controls and negotiated enterprise capabilities',
 });
@@ -57,7 +57,7 @@ export function isFreePlan(tier: UIPlanTier): boolean {
 }
 
 export function canSwitchProviderInThread(tier: UIPlanTier): boolean {
-  return tier === 'max' || tier === 'max_15x' || tier === 'team_premium' || tier === 'enterprise';
+  return tier === 'max' || tier === 'ultra' || tier === 'team_premium' || tier === 'enterprise';
 }
 
 const TIER_ORDER: Readonly<Record<UIPlanTier, number>> = Object.freeze({
@@ -65,11 +65,11 @@ const TIER_ORDER: Readonly<Record<UIPlanTier, number>> = Object.freeze({
   byok: 0,
   free: 0,
   basic: 1,
-  pro: 2,
+  premium: 2,
   team: 2,
   max: 3,
   team_premium: 3,
-  max_15x: 4,
+  ultra: 4,
   enterprise: 5,
 });
 

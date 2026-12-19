@@ -52,7 +52,7 @@ function subject(patch: Partial<FlagSubject> = {}): FlagSubject {
     userId: 'user_1',
     workspaceId: WORKSPACE_ID,
     role: 'member',
-    plan: 'pro',
+    plan: 'premium',
     region: 'us-east-1',
     country: 'US',
     surface: 'desktop',

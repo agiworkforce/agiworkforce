@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 76. Model-capability registry
 
-95 open gaps that touch this area. Area page: [20-features/076-model-capability-registry](../../20-features/076-model-capability-registry/README.md).
+96 open gaps that touch this area. Area page: [20-features/076-model-capability-registry](../../20-features/076-model-capability-registry/README.md).
 
 ## CMP-CP127
 
@@ -822,13 +822,23 @@ revision: "f51d16e747"
 
 ## GAP-F076-12-NOTBUILT
 
-**Serving speed and batch: not built on CLI, VS Code, Chrome**
+**Serving speed and batch: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F076-12](../../20-features/076-model-capability-registry/F076-12-serving-speed-and-batch.md)
 - Requirement items: S76.33, S76.36
-- Detail: CLI: S76.33, S76.36; VS Code: S76.33, S76.36; Chrome: S76.33, S76.36
+- Detail: Web: S76.33; Desktop: S76.33; Mobile: S76.33; CLI: S76.33, S76.36; VS Code: S76.33, S76.36; Chrome: S76.33, S76.36
+
+## GAP-F076-12-PARTLY
+
+**Serving speed and batch: partly built on Web, Desktop, Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop, Mobile
+- Features: [F076-12](../../20-features/076-model-capability-registry/F076-12-serving-speed-and-batch.md)
+- Requirement items: S76.36
+- Detail: Web S76.36: only standard|fast toggle; no priority/flex tiers recorded per route in registry | Desktop S76.36: only standard|fast toggle; no priority/flex tiers recorded per route in registry | Mobile S76.36: only standard|fast toggle; no priority/flex tiers recorded per route in registry
 
 ## GAP-F076-13-01
 

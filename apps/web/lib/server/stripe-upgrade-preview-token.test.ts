@@ -12,7 +12,7 @@ describe('Stripe upgrade preview tokens', () => {
     const token = createUpgradePreviewToken(
       {
         userId: 'user_123',
-        plan: 'max_15x',
+        plan: 'ultra',
         billingInterval: 'monthly',
         stripeSubscriptionId: 'sub_123',
         seats: 1,
@@ -28,7 +28,7 @@ describe('Stripe upgrade preview tokens', () => {
         token,
         {
           userId: 'user_123',
-          plan: 'max_15x',
+          plan: 'ultra',
           billingInterval: 'monthly',
           stripeSubscriptionId: 'sub_123',
           seats: 1,
@@ -46,7 +46,7 @@ describe('Stripe upgrade preview tokens', () => {
     const token = createUpgradePreviewToken(
       {
         userId: 'user_123',
-        plan: 'max_15x',
+        plan: 'ultra',
         billingInterval: 'monthly',
         stripeSubscriptionId: 'sub_123',
         seats: 1,
@@ -62,7 +62,7 @@ describe('Stripe upgrade preview tokens', () => {
         `${token.slice(0, -1)}x`,
         {
           userId: 'user_123',
-          plan: 'max_15x',
+          plan: 'ultra',
           billingInterval: 'monthly',
           stripeSubscriptionId: 'sub_123',
           seats: 1,
@@ -77,7 +77,7 @@ describe('Stripe upgrade preview tokens', () => {
         token,
         {
           userId: 'user_123',
-          plan: 'max_15x',
+          plan: 'ultra',
           billingInterval: 'monthly',
           stripeSubscriptionId: 'sub_123',
           seats: 1,
@@ -141,7 +141,7 @@ describe('Stripe upgrade preview tokens', () => {
     const promoToken = createUpgradePreviewToken(
       {
         userId: 'user_123',
-        plan: 'pro',
+        plan: 'premium',
         billingInterval: 'monthly',
         stripeSubscriptionId: 'sub_123',
         seats: 1,
@@ -153,7 +153,7 @@ describe('Stripe upgrade preview tokens', () => {
     );
     const expected = {
       userId: 'user_123',
-      plan: 'pro' as const,
+      plan: 'premium' as const,
       billingInterval: 'monthly' as const,
       stripeSubscriptionId: 'sub_123',
       seats: 1,
@@ -184,7 +184,7 @@ describe('Stripe upgrade preview tokens', () => {
       createUpgradePreviewToken(
         {
           userId: 'user_123',
-          plan: 'pro',
+          plan: 'premium',
           billingInterval: 'monthly',
           stripeSubscriptionId: 'sub_123',
           seats: 1,

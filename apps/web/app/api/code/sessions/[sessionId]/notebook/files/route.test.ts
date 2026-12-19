@@ -34,7 +34,7 @@ vi.mock('@/lib/managed-compute-gate', () => ({
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
-    getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
+    getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
   },
 }));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
@@ -103,7 +103,7 @@ describe('GET /notebook/files', () => {
       db,
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
-      'pro',
+      'premium',
     );
     await expect(response.json()).resolves.toEqual({ session: SESSION, files: [] });
   });
@@ -138,7 +138,7 @@ describe('POST /notebook/files (upload)', () => {
       SESSION_ID,
       'data.csv',
       Buffer.from('abc').toString('base64'),
-      'pro',
+      'premium',
     );
   });
 

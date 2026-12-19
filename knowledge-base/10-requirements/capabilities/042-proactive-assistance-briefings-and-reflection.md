@@ -23,14 +23,14 @@ revision: "f51d16e747"
 
 **Briefing topics.** The user chooses the topics the briefing covers.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop partial, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F042-02 Choose briefing topics and sources](../../20-features/042-proactive-assistance-briefings-and-reflection/F042-02-choose-briefing-topics-and-sources.md)
 
 ## S42.03
 
 **Selected connected sources.** The user picks which connected sources (mail, calendar, apps) the briefing reads.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F042-02 Choose briefing topics and sources](../../20-features/042-proactive-assistance-briefings-and-reflection/F042-02-choose-briefing-topics-and-sources.md)
 
 ## S42.04

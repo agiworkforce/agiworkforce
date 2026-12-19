@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 71. Mobile application
 
-72 open gaps that touch this area. Area page: [20-features/071-mobile-application](../../20-features/071-mobile-application/README.md).
+74 open gaps that touch this area. Area page: [20-features/071-mobile-application](../../20-features/071-mobile-application/README.md).
 
 ## CMP-C374
 
@@ -528,6 +528,26 @@ revision: "f51d16e747"
 - Features: [F071-08](../../20-features/071-mobile-application/F071-08-home-screen-lock-screen-and-os-shortcuts.md)
 - Detail: Affects: Android users. Work needed: Product decision.
 - Evidence: apps/mobile/native/android/shortcuts/agi_shortcuts.xml
+
+## GAP-F071-08-NOTBUILT
+
+**Home screen, lock screen and OS shortcuts: not built on Mobile**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F071-08](../../20-features/071-mobile-application/F071-08-home-screen-lock-screen-and-os-shortcuts.md)
+- Requirement items: S71.22, S71.24
+- Detail: Mobile: S71.22, S71.24
+
+## GAP-F071-08-PARTLY
+
+**Home screen, lock screen and OS shortcuts: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F071-08](../../20-features/071-mobile-application/F071-08-home-screen-lock-screen-and-os-shortcuts.md)
+- Requirement items: S71.21
+- Detail: Mobile S71.21: iOS 18 control placeable on lock screen only; no lock-screen widget families (accessory*) and nothing on Android
 
 ## GAP-F071-09-01
 

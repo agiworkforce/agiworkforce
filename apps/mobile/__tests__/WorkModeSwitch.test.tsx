@@ -34,7 +34,7 @@ describe('WorkModeSwitch', () => {
   });
 
   it('lets a plan with Work pick Work', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     const screen = render(<WorkModeSwitch />);
 
     expect(screen.getByTestId('chat.work-mode.chat').props.accessibilityState.selected).toBe(true);
@@ -43,7 +43,7 @@ describe('WorkModeSwitch', () => {
   });
 
   it('caps the Chat and Work labels at the header text limit instead of turning scaling off', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     const screen = render(<WorkModeSwitch />);
 
     for (const label of ['Chat', 'Work']) {
@@ -56,7 +56,7 @@ describe('WorkModeSwitch', () => {
   });
 
   it('shows Chat while Work is not ready and hands a Work tap to the caller', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useChatStore.getState().setWorkMode('agiwork');
     const onSelectWork = jest.fn();
     const screen = render(<WorkModeSwitch workReady={false} onSelectWork={onSelectWork} />);

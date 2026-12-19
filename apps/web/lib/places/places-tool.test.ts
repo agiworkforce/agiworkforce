@@ -73,7 +73,7 @@ const RESERVED_ADMISSION = {
 const BILLING: PlacesSearchBilling = {
   userId: 'user_1',
   organizationId: 'org_1',
-  planTier: 'pro',
+  planTier: 'premium',
   requestId: 'req-1',
   turnRef: 'turn-1',
   db: {} as never,

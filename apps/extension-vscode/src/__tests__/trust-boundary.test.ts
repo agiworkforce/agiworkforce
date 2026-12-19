@@ -7,11 +7,11 @@ const TIER_LADDER = [
   'byok',
   'free',
   'basic',
-  'pro',
+  'premium',
   'team',
   'max',
   'team_premium',
-  'max_15x',
+  'ultra',
   'enterprise',
 ] as const;
 
@@ -28,7 +28,7 @@ describe('tier resolver ordering', () => {
 
   it('keeps the canonical enterprise tier as the highest tier', () => {
     expect(TIER_LADDER[TIER_LADDER.length - 1]).toBe('enterprise');
-    expect(TIER_LADDER.indexOf('max')).toBeLessThan(TIER_LADDER.indexOf('max_15x'));
+    expect(TIER_LADDER.indexOf('max')).toBeLessThan(TIER_LADDER.indexOf('ultra'));
   });
 
   it('tierAtLeast, local and byok are peers, not a ladder', () => {
@@ -47,11 +47,11 @@ describe('tier resolver ordering', () => {
   });
 
   it('tierAtLeast, pro meets basic requirement', () => {
-    expect(tierAtLeast('pro', 'basic')).toBe(true);
+    expect(tierAtLeast('premium', 'basic')).toBe(true);
   });
 
   it('tierAtLeast, basic does not meet pro requirement', () => {
-    expect(tierAtLeast('basic', 'pro')).toBe(false);
+    expect(tierAtLeast('basic', 'premium')).toBe(false);
   });
 
   it('tierAtLeast, unknown tier always returns false', () => {
@@ -64,13 +64,13 @@ describe('vscode extension trust-boundary gates', () => {
   it('CRITICAL: byok default never over-grants to managed-cloud features', () => {
     const defaultTier = 'byok';
     expect(tierAtLeast(defaultTier, 'basic')).toBe(false);
-    expect(tierAtLeast(defaultTier, 'pro')).toBe(false);
+    expect(tierAtLeast(defaultTier, 'premium')).toBe(false);
     expect(tierAtLeast(defaultTier, 'max')).toBe(false);
   });
 
   it('CRITICAL: local tier cannot access any paid feature', () => {
     expect(tierAtLeast('local', 'basic')).toBe(false);
-    expect(tierAtLeast('local', 'pro')).toBe(false);
+    expect(tierAtLeast('local', 'premium')).toBe(false);
     expect(tierAtLeast('local', 'max')).toBe(false);
   });
 
@@ -84,7 +84,7 @@ describe('vscode extension trust-boundary gates', () => {
 
   it('every paid tier strictly exceeds every unpaid tier', () => {
     for (const unpaid of ['local', 'byok', 'free'] as const) {
-      for (const paid of ['basic', 'pro', 'max'] as const) {
+      for (const paid of ['basic', 'premium', 'max'] as const) {
         expect(tierAtLeast(paid, unpaid)).toBe(true);
         expect(tierAtLeast(unpaid, paid)).toBe(false);
       }
