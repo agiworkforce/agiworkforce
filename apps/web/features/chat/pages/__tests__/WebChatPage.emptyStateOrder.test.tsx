@@ -1,6 +1,6 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -73,11 +73,17 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
   };
 });
 
+const usageFixture = vi.hoisted(() => ({
+  usage: null as Record<string, unknown> | null,
+  error: null as string | null,
+  agiWork: false,
+}));
+
 vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getWorstUsagePercent: () => 0,
   readManagedUsageBuckets: () => [],
-  useManagedUsageSummary: () => ({ usage: null }),
+  useManagedUsageSummary: () => ({ usage: usageFixture.usage, error: usageFixture.error }),
 }));
 
 vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
@@ -117,17 +123,26 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => (
 vi.mock('../../components/GreetingBanner/GreetingBanner', () => ({
   GreetingBanner: () => <div data-testid="greeting" />,
 }));
+vi.mock('../../components/HomeActiveTasks', () => ({
+  HomeActiveTasks: () => <section data-testid="home-active-tasks" />,
+}));
 vi.mock('../../components/HomeStarters/HomeStarters', () => ({
   HomeStarters: ({
     layout,
     onPrefill,
     onRequest,
+    composerNoticesSettled,
   }: {
     layout: string;
     onPrefill: (text: string) => void;
     onRequest: (kind: 'image' | 'attach') => void;
+    composerNoticesSettled?: boolean;
   }) => (
-    <div data-testid="home-starters" data-layout={layout}>
+    <div
+      data-testid="home-starters"
+      data-layout={layout}
+      data-notices-settled={String(composerNoticesSettled ?? true)}
+    >
       <button onClick={() => onPrefill('Help me write ')}>write</button>
       <button onClick={() => onRequest('image')}>image</button>
     </div>
@@ -223,6 +238,8 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
     ...actual,
     LocalByokHandoffDialog: () => null,
     UsageWarningBanner: () => null,
+    useCapability: (name: Parameters<ScanModule4['useCapability']>[0]) =>
+      name === 'canUseAgiWork' ? usageFixture.agiWork : actual.useCapability(name),
   };
 });
 
@@ -292,6 +309,9 @@ describe('WebChatPage empty state on a new account', () => {
   beforeEach(() => {
     useChatStore.getState().reset();
     composerProps.latest = {};
+    usageFixture.usage = null;
+    usageFixture.error = null;
+    usageFixture.agiWork = false;
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 200 })),
@@ -320,6 +340,44 @@ describe('WebChatPage empty state on a new account', () => {
     expect(starters.getAttribute('data-layout')).toBe('list');
     expect(follows(greeting, starters)).toBe(true);
     expect(follows(starters, composer)).toBe(true);
+  });
+
+  it('puts the active list above the starters on a phone, so nothing sits between the starters and the composer', async () => {
+    usageFixture.agiWork = true;
+    await renderAt(PHONE);
+
+    const active = await screen.findByTestId('home-active-tasks');
+    const starters = await screen.findByTestId('home-starters');
+    const composer = screen.getByTestId('chat-composer');
+    expect(follows(active, starters)).toBe(true);
+    expect(follows(starters, composer)).toBe(true);
+    expect(starters.nextElementSibling).toBeNull();
+  });
+
+  it('keeps the active list after the pills under the composer on a wide screen', async () => {
+    usageFixture.agiWork = true;
+    await renderAt(DESKTOP);
+
+    const active = await screen.findByTestId('home-active-tasks');
+    const starters = await screen.findByTestId('home-starters');
+    const composer = screen.getByTestId('chat-composer');
+    expect(follows(composer, starters)).toBe(true);
+    expect(follows(starters, active)).toBe(true);
+  });
+
+  it('holds the phone rows until the usage read has answered, and never holds the wide pills', async () => {
+    await renderAt(PHONE);
+    expect((await screen.findByTestId('home-starters')).dataset['noticesSettled']).toBe('false');
+    cleanup();
+
+    usageFixture.error = 'Could not load usage';
+    await renderAt(PHONE);
+    expect((await screen.findByTestId('home-starters')).dataset['noticesSettled']).toBe('true');
+    cleanup();
+
+    usageFixture.error = null;
+    await renderAt(DESKTOP);
+    expect((await screen.findByTestId('home-starters')).dataset['noticesSettled']).toBe('true');
   });
 
   it('keeps the starters under the composer as pills on a wide screen', async () => {

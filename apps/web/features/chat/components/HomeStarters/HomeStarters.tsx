@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, type ComponentType } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileText, Image as ImageIcon, Lightbulb, Pencil } from '@agiworkforce/icons';
 import {
@@ -34,6 +34,9 @@ export type HomeStartersLayout = 'list' | 'pills';
 
 export type HomeStarterRequestKind = 'image' | 'attach';
 
+/** How long the rows wait for a composer notice read before showing anyway, so a hung read cannot hide them. */
+export const COMPOSER_NOTICE_WAIT_MS = 3000;
+
 interface HomeStartersProps {
   /** `list` is the phone layout above the composer, `pills` the wide one below it. */
   layout: HomeStartersLayout;
@@ -42,6 +45,11 @@ interface HomeStartersProps {
   hostCanGenerateImage: boolean;
   onPrefill: (text: string) => void;
   onRequest: (kind: HomeStarterRequestKind) => void;
+  /**
+   * False while a notice that sits between the rows and the composer (the usage warning) may still
+   * arrive. The rows keep their reserved height hidden until then, so that notice never moves them.
+   */
+  composerNoticesSettled?: boolean;
 }
 
 export function HomeStarters({
@@ -50,6 +58,7 @@ export function HomeStarters({
   hostCanGenerateImage,
   onPrefill,
   onRequest,
+  composerNoticesSettled = true,
 }: HomeStartersProps) {
   const { t } = useTranslation('chat');
   const { openSettings } = useSettingsModal();
@@ -76,7 +85,14 @@ export function HomeStarters({
     }
   };
 
-  if (!settled) {
+  const [noticeWaitOver, setNoticeWaitOver] = useState(false);
+  useEffect(() => {
+    if (composerNoticesSettled) return undefined;
+    const timer = setTimeout(() => setNoticeWaitOver(true), COMPOSER_NOTICE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [composerNoticesSettled]);
+
+  if (!settled || !(composerNoticesSettled || noticeWaitOver)) {
     return (
       <ul aria-hidden="true" className={cn(listClass, 'invisible')}>
         {reserved.map((starter) => (
