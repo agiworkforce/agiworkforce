@@ -22,7 +22,8 @@ import { useRichBlockEdit } from './RichBlockEdit';
 import { useAutoHeight } from './useAutoHeight';
 import { useEmailCardRef, useEmailSendCapability, type EmailPriorSend } from './EmailSendContext';
 
-type SendState = 'idle' | 'sending' | 'sent' | 'failed' | 'maybe-sent' | 'needs-fill';
+type SendState =
+  'idle' | 'sending' | 'sent' | 'failed' | 'maybe-sent' | 'needs-fill' | 'needs-reconnect';
 
 const FIELD_INPUT_CLASS =
   'h-auto min-h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-2 text-[length:var(--chat-type-writing-subject-size)] leading-[var(--chat-type-writing-subject-height)] [font-weight:var(--chat-type-writing-subject-weight)] text-[var(--chat-text-primary)] shadow-none placeholder:text-[var(--chat-text-placeholder)] focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0 read-only:cursor-default';
@@ -105,6 +106,7 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const [sendState, setSendState] = useState<SendState>('idle');
   const [sentAt, setSentAt] = useState<string | null>(null);
   const [unfilled, setUnfilled] = useState<string | null>(null);
+  const [reconnect, setReconnect] = useState<(() => void) | null>(null);
   const draft: EmailDraft = { ...parsed.draft, ...edits };
   const prior = usePriorSend(
     capability?.message?.findSend ?? null,
@@ -227,6 +229,9 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
           if (result.outcome === 'sent' || result.outcome === 'already-sent') {
             setSentAt(result.sentAt);
             setSendState('sent');
+          } else if (result.outcome === 'reconnect-required') {
+            setReconnect(() => result.reconnect ?? null);
+            setSendState('needs-reconnect');
           } else {
             setSendState(result.outcome === 'maybe-sent' ? 'maybe-sent' : 'failed');
           }
@@ -246,6 +251,12 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const sendHint = hasRecipient
     ? sendLabel
     : t('richBlock.sendNeedsRecipient', 'Add at least one recipient in To before sending.');
+  const reconnectLabel =
+    capability?.state === 'send'
+      ? t('richBlock.reconnectMail', 'Reconnect {{connector}}', {
+          connector: capability.connectorName,
+        })
+      : t('richBlock.reconnectMailAccount', 'Reconnect your mail account');
   const connectLabel =
     capability?.state === 'connect'
       ? t('richBlock.connectMail', 'Connect {{connector}}', { connector: capability.connectorName })
@@ -353,11 +364,22 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
         )
       : sendState === 'failed'
         ? t('richBlock.sendFailed', 'The email was not sent. Your draft is kept here; try again.')
-        : sendState === 'needs-fill' && unfilled
-          ? t('richBlock.sendNeedsPlaceholder', 'Fill in {{placeholder}} before sending.', {
-              placeholder: unfilled,
-            })
-          : null;
+        : sendState === 'needs-reconnect'
+          ? t(
+              'richBlock.sendNeedsReconnect',
+              'The email was not sent: {{connector}} needs to be connected again before it can send. Your draft is kept here.',
+              {
+                connector:
+                  capability?.state === 'send'
+                    ? capability.connectorName
+                    : t('richBlock.mailAccount', 'your mail account'),
+              },
+            )
+          : sendState === 'needs-fill' && unfilled
+            ? t('richBlock.sendNeedsPlaceholder', 'Fill in {{placeholder}} before sending.', {
+                placeholder: unfilled,
+              })
+            : null;
 
   const status = sendNotice ? (
     <p
@@ -371,6 +393,18 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
       )}
     >
       {sendNotice}
+      {sendState === 'needs-reconnect' && reconnect ? (
+        <>
+          {' '}
+          <button
+            type="button"
+            onClick={reconnect}
+            className="inline-flex min-h-6 items-center font-medium text-[var(--chat-text-primary)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
+          >
+            {reconnectLabel}
+          </button>
+        </>
+      ) : null}
     </p>
   ) : copyState === 'failed' || mailNotice || saveError ? (
     <p
