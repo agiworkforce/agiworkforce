@@ -13,7 +13,11 @@ import {
 } from '@/lib/cors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { requireCsrfToken } from '@/lib/csrf';
-import { readPersistedAssistantTurn } from '../../../../lib/assistant-turn-persistence';
+import {
+  readPersistedAssistantTurn,
+  type PersistedAssistantTurn,
+} from '../../../../lib/assistant-turn-persistence';
+import { STOPPED_ASSISTANT_TURN_FINISH_REASON } from '../../../../lib/stopped-run-turn';
 import { buildTurnResumeStream } from '../../../../lib/stream-envelope';
 import { SSE_RESPONSE_HEADERS } from '../../../../lib/sse-heartbeat';
 
@@ -27,8 +31,24 @@ const TurnStreamResumeSchema = z.object({
   }),
 });
 
-const TRUNCATED_FINISH_REASON = 'stopped';
+const FAILED_FINISH_REASON = 'error';
 const COMPLETED_FINISH_REASON = 'stop';
+
+/**
+ * How the stored turn ended, as the live stream would have ended it. Only a
+ * stored Stop reads as stopped: a reader that went away without one dropped
+ * its connection, and a turn cut short any other way failed.
+ */
+function resumedEnding(turn: PersistedAssistantTurn): {
+  finishReason: string;
+  streamError: PersistedAssistantTurn['streamError'];
+} {
+  if (turn.finishReason === STOPPED_ASSISTANT_TURN_FINISH_REASON) {
+    return { finishReason: STOPPED_ASSISTANT_TURN_FINISH_REASON, streamError: null };
+  }
+  if (turn.truncated) return { finishReason: FAILED_FINISH_REASON, streamError: turn.streamError };
+  return { finishReason: turn.finishReason ?? COMPLETED_FINISH_REASON, streamError: null };
+}
 
 function jsonError(message: string, status: number, code: string) {
   return NextResponse.json(
@@ -72,11 +92,13 @@ async function handleTurnStreamResume(request: NextRequest, context: RouteContex
   if (!turn) return jsonError('Turn not found', 404, 'not_found');
 
   const remainder = turn.content.slice(Math.min(fields.cursor.characters, turn.content.length));
+  const ending = resumedEnding(turn);
   const body = buildTurnResumeStream({
     content: remainder,
     model: turn.model,
     completionId: `chatcmpl-resume-${randomUUID()}`,
-    finishReason: turn.truncated ? TRUNCATED_FINISH_REASON : COMPLETED_FINISH_REASON,
+    finishReason: ending.finishReason,
+    streamError: ending.streamError,
     conversationId: fields.conversation_id,
     turnId,
     startSequence: fields.cursor.sequence,

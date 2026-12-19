@@ -1946,7 +1946,7 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByRole('menu', { name: 'Connectors' })).not.toBeInTheDocument();
     expect(screen.getByText('No connectors connected yet.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Browse connectors' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage connectors' }));
     expect(chatComposerMocks.openSettings).toHaveBeenLastCalledWith('connectors');
 
     fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
@@ -3747,11 +3747,14 @@ describe('ChatComposerNew', () => {
       await waitFor(() => expect(onGenerateImage).toHaveBeenCalled());
       const [prompt, options] = onGenerateImage.mock.calls[0] as [
         string,
-        { edit?: { operation: string; sourceImageBase64: string } },
+        { edit?: { operation: string; sourceImage: Blob } },
       ];
       expect(prompt).toBe('put it on a beach');
       expect(options.edit?.operation).toBe('edit');
-      expect(options.edit?.sourceImageBase64.length).toBeGreaterThan(0);
+      // The file itself travels to the request builder, which uploads it when
+      // it is too large to send inline; it is no longer read into base64 here.
+      expect(options.edit?.sourceImage).toBeInstanceOf(File);
+      expect((options.edit?.sourceImage as File).name).toBe('portrait.png');
     });
 
     it('offers the mask edit only once a second image is attached', async () => {

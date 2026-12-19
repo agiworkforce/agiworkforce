@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const billing = vi.hoisted(() => ({
@@ -11,10 +11,11 @@ const billing = vi.hoisted(() => ({
 }));
 const schedulePageProps = vi.hoisted(() => vi.fn());
 const routerPush = vi.hoisted(() => vi.fn());
+const navigation = vi.hoisted(() => ({ search: '' }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPush }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
 vi.mock('@/features/projects', () => ({
@@ -46,8 +47,11 @@ vi.mock('./LocalRoutinesSection', () => ({
 }));
 
 import { SchedulesPageWithProjects } from './SchedulesPageWithProjects';
+import { scheduleFromPromptHref } from './schedule-from-turn';
 
 beforeEach(() => {
+  navigation.search = '';
+  window.sessionStorage.clear();
   billing.state = { subscription: null, isLoading: true, initialized: false };
   schedulePageProps.mockClear();
   routerPush.mockClear();
@@ -106,5 +110,69 @@ describe('SchedulesPageWithProjects billing hydration', () => {
     );
     expect(screen.queryByRole('status', { name: 'Loading schedule access' })).toBeNull();
     expect(schedulePageProps).toHaveBeenCalled();
+  });
+});
+
+// WEB-SCHEDULE-PROMPT-IN-URL-01
+describe('SchedulesPageWithProjects prompt handoff', () => {
+  const prompt = 'Summarise the overnight support tickets';
+  type HandoffProps = { draftPrompt: string | null; onDraftPromptSeeded: () => void };
+  const lastProps = () => schedulePageProps.mock.calls.at(-1)?.[0] as HandoffProps;
+
+  beforeEach(() => {
+    navigation.search = new URL(scheduleFromPromptHref(prompt), 'https://agi.invalid').search;
+  });
+
+  it('hands the prompt to the form and lets it go once the form has it', () => {
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
+
+    const { rerender } = render(<SchedulesPageWithProjects />);
+
+    expect(lastProps().draftPrompt).toBe(prompt);
+    act(() => lastProps().onDraftPromptSeeded());
+    rerender(<SchedulesPageWithProjects />);
+    expect(lastProps().draftPrompt).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('takes the prompt out of session storage while the entitlement view still shows', () => {
+    const { unmount } = render(<SchedulesPageWithProjects />);
+
+    expect(screen.getByRole('status', { name: 'Loading schedule access' })).toBeInTheDocument();
+    expect(window.sessionStorage.length).toBe(0);
+    unmount();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('still seeds the form once billing resolves after the prompt was taken', () => {
+    const { rerender } = render(<SchedulesPageWithProjects />);
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
+    rerender(<SchedulesPageWithProjects />);
+
+    expect(lastProps().draftPrompt).toBe(prompt);
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('leaves nothing in session storage on a plan that cannot create schedules', () => {
+    billing.state = { subscription: { tier: 'free' }, isLoading: false, initialized: true };
+
+    const { unmount } = render(<SchedulesPageWithProjects />);
+
+    expect(window.sessionStorage.length).toBe(0);
+    unmount();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('keeps the prompt through Strict Mode double effects', () => {
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
+
+    render(
+      <StrictMode>
+        <SchedulesPageWithProjects />
+      </StrictMode>,
+    );
+
+    expect(lastProps().draftPrompt).toBe(prompt);
+    expect(window.sessionStorage.length).toBe(0);
   });
 });

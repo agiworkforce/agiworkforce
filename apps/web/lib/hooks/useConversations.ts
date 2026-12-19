@@ -1149,5 +1149,39 @@ export function useProjectConversations(
     };
   }, [projectId, retry]);
 
+  // A chat moved into or out of this project from the sidebar or the chat menu
+  // lands in the shared chat store first; this page holds its own fetched list,
+  // so it follows that move instead of showing a chat the project no longer has.
+  useEffect(() => {
+    if (!projectId) return;
+    return useChatStore.subscribe((state, previous) => {
+      if (state.conversations === previous.conversations) return;
+      const projectBefore = new Map(
+        previous.conversations.map((conversation) => [
+          conversation.id,
+          conversation.projectId ?? null,
+        ]),
+      );
+      const left = new Set<string>();
+      const joined: Conversation[] = [];
+      for (const conversation of state.conversations) {
+        const before = projectBefore.get(conversation.id);
+        const after = conversation.projectId ?? null;
+        if (before === undefined || before === after) continue;
+        if (before === projectId) left.add(conversation.id);
+        else if (after === projectId) joined.push(conversation);
+      }
+      if (left.size === 0 && joined.length === 0) return;
+      // The server pages by offset, so the next page starts where the moves
+      // shifted it; erring low only refetches a row the merge drops again.
+      nextOffsetRef.current = Math.max(0, nextOffsetRef.current + joined.length - left.size);
+      setConversations((current) => {
+        const kept = current.filter((conversation) => !left.has(conversation.id));
+        const keptIds = new Set(kept.map((conversation) => conversation.id));
+        return [...joined.filter((conversation) => !keptIds.has(conversation.id)), ...kept];
+      });
+    });
+  }, [projectId]);
+
   return { conversations, isLoading, error, hasMore, isLoadingMore, retry, loadMore };
 }

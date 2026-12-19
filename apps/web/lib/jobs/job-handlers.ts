@@ -33,6 +33,10 @@ import {
   scheduleNoticeUrl,
   scheduleQuietHoursType,
 } from '@/lib/services/schedule-notification-service';
+import {
+  readScheduleNoticeReason,
+  type ScheduleNoticeReason,
+} from '@/lib/services/schedule-notice-reasons';
 import { QuietHoursUnreadableError, quietHoursEndFor } from '@/lib/services/quiet-hours-service';
 import { fireEventTriggerJob } from '@/lib/triggers/trigger-fire';
 import {
@@ -46,13 +50,15 @@ import {
 import type { JobHandlerContext, JobHandlerRegistry } from './job-drain';
 import { PermanentJobError, enqueueJob } from './job-service';
 
-type ScheduleNoticeStatus = 'success' | 'failed' | 'timeout' | 'awaiting_approval';
+type ScheduleNoticeStatus =
+  'success' | 'failed' | 'timeout' | 'awaiting_approval' | 'paused' | 'skipped';
 
 interface ScheduleNoticePayload {
   taskId: string;
   taskName: string;
   status: ScheduleNoticeStatus;
   runId: string;
+  reason?: ScheduleNoticeReason;
   approvalStep?: number;
   approvalSummary?: string;
 }
@@ -62,6 +68,8 @@ const SCHEDULE_NOTICE_STATUSES: readonly ScheduleNoticeStatus[] = [
   'failed',
   'timeout',
   'awaiting_approval',
+  'paused',
+  'skipped',
 ];
 
 function requireAccount(context: JobHandlerContext): string {
@@ -77,6 +85,10 @@ function readScheduleNotice(payload: Record<string, unknown>): ScheduleNoticePay
   if (!taskId || !runId || !status) {
     throw new PermanentJobError('Schedule notification payload is malformed');
   }
+  const reason = readScheduleNoticeReason(status, payload['reason']);
+  if ((status === 'paused' || status === 'skipped') && !reason) {
+    throw new PermanentJobError('Schedule notification payload names no reason');
+  }
   const approvalStep = payload['approvalStep'];
   const approvalSummary = payload['approvalSummary'];
   return {
@@ -84,6 +96,7 @@ function readScheduleNotice(payload: Record<string, unknown>): ScheduleNoticePay
     runId,
     taskName,
     status,
+    ...(reason ? { reason } : {}),
     ...(typeof approvalStep === 'number' ? { approvalStep } : {}),
     ...(typeof approvalSummary === 'string' ? { approvalSummary } : {}),
   };
@@ -135,6 +148,11 @@ async function announceScheduleCompletion(
     { userId, ...notice },
     { email: false, preferences },
   );
+  // Developer webhooks describe runs that ended. A schedule its credit cap
+  // paused, or an occurrence a policy skipped, has no event of its own yet.
+  if (notice.status === 'paused' || notice.status === 'skipped') {
+    return { pushed: delivered.pushed, emailQueued };
+  }
   await queueDeveloperWebhookEvent(
     scopedDb,
     userId,
@@ -205,6 +223,7 @@ async function sendScheduleCompletionEmailJob(
     to: preferences.email_address,
     taskName: notice.taskName,
     status: notice.status,
+    ...(notice.reason ? { reason: notice.reason } : {}),
     scheduleUrl: scheduleNoticeUrl(notice.taskId, preferences.chatId ?? null),
     idempotencyKey: scheduleNoticeKey('schedule-email', notice),
     ...(notice.approvalSummary ? { approvalSummary: notice.approvalSummary } : {}),

@@ -92,13 +92,18 @@ describe('schedule API client', () => {
 
   it('lists canonical schedules with bounded pagination metadata', async () => {
     fetchImpl.mockResolvedValueOnce(
-      response({ schedules: [schedule], pagination: { limit: 20, offset: 40 } }),
+      response({
+        schedules: [schedule],
+        pagination: { limit: 20, offset: 40 },
+        sweepIntervalMs: 3_600_000,
+      }),
     );
 
     await expect(api.listSchedules({ limit: 20, offset: 40 })).resolves.toEqual({
       schedules: [schedule],
       pagination: { limit: 20, offset: 40 },
       hasMore: false,
+      sweepIntervalMs: 3_600_000,
     });
     expect(fetchImpl).toHaveBeenCalledWith('/api/schedules?limit=20&offset=40', {
       credentials: 'include',

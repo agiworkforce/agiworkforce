@@ -4,6 +4,9 @@ import { useChatStore } from '@shared/stores/web-chat-store';
 import { ChatsAndTasksList, formatListTime } from '../ChatsAndTasksList';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
+type UseConversationsModule = typeof import('@/lib/hooks/useConversations');
+type UseConversationTitleSearchModule = typeof import('../../hooks/use-conversation-title-search');
+
 const NOW = new Date('2026-10-22T12:00:00Z').getTime();
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -22,13 +25,23 @@ const state = vi.hoisted(() => ({
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
   projects: [] as Array<{ id: string; name: string }>,
+  searchQueries: [] as string[],
+  search: {
+    status: 'idle' as 'idle' | 'searching' | 'ready' | 'failed' | 'rate-limited',
+    conversations: [] as Array<Record<string, unknown>>,
+    hasMore: false,
+    isLoadingMore: false,
+    loadMore: vi.fn(),
+    refresh: vi.fn(),
+  },
 }));
 
 vi.mock('@shared/hooks/use-guarded-router', () => ({
   useGuardedRouter: () => ({ push: state.push }),
 }));
 
-vi.mock('@/lib/hooks/useConversations', () => ({
+vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
+  ...(await importOriginal<UseConversationsModule>()),
   useConversations: () => ({
     conversations: state.conversations,
     isLoading: state.isLoading,
@@ -50,6 +63,14 @@ vi.mock('@shared/hooks/use-unread-conversations', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { error: state.toastError, success: state.toastSuccess } }));
+
+vi.mock('../../hooks/use-conversation-title-search', async (importOriginal) => ({
+  ...(await importOriginal<UseConversationTitleSearchModule>()),
+  useConversationTitleSearch: (query: string) => {
+    state.searchQueries.push(query);
+    return query.trim() ? state.search : { ...state.search, status: 'idle', conversations: [] };
+  },
+}));
 
 vi.mock('@/features/projects', () => ({
   useManagedCloudProjects: () => ({ projects: state.projects }),
@@ -109,6 +130,15 @@ beforeEach(() => {
     { id: 'project-ops', name: 'Operations' },
   ];
   state.fetchConversations.mockReset();
+  state.searchQueries = [];
+  state.search = {
+    status: 'ready',
+    conversations: [],
+    hasMore: false,
+    isLoadingMore: false,
+    loadMore: vi.fn(),
+    refresh: vi.fn(),
+  };
   seed();
   useChatStore.setState({
     workModeByConversation: { 'task-quiet': 'agiwork' },
@@ -203,17 +233,70 @@ describe('Chats and tasks page', () => {
     expect(formatListTime('not a date', NOW)).toBe('');
   });
 
-  it('filters the list as the search changes', () => {
-    render(<ChatsAndTasksList />);
+  const typeSearch = (value: string) =>
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search chats and tasks' }), {
-      target: { value: 'greet' },
+      target: { value },
     });
-    expect(rowTitles()).toEqual(['Greeting']);
 
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search chats and tasks' }), {
-      target: { value: 'nothing like this' },
-    });
+  it('shows loaded matches at once and sends the search to the server', () => {
+    render(<ChatsAndTasksList />);
+    typeSearch('greet');
+    expect(rowTitles()).toEqual(['Greeting']);
+    expect(state.searchQueries.at(-1)).toBe('greet');
+
+    typeSearch('nothing like this');
     expect(screen.getByText('Nothing matches “nothing like this”.')).toBeTruthy();
+  });
+
+  it('lists an older chat the server found that the loaded page does not hold', () => {
+    state.hasMore = true;
+    state.search.conversations = [
+      {
+        id: 'chat-ancient',
+        title: 'Tax filing 2024',
+        updatedAt: at(400 * DAY),
+        createdAt: at(400 * DAY),
+      },
+    ];
+    render(<ChatsAndTasksList />);
+    typeSearch('tax');
+    expect(rowTitles()).toEqual(['Tax filing 2024']);
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
+  });
+
+  it('waits for the server before saying nothing matches', () => {
+    state.search.status = 'searching';
+    const { rerender } = render(<ChatsAndTasksList />);
+    typeSearch('tax');
+    expect(screen.getByText('Searching chats and tasks')).toBeTruthy();
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
+
+    state.search.status = 'ready';
+    state.search.hasMore = true;
+    rerender(<ChatsAndTasksList />);
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
+    expect(screen.getByText(/No matches in what has loaded so far/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(state.search.loadMore).toHaveBeenCalledTimes(1);
+    expect(state.loadMoreConversations).not.toHaveBeenCalled();
+
+    state.search.hasMore = false;
+    rerender(<ChatsAndTasksList />);
+    expect(screen.getByText('Nothing matches “tax”.')).toBeTruthy();
+  });
+
+  it('offers Retry when the server search fails, and says when searches are rate limited', () => {
+    state.search.status = 'failed';
+    const { rerender } = render(<ChatsAndTasksList />);
+    typeSearch('tax');
+    expect(screen.getByText('Couldn’t search all of your chats and tasks.')).toBeTruthy();
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(state.search.refresh).toHaveBeenCalledTimes(1);
+
+    state.search.status = 'rate-limited';
+    rerender(<ChatsAndTasksList />);
+    expect(screen.getByText('Too many searches. Try again in a moment.')).toBeTruthy();
   });
 
   it('filters by All, Chats or Tasks from the Filter by menu', async () => {
@@ -392,6 +475,27 @@ describe('Chats and tasks page', () => {
     render(<ChatsAndTasksList />);
     expect(screen.getByText('No chats or tasks yet. Start one with New.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  });
+
+  it('does not claim there are no tasks while older history is still unloaded', async () => {
+    state.conversations = [
+      { id: 'chat-only', title: 'Greeting', updatedAt: at(DAY), createdAt: at(DAY) },
+    ];
+    useChatStore.setState({ workModeByConversation: {} });
+    state.hasMore = true;
+    render(<ChatsAndTasksList />);
+    const trigger = screen.getByRole('button', { name: /Filter by All/ });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(
+      within(await screen.findByRole('menu')).getByRole('menuitemradio', { name: 'Tasks' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText(/No tasks in what has loaded so far/)).toBeTruthy(),
+    );
+    expect(screen.queryByText('No tasks yet.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy();
   });
 
   it('loads the next page when more history exists', () => {

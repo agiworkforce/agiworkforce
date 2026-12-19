@@ -24,6 +24,7 @@ import {
   getActiveWorkspaceMediaAssetById,
   getMediaAssetByStoragePathname,
   insertMediaAsset,
+  listLibraryAssets,
   listMediaAssets,
   softDeleteMediaAsset,
   upsertVideoMediaAsset,
@@ -58,6 +59,16 @@ describe('media asset active-workspace scoping', () => {
     vi.clearAllMocks();
     mocks.resolveActiveOrganizationId.mockResolvedValue(ORGANIZATION_ID);
     mocks.query.mockResolvedValue([]);
+  });
+
+  it('searches the Library for the typed text literally, declaring the escape on each ilike', async () => {
+    await listLibraryAssets(USER_ID, { search: '50%_a\\b' }, callerDb);
+
+    const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
+    const ilikes = sql.match(/\bilike \$\d+/g) ?? [];
+    expect(ilikes).toHaveLength(2);
+    expect(sql.match(/\bilike \$\d+ escape '\\'/g)).toHaveLength(2);
+    expect(params).toContain('%50\\%\\_a\\\\b%');
   });
 
   it('stamps inserts with admitted organization provenance without re-resolving', async () => {

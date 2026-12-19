@@ -58,13 +58,18 @@ async function handleMemoryCommand(request: NextRequest): Promise<Response> {
 
   // The conversation's own project wins. With no conversation row to read (a
   // chat that is not saved yet), the caller's projectId counts only when the
-  // person owns that project.
+  // person can read that project, as chat there requires.
   const projectId =
     healthSpaceId ??
     (conversation
       ? conversation.project_id
-      : (await loadProjectMemoryScope(db, { userId, projectId: parsed.request.projectId ?? null }))
-          .projectId);
+      : (
+          await loadProjectMemoryScope(db, {
+            userId,
+            organizationId: organizationId ?? null,
+            projectId: parsed.request.projectId ?? null,
+          })
+        ).projectId);
 
   const result = await runMemoryCommand(
     db,

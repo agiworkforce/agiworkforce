@@ -79,15 +79,18 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
       linkifyNumericCitations,
       citations,
       trustedImageUrls,
+      finishedAnswer,
     }: {
       content: string;
       literalHtml?: boolean;
       linkifyNumericCitations?: boolean;
       citations?: readonly { url: string }[];
       trustedImageUrls?: readonly string[];
+      finishedAnswer?: string;
     }) => (
       <span
         data-testid="markdown-content"
+        data-finished-answer={finishedAnswer ?? ''}
         data-literal-html={literalHtml ? 'true' : 'false'}
         data-linkify-numeric-citations={linkifyNumericCitations ? 'true' : 'false'}
         data-citation-urls={citations?.map((source) => source.url).join('|') ?? ''}
@@ -3223,6 +3226,35 @@ describe('MessageBubble', () => {
         />,
       );
       expect(notInvokedNotice()).not.toBeInTheDocument();
+    });
+  });
+
+  describe('an answer a failure cut off part way', () => {
+    it('repairs the cut like a Stop but states the failure, never the Stop notice', async () => {
+      render(
+        <MessageBubble
+          message={makeMessage({
+            id: 'msg-cut',
+            role: 'assistant',
+            content: 'Shorter wavelengths **scatter more',
+            metadata: {
+              finishReason: 'error',
+              streamError: {
+                message: 'The response was interrupted; what arrived is kept.',
+                code: 'stream_interrupted',
+              },
+            } as never,
+          })}
+        />,
+      );
+      expect(await screen.findByTestId('markdown-content')).toHaveAttribute(
+        'data-finished-answer',
+        'stopped',
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Response failed: The response was interrupted; what arrived is kept.',
+      );
+      expect(screen.queryByText(/Response stopped/)).toBeNull();
     });
   });
 });
