@@ -303,6 +303,7 @@ describe('answer surfaces', () => {
           ),
           fence('citation', 'title: Script source\nurl: javascript:alert(1)'),
           fence('citation', 'title: Other origin\nurl: //evil.example/path'),
+          fence('citation', 'title: Contact\nurl: mailto:team@example.com'),
         ].join('\n\n')}
       />,
     );
@@ -310,6 +311,7 @@ describe('answer surfaces', () => {
     const links = [...container.querySelectorAll('[data-answer-surface="citation"] a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://example.com/guide?id=7',
+      'mailto:team@example.com',
     ]);
     expect(links[0]?.getAttribute('target')).toBe('_blank');
     expect(links[0]?.getAttribute('rel')).toBe('noopener noreferrer');
