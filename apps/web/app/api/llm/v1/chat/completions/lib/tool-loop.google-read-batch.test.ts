@@ -2,12 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 const provider = vi.hoisted(() => ({ stream: vi.fn() }));
+type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
+type E2BRuntimeModule = typeof import('@/lib/e2b/runtime');
+
 vi.mock('server-only', () => ({}));
-vi.mock('./tool-loop-anthropic', () => ({
+vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
+  ...(await importOriginal<ToolLoopAnthropicModule>()),
   buildToolLoopStream: provider.stream,
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
-vi.mock('@/lib/e2b/runtime', () => ({
+vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
+  ...(await importOriginal<E2BRuntimeModule>()),
   getE2BExecutor: vi.fn().mockResolvedValue(null),
   pauseE2BSession: vi.fn().mockResolvedValue(undefined),
 }));
