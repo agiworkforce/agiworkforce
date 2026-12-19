@@ -1,24 +1,20 @@
 import { z } from 'zod';
 import {
-  ConnectorGrantedPermissionSchema,
-  type ConnectorGrantedPermission,
+  ListConnectorsResponseSchema,
+  type ListConnectorsResponse,
 } from '@agiworkforce/cloud-contracts';
 
 /**
- * What a connector's authorize request will really carry, described in plain
- * language, keyed by connector id. GET /api/connectors is gaining it as
- * `requestedPermissions`, shaped like a connection's `grantedPermissions`.
- * Declared here until that field lands in the shared contract; the client
- * treats it as optional and shows no permission list when it is absent.
+ * What each connector's authorize request will really carry, in plain
+ * language, keyed by connector id. A connector with no entry discovers its
+ * scopes at connect time, so nothing can be listed for it in advance.
  */
-export type RequestedConnectorPermissions = Readonly<
-  Record<string, readonly ConnectorGrantedPermission[]>
+export type RequestedConnectorPermissions = NonNullable<
+  ListConnectorsResponse['requestedPermissions']
 >;
 
-export const RequestedConnectorPermissionsSchema = z.record(
-  z.string(),
-  z.array(ConnectorGrantedPermissionSchema),
-);
+export const RequestedConnectorPermissionsSchema =
+  ListConnectorsResponseSchema.shape.requestedPermissions.unwrap();
 
 const RequestedPermissionsBodySchema = z.object({
   requestedPermissions: RequestedConnectorPermissionsSchema,
