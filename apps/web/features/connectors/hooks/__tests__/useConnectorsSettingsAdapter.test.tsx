@@ -7,6 +7,7 @@ import {
   type CapabilityDocumentWireView,
 } from '@agiworkforce/types';
 import { CapabilityProvider } from '@agiworkforce/unified-chat';
+import { DirectoryActionConfirmation } from '@agiworkforce/ui';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { CONNECTORS_PLAN_LOCK } from '@/features/directory/services/connectors-directory';
 
@@ -140,6 +141,21 @@ function stubFetch(customRows: unknown[], connectedBody: unknown = CONNECTED_BOD
       return { ok: true, status: 200, json: async () => body };
     }),
   );
+}
+
+/** Disconnect asks first; this is the person choosing Disconnect in that dialog. */
+async function confirmAndRun(
+  handler: (id: string) => Promise<void>,
+  id: string,
+): Promise<DirectoryActionConfirmation> {
+  const caught = await handler(id).then(
+    () => null,
+    (error: unknown) => error,
+  );
+  expect(caught).toBeInstanceOf(DirectoryActionConfirmation);
+  const confirmation = caught as DirectoryActionConfirmation;
+  await confirmation.run();
+  return confirmation;
 }
 
 function renderAdapter() {
@@ -463,7 +479,7 @@ describe('github disconnect partial state', () => {
     );
 
     const disconnect = directoryOption<(id: string) => Promise<void>>('onDisconnectConnector');
-    await expect(disconnect('github')).rejects.toThrow(
+    await expect(confirmAndRun(disconnect, 'github')).rejects.toThrow(
       'The GitHub App is still installed on your account.',
     );
   });
@@ -518,7 +534,8 @@ describe('a GitHub disconnect that only unlinks', () => {
         ),
       ).toBe(true),
     );
-    await (directoryOptions.current?.['onDisconnectConnector'] as (id: string) => Promise<void>)(
+    await confirmAndRun(
+      directoryOptions.current?.['onDisconnectConnector'] as (id: string) => Promise<void>,
       'github',
     );
   }
@@ -574,7 +591,7 @@ describe('a disconnect the vendor did not confirm', () => {
     renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    await disconnectHandler()('io.sentry/mcp');
+    await confirmAndRun(disconnectHandler(), 'io.sentry/mcp');
 
     expect(toastWarning).toHaveBeenCalledWith(NOTICE, {
       id: 'connector-vendor-notice-io.sentry/mcp',
@@ -587,7 +604,7 @@ describe('a disconnect the vendor did not confirm', () => {
     renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    await disconnectHandler()(`custom-${SELF_ADDED_ROW.id}`);
+    await confirmAndRun(disconnectHandler(), `custom-${SELF_ADDED_ROW.id}`);
 
     expect(toastWarning).toHaveBeenCalledWith(
       NOTICE,
@@ -600,7 +617,7 @@ describe('a disconnect the vendor did not confirm', () => {
     renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    await disconnectHandler()('io.sentry/mcp');
+    await confirmAndRun(disconnectHandler(), 'io.sentry/mcp');
 
     expect(toastWarning).not.toHaveBeenCalled();
   });
@@ -1042,7 +1059,7 @@ describe('connectors on a plan that does not include them', () => {
     const disconnect = directoryOptions.current?.['onDisconnectConnector'] as (
       id: string,
     ) => Promise<void>;
-    await disconnect('io.sentry/mcp');
+    await confirmAndRun(disconnect, 'io.sentry/mcp');
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
       '/api/connectors?connectorId=io.sentry%2Fmcp',
       expect.objectContaining({ method: 'DELETE' }),
@@ -1094,5 +1111,51 @@ describe('connectors on a plan that does not include them', () => {
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
     expect(result.current.adapter.addCustomConnector).toEqual(expect.any(Function));
+  });
+});
+
+describe('disconnecting asks first', () => {
+  it('removes nothing until the person confirms, and names what is lost', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input);
+        if (init?.method === 'DELETE') return { ok: true, status: 200, json: async () => ({}) };
+        const body = url.includes('/api/connectors/custom')
+          ? { connectors: [] }
+          : url.includes('/api/github/installations')
+            ? { installations: [] }
+            : CONNECTED_BODY;
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+    const handler = directoryOptions.current?.['onDisconnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+
+    const caught = await handler('notion').then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    expect(caught).toBeInstanceOf(DirectoryActionConfirmation);
+    const confirmation = caught as DirectoryActionConfirmation;
+    expect(confirmation.title).toBe('Disconnect Notion?');
+    expect(confirmation.confirmLabel).toBe('Disconnect');
+    expect(confirmation.message).toContain('tool permissions you set for it are removed');
+    expect(confirmation.message).toContain('cannot be restored');
+    expect(confirmation.message).toContain('Chats keep what it already fetched');
+    expect(confirmation.message).toContain('asks for your consent again');
+    const deletes = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE');
+    expect(deletes()).toHaveLength(0);
+
+    await confirmation.run();
+    expect(deletes()).toHaveLength(1);
+    expect(String(deletes()[0]?.[0])).toBe('/api/connectors?connectorId=notion');
   });
 });

@@ -1006,6 +1006,12 @@ describe('WebSettingsModal connectors on a plan that does not include them', () 
 
     fireEvent.click(within(pane).getByRole('button', { name: 'Notion' }));
     fireEvent.click(await within(pane).findByRole('button', { name: 'Disconnect' }));
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      '/api/connectors?connectorId=notion',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    const confirm = await screen.findByRole('alertdialog', { name: 'Disconnect Notion?' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Disconnect' }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(

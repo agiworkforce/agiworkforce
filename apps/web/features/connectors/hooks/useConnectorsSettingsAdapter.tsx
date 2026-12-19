@@ -1,6 +1,12 @@
 'use client';
 
-import { Button, Spinner, Switch, translateUiPlural } from '@agiworkforce/ui';
+import {
+  Button,
+  DirectoryActionConfirmation,
+  Spinner,
+  Switch,
+  translateUiPlural,
+} from '@agiworkforce/ui';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
   CLOUD_CODE_PAGE_ROUTE,
@@ -11,7 +17,7 @@ import {
 import { useCapability, useCapabilityDecision } from '@agiworkforce/unified-chat';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { z } from 'zod';
 import {
@@ -103,6 +109,17 @@ const CONNECTOR_ACCOUNT_STATE_SAVE_FAILED = 'Could not save whether this connect
 
 const TOOL_PERMISSIONS_LABEL = 'Tool permissions';
 const TOOL_PERMISSIONS_HINT = 'Choose when the assistant may use each of this connector’s tools.';
+const DISCONNECT_CONFIRM_LABEL = 'Disconnect';
+const DISCONNECT_UNNAMED_CONNECTOR = 'this connector';
+
+export function disconnectConfirmTitle(name: string | null): string {
+  return name ? `Disconnect ${name}?` : `Disconnect ${DISCONNECT_UNNAMED_CONNECTOR}?`;
+}
+
+export function disconnectConfirmDescription(name: string | null): string {
+  const subject = name ?? DISCONNECT_UNNAMED_CONNECTOR;
+  return `The connection to ${subject} and the tool permissions you set for it are removed, and the permissions cannot be restored. Chats keep what it already fetched. Connecting again asks for your consent again.`;
+}
 
 class LoadFailure extends Error {
   constructor(
@@ -1047,7 +1064,7 @@ export function useConnectorsSettingsAdapter({
     [authedHeaders, githubInstallations],
   );
 
-  const disconnectConnector = useCallback(
+  const removeConnection = useCallback(
     async (id: string) => {
       const csrfToken = await getCsrfToken();
       if (id === 'github') {
@@ -1118,6 +1135,32 @@ export function useConnectorsSettingsAdapter({
       await announceVendorNotice(res, id);
     },
     [authedHeaders, githubInstallations],
+  );
+
+  const reloadDirectoryConnectors = useRef<(() => Promise<void> | void) | null>(null);
+
+  /**
+   * Disconnecting deletes the connector's saved tool permissions, which no
+   * undo brings back, so the directory asks first: it turns this confirmation
+   * into a dialog that names the consequence and runs the removal on Disconnect.
+   */
+  const disconnectConnector = useCallback(
+    async (id: string): Promise<void> => {
+      const name = id.startsWith(CUSTOM_CONNECTOR_ID_PREFIX)
+        ? (customConnectors.find((c) => `${CUSTOM_CONNECTOR_ID_PREFIX}${c.id}` === id)?.name ??
+          null)
+        : (SETTINGS_CONNECTORS.find((c) => c.id === id)?.name ?? null);
+      throw new DirectoryActionConfirmation(
+        disconnectConfirmTitle(name),
+        disconnectConfirmDescription(name),
+        DISCONNECT_CONFIRM_LABEL,
+        async () => {
+          await removeConnection(id);
+          await reloadDirectoryConnectors.current?.();
+        },
+      );
+    },
+    [customConnectors, removeConnection],
   );
 
   const addCustomConnector = useCallback(
@@ -1317,6 +1360,7 @@ export function useConnectorsSettingsAdapter({
     onConnectConnector: connectConnector,
     onDisconnectConnector: disconnectConnector,
   });
+  reloadDirectoryConnectors.current = () => releasedDirectoryAdapter.loadSection?.('connectors');
   const directoryAdapter = useMemo(() => {
     const releaseLocked = connectorsReleased()
       ? releasedDirectoryAdapter
