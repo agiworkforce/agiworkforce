@@ -51,6 +51,9 @@ test.describe('chat surface layout', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    // A server compiling /api/usage for the first time answers later than the rows wait for it, so
+    // the measured load below would time a cold compile, not the product.
+    expect((await page.request.get('/api/usage')).ok()).toBe(true);
     const usageRead = page.waitForResponse(
       (response) => new URL(response.url()).pathname === '/api/usage',
       { timeout: 30000 },
