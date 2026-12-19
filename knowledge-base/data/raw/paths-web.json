@@ -37688,7 +37688,7 @@
                 "file": "apps/web/features/chat/components/messages/MessageBubble.tsx"
               }
             ],
-            "note": "Artifacts also have a 'Save to project' group in apps/web/features/chat/components/artifacts/ArtifactPreview.tsx. The project list in the project was not confirmed."
+            "note": "Artifacts also have 'Save to project: <project name>' items in apps/web/features/chat/components/artifacts/ArtifactPreview.tsx. The project list in the project was not confirmed."
           },
           {
             "id": "S110.26",

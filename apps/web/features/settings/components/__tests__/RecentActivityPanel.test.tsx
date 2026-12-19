@@ -125,6 +125,24 @@ describe('WEB-USE-SETTINGS-QUERIES-ACCOUNT-ACTIVITY-01', () => {
     expect(screen.getByTestId(PANEL).textContent).toContain('newest first');
   });
 
+  it('shows each time the way the rest of Settings does, without seconds or a numeric date', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ activities: [activity({ createdAt: '2026-12-09T12:32:53.000Z' })] }),
+      })),
+    );
+
+    renderPanel();
+
+    await waitFor(() => expect(screen.getByText('Signed in on a new device')).toBeInTheDocument());
+    const text = screen.getByTestId(PANEL).textContent ?? '';
+    expect(text).toMatch(/Dec \d{1,2}, 2026, \d{1,2}:\d{2}\s?[AP]M/);
+    expect(text).not.toMatch(/\d{1,2}\/\d{1,2}\/2026/);
+  });
+
   it('keeps event details readable instead of ellipsizing them on narrow screens', async () => {
     vi.stubGlobal(
       'fetch',

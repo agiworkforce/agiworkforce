@@ -97,7 +97,6 @@ interface CreditHistoryEntry {
   transaction_type: CreditTransactionType | string;
   amount_cents: number;
   balance_effect_cents: number;
-  description: string | null;
   label?: string | null;
   credits?: number;
   feature?: string | null;
@@ -105,13 +104,7 @@ interface CreditHistoryEntry {
   created_at: string;
 }
 
-const CREDIT_TRANSACTION_LABELS: Record<string, string> = {
-  purchase: 'Top-up purchase',
-  deduction: 'Usage',
-  refund: 'Refund',
-  bonus: 'Bonus credit',
-  adjustment: 'Adjustment',
-};
+const CREDIT_CHANGE_FALLBACK_LABEL = 'Credit balance change';
 
 const CREDIT_CENT_FRACTION = 100;
 
@@ -1312,10 +1305,7 @@ export function BillingSection() {
                       <td
                         style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--text-2)' }}
                       >
-                        {entry.label ||
-                          entry.description ||
-                          CREDIT_TRANSACTION_LABELS[entry.transaction_type] ||
-                          entry.transaction_type}
+                        {entry.label ?? CREDIT_CHANGE_FALLBACK_LABEL}
                       </td>
                       <td
                         style={{
