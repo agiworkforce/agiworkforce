@@ -28,6 +28,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Connecting Slack no longer fails silently when Slack refuses the sign-in, and a revoked Slack connection now asks you to reconnect.
 - Asana and HubSpot sign-in no longer asks for permissions their servers refuse, and Slack's sign-in asks for the permissions its search and reading tools need.
 - Docusign sign-in, set up as documented, is no longer refused as coming from a different server.
+- Asking to search your own mail, calendar, files or contacts, for example "search Gmail for the invoice", no longer also runs a web search with the same words.
 
 ## [Unreleased, Google connectors and plugin connector status], 2026-12-19
 
