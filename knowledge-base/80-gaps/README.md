@@ -11,11 +11,11 @@ revision: "f51d16e747"
 
 | Kind of gap | Count | Evidence |
 |---|---:|---|
-| current behaviour differs from required | 5213 | read in the code |
+| current behaviour differs from required | 5212 | read in the code |
 | missing compared with Claude or ChatGPT | 1729 | competitor evidence |
 | partly there compared with Claude or ChatGPT | 1097 | competitor evidence |
 | behind a competitor | 849 | competitor evidence |
-| not built on an app | 732 | read in the code |
+| not built on an app | 734 | read in the code |
 | defect found by reading code | 296 | read in the code |
 | looks wrong in the code | 258 | read in the code |
 | partly built | 252 | read in the code |

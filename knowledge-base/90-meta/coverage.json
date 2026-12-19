@@ -181,10 +181,10 @@
    "area_page": true,
    "feature_pages_written": 12,
    "test_items": 136,
-   "test_items_with_confirmed_path": 129,
-   "cells_built_in_code": 137,
+   "test_items_with_confirmed_path": 123,
+   "cells_built_in_code": 135,
    "cells_seen_working": 6,
-   "open_gaps": 119
+   "open_gaps": 118
   },
   {
    "area": "16",
@@ -987,10 +987,10 @@
    "area_page": true,
    "feature_pages_written": 11,
    "test_items": 130,
-   "test_items_with_confirmed_path": 56,
-   "cells_built_in_code": 131,
+   "test_items_with_confirmed_path": 51,
+   "cells_built_in_code": 127,
    "cells_seen_working": 0,
-   "open_gaps": 96
+   "open_gaps": 97
   },
   {
    "area": "81",

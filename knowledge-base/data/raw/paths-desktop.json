@@ -8630,17 +8630,17 @@
           {
             "id": "S15.02",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > model developer rail",
+            "where": "New chat > composer model button > Models panel > More models > model developer rail",
             "steps": [
               "Open a new chat and tap the model button in the composer.",
-              "In the Models panel, tap All models.",
+              "In the Models panel, tap More models.",
               "Look at the row of developers under the search box, under the label Model developers.",
               "Open a model row and compare the provider shown with the developer rail."
             ],
             "needs": "a signed-in account",
             "labels": [
               {
-                "text": "All models",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               },
               {
@@ -8653,9 +8653,9 @@
           {
             "id": "S15.03",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > model developer rail, and the About card's Family line",
+            "where": "New chat > composer model button > Models panel > More models > model developer rail, and the About card's Family line",
             "steps": [
-              "Open the Models panel from the composer and tap All models.",
+              "Open the Models panel from the composer and tap More models.",
               "Look at the list: versions of one model line should sit together.",
               "Tap the About button on a model row and find the Family line in the card.",
               "Compare the family shown with the other versions listed next to it."
@@ -8663,7 +8663,7 @@
             "needs": "a signed-in account",
             "labels": [
               {
-                "text": "All models",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               },
               {
@@ -8676,9 +8676,9 @@
           {
             "id": "S15.04",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > Search models box",
+            "where": "New chat > composer model button > Models panel > More models > Search models box",
             "steps": [
-              "Open the Models panel and tap All models.",
+              "Open the Models panel and tap More models.",
               "Tap the box with the placeholder Search models.",
               "Type part of a model name.",
               "Check that the list shrinks to matching models, and that No models match appears when nothing fits."
@@ -8699,9 +8699,9 @@
           {
             "id": "S15.05",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > star button on a model row, then the Favourites rail",
+            "where": "New chat > composer model button > Models panel > More models > star button on a model row, then the Favourites rail",
             "steps": [
-              "Open the Models panel and tap All models.",
+              "Open the Models panel and tap More models.",
               "Tap the star button on a model row; its label changes to Remove <model> from favourites.",
               "Tap the Favourites rail entry.",
               "Check the starred model is listed on its own."
@@ -8718,10 +8718,10 @@
           {
             "id": "S15.06",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > Recent rail",
+            "where": "New chat > composer model button > Models panel > More models > Recent rail",
             "steps": [
               "Use two or three different models in chats.",
-              "Open the Models panel from the composer and tap All models.",
+              "Open the Models panel from the composer and tap More models.",
               "Tap the Recent rail entry.",
               "Check the models you used most recently appear there."
             ],
@@ -8736,22 +8736,12 @@
           },
           {
             "id": "S15.07",
-            "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > section labelled Recommended",
-            "steps": [
-              "Sign in with a paid plan.",
-              "Open the Models panel from the composer.",
-              "Look for the section labelled Recommended above the rest of the list.",
-              "Compare the models listed there with what Expected says."
-            ],
-            "needs": "a paid account",
-            "labels": [
-              {
-                "text": "Recommended",
-                "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
-              }
-            ],
-            "note": "The Recommended section appears only when the account is on a paid plan (paidPlan check in ComposerFooter.tsx)."
+            "reachable": "unsure",
+            "where": "",
+            "steps": [],
+            "needs": "none",
+            "labels": [],
+            "note": "The web picker has no Recommended section: its first level is Auto, Fast and More models (D-2026-12-02-25). Chrome still lists Recommended."
           },
           {
             "id": "S15.08",
@@ -8784,7 +8774,7 @@
               "Open Settings and tap General.",
               "Find the row labelled Default model.",
               "Open the select and choose a model; the hint under the row says New chats start with this model.",
-              "Open a new chat and check the composer shows the chosen model."
+              "Open a new chat and check the composer shows the chosen model, until you choose another in the picker."
             ],
             "needs": "a signed-in account",
             "labels": [
@@ -8798,17 +8788,17 @@
           {
             "id": "S15.10",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > tap a model row",
+            "where": "New chat > composer model button > More models > tap a model row",
             "steps": [
               "Tap the model button in the composer.",
-              "In the Models panel, tap a model row.",
+              "Tap More models, then tap a model row.",
               "Check the composer model button now shows that model's name.",
               "Send a message and check the answer is labelled with that model."
             ],
             "needs": "a signed-in account",
             "labels": [
               {
-                "text": "Models",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               }
             ],
@@ -8817,17 +8807,17 @@
           {
             "id": "S15.11",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > each model row's guidance line, and the About button on a row",
+            "where": "New chat > composer model button > More models > each model row, and the About button on a row",
             "steps": [
-              "Open the Models panel from the composer.",
-              "Read the one-line text under each model name.",
+              "Open More models from the composer.",
+              "Read the developer name under each model name.",
               "Tap the About button on a row to open its card.",
               "Compare the text with the short description in Expected."
             ],
             "needs": "a signed-in account",
             "labels": [
               {
-                "text": "All models",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               },
               {
@@ -8835,14 +8825,14 @@
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               }
             ],
-            "note": "The guidance line falls back to the provider name when no guidance is defined (ComposerFooter.tsx)."
+            "note": "The first level has no model rows, only Auto, Fast and More models."
           },
           {
             "id": "S15.12",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > Filter by capability chips (Vision, Audio in)",
+            "where": "New chat > composer model button > Models panel > More models > Filter by capability chips (Vision, Audio in)",
             "steps": [
-              "Open the Models panel and tap All models.",
+              "Open the Models panel and tap More models.",
               "Look at the chips under the search box: Vision, Tools, Search and others.",
               "Tap Audio in or Vision to filter the list.",
               "Check the models shown accept that input."
@@ -8863,9 +8853,9 @@
           {
             "id": "S15.13",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > Filter by capability chips (Image out, Video out, Audio out)",
+            "where": "New chat > composer model button > Models panel > More models > Filter by capability chips (Image out, Video out, Audio out)",
             "steps": [
-              "Open the Models panel and tap All models.",
+              "Open the Models panel and tap More models.",
               "Tap the chip Image out.",
               "Check the models shown produce images.",
               "Repeat with Video out and Audio out and compare with Expected."
@@ -8886,9 +8876,9 @@
           {
             "id": "S15.14",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > Tools chip",
+            "where": "New chat > composer model button > Models panel > More models > Tools chip",
             "steps": [
-              "Open the Models panel and tap All models.",
+              "Open the Models panel and tap More models.",
               "Tap the Tools chip under Filter by capability.",
               "Check that only models with tool support are listed.",
               "Compare with Expected."
@@ -8905,9 +8895,9 @@
           {
             "id": "S15.15",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > About button on a model row > Context ceiling",
+            "where": "New chat > composer model button > Models panel > More models > About button on a model row > Context ceiling",
             "steps": [
-              "Open the Models panel and tap All models.",
+              "Open the Models panel and tap More models.",
               "Tap the About button on a model row.",
               "Find the line Context ceiling and the line Output ceiling in the card.",
               "Compare the numbers with the model's documented context size."
@@ -8933,9 +8923,9 @@
           {
             "id": "S15.17",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > All models > About button on a model row > Credits per 1M tokens and Typical message",
+            "where": "New chat > composer model button > Models panel > More models > About button on a model row > Credits per 1M tokens and Typical message",
             "steps": [
-              "Open the Models panel and tap All models.",
+              "Open the Models panel and tap More models.",
               "Tap the About button on a model row.",
               "Read the lines Typical message and Credits per 1M tokens.",
               "Compare the cost lines with the price band shown on the row."
@@ -8956,25 +8946,21 @@
           {
             "id": "S15.18",
             "reachable": "yes",
-            "where": "New chat > composer model button > Models panel > a locked model row shows its plan and an Upgrade button",
+            "where": "New chat > composer model button > More models > a model above the plan shows \"Upgrade to use\" with the plan name",
             "steps": [
               "Sign in on a Free plan.",
-              "Open the Models panel from the composer.",
-              "Find a model row marked with a lock; its text shows the plan that unlocks it, and it has an Upgrade button.",
-              "Tap What each plan includes to see the plan list."
+              "Open the model button in the composer and tap More models.",
+              "Find a model marked \"Upgrade to use\" with the plan that unlocks it.",
+              "Tap it: the upgrade flow opens and the model is not selected."
             ],
             "needs": "a Free account",
             "labels": [
               {
-                "text": "Upgrade",
-                "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
-              },
-              {
-                "text": "What each plan includes",
-                "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
+                "text": "Upgrade to use",
+                "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx"
               }
             ],
-            "note": "The lock text comes from the server row lock; the default text when none is set is Requires upgrade."
+            "note": "The upgrade flow decides between the purchase and the waitlist."
           },
           {
             "id": "S15.19",
@@ -31625,21 +31611,20 @@
           {
             "id": "S79.02",
             "reachable": "yes",
-            "where": "Composer model picker > choose a named model row",
+            "where": "Composer model button > More models > a model row",
             "steps": [
               "Open the model picker from the chat composer.",
-              "Choose a specific model from the list (for example under Recommended).",
-              "Send a message.",
-              "Check the answer is from the chosen model: no \"Moved to\" line should appear."
+              "Click More models, then click any model row, for example by typing its name in 'Search models'.",
+              "Send a message and check that the model name shown in the composer button is the one you picked."
             ],
-            "needs": "a paid account (free plans see fewer models)",
+            "needs": "a paid account",
             "labels": [
               {
-                "text": "Recommended",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               }
             ],
-            "note": "Individual model row labels were not read from the file; the picker trigger label was not found."
+            "note": "Model names are read from the catalogue at runtime, so no fixed model name is written in the code. The picker's first level has no Recommended section (D-2026-12-02-25)."
           },
           {
             "id": "S79.03",
@@ -31667,78 +31652,64 @@
           {
             "id": "S79.04",
             "reachable": "yes",
-            "where": "Composer model picker > Auto > Best",
+            "where": "Composer model button > the \"Auto\" and \"Fast\" rows",
             "steps": [
               "Open the model picker from the chat composer.",
-              "Choose the row labelled Best under the Auto section.",
-              "Send a harder coding or reasoning question.",
-              "Check the answer and the model note; it should come from the most capable model your plan includes."
+              "Click \"Fast\" under the \"Auto\" row, or stay on \"Auto\".",
+              "Send a question about coding or reasoning and compare the answer's model with what the row said."
             ],
             "needs": "a paid account",
             "labels": [
               {
-                "text": "Best",
+                "text": "Auto",
+                "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
+              },
+              {
+                "text": "Fast",
                 "file": "packages/contracts/types/src/routing-profile-choice.ts"
               }
             ],
-            "note": "Task-specific behaviour is in the profile rows; the description says the most capable model, not specifically premium for coding."
+            "note": "The picker no longer lists Best or Economy (D-2026-12-02-25); a stored Best or Economy choice still routes and is named on the More models row. No visible row mentions coding or reasoning."
           },
           {
             "id": "S79.05",
             "reachable": "yes",
-            "where": "Composer model picker > Instant",
+            "where": "Composer model button > \"Fast\" row (under \"Auto\")",
             "steps": [
               "Open the model picker from the chat composer.",
-              "Choose the row labelled Instant.",
-              "Send a simple question.",
-              "Check the answer comes back quickly and the model is one of your plan's fastest models."
+              "Click the row \"Fast\" with the text \"Quickest model on your plan\".",
+              "Send a short question and check the answer arrives quickly and the composer shows a fast model."
             ],
             "needs": "a paid account",
             "labels": [
               {
-                "text": "Instant",
+                "text": "Fast",
+                "file": "packages/contracts/types/src/routing-profile-choice.ts"
+              },
+              {
+                "text": "Quickest model on your plan",
                 "file": "packages/contracts/types/src/routing-profile-choice.ts"
               }
             ],
-            "note": ""
+            "note": "On the Free plan the picker shows Auto and More models only, with no Fast row."
           },
           {
             "id": "S79.06",
-            "reachable": "yes",
-            "where": "Composer model picker > Best",
-            "steps": [
-              "Open the model picker from the chat composer.",
-              "Choose the row labelled Best.",
-              "Send a hard question.",
-              "Check the answer model is the most capable one your plan includes."
-            ],
+            "reachable": "unsure",
+            "where": "",
+            "steps": [],
             "needs": "a paid account",
-            "labels": [
-              {
-                "text": "Best",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
-              }
-            ],
-            "note": ""
+            "labels": [],
+            "note": "Best is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the premium band and shows as Best on the model button; to test it, set it through the API routing_profile 'quality' or open a chat saved on the Best alias."
           },
           {
             "id": "S79.07",
-            "reachable": "yes",
-            "where": "Composer model picker > Economy",
-            "steps": [
-              "Open the model picker from the chat composer.",
-              "Choose the row labelled Economy.",
-              "Send a simple task.",
-              "Check the answer model is a low-cost one that can handle the task."
-            ],
+            "reachable": "unsure",
+            "where": "",
+            "steps": [],
             "needs": "a paid account",
-            "labels": [
-              {
-                "text": "Economy",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
-              }
-            ],
-            "note": ""
+            "labels": [],
+            "note": "Economy is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the economy band and shows as Economy on the model button; to test it, set it through the API routing_profile 'cost' or open a chat saved on the Economy alias."
           },
           {
             "id": "S79.08",

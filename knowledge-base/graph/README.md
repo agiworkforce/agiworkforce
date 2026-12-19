@@ -40,9 +40,9 @@ revision: "f51d16e747"
 |---|---:|---|
 | implemented_by | 29277 | the code that implements it |
 | depends_on | 16747 | needs this to work |
-| blocked_by | 10339 | an open gap |
-| tested_by | 9886 | a test file that covers it |
-| available_on | 7310 | the app has it (see status) |
+| blocked_by | 10341 | an open gap |
+| tested_by | 9887 | a test file that covers it |
+| available_on | 7311 | the app has it (see status) |
 | part_of | 4626 | belongs to this area |
 | satisfies | 3468 | feature covers this requirement item |
 | traced_to | 1839 | competitor capability maps to this requirement item |

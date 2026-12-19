@@ -60,6 +60,42 @@ vi.mock('@shared/stores/model-store', () => ({
   isSelectableModelId: (id: string) => FIXTURE_AVAILABLE_MODELS.some((model) => model['id'] === id),
 }));
 
+const SECONDARY_ENTRY = vi.hoisted(() => ({
+  id: 'fixture-secondary-model',
+  displayName: 'Secondary Model',
+  provider: 'anthropic',
+  providerLabel: 'anthropic',
+  developer: 'anthropic',
+  developerLabel: 'anthropic',
+  routes: [],
+  family: null,
+  isRouter: false,
+  releasedOn: null,
+  stage: null,
+  openWeight: false,
+  contextTokens: null,
+  maxOutputTokens: null,
+  inputPerMillion: 0,
+  outputPerMillion: 0,
+  priceBand: null,
+  capabilities: {},
+  admitted: true,
+  minimumPlanLabel: null,
+  availability: 'live',
+  requiresEnvironment: null,
+}));
+
+vi.mock('@features/chat/lib/use-model-catalogue', () => ({
+  useModelCatalogue: () => ({
+    status: 'ready',
+    entries: [SECONDARY_ENTRY],
+    developers: [{ key: 'anthropic', label: 'anthropic', admittedCount: 1, totalCount: 1 }],
+    count: 1,
+    planLabel: 'Max',
+    retry: () => undefined,
+  }),
+}));
+
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -118,7 +154,8 @@ import { ComposerFooter } from '../ComposerFooter';
 const selectSecondaryModel = async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   await user.click(screen.getByRole('button', { name: /change model/i }));
-  await user.click(screen.getByRole('button', { name: /secondary model/i }));
+  await user.click(screen.getByRole('button', { name: /More models/ }));
+  await user.click(screen.getByRole('option', { name: /secondary model/i }));
 };
 
 describe('ComposerFooter · model switch is immediate', () => {
@@ -151,7 +188,8 @@ describe('ComposerFooter · model switch is immediate', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.click(screen.getByRole('button', { name: /change model/i }));
     expect(screen.getByText(HINT_TEXT)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /secondary model/i }));
+    await user.click(screen.getByRole('button', { name: /More models/ }));
+    await user.click(screen.getByRole('option', { name: /secondary model/i }));
     await waitFor(() => expect(onModelChange).toHaveBeenCalledWith('fixture-secondary-model'));
   });
 
@@ -163,7 +201,8 @@ describe('ComposerFooter · model switch is immediate', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.click(screen.getByRole('button', { name: /change model/i }));
     expect(screen.queryByText(HINT_TEXT)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /secondary model/i }));
+    await user.click(screen.getByRole('button', { name: /More models/ }));
+    await user.click(screen.getByRole('option', { name: /secondary model/i }));
     await waitFor(() => expect(onModelChange).toHaveBeenCalledWith('fixture-secondary-model'));
   });
 });

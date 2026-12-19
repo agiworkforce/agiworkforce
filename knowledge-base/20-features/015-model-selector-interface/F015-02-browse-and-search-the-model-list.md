@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F015-02 Browse and search the model list
 
-Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show a short list first and a full catalogue behind 'All models'.
+Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show Auto, Fast and More models first, and the full catalogue behind 'More models'.
 
 Area: [15. Model-selector interface](README.md). Requirement items: [S15.02](../../10-requirements/capabilities/015-model-selector-interface.md#s1502), [S15.03](../../10-requirements/capabilities/015-model-selector-interface.md#s1503), [S15.04](../../10-requirements/capabilities/015-model-selector-interface.md#s1504), [S15.11](../../10-requirements/capabilities/015-model-selector-interface.md#s1511).
 
@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Web user types a letter with the short list open and lands in the catalogue filtered on it.
+- Web user types a letter with the picker open and lands in the catalogue filtered on it.
 - Mobile user opens the sheet and types a provider name.
 - CLI user presses / to refocus search, types, then moves with Up and Down.
 - Chrome user opens All models, searches, and filters by a capability.
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: click the model trigger in the composer footer. The short list opens; the row 'All models' (with a count) opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1731-1750).
+- Web and Desktop: click the model trigger in the composer footer. The picker opens on Auto, Fast and More models; the row 'More models' opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx).
 - Mobile: tap the model button above the input; a bottom sheet opens with the search field 'Search models…' (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:791-819).
 - CLI: run /model (or /m); the overlay titled 'Models' opens (apps/cli/src/tui/tui_app.rs:5553-5560; apps/cli/src/tui/widgets/model_picker.rs:369-380).
 - VS Code: command 'Code: Select Model' opens a quick pick titled '<product>, Select Model' (apps/extension-vscode/package.json:187-190; apps/extension-vscode/src/core/commandSetup.ts:1321-1326); the sidebar pill opens a model popover (webviewContent.ts:3288).
@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web and Desktop short list: section labels 'Recommended' and 'Favourites', 'On this device' (local), 'All models' row (ComposerFooter.tsx:1693-1750).
+- Web and Desktop first level: the rows 'Auto', 'Fast' and 'More models' (D-2026-12-02-25). 'On this device' (local models) and the free models section sit under More models (ComposerFooter.tsx).
 - Web and Desktop catalogue: back button 'Back to the short list'; search field 'Search models'; left rail of developers with counts, plus 'Favourites' and 'Recent' rails; capability chips Vision, Reasoning, Tools, Search, Code execution and further image, video and audio chips; an 'Open weight' chip; a star control and an 'About <model>' button per row (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:21-45, 585-608, 625-710).
 - Web and Desktop rows show a provider logo, the name, and the developer label under it (ModelCatalogue.tsx:507-518). Short-list rows show a one-line purpose phrase from the shared guidance map: 'For your hardest problems', 'For the most demanding work', 'For everyday work', 'For quick answers' (packages/ai/routing/src/model-picker.ts:55-60, 162-164).
 - Mobile: search field with a clear control, a filter chip row for cloud models, sections Recent, Favorites, On device, then lines of cloud models with a 'More <line> models' disclosure (ModelPickerSheet.tsx:893-966).
@@ -86,8 +86,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Open the picker from the label.
-2. Read the sections: Auto and routing profiles first (F015-04), then the current model, Recommended and Favourites on paid Web plans.
-3. To search on Web, click 'All models' or just type a letter: the catalogue opens with the typed text in 'Search models'.
+2. Read the rows: Auto and Fast first (F015-04); More models names the current model when it is not Auto or Fast.
+3. To search on Web, click 'More models' or just type a letter: the catalogue opens with the typed text in 'Search models'.
 4. Move with arrow keys (Web, CLI), swipe or scroll (Mobile).
 5. Open 'About <model>' on Web for a card with facts and capabilities.
 6. Choose a row (F015-05) or close with Escape, swipe down (Mobile) or the back control.
@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web short list while the plan is loading: 'Loading your plan's models…'; if it fails: 'Could not load your plan's models. Try again' (ComposerFooter.tsx:173-174).
 - Web catalogue: 'Loading models…', 'The model list could not be loaded.' with 'Try again', and 'No models match' for an empty result (ModelCatalogue.tsx:32-35, 713-736).
-- Web short-list search branch also shows 'No models match' (ComposerFooter.tsx:1601-1612).
+- Web catalogue search shows 'No models match' when nothing fits (ModelCatalogue.tsx).
 - Mobile: 'Loading models…', 'No models matching “<text>”', 'No models match these filters.', 'No models are available right now.' (ModelPickerSheet.tsx:879-884, 989, 1010-1012).
 - Chrome: 'no match' note from the localised key spModelsNoMatch (side_panel.ts:11343-11345).
 - CLI: no message; see gaps.
@@ -176,7 +176,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ComposerFooter picker | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Short list, type-ahead (971-992), search branch (1260-1270, 1601-1612), All models row (1731-1750). |
+| component | ComposerFooter picker | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | First level (Auto, Fast, More models), type-ahead into the catalogue, the extras under More models. |
 | component | ModelCatalogue | `apps/web/features/chat/components/Composer/ModelCatalogue.tsx` | Full catalogue with rails, chips, search, line grouping, About card. |
 | service | buildModelPickerShortList and guidance | `packages/ai/routing/src/model-picker.ts` | Short list, guidance phrases, model line labels, plan lock labels. |
 | hook | useModelCatalogue | `apps/web/features/chat/lib/use-model-catalogue.ts` | Fetches /api/models/catalogue and groups developers; retry (lines 70-109). |
@@ -221,7 +221,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Browsing needs no account. The catalogue endpoint serves signed-out visitors an anonymous plan view (apps/web/app/api/models/catalogue/route.ts: resolveViewer falls back to an anonymous tier). |
 | Permissions | Training opt-out hides models whose provider keeps inputs for training, except Auto (route.ts:80-90). |
-| Subscription | Rows the plan cannot use are shown with the plan that unlocks them (see F015-05 for selection). Web Recommended, Favourites and Auto rows appear for paid plans only (ComposerFooter.tsx:1635, 1693, 1705). |
+| Subscription | Rows the plan cannot use are shown with the plan that unlocks them (see F015-05 for selection). On Web the Fast row appears for paid plans only; Auto appears once the plan is known (ComposerFooter.tsx). |
 | Limits and metering | The catalogue endpoint is rate limited under the name model-catalog (route.ts:80-84 region). The per-row price band and credit estimates come from shared helpers (ModelCatalogue.tsx:14-17). |
 | Feature flags | CLI environment gate hides environment-bound models (model_picker.rs:41-44). Web promotion and event flags add a free tag (ModelCatalogue.tsx:555-563). |
 | Model compatibility | Rows tagged Coming soon, Beta (environment), Temporarily unavailable or Not available in this app are disabled (ModelCatalogue.tsx:449-458). |
@@ -246,7 +246,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx`: Row layout, new badge dates, plan label, All models opening, typed query opening the catalogue, one guidance phrase per profile.
+- `apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx`: Auto, Fast and More models as the only first-level rows, More models opening, typed query opening the catalogue.
 - `apps/web/features/chat/components/Composer/__tests__/ComposerFooter.keyboard-contract.test.tsx`: Arrow keys, Tab, Escape and focus return in the short list and catalogue.
 - `apps/web/features/chat/components/Composer/__tests__/ModelCatalogue.dead-control.test.tsx`: Rows that cannot be held are refused with a reason; chips are toggles with a group label.
 - `apps/web/features/chat/components/Composer/__tests__/ModelCatalogue.rail-count.test.tsx`: Developer rail counts include locked rows.
@@ -270,7 +270,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Web, Mobile and Chrome show a no-match message. The CLI result is the thing to record.
 - **Catalogue error retry (Web)**
   1. Block /api/models/catalogue in dev tools.
-  2. Open All models.
+  2. Open More models.
   3. Unblock and press Try again.
   - Expected: Error text first, list after retry.
 - **Family grouping**
@@ -320,7 +320,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether the Free-plan Web user can open the All models catalogue (the row is not plan-gated in the code read, but an effect closes the catalogue when the plan becomes Free).
+- Whether the Free-plan Web user can open the More models catalogue (the row is not plan-gated in the code read, but an effect closes the catalogue when the plan becomes Free).
 - Exact labels of the image, video and audio capability chips on Web.
 - Whether Chrome and VS Code show family grouping (Chrome keeps families together in the 'more' list only: managedModelPicker.ts:113-124).
 - How the Tauri Desktop picker behaves.

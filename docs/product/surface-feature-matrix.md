@@ -54,6 +54,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Work | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Settings | not in the feature registry | Present | Present | Present | Present | Unverified | Unverified | Present |
 | Media model preference | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
+| Routing choice under Auto | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
 | Show model name under responses | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Absent |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
 | Suspended or locked account notice | not in the feature registry | Present | Present | Present | Present | Present | Present | Present |
@@ -129,7 +130,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-26 of 58 rows name no feature in
+27 of 59 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -138,6 +139,7 @@ this document.
 - Memory
 - Settings
 - Media model preference
+- Routing choice under Auto
 - Show model name under responses
 - Plan status
 - Suspended or locked account notice
@@ -273,6 +275,16 @@ this document.
 - **chrome**: absent. No control for it under apps/extension. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207). Ledger: 1 mapped (1 missing). Verified: no record.
 - **api**: present. `apps/web/app/api/me/routing-preferences/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 done). Verified: no record.
 
+### Routing choice under Auto
+
+- **web**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 5 mapped (2 done, 3 n/a). Verified: no record.
+- **desktop**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 5 mapped (2 done, 3 n/a). Verified: no record.
+- **mobile**: absent. The mobile picker offers Auto alone with filters (D-2026-11-12-07) and sends no routing choice; Auto and Fast with More models is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25). Ledger: 5 mapped (1 done, 1 missing, 3 n/a). Verified: no record.
+- **cli**: absent. The CLI /route command in apps/cli/src/agent/mod.rs sets auto, speed, quality or cost, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01. Ledger: 5 mapped (4 done, 1 missing). Verified: no record.
+- **vscode**: absent. The VS Code quick pick in apps/extension-vscode/src/features/model-picker/modelConstants.ts lists Auto, Fast, Best and Economy rows, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01. Ledger: 5 mapped (4 done, 1 n/a). Verified: no record.
+- **chrome**: absent. The Chrome side panel has a Quick toggle that routes a turn on the economy alias (apps/extension/src/features/cloud-bridge/managedModelPicker.ts), which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01. Ledger: 5 mapped (3 done, 2 n/a). Verified: no record.
+- **api**: present. `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, reached by `apps/web/app/api/llm/v1/chat/completions/route.ts` (import). Ledger: 5 mapped (4 done, 1 n/a). Verified: no record.
+
 ### Show model name under responses
 
 - **web**: present. `apps/web/features/settings/sections/GeneralSection.tsx`, reached by `apps/web/features/settings/components/WebSettingsModal.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
@@ -327,7 +339,7 @@ this document.
 
 - **web**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
 - **desktop**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
-- **mobile**: absent. The mobile composer has no Fast mode control, and InitialStreamRequest in apps/mobile/services/streaming.ts carries thinking and effort but no provider speed field. Ledger: 3 mapped (1 partial, 1 missing, 1 n/a). Verified: no record.
+- **mobile**: absent. The mobile composer has no Fast mode control, and InitialStreamRequest in apps/mobile/services/streaming.ts carries thinking and effort but no provider speed field. Ledger: 3 mapped (1 partial, 2 missing). Verified: no record.
 - **cli**: absent. The CLI /fast command in apps/cli/src/repl/slash_commands.rs reaches AgentSession::toggle_fast_mode in apps/cli/src/agent/mod.rs and switches to a faster model within the current session authority. That is a different control from the registered same-model provider tier: managed_cloud_spec_for_base in apps/cli/src/models/streaming.rs sends no provider speed field. Ledger: 3 mapped (1 done, 1 partial, 1 missing). Verified: no record.
 - **vscode**: absent. The VS Code extension has no provider Fast mode control. buildCloudUtilityChatCompletionRequest in apps/extension-vscode/src/utils/api.ts sends thinking and effort but no provider speed field; the auto-speed model picker selects a routing profile instead. Ledger: 3 mapped (1 done, 2 missing). Verified: no record.
 - **chrome**: absent. The Chrome composer has no provider Fast mode control. The managed request body in apps/extension/src/features/cloud-bridge/freeTrialClient.ts sends thinking and effort but no provider speed field; model speed labels describe catalog metadata. Ledger: 3 mapped (1 missing, 2 n/a). Verified: no record.

@@ -103,7 +103,12 @@ import {
   readManagedUsageBuckets,
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
-import { selectWithoutPicking } from '@features/chat/lib/last-picked-model';
+import {
+  effectiveRoutingProfile,
+  routingPlanOf,
+} from '@features/chat/lib/effective-routing-profile';
+import { applyRoutingChoice, savedModelForNewChat } from '@features/chat/lib/routing-choice';
+import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import {
   extraUsageCreditsOf,
   isAutoModeModelId,
@@ -207,11 +212,14 @@ import {
   canAccessAutoRoutingProfileForTier,
   getBillingPlanPricing,
   getDefaultAutoRoutingProfile,
+  conversationModelForRoutingChoice,
+  routingProfileChoiceForAlias,
   summarizeSendPreview,
   type BillingPlanTier,
   CLOUD_WORK_MODE_AUTO,
   type CloudWorkModeRequest,
   type ProviderMode,
+  type RoutingProfileChoice,
   type SendPreviewPresentation,
   canUseBillingPlanCapability,
   hasSelfServeUpgradePath,
@@ -1433,7 +1441,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       !FREE_TRIAL_MODELS.includes(selectedModelId) &&
       selectedModelId !== freeModelPromotion?.modelId
     ) {
-      setSelectedModelId(freeTrialModelId);
+      selectWithoutPicking(() => setSelectedModelId(freeTrialModelId));
     }
   }, [
     freeModelPromotion?.modelId,
@@ -2305,24 +2313,57 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // prevents the Free-tier correction effect from fighting this on every
   // render after a downgrade, and keeps a refresh that carries a model another
   // tab picked from rewriting this tab's composer.
+  const routingResetForRef = useRef<string | null>(null);
   useEffect(() => {
     const persistedModel = displayedConversation?.model;
+    if (!displayedConversationId) {
+      // Leaving a chat for New chat: coming back to it must hydrate it again.
+      hydratedConversationModelRef.current = null;
+      routingResetForRef.current = null;
+    }
     if (!displayedConversationId || !persistedModel) {
       setModelSubstitution(null);
+      // A chat saved with no model (synced, scheduled or an agent thread) runs on
+      // Auto. Wait while it is still loading or this page's own send is creating it.
+      if (
+        displayedConversationId &&
+        displayedConversation &&
+        !sendingConversationsRef.current.has(displayedConversationId) &&
+        routingResetForRef.current !== displayedConversationId
+      ) {
+        routingResetForRef.current = displayedConversationId;
+        selectWithoutPicking(() => useModelStore.getState().setRoutingProfile('auto'));
+      }
       return;
     }
     const hydrationKey = displayedConversationId;
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
-    selectWithoutPicking(() => setSelectedModelId(resolveSelectableModelId(persistedModel)));
+    // The routing choice is saved with the chat as its model (Best is
+    // auto-premium, Fast auto-economy); plain Auto and any named model run on
+    // Auto. Restoring it is not a choice the person makes now.
+    const chatChoice = routingProfileChoiceForAlias(persistedModel) ?? 'auto';
+    selectWithoutPicking(() => {
+      setSelectedModelId(resolveSelectableModelId(persistedModel));
+      useModelStore.getState().setRoutingProfile(chatChoice);
+    });
     setModelSubstitution(describeModelSubstitution(persistedModel, subscriptionTier));
-  }, [displayedConversation?.model, displayedConversationId, setSelectedModelId, subscriptionTier]);
-  useNewChatDefaultModel(displayedConversationId ?? null);
+  }, [
+    displayedConversation,
+    displayedConversation?.model,
+    displayedConversationId,
+    setSelectedModelId,
+    subscriptionTier,
+  ]);
 
   const projectDefaultModelAppliedRef = useRef<string | null>(null);
   const activeProjectDefaultModelId = activeProjectId
     ? (storeProjects.find((project) => project.id === activeProjectId)?.defaultModelId ?? null)
     : null;
+  useNewChatDefaultModel(displayedConversationId ?? null, {
+    projectOwnsModel:
+      activeProjectDefaultModelId !== null && isSelectableModelId(activeProjectDefaultModelId),
+  });
   useEffect(() => {
     if (displayedConversationId) {
       projectDefaultModelAppliedRef.current = null;
@@ -2333,7 +2374,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     if (projectDefaultModelAppliedRef.current === key) return;
     projectDefaultModelAppliedRef.current = key;
     if (isSelectableModelId(activeProjectDefaultModelId)) {
-      setSelectedModelId(resolveSelectableModelId(activeProjectDefaultModelId));
+      selectWithoutPicking(() =>
+        setSelectedModelId(resolveSelectableModelId(activeProjectDefaultModelId)),
+      );
     }
   }, [activeProjectDefaultModelId, activeProjectId, displayedConversationId, setSelectedModelId]);
 
@@ -2348,6 +2391,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const handleConversationModelChange = useCallback(
     async (nextModelId: string): Promise<boolean> => {
       const modelId = resolveSelectableModelId(nextModelId);
+      // A tier alias is saved as it is: it is how a chat keeps its routing choice.
+      const savedModelId = isAutoModeModelId(nextModelId) ? nextModelId : modelId;
       const targetConversationId = displayedConversationId;
       if (!targetConversationId) {
         setSelectedModelId(modelId);
@@ -2355,15 +2400,20 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         return true;
       }
 
-      const saved = await updateConversation(targetConversationId, { model: modelId });
-      if (!saved) return false;
+      if (displayedConversation?.model !== savedModelId) {
+        const saved = await updateConversation(targetConversationId, { model: savedModelId });
+        if (!saved) return false;
+      }
       if (displayedConversationIdRef.current === targetConversationId) {
         setSelectedModelId(modelId);
         setModelSubstitution(null);
+      } else {
+        // The person moved on while the save ran; the choice is still theirs.
+        recordPickedModel(modelId);
       }
       return true;
     },
-    [displayedConversationId, setSelectedModelId, updateConversation],
+    [displayedConversation?.model, displayedConversationId, setSelectedModelId, updateConversation],
   );
   const setAccountUsageBlock = useChatStore((s) => s.setAccountUsageBlock);
   const usageBlockCatalogue = useModelCatalogue(accountUsageBlock !== null);
@@ -2889,12 +2939,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
         const ensureConversationId = clientConvId
           ? async (): Promise<string | null> => {
-              const c = await createConversation(NEW_CHAT_TITLE, cloudModelId, sendProjectId, {
-                isTemporary: temporaryIntent,
-                authority,
-                shouldActivate,
-                deferActivation: true,
-              });
+              const c = await createConversation(
+                NEW_CHAT_TITLE,
+                savedModelForNewChat(cloudModelId),
+                sendProjectId,
+                {
+                  isTemporary: temporaryIntent,
+                  authority,
+                  shouldActivate,
+                  deferActivation: true,
+                },
+              );
               authority?.assertCurrent();
               if (!c) return null;
               resolvedFreshConvId = c.id;
@@ -3010,7 +3065,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             disabledConnectorIds: options.meta?.disabledConnectorIds,
             connectorToolsEnabled: options.meta?.connectorToolsEnabled,
             memoryEnabled: options.meta?.memoryEnabled,
-            routingProfile: useModelStore.getState().routingProfile,
+            routingProfile: effectiveRoutingProfile(
+              useModelStore.getState().routingProfile,
+              routingPlanOf(useBillingStore.getState()),
+            ),
             ...(memoryCommand ? { memoryCommand } : {}),
           });
         };
@@ -3235,7 +3293,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           selectedModelId !== snapshotModelId
         ) {
           projectHandoffModelRestoredRef.current = handoff.id;
-          setSelectedModelId(snapshotModelId);
+          selectWithoutPicking(() => setSelectedModelId(snapshotModelId));
           return undefined;
         }
       }
@@ -3605,7 +3663,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           if (!convId) {
             const fresh = await createConversation(
               IMAGE_GENERATION_TITLE,
-              activeModelId,
+              savedModelForNewChat(activeModelId),
               activeProjectId,
               { authority },
             );
@@ -4224,7 +4282,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           if (!convId) {
             const fresh = await createConversation(
               VIDEO_GENERATION_TITLE,
-              activeModelId,
+              savedModelForNewChat(activeModelId),
               activeProjectId,
               { authority },
             );
@@ -6117,7 +6175,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           ensureConversationId: async () => {
             const created = await createConversation(
               NEW_CHAT_TITLE,
-              targetModelId,
+              savedModelForNewChat(targetModelId),
               activeProjectId,
             );
             if (!created) return null;
@@ -7147,10 +7205,15 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (displayedConversationId && conversations.some((c) => c.id === displayedConversationId)) {
         return displayedConversationId;
       }
-      const created = await createConversation(NEW_CHAT_TITLE, activeModelId, activeProjectId, {
-        authority,
-        shouldActivate: () => false,
-      });
+      const created = await createConversation(
+        NEW_CHAT_TITLE,
+        savedModelForNewChat(activeModelId),
+        activeProjectId,
+        {
+          authority,
+          shouldActivate: () => false,
+        },
+      );
       authority.assertCurrent();
       if (!created) return null;
       bindConversation(created.id);
@@ -7292,14 +7355,23 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   }, [openSettings]);
 
   const routingProfile = useModelStore((s) => s.routingProfile);
-  const setRoutingProfile = useModelStore((s) => s.setRoutingProfile);
   const autoModelId = getDefaultAutoRoutingProfile().id;
   const voiceChatIntelligence =
     billingPolicyReady &&
     localModelSelection === null &&
     cloudModelId === autoModelId &&
     canAccessAutoRoutingProfileForTier(autoModelId, subscriptionTier)
-      ? { choice: routingProfile, onChange: setRoutingProfile }
+      ? {
+          choice: routingProfile,
+          onChange: (choice: RoutingProfileChoice) => {
+            void handleConversationModelChange(conversationModelForRoutingChoice(choice)).then(
+              (saved) => {
+                if (saved) applyRoutingChoice(choice);
+                else toast.error('Could not save the model for this conversation.');
+              },
+            );
+          },
+        }
       : undefined;
 
   // The reply a typed voice turn waits for: the newest chat answer, never a
