@@ -51,14 +51,17 @@ vi.mock('@/lib/free-trial-config', () => ({
 
 vi.mock('@shared/stores/model-store', async (importOriginal) => ({
   ...(await importOriginal<PromotionTestModule0>()),
-  useModelStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      selectedModelId: sel.id,
-      setSelectedModelId: (id: string) => {
-        sel.id = id;
-      },
-      getSelectedModel: () => MODELS.find((m) => m.id === sel.id) ?? MODELS[0],
-    }),
+  useModelStore: Object.assign(
+    (selector: (s: Record<string, unknown>) => unknown) =>
+      selector({
+        selectedModelId: sel.id,
+        setSelectedModelId: (id: string) => {
+          sel.id = id;
+        },
+        getSelectedModel: () => MODELS.find((m) => m.id === sel.id) ?? MODELS[0],
+      }),
+    { getState: () => ({ selectedModelId: sel.id }), subscribe: () => () => undefined },
+  ),
   AVAILABLE_MODELS: MODELS,
   findSelectableModel: (id: string) => MODELS.find((model) => model.id === id) ?? null,
   isSelectableModelId: (id: string) => MODELS.some((model) => model.id === id),

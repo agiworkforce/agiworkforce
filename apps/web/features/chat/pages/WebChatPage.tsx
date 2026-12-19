@@ -320,6 +320,7 @@ import { GreetingBanner } from '../components/GreetingBanner/GreetingBanner';
 import { HomeActiveTasks } from '../components/HomeActiveTasks';
 import { NewChatConnectorSuggestions } from '../components/NewChat/NewChatConnectorSuggestions';
 import { useNewChatDefaultModel } from '../hooks/use-new-chat-default-model';
+import { usePlanReplacedModelNotice } from '../hooks/use-plan-replaced-model-notice';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from '@shared/components/layout/app-nav-items';
@@ -1403,6 +1404,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const billingSubscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
   const subscriptionTier = billingSubscription?.tier ?? 'free';
+  const knownPlanTier = billingPolicyReady ? subscriptionTier : null;
   // Never temporarily downgrade a signed-in paid user while /api/me is still
   // hydrating, or a persisted Auto/paid selection would be replaced with the
   // Free workhorse after reload.
@@ -1445,7 +1447,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       !FREE_TRIAL_MODELS.includes(selectedModelId) &&
       selectedModelId !== freeModelPromotion?.modelId
     ) {
-      setSelectedModelId(freeTrialModelId);
+      selectWithoutPicking(() => setSelectedModelId(freeTrialModelId));
     }
   }, [
     freeModelPromotion?.modelId,
@@ -2064,13 +2066,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   );
   const usageBanner = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
-  const unavailableModelNotice = (
-    <UnavailableModelNotice
-      substitution={modelSubstitution}
-      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
-      onDismiss={() => setModelSubstitution(null)}
-    />
-  );
   const managedBudget = useMemo(() => {
     const worst = getWorstUsageWindow(managedUsageSummary);
     return worst
@@ -2308,23 +2303,35 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   // A saved conversation owns its model. Restore that validated value when a
   // chat is opened instead of silently continuing with whichever global
-  // default happened to be selected in the previous chat. The identity key
-  // prevents the Free-tier correction effect from fighting this on every
-  // render after a downgrade, and keeps a refresh that carries a model another
-  // tab picked from rewriting this tab's composer.
+  // default happened to be selected in the previous chat. The key (chat and
+  // known plan) prevents the Free-tier correction effect from fighting this on
+  // every render after a downgrade, keeps a refresh that carries a model another
+  // tab picked from rewriting this tab's composer, and puts the chat's model
+  // back when the plan resolves or changes after a plan check replaced it.
   useEffect(() => {
     const persistedModel = displayedConversation?.model;
     if (!displayedConversationId || !persistedModel) {
       setModelSubstitution(null);
       return;
     }
-    const hydrationKey = displayedConversationId;
+    const hydrationKey = `${displayedConversationId}:${knownPlanTier ?? ''}`;
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
     selectWithoutPicking(() => setSelectedModelId(resolveSelectableModelId(persistedModel)));
     setModelSubstitution(describeModelSubstitution(persistedModel, subscriptionTier));
-  }, [displayedConversation?.model, displayedConversationId, setSelectedModelId, subscriptionTier]);
+  }, [
+    displayedConversation?.model,
+    displayedConversationId,
+    knownPlanTier,
+    setSelectedModelId,
+    subscriptionTier,
+  ]);
   useNewChatDefaultModel(displayedConversationId ?? null);
+  const planReplacedModel = usePlanReplacedModelNotice(
+    displayedConversationId ?? null,
+    displayedConversation?.model,
+    localModelSelection !== null,
+  );
 
   const projectDefaultModelAppliedRef = useRef<string | null>(null);
   const activeProjectDefaultModelId = activeProjectId
@@ -2371,6 +2378,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       return true;
     },
     [displayedConversationId, setSelectedModelId, updateConversation],
+  );
+  const unavailableModelNotice = (
+    <UnavailableModelNotice
+      substitution={modelSubstitution ?? planReplacedModel.notice}
+      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
+      onDismiss={() => {
+        setModelSubstitution(null);
+        planReplacedModel.dismiss();
+      }}
+    />
   );
   const setAccountUsageBlock = useChatStore((s) => s.setAccountUsageBlock);
   const usageBlockCatalogue = useModelCatalogue(accountUsageBlock !== null);
