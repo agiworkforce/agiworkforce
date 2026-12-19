@@ -13,21 +13,21 @@ Resume from this file.
 
 ## Where it stands
 
-| Step                                                                  | State on 2026-12-19                                                                                          |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Google's four MCP servers are generally available                     | Read in Google's guide and on the live servers                                                               |
-| The four Google ids are in the selective release list                 | Source changed, tests pass                                                                                   |
-| A released connector is offered only where it can connect             | Source changed, tests pass (`offeredConnectorIds`)                                                           |
-| A plugin page shows each connector with its own status                | Seen working locally (Calendar Assistant: Gmail and Google Calendar, each Connect)                           |
-| A plugin row reads Needs setup where the deployment cannot connect it | Source changed, unit tests pass; not seen in the app, because every released connector is configured locally |
-| A skill from an installed plugin runs in chat                         | Seen working locally (Engineering Pack, `/code-review`, a managed Claude model)                              |
-| Connect starts for all 17 released connectors                         | Seen working locally: each returns the vendor's authorization URL with PKCE S256                             |
-| Gmail consent, callback, tool list, a read, a draft                   | Blocked: Google's sign-in page is open in the in-app browser, waiting for the founder                        |
-| Drive, Calendar, Contacts connect                                     | Not started; same sign-in                                                                                    |
-| Google Cloud project: MCP services, OAuth client, test users          | Unknown; needs the founder signed in to the Cloud console                                                    |
-| A Google Workspace plugin pack with real skills                       | Not started                                                                                                  |
-| Microsoft (Outlook, OneDrive, SharePoint, Teams)                      | Not started; needs an Entra app registration by the founder                                                  |
-| Slack                                                                 | Not started; needs a Slack app by the founder and an HTTPS redirect                                          |
+| Step                                                                  | State on 2026-12-19                                                                                                                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Google's four MCP servers are generally available                     | Read in Google's guide and on the live servers                                                                                                         |
+| The four Google ids are in the selective release list                 | Source changed, tests pass                                                                                                                             |
+| A released connector is offered only where it can connect             | Source changed, tests pass (`offeredConnectorIds`)                                                                                                     |
+| A plugin page shows each connector with its own status                | Seen working locally (Calendar Assistant: Gmail and Google Calendar, each Connect)                                                                     |
+| A plugin row reads Needs setup where the deployment cannot connect it | Source changed, unit tests pass; not seen in the app, because every released connector is configured locally                                           |
+| A skill from an installed plugin runs in chat                         | Seen working locally (Engineering Pack, `/code-review`, a managed Claude model)                                                                        |
+| Connect starts for all 17 released connectors                         | Seen working locally: each returns the vendor's authorization URL with PKCE S256                                                                       |
+| Gmail consent, callback, tool list, a read, a draft                   | Seen working locally with the founder's Google account: consent, callback, a read, a draft, one sent email the founder confirmed arrived               |
+| Drive, Calendar, Contacts connect                                     | Seen working locally: consent, callback and one read each                                                                                              |
+| Google Cloud project: MCP services, OAuth client, test users          | The OAuth app works but is unverified: Google warns every user before consent. Logo and verification are the founder's request of 2026-12-19, not done |
+| A Google Workspace plugin pack with real skills                       | Not started                                                                                                                                            |
+| Microsoft (Outlook, OneDrive, SharePoint, Teams)                      | Not started; needs an Entra app registration by the founder                                                                                            |
+| Slack                                                                 | Not started; needs a Slack app by the founder and an HTTPS redirect                                                                                    |
 
 ## Evidence
 
@@ -46,6 +46,25 @@ dev account, the in-app browser.
 - **Gmail.** Following that URL reached Google's "Sign in to continue to AGI Workforce" page for
   `gmail.readonly` and `gmail.compose` with the `http://localhost:3000/api/connectors/oauth/callback`
   redirect and no redirect-mismatch error.
+- **Gmail, end to end.** With the founder signed in to Google in the in-app browser: Settings,
+  Connectors, Connect Gmail, AGI's own permission dialog, Google's account chooser, Google's
+  "hasn't verified this app" warning, Google's consent with both permissions ticked, then the
+  callback. `/api/connectors` listed `oauth-gmail` as connected with `gmail.readonly` and
+  `gmail.compose`. In chat on a managed Claude model a mailbox search ran without a prompt
+  (`mcp__gmail__search_threads`, completed), a draft was created after one "Allow once"
+  (`mcp__gmail__create_draft`, completed) and the draft card's own Send, after the "Send this email?"
+  question, delivered one test email that the founder confirmed arrived. A first send went to an
+  address the founder had typed one letter short; the second went to the corrected one.
+- **Calendar, Drive, Contacts.** The same consent flow connected each: `google-calendar`
+  (`calendar.readonly`, `calendar.events`), `google-drive` (`drive.readonly`,
+  `drive.metadata.readonly`, `drive.file`) and `google-contacts` (`contacts.readonly`,
+  `directory.readonly`), each with the sign-in scopes. One chat turn then completed
+  `mcp__google-contacts__search_contacts`, `mcp__google-calendar__list_events` and
+  `mcp__google-drive__search_files`. The Contacts read ran unasked; the Calendar and Drive reads
+  asked first (`WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01`).
+- **Email card.** With To empty the card's Send is disabled, its tooltip reads "Add at least one
+  recipient in To before sending." and the field shows "Add a recipient"; typing an address enables
+  it and clearing it disables it again.
 - **Google's servers.** Unauthenticated `initialize` and the tool list request (tools/list) answered on all four
   (`docs/development/connectors-setup.md` has the table).
 - **Plugin page.** Settings, Plugins, Browse, Calendar Assistant listed Gmail and Google Calendar as
