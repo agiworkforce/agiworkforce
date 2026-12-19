@@ -550,9 +550,11 @@ export function vendorRevocationNotice(
   revocation: ConnectorVendorRevocation,
 ): string | null {
   if (revocation.status === 'kept-for-shared-client') {
+    const one = revocation.sharedWith.length === 1;
     return (
       `Disconnected here. ${label} signs in with the same app as ${joinNames(revocation.sharedWith)}, ` +
-      'which stay connected, so access is removed at the provider only when you disconnect those too.'
+      `which ${one ? 'stays' : 'stay'} connected, so access is removed at the provider only when ` +
+      `you disconnect ${one ? 'it' : 'those'} too.`
     );
   }
   if (revocation.status !== 'not-revoked') return null;
