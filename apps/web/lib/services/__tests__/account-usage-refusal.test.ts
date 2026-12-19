@@ -32,8 +32,8 @@ const declined = () =>
   );
 
 const stripePro = {
-  plan: 'pro',
-  subscription: { plan_tier: 'pro', stripe_subscription_id: 'sub_1', seat_source: null },
+  plan: 'premium',
+  subscription: { plan_tier: 'premium', stripe_subscription_id: 'sub_1', seat_source: null },
 };
 const teamSeat = {
   plan: 'team',

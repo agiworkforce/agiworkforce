@@ -185,7 +185,7 @@ describe('RT-05: GitHub webhook uses Neon DB in background task', () => {
       ok: true,
       json: async () => ({ content: [{ text: 'LGTM - no issues' }] }),
     });
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockListReviewComments.mockResolvedValue([]);
     mockPostReview.mockResolvedValue(undefined);
     mockReviewPullRequestDiff.mockResolvedValue({

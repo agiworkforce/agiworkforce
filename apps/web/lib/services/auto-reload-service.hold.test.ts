@@ -64,7 +64,7 @@ function prime(holds: Record<string, Record<string, boolean> | Error>) {
     if (sql.includes('from public.subscriptions')) {
       return [
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           status: 'active',
           stripe_customer_id: `cus_${userId.replace(/_/g, '')}`,
           stripe_subscription_id: `sub_${userId.replace(/_/g, '')}`,

@@ -5,8 +5,8 @@ title: "Follow-up suggestions"
 aliases: ["Follow-up suggestions", "Suggested follow-ups", "Related questions", "Show follow-up suggestions in chats", "S17.14"]
 area: "17 Assistant-message components"
 available_on: ["web", "desktop", "mobile"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "n/a", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "missing", vscode: "n/a", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S17.14"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "SYS-subscriptions-entitlements-and-usage", "SYS-model-catalog-and-routing", "SYS-data-model-and-migrations", "api:POST /api/chat/conversations/{id}/messages/{messageId}/follow-ups", "table:web_messages"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

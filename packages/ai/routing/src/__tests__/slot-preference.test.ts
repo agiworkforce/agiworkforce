@@ -8,9 +8,9 @@ const policy = modelRegistry.policies.auto;
 const TIERS = [
   'free',
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
   'team',
   'team_premium',
   'enterprise',
@@ -82,7 +82,7 @@ describe('absent preference is a no-op', () => {
  */
 describe('preference can never widen admission', () => {
   it('cannot grant a paid tier a slot only the free ceiling admits', () => {
-    for (const tier of ['pro', 'max', 'enterprise', 'byok'] as const) {
+    for (const tier of ['premium', 'max', 'enterprise', 'byok'] as const) {
       for (const taskType of TASKS) {
         const base = decide(ask({ subscriptionTier: tier, taskType }));
         expect(
@@ -170,7 +170,7 @@ describe('preference reorders within the admitted set', () => {
   });
 
   it('does not reorder anything for a tier that does not admit the preferred slot', () => {
-    const base = decide(ask({ subscriptionTier: 'pro' }));
-    expect(decide(ask({ subscriptionTier: 'pro', preferSlots: FREE_ONLY_SLOTS }))).toBe(base);
+    const base = decide(ask({ subscriptionTier: 'premium' }));
+    expect(decide(ask({ subscriptionTier: 'premium', preferSlots: FREE_ONLY_SLOTS }))).toBe(base);
   });
 });

@@ -12,7 +12,7 @@ import {
   listChatModels,
 } from '../model-catalog';
 
-// The real catalog holds no unnamed managed model in the Pro band, so the price-derived floors are
+// The real catalog holds no unnamed managed model in the Premium band, so the price-derived floors are
 // exercised on synthetic models added to a copy of it. See synthetic-catalog.ts.
 vi.mock('../models.json', async () => {
   const actual = await vi.importActual<{ default: Record<string, unknown> }>('../models.json');
@@ -34,7 +34,7 @@ vi.mock('@agiworkforce/model-registry', async () => {
   };
 });
 
-const NAMED_TIERS = ['economy', 'pro_additions', 'flagship_additions'] as const;
+const NAMED_TIERS = ['economy', 'premium_additions', 'flagship_additions'] as const;
 
 const namedModelIds = new Set(NAMED_TIERS.flatMap((tier) => getAllowedModelsForTier(tier)));
 const chatModels = listChatModels();
@@ -71,8 +71,8 @@ describe('derived model admission · the ceilings and the premium share are per 
         const expected =
           tier === 'flagship_additions'
             ? 'max'
-            : tier === 'pro_additions'
-              ? 'pro'
+            : tier === 'premium_additions'
+              ? 'premium'
               : getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free'
                 ? 'free'
                 : 'basic';
@@ -83,16 +83,16 @@ describe('derived model admission · the ceilings and the premium share are per 
 
   it('admits an unnamed managed-eligible model at pro when only pro already covers its price', () => {
     const freeCeiling = namedCeiling('economy');
-    const proCeiling = namedCeiling('pro_additions');
+    const proCeiling = namedCeiling('premium_additions');
     const model = derivable.find((candidate) => {
       const price = candidate.inputCost + candidate.outputCost;
       return price > freeCeiling && price <= proCeiling;
     });
     expect(model).toBeDefined();
-    expect(getMinimumRequiredTier(model!.id)).toBe('pro');
+    expect(getMinimumRequiredTier(model!.id)).toBe('premium');
     expect(canAccessModelForSubscriptionTier(model!.id, 'free')).toBe(false);
     expect(canAccessModelForSubscriptionTier(model!.id, 'basic')).toBe(false);
-    expect(canAccessModelForSubscriptionTier(model!.id, 'pro')).toBe(true);
+    expect(canAccessModelForSubscriptionTier(model!.id, 'premium')).toBe(true);
     expect(canAccessModelForSubscriptionTier(model!.id, 'max')).toBe(true);
     expect(canAccessModelForSubscriptionTier(model!.id, 'enterprise')).toBe(true);
   });
@@ -101,7 +101,7 @@ describe('derived model admission · the ceilings and the premium share are per 
     expect(byokOnly.length).toBeGreaterThan(0);
     for (const model of byokOnly) {
       expect(getMinimumRequiredTier(model.id)).toBeNull();
-      for (const tier of ['free', 'basic', 'pro', 'max', 'enterprise']) {
+      for (const tier of ['free', 'basic', 'premium', 'max', 'enterprise']) {
         expect(canAccessModelForSubscriptionTier(model.id, tier)).toBe(false);
       }
     }
@@ -113,7 +113,7 @@ describe('derived model admission · the ceilings and the premium share are per 
       const derived = getMinimumRequiredTier(model.id);
       expect(derived).not.toBeNull();
       if (price <= namedCeiling('economy')) expect(derived).toBe('basic');
-      else if (price <= namedCeiling('pro_additions')) expect(derived).toBe('pro');
+      else if (price <= namedCeiling('premium_additions')) expect(derived).toBe('premium');
       else expect(derived).toBe('max');
     }
   });

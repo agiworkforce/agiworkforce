@@ -1,5 +1,7 @@
 # AGI Workforce Public Comparison, 2026-10-04
 
+> Checked 2026-12-12: still open work, owned by this file and the aggregate row `WEB-PUBLIC-COMPARISON-2026-10-04` in `audit/registers/known-flaws.md` (8 rows, matching this file). The State column describes the branch at production commit `01bf81b433`; no row was re-verified against current code in this pass. `PC02` and `PC08` are owner decisions (`L18-D3`, `L18-D4`).
+
 Status: Current
 Owner: Founder + web lead
 Last updated: 2026-10-03

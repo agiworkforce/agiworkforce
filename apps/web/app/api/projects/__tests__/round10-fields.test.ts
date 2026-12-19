@@ -678,8 +678,8 @@ describe('POST /api/projects · round-10 fields', () => {
     );
   });
 
-  it('gives Pro no plan project limit', async () => {
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  it('gives Premium no plan project limit', async () => {
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     setupInsertChain({ data: { ...BASE_DB_ROW, id: 'proj-paid' }, error: null });
 
     const res = await POST(makePostRequest({ name: 'Paid project' }));
@@ -716,7 +716,7 @@ describe('POST /api/projects · round-10 fields', () => {
   it.each(['past_due', 'canceled', 'expired'])(
     'does not grant paid limits for %s subscriptions',
     async (status) => {
-      mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status });
+      mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status });
       setupInsertChain({ data: BASE_DB_ROW, error: null });
       expect((await POST(makePostRequest({ name: 'Baseline project' }))).status).toBe(201);
       expect(mockNeonQuery.mock.calls[0]?.[1].at(-1)).toBe(getProjectLimit('free'));

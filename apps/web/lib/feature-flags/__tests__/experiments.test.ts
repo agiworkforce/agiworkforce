@@ -55,7 +55,7 @@ function subject(userId: string): FlagSubject {
     userId,
     workspaceId: null,
     role: 'member',
-    plan: 'pro',
+    plan: 'premium',
     region: 'us-east-1',
     country: 'US',
     surface: 'web',

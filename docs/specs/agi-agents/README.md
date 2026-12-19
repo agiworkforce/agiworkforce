@@ -1,6 +1,7 @@
 # AGI Agents
 
-Status: Spec written, Phase 1 not started
+Status: Phase 1 built and merged to main (2026-11-30); Phases 2 to 4 not started
+Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Web platform (agent runtime) with product and security review
 Last updated: 2026-12-13
 
@@ -25,6 +26,38 @@ GPT-style store, directory or marketplace.
 Conventions: paths in backticks exist on main at dbd4b74bcf. Files to be created are written in
 plain text with their directory, because they do not exist yet. Phase numbers are this spec's
 phases unless "Dot phase" is written.
+
+## Status on 2026-12-12
+
+Checked against origin/main `241fadb64b`. The backticked file paths in this spec still exist.
+Statements below that name main at `dbd4b74bcf` (the conventions line, section 2's "AGI today" column
+and section 5.1) describe the baseline the design started from, not today's main.
+
+- **Phase 1, built and merged (2026-11-30).** The merges are `6e98b1d366` and `d243eb428b`, with
+  the work packages merged one by one: WP0 contracts and migration `apps/web/db/neon/0454_agi_agents.sql`;
+  WP1 assistant and thread (`d9d26c0f26`, route `apps/web/app/api/custom-agents/assistant`);
+  WP2 runs, presence and outputs (`b26f30552b`); WP3 agent-bound schedules (`47d3156812`);
+  WP4 agent memory (`dddcb6cc02`); WP5 notifications and thread cards (`1757234886`); WP6 shared
+  agent UI (`464ed2a60b`); WP7 exact-action approvals (`81e9e14f91`, migration 0456);
+  WP9a cloud computer server (`190a94223f`); WP9b view and take over (`dd8f94cdf2`); WP9c safety
+  plane (`227ea273d9`, migration 0455); WP8 web pages at `apps/web/app/chat/agents` (`3aa16776d6`).
+  Running-app evidence in the repository is the commit `7ce585e747` (the web journey steps that need
+  no provider, on a local build); a full seen-working record of Phase 1 acceptance is not in
+  `audit/ledger/verification-records.jsonl`, so Phase 1 is "tested", not "seen working", until one
+  is recorded.
+- **WP10, mobile thread, status and notifications: not built.** `apps/mobile/src/features/agents/`
+  holds the older agent list and editor (last changed 2026-11-16 and 2026-12-03); it has no agent
+  thread, status pill or notification target.
+- **Phases 2, 3 and 4: not started.** Main has no `wait_until` or `post_update` tool, no
+  `paused_by_agent_at`, `run_credit_limit` or `share_scope` column, no inbox route and no agent
+  catalog beyond the contract file `packages/contracts/cloud-contracts/src/agent-catalog.ts`. The CLI,
+  VS Code and Chrome extension still show no account agent (`audit/ledger/feature-surface-map.json`).
+- **Open flaws that touch this work:** `WEB-AGENT-APPROVAL-LEVEL-WIRING-01`,
+  `WEB-AGENT-RULES-IN-BACKGROUND-RUNS-01`, `MOBILE-AGENT-PUSH-PREFERENCE-LIFETIME-01` in
+  `audit/registers/known-flaws.md`. Capability rows: `CAP-026`, `CAP-106`, `CAP-107` in
+  `audit/registers/capability-gaps.csv`.
+- **Migration numbers.** 0454 to 0456 are taken by this work and later numbers by other features
+  (0473 is the latest on main); a Phase 2 migration takes the next free number at merge time.
 
 ## 1. Requirements
 

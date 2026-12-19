@@ -5,8 +5,8 @@ title: "Study cards and quizzes"
 aliases: ["Study set", "Flashcards", "Quiz", "Study document", "QuizView", "FlashcardsView", "StudyDocument", "StudyQuizView", "StudyFlashcardsView", "S22.34", "S22.35"]
 area: "22 Rich answers and structured result widgets"
 available_on: ["web", "desktop", "mobile"]
-implementation: {web: "built", desktop: "partial", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S22.34", "S22.35"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "SYS-files-artifacts-and-storage", "SYS-memory-projects-and-context", "SYS-shared-ui-and-design", "SYS-chat-turn-pipeline", "file:packages/ui/unified-chat/src/lib/study-set.ts"]
 basis: "code inspection"
@@ -27,14 +27,13 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | partly built (this page lists unfinished parts) | built | not seen by a person |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

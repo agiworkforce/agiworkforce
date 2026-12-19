@@ -231,7 +231,7 @@ revision: "f51d16e747"
 
 **Resume-after-reset preference.** Users can choose to have blocked work resume automatically (or be notified) once their limit resets.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop partial, Mobile done
 - Feature: [F082-12 Resume-after-reset preference](../../20-features/082-usage-dashboard-and-limit-ui/F082-12-resume-after-reset-preference.md)
 - Competitor trace: CAP-usage-limits-13
 

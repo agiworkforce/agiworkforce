@@ -6,7 +6,7 @@ aliases: ["Flashcards", "Flashcard set", "~~~flashcards block", "FlashcardsView"
 area: "38 Learning and study products"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S38.22", "S38.23", "S38.24", "S38.25", "S38.26"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "SYS-chat-turn-pipeline", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design", "SYS-model-catalog-and-routing", "F038-08", "F038-11", "file:packages/ui/unified-chat/src/lib/study-set.ts", "file:apps/web/features/chat/components/artifacts/study/FlashcardsView.tsx", "file:apps/mobile/src/features/chat/components/artifact-viewers/study/StudyFlashcardsView.tsx"]
 basis: "code inspection"
@@ -26,15 +26,14 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | built | built | not seen by a person |
+| Desktop | built | built | not seen by a person |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

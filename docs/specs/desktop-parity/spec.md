@@ -2,7 +2,9 @@
 
 Status: In progress
 Owner: Desktop surface maintainers
-Last updated: 2026-10-27
+Last updated: 2026-12-12
+
+Checked 2026-12-12: requirements 1 to 7 and slices L1, L2 are in code on main; L3 is open (see `tasks.md`). Keep until L3 closes and the hand check in a packaged build is recorded.
 
 ## What and why
 

@@ -181,7 +181,7 @@ describe('which seat type a membership is entitled to', () => {
     expect(seatHolderPlanTier('team', seat(), PERIOD_END)).toBe('team');
     expect(seatHolderPlanTier('team', null, PERIOD_END)).toBe('team');
     expect(seatHolderPlanTier('enterprise', PREMIUM_SEAT, PERIOD_END)).toBe('enterprise');
-    expect(seatHolderPlanTier('pro', PREMIUM_SEAT, PERIOD_END)).toBe('pro');
+    expect(seatHolderPlanTier('premium', PREMIUM_SEAT, PERIOD_END)).toBe('premium');
   });
 });
 
@@ -191,7 +191,7 @@ describe('a member on a Premium seat', () => {
     mocks.privilegedQuery.mockResolvedValue([seatCandidate(PREMIUM_SEAT)]);
   });
 
-  it('gets the Max 5x usage limits in every window', async () => {
+  it('gets the Max usage limits in every window', async () => {
     const plan = await resolveEntitledPlanTier(scopedDb, 'member-1');
 
     expect(getPlanUsageBudgetCents(plan)).toBe(getPlanUsageBudgetCents('max'));
@@ -200,7 +200,7 @@ describe('a member on a Premium seat', () => {
     expect(getPlanUsageBudgetCents(plan)).toBeGreaterThan(getPlanUsageBudgetCents('team'));
   });
 
-  it('gets at least the Max 5x product limits and model access', async () => {
+  it('gets at least the Max product limits and model access', async () => {
     const plan = await resolveEntitledPlanTier(scopedDb, 'member-1');
     const { knowledgeStorageBytes, monthlyDownloadBytes, ...shared } =
       getBillingPlanProductLimits(plan)!;
@@ -249,7 +249,7 @@ describe('a member on a Standard seat', () => {
     mocks.getSubscription.mockResolvedValue(null);
   });
 
-  it('does not get the Max 5x limits, even in a team that pays for Premium seats', async () => {
+  it('does not get the Max limits, even in a team that pays for Premium seats', async () => {
     mocks.privilegedQuery.mockResolvedValue([seatCandidate(seat({ licensed_premium_seats: 3 }))]);
 
     const plan = await resolveEntitledPlanTier(scopedDb, 'member-1');
@@ -290,7 +290,7 @@ describe('the owner of the team subscription', () => {
     mocks.getSubscription.mockResolvedValue(ownTeamSubscription());
   });
 
-  it('gets the Max 5x limits when the owner holds a Premium seat', async () => {
+  it('gets the Max limits when the owner holds a Premium seat', async () => {
     mocks.privilegedQuery.mockResolvedValue([PREMIUM_SEAT]);
 
     const bundle = await resolveEntitlementBundle(scopedDb, 'owner-1');
@@ -333,9 +333,9 @@ describe('the owner of the team subscription', () => {
     await expect(resolveOwnerSeatPlanTier(db, 'owner-1', 'team', null, PERIOD_END)).resolves.toBe(
       'team_premium',
     );
-    await expect(resolveOwnerSeatPlanTier(db, 'owner-1', 'pro', null, PERIOD_END)).resolves.toBe(
-      'pro',
-    );
+    await expect(
+      resolveOwnerSeatPlanTier(db, 'owner-1', 'premium', null, PERIOD_END),
+    ).resolves.toBe('premium');
   });
 });
 

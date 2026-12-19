@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Open a previously generated image.** User opens an image generated earlier (this chat or an older one) into an editing state where changes apply to it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, Chrome missing
 - Feature: [F045-02 Remix an earlier image](../../20-features/045-image-editor/F045-02-remix-an-earlier-image.md)
 - Competitor trace: CAP-images-and-video-12
 
@@ -47,7 +47,7 @@ revision: "f51d16e747"
 
 **Region-selection tool.** User selects a region of the image in the product and only that region is edited.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome missing
 - Feature: [F045-03 Paint the area to change (mask and selection)](../../20-features/045-image-editor/F045-03-paint-the-area-to-change-mask-and-selection.md)
 - Competitor trace: CAP-images-and-video-12
 
@@ -55,7 +55,7 @@ revision: "f51d16e747"
 
 **Brush selection.** User paints the area to change with a brush on the image.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, Chrome missing
 - Feature: [F045-03 Paint the area to change (mask and selection)](../../20-features/045-image-editor/F045-03-paint-the-area-to-change-mask-and-selection.md)
 - Competitor trace: CAP-images-and-video-12
 
@@ -70,14 +70,14 @@ revision: "f51d16e747"
 
 **Brush-size control.** User changes the brush size used for painting a selection.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, Chrome missing
 - Feature: [F045-03 Paint the area to change (mask and selection)](../../20-features/045-image-editor/F045-03-paint-the-area-to-change-mask-and-selection.md)
 
 ## S45.09
 
 **Selection overlay.** The selected or masked area is shown as an overlay on the image before the edit is sent.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, Chrome missing
 - Feature: [F045-03 Paint the area to change (mask and selection)](../../20-features/045-image-editor/F045-03-paint-the-area-to-change-mask-and-selection.md)
 - Competitor trace: CAP-images-and-video-12
 
@@ -85,7 +85,7 @@ revision: "f51d16e747"
 
 **Clear selection.** User clears the current selection or mask in one action.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, Chrome missing
 - Feature: [F045-03 Paint the area to change (mask and selection)](../../20-features/045-image-editor/F045-03-paint-the-area-to-change-mask-and-selection.md)
 
 ## S45.11
@@ -152,7 +152,7 @@ revision: "f51d16e747"
 
 **Reframe.** User changes the framing or aspect ratio of an existing image and gets the same scene reframed.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, Chrome missing
 - Feature: [F045-06 Extend and reframe](../../20-features/045-image-editor/F045-06-extend-and-reframe.md)
 - Competitor trace: CAP-images-and-video-12
 

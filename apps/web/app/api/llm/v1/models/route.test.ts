@@ -389,8 +389,8 @@ describe('GET /api/llm/v1/models for the surface the credential is bound to', ()
   });
 
   it('keeps the full catalog for a developer credential on a plan that includes the CLI', async () => {
-    const developer = await listFor('pro', { surfaceClass: 'developer' });
-    const web = await listFor('pro', { boundSurface: 'web' });
+    const developer = await listFor('premium', { surfaceClass: 'developer' });
+    const web = await listFor('premium', { boundSurface: 'web' });
 
     expect(developer.data.length).toBeGreaterThan(0);
     expect(ids(developer)).toEqual(ids(web));

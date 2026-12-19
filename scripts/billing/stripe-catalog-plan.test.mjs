@@ -5,9 +5,9 @@ import { METADATA, planCatalogSync, priceMismatches } from './stripe-catalog-pla
 
 const CATALOG = [
   ['agi_basic_monthly', 'basic', 'monthly', 800],
-  ['agi_premium_monthly', 'pro', 'monthly', 2000],
+  ['agi_premium_monthly', 'premium', 'monthly', 2000],
   ['agi_max_monthly', 'max', 'monthly', 10000],
-  ['agi_ultra_monthly', 'max_15x', 'monthly', 20000],
+  ['agi_ultra_monthly', 'ultra', 'monthly', 20000],
   ['agi_team_monthly', 'team', 'monthly', 2500],
   ['agi_team_yearly', 'team', 'yearly', 24000],
   ['agi_team_premium_monthly', 'team_premium', 'monthly', 12500],
@@ -24,9 +24,9 @@ const CATALOG = [
 
 const LABELS = {
   basic: 'Basic',
-  pro: 'Premium',
+  premium: 'Premium',
   max: 'Max',
-  max_15x: 'Ultra',
+  ultra: 'Ultra',
   team: 'Team',
   team_premium: 'Team Premium',
 };
@@ -200,8 +200,8 @@ test('stamps every retired price on a catalog product so it still resolves, and 
   );
   assert.deepEqual(stamped.price_basic7, { agi_plan: 'basic', agi_interval: 'monthly' });
   assert.deepEqual(stamped.price_basicinr, { agi_plan: 'basic', agi_interval: 'monthly' });
-  assert.deepEqual(stamped.price_proinr, { agi_plan: 'pro', agi_interval: 'monthly' });
-  assert.deepEqual(stamped.price_proyear, { agi_plan: 'pro', agi_interval: 'yearly' });
+  assert.deepEqual(stamped.price_proinr, { agi_plan: 'premium', agi_interval: 'monthly' });
+  assert.deepEqual(stamped.price_proyear, { agi_plan: 'premium', agi_interval: 'yearly' });
   assert.equal(stamped.price_rehearsal, undefined);
   assert.equal(stamped.price_hobby10, undefined);
 });

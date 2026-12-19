@@ -95,7 +95,7 @@ function anthropicRequest(overrides: Partial<ProcessedRequest> = {}): ProcessedR
     fallbackReason: undefined,
     originalModel: 'auto',
     fallbackModels: ['candidate-a', 'candidate-b'],
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     resolvedTaskType: 'simple_chat',
     classifierConfidence: 1,
     resolvedSlot: null,

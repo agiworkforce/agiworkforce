@@ -94,7 +94,7 @@ const FIXTURE_PATH = fileURLToPath(
 
 const TS_PREFIX = 'ts.';
 const SAMPLE_SEPARATOR = '@';
-const NAMED_SLOTS = ['economy', 'pro_additions', 'flagship_additions'] as const;
+const NAMED_SLOTS = ['economy', 'premium_additions', 'flagship_additions'] as const;
 const DEFAULT_MODEL_KINDS: readonly DefaultModelKind[] = ['chat', 'reasoning'];
 const MEDIA_CAPABILITIES: readonly BillingPlanCapability[] = [
   'image_generation',
@@ -195,7 +195,7 @@ function modelSamples(): ModelSample[] {
       selection: 'economy_named_not_free',
       modelId: pickFirst(economy, (id) => catalogModels[id]?.tierPolicy?.minTier !== 'free'),
     },
-    { selection: 'pro_addition', modelId: modelsCatalog.tierAllowedModels.pro_additions[0]! },
+    { selection: 'pro_addition', modelId: modelsCatalog.tierAllowedModels.premium_additions[0]! },
     {
       selection: 'flagship_addition',
       modelId: modelsCatalog.tierAllowedModels.flagship_additions[0]!,
@@ -237,7 +237,7 @@ function mediaOf(granted: Json): Json {
 }
 
 function sameDefaultsAs(spelling: string): Json {
-  const accessTiers = ['free', 'basic', 'pro', 'max', 'enterprise'];
+  const accessTiers = ['free', 'basic', 'premium', 'max', 'enterprise'];
   return DEFAULT_MODEL_KINDS.map((kind) => {
     const defaultModel = getDefaultModelFor(spelling, kind);
     return {
@@ -548,7 +548,7 @@ function describeSelection(selection: string): string {
     case 'economy_named_not_free':
       return 'first model tierAllowedModels.economy names without tierPolicy.minTier free';
     case 'pro_addition':
-      return 'first model tierAllowedModels.pro_additions names';
+      return 'first model tierAllowedModels.premium_additions names';
     case 'flagship_addition':
       return 'first model tierAllowedModels.flagship_additions names';
     case 'unnamed_routed_cheapest':

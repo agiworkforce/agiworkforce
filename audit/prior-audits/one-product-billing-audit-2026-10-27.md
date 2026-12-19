@@ -2,7 +2,14 @@
 
 Status: Current
 Owner: Platform + billing
-Last updated: 2026-11-28
+Last updated: 2026-12-12
+
+Checked 2026-12-12: OPB-42 (`Retry-After` ignored on 429) was fixed and its row is deleted. Chrome reads
+the header or body at `apps/extension/src/features/cloud-bridge/freeTrialClient.ts:1283-1353` and
+VS Code parses it with `parseRetryAfterMs` at `apps/extension-vscode/src/utils/api.ts:998`. The
+other rows were not re-read against code in this pass, and some evidence paths have moved (the
+Chrome `freeTrialClient.ts` is now under `features/cloud-bridge/`; `subscription-entitlement.ts` is
+now `packages/contracts/types/src/subscription-entitlement.ts`). Re-read a row's code before acting on it.
 
 The audit read how web, desktop, mobile, CLI, VS Code and Chrome sign in, learn
 their plan, choose a model, call the AI and show usage, against one canonical
@@ -75,7 +82,6 @@ a row in the commit that closes it, and this file when it is empty.
 | OPB-39 | Medium | CLI, VS Code         | When signed in, a configured BYOK provider loses to Managed for models the plan covers. Silent routing from BYOK to Managed crosses a trust boundary (AGENTS.md section 6).                                                           | `models/provider_dispatch.rs:215-233,373-449` (V behaviour, S consent)                                           | Keep a configured provider unless the user picks Managed        |
 | OPB-40 | Low    | All                  | Idempotency keys use four formats and the canonical helper admits only web, desktop and mobile; Chrome retries before admission use a new key and may bill a lost answer twice; the Siri ask sends none.                              | `managedChatIdempotency.ts:1-13`; `managedChatHandler.ts:777-789`; `AskAGIIntent.swift:45-49` (V, double bill S) | One format from the shared helper                               |
 | OPB-41 | Low    | Desktop              | The hosted web app names itself `desktop` only when an IPC call succeeds, and the surface is part of the idempotency key, so a retry can flip surface and escape de-duplication.                                                      | `lib/device-steps/host-headers.ts:35-53`; `useChatStream.ts:4184-4188` (V code, S flip)                          | Fix the surface for the life of a turn                          |
-| OPB-42 | Low    | Chrome, VS Code      | `Retry-After` is ignored on 429.                                                                                                                                                                                                      | `freeTrialClient.ts:1397-1400`; `utils/api.ts:578-585` (V)                                                       | Honour it                                                       |
 | OPB-43 | Low    | Mobile               | The Clerk session cache uses a keychain class that migrates to a new device, unlike the app's own items. A session that genuinely ends still discards queued Cloud sends and drafts.                                                  | `@clerk/expo` token cache `index.js:19`; `cloudAccountTeardown.ts` (V)                                           | Device-only class; keep drafts per account                      |
 | OPB-44 | Low    | Web                  | Stopping during Continue may persist only the continuation tail.                                                                                                                                                                      | `stream-transform.ts` `cancel()` → `persistAssistantTurnSnapshot(true)` (S, observed only)                       | Reproduce, then persist the joined answer                       |
 | OPB-45 | Low    | Web (tests)          | `usage-limit-promotion-service.test.ts` "moves the expiry forward and charges the exposure again when the end date moved" fails on `main`: its claim fixture expires 2026-10-25 and a code path reads the real clock.                 | `apps/web/lib/services/__tests__/usage-limit-promotion-service.test.ts` (V)                                      | Pass the clock through, or date the fixture from `NOW`          |

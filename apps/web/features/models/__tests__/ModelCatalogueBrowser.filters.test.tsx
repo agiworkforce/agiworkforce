@@ -49,7 +49,7 @@ const ENTRIES: ModelCatalogueEntry[] = [
     developer: 'google',
     developerLabel: 'Google',
     admitted: false,
-    minimumPlanLabel: 'Max 5x',
+    minimumPlanLabel: 'Max',
   }),
 ];
 

@@ -68,7 +68,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockRateLimit.mockResolvedValue(null);
   mockCsrf.mockResolvedValue(null);
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
   mockRename.mockResolvedValue({ id: SESSION_ID, title: 'Renamed' });
   mockSetArchived.mockResolvedValue({ id: SESSION_ID, archivedAt: '2026-09-07T13:00:00.000Z' });
@@ -167,7 +167,7 @@ describe('DELETE /api/code/sessions/[sessionId]', () => {
       {},
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
-      'pro',
+      'premium',
     );
   });
 

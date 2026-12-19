@@ -193,7 +193,7 @@ export interface CatalogueEntry extends ModelCatalogueEntry {
   providerLabel: string;
 }
 
-export type UpgradeablePlanTier = 'basic' | 'pro' | 'max';
+export type UpgradeablePlanTier = 'basic' | 'premium' | 'max';
 
 export interface ModelCatalogueEntry {
   id: string;

@@ -177,9 +177,9 @@ export const BILLING_PLAN_TIERS = Object.freeze([
   'byok',
   'free',
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
   'team',
   'enterprise',
 ]);
@@ -340,8 +340,8 @@ function main() {
     }
     console.error(
       '\nReplace the raw comparison with the matching exported predicate from ' +
-        `${BILLING_CATALOG_OWNER_PATH} (isFreeBillingPlanTier, isBasicPlanTier, isProPlanTier, ` +
-        'isMaxPlanTier, isMax15xPlanTier, isPerSeatBillingPlan, isContractPricedPlan, ' +
+        `${BILLING_CATALOG_OWNER_PATH} (isFreeBillingPlanTier, isBasicPlanTier, isPremiumPlanTier, ` +
+        'isMaxPlanTier, isUltraPlanTier, isPerSeatBillingPlan, isContractPricedPlan, ' +
         'isLocalOnlyPlanTier, isByokPlanTier, isFreeOfChargePlanTier), adding a new predicate to ' +
         'that file when none of the existing ones fit. If the comparison is against an ' +
         'unrelated tier concept (SubscriptionAccessTier, model tierPolicy.minTier), that concept ' +

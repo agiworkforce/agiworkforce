@@ -1,6 +1,6 @@
 # Large chat file uploads: plan
 
-Status: In progress
+Status: In progress (code on main, deployment and canonical documentation open; checked 2026-12-12, see tasks.md)
 Owner: Chat attachments maintainers
 Last updated: 2026-11-15
 

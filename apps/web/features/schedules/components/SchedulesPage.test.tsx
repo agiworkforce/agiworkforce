@@ -34,7 +34,7 @@ function SchedulesPage(
     subscriptionTier?: ComponentProps<typeof ProductionSchedulesPage>['subscriptionTier'];
   },
 ) {
-  return <ProductionSchedulesPage subscriptionTier="pro" {...props} />;
+  return <ProductionSchedulesPage subscriptionTier="premium" {...props} />;
 }
 
 const schedule: ScheduleTask = {

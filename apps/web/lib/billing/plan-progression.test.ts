@@ -32,9 +32,9 @@ import { getPlanUsageBudgetCents } from '../server/managed-usage-policy';
 const UPGRADE_LADDER = [
   'free',
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
 ] as const satisfies readonly BillingPlanTier[];
 
 const ADJACENT_PAIRS: ReadonlyArray<readonly [BillingPlanTier, BillingPlanTier]> =
@@ -106,10 +106,10 @@ describe('moving up the ladder never takes something away', () => {
       );
     }
     expect(MANAGED_USAGE_LIMITS.free.weeklyCredits).toBeGreaterThan(
-      MANAGED_USAGE_LIMITS.pro.weeklyCredits,
+      MANAGED_USAGE_LIMITS.premium.weeklyCredits,
     );
     expect(MANAGED_USAGE_LIMITS.free.fiveHourCredits).toBeGreaterThan(
-      MANAGED_USAGE_LIMITS.pro.fiveHourCredits ?? Number.POSITIVE_INFINITY,
+      MANAGED_USAGE_LIMITS.premium.fiveHourCredits ?? Number.POSITIVE_INFINITY,
     );
   });
 

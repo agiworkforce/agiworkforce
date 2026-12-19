@@ -84,7 +84,7 @@ describe('account email completion ownership', () => {
           email: 'old@example.com',
           name: 'Updated while waiting',
           preferredName: 'Latest name',
-          plan: 'pro',
+          plan: 'premium',
         },
       }),
     );
@@ -94,7 +94,7 @@ describe('account email completion ownership', () => {
       email: 'new@example.com',
       name: 'Updated while waiting',
       preferredName: 'Latest name',
-      plan: 'pro',
+      plan: 'premium',
     });
   });
 

@@ -10,11 +10,10 @@ nothing is left.
 
 - Done when: A PDF opens in an in-product reader.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -52,49 +51,78 @@ nothing is left.
 
 - Done when: Images open in a viewer.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S25.07: Video player.
 
 - Done when: Video files play in an in-product player.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S25.08: Spreadsheet preview.
 
 - Done when: Spreadsheets preview as a table.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| cli | missing | Not built on this surface. |  |
+| cli | partial | Prints extracted text of the sheet, not a rendered table view | Prints extracted text of the sheet, not a rendered table view |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/lib.rs:7448-7449`, `apps/web/app/api/files/[id]/text/route.ts:52-52`
+
+## S25.09: Presentation preview.
+
+- Done when: Presentations (pptx) preview in the product.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| mobile | partial | iOS system view only; Android hands off to another app; no in-product slide preview | iOS system view only; Android hands off to another app; no in-product slide preview |
+| cli | partial | Slide text only, no slide view | Slide text only, no slide view |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/chat/components/artifact-viewers/DocumentFileView.tsx:186-188`, `apps/cli/src/lib.rs:7448-7449`, `apps/web/lib/server/office-document-text.ts:68-68`
 
 ## S25.10: Document preview.
 
 - Done when: Word-processing documents (docx) preview in the product.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| cli | missing | Not built on this surface. |  |
+| mobile | partial | iOS system view only; Android hands off to another app | iOS system view only; Android hands off to another app |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/chat/components/artifact-viewers/DocumentFileView.tsx:186-188`
+
+## S25.13: Page navigation.
+
+- Done when: Users can navigate pages of a multi-page document.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | partial | Opens at a cited page and shows page caption on Android; no page jump or next/prev control | Opens at a cited page and shows page caption on Android; no page jump or next/prev control |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/chat/components/artifact-viewers/PdfFileView.tsx:197-197`, `apps/mobile/src/features/chat/components/artifact-viewers/ArtifactViewer.tsx:92-92`
 
 ## S25.14: Zoom controls.
 
@@ -184,5 +212,19 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S25.31: Partial-extraction warning.
+
+- Done when: When only part of a file could be extracted, the product warns the user.
+- Wave: 3
+- Already works on: cli
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

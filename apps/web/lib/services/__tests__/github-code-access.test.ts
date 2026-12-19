@@ -46,7 +46,7 @@ vi.mock('@/lib/services/spend-limit-service', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitlementBundle: async () => ({ plan: 'pro', subscription: null }),
+  resolveEntitlementBundle: async () => ({ plan: 'premium', subscription: null }),
 }));
 
 import { authorizeGitHubCodeWork } from '../github-code-access';
@@ -86,7 +86,7 @@ describe('authorizeGitHubCodeWork workspace scope', () => {
       surface: 'api',
     });
 
-    expect(access).toEqual({ allowed: true, planTier: 'pro', organizationId: ORG_X });
+    expect(access).toEqual({ allowed: true, planTier: 'premium', organizationId: ORG_X });
   });
 
   it('asks about the personal workspace only when no workspace is active', async () => {

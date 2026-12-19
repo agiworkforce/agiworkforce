@@ -48,7 +48,7 @@ vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
   ...(await importOriginal<ManagedUsageRequestServiceModule>()),

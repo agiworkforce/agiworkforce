@@ -29,7 +29,7 @@ const OWNER_COUNTS = {
     file_upload: [25, 125],
     deep_research: [5, 10],
   },
-  pro: {
+  premium: {
     image_generation: [40, 200],
     web_search: [400, 2_000],
     file_upload: [100, 500],
@@ -41,7 +41,7 @@ const OWNER_COUNTS = {
     file_upload: [500, 2_500],
     deep_research: [100, 200],
   },
-  max_15x: {
+  ultra: {
     image_generation: [400, 2_000],
     web_search: [4_000, 20_000],
     file_upload: [1_000, 5_000],
@@ -73,19 +73,19 @@ describe('per-plan feature counts', () => {
   );
 
   it('counts images, searches and uploads a day and a week, Deep Research a week and a month', () => {
-    expect(getPlanFeatureCountLimits('pro', 'image_generation').map((e) => e.window)).toEqual([
+    expect(getPlanFeatureCountLimits('premium', 'image_generation').map((e) => e.window)).toEqual([
       'day',
       'week',
     ]);
-    expect(getPlanFeatureCountLimits('pro', 'web_search').map((e) => e.window)).toEqual([
+    expect(getPlanFeatureCountLimits('premium', 'web_search').map((e) => e.window)).toEqual([
       'day',
       'week',
     ]);
-    expect(getPlanFeatureCountLimits('pro', 'file_upload').map((e) => e.window)).toEqual([
+    expect(getPlanFeatureCountLimits('premium', 'file_upload').map((e) => e.window)).toEqual([
       'day',
       'week',
     ]);
-    expect(getPlanFeatureCountLimits('pro', 'deep_research').map((e) => e.window)).toEqual([
+    expect(getPlanFeatureCountLimits('premium', 'deep_research').map((e) => e.window)).toEqual([
       'week',
       'month',
     ]);
@@ -93,7 +93,7 @@ describe('per-plan feature counts', () => {
 
   it('gives a Team seat the Premium column and a Team Premium seat and Enterprise the Max column', () => {
     for (const feature of FEATURES) {
-      expect(limitsOf('team', feature)).toEqual(limitsOf('pro', feature));
+      expect(limitsOf('team', feature)).toEqual(limitsOf('premium', feature));
       expect(limitsOf('team_premium', feature)).toEqual(limitsOf('max', feature));
       expect(limitsOf('enterprise', feature)).toEqual(limitsOf('team_premium', feature));
     }
@@ -110,7 +110,15 @@ describe('per-plan feature counts', () => {
   it('opens images and Deep Research from Basic up, and keeps Free out of both', () => {
     for (const capability of ['image_generation', 'deep_research'] as const) {
       expect(canUseBillingPlanCapability('free', capability)).toBe(false);
-      for (const plan of ['basic', 'pro', 'max', 'max_15x', 'team', 'team_premium', 'enterprise']) {
+      for (const plan of [
+        'basic',
+        'premium',
+        'max',
+        'ultra',
+        'team',
+        'team_premium',
+        'enterprise',
+      ]) {
         expect(canUseBillingPlanCapability(plan, capability), `${plan} ${capability}`).toBe(true);
       }
     }
@@ -123,13 +131,13 @@ describe('per-plan feature counts', () => {
     };
     expect(row('free')).toEqual([1, 0, 500 * 1024 ** 2]);
     expect(row('basic')).toEqual([1, 0, 5 * GIB]);
-    expect(row('pro')).toEqual([4, 10, 20 * GIB]);
+    expect(row('premium')).toEqual([4, 10, 20 * GIB]);
     // Storage stays at what STORAGE_COST_SHARE_OF_PRICE funds: 100 and 200 GB
     // would exceed the share Max and Ultra prices pay for.
     expect(row('max')).toEqual([20, 50, 50 * GIB]);
     // 100 scheduled tasks were approved for Ultra; the schedule sweep runs at most
     // PLATFORM_SCHEDULE_RUNS_PER_SWEEP per user, so Ultra holds at that ceiling.
-    expect(row('max_15x')).toEqual([40, PLATFORM_SCHEDULE_RUNS_PER_SWEEP, 100 * GIB]);
+    expect(row('ultra')).toEqual([40, PLATFORM_SCHEDULE_RUNS_PER_SWEEP, 100 * GIB]);
     expect(row('team').slice(0, 2)).toEqual([4, 10]);
   });
 });

@@ -2,9 +2,21 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-02
+Last updated: 2026-12-12
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, plan names and pricing page], 2026-12-12
+
+### Changed
+
+- The plan ids now match the names people see: `pro` is `premium` and `max_15x` is `ultra`. Existing subscriptions, price metadata and saved caches that carry an old id are still read.
+- The pricing page shows each plan's purpose, price and billing period in the same order, a button under each plan in the comparison, an Enterprise card that lists what it adds, and answers to common plan questions.
+
+### Fixed
+
+- On a phone the cookie banner is shorter and its buttons no longer overflow at 320 wide.
+- On a phone the pricing comparison keeps its plan switch in view while the rows scroll.
 
 ## [Unreleased, chat and surface polish], 2026-10-31
 

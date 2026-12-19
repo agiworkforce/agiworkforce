@@ -41,7 +41,7 @@ describe('readAccountLimitCaps', () => {
   it('holds a lapsed paid plan to the Free caps chat serves it under', async () => {
     vi.mocked(resolveEntitlementBundle).mockResolvedValueOnce({
       entitled: false,
-      subscription: { plan_tier: 'max_15x', status: 'past_due', plan_catalog_version: null },
+      subscription: { plan_tier: 'ultra', status: 'past_due', plan_catalog_version: null },
     } as never);
 
     const { planTier, caps } = await readAccountLimitCaps({} as DatabaseAdapter, 'user-1');
@@ -54,13 +54,13 @@ describe('readAccountLimitCaps', () => {
   it('holds an entitled plan to its own caps', async () => {
     vi.mocked(resolveEntitlementBundle).mockResolvedValueOnce({
       entitled: true,
-      subscription: { plan_tier: 'max_15x', status: 'active', plan_catalog_version: null },
+      subscription: { plan_tier: 'ultra', status: 'active', plan_catalog_version: null },
     } as never);
 
     const { planTier, caps } = await readAccountLimitCaps({} as DatabaseAdapter, 'user-1');
 
-    expect(planTier).toBe('max_15x');
-    expect(caps.weekly).toBe(getPlanWeeklyUsageCapMicrousd({ ...freeSubject, tier: 'max_15x' }));
+    expect(planTier).toBe('ultra');
+    expect(caps.weekly).toBe(getPlanWeeklyUsageCapMicrousd({ ...freeSubject, tier: 'ultra' }));
     expect(caps.weekly).not.toEqual(getPlanWeeklyUsageCapMicrousd(freeSubject));
   });
 });
@@ -91,7 +91,7 @@ function promotionRow(fixture: PromotionFixture) {
     enabled: fixture.enabled ?? true,
     starts_at: fixture.starts_at ?? '2026-10-01T00:00:00.000Z',
     ends_at: fixture.ends_at ?? '2026-11-01T00:00:00.000Z',
-    plans: fixture.plans ?? ['pro'],
+    plans: fixture.plans ?? ['premium'],
     cost_ceiling_microusd: String(fixture.cost_ceiling_microusd ?? 1_000_000_000),
     committed_microusd: String(fixture.committed_microusd ?? 0),
     reset_source: reset ? 'promotion' : null,
@@ -182,7 +182,7 @@ beforeEach(() => {
 describe('admission caps', () => {
   const request = {
     userId: 'user-1',
-    planTier: 'pro',
+    planTier: 'premium',
     workload: 'code',
     isFlagship: false,
     caps: CAPS,
@@ -328,7 +328,7 @@ describe('admission caps', () => {
 describe('uplift claims follow the promotion as it is edited', () => {
   const request = {
     userId: 'user-1',
-    planTier: 'pro',
+    planTier: 'premium',
     workload: 'code',
     isFlagship: false,
     caps: CAPS,
@@ -526,7 +526,7 @@ describe('uplift claims follow the promotion as it is edited', () => {
 describe('load', () => {
   const request = {
     userId: 'user-1',
-    planTier: 'pro',
+    planTier: 'premium',
     workload: 'code',
     isFlagship: false,
     caps: CAPS,
@@ -577,7 +577,7 @@ describe('promotion audit diff', () => {
     const after = {
       ...before!,
       costCeilingMicrousd: before!.costCeilingMicrousd * 2,
-      plans: ['pro', 'max'],
+      plans: ['premium', 'max'],
       endsAt: '2026-11-05T00:00:00.000Z',
     };
     const diff = diffUsageLimitPromotion(before!, after);
@@ -585,12 +585,12 @@ describe('promotion audit diff', () => {
     expect(diff.before).toEqual([
       'costCeilingCredits:200000',
       'endsAt:2026-11-01T00:00:00.000Z',
-      'plans:pro',
+      'plans:premium',
     ]);
     expect(diff.after).toEqual([
       'costCeilingCredits:400000',
       'endsAt:2026-11-05T00:00:00.000Z',
-      'plans:pro,max',
+      'plans:premium,max',
     ]);
   });
 
@@ -609,7 +609,7 @@ describe('summary and apply while switched off', () => {
     mocks.promotionsOn.mockResolvedValue(false);
     const connect = vi.fn();
     await expect(
-      readSummaryPromotions({ userId: 'user-1', planTier: 'pro', caps: CAPS }, NOW, connect),
+      readSummaryPromotions({ userId: 'user-1', planTier: 'premium', caps: CAPS }, NOW, connect),
     ).resolves.toBeNull();
     expect(connect).not.toHaveBeenCalled();
   });
@@ -620,7 +620,7 @@ describe('summary and apply while switched off', () => {
     await expect(
       applyUsageLimitReset(db, {
         userId: 'user-1',
-        planTier: 'pro',
+        planTier: 'premium',
         applyKey: 'agi.usage.reset.1',
         grantId: null,
         caps: CAPS,
@@ -636,7 +636,7 @@ describe('applying a reset while the promotion is edited', () => {
     await expect(
       applyUsageLimitReset(db, {
         userId: 'user-1',
-        planTier: 'pro',
+        planTier: 'premium',
         applyKey: 'agi.usage.reset.1',
         grantId: null,
         caps: CAPS,
@@ -659,7 +659,7 @@ describe('configuration', () => {
     kind: 'limit_reset',
     startsAt: '2026-10-01T00:00:00Z',
     endsAt: '2026-11-01T00:00:00Z',
-    plans: ['pro'],
+    plans: ['premium'],
     costCeilingCredits: 5_000,
     resetSource: 'promotion',
     resetsPerGrant: 1,

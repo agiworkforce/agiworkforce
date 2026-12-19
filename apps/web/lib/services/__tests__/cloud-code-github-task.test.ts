@@ -43,8 +43,8 @@ vi.mock('@/lib/services/organization-policy-code-gate', async (importOriginal) =
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitledPlanTier: async () => 'pro',
-  resolveEntitlementBundle: async () => ({ plan: 'pro', subscription: null }),
+  resolveEntitledPlanTier: async () => 'premium',
+  resolveEntitlementBundle: async () => ({ plan: 'premium', subscription: null }),
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<ManagedComputeAccessModule>()),
@@ -378,7 +378,7 @@ describe('runGitHubCodeTask replies carry no error text (WEB-CODE-GITHUB-TASK-AC
 
     expect(mocks.switchedOff).toHaveBeenCalledWith(
       { userId: 'linker', organizationId: 'org-1' },
-      'pro',
+      'premium',
     );
     expect(mocks.createCloudCodeSession).not.toHaveBeenCalled();
     expect(mocks.runCloudCodeTurn).not.toHaveBeenCalled();

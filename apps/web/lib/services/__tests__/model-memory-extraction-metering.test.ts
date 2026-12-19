@@ -124,7 +124,7 @@ function input(overrides: Record<string, unknown> = {}) {
     message: 'My name is Sid. I just moved to Berlin.',
     userId: 'user-1',
     organizationId: null,
-    planTier: 'pro',
+    planTier: 'premium',
     requestId: 'request-1',
     promptVariants: {
       'product.memory_fact_extraction': 3,
@@ -178,7 +178,7 @@ describe('extractAutoMemoryFactsWithModel metering', () => {
     expect(reserveMock).toHaveBeenCalledTimes(1);
     expect(reserveMock.mock.calls[0]?.[0]).toMatchObject({
       userId: 'user-1',
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
       quotaFeature: MEMORY_EXTRACTION_QUOTA_FEATURE,
     });

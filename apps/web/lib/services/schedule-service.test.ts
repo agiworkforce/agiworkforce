@@ -58,7 +58,7 @@ import {
 import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
 
 /** A plan with a published schedule allowance, and the contract plan that has none. */
-const CEILINGED_PLAN = 'pro';
+const CEILINGED_PLAN = 'premium';
 const UNCEILINGED_PLAN = 'enterprise';
 
 function createSchedule(

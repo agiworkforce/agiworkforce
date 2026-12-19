@@ -81,7 +81,7 @@ describe('SchedulesPageWithProjects billing hydration', () => {
   });
 
   it('opens the run chat by its id, not a new chat with the instructions typed in', () => {
-    billing.state = { subscription: { tier: 'pro' }, isLoading: false, initialized: true };
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
 
     render(<SchedulesPageWithProjects />);
     const props = schedulePageProps.mock.calls.at(-1)?.[0] as {
@@ -124,7 +124,7 @@ describe('SchedulesPageWithProjects prompt handoff', () => {
   });
 
   it('hands the prompt to the form and lets it go once the form has it', () => {
-    billing.state = { subscription: { tier: 'pro' }, isLoading: false, initialized: true };
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
 
     const { rerender } = render(<SchedulesPageWithProjects />);
 
@@ -146,7 +146,7 @@ describe('SchedulesPageWithProjects prompt handoff', () => {
 
   it('still seeds the form once billing resolves after the prompt was taken', () => {
     const { rerender } = render(<SchedulesPageWithProjects />);
-    billing.state = { subscription: { tier: 'pro' }, isLoading: false, initialized: true };
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
     rerender(<SchedulesPageWithProjects />);
 
     expect(lastProps().draftPrompt).toBe(prompt);
@@ -164,7 +164,7 @@ describe('SchedulesPageWithProjects prompt handoff', () => {
   });
 
   it('keeps the prompt through Strict Mode double effects', () => {
-    billing.state = { subscription: { tier: 'pro' }, isLoading: false, initialized: true };
+    billing.state = { subscription: { tier: 'premium' }, isLoading: false, initialized: true };
 
     render(
       <StrictMode>

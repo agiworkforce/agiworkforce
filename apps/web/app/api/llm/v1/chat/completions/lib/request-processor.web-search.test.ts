@@ -102,7 +102,7 @@ const ZERO_COST_USAGE = { estimatedInputTokens: 0, estimatedOutputTokens: 0 };
 
 function servesManagedResearch(modelId: string): boolean {
   return (
-    resolveWebCloudModelRoute(modelId, 'pro', 'research', ZERO_COST_USAGE).status === 'selected'
+    resolveWebCloudModelRoute(modelId, 'premium', 'research', ZERO_COST_USAGE).status === 'selected'
   );
 }
 
@@ -193,14 +193,17 @@ describe('getWorkModeEntitlementError', () => {
   it.each(['free', 'basic', 'local-only', 'byok'])('rejects AGI Work for %s', (planTier) => {
     expect(getWorkModeEntitlementError('agiwork', planTier)).toEqual({
       code: 'agi_work_plan_required',
-      message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.pro.label} or higher.`,
-      requiredTier: 'pro',
+      message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.premium.label} or higher.`,
+      requiredTier: 'premium',
     });
   });
 
-  it.each(['pro', 'max', 'max_15x', 'team', 'enterprise'])('admits AGI Work for %s', (planTier) => {
-    expect(getWorkModeEntitlementError('agiwork', planTier)).toBeNull();
-  });
+  it.each(['premium', 'max', 'ultra', 'team', 'enterprise'])(
+    'admits AGI Work for %s',
+    (planTier) => {
+      expect(getWorkModeEntitlementError('agiwork', planTier)).toBeNull();
+    },
+  );
 
   it('does not gate ordinary chat through the AGI Work capability', () => {
     expect(getWorkModeEntitlementError('chat', 'basic')).toBeNull();
@@ -244,7 +247,7 @@ describe('getWorkModeEntitlementError', () => {
       await expect(result.response.json()).resolves.toMatchObject({
         error: {
           code: 'agi_work_plan_required',
-          requiredTier: 'pro',
+          requiredTier: 'premium',
           type: 'invalid_request_error',
         },
       });
@@ -274,7 +277,7 @@ describe('getWorkModeEntitlementError', () => {
       subscription: {
         id: 'sub-pro',
         user_id: 'user-pro',
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         current_period_start: new Date('2026-07-01T00:00:00Z'),
         current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -1006,7 +1009,7 @@ describe('native page fetch beside outside content', () => {
     ...freeSubscription,
     id: 'sub-pro',
     user_id: 'user-pro',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     stripe_subscription_id: 'stripe-sub-pro',
     stripe_price_id: 'stripe-price-pro',
   };

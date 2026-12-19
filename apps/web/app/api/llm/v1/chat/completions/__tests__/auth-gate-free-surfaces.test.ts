@@ -128,7 +128,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
   it.each(['web', 'mobile', 'desktop', 'chrome', 'cli', 'vscode'])(
     'refuses a token bound to no surface even when the header claims %s',
     async (surface) => {
-      mocks.getSubscription.mockResolvedValue(subscription('pro'));
+      mocks.getSubscription.mockResolvedValue(subscription('premium'));
       const result = await runAuthGate(request(surface));
 
       expect(result.ok).toBe(false);
@@ -148,7 +148,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
     await expect(runAuthGate(request('cli'))).resolves.toMatchObject({ ok: true });
   });
 
-  it.each(['vscode', 'cli'])('requires Pro for %s', async (surface) => {
+  it.each(['vscode', 'cli'])('requires Premium for %s', async (surface) => {
     mocks.getClerkAuthUser.mockResolvedValue(credential(surface));
     for (const plan of ['free', 'basic']) {
       mocks.getSubscription.mockResolvedValue(subscription(plan));
@@ -159,28 +159,28 @@ describe('runAuthGate managed cloud surface entitlements', () => {
         expect(result.response.status).toBe(403);
         const body = await result.response.json();
         expect(body).toMatchObject({
-          error: { code: 'developer_surface_plan_required', requiredTier: 'pro' },
+          error: { code: 'developer_surface_plan_required', requiredTier: 'premium' },
         });
         expect(body.error.message).toBe(billingPlanCapabilityUpgradeMessage('developer_surfaces'));
         expect(body.error.message).not.toMatch(/browser extension/i);
       }
     }
 
-    mocks.getSubscription.mockResolvedValue(subscription('pro'));
+    mocks.getSubscription.mockResolvedValue(subscription('premium'));
     await expect(runAuthGate(request(surface))).resolves.toMatchObject({ ok: true });
   });
 
-  it('requires Pro for managed API access', async () => {
+  it('requires Premium for managed API access', async () => {
     mocks.getSubscription.mockResolvedValue(subscription('basic'));
     const blocked = await runAuthGate(request(undefined, 'sk_live_test-key'));
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) {
       await expect(blocked.response.json()).resolves.toMatchObject({
-        error: { code: 'managed_api_plan_required', requiredTier: 'pro' },
+        error: { code: 'managed_api_plan_required', requiredTier: 'premium' },
       });
     }
 
-    mocks.getSubscription.mockResolvedValue(subscription('pro'));
+    mocks.getSubscription.mockResolvedValue(subscription('premium'));
     await expect(runAuthGate(request(undefined, 'sk_live_test-key'))).resolves.toMatchObject({
       ok: true,
     });

@@ -38,6 +38,11 @@ describe('/upgrade/[plan] guards', () => {
     await expect(open('team')).rejects.toThrow('REDIRECT:/pricing#pricing-team-title');
   });
 
+  it('moves a link made before the plan keys were renamed to the current one', async () => {
+    await expect(open('max_15x')).rejects.toThrow('REDIRECT:/upgrade/ultra');
+    await expect(open('pro')).rejects.toThrow('REDIRECT:/upgrade/premium');
+  });
+
   it('404s a plan that is not on the individual upgrade ladder', async () => {
     await expect(open('bogus')).rejects.toThrow('NOT_FOUND');
   });
@@ -45,13 +50,13 @@ describe('/upgrade/[plan] guards', () => {
   it('sends a signed-out visitor to log in and back to the plan they picked', async () => {
     authMocks.auth.mockResolvedValue({ userId: null } as never);
 
-    await expect(open('max_15x')).rejects.toThrow(
-      'REDIRECT:/session-expired?redirectTo=%2Fupgrade%2Fmax_15x',
+    await expect(open('ultra')).rejects.toThrow(
+      'REDIRECT:/session-expired?redirectTo=%2Fupgrade%2Fultra',
     );
   });
 
   it('orders an individual plan with nothing but the plan, since it is sold monthly only', async () => {
-    const page = await open('pro');
-    expect(page.props.children.props).toEqual({ plan: 'pro' });
+    const page = await open('premium');
+    expect(page.props.children.props).toEqual({ plan: 'premium' });
   });
 });

@@ -76,12 +76,11 @@ nothing is left.
 
 - Done when: The unsent composer text is saved automatically while typing, so it survives a reload or crash.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 | chrome | partial | Chrome keeps text in the current browser session. Recovery after Chrome restarts and across devices is open. |  |
 
 Code: `apps/extension/src/side_panel.ts:14187-14187`
@@ -94,22 +93,20 @@ Code: `apps/extension/src/side_panel.ts:14187-14187`
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| cli | partial | in-process only; does not survive crash/restart; not tied to a failed send | in-process only; does not survive crash/restart; not tied to a failed send |
+| vscode | partial | draft is put back after a webview reload but with no notice | draft is put back after a webview reload but with no notice |
 | chrome | partial | Same-session panel reopen, reload, and delayed-read handling verified with a Chromium extension fixture. Authenticated side-panel acceptance and recovery after Chrome restarts remain open. |  |
 
-Code: `apps/extension/src/side_panel.ts:9914-9914`, `apps/extension/src/side_panel.ts:9324-9324`
+Code: `apps/cli/src/tui/tui_app.rs:1194-1200`, `apps/cli/src/tui/tui_app.rs:4599-4600`, `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6104-6109`, `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6084-6084`
 
 ## S13.18: Draft isolation by conversation.
 
 - Done when: Each conversation keeps its own unsent draft; switching chats never carries text into another chat.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 | chrome | partial | Text is keyed by chat, account, and login session. Chromium verified isolation, including keyboard undo and Temporary Chat, in an extension fixture. Authenticated history navigation in the side panel remains unverified. |  |
 
 Code: `apps/extension/src/side_panel.ts:9892-9892`
@@ -118,13 +115,12 @@ Code: `apps/extension/src/side_panel.ts:9892-9892`
 
 - Done when: The product offers prompt suggestions (e.g. follow-up questions) that the user can pick to fill or send the next message.
 - Wave: 2
-- Already works on: vscode
+- Already works on: mobile, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | web | partial | switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1048; generator and settings toggle are built | flag-off |
 | desktop | partial | switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1048; generator and settings toggle are built | flag-off |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -177,11 +173,10 @@ Code: `apps/web/features/chat/components/messages/ChatMessageList.tsx:1048-1048`
 
 - Done when: Typing a mention in the composer can reference a file, whose contents are included with the message.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S13.27: Folder mention.

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 25. File previews and readers
 
-79 open gaps that touch this area. Area page: [20-features/025-file-previews-and-readers](../../20-features/025-file-previews-and-readers/README.md).
+81 open gaps that touch this area. Area page: [20-features/025-file-previews-and-readers](../../20-features/025-file-previews-and-readers/README.md).
 
 ## CMP-M45
 
@@ -198,13 +198,23 @@ revision: "f51d16e747"
 
 ## GAP-F025-01-NOTBUILT
 
-**Read a PDF and move through its pages: not built on Web, Desktop, VS Code, Chrome**
+**Read a PDF and move through its pages: not built on Web, Desktop, Mobile, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, VS Code, Chrome
 - Features: [F025-01](../../20-features/025-file-previews-and-readers/F025-01-read-a-pdf-and-move-through-its-pages.md)
 - Requirement items: S25.01, S25.12, S25.13, S25.15, S25.16, S25.17
-- Detail: Web: S25.12, S25.15, S25.16, S25.17; Desktop: S25.12, S25.15, S25.16, S25.17; VS Code: S25.01, S25.12, S25.13, S25.15, S25.16, S25.17; Chrome: S25.01, S25.12, S25.13, S25.15, S25.16, S25.17
+- Detail: Web: S25.12, S25.15, S25.16, S25.17; Desktop: S25.12, S25.15, S25.16, S25.17; Mobile: S25.12, S25.15, S25.16, S25.17; VS Code: S25.01, S25.12, S25.13, S25.15, S25.16, S25.17; Chrome: S25.01, S25.12, S25.13, S25.15, S25.16, S25.17
+
+## GAP-F025-01-PARTLY
+
+**Read a PDF and move through its pages: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F025-01](../../20-features/025-file-previews-and-readers/F025-01-read-a-pdf-and-move-through-its-pages.md)
+- Requirement items: S25.13
+- Detail: Mobile S25.13: Opens at a cited page and shows page caption on Android; no page jump or next/prev control
 
 ## GAP-F025-02-01
 
@@ -317,13 +327,23 @@ revision: "f51d16e747"
 
 ## GAP-F025-03-NOTBUILT
 
-**Preview Office files and archives: not built on Web, Desktop, VS Code, Chrome**
+**Preview Office files and archives: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F025-03](../../20-features/025-file-previews-and-readers/F025-03-preview-office-files-and-archives.md)
 - Requirement items: S25.08, S25.09, S25.10, S25.11
-- Detail: Web: S25.09, S25.11; Desktop: S25.09, S25.11; VS Code: S25.08, S25.09, S25.10, S25.11; Chrome: S25.08, S25.09, S25.10, S25.11
+- Detail: Web: S25.09, S25.11; Desktop: S25.09, S25.11; Mobile: S25.11; CLI: S25.11; VS Code: S25.08, S25.09, S25.10, S25.11; Chrome: S25.08, S25.09, S25.10, S25.11
+
+## GAP-F025-03-PARTLY
+
+**Preview Office files and archives: partly built on Mobile, CLI**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile, CLI
+- Features: [F025-03](../../20-features/025-file-previews-and-readers/F025-03-preview-office-files-and-archives.md)
+- Requirement items: S25.08, S25.09, S25.10
+- Detail: Mobile S25.09: iOS system view only; Android hands off to another app; no in-product slide preview | Mobile S25.10: iOS system view only; Android hands off to another app | CLI S25.08: Prints extracted text of the sheet, not a rendered table view | CLI S25.09: Slide text only, no slide view
 
 ## GAP-F025-04-01
 
@@ -427,13 +447,13 @@ revision: "f51d16e747"
 
 ## GAP-F025-05-NOTBUILT
 
-**Play audio and video, with transcripts and timestamps: not built on Web, Desktop, Mobile, CLI, VS Code**
+**Play audio and video, with transcripts and timestamps: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI, VS Code
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F025-05](../../20-features/025-file-previews-and-readers/F025-05-play-audio-and-video-with-transcripts-and-timestam.md)
 - Requirement items: S25.06, S25.07, S25.23, S25.24
-- Detail: Web: S25.06, S25.23, S25.24; Desktop: S25.06, S25.23, S25.24; Mobile: S25.06, S25.23, S25.24; CLI: S25.23, S25.24; VS Code: S25.06, S25.07, S25.23, S25.24
+- Detail: Web: S25.06, S25.23, S25.24; Desktop: S25.06, S25.23, S25.24; Mobile: S25.06, S25.23, S25.24; CLI: S25.23, S25.24; VS Code: S25.06, S25.07, S25.23, S25.24; Chrome: S25.06, S25.23, S25.24
 
 ## GAP-F025-06-01
 

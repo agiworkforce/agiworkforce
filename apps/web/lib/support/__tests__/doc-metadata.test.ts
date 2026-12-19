@@ -192,7 +192,7 @@ describe('support doc metadata', () => {
     expect(segmentsForPlans(ALL_DOC_PLANS)).toEqual(['consumer', 'business', 'enterprise']);
     expect(segmentsForPlans(['enterprise'])).toEqual(['enterprise']);
     expect(segmentsForPlans(['team'])).toEqual(['business']);
-    expect(segmentsForPlans(['pro'])).toEqual(['consumer']);
+    expect(segmentsForPlans(['premium'])).toEqual(['consumer']);
   });
 
   it('describes applicability in words a reader can act on', () => {

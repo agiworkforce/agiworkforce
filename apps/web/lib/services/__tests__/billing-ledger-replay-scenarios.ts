@@ -15,7 +15,7 @@ import type { MobileIapLifecycleEvent } from '../mobile-iap-notification-service
 export const REPLAY_USER_ID = 'ledger-replay-user';
 export const REPLAY_EMAIL = 'ledger-replay@example.test';
 export const REPLAY_PRICES = {
-  pro: 'price_ledgerReplayPro',
+  premium: 'price_ledgerReplayPro',
   max: 'price_ledgerReplayMax',
 } as const;
 
@@ -403,7 +403,7 @@ const STRIPE_TOP_UP: TopUpPurchase = { id: 'ledgerReplayTopUp', amountUsd: 50, c
 
 function openDispute(clock: ReplayClock): ReplayStep[] {
   return [
-    ...subscribeOnStripe('pro', midPeriod(clock), clock),
+    ...subscribeOnStripe('premium', midPeriod(clock), clock),
     stripeTopUp(STRIPE_TOP_UP),
     {
       label: 'charge.dispute.created',
@@ -418,15 +418,15 @@ function openDispute(clock: ReplayClock): ReplayStep[] {
 const STRIPE_SCENARIOS: LedgerScenario[] = [
   {
     name: 'stripe checkout',
-    steps: ({ clock }) => subscribeOnStripe('pro', midPeriod(clock), clock),
+    steps: ({ clock }) => subscribeOnStripe('premium', midPeriod(clock), clock),
   },
   {
     name: 'stripe renewal',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', endingPeriod(clock), clock),
+      ...subscribeOnStripe('premium', endingPeriod(clock), clock),
       subscriptionChange(
         'invoice.paid (renewal)',
-        stripeSubscription({ plan: 'pro', ...nextPeriod(clock) }),
+        stripeSubscription({ plan: 'premium', ...nextPeriod(clock) }),
         clock.unix(0, 60),
       ),
     ],
@@ -434,7 +434,7 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
   {
     name: 'stripe upgrade',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       subscriptionChange(
         'customer.subscription.updated (upgrade to max)',
         stripeSubscription({ plan: 'max', ...nextPeriod(clock) }),
@@ -448,7 +448,7 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
       ...subscribeOnStripe('max', endingPeriod(clock), clock),
       subscriptionChange(
         'invoice.paid (downgrade to pro)',
-        stripeSubscription({ plan: 'pro', ...nextPeriod(clock) }),
+        stripeSubscription({ plan: 'premium', ...nextPeriod(clock) }),
         clock.unix(0, 60),
       ),
     ],
@@ -456,15 +456,15 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
   {
     name: 'stripe out-of-order update',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       subscriptionChange(
         'customer.subscription.updated (cancel at period end, newer)',
-        stripeSubscription({ plan: 'pro', ...midPeriod(clock), cancelAtPeriodEnd: true }),
+        stripeSubscription({ plan: 'premium', ...midPeriod(clock), cancelAtPeriodEnd: true }),
         clock.unix(0, 120),
       ),
       subscriptionChange(
         'customer.subscription.updated (renewing, older)',
-        stripeSubscription({ plan: 'pro', ...midPeriod(clock) }),
+        stripeSubscription({ plan: 'premium', ...midPeriod(clock) }),
         clock.unix(0, 60),
       ),
     ],
@@ -472,14 +472,14 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
   {
     name: 'stripe top-up',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       stripeTopUp({ id: 'ledgerReplayTopUp', amountUsd: 20, country: 'US' }),
     ],
   },
   {
     name: 'stripe top-up bought in Japan',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       stripeTopUp({ id: 'ledgerReplayTopUpJp', amountUsd: 50, country: 'JP' }),
     ],
   },
@@ -501,7 +501,7 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
         },
       } as unknown as Stripe.PaymentIntent;
       return [
-        ...subscribeOnStripe('pro', midPeriod(clock), clock),
+        ...subscribeOnStripe('premium', midPeriod(clock), clock),
         {
           label: 'payment_intent.succeeded (auto-reload)',
           via: 'handleAutoReloadEvent',
@@ -519,7 +519,7 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
   {
     name: 'stripe partial refund of a top-up',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       stripeTopUp(STRIPE_TOP_UP),
       {
         label: 'charge.refunded (part of the top-up)',
@@ -531,7 +531,7 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
   {
     name: 'stripe full refund of a top-up',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       stripeTopUp(STRIPE_TOP_UP),
       {
         label: 'charge.refunded (whole top-up)',
@@ -543,14 +543,14 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
   {
     name: 'stripe partial refund of a plan',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       planRefund('charge.refunded (part of the plan)', PLAN_CHARGE_CENTS / 4, midPeriod(clock).end),
     ],
   },
   {
     name: 'stripe full refund of a plan',
     steps: ({ clock }) => [
-      ...subscribeOnStripe('pro', midPeriod(clock), clock),
+      ...subscribeOnStripe('premium', midPeriod(clock), clock),
       planRefund('charge.refunded (whole plan)', PLAN_CHARGE_CENTS, midPeriod(clock).end),
     ],
   },
@@ -593,8 +593,8 @@ function catalogProduct(
   return { ...definition, productId };
 }
 
-const STORE_PRO = catalogProduct(
-  (item) => item.kind === 'subscription' && item.planTier === 'pro',
+const STORE_PREMIUM = catalogProduct(
+  (item) => item.kind === 'subscription' && item.planTier === 'premium',
   'ledger.replay.pro',
 );
 const STORE_MAX = catalogProduct(
@@ -706,7 +706,7 @@ function appleSubscribe(input: ScenarioInput, transaction: AppleTransaction): Re
 }
 
 function appleFirst(clock: ReplayClock, period = storeMidPeriod(clock)): AppleTransaction {
-  return { id: 'apple-ledger-replay-1', product: STORE_PRO, period };
+  return { id: 'apple-ledger-replay-1', product: STORE_PREMIUM, period };
 }
 
 function appleTopUp(clock: ReplayClock): AppleTransaction {
@@ -794,7 +794,7 @@ function playFirst(clock: ReplayClock, period = storeMidPeriod(clock)): PlayPurc
   return {
     token: 'play-ledger-replay-token-1',
     transactionId: 'GPA.ledger-replay-1',
-    product: STORE_PRO,
+    product: STORE_PREMIUM,
     period,
   };
 }
@@ -833,7 +833,7 @@ const APP_STORE_SCENARIOS: LedgerScenario[] = [
         type: 'DID_RENEW',
         transaction: {
           id: 'apple-ledger-replay-2',
-          product: STORE_PRO,
+          product: STORE_PREMIUM,
           period: storeNextPeriod(input.clock),
         },
         status: 'active',
@@ -937,7 +937,7 @@ const APP_STORE_SCENARIOS: LedgerScenario[] = [
         type: 'DID_RENEW',
         transaction: {
           id: 'apple-ledger-replay-0',
-          product: STORE_PRO,
+          product: STORE_PREMIUM,
           period: { start: input.clock.at(-40), end: input.clock.at(-10) },
         },
         status: 'active',

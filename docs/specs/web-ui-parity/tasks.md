@@ -2,7 +2,19 @@
 
 Status: In progress
 Owner: Web chat
-Last updated: 2026-10-31
+Last updated: 2026-12-12
+
+Checked 2026-12-12 against origin/main 241fadb64b. Still in progress: sections 1 to 3, 6 and 7
+are done as the evidence record states; the unchecked items below remain open. Changes since
+the last pass: the stable chat system prompt is now version 26
+(`apps/web/lib/prompts/chat-system-prompt.ts:2136`, last changed 2026-12-10, `2239d4a0f7`),
+so the pin @6 and "internal @15 to @17" statements in the spec are historical, and item 2.9
+(measure @15 against @6) no longer has a live comparison to run; the prompt quality work now
+lives in `WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01` and the `WEB-CHAT-PROMPT-*` rows in
+`audit/registers/known-flaws.md`. Items 4.2 to 4.4 and 4.6 still have open rows there
+(`WEB-CHAT-PAUSED-TURN-LOOKS-DONE-01`, `WEB-CHAT-STOP-SHOWS-PREPARING-01`,
+`WEB-CHAT-IMAGE-MODEL-CREDIT-01`, `WEB-CHAT-UI-POLISH-2026-10-27`). Not re-run today: the
+browser and native checks (no new evidence).
 
 This existing checklist now reflects the October 30 local implementation.
 Checked items describe the stated implementation or bounded verification, not
@@ -41,7 +53,8 @@ owns evidence and current acceptance gaps.
       tones and other remaining catalog controls. Do not advertise them as built.
 - [ ] 2.8 Verify Chrome/VS Code projections and mobile fallbacks in real hosts;
       verify retained Tauri controls and host persistence separately.
-- [ ] 2.9 Measure @15 against @6 through prompt governance. Promote only on
+- [ ] 2.9 Measure @15 against @6 through prompt governance (superseded 2026-12-12: the pin is
+      now @26; re-scope to the current pin or close with the prompt rows named above). Promote only on
       accepted quality evidence; offline replay is not that evidence.
 
 ## 3. Real conversation acceptance

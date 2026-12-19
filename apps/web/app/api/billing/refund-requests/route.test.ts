@@ -62,7 +62,7 @@ import { RefundRequestRefusal } from '@/lib/services/billing-refund-service';
 const USER_ID = 'user_refund_request';
 const DB = { query: vi.fn(), execute: vi.fn() };
 const ROW = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active',
   stripe_customer_id: 'cus_123',
   stripe_subscription_id: 'sub_123',

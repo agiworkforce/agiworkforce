@@ -136,7 +136,7 @@ describe('mobile appMode store defaults', () => {
 });
 
 describe('tier guard, byok awareness', () => {
-  const MOBILE_TIER_ORDER = ['local', 'byok', 'hobby', 'pro', 'pro_plus', 'max'];
+  const MOBILE_TIER_ORDER = ['local', 'byok', 'hobby', 'premium', 'pro_plus', 'max'];
 
   it('byok is positioned between local and hobby in the tier order', () => {
     const localIdx = MOBILE_TIER_ORDER.indexOf('local');
@@ -149,7 +149,7 @@ describe('tier guard, byok awareness', () => {
   it('tier order includes all expected tiers', () => {
     expect(MOBILE_TIER_ORDER).toContain('local');
     expect(MOBILE_TIER_ORDER).toContain('byok');
-    expect(MOBILE_TIER_ORDER).toContain('pro');
+    expect(MOBILE_TIER_ORDER).toContain('premium');
     expect(MOBILE_TIER_ORDER).toContain('max');
   });
 

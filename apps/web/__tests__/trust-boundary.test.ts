@@ -16,7 +16,7 @@ import type { Message } from '@shared/stores/web-chat-store';
 const TIER_ORDER: Record<string, number> = {
   free: 0,
   hobby: 1,
-  pro: 2,
+  premium: 2,
   max: 3,
   enterprise: 4,
 };
@@ -34,19 +34,19 @@ describe('upgrade tier ordering', () => {
   });
 
   it('hobby → pro is a valid upgrade', () => {
-    expect(isValidUpgrade('hobby', 'pro')).toBe(true);
+    expect(isValidUpgrade('hobby', 'premium')).toBe(true);
   });
 
   it('pro → max is a valid upgrade', () => {
-    expect(isValidUpgrade('pro', 'max')).toBe(true);
+    expect(isValidUpgrade('premium', 'max')).toBe(true);
   });
 
   it('pro → hobby is NOT a valid upgrade (downgrade)', () => {
-    expect(isValidUpgrade('pro', 'hobby')).toBe(false);
+    expect(isValidUpgrade('premium', 'hobby')).toBe(false);
   });
 
   it('pro → pro is NOT a valid upgrade (same tier)', () => {
-    expect(isValidUpgrade('pro', 'pro')).toBe(false);
+    expect(isValidUpgrade('premium', 'premium')).toBe(false);
   });
 
   it('max → hobby is NOT a valid upgrade (downgrade)', () => {
@@ -58,7 +58,7 @@ describe('upgrade tier ordering', () => {
   });
 
   it('unknown tier → any known tier is rejected', () => {
-    expect(isValidUpgrade('unknown', 'pro')).toBe(false);
+    expect(isValidUpgrade('unknown', 'premium')).toBe(false);
   });
 });
 
@@ -142,7 +142,7 @@ describe('billing trust-boundary isolation', () => {
     expect(canUpgradeMidCycle('free', 'active')).toBe(false);
     expect(canUpgradeMidCycle('hobby', 'active')).toBe(true);
     expect(canUpgradeMidCycle('hobby', 'canceled')).toBe(false);
-    expect(canUpgradeMidCycle('pro', 'trialing')).toBe(true);
+    expect(canUpgradeMidCycle('premium', 'trialing')).toBe(true);
   });
 
   it('rate limit: upgrade endpoint is capped at 5 requests per minute', () => {

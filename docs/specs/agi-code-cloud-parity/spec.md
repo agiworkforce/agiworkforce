@@ -1,8 +1,36 @@
 # AGI Code cloud sessions at Claude's level
 
-Status: In progress
+Status: In progress; T1 to T3, T15 and T16 done, T7, T6 and T10 partly built, the rest not started
+Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Code surface maintainers
-Last updated: 2026-10-27
+Last updated: 2026-12-12
+
+## Status on 2026-12-12
+
+Evidence is read from origin/main, not from a running app.
+
+- Requirements 9 and 10 are done (`4cead01f91`, `b2f398d44d`), as the list below says.
+- Requirement 1 is partly built: the `cloud_code_environments` table (migration
+  `apps/web/db/neon/0423_cloud_code_environments.sql`, applied; production is applied through
+  0463), `apps/web/lib/services/cloud-code-environment-service.ts` and the routes under
+  `apps/web/app/api/code/environments/`. Nothing in `cloud-code-session-service.ts` or
+  `cloud-code-session-open.ts` reads an environment, there is no custom allowlist level, and no
+  network secrets or proxy substitution exist, so a session cannot start from a saved environment yet.
+- Requirement 2 (setup script run after the clone, snapshot cache): the script is stored on the
+  environment row only; no code runs it and no snapshot cache exists in `apps/web/lib/e2b`.
+- Requirement 3: Plan mode exists (`apps/web/db/neon/0335_cloud_code_plan_turns.sql`,
+  `cloud-code-agent-service.ts:1273`); Auto and Accept edits as per-harness modes were not found.
+- Requirement 4: a turn's steps fold into one plain line (`0b1c66a983`, `c47303795d`); real
+  provisioning steps (container, clone, setup, agent) were not found.
+- Requirement 5: a durable turn transport exists (`cloud-code-turn-transport.ts`,
+  `cloud-code-durable-run.ts`, `apps/web/lib/workflows/start-cloud-code-turn-workflow.ts`) and is
+  used only when its environment switch (`areDurableCodeTurnsEnabled`) is on; the inline path and
+  its time limit remain the default. Whether the switch is on in production is unknown.
+- Requirements 6, 7 and 8: no capacity ceiling or queue in `apps/web/lib/e2b` (only the daily harness
+  budget in `provider-proxy-budget.ts`), no pinned templates beyond the chat template, no mark as
+  unread, sections or multi-repository sessions found.
+- Acceptance (a task longer than 15 minutes through to a pull request on a preview deployment) has no
+  evidence record.
 
 ## What and why
 

@@ -62,7 +62,7 @@ describe('MessageBubble, managed quota refusal (DES-C22)', () => {
     metadata: {
       paywall: {
         feature: 'rolling_capacity',
-        requiredTier: 'pro',
+        requiredTier: 'premium',
         reason: 'You have used your capacity for this window.',
         showUpgradeCta: true,
         showResetTime: true,

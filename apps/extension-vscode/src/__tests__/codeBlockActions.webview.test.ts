@@ -32,7 +32,7 @@ function renderWebview(): string {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
   );
 }
 

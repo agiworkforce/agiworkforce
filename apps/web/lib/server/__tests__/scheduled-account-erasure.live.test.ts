@@ -127,13 +127,13 @@ async function seed(): Promise<void> {
   // The plan breaker's bookkeeping (0441) names the account too.
   await client.query(
     `insert into public.managed_usage_plan_daily_accounts (plan_tier, day, user_id, legitimate_microusd)
-     values ('pro', current_date, $1, 1000)`,
+     values ('premium', current_date, $1, 1000)`,
     [fixture.userId],
   );
   await client.query(
     `insert into public.managed_usage_plan_breaker_holds
        (user_id, idempotency_key, plan_tier, day, admitted_microusd)
-     values ($1, $2, 'pro', current_date, 1000)`,
+     values ($1, $2, 'premium', current_date, 1000)`,
     [fixture.userId, `erasure-probe:${fixture.userId}`],
   );
 }

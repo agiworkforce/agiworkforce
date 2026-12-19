@@ -169,9 +169,11 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
+| cli | partial | list with status only; no rename, unlink or pair; last activity not rendered | list with status only; no rename, unlink or pair; last activity not rendered |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/lib.rs:1128-1128`, `apps/cli/src/lib.rs:7920-7920`, `apps/cli/src/cloud/devices.rs:76-92`
 
 ## S4.22: Remote-session viewer.
 
@@ -286,15 +288,27 @@ nothing is left.
 
 - Done when: A signed-in destination lists the user's custom assistants (GPT/Gem-style) and lets them open, create, edit and delete them.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S4.34: Custom-assistant builder.
+
+- Done when: A builder lets the user define a custom assistant (name, instructions, knowledge, tools, starters), preview it and save it.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | no preview/try-it step in the builder | no preview/try-it step in the builder |
+| desktop | partial | no preview/try-it step in the builder | no preview/try-it step in the builder |
+| mobile | partial | no preview step | no preview step |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/agents/components/AgentConfigForm.tsx:484-492`, `apps/web/features/agents/components/AgentConfigForm.tsx:511-511`, `apps/web/features/agents/components/AgentEditorPage.tsx:446-446`, `apps/mobile/src/features/agents/components/AgentConfigSections.tsx:297-297`
 
 ## S4.35: Skills manager.
 
