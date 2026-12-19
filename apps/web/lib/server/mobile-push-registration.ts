@@ -49,7 +49,7 @@ const RELEASE_DEVICE_SQL = `delete from public.mobile_devices
  * A sign-out keeps the phone's row only when a session of the same account
  * whose lifetime on this phone opened after the releasing session's wrote it.
  * A row an older session wrote (one that ended without a release reaching the
- * server) and a row written before 0474 are deleted. The releasing session's
+ * server) and a row written before 0475 are deleted. The releasing session's
  * own lifetime row exists here: the statement before this one wrote it.
  */
 const RELEASE_SESSION_DEVICE_SQL = `delete from public.mobile_devices as device

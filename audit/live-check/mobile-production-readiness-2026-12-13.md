@@ -16,11 +16,11 @@ Open is closed or moved to its owner.
 | Android  | Ready for internal testing (Play internal track); not ready for the production track | The new-customer journey passes on an emulator with the dev client, and the release APK launches to the age screen in 1.4 s with no crash. Before release: Firebase configuration for push (no FCM in any local build), a review account in Play Console (MOBILE-ANDROID-REVIEWER-NO-USABLE-PATH-01), and a run on a real phone. |
 
 Internal test builds talk to the production server, which does not run this branch's server
-half: migration 0474 and the push session fence, the durable-run attribution fix (b3fe3ce287),
+half: migration 0475 and the push session fence, the durable-run attribution fix (b3fe3ce287),
 the route ranking fix (ec69bcc3b5), the Free refusal reason (`free_reason`) and the Code send
 replay. So for either platform, internal testing starts only after this branch is merged,
-migration 0474 is renumbered and applied to production, and the web app is deployed; then the
-phone builds are made.
+migrations 0470 to 0475 are applied to production (this branch's is 0475), and the web app is
+deployed; then the phone builds are made.
 
 Nothing in this file is a physical-device or production result. Every result is from an iOS
 simulator or an Android emulator against a local server.
@@ -73,7 +73,7 @@ Fixes with the widest effect:
 - Chat and Work are one composer with Run as task in the + sheet (D-2026-12-13-01).
 - Sign-out and push: a phone's push registration ends with the session that signs out, a late
   registration cannot restore a signed-out account's notifications, and a local wipe retires the
-  push token first (migration 0474; the core fence was accepted by an independent security
+  push token first (migration 0475; the core fence was accepted by an independent security
   review).
 - A resent Code goal follows the same turn instead of starting a second paid one, and a finished
   turn is never rewritten as failed (MOBILE-CLOUD-CODE-SEND-UNCERTAIN-01).
@@ -179,8 +179,9 @@ Not verifiable on this Mac or in this run:
 
 In this order:
 
-1. Renumber migration 0474 against the other open branches, apply it to production, deploy the
-   web app, and only then ship the phone build that sends `release=session`.
+1. Apply migrations 0470 to 0475 to production (production is recorded at 0469; this branch's
+   migration became 0475 when main took 0474 for the plan rename), deploy the web app, and only
+   then ship the phone build that sends `release=session`.
 2. Upload an APNs key to the Expo project; add the Firebase configuration for Android push.
 3. Put a review account (email and password, Free plan) in App Store Connect and Play Console.
 4. Install TestFlight and Play internal builds on a real iPhone, a real iPad and a real Android
