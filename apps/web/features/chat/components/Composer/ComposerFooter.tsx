@@ -96,6 +96,7 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { getBestAutoModeForTier, getModelReasoning, isAutoModeModelId } from '@shared/config/llm';
 import { environmentAvailability, modelLock } from '@features/chat/lib/model-plan-admission';
+import { selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
 import { ROUTING_PROFILE_CHOICE_OPTIONS, type ModelReasoning } from '@agiworkforce/types';
@@ -1443,7 +1444,7 @@ export function ComposerFooter({
     // changed. (coming_soon models can never be selected in the first place, but
     // this also recovers if a live model is retired.)
     if (modelLock(selectedModel, tier, promotedModelId).locked) {
-      setSelectedModelId(getBestAutoModeForTier(tier));
+      selectWithoutPicking(() => setSelectedModelId(getBestAutoModeForTier(tier)));
     }
   }, [
     billingPolicyReady,

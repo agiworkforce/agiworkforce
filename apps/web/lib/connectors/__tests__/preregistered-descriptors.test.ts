@@ -9,12 +9,17 @@ const discovery = vi.hoisted(() => ({
   byMcpUrl: new Map<string, unknown>(),
 }));
 
+type McpClientModule = typeof import('@modelcontextprotocol/client');
+
+type LoggerModule = typeof import('@/lib/logger');
+
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@modelcontextprotocol/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@modelcontextprotocol/client')>();
+  const actual = await importOriginal<McpClientModule>();
   return {
     ...actual,
     discoverOAuthServerInfo: async (mcpUrl: string | URL) => {

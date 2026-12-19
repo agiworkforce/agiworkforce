@@ -905,6 +905,18 @@ describe('disconnectConnectorOAuthGrant', () => {
         'those too.',
     );
   });
+
+  it('words the notice for a single connector left on the shared sign-in', () => {
+    expect(
+      vendorRevocationNotice('Google Calendar', {
+        status: 'kept-for-shared-client',
+        sharedWith: ['Gmail'],
+      }),
+    ).toBe(
+      'Disconnected here. Google Calendar signs in with the same app as Gmail, which stays ' +
+        'connected, so access is removed at the provider only when you disconnect it too.',
+    );
+  });
 });
 
 describe('revokeAllConnectorTokensAtProviders', () => {

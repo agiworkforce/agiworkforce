@@ -686,33 +686,78 @@ Settings offers twelve languages. The `v3` dictionary that names the sidebar, em
 **Impact** NON-BLOCKING for English; BLOCKING for offering the other languages honestly
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
-## [Connectors] Register OAuth apps at six providers
+## [Connectors] Register the vendor apps the released connectors wait on (rewritten 2026-12-19)
 
 **Why founder assistance is required**
-Google Workspace, Microsoft 365, Slack, Box, HubSpot and Atlassian require a
-developer-console registration under the company identity.
-**Exact action** Register a production OAuth app at each (Gmail, Calendar and Drive as separate apps) with redirect URI `https://agiworkforce.com/api/connectors/oauth/callback` and read scopes only; hand the client id and secret to the agent for `CONNECTOR_OAUTH_<ID>_CLIENT_ID` / `_SECRET`.
-**Where** Each provider's developer or admin console.
-**Needed input** Domain verification per provider, about fifteen minutes each.
-**How to verify completion** `GET /api/connectors` lists each provider as available.
-**What remains after founder action** Credential install and a live connect test (agent).
-**Impact** FEATURE-BLOCKING (those six connectors)
+The Google connectors work. Slack, GitHub, Outlook, OneDrive, SharePoint, Teams, Microsoft 365,
+Asana, HubSpot, Dropbox and Docusign are released in code and read Needs setup until their vendor
+app exists. A vendor app is registered under the company identity, some steps accept the vendor's
+terms, and a client secret is a credential only the account owner issues and types.
+**Exact action** Four registrations cover the connectors people ask for first; the rest can follow.
+Every app uses the callback `https://agiworkforce.com/api/connectors/oauth/callback`, plus
+`http://localhost:3000/api/connectors/oauth/callback` where the vendor allows a local one. The
+click-by-click steps, scopes and the descriptor for each are under the vendor's heading in
+`docs/development/connectors-setup.md`.
+
+1. Slack (https://api.slack.com/apps): one app in the company workspace, or the Slack assistant's
+   existing app. Add the callback, the eighteen User Token Scopes the setup page lists, install it
+   to the company workspace. It then works for that workspace only; other workspaces need the app
+   listed in the Slack Marketplace, which is Slack's review. Values:
+   `CONNECTOR_OAUTH_SLACK_CLIENT_ID`, `CONNECTOR_OAUTH_SLACK_CLIENT_SECRET`. Slack accepts HTTPS
+   callbacks only, so it cannot be tried on localhost without an HTTPS address for the local app.
+2. GitHub (https://github.com/settings/apps/new): one GitHub App serves both the GitHub integration
+   and GitHub's own MCP server. Add both callbacks (`/api/connectors/oauth/callback` and
+   `/api/github/oauth/callback`), turn on "Expire user authorization tokens", and set the
+   repository permissions the setup page lists. Values: the `GITHUB_APP_*` set and
+   `CONNECTOR_OAUTH_GITHUB_MCP_CLIENT_ID`, `CONNECTOR_OAUTH_GITHUB_MCP_CLIENT_SECRET`.
+3. Microsoft (https://entra.microsoft.com, App registrations): one app, "Accounts in any
+   organizational directory and personal Microsoft accounts", platform Web, both callbacks, one
+   client secret, and the delegated Graph permissions the setup page lists. The same id and secret
+   go into four pairs: `CONNECTOR_OAUTH_OUTLOOK_*`, `_ONEDRIVE_*`, `_SHAREPOINT_*`, `_TEAMS_*`.
+   Outlook and OneDrive need only the person's own consent; SharePoint and Teams need the
+   customer's administrator in most tenants. Microsoft 365 (directory administration) can use the
+   same app if it is multitenant (`CONNECTOR_OAUTH_MICROSOFT_365_*`), and every customer
+   administrator must consent to it; whether Microsoft accepts one shared app for it is untried.
+4. Asana (https://app.asana.com/0/my-apps, app type MCP app), HubSpot (an MCP connector in a
+   HubSpot developer account), Dropbox (https://www.dropbox.com/developers/apps, Scoped access)
+   and Docusign (https://admin.docusign.com/apps-and-keys): one app each, both callbacks, values
+   `CONNECTOR_OAUTH_<ASANA|HUBSPOT|DROPBOX|DOCUSIGN>_CLIENT_ID` and `_CLIENT_SECRET`.
+5. Intercom: write to Intercom Customer Support asking them to allowlist the production callback.
+   It already connects from a local build with no console step.
+6. Nothing to register: Stripe, Notion, Linear, Jira and Confluence, Cloudflare and the other
+   self-service servers register the app themselves when a person connects.
+
+**Where** Each vendor's console above, then `apps/web/.env.local` for a local trial and the Vercel
+Production environment for the public site.
+**Needed input** You paste each client id and secret into `apps/web/.env.local` yourself; an agent
+never types or reads out a secret. Production values and the deploy that reads them are yours to
+ask for. The non-secret descriptors in `CONNECTOR_OAUTH_PROVIDERS_JSON` are engineering.
+**How to verify completion** `GET /api/connectors` names the connector under `available` instead of
+`setup`, and its page in Settings, Plugins offers Connect.
+**What remains after founder action** The descriptor entry, a live connect and one chat turn per
+connector with your vendor account signed in, and the evidence record (engineering).
+**Not connectable with an app of ours** Box and Salesforce issue the client per customer
+organisation; Figma and Square accept only clients they have catalogued (the partner entry below).
+**Impact** FEATURE-BLOCKING (each connector reads Needs setup until its app exists)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
-Decided 2026-09-15 (D-2026-09-15-20): launch does not wait for every registration; Google Workspace, Microsoft 365, Slack, GitHub and Linear come first, and every unregistered connector shows Needs setup or Coming soon.
+Decided 2026-09-15 (D-2026-09-15-20): launch does not wait for every registration; Google
+Workspace, Microsoft 365, Slack, GitHub and Linear come first, and every unregistered connector
+shows Needs setup or Coming soon.
 
-## [Connectors] Partner-program allowlisting at six MCP vendors
+## [Connectors] Partner-program allowlisting at four MCP vendors
 
 **Why founder assistance is required**
-Asana, Dropbox, Figma, Intercom, Square and Vercel refuse dynamic client
-registration and require a business application.
+Figma, Intercom, Square and Vercel refuse dynamic client registration from an
+unknown redirect and require a business application. Asana and Dropbox left
+this entry on 2026-12-19: each now accepts an app of our own (the entry above).
 **Exact action** Apply to each vendor's partner programme asking for the redirect URI above to be allowlisted; forward any issued client credentials.
 **Where** Each vendor's partner or developer-relations programme.
 **Needed input** One application per vendor; weeks of turnaround.
 **How to verify completion** The agent flips each directory entry from preregistered to dynamic and a live connect succeeds.
 **What remains after founder action** Verification only.
 **Decided 2026-10-22 (decision 45)** Apply to Figma first. DEF-2246 closes when the application is submitted and the issued OAuth client credentials are handed over.
-**Impact** EXTERNAL-APPROVAL (six connectors; the directory already shows them as not yet available)
+**Impact** EXTERNAL-APPROVAL (four connectors; the directory already shows them as not yet available)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
 ## [Connectors] OAuth client pairs for the twenty-seven remaining first-party connectors
