@@ -21,14 +21,15 @@ vi.mock('@/lib/services/credit-service', () => ({
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
   ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),
- CreditService: {} }));
+  CreditService: {},
+}));
 vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal()),
   resolvePlanTier: (_metadata: unknown, priceId: unknown) =>
-    priceId === 'price_pro_monthly' ? 'pro' : null,
-  isValidPlanTier: (tier: unknown) => tier === 'pro',
+    priceId === 'price_pro_monthly' ? 'premium' : null,
+  isValidPlanTier: (tier: unknown) => tier === 'premium',
   isPriceIdRegistered: (priceId: unknown) => priceId === 'price_pro_monthly',
-  getTierMapping: () => ({ price_pro_monthly: { tier: 'pro', interval: 'monthly' } }),
+  getTierMapping: () => ({ price_pro_monthly: { tier: 'premium', interval: 'monthly' } }),
 }));
 
 import { upsertSubscriptionFromSession } from '@/app/api/stripe-webhook/lib/db';
@@ -72,7 +73,7 @@ describe('entitlement is provisioned only from a confirmed Stripe subscription',
       customer: 'cus_1',
       subscription: 'sub_live_1',
       client_reference_id: 'user_1',
-      metadata: { user_id: 'user_1', plan_tier: 'pro' },
+      metadata: { user_id: 'user_1', plan_tier: 'premium' },
       line_items: { data: [{ price: { id: 'price_pro_monthly' }, quantity: 1 }] },
     } as never;
 
@@ -103,7 +104,7 @@ describe('entitlement is provisioned only from a confirmed Stripe subscription',
       customer: 'cus_1',
       subscription: null,
       client_reference_id: 'user_1',
-      metadata: { user_id: 'user_1', plan_tier: 'pro' },
+      metadata: { user_id: 'user_1', plan_tier: 'premium' },
       line_items: { data: [{ price: { id: 'price_pro_monthly' }, quantity: 1 }] },
     } as never;
 
@@ -155,7 +156,7 @@ describe('entitlement is provisioned only from a confirmed Stripe subscription',
       customer: 'cus_1',
       subscription: 'sub_live_3',
       client_reference_id: 'user_1',
-      metadata: { user_id: 'user_1', plan_tier: 'pro' },
+      metadata: { user_id: 'user_1', plan_tier: 'premium' },
       line_items: { data: [{ price: { id: 'price_pro_monthly' }, quantity: 1 }] },
     } as never;
 
@@ -163,6 +164,6 @@ describe('entitlement is provisioned only from a confirmed Stripe subscription',
 
     const [upsert] = subscriptionUpsertCalls();
     expect(upsert?.[1]?.[1]).toBe('incomplete');
-    expect(upsert?.[1]?.[2]).toBe('pro');
+    expect(upsert?.[1]?.[2]).toBe('premium');
   });
 });

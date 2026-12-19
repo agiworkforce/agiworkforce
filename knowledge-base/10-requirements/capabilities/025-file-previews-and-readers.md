@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **PDF reader.** A PDF opens in an in-product reader.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome missing
 - Feature: [F025-01 Read a PDF and move through its pages](../../20-features/025-file-previews-and-readers/F025-01-read-a-pdf-and-move-through-its-pages.md)
 - Competitor trace: CAP-files-and-attachments-23
 
@@ -47,7 +47,7 @@ revision: "f51d16e747"
 
 **Image viewer.** Images open in a viewer.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome done
 - Seen in a real run: Web PASS
 - Feature: [F025-04 View an image](../../20-features/025-file-previews-and-readers/F025-04-view-an-image.md)
 - Competitor trace: CAP-files-and-attachments-23
@@ -64,7 +64,7 @@ revision: "f51d16e747"
 
 **Video player.** Video files play in an in-product player.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome done
 - Feature: [F025-05 Play audio and video, with transcripts and timestamps](../../20-features/025-file-previews-and-readers/F025-05-play-audio-and-video-with-transcripts-and-timestam.md)
 - Competitor trace: CAP-files-and-attachments-23
 
@@ -72,7 +72,7 @@ revision: "f51d16e747"
 
 **Spreadsheet preview.** Spreadsheets preview as a table.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI partial, VS Code missing, Chrome missing
 - Feature: [F025-03 Preview Office files and archives](../../20-features/025-file-previews-and-readers/F025-03-preview-office-files-and-archives.md)
 - Competitor trace: CAP-files-and-attachments-08, CAP-files-and-attachments-23
 
@@ -80,7 +80,7 @@ revision: "f51d16e747"
 
 **Presentation preview.** Presentations (pptx) preview in the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile partial, CLI partial, VS Code missing, Chrome missing
 - Feature: [F025-03 Preview Office files and archives](../../20-features/025-file-previews-and-readers/F025-03-preview-office-files-and-archives.md)
 - Competitor trace: CAP-files-and-attachments-23
 
@@ -88,7 +88,7 @@ revision: "f51d16e747"
 
 **Document preview.** Word-processing documents (docx) preview in the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI done, VS Code missing, Chrome missing
 - Feature: [F025-03 Preview Office files and archives](../../20-features/025-file-previews-and-readers/F025-03-preview-office-files-and-archives.md)
 - Competitor trace: CAP-files-and-attachments-23
 
@@ -112,7 +112,7 @@ revision: "f51d16e747"
 
 **Page navigation.** Users can navigate pages of a multi-page document.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Mobile partial, VS Code missing, Chrome missing
 - Feature: [F025-01 Read a PDF and move through its pages](../../20-features/025-file-previews-and-readers/F025-01-read-a-pdf-and-move-through-its-pages.md)
 
 ## S25.14
@@ -250,6 +250,6 @@ revision: "f51d16e747"
 
 **Partial-extraction warning.** When only part of a file could be extracted, the product warns the user.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
 - Feature: [F025-10 Show a clear message when a file cannot be previewed or only partly loaded](../../20-features/025-file-previews-and-readers/F025-10-show-a-clear-message-when-a-file-cannot-be-preview.md)
 - Competitor trace: CAP-files-and-attachments-16

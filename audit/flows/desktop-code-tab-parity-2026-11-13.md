@@ -7,6 +7,8 @@ Scope: AGI Code in Web and the public Electron app. Historical Desktop row numbe
 
 Delete a line when it is built, checked or declined. Delete this file when none are left.
 
+Checked 2026-12-12 against origin/main `241fadb64b`, sampled. Still open and unchanged: `apps/desktop/electron/browserPane.ts` registers only a `setWindowOpenHandler` (line 226) and no download rule, so the download question below stands. The simulator pane source is on main (`apps/desktop/electron/runtime/simulatorService.ts`, `apps/web/features/code/components/LocalSimulatorPane.tsx`); its screen in the built app has not been seen. No line was removed because none could be shown built or declined; the "Not built" table was not re-audited row by row.
+
 ## Current workflow references
 
 The [November 30 Code workflow review](../../docs/research/claude-code-workflow-references-2026-11-30.md) records all 28 supplied Desktop and Web screenshots. The [Frontend Experience Contract](../../docs/product/experience-contract.md#64-developer-screens-cli-vs-code-desktop-code) carries the owner’s blank-canvas and workflow requirements after this worklist is retired.

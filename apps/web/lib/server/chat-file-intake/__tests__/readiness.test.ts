@@ -66,7 +66,7 @@ describe('readChatLargeFileReadiness', () => {
     const fetch = capabilityFetch();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db, planTier: 'pro' },
+      { request: nativeRequest(), db, planTier: 'premium' },
       { fetch, store },
     );
 
@@ -86,7 +86,7 @@ describe('readChatLargeFileReadiness', () => {
       const fetch = capabilityFetch();
 
       const readiness = await readChatLargeFileReadiness(
-        { request: nativeRequest(), db, planTier: 'pro' },
+        { request: nativeRequest(), db, planTier: 'premium' },
         { fetch, store },
       );
 
@@ -121,7 +121,7 @@ describe('readChatLargeFileReadiness', () => {
     const fetch = capabilityFetch();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: previewBrowserRequest(), db, planTier: 'pro' },
+      { request: previewBrowserRequest(), db, planTier: 'premium' },
       { fetch, store },
     );
 
@@ -137,7 +137,7 @@ describe('readChatLargeFileReadiness', () => {
     const { db } = readyDb();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: previewBrowserRequest(), db, planTier: 'pro' },
+      { request: previewBrowserRequest(), db, planTier: 'premium' },
       { fetch: capabilityFetch(), store },
     );
 
@@ -150,7 +150,7 @@ describe('readChatLargeFileReadiness', () => {
     const fetch = capabilityFetch();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db: createSchemaAbsentDb(delegate.db), planTier: 'pro' },
+      { request: nativeRequest(), db: createSchemaAbsentDb(delegate.db), planTier: 'premium' },
       { fetch, store },
     );
 
@@ -166,7 +166,7 @@ describe('readChatLargeFileReadiness', () => {
     });
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db, planTier: 'pro' },
+      { request: nativeRequest(), db, planTier: 'premium' },
       { fetch: capabilityFetch(), store },
     );
 
@@ -178,7 +178,7 @@ describe('readChatLargeFileReadiness', () => {
     const { db } = readyDb();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db, planTier: 'pro' },
+      { request: nativeRequest(), db, planTier: 'premium' },
       {
         fetch: capabilityFetch({ protocol: 1, maxSourceScanBytes: 1, queueDepth: 0, running: 0 }),
         store,
@@ -195,7 +195,7 @@ describe('readChatLargeFileReadiness', () => {
     const fetch = capabilityFetch();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db, planTier: 'pro' },
+      { request: nativeRequest(), db, planTier: 'premium' },
       { fetch, store },
     );
 
@@ -209,7 +209,7 @@ describe('readChatLargeFileReadiness', () => {
     const fetch = vi.fn(async () => new Response('{}', { status: 503 }));
     let nowMs = 1_000_000;
     const deps = { fetch, store: null, now: () => nowMs };
-    const input = { request: nativeRequest(), db, planTier: 'pro' };
+    const input = { request: nativeRequest(), db, planTier: 'premium' };
 
     expect((await readChatLargeFileReadiness(input, deps)).ready).toBe(false);
     nowMs += 59_000;
@@ -232,7 +232,7 @@ describe('readChatLargeFileReadiness', () => {
           answers.push(resolve);
         }),
     );
-    const input = { request: nativeRequest(), db, planTier: 'pro' };
+    const input = { request: nativeRequest(), db, planTier: 'premium' };
 
     const reads = Array.from({ length: 6 }, () =>
       readChatLargeFileReadiness(input, { fetch, store }),
@@ -254,7 +254,7 @@ describe('readChatLargeFileReadiness', () => {
     let nowMs = 1_000_000;
     const fetch = vi.fn(async () => new Response('{}', { status: 503 }));
     const deps = { fetch, store: null, now: () => nowMs };
-    const input = { request: nativeRequest(), db, planTier: 'pro' };
+    const input = { request: nativeRequest(), db, planTier: 'premium' };
 
     await Promise.all([
       readChatLargeFileReadiness(input, deps),
@@ -271,7 +271,7 @@ describe('readChatLargeFileReadiness', () => {
   it('lets a cold instance take the answer another instance shared, without a fetch', async () => {
     const first = await freshReadiness();
     const { db } = readyDb();
-    const input = { request: nativeRequest(), db, planTier: 'pro' };
+    const input = { request: nativeRequest(), db, planTier: 'premium' };
     await first.readChatLargeFileReadiness(input, { fetch: capabilityFetch(), store });
 
     const cold = await freshReadiness();
@@ -286,7 +286,7 @@ describe('readChatLargeFileReadiness', () => {
     let nowMs = 1_000_000;
     const first = await freshReadiness();
     const { db } = readyDb();
-    const input = { request: nativeRequest(), db, planTier: 'pro' };
+    const input = { request: nativeRequest(), db, planTier: 'premium' };
     await first.readChatLargeFileReadiness(input, {
       fetch: vi.fn(async () => new Response('{}', { status: 503 })),
       store,
@@ -319,7 +319,7 @@ describe('readChatLargeFileReadiness', () => {
     const fetch = capabilityFetch();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db, planTier: 'pro' },
+      { request: nativeRequest(), db, planTier: 'premium' },
       { fetch, store },
     );
 
@@ -338,7 +338,7 @@ describe('readChatLargeFileReadiness', () => {
     const fetch = capabilityFetch();
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db, planTier: 'pro' },
+      { request: nativeRequest(), db, planTier: 'premium' },
       { fetch, store },
     );
 
@@ -358,7 +358,7 @@ describe('readChatLargeFileReadiness', () => {
     });
 
     const readiness = await readChatLargeFileReadiness(
-      { request: nativeRequest(), db, planTier: 'pro' },
+      { request: nativeRequest(), db, planTier: 'premium' },
       { fetch: capabilityFetch(), store: failing },
     );
 
@@ -380,13 +380,17 @@ describe('chatLargeFilesMayBeOffered', () => {
 
   it('answers yes for a paid plan from a caller that can reach storage', async () => {
     const { chatLargeFilesMayBeOffered } = await freshReadiness();
-    expect(chatLargeFilesMayBeOffered({ request: nativeRequest(), planTier: 'pro' })).toBe(true);
+    expect(chatLargeFilesMayBeOffered({ request: nativeRequest(), planTier: 'premium' })).toBe(
+      true,
+    );
   });
 
   it('answers no with the flag off', async () => {
     vi.stubEnv('CHAT_LARGE_FILES_ENABLED', '');
     const { chatLargeFilesMayBeOffered } = await freshReadiness();
-    expect(chatLargeFilesMayBeOffered({ request: nativeRequest(), planTier: 'pro' })).toBe(false);
+    expect(chatLargeFilesMayBeOffered({ request: nativeRequest(), planTier: 'premium' })).toBe(
+      false,
+    );
   });
 
   it.each(['free', 'no-such-plan', null])('answers no for the plan %s', async (planTier) => {
@@ -397,8 +401,8 @@ describe('chatLargeFilesMayBeOffered', () => {
   it('answers no for a browser page whose bytes storage would refuse', async () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     const { chatLargeFilesMayBeOffered } = await freshReadiness();
-    expect(chatLargeFilesMayBeOffered({ request: previewBrowserRequest(), planTier: 'pro' })).toBe(
-      false,
-    );
+    expect(
+      chatLargeFilesMayBeOffered({ request: previewBrowserRequest(), planTier: 'premium' }),
+    ).toBe(false);
   });
 });

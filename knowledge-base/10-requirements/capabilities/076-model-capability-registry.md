@@ -271,7 +271,7 @@ revision: "f51d16e747"
 
 **Serving-speed options.** The registry records serving-speed options (priority/flex/standard tiers) per route and requests can choose one.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F076-12 Serving speed and batch](../../20-features/076-model-capability-registry/F076-12-serving-speed-and-batch.md)
 - Competitor trace: CAP-model-selection-10, CAP-model-selection-11
 

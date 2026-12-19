@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder / billing operator
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 The `allocate-infrastructure-costs` cron runs at 06:00 UTC on the 5th of each
 month and spreads the previous month's vendor bills across that month's active

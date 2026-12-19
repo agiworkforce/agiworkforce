@@ -218,7 +218,7 @@ function baseInput(overrides: Partial<ContextCompactionInput> = {}): ContextComp
     organizationId: 'org-1',
     conversationId: CONVERSATION_ID,
     isTemporary: false,
-    planTier: 'pro',
+    planTier: 'premium',
     resolveEconomyRoute: async () =>
       ({
         status: 'admitted' as const,
@@ -1037,7 +1037,7 @@ describe('compactContextWindow on a chat close to its plan budget', () => {
 
   it('says nothing on a plan that compacts in place', async () => {
     const result = await compactContextWindow(
-      baseInput({ messages: almostFullMessages(), planTier: 'pro', db: makeDb() as never }),
+      baseInput({ messages: almostFullMessages(), planTier: 'premium', db: makeDb() as never }),
     );
 
     expect(result).toBeNull();
@@ -1109,7 +1109,7 @@ describe('summarizeConversationForContinuation', () => {
       db: makeDb() as never,
       userId: 'user-1',
       organizationId: null,
-      planTier: 'pro',
+      planTier: 'premium',
       sourceConversationId: CONVERSATION_ID,
       continuationId: CONTINUATION_ID,
       sourceDigest: 'digest',

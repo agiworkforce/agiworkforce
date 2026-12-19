@@ -31,7 +31,7 @@ type RoutingTraceModule =
 type ContextCompactionModule = typeof import('./context-compaction');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const CONVERSATION_ID = '5d7e0a1b-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
 const FIT_BUDGET_TOKENS = 50_000;
 const CHARS_PER_TOKEN = 4;
@@ -158,7 +158,7 @@ import { resetConversationContinuationSchemaProbeForTests } from './conversation
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-11-01T00:00:00Z'),
   current_period_end: new Date('2026-12-01T00:00:00Z'),
@@ -174,7 +174,7 @@ function completionRequest(
   key: string,
   messages: WireMessage[],
   conversationBound: boolean,
-  model: string = PRO_CHAT_MODEL,
+  model: string = PREMIUM_CHAT_MODEL,
 ) {
   return new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
     method: 'POST',
@@ -456,7 +456,7 @@ describe('the insufficient-credits fallback', () => {
     );
     const planRoster = new Set([
       ...getAllowedModelsForTier('economy'),
-      ...getAllowedModelsForTier('pro_additions'),
+      ...getAllowedModelsForTier('premium_additions'),
       ...getAllowedModelsForTier('flagship_additions'),
     ]);
     const narrowFirst = [...planRoster]

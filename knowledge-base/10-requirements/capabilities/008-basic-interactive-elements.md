@@ -184,7 +184,7 @@ revision: "f51d16e747"
 
 **Date pickers.** A date picker (calendar or native date control) is used where a date is entered in shipped UI.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome done
 - Seen in a real run: Web UI_ONLY
 - Feature: [F008-07 Date, time, zone and colour pickers](../../20-features/008-basic-interactive-elements/F008-07-date-time-zone-and-colour-pickers.md)
 
@@ -192,7 +192,7 @@ revision: "f51d16e747"
 
 **Time pickers.** A time picker (native or custom time control) is used where a time is entered in shipped UI.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome done
 - Feature: [F008-07 Date, time, zone and colour pickers](../../20-features/008-basic-interactive-elements/F008-07-date-time-zone-and-colour-pickers.md)
 
 ## S8.27

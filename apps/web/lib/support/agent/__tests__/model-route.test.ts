@@ -4,7 +4,7 @@ import { resolveModelFamilySlot } from '@agiworkforce/types';
 import { isSupportAgentEnabled, SUPPORT_MODEL_FAMILY } from '../answer/model-route';
 
 describe('support model route (real router)', () => {
-  it.each(['free', 'pro', 'max'])('resolves a managed cloud route on the %s tier', (tier) => {
+  it.each(['free', 'premium', 'max'])('resolves a managed cloud route on the %s tier', (tier) => {
     const route = resolveAutoRoute({
       selection: resolveModelFamilySlot(SUPPORT_MODEL_FAMILY),
       taskType: 'simple_chat',

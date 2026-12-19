@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   finalize: vi.fn(),
   backendCost: vi.fn(),
   userScopedDb: vi.fn(),
-  plan: vi.fn(async () => 'pro'),
+  plan: vi.fn(async () => 'premium'),
   settleFree: vi.fn(),
   providerCost: vi.fn(),
   finish: vi.fn(async (..._args: unknown[]) => undefined),

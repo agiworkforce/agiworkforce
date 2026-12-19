@@ -37,21 +37,21 @@ revision: "f51d16e747"
 
 **Duplicate slide.** The user can duplicate a slide in a deck.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-02 Add, duplicate, move and delete slides](../../20-features/030-presentation-workspace/F030-02-add-duplicate-move-and-delete-slides.md)
 
 ## S30.05
 
 **Delete slide.** The user can delete a slide from a deck.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-02 Add, duplicate, move and delete slides](../../20-features/030-presentation-workspace/F030-02-add-duplicate-move-and-delete-slides.md)
 
 ## S30.06
 
 **Reorder slides.** The user can reorder slides in a deck.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-02 Add, duplicate, move and delete slides](../../20-features/030-presentation-workspace/F030-02-add-duplicate-move-and-delete-slides.md)
 
 ## S30.07
@@ -66,7 +66,7 @@ revision: "f51d16e747"
 
 **Theme selection.** The user can choose a visual theme for a deck.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-03 Deck theme and brand](../../20-features/030-presentation-workspace/F030-03-deck-theme-and-brand.md)
 - Competitor trace: CAP-artifacts-and-documents-10
 
@@ -74,14 +74,14 @@ revision: "f51d16e747"
 
 **Brand/design-system selection.** The user can apply a brand or design system to a deck.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-03 Deck theme and brand](../../20-features/030-presentation-workspace/F030-03-deck-theme-and-brand.md)
 
 ## S30.10
 
 **Direct text editing.** The user can edit slide text directly in the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-04 Slide content editing and layout](../../20-features/030-presentation-workspace/F030-04-slide-content-editing-and-layout.md)
 - Competitor trace: CAP-artifacts-and-documents-10
 
@@ -89,14 +89,14 @@ revision: "f51d16e747"
 
 **Image placement.** The user or assistant can place an image on a slide.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-04 Slide content editing and layout](../../20-features/030-presentation-workspace/F030-04-slide-content-editing-and-layout.md)
 
 ## S30.12
 
 **Chart placement.** The user or assistant can place a chart on a slide.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-04 Slide content editing and layout](../../20-features/030-presentation-workspace/F030-04-slide-content-editing-and-layout.md)
 - Competitor trace: CAP-artifacts-and-documents-10
 
@@ -104,14 +104,14 @@ revision: "f51d16e747"
 
 **Table placement.** The user or assistant can place a table on a slide.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-04 Slide content editing and layout](../../20-features/030-presentation-workspace/F030-04-slide-content-editing-and-layout.md)
 
 ## S30.14
 
 **Shape and diagram elements.** The user or assistant can add shapes or diagram elements to a slide.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-04 Slide content editing and layout](../../20-features/030-presentation-workspace/F030-04-slide-content-editing-and-layout.md)
 
 ## S30.15
@@ -153,7 +153,7 @@ revision: "f51d16e747"
 
 **Selection-based AI edits.** The user selects part of a slide and asks the AI to change only that part.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-07 AI edits to slides](../../20-features/030-presentation-workspace/F030-07-ai-edits-to-slides.md)
 - Competitor trace: CAP-artifacts-and-documents-04
 
@@ -161,14 +161,14 @@ revision: "f51d16e747"
 
 **Rewrite an individual slide.** The user asks the AI to rewrite one slide and only that slide changes.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-07 AI edits to slides](../../20-features/030-presentation-workspace/F030-07-ai-edits-to-slides.md)
 
 ## S30.22
 
 **Regenerate one slide without replacing the deck.** The user regenerates one slide while the rest of the deck is kept.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-07 AI edits to slides](../../20-features/030-presentation-workspace/F030-07-ai-edits-to-slides.md)
 - Competitor trace: CAP-artifacts-and-documents-10
 
@@ -183,14 +183,14 @@ revision: "f51d16e747"
 
 **Comments.** Users can leave and read comments on slides.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-08 Slide comments](../../20-features/030-presentation-workspace/F030-08-slide-comments.md)
 
 ## S30.25
 
 **Version history.** A deck keeps a version history the user can browse and restore.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-11 Versions, templates and sharing](../../20-features/030-presentation-workspace/F030-11-versions-templates-and-sharing.md)
 
 ## S30.26
@@ -221,7 +221,7 @@ revision: "f51d16e747"
 
 **Export to PDF.** The user can download a deck as a PDF with one page per slide.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-10 Export](../../20-features/030-presentation-workspace/F030-10-export.md)
 - Competitor trace: CAP-artifacts-and-documents-07, CAP-artifacts-and-documents-10
 
@@ -243,7 +243,7 @@ revision: "f51d16e747"
 
 **Reusable presentation templates.** The user can save and reuse presentation templates.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-11 Versions, templates and sharing](../../20-features/030-presentation-workspace/F030-11-versions-templates-and-sharing.md)
 - Competitor trace: CAP-artifacts-and-documents-22
 
@@ -251,5 +251,5 @@ revision: "f51d16e747"
 
 **Shareable presentation viewer.** The user can share a link that opens the deck in a viewer.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-11 Versions, templates and sharing](../../20-features/030-presentation-workspace/F030-11-versions-templates-and-sharing.md)

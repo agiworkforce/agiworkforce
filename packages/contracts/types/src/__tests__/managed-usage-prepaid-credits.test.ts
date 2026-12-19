@@ -9,7 +9,7 @@ import {
 import { resolveExhaustedUsageRecovery } from '../work-usage';
 
 const SUMMARY = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   usage_percentage: 40,
   usage_reset_at: null,
   has_usage_remaining: true,
@@ -70,7 +70,7 @@ describe('prepaid credits on the usage summary (owner decision 2026-12-02)', () 
   it('decides usage recovery from the prepaid balances alone', () => {
     expect(
       resolveExhaustedUsageRecovery({
-        planTier: 'pro',
+        planTier: 'premium',
         hasUsageRemaining: false,
         usageAllocation: 'provisioned',
         credits: {
@@ -111,7 +111,7 @@ describe('prepaid credits on the usage summary (owner decision 2026-12-02)', () 
 
 describe('nextRequestPaidInCredits', () => {
   const plan = {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     subscription_status: 'active',
     overage_enabled: false,
     session_usage_percentage: 10,

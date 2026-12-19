@@ -349,7 +349,7 @@
           "ordinal": 4,
           "heading": "Monthly and yearly billing",
           "headingPath": "Plans, upgrading, and cancelling › Monthly and yearly billing",
-          "text": "{{PLAN.basic}}, {{PLAN.pro}}, {{PLAN.max}} and {{PLAN.max_15x}} are billed\nmonthly only; {{PLAN.team}} can be billed monthly or yearly.\n\nIf you already pay yearly for {{PLAN.pro}}, nothing changes. Your subscription keeps its\nprice and renews yearly until you switch to monthly or cancel. Once you switch\nto monthly, yearly billing is no longer available for that plan.\n\n**Switch to monthly billing** in Settings, Billing makes the switch when your\nyearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.max_15x}} moves you to\nthat plan's monthly price straight away, and the unused part of your year is credited\ntoward future invoices."
+          "text": "{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed\nmonthly only; {{PLAN.team}} can be billed monthly or yearly.\n\nIf you already pay yearly for {{PLAN.premium}}, nothing changes. Your subscription keeps its\nprice and renews yearly until you switch to monthly or cancel. Once you switch\nto monthly, yearly billing is no longer available for that plan.\n\n**Switch to monthly billing** in Settings, Billing makes the switch when your\nyearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.ultra}} moves you to\nthat plan's monthly price straight away, and the unused part of your year is credited\ntoward future invoices."
         },
         {
           "id": "billing-and-plans#5",
@@ -573,7 +573,7 @@
         "chrome"
       ],
       "description": "What the Chrome extension does, how it automates the browser and what to use without it.",
-      "updated": "2026-11-30",
+      "updated": "2026-12-10",
       "source": "content/support/chrome-extension.md",
       "onPhone": true,
       "chunks": [
@@ -589,7 +589,7 @@
           "ordinal": 1,
           "heading": "What the extension does",
           "headingPath": "The Chrome extension › What the extension does",
-          "text": "It opens AGI in a browser side panel next to the page you are reading, with a\nkeyboard command to open the panel and another to capture the current page into\nthe conversation. Its host permissions are limited to agiworkforce.com, the AGI\nAPI and localhost, so it talks to AGI and to nothing else by default."
+          "text": "It opens AGI in a browser side panel next to the page you are reading, with a\nkeyboard command to open the panel and another to capture the current page into\nthe conversation. It holds access to every website from the moment you install\nit, and Chrome's site-access setting can still limit it. A site you block is\nnever read or acted on."
         },
         {
           "id": "chrome-extension#2",

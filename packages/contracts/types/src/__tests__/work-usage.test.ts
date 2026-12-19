@@ -14,8 +14,10 @@ import { PRODUCT_NAMES } from '../product-names';
 
 describe('work usage recovery', () => {
   it('offers credits to a paid plan whose spent usage credits can clear', () => {
-    expect(resolveWorkUsageRecovery('insufficient_credits', 'pro')).toBe('add_credits');
-    expect(resolveWorkUsageRecovery('rolling_five_hour_limit_reached', 'pro')).toBe('add_credits');
+    expect(resolveWorkUsageRecovery('insufficient_credits', 'premium')).toBe('add_credits');
+    expect(resolveWorkUsageRecovery('rolling_five_hour_limit_reached', 'premium')).toBe(
+      'add_credits',
+    );
   });
 
   it('offers only Upgrade to the Free plan', () => {
@@ -24,13 +26,13 @@ describe('work usage recovery', () => {
   });
 
   it('upgrades a paid plan when credits cannot clear the limit', () => {
-    expect(resolveWorkUsageRecovery('monthly_credit_limit_reached', 'pro')).toBe('upgrade');
+    expect(resolveWorkUsageRecovery('monthly_credit_limit_reached', 'premium')).toBe('upgrade');
   });
 
   it('leaves refusals another model or a retry can answer to the send error', () => {
-    expect(resolveWorkUsageRecovery('flagship_weekly_limit_reached', 'pro')).toBeNull();
-    expect(resolveWorkUsageRecovery('rate_limit_exceeded', 'pro')).toBeNull();
-    expect(resolveWorkUsageRecovery(null, 'pro')).toBeNull();
+    expect(resolveWorkUsageRecovery('flagship_weekly_limit_reached', 'premium')).toBeNull();
+    expect(resolveWorkUsageRecovery('rate_limit_exceeded', 'premium')).toBeNull();
+    expect(resolveWorkUsageRecovery(null, 'premium')).toBeNull();
   });
 
   it('treats only plan capacity as account-wide', () => {
@@ -56,7 +58,7 @@ describe('usage exhaustion from a usage snapshot', () => {
     credits: Partial<ManagedUsageCredits> = {},
   ): UsageSnapshotExhaustionInput {
     return {
-      planTier: 'pro',
+      planTier: 'premium',
       hasUsageRemaining: false,
       usageAllocation: 'provisioned',
       credits: {
@@ -168,7 +170,7 @@ describe('usage exhaustion from a usage snapshot', () => {
 
   it('maps plans to their recovery and labels', () => {
     expect(resolvePlanUsageRecovery('free')).toBe('upgrade');
-    expect(resolvePlanUsageRecovery('pro')).toBe('add_credits');
+    expect(resolvePlanUsageRecovery('premium')).toBe('add_credits');
     expect(workUsageRecoveryActionLabel('add_credits')).toBe(WORK_USAGE_COPY.addCredits);
     expect(workUsageRecoveryActionLabel('upgrade')).toBe(WORK_USAGE_COPY.upgrade);
     expect(workUsageRecoveryActionLabel('wait')).toBeNull();

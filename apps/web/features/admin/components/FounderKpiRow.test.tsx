@@ -15,7 +15,7 @@ const FULL: FounderKpis = {
     value: {
       total: 8,
       byPlan: [
-        { plan: 'pro', count: 7 },
+        { plan: 'premium', count: 7 },
         { plan: 'team', count: 1 },
       ],
     },
@@ -42,7 +42,7 @@ describe('FounderKpiRow', () => {
     expect(within(card('On a paid plan')).getByText('8')).toBeTruthy();
     expect(
       within(card('On a paid plan')).getByText(
-        new RegExp(`${getBillingPlanPricing('pro').label} 7`),
+        new RegExp(`${getBillingPlanPricing('premium').label} 7`),
       ),
     ).toBeTruthy();
     expect(within(card('Estimated revenue, 30 days')).getByText('$40.00')).toBeTruthy();

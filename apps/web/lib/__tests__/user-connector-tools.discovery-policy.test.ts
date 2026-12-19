@@ -97,7 +97,7 @@ beforeEach(async () => {
   vi.stubEnv('CONNECTOR_MCP_SERVERS_JSON', '');
   vi.stubEnv('CONNECTOR_OAUTH_PROVIDERS_JSON', '');
   mocks.email.mockResolvedValue({ confirmed: true });
-  mocks.plan.mockResolvedValue('pro');
+  mocks.plan.mockResolvedValue('premium');
   mocks.killSwitch.mockResolvedValue({ capabilityAllowed: () => true });
   mocks.refresh.mockResolvedValue({
     status: 'ready',

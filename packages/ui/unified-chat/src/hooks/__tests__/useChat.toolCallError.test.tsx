@@ -567,7 +567,7 @@ describe('useChat, registry-backed Auto routing', () => {
     {
       selection: autoModel.id,
       taskType: codingTaskType,
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'web/cloud-chat',
     },
@@ -577,7 +577,7 @@ describe('useChat, registry-backed Auto routing', () => {
     {
       selection: autoModel.id,
       taskType: codingTaskType,
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'desktop/cloud-chat',
     },
@@ -601,7 +601,7 @@ describe('useChat, registry-backed Auto routing', () => {
     (model) => model.contextWindow !== undefined && model.capabilities.tools,
     {
       taskType: explanationTaskType,
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'web/cloud-chat',
     },
@@ -612,7 +612,7 @@ describe('useChat, registry-backed Auto routing', () => {
     (model) => model.contextWindow !== undefined && model.capabilities.tools,
     {
       taskType: explanationTaskType,
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'desktop/cloud-chat',
     },
@@ -655,7 +655,7 @@ describe('useChat, registry-backed Auto routing', () => {
       recentModelIds: [],
       lastRoutingDecision: null,
     });
-    useTierStore.setState({ tier: 'pro', currentConversationProvider: null });
+    useTierStore.setState({ tier: 'premium', currentConversationProvider: null });
   }
 
   it('uses the registry policy and provider route for Web Auto sends', async () => {

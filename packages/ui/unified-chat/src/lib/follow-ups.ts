@@ -1,5 +1,12 @@
 export type FollowUpType = 'deeper' | 'alternative' | 'apply' | 'discover';
 
+/**
+ * How long the reader stays idle on a settled answer before its follow-up
+ * questions are asked for and shown, on every surface. Typing in the composer
+ * first drops them for that answer.
+ */
+export const FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS = 30_000;
+
 export interface FollowUp {
   id: string;
   text: string;

@@ -242,6 +242,9 @@ describe('native browser input', () => {
       kind: 'none',
       method: null,
       submitsForm: false,
+      inDialog: false,
+      holdsPayment: false,
+      submitter: null,
     });
     expect(calls('Input.dispatchKeyEvent')).toEqual([]);
   });

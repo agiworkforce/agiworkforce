@@ -33,7 +33,7 @@ revision: "f51d16e747"
 
 **Passkeys.** The user can add, see, rename and remove passkeys for their account.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial
 - Seen in a real run: Web UI_ONLY
 - Feature: [F086-02 Passkeys](../../20-features/086-security-and-connected-access-settings/F086-02-passkeys.md)
 - Competitor trace: CAP-privacy-and-data-controls-22, CAP-account-and-sign-in-05
@@ -111,7 +111,7 @@ revision: "f51d16e747"
 
 **Connected accounts.** The user can see third-party accounts connected to AGI (connectors) and disconnect them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, Chrome missing
 - Feature: [F086-08 Connected accounts and their granted permissions](../../20-features/086-security-and-connected-access-settings/F086-08-connected-accounts-and-their-granted-permissions.md)
 - Competitor trace: CAP-privacy-and-data-controls-26
 

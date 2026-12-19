@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 46. Video-generation studio
 
-67 open gaps that touch this area. Area page: [20-features/046-video-generation-studio](../../20-features/046-video-generation-studio/README.md).
+69 open gaps that touch this area. Area page: [20-features/046-video-generation-studio](../../20-features/046-video-generation-studio/README.md).
 
 ## CMP-M48
 
@@ -138,6 +138,16 @@ revision: "f51d16e747"
 - Detail: Affects: Engineers and testers. Work needed: Regenerate the brief anchors.
 - Evidence: Brief cites ChatComposerNew.tsx:5081 etc; the menus are at 6549-6931
 
+## GAP-F046-01-NOTBUILT
+
+**Write a prompt and pick the clip options: not built on Chrome**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F046-01](../../20-features/046-video-generation-studio/F046-01-write-a-prompt-and-pick-the-clip-options.md)
+- Requirement items: S46.05, S46.06, S46.07, S46.08
+- Detail: Chrome: S46.05, S46.06, S46.07, S46.08
+
 ## GAP-F046-02-01
 
 **No test covers VideoCostEstimate or the mobile estimate line.**
@@ -238,6 +248,16 @@ revision: "f51d16e747"
 - Detail: Affects: Internal Tauri build. Work needed: Align or retire the internal path.
 - Evidence: apps/desktop/src/api/cloudApi.ts:683-686
 
+## GAP-F046-03-NOTBUILT
+
+**Progress and stop: not built on Chrome**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F046-03](../../20-features/046-video-generation-studio/F046-03-progress-and-stop.md)
+- Requirement items: S46.28
+- Detail: Chrome: S46.28
+
 ## GAP-F046-04-01
 
 **Mobile retry does not reuse the failed attempt's model and options; it re-sends '/video <prompt>' with the current settings.**
@@ -330,13 +350,13 @@ revision: "f51d16e747"
 
 ## GAP-F046-05-NOTBUILT
 
-**Clip library, playback, download and share: not built on Web, Desktop**
+**Clip library, playback, download and share: not built on Web, Desktop, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop
+- Apps: Web, Desktop, Chrome
 - Features: [F046-05](../../20-features/046-video-generation-studio/F046-05-clip-library-playback-download-and-share.md)
-- Requirement items: S46.33
-- Detail: Web: S46.33; Desktop: S46.33
+- Requirement items: S46.30, S46.33
+- Detail: Web: S46.33; Desktop: S46.33; Chrome: S46.30, S46.33
 
 ## GAP-F046-06-01
 
@@ -394,13 +414,13 @@ revision: "f51d16e747"
 
 ## GAP-F046-06-NOTBUILT
 
-**Start from an image or video: not built on Mobile, Chrome**
+**Start from an image or video: not built on Web, Desktop, Mobile, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, Chrome
+- Apps: Web, Desktop, Mobile, Chrome
 - Features: [F046-06](../../20-features/046-video-generation-studio/F046-06-start-from-an-image-or-video.md)
 - Requirement items: S46.02, S46.03, S46.04
-- Detail: Mobile: S46.02, S46.03, S46.04; Chrome: S46.02, S46.03, S46.04
+- Detail: Web: S46.03; Desktop: S46.03; Mobile: S46.02, S46.03, S46.04; Chrome: S46.02, S46.03, S46.04
 
 ## GAP-F046-07-01
 

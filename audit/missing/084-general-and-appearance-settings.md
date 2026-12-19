@@ -18,12 +18,6 @@ nothing is left.
 - Wave: 5
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S84.16: Sound effects.
-
-- Done when: The user can turn interface sound effects on or off.
-- Wave: 5
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S84.20: Startup destination.
 
 - Done when: The user can choose what the app opens to on launch (new chat, last conversation, a project).

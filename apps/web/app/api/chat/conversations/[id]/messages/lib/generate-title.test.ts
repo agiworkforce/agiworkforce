@@ -106,7 +106,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   fingerprintManagedUsageRequest: () => 'hash',
 }));
 
-const resolveEntitledPlanTierMock = vi.fn(async (..._args: unknown[]) => 'pro');
+const resolveEntitledPlanTierMock = vi.fn(async (..._args: unknown[]) => 'premium');
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
   resolveEntitledPlanTier: (...args: unknown[]) => resolveEntitledPlanTierMock(...args),
@@ -187,7 +187,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   streamedRequests.length = 0;
   redisClient = new FakeRedis();
-  resolveEntitledPlanTierMock.mockResolvedValue('pro');
+  resolveEntitledPlanTierMock.mockResolvedValue('premium');
   admittedRouteMock.mockReturnValue(SELECTED_ROUTE);
   admissionCalls.length = 0;
   refuseAdmission = false;
@@ -439,7 +439,7 @@ describe('exact-response cache integration', () => {
       userId: USER_ID,
       idempotencyKey: `title:${CONVERSATION_ID}`,
       quotaFeature: 'conversation_title',
-      planTier: 'pro',
+      planTier: 'premium',
       isFlagship: false,
     });
     expect(finalizeMock).toHaveBeenCalledTimes(1);

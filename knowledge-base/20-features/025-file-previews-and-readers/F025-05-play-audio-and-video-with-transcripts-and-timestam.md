@@ -6,7 +6,7 @@ aliases: ["Video player", "Audio player", "Transcript panel", "Timestamp navigat
 area: "25 File previews and readers"
 available_on: ["web", "desktop", "mobile", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S25.06", "S25.07", "S25.23", "S25.24"]
 depends_on: ["SYS-voice-and-media", "SYS-files-artifacts-and-storage", "SYS-subscriptions-entitlements-and-usage", "SYS-inference-providers", "surface:web", "surface:mobile", "surface:chrome", "surface:desktop", "mode:cloud", "api:GET /api/files/[id]", "table:media_assets"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

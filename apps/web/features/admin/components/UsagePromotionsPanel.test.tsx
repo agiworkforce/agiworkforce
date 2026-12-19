@@ -35,7 +35,7 @@ const PROMOTION = {
   enabled: true,
   startsAt: '2026-10-22T00:00:00.000Z',
   endsAt: '2099-10-31T00:00:00.000Z',
-  plans: ['pro'],
+  plans: ['premium'],
   costCeilingCredits: 200_000,
   committedCredits: 1_000,
   version: 3,
@@ -53,7 +53,7 @@ function lastConfirm(): ConfirmRequest {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  http.requestJson.mockResolvedValue({ promotions: [PROMOTION], plans: ['pro', 'max'] });
+  http.requestJson.mockResolvedValue({ promotions: [PROMOTION], plans: ['premium', 'max'] });
 });
 
 describe('UsagePromotionsPanel', () => {
@@ -104,7 +104,7 @@ describe('UsagePromotionsPanel', () => {
           id: 'code-week',
           kind: 'limit_uplift',
           upliftPercent: 75,
-          plans: ['pro'],
+          plans: ['premium'],
           costCeilingCredits: 200_000,
         }),
       },
@@ -174,7 +174,7 @@ describe('UsagePromotionsPanel master switch', () => {
   it('shows promotions off and turns them on only after a confirmation that names what it gives', async () => {
     http.requestJson.mockResolvedValue({
       promotions: [PROMOTION],
-      plans: ['pro', 'max'],
+      plans: ['premium', 'max'],
       switch: { on: false, targetingRules: 0, lastChange: null },
     });
     render(<UsagePromotionsPanel />);
@@ -198,7 +198,7 @@ describe('UsagePromotionsPanel master switch', () => {
   });
 
   it('offers no switch to a read-only viewer and says when the switch cannot be read', async () => {
-    http.requestJson.mockResolvedValue({ promotions: [PROMOTION], plans: ['pro'] });
+    http.requestJson.mockResolvedValue({ promotions: [PROMOTION], plans: ['premium'] });
     render(<UsagePromotionsPanel readOnly />);
     const card = await screen.findByTestId('usage-promotions-switch');
     expect(card).toHaveTextContent('Unknown');

@@ -1,8 +1,16 @@
 # Founder console
 
-Status: Plan approved 2026-11-30; phase 1 built, phase 2 partly built (see Status)
+Status: Plan approved 2026-11-30; phase 1 on main, phase 2 partly built (see Status)
 Owner: Web platform (admin) with security review
-Last updated: 2026-11-30
+Last updated: 2026-12-12
+
+Checked 2026-12-12 against origin/main 241fadb64b: phase 1 is on main (migration
+`apps/web/db/neon/0457_feedback_triage.sql` and the staff console merge, PR #682, 2026-12-11), so
+the split into spec, plan and tasks that this plan waits for is due; the Status section below
+is unchanged and still matches the code. Phase 2 items listed under "Not built in phase 2" are
+still open and have no `known-flaws.md` row. The other files here (control-plane, entitlements,
+wallet, testers, runtime-routing) are drafts of the product-wide control plane, added
+2026-12-08 to 2026-12-10, and were not re-verified file by file today.
 
 The founder runs AGI Workforce alone and asked for one place that shows how the business is doing
 and lets him operate every lever: "i need ceo dashboard where i can actually control things", then

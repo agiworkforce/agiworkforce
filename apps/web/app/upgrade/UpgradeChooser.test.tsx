@@ -46,7 +46,7 @@ describe('UpgradeChooser recommended plan', () => {
   it('marks the next plan up the ladder with a Recommended pill beside its name', () => {
     render(<UpgradeChooser />);
 
-    const section = screen.getByTestId('upgrade-recommended-pro');
+    const section = screen.getByTestId('upgrade-recommended-premium');
     const heading = within(section).getByRole('heading', { level: 2 });
     expect(within(section).getByText('Recommended')).toBeTruthy();
     expect(heading.parentElement).toContainElement(within(section).getByText('Recommended'));
@@ -56,13 +56,13 @@ describe('UpgradeChooser recommended plan', () => {
   it('shows the plan price under the name and keeps the continue link', () => {
     render(<UpgradeChooser />);
 
-    const section = screen.getByTestId('upgrade-recommended-pro');
+    const section = screen.getByTestId('upgrade-recommended-premium');
     expect(within(section).getByText(/\/month$/)).toBeTruthy();
     expect(
       within(section)
         .getByRole('link', { name: /^Continue with / })
         .getAttribute('href'),
-    ).toBe('/upgrade/pro');
+    ).toBe('/upgrade/premium');
   });
 
   it('shows no Recommended pill when there is no plan above the current one', () => {
@@ -149,7 +149,7 @@ describe('UpgradeChooser offer', () => {
     billingState.plan = plan;
     render(<UpgradeChooser />);
 
-    expect(screen.getByTestId('upgrade-recommended-pro')).toBeTruthy();
+    expect(screen.getByTestId('upgrade-recommended-premium')).toBeTruthy();
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs).toContain('/upgrade/max');
     expect(hrefs).not.toContain('/upgrade/basic');
@@ -159,7 +159,7 @@ describe('UpgradeChooser offer', () => {
   it('lists Code, image generation and AGI Work under what changes for a Free account', () => {
     render(<UpgradeChooser />);
 
-    const section = screen.getByTestId('upgrade-recommended-pro');
+    const section = screen.getByTestId('upgrade-recommended-premium');
     expect(within(section).getByText('What changes')).toBeTruthy();
     expect(within(section).getByText(PRODUCT_NAMES.code)).toBeTruthy();
     expect(within(section).getByText('Image generation')).toBeTruthy();
@@ -170,7 +170,7 @@ describe('UpgradeChooser offer', () => {
     billingState.plan = 'basic';
     render(<UpgradeChooser />);
 
-    const section = screen.getByTestId('upgrade-recommended-pro');
+    const section = screen.getByTestId('upgrade-recommended-premium');
     expect(within(section).getByText(PRODUCT_NAMES.work)).toBeTruthy();
     expect(within(section).queryByText(PRODUCT_NAMES.code)).toBeNull();
     expect(within(section).queryByText('Image generation')).toBeNull();
@@ -181,7 +181,7 @@ describe('UpgradeChooser plan period end', () => {
   const PERIOD_END_UNIX = Math.floor(Date.UTC(2026, 11, 14, 12) / 1000);
 
   beforeEach(() => {
-    billingState.plan = 'pro';
+    billingState.plan = 'premium';
     billingState.status = 'active';
     billingState.usagePeriodEnd = new Date(Date.UTC(2026, 10, 14, 12)).toISOString();
   });

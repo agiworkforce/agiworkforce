@@ -161,7 +161,7 @@ it('reads the shared quota state once for every account instead of once per requ
 
   const free = await catalogueFor({ id: 'fixture-user-a', plan: 'free' });
   const otherFree = await catalogueFor({ id: 'fixture-user-b', plan: 'free' });
-  const media = await catalogueFor({ id: 'fixture-user-c', plan: 'max_15x' });
+  const media = await catalogueFor({ id: 'fixture-user-c', plan: 'ultra' });
 
   expect(reads).toHaveBeenCalledTimes(1);
   expect(otherFree).toEqual(free);

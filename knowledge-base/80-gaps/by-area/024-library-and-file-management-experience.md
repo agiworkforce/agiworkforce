@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 24. Library and file-management experience
 
-93 open gaps that touch this area. Area page: [20-features/024-library-and-file-management-experience](../../20-features/024-library-and-file-management-experience/README.md).
+94 open gaps that touch this area. Area page: [20-features/024-library-and-file-management-experience](../../20-features/024-library-and-file-management-experience/README.md).
 
 ## CMP-M182
 
@@ -545,13 +545,23 @@ revision: "f51d16e747"
 
 ## GAP-F024-05-NOTBUILT
 
-**Filter by origin, owner, project or date: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Filter by origin, owner, project or date: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F024-05](../../20-features/024-library-and-file-management-experience/F024-05-filter-by-origin-owner-project-or-date.md)
 - Requirement items: S24.15, S24.16, S24.17, S24.18
-- Detail: Web: S24.16, S24.17, S24.18; Desktop: S24.16, S24.17, S24.18; CLI: S24.15, S24.16, S24.17, S24.18; VS Code: S24.15, S24.16, S24.17, S24.18; Chrome: S24.15, S24.16, S24.17, S24.18
+- Detail: Web: S24.16, S24.17, S24.18; Desktop: S24.16, S24.17, S24.18; Mobile: S24.16, S24.17, S24.18; CLI: S24.15, S24.16, S24.17, S24.18; VS Code: S24.15, S24.16, S24.17, S24.18; Chrome: S24.15, S24.16, S24.17, S24.18
+
+## GAP-F024-05-PARTLY
+
+**Filter by origin, owner, project or date: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F024-05](../../20-features/024-library-and-file-management-experience/F024-05-filter-by-origin-owner-project-or-date.md)
+- Requirement items: S24.15
+- Detail: Mobile S24.15: upload/generated only, no connector/provider filter
 
 ## GAP-F024-06-01
 
@@ -600,13 +610,13 @@ revision: "f51d16e747"
 
 ## GAP-F024-06-NOTBUILT
 
-**Select and act on several files: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Select and act on several files: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F024-06](../../20-features/024-library-and-file-management-experience/F024-06-select-and-act-on-several-files.md)
 - Requirement items: S24.20, S24.21, S24.22, S24.23
-- Detail: Web: S24.20, S24.21, S24.22, S24.23; Desktop: S24.20, S24.21, S24.22, S24.23; CLI: S24.20, S24.21, S24.22, S24.23; VS Code: S24.20, S24.21, S24.22, S24.23; Chrome: S24.20, S24.21, S24.22, S24.23
+- Detail: Web: S24.20, S24.21, S24.22, S24.23; Desktop: S24.20, S24.21, S24.22, S24.23; Mobile: S24.21, S24.22; CLI: S24.20, S24.21, S24.22, S24.23; VS Code: S24.20, S24.21, S24.22, S24.23; Chrome: S24.20, S24.21, S24.22, S24.23
 
 ## GAP-F024-07-01
 

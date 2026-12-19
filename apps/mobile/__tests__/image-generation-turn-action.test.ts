@@ -173,7 +173,7 @@ describe('runImageGenerationTurn', () => {
 
   it('removes the placeholder and delegates paywall presentation', async () => {
     const callbacks = createCallbacks();
-    const error = new ApiPaywallError('image_quota', 'pro', 'Monthly image limit reached');
+    const error = new ApiPaywallError('image_quota', 'premium', 'Monthly image limit reached');
 
     const outcome = await runImageGenerationTurn(
       {
@@ -788,7 +788,7 @@ describe('runImageGenerationTurn', () => {
         { ...areaEdit, ...createCallbacks() },
         {
           generate: jest.fn(async () => {
-            throw new ApiPaywallError('image_quota', 'pro', 'Monthly image limit reached');
+            throw new ApiPaywallError('image_quota', 'premium', 'Monthly image limit reached');
           }),
           getUri: () => null,
         },

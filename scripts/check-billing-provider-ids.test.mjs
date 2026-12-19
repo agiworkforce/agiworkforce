@@ -19,7 +19,7 @@ const GUARD = path.join(REPO_ROOT, 'scripts', 'check-billing-provider-ids.mjs');
 // secret scanning or this very guard would have to make an exception for.
 const STRIPE_PRICE_LITERAL = ['price', 'ExampleAbCd1234'].join('_');
 const STRIPE_PRODUCT_LITERAL = ['prod', 'ExampleAbCd1234'].join('_');
-const STORE_PRODUCT_LITERAL = `${MOBILE_BUNDLE_ID}.subscription.pro.monthly`;
+const STORE_PRODUCT_LITERAL = `${MOBILE_BUNDLE_ID}.subscription.premium.monthly`;
 
 const sandboxes = [];
 function makeSandbox(files) {
@@ -103,7 +103,7 @@ test('scans a product file and exempts the adapters', () => {
 
 test('leaves a test fixture alone, where a synthetic id is the point', () => {
   const files = {
-    'apps/web/lib/__tests__/checkout.test.ts': `expect(tier('${STRIPE_PRICE_LITERAL}')).toBe('pro');\n`,
+    'apps/web/lib/__tests__/checkout.test.ts': `expect(tier('${STRIPE_PRICE_LITERAL}')).toBe('premium');\n`,
   };
   const dir = makeSandbox(files);
 

@@ -18,12 +18,12 @@ A custom assistant is a saved setup: a name, instructions, a preferred model, on
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F052-01](F052-01-assistant-list-and-manage.md) | Assistant list and manage | built | partly | built | built | no | no |
-| [F052-02](F052-02-create-and-edit-an-assistant.md) | Create and edit an assistant | built | partly | built | built | no | no |
+| [F052-02](F052-02-create-and-edit-an-assistant.md) | Create and edit an assistant | built | built | built | built | no | no |
 | [F052-03](F052-03-guided-builder-live-preview-and-tool-testing.md) | Guided builder, live preview and tool testing | no | no | no | partly | no | no |
 | [F052-04](F052-04-identity-name-icon-colour-and-descriptions.md) | Identity: name, icon, colour and descriptions | partly | partly | partly | partly | no | no |
 | [F052-05](F052-05-instructions-starters-and-examples.md) | Instructions, starters and examples | partly | partly | partly | partly | no | no |
 | [F052-06](F052-06-knowledge-reference-files-and-connected-sources.md) | Knowledge: reference files and connected sources | partly | no | partly | no | no | no |
-| [F052-07](F052-07-model-and-tool-switches.md) | Model and tool switches | partly | partly | partly | partly | no | no |
+| [F052-07](F052-07-model-and-tool-switches.md) | Model and tool switches | built | built | built | partly | no | no |
 | [F052-08](F052-08-custom-actions-from-an-api-schema.md) | Custom actions from an API schema | no | no | no | no | no | no |
 | [F052-09](F052-09-drafts-publishing-and-versions.md) | Drafts, publishing and versions | built | no | built | no | no | no |
 | [F052-10](F052-10-who-can-use-it-sharing.md) | Who can use it (sharing) | partly | no | partly | partly | no | no |

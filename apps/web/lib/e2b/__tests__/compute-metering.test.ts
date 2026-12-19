@@ -507,7 +507,7 @@ describe('reserveSandboxComputeInterval', () => {
 
   const reserveInput = {
     userId: 'user-1',
-    planTier: 'pro',
+    planTier: 'premium',
     templateId: 'tpl-1',
     microusdPerSecond: DEFAULT_SHAPE_RATE,
     ttlMs: 3_600_000,
@@ -522,7 +522,7 @@ describe('reserveSandboxComputeInterval', () => {
     expect(held['estimatedCostMicrousd']).toBe(
       chargeMicrousdForProviderCost(3_600 * DEFAULT_SHAPE_RATE),
     );
-    expect(held['planTier']).toBe('pro');
+    expect(held['planTier']).toBe('premium');
     expect(held['leaseSeconds']).toBeGreaterThan(3_600);
     expect(held['provider']).toBe('e2b');
     expect(held['model']).toBe('tpl-1');

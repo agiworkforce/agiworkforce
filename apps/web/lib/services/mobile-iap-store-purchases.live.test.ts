@@ -58,7 +58,7 @@ const { grantMobileIapPurchaseFromStore, processMobileIapLifecycleEvent } =
 type VerifiedPurchase = Parameters<typeof recordVerifiedMobileIapPurchase>[0]['verified'];
 type LifecycleEvent = Parameters<typeof processMobileIapLifecycleEvent>[0]['event'];
 
-function planProduct(planTier: 'pro' | 'max'): MobileIapCatalogProduct {
+function planProduct(planTier: 'premium' | 'max'): MobileIapCatalogProduct {
   return {
     ...MOBILE_IAP_PRODUCT_DEFINITIONS.find(
       (item) => item.kind === 'subscription' && item.planTier === planTier,
@@ -67,7 +67,7 @@ function planProduct(planTier: 'pro' | 'max'): MobileIapCatalogProduct {
   };
 }
 
-const PRO = planProduct('pro');
+const PRO = planProduct('premium');
 const MAX = planProduct('max');
 
 const DAY_MS = 86_400_000;
@@ -207,7 +207,7 @@ async function seedSubscription(
     [
       account.userId,
       owner.status ?? 'active',
-      owner.planTier ?? 'pro',
+      owner.planTier ?? 'premium',
       owner.stripe ?? null,
       owner.apple ?? null,
       owner.google ?? null,
@@ -232,7 +232,7 @@ async function seedReceipt(
        user_id, platform, product_key, product_id, product_kind, store_transaction_id,
        purchase_token_hash, original_transaction_id, plan_tier, units_granted,
        intended_amount_cents, status, environment, purchased_at, expires_at, processed_at
-     ) values ($1, $2, $3, $4, 'subscription', $5, $6, $7, 'pro', 0, 2000, 'active', $8, $9, $10, now())`,
+     ) values ($1, $2, $3, $4, 'subscription', $5, $6, $7, 'premium', 0, 2000, 'active', $8, $9, $10, now())`,
     [
       account.userId,
       receipt.platform,
@@ -601,7 +601,7 @@ describe.skipIf(!live)('store purchases against the real statements', () => {
     await withAccount(async (account) => {
       const replaced = `play-token-${randomUUID()}`;
       const current = `play-token-${randomUUID()}`;
-      await seedSubscription(account, { google: current, planTier: 'pro' });
+      await seedSubscription(account, { google: current, planTier: 'premium' });
       await seedReceipt(account, {
         platform: 'android',
         storeTransactionId: 'GPA.replaced',
@@ -654,7 +654,7 @@ describe.skipIf(!live)('store purchases against the real statements', () => {
         expect(outcome).toBe('processed');
         expect(await readSubscription(account)).toMatchObject({
           status: 'paused',
-          plan_tier: 'pro',
+          plan_tier: 'premium',
         });
       });
     },
@@ -681,7 +681,7 @@ describe.skipIf(!live)('store purchases against the real statements', () => {
 
       expect(await readSubscription(account)).toMatchObject({
         status: 'past_due',
-        plan_tier: 'pro',
+        plan_tier: 'premium',
       });
     });
   });

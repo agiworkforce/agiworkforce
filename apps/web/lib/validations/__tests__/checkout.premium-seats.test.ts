@@ -113,7 +113,7 @@ describe('resolveCheckoutSeatQuantities', () => {
   });
 
   it('gives a per-account plan one Standard quantity and no Premium seats', () => {
-    expect(resolveCheckoutSeatQuantities({ plan: 'pro', premiumSeats: 3 })).toEqual({
+    expect(resolveCheckoutSeatQuantities({ plan: 'premium', premiumSeats: 3 })).toEqual({
       standard: 1,
       premium: 0,
     });

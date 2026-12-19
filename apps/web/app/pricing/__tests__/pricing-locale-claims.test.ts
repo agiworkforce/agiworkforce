@@ -17,11 +17,11 @@ import { describe, expect, it } from 'vitest';
 /**
  * Claim guard for the published pricing bundles (ledger BILL-49, F-7).
  *
- * `proFeature2` shipped as "Priority routing across providers" while no router
+ * `premiumFeature2` shipped as "Priority routing across providers" while no router
  * reads the billing tier: `apps/web/app/sla/page.tsx` states outright that
  * "There is no plan-derived priority routing implemented". A paid-tier feature
  * bullet is a product-capability claim, so it has to name something the catalog
- * actually grants. The bullet now states Pro's concurrency and connector-tool
+ * actually grants. The bullet now states Premium's concurrency and connector-tool
  * ceilings, and this suite pins it to `BILLING_PLAN_PRODUCT_LIMITS` so a limit
  * change cannot quietly leave the marketing copy behind.
  */
@@ -134,7 +134,7 @@ describe('pricing locale bundles, plan feature claims', () => {
   });
 
   it('states Max storage as the figure the catalog funds, never as unlimited', () => {
-    for (const plan of ['max', 'max_15x'] as const) {
+    for (const plan of ['max', 'ultra'] as const) {
       const limits = BILLING_PLAN_PRODUCT_LIMITS[plan];
       expect(limits.projects, `${plan} projects`).toBe('unlimited');
       expect(limits.customMcpServers, `${plan} custom MCP servers`).toBe('unlimited');
@@ -150,7 +150,7 @@ describe('pricing locale bundles, plan feature claims', () => {
     );
     for (const [locale, bundle] of bundles) {
       expect(bundle, `${locale}/pricing.json`).not.toHaveProperty('unlimitedProjectsAndStorage');
-      for (const key of ['projectsNoSetLimitWithStorage', 'maxFeature4', 'max15xFeature4']) {
+      for (const key of ['projectsNoSetLimitWithStorage', 'maxFeature4', 'ultraFeature4']) {
         const copy = bundle[key] ?? '';
         expect(copy, `${locale}/pricing.json ${key} omits the storage figure`).toContain(
           '{{storage}}',
@@ -159,27 +159,27 @@ describe('pricing locale bundles, plan feature claims', () => {
       }
     }
     const english = bundles.find(([locale]) => locale === 'en')?.[1] ?? {};
-    for (const key of ['projectsNoSetLimitWithStorage', 'maxFeature4', 'max15xFeature4']) {
+    for (const key of ['projectsNoSetLimitWithStorage', 'maxFeature4', 'ultraFeature4']) {
       expect(english[key], `en/pricing.json ${key}`).not.toMatch(
         /unlimited projects(?:,| and) storage/iu,
       );
     }
   });
 
-  it('states Pro concurrency and connector ceilings the billing catalog grants', () => {
-    const { maxConcurrentTurns, maxConnectorTools } = BILLING_PLAN_PRODUCT_LIMITS.pro;
+  it('states Premium concurrency and connector ceilings the billing catalog grants', () => {
+    const { maxConcurrentTurns, maxConnectorTools } = BILLING_PLAN_PRODUCT_LIMITS.premium;
     expect(typeof maxConcurrentTurns).toBe('number');
     expect(typeof maxConnectorTools).toBe('number');
 
-    const bundles = pricingBundles().filter(([, bundle]) => 'proFeature2' in bundle);
+    const bundles = pricingBundles().filter(([, bundle]) => 'premiumFeature2' in bundle);
     expect(bundles.length).toBeGreaterThan(0);
 
     for (const [locale, bundle] of bundles) {
-      const copy = bundle['proFeature2'];
-      expect(copy, `${locale}/pricing.json proFeature2 omits ${maxConcurrentTurns}`).toMatch(
+      const copy = bundle['premiumFeature2'];
+      expect(copy, `${locale}/pricing.json premiumFeature2 omits ${maxConcurrentTurns}`).toMatch(
         new RegExp(`\\b${maxConcurrentTurns}\\b`, 'u'),
       );
-      expect(copy, `${locale}/pricing.json proFeature2 omits ${maxConnectorTools}`).toMatch(
+      expect(copy, `${locale}/pricing.json premiumFeature2 omits ${maxConnectorTools}`).toMatch(
         new RegExp(`\\b${maxConnectorTools}\\b`, 'u'),
       );
     }
@@ -190,10 +190,17 @@ describe('pricing locale bundles, plan feature claims', () => {
     expect(bundles.map(([locale]) => locale).sort()).toEqual(
       SUPPORTED_LANGUAGES.map((language) => language.code).sort(),
     );
-    expect(BILLING_PLAN_PRODUCT_LIMITS.pro.maxScheduledTasks).not.toBe(0);
+    expect(BILLING_PLAN_PRODUCT_LIMITS.premium.maxScheduledTasks).not.toBe(0);
 
     for (const [locale, bundle] of bundles) {
-      for (const retired of ['basicFeature6', 'proFeature6', 'maxFeature6', 'max15xFeature6']) {
+      for (const retired of [
+        'basicFeature6',
+        'proFeature6',
+        'premiumFeature6',
+        'maxFeature6',
+        'max15xFeature6',
+        'ultraFeature6',
+      ]) {
         expect(bundle, `${locale}/pricing.json still types ${retired}`).not.toHaveProperty(retired);
       }
       const forms = Object.entries(bundle).filter(([key]) =>
@@ -227,7 +234,7 @@ describe('pricing locale bundles, plan feature claims', () => {
       interpolation: { escapeValue: false },
     });
     const t = instance.getFixedT('en', 'pricing');
-    for (const plan of ['basic', 'pro', 'max', 'max_15x'] as const) {
+    for (const plan of ['basic', 'premium', 'max', 'ultra'] as const) {
       const { maxScheduledTasks, sandboxTtlMs } = BILLING_PLAN_PRODUCT_LIMITS[plan];
       const minutes = sandboxTtlMs / 60_000;
       const run = minutes > 60 && minutes % 60 === 0 ? `${minutes / 60}-hour` : `${minutes}-minute`;

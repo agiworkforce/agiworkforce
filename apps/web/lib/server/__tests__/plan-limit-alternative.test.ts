@@ -39,7 +39,7 @@ describe('resolvePlanLimitAlternativeModel past the proprietary share', () => {
 
     await expect(
       resolvePlanLimitAlternativeModel({
-        planTier: 'pro',
+        planTier: 'premium',
         refusedModelId: 'picked-proprietary',
         kind: 'open_weight',
       }),

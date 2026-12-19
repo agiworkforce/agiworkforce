@@ -41,6 +41,15 @@ const chromeMock = vi.hoisted(() => {
         callback({ result: { type: 'string', value: 'complete|1|buttonSubmit' } });
         return;
       }
+      if (expr.includes('function detectPaymentSignals')) {
+        // A page that shows no sign of taking payment.
+        callback({ result: { type: 'string', value: 'none' } });
+        return;
+      }
+      if (expr.includes('unreadable:')) {
+        callback({ result: { type: 'string', value: '{"signature":null,"unreadable":false}' } });
+        return;
+      }
       if (expr.includes('indexMap')) {
         const summary =
           'URL: https://boards.greenhouse.io/acmecorp/jobs/123\n' +

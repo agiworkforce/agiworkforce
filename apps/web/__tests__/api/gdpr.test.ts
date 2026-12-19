@@ -101,7 +101,7 @@ const mockProfile = {
 const mockSubscription = {
   id: 'sub_test_123',
   user_id: mockUser.id,
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active',
   stripe_customer_id: 'cus_test_123',
   stripe_subscription_id: 'sub_stripe_123',
@@ -117,7 +117,7 @@ describe('GDPR Data Export API (GET /api/user/export)', () => {
 
     mockNeonQuery.mockResolvedValue([]);
     mockGetManagedUsageSummary.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       usage_percentage: 25,
       usage_reset_at: '2024-02-01T00:00:00.000Z',
       has_usage_remaining: true,

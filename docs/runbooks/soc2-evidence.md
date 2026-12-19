@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-10-18
+Last updated: 2026-12-12
 
 One command produces a dated, read-only evidence pack for every SOC 2 control
 the company operates, so that when a CPA firm is engaged the evidence already

@@ -36,7 +36,7 @@ vi.mock('server-only', () => ({}));
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 vi.mock('@/lib/auth/email-confirmation', async (importOriginal) => ({
   ...(await importOriginal()),

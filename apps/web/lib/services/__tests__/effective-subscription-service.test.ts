@@ -93,7 +93,7 @@ describe('resolveEffectiveSubscription', () => {
     const own = {
       id: 'sub-own',
       user_id: 'member-1',
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_start: new Date(PERIOD_START),
       current_period_end: new Date(PERIOD_END),
@@ -182,7 +182,7 @@ describe('resolveEffectiveSubscription', () => {
 
   it('returns null when the organization plan carries no seats', async () => {
     mocks.getSubscription.mockResolvedValue(null);
-    mocks.privilegedQuery.mockResolvedValue([seatCandidate({ billing_plan_tier: 'pro' })]);
+    mocks.privilegedQuery.mockResolvedValue([seatCandidate({ billing_plan_tier: 'premium' })]);
 
     await expect(resolveEffectiveSubscription(scopedDb, 'member-1')).resolves.toBeNull();
   });
@@ -228,7 +228,7 @@ describe('isSeatBearingBillingPlan', () => {
   it('accepts the per-seat and contract-priced plans only', () => {
     expect(isSeatBearingBillingPlan('team')).toBe(true);
     expect(isSeatBearingBillingPlan('enterprise')).toBe(true);
-    expect(isSeatBearingBillingPlan('pro')).toBe(false);
+    expect(isSeatBearingBillingPlan('premium')).toBe(false);
     expect(isSeatBearingBillingPlan('free')).toBe(false);
     expect(isSeatBearingBillingPlan(null)).toBe(false);
   });
@@ -325,7 +325,7 @@ describe('provisionSeatMemberCreditAccounts', () => {
         {
           organization_id: 'org-1',
           billing_plan_tier: 'team',
-          funding_plan_tier: 'pro',
+          funding_plan_tier: 'premium',
           user_id: 'member-2',
         },
       ]),

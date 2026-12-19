@@ -53,7 +53,7 @@ const CATALOGUE_ENTRIES = vi.hoisted(() => [
     priceBand: null,
     capabilities: {},
     admitted: false,
-    minimumPlanLabel: 'Pro',
+    minimumPlanLabel: 'Premium',
     availability: 'live',
     requiresEnvironment: null,
   },
@@ -274,7 +274,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
   });
 
   it('offers a paid plan its models with no claim and no loading line once the plan is known', () => {
-    billingState.subscription = { tier: 'pro' };
+    billingState.subscription = { tier: 'premium' };
 
     render(<ComposerFooter />);
 
@@ -296,7 +296,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(
       within(screen.getByTestId('popover-content')).getByRole('button', { name: /Free Router/i }),
     ).toBeVisible();
-    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Pro');
+    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Premium');
   });
 
   it('expands the Free section and marks paid models Upgrade to use on the free plan', () => {
@@ -311,6 +311,6 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     expect(
       within(screen.getByTestId('popover-content')).getByRole('button', { name: /Free Router/i }),
     ).toBeVisible();
-    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Pro');
+    expect(premiumRowLabel()).toBe('Premium Model - Upgrade to use, Premium');
   });
 });

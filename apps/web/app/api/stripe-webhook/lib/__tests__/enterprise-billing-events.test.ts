@@ -18,7 +18,7 @@ vi.mock('@/lib/security-audit', () => ({
 
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: () => true,
-  resolvePlanTier: () => 'pro',
+  resolvePlanTier: () => 'premium',
   isValidPlanTier: () => true,
   getTierMapping: () => ({}),
   getEnterpriseProductId: () => null,
@@ -67,7 +67,7 @@ function makeDb(rowsFor: (sql: string) => unknown[] = () => []) {
         {
           id: 'row_1',
           user_id: 'user_1',
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           status: 'active',
           current_period_start: new Date().toISOString(),
         },

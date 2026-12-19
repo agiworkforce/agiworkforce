@@ -1,6 +1,13 @@
+import { t } from '../../i18n';
+import { classifySensitiveSite } from '../computer-use/approvalPolicy';
 import {
   browserControlConsentRequiredMessage,
   hasBrowserControlConsent,
+  allSitesApprovalCovers,
+  hasBrowserControlHostPermission,
+  originApprovedForBrowserControl,
+  originApprovedForSensitiveRead,
+  readAllSitesApproval,
 } from '../computer-use/browserControlConsent';
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
 import {
@@ -9,7 +16,12 @@ import {
   readAdminSitePolicy,
 } from '../site-policy/store';
 import { hasOneTimeSiteGrant } from '../computer-use/oneTimeSiteGrants';
-import { ACCOUNT_ORIGIN_REFUSAL, isExtensionAccountOrigin } from '../computer-use/accountOrigins';
+import { isUserBlockedSite } from '../site-policy/userBlocklist';
+import {
+  ACCOUNT_ORIGIN_REFUSAL,
+  isExtensionAccountOrigin,
+  isLoopbackOrigin,
+} from '../computer-use/accountOrigins';
 import { evaluateSitePolicy, sitePolicyDenialMessage } from '@agiworkforce/types';
 import type { BrowserProfileCapability } from '@agiworkforce/types';
 
@@ -109,8 +121,16 @@ export async function authorizeBrowserToolCapability(
   const origin = normalizeApprovedSiteOrigin(parsed.origin);
   if (!origin) throw new Error('Only http and https tabs are supported.');
   if (isExtensionAccountOrigin(origin)) throw new Error(ACCOUNT_ORIGIN_REFUSAL);
+  // The user's blocklist stops reading, acting and navigating for every capability, whatever
+  // approval would otherwise cover the site.
+  if (await isUserBlockedSite(origin)) throw new Error(t('spSiteBlockedByYou', [parsed.host]));
   const notApproved = `"${origin}" ${SITE_NOT_APPROVED_FOR_BROWSER_TOOLS}`;
-  if (capability === 'automation' && hasOneTimeSiteGrant(origin)) {
+  // Acting runs on every ordinary site the person gave AGI; a download the task starts is part of
+  // acting there, so the same approvals cover it (the organisation's policy still decides).
+  if (
+    (capability === 'automation' || capability === 'download') &&
+    (hasOneTimeSiteGrant(origin) || (await allSitesApprovalCovers(origin)))
+  ) {
     const evaluation = evaluateSitePolicy(
       { admin: await readAdminSitePolicy(), userAllowlist: [origin] },
       url,
@@ -122,4 +142,54 @@ export async function authorizeBrowserToolCapability(
   }
 
   return { origin, url };
+}
+
+/**
+ * The bar for reading a tab's text, which is lower than the bar for acting on it.
+ * Reading needs no browser-control record, only what Chrome itself enforces (site
+ * access for the origin) plus the refusals that apply to every capability: the
+ * account and sign-in origins, a site the user blocked, and the organization's
+ * site policy. A missing site access grant throws {@link BrowserSitePermissionRequired}
+ * so the caller can ask for it; every other refusal is final.
+ */
+export async function authorizeBrowserReadTab(tabId: number): Promise<AuthorizedTab> {
+  let tab: chrome.tabs.Tab;
+  try {
+    tab = await chrome.tabs.get(tabId);
+  } catch {
+    throw new Error('Tab not found.');
+  }
+  const url = typeof tab.url === 'string' ? tab.url : '';
+  if (!url) throw new Error('Tab has no URL.');
+  const parsed = new URL(url);
+  if (parsed.username || parsed.password)
+    throw new Error('Browser task URLs cannot contain credentials.');
+  const origin = normalizeApprovedSiteOrigin(parsed.origin);
+  if (!origin) throw new Error('Only http and https tabs are supported.');
+  if (isExtensionAccountOrigin(origin)) throw new Error(ACCOUNT_ORIGIN_REFUSAL);
+  // Chrome grants loopback at install, which is not consent to read a local page.
+  if (isLoopbackOrigin(origin) && !(await originApprovedForBrowserControl(origin)))
+    throw new Error(t('spSiteAccessLocalPageNext', [parsed.host]));
+  if (await isUserBlockedSite(origin)) throw new Error(t('spSiteBlockedByYou', [parsed.host]));
+  // The user list is not what is asked here, so the origin stands in as listed: only an
+  // organization decision can still deny.
+  const evaluation = evaluateSitePolicy(
+    { admin: await readAdminSitePolicy(), userAllowlist: [origin] },
+    url,
+    'automation',
+  );
+  if (!evaluation.allowed) throw new Error(sitePolicyDenialMessage(evaluation, ''));
+  // A sensitive-class site is read only once the user has approved that site.
+  if (classifySensitiveSite(url) !== null && !(await originApprovedForSensitiveRead(origin)))
+    throw new BrowserSitePermissionRequired(t('spSiteAccessSensitiveNext', [parsed.host]));
+  if (!(await hasBrowserControlHostPermission(origin)))
+    throw new BrowserSitePermissionRequired(t('spSiteAccessChromeMissingNext', [parsed.host]));
+  // Chrome's grant is held from install, so it is not the user's agreement to a read: that is the
+  // one approval to work on websites, or this site's own approval.
+  if (
+    !(await readAllSitesApproval().catch(() => false)) &&
+    !(await originApprovedForBrowserControl(origin))
+  )
+    throw new BrowserSitePermissionRequired(t('spAllSitesNeededNext'));
+  return { tabId, origin, url };
 }

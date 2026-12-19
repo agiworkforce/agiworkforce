@@ -34,7 +34,7 @@ import {
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const OWNER = { userId: 'user-1', organizationId: null };
-const PLAN = 'pro';
+const PLAN = 'premium';
 
 function sessionRow(overrides: Record<string, unknown> = {}) {
   return {

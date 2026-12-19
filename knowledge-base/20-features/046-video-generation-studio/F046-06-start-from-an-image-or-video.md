@@ -5,8 +5,8 @@ title: "Start from an image or video"
 aliases: ["Image to video", "First frame", "Reference image", "Make a video from the attached image", "Video-to-video (S46.03, not built)", "Multiple reference slots (S46.04)", "first_frame_image", "reference_images"]
 area: "46 Video-generation studio"
 available_on: ["web", "desktop"]
-implementation: {web: "built", desktop: "built", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "n/a", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S46.02", "S46.03", "S46.04"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:cloud", "plan:max_15x", "plan:enterprise", "api:POST /api/media/video/generate", "provider:google", "provider:openrouter", "file:apps/web/features/chat/components/Composer/video-input-images.ts", "file:packages/contracts/cloud-contracts/src/managed-media.ts", "SYS-security-and-privacy", "SYS-model-catalog-and-routing", "SYS-files-artifacts-and-storage", "SYS-execution-boundaries", "F046-01", "F046-04"]
 basis: "code inspection"
@@ -26,15 +26,14 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | built (this page lists unfinished parts) | partly built | not seen by a person |
+| Desktop | built (this page lists unfinished parts) | partly built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

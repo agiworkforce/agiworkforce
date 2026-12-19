@@ -33,7 +33,7 @@ const live =
 if (live) {
   process.env['AGI_KV_PROVIDER'] = 'none';
   installStripeCatalogPrices([
-    catalogStripePrice('agi_premium_monthly', REPLAY_PRICES.pro),
+    catalogStripePrice('agi_premium_monthly', REPLAY_PRICES.premium),
     catalogStripePrice('agi_max_monthly', REPLAY_PRICES.max),
   ]);
 }

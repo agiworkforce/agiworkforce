@@ -49,7 +49,10 @@ vi.mock('../compute-metering', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/effective-subscription-service', async (importOriginal) => ({
   ...(await importOriginal<EffectiveSubscriptionServiceModule>()),
-  resolveEntitlementBundle: async () => ({ entitled: true, subscription: { plan_tier: 'pro' } }),
+  resolveEntitlementBundle: async () => ({
+    entitled: true,
+    subscription: { plan_tier: 'premium' },
+  }),
 }));
 vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
   ...(await importOriginal<ProviderAdapterServiceModule>()),
@@ -66,7 +69,7 @@ interface Scope {
 }
 
 function scope(conversationId: string): Scope {
-  return { tenantId: 'managed-cloud', userId: 'user-1', conversationId, planTier: 'pro' };
+  return { tenantId: 'managed-cloud', userId: 'user-1', conversationId, planTier: 'premium' };
 }
 
 const scopeKey = (value: Scope) => `${value.tenantId}:${value.userId}:${value.conversationId}`;

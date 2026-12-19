@@ -21,7 +21,7 @@ A temporary chat is a conversation that leaves no trace in the person's history,
 | [F041-02](F041-02-temporary-mode-indicator-and-explainer.md) | Temporary-mode indicator and explainer | built | built | built | no | no | partly |
 | [F041-03](F041-03-memory-and-custom-instruction-choices-in-temporary.md) | Memory and custom-instruction choices in temporary chat | built | built | built | no | no | partly |
 | [F041-04](F041-04-plugins-and-connectors-in-temporary-chat.md) | Plugins and connectors in temporary chat | built | built | no | no | no | partly |
-| [F041-05](F041-05-files-and-generated-images-in-temporary-chats.md) | Files and generated images in temporary chats | built | built | partly | no | no | built |
+| [F041-05](F041-05-files-and-generated-images-in-temporary-chats.md) | Files and generated images in temporary chats | built | built | partly | no | no | partly |
 | [F041-06](F041-06-save-a-temporary-chat-to-history.md) | Save a temporary chat to history | built | built | partly | no | no | no |
 | [F041-07](F041-07-private-search-and-private-browsing-not-built.md) | Private search and private browsing (not built) | no | no | no | no | no | no |
 | [F041-08](F041-08-local-only-conversations-and-files.md) | Local-only conversations and files | no | no | built | built | partly | partly |

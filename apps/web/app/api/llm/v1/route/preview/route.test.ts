@@ -70,7 +70,7 @@ vi.mock('@/lib/services/model-policy-service', () => ({
 
 import { POST, OPTIONS } from './route';
 
-const PAID_TIER = 'pro';
+const PAID_TIER = 'premium';
 
 function authenticated(userId = 'user-preview-1', planTier = PAID_TIER) {
   authGateMocks.runAuthGate.mockResolvedValue({

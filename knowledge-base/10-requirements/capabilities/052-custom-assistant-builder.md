@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Assistant manager.** A user sees their custom assistants in one place and can open, edit or remove each.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-01 Assistant list and manage](../../20-features/052-custom-assistant-builder/F052-01-assistant-list-and-manage.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-28
 - An owner decision is open on this item.
@@ -24,7 +24,7 @@ revision: "f51d16e747"
 
 **Create assistant.** A user can create a new custom assistant from the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-02 Create and edit an assistant](../../20-features/052-custom-assistant-builder/F052-02-create-and-edit-an-assistant.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-28
 - An owner decision is open on this item.
@@ -33,14 +33,14 @@ revision: "f51d16e747"
 
 **Guided conversational builder.** A user can build an assistant by chatting with a builder that fills in its configuration.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI partial, VS Code missing, Chrome missing
 - Feature: [F052-03 Guided builder, live preview and tool testing](../../20-features/052-custom-assistant-builder/F052-03-guided-builder-live-preview-and-tool-testing.md)
 
 ## S52.04
 
 **Direct configuration editor.** A user can edit an assistant's fields (name, instructions, model, tools) in a form or editor inside the product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-02 Create and edit an assistant](../../20-features/052-custom-assistant-builder/F052-02-create-and-edit-an-assistant.md)
 
 ## S52.05
@@ -54,21 +54,21 @@ revision: "f51d16e747"
 
 **Assistant name.** An assistant has a user-set name shown wherever it is listed or used.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-04 Identity: name, icon, colour and descriptions](../../20-features/052-custom-assistant-builder/F052-04-identity-name-icon-colour-and-descriptions.md)
 
 ## S52.07
 
 **Avatar or icon.** An assistant can carry an avatar, icon or colour that identifies it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-04 Identity: name, icon, colour and descriptions](../../20-features/052-custom-assistant-builder/F052-04-identity-name-icon-colour-and-descriptions.md)
 
 ## S52.08
 
 **Short description.** An assistant has a short description shown in lists.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-04 Identity: name, icon, colour and descriptions](../../20-features/052-custom-assistant-builder/F052-04-identity-name-icon-colour-and-descriptions.md)
 
 ## S52.09
@@ -82,7 +82,7 @@ revision: "f51d16e747"
 
 **Instructions.** An assistant has instructions that shape every conversation it runs.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-05 Instructions, starters and examples](../../20-features/052-custom-assistant-builder/F052-05-instructions-starters-and-examples.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-28
 
@@ -90,7 +90,7 @@ revision: "f51d16e747"
 
 **Conversation starters.** An assistant shows starter prompts a user can click to begin a conversation.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-05 Instructions, starters and examples](../../20-features/052-custom-assistant-builder/F052-05-instructions-starters-and-examples.md)
 
 ## S52.12
@@ -104,7 +104,7 @@ revision: "f51d16e747"
 
 **Reference-file upload.** A user can upload reference files that the assistant can read in every conversation.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-06 Knowledge: reference files and connected sources](../../20-features/052-custom-assistant-builder/F052-06-knowledge-reference-files-and-connected-sources.md)
 
 ## S52.14
@@ -125,42 +125,42 @@ revision: "f51d16e747"
 
 **Model preference.** An assistant can pin a preferred model that is used when it runs.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-07 Model and tool switches](../../20-features/052-custom-assistant-builder/F052-07-model-and-tool-switches.md)
 
 ## S52.17
 
 **Tool selection.** An assistant's configuration chooses which tools it may use.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-07 Model and tool switches](../../20-features/052-custom-assistant-builder/F052-07-model-and-tool-switches.md)
 
 ## S52.18
 
 **Web-search enablement.** An assistant's configuration can turn web search on or off for it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-07 Model and tool switches](../../20-features/052-custom-assistant-builder/F052-07-model-and-tool-switches.md)
 
 ## S52.19
 
 **Code-execution enablement.** An assistant's configuration can turn code execution on or off for it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-07 Model and tool switches](../../20-features/052-custom-assistant-builder/F052-07-model-and-tool-switches.md)
 
 ## S52.20
 
 **Media-generation enablement.** An assistant's configuration can turn image/media generation on or off for it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-07 Model and tool switches](../../20-features/052-custom-assistant-builder/F052-07-model-and-tool-switches.md)
 
 ## S52.21
 
 **Connector selection.** An assistant's configuration selects which connectors it can use.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-07 Model and tool switches](../../20-features/052-custom-assistant-builder/F052-07-model-and-tool-switches.md)
 
 ## S52.22
@@ -188,49 +188,49 @@ revision: "f51d16e747"
 
 **Sample prompts.** An assistant carries sample prompts shown to users.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-05 Instructions, starters and examples](../../20-features/052-custom-assistant-builder/F052-05-instructions-starters-and-examples.md)
 
 ## S52.26
 
 **Output-format examples.** An assistant carries output-format examples it follows.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-05 Instructions, starters and examples](../../20-features/052-custom-assistant-builder/F052-05-instructions-starters-and-examples.md)
 
 ## S52.27
 
 **Draft save.** A builder can save an assistant as a draft without publishing it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-09 Drafts, publishing and versions](../../20-features/052-custom-assistant-builder/F052-09-drafts-publishing-and-versions.md)
 
 ## S52.28
 
 **Publish.** A builder can publish an assistant so others (or they) can use the published version.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-09 Drafts, publishing and versions](../../20-features/052-custom-assistant-builder/F052-09-drafts-publishing-and-versions.md)
 
 ## S52.29
 
 **Version history.** An assistant keeps a version history the builder can browse.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-09 Drafts, publishing and versions](../../20-features/052-custom-assistant-builder/F052-09-drafts-publishing-and-versions.md)
 
 ## S52.30
 
 **Revert published version.** A builder can revert an assistant to an earlier published version.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-09 Drafts, publishing and versions](../../20-features/052-custom-assistant-builder/F052-09-drafts-publishing-and-versions.md)
 
 ## S52.31
 
 **Private access.** An assistant can be kept private to its creator.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-10 Who can use it (sharing)](../../20-features/052-custom-assistant-builder/F052-10-who-can-use-it-sharing.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-28
 
@@ -238,14 +238,14 @@ revision: "f51d16e747"
 
 **Named-user access.** A builder can share an assistant with named people.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-10 Who can use it (sharing)](../../20-features/052-custom-assistant-builder/F052-10-who-can-use-it-sharing.md)
 
 ## S52.33
 
 **Workspace access.** A builder can make an assistant available to everyone in their workspace/organization.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F052-10 Who can use it (sharing)](../../20-features/052-custom-assistant-builder/F052-10-who-can-use-it-sharing.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-28
 
@@ -274,7 +274,7 @@ revision: "f51d16e747"
 
 **Usage analytics.** A builder sees usage analytics for their assistant.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F052-11 Creator identity and usage](../../20-features/052-custom-assistant-builder/F052-11-creator-identity-and-usage.md)
 
 ## S52.38
@@ -288,7 +288,7 @@ revision: "f51d16e747"
 
 **Export or migration.** A user can export an assistant or migrate assistants in from/out to another product.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, VS Code missing, Chrome missing
 - Feature: [F052-12 Copy, move and retire](../../20-features/052-custom-assistant-builder/F052-12-copy-move-and-retire.md)
 
 ## S52.40

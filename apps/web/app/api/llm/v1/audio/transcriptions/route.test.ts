@@ -214,7 +214,7 @@ beforeEach(() => {
     userId: 'user-1',
     organizationId: null,
   });
-  mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mocks.assertTierUnitAllowance.mockResolvedValue({
     unit: 'transcription_seconds',
     hardLimit: null,
@@ -264,7 +264,7 @@ describe('POST /api/llm/v1/audio/transcriptions, managed usage accounting', () =
       userId: 'user-1',
       provider: TRANSCRIPTION_MODEL.provider,
       model: TRANSCRIPTION_MODEL.id,
-      planTier: 'pro',
+      planTier: 'premium',
     });
     expect(
       (mocks.reserve.mock.calls[0]![0] as { estimatedCostMicrousd: number }).estimatedCostMicrousd,
@@ -538,7 +538,7 @@ describe('POST /api/llm/v1/audio/transcriptions, on the Free monthly voice allow
   });
 
   it('keeps the paid reservation on the cost estimate, not the free allowance floor', async () => {
-    mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...new Uint8Array(59_996)]);
     providerReturns({ text: 'hello' });
 
@@ -591,7 +591,7 @@ describe('POST /api/llm/v1/audio/transcriptions, on the Free monthly voice allow
     };
     expect(body.error).toMatchObject({
       code: 'managed_api_plan_required',
-      requiredTier: 'pro',
+      requiredTier: 'premium',
       type: 'invalid_request_error',
     });
     expect(mocks.grantFree).not.toHaveBeenCalled();

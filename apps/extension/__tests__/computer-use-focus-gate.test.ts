@@ -14,6 +14,8 @@ type ScanModule0 = typeof import('../src/features/computer-use/cdpDriver');
 const focus = vi.hoisted(() => ({
   signature: null as string | null,
   fail: false,
+  // The focus is somewhere that cannot be read (a frame the extension cannot see into).
+  opaque: false,
   reads: 0,
   targetSignatures: new Map<string, string | null>(),
   targetReads: [] as BrowserTarget[],
@@ -26,7 +28,14 @@ vi.mock('../src/features/computer-use/cdpDriver', async (importOriginal) => ({
     if (focus.fail) return Promise.reject(new Error('the tab is gone'));
     return Promise.resolve(focus.signature);
   }),
+  readFocusedControl: vi.fn(() => {
+    focus.reads += 1;
+    if (focus.fail) return Promise.reject(new Error('the tab is gone'));
+    return Promise.resolve({ signature: focus.signature, unreadable: focus.opaque });
+  }),
   resolveIndexedElement: vi.fn(() => null),
+  // These tests are about the focused control and the download, not about taking payment.
+  pageHasPaymentSignal: vi.fn(async () => false),
   getTargetSignature: vi.fn((_tabId: number, target: BrowserTarget) => {
     focus.targetReads.push(target);
     if (focus.fail) return Promise.reject(new Error('the target changed'));
@@ -44,6 +53,7 @@ const { resolveApprovalRequirement } = await import('../src/features/computer-us
 beforeEach(() => {
   focus.signature = null;
   focus.fail = false;
+  focus.opaque = false;
   focus.reads = 0;
   focus.targetSignatures.clear();
   focus.targetReads.length = 0;
@@ -65,6 +75,69 @@ describe('native keyboard and gesture approval targets', () => {
       alwaysAsk: false,
     });
     expect(focus.reads).toBe(1);
+  });
+
+  it('lets keys that only move around the page through with no card, whatever holds focus', async () => {
+    for (const key of ['PageDown', 'PageUp', 'Tab', 'Escape']) {
+      focus.fail = true;
+      await expect(resolveApprovalRequirement(7, 'press_key', { key })).resolves.toEqual({
+        alwaysAsk: false,
+      });
+    }
+  });
+
+  it('lets arrows, Home and End through when the focus is the document, nothing, or a readable text field', async () => {
+    for (const key of ['End', 'Home', 'ArrowDown', 'ArrowLeft']) {
+      focus.signature = null;
+      await expect(resolveApprovalRequirement(7, 'press_key', { key })).resolves.toEqual({
+        alwaysAsk: false,
+      });
+      focus.signature = 'input||text|q|Search this site|Search this site';
+      await expect(resolveApprovalRequirement(7, 'press_key', { key })).resolves.toEqual({
+        alwaysAsk: false,
+      });
+    }
+  });
+
+  it('asks before an arrow, Home or End when the focus is a value control it cannot read', async () => {
+    const unnamed = [
+      'select|||||',
+      'div|slider|||',
+      'input||radio|||',
+      'input||range|||',
+      'div|listbox|||',
+    ];
+    for (const signature of unnamed) {
+      focus.signature = `${signature}|`;
+      await expect(
+        resolveApprovalRequirement(7, 'press_key', { key: 'ArrowDown' }),
+      ).resolves.toEqual({
+        alwaysAsk: true,
+        reason: 'unidentified_input',
+      });
+    }
+    // A frame it cannot see into, or a read that fails, is not "nothing is focused".
+    focus.signature = null;
+    focus.opaque = true;
+    await expect(resolveApprovalRequirement(7, 'press_key', { key: 'End' })).resolves.toEqual({
+      alwaysAsk: true,
+      reason: 'unidentified_input',
+    });
+    focus.opaque = false;
+    focus.fail = true;
+    await expect(resolveApprovalRequirement(7, 'press_key', { key: 'Home' })).resolves.toEqual({
+      alwaysAsk: true,
+      reason: 'unidentified_input',
+    });
+  });
+
+  it('leaves a value control it can read to the usual rules', async () => {
+    focus.signature = 'select||||Country|Country';
+    await expect(resolveApprovalRequirement(7, 'press_key', { key: 'ArrowDown' })).resolves.toEqual(
+      {
+        alwaysAsk: false,
+      },
+    );
   });
 
   it('asks before a key when the focused target cannot be read', async () => {

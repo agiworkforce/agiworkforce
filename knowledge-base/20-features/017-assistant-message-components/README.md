@@ -20,7 +20,7 @@ Every answer the assistant gives shows up as a message with its own set of tools
 | [F017-01](F017-01-who-answered-and-live-status.md) | Who answered and live status | built | built | built | built | built | built |
 | [F017-02](F017-02-work-and-sources-shown-under-the-answer.md) | Work and sources shown under the answer | built | built | built | partly | partly | built |
 | [F017-03](F017-03-files-images-video-and-widgets-the-answer-made.md) | Files, images, video and widgets the answer made | partly | partly | partly | partly | no | partly |
-| [F017-04](F017-04-follow-up-suggestions.md) | Follow-up suggestions | partly | partly | partly | no | n/a | no |
+| [F017-04](F017-04-follow-up-suggestions.md) | Follow-up suggestions | partly | partly | built | no | n/a | no |
 | [F017-05](F017-05-copy-read-aloud-share-export-and-save.md) | Copy, read aloud, share, export and save | partly | partly | partly | partly | partly | partly |
 | [F017-06](F017-06-regenerate-retry-continue-branch-and-answer-versio.md) | Regenerate, retry, continue, branch and answer versions | built | built | built | partly | partly | partly |
 | [F017-07](F017-07-rewrite-the-answer-shorter-longer-tone-and-revise.md) | Rewrite the answer (shorter, longer, tone) and revise a selected part | no | no | partly | no | no | no |

@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use tokio::time::sleep;
 
 use agiworkforce_model_registry::{
-    resolve_auto_route, AutoRouteDecision, AutoRoutingRequest,
+    current_plan_key, resolve_auto_route, AutoRouteDecision, AutoRoutingRequest,
     RoutingTaskType as RegistryRoutingTaskType, TrustMode,
 };
 
@@ -492,7 +492,7 @@ pub enum RoutingStrategy {
     #[serde(rename = "auto-economy")]
     AutoEconomy, // Cost-optimized: Best value models (Hobby plan)
     #[serde(rename = "auto-balanced")]
-    AutoBalanced, // Quality/cost balance: Balanced models (Pro plan)
+    AutoBalanced, // Quality/cost balance: Balanced models (Premium plan)
     #[serde(rename = "auto-premium")]
     AutoPremium, // Performance-optimized: Best models (Max plan)
     CostOptimized,
@@ -506,7 +506,7 @@ pub struct RouterPreferences {
     pub model: Option<String>,
     pub strategy: RoutingStrategy,
     pub context: Option<RouterContext>,
-    pub prefer_cloud_credits: bool, // When true, prioritize ManagedCloud for Pro/Max users
+    pub prefer_cloud_credits: bool, // When true, prioritize ManagedCloud for Premium/Max users
     /// TRUST BOUNDARY: when true (pure Local mode), candidate selection must NEVER
     /// yield `Provider::ManagedCloud`, a Local chat must not cross into AGI cloud.
     pub local_only: bool,
@@ -580,6 +580,15 @@ fn effective_trust_mode(preferences: &RouterPreferences) -> Option<TrustMode> {
     )
 }
 
+/// The Auto strategy a plan gets when the request names none.
+pub(crate) fn auto_strategy_for_plan(plan_tier: Option<&str>) -> RoutingStrategy {
+    match plan_tier.map(current_plan_key) {
+        Some("free" | "basic" | "hobby" | "standard") => RoutingStrategy::AutoEconomy,
+        Some("premium" | "professional") => RoutingStrategy::AutoBalanced,
+        _ => RoutingStrategy::AutoPremium,
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct RouteCandidate {
     pub provider: Provider,
@@ -620,7 +629,7 @@ pub struct RouterContext {
     #[serde(default)]
     pub cost_priority: CostPriority,
     #[serde(default)]
-    /// 'free', 'basic', 'pro', 'max', 'enterprise'. Legacy 'hobby' is still
+    /// 'free', 'basic', 'premium', 'max', 'ultra', 'enterprise'. Legacy 'hobby' is still
     /// accepted below, it comes from `plan_name` on subscription rows persisted
     /// in local sqlite before the 2026-07-02 hobby→basic rename, not from the
     /// `PlanTier` enum (which already aliases it), so it must be matched here too.
@@ -657,7 +666,7 @@ impl Default for RouterContext {
             requires_vision: false,
             token_estimate: 0,
             cost_priority: CostPriority::Balanced,
-            plan_tier: "pro".to_string(),
+            plan_tier: "premium".to_string(),
             intent_type: None,
             model_category: None,
             selected_model: None,
@@ -1882,17 +1891,7 @@ impl LLMRouter {
                 },
             ],
             RoutingStrategy::Auto => {
-                // Auto maps to different strategies based on plan tier
-                let strategy = if matches!(
-                    plan_tier,
-                    Some("free") | Some("basic") | Some("hobby") | Some("standard")
-                ) {
-                    RoutingStrategy::AutoEconomy
-                } else if matches!(plan_tier, Some("pro") | Some("professional")) {
-                    RoutingStrategy::AutoBalanced
-                } else {
-                    RoutingStrategy::AutoPremium
-                };
+                let strategy = auto_strategy_for_plan(plan_tier);
                 self.strategy_order(task, registry_task, strategy, plan_tier, trust_mode)
             }
             RoutingStrategy::AutoEconomy

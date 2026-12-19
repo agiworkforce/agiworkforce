@@ -1,5 +1,16 @@
 # Current ecosystem review, 2026-09-29
 
+> Historical as of 2026-09-29, checked 2026-12-12. This is a dated record of one
+> review pass against the `work/billing-e2e` snapshot, not a list of open work,
+> and its "In progress" status below is superseded. Its source baseline is no
+> longer main. Open defects from it live in `audit/registers/known-flaws.md` and
+> `audit/prior-audits/active-issues-register.md` (for example `AGI-34`, the
+> open mounted and live stalled-run checks). The 16 `SEP29-*` criteria in the
+> table below are proposals with no ledger item yet; they stay here until the
+> founder accepts or declines each. Several rows in the issue table below (for example the
+> CLI continue-session, MCP read cache and Chrome WebMCP checkbox findings) have
+> no known-flaws row by name; a missing row is not proof the defect is fixed.
+
 Status: In progress. Owner: Founder + product/platform reviewers.
 
 **The entire codebase has not been read.** This pass records semantic reading

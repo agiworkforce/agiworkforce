@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Study-mode entry.** A Study entry point starts a tutoring session that changes how the model teaches.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code partial, Chrome missing
 - Seen in a real run: Web FAIL
 - Feature: [F038-01 Start a study session](../../20-features/038-learning-and-study-products/F038-01-start-a-study-session.md)
 
@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Learning-goal setup.** The user states what they want to learn before a session starts.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F038-01 Start a study session](../../20-features/038-learning-and-study-products/F038-01-start-a-study-session.md)
 
@@ -31,7 +31,7 @@ revision: "f51d16e747"
 
 **Subject selection.** The user picks the subject to study.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F038-01 Start a study session](../../20-features/038-learning-and-study-products/F038-01-start-a-study-session.md)
 
@@ -39,7 +39,7 @@ revision: "f51d16e747"
 
 **Level or background selection.** The user sets their level or background and the tutor adapts to it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F038-01 Start a study session](../../20-features/038-learning-and-study-products/F038-01-start-a-study-session.md)
 
@@ -47,7 +47,7 @@ revision: "f51d16e747"
 
 **Course-material intake.** The user can give course material (notes, syllabus, slides) for the tutor to teach from.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-02 Course material for the session](../../20-features/038-learning-and-study-products/F038-02-course-material-for-the-session.md)
 
 ## S38.06
@@ -61,56 +61,56 @@ revision: "f51d16e747"
 
 **Personalized study plan.** The product builds a personalised study plan.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-03 Study plan and diagnostic](../../20-features/038-learning-and-study-products/F038-03-study-plan-and-diagnostic.md)
 
 ## S38.08
 
 **Lesson sequence.** Learning proceeds through a sequence of lessons or steps.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-04 Guided teaching style](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 
 ## S38.09
 
 **Socratic question flow.** The tutor guides with questions instead of giving the answer.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI partial, VS Code partial, Chrome missing
 - Feature: [F038-04 Guided teaching style](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 
 ## S38.10
 
 **Hint progression.** Hints are revealed progressively when the learner is stuck.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI partial, VS Code partial, Chrome missing
 - Feature: [F038-04 Guided teaching style](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 
 ## S38.11
 
 **Worked examples.** The tutor shows worked examples.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI partial, VS Code partial, Chrome missing
 - Feature: [F038-04 Guided teaching style](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 
 ## S38.12
 
 **Interactive explanations.** Explanations are interactive (the learner manipulates or explores them).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-04 Guided teaching style](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 
 ## S38.13
 
 **Visual demonstrations.** Concepts are shown with visual demonstrations.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-04 Guided teaching style](../../20-features/038-learning-and-study-products/F038-04-guided-teaching-style.md)
 
 ## S38.14
 
 **Practice questions.** The learner gets practice questions on the topic.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Seen in a real run: Web BLOCKED
 - Feature: [F038-05 Practice questions and answer feedback](../../20-features/038-learning-and-study-products/F038-05-practice-questions-and-answer-feedback.md)
 
@@ -118,7 +118,7 @@ revision: "f51d16e747"
 
 **Multiple-choice questions.** Multiple-choice questions can be answered by choosing an option.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-06 Quiz question types and quiz editing](../../20-features/038-learning-and-study-products/F038-06-quiz-question-types-and-quiz-editing.md)
 
 ## S38.16
@@ -132,7 +132,7 @@ revision: "f51d16e747"
 
 **Short-answer questions.** Short-answer questions accept typed answers and are graded.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-06 Quiz question types and quiz editing](../../20-features/038-learning-and-study-products/F038-06-quiz-question-types-and-quiz-editing.md)
 
 ## S38.18
@@ -146,56 +146,56 @@ revision: "f51d16e747"
 
 **Answer explanations.** Each answer comes with an explanation.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-05 Practice questions and answer feedback](../../20-features/038-learning-and-study-products/F038-05-practice-questions-and-answer-feedback.md)
 
 ## S38.20
 
 **Per-question feedback.** Each question gets feedback on whether and why the answer was right.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-05 Practice questions and answer feedback](../../20-features/038-learning-and-study-products/F038-05-practice-questions-and-answer-feedback.md)
 
 ## S38.21
 
 **Quiz editing.** The user can edit a generated quiz.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-06 Quiz question types and quiz editing](../../20-features/038-learning-and-study-products/F038-06-quiz-question-types-and-quiz-editing.md)
 
 ## S38.22
 
 **Flashcard generation.** The product generates flashcards on a topic or from material.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-07 Flashcards](../../20-features/038-learning-and-study-products/F038-07-flashcards.md)
 
 ## S38.23
 
 **Flashcard editing.** The user can edit flashcards.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-07 Flashcards](../../20-features/038-learning-and-study-products/F038-07-flashcards.md)
 
 ## S38.24
 
 **Flip-card interaction.** Flashcards flip between front and back.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-07 Flashcards](../../20-features/038-learning-and-study-products/F038-07-flashcards.md)
 
 ## S38.25
 
 **Known/practice classification.** The learner marks cards as known or needing practice.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-07 Flashcards](../../20-features/038-learning-and-study-products/F038-07-flashcards.md)
 
 ## S38.26
 
 **Shuffle.** Cards or questions can be shuffled.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-07 Flashcards](../../20-features/038-learning-and-study-products/F038-07-flashcards.md)
 
 ## S38.27
@@ -216,14 +216,14 @@ revision: "f51d16e747"
 
 **Spoken-explanation feedback.** The learner explains a concept aloud and gets feedback.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-09 Spoken explanation and language exercises](../../20-features/038-learning-and-study-products/F038-09-spoken-explanation-and-language-exercises.md)
 
 ## S38.30
 
 **Language-learning exercises.** Language-learning exercises are offered.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-09 Spoken explanation and language exercises](../../20-features/038-learning-and-study-products/F038-09-spoken-explanation-and-language-exercises.md)
 
 ## S38.31
@@ -251,12 +251,12 @@ revision: "f51d16e747"
 
 **Print and share study materials.** Study materials (quizzes, cards, guides) can be printed or shared.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-11 Print and share study materials](../../20-features/038-learning-and-study-products/F038-11-print-and-share-study-materials.md)
 
 ## S38.35
 
 **Source-based follow-up after completing a quiz.** After a quiz, the learner can follow up with questions grounded in the source material.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F038-12 Follow-up questions after a quiz](../../20-features/038-learning-and-study-products/F038-12-follow-up-questions-after-a-quiz.md)

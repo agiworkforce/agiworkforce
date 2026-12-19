@@ -165,7 +165,7 @@ describe('dev accounts command', () => {
   });
 
   it.each([
-    ['reset', ['reset', 'pro']],
+    ['reset', ['reset', 'premium']],
     ['list', ['list']],
   ])('refuses %s with a live Stripe key before loading commands', async (_name, argv) => {
     const loadCommands = vi.fn(async () => commands());
@@ -183,7 +183,7 @@ describe('dev accounts command', () => {
   it('runs the named command once the environment is local', async () => {
     const loaded = commands();
     const exit = await runDevAccounts(
-      ['reset', 'pro'],
+      ['reset', 'premium'],
       LOCAL_ENV,
       async () => loaded,
       () => undefined,
@@ -192,7 +192,7 @@ describe('dev accounts command', () => {
     expect(exit).toBe(0);
     expect(loaded.reset).toHaveBeenCalledWith(
       expect.objectContaining({ databaseHost: '127.0.0.1' }),
-      'pro',
+      'premium',
       expect.any(Function),
     );
   });
@@ -219,8 +219,8 @@ describe('dev accounts catalog', () => {
       expect(account?.plan).toBe(plan);
       expect(account?.billing).toBe('manual');
     }
-    expect(findDevAccount(slugOfPlan('max_15x'))?.purpose).toContain(
-      BILLING_PLAN_PRICING.max_15x.label,
+    expect(findDevAccount(slugOfPlan('ultra'))?.purpose).toContain(
+      BILLING_PLAN_PRICING.ultra.label,
     );
   });
 

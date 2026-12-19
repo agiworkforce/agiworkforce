@@ -367,13 +367,13 @@ revision: "f51d16e747"
 
 ## GAP-F008-07-NOTBUILT
 
-**Date, time, zone and colour pickers: not built on VS Code**
+**Date, time, zone and colour pickers: not built on VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code
+- Apps: VS Code, Chrome
 - Features: [F008-07](../../20-features/008-basic-interactive-elements/F008-07-date-time-zone-and-colour-pickers.md)
 - Requirement items: S8.25, S8.26, S8.28
-- Detail: VS Code: S8.25, S8.26, S8.28
+- Detail: VS Code: S8.25, S8.26, S8.28; Chrome: S8.28
 
 ## GAP-F008-08-01
 

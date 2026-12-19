@@ -74,6 +74,22 @@ nothing is left.
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
+## S84.16: Sound effects.
+
+- Done when: The user can turn interface sound effects on or off.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | partial | only the agent-notification sound is switchable; no general interface sound effects toggle | only the agent-notification sound is switchable; no general interface sound effects toggle |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/desktop-host/components/DesktopSettingsSection.tsx:508-513`, `apps/desktop/electron/agentNotifications.ts:279-279`
+
 ## S84.19: Quiet hours.
 
 - Done when: The user can set quiet hours during which notifications are held.

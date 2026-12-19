@@ -53,7 +53,7 @@ function toggle(isActive: boolean): NextRequest {
 }
 
 beforeEach(() => {
-  mocks.planTier.mockResolvedValue('pro');
+  mocks.planTier.mockResolvedValue('premium');
   mocks.setEnabled.mockResolvedValue({ id: 'task-1' });
 });
 
@@ -63,13 +63,13 @@ describe('PATCH /api/schedules/[id]', () => {
     const response = await PATCH(toggle(true), context);
     expect(response.status).toBe(200);
     expect(mocks.setEnabled).toHaveBeenCalledWith({}, 'user-1', 'task-1', true, {
-      planTier: 'pro',
+      planTier: 'premium',
     });
   });
 
   it('answers a resume over the plan allowance with the create route refusal', async () => {
     mocks.setEnabled.mockRejectedValueOnce(
-      new ScheduleLimitError('Pro plans can have up to 10 scheduled tasks.', 'pro', 10),
+      new ScheduleLimitError('Premium plans can have up to 10 scheduled tasks.', 'premium', 10),
     );
     const response = await PATCH(toggle(true), context);
     expect(response.status).toBe(403);

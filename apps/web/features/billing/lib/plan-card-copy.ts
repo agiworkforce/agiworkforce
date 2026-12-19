@@ -59,7 +59,7 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   ],
   // No usage claim: Free is more generous than Basic and Premium in their
   // shorter windows until the plan numbers are revised (D-2026-12-02-05).
-  pro: ['proFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
+  premium: ['premiumFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
   max: [
     'cardExtendedUsage',
     'cardFlagshipModels',
@@ -67,10 +67,10 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
     'cardHigherChats',
     'cardExpandedScheduling',
   ],
-  max_15x: [
+  ultra: [
     'noSessionLimit',
     'cardHighestUsage',
-    'max15xFeature3',
+    'ultraFeature3',
     'cardLargestStorage',
     'cardHighestChats',
     'cardExpandedScheduling',
@@ -88,9 +88,9 @@ const ENTERPRISE_GOVERNANCE_FEATURE =
 const TIER_BODY_KEYS = {
   free: 'freeTierBody',
   basic: 'basicTierBody',
-  pro: 'proTierBody',
+  premium: 'premiumTierBody',
   max: 'maxTierBody',
-  max_15x: 'max15xTierBody',
+  ultra: 'ultraTierBody',
   team: 'teamTierBody',
 } as const satisfies Record<Exclude<PlanCard, 'enterprise'>, string>;
 
@@ -221,14 +221,14 @@ export function individualPlanFeatures(
         planCodeFeatureLabel('basic'),
         t('basicFeature3'),
       ]);
-    case 'pro':
+    case 'premium':
       return presentCopy([
-        ...usageComparisonCopy('pro', t),
-        t('proFeature5'),
-        projectsWithStorageFeature('pro', t),
-        concurrencyFeature('pro', 'proFeature2', t),
-        scheduledTasksAndSandboxesFeature('pro', t),
-        planCodeFeatureLabel('pro'),
+        ...usageComparisonCopy('premium', t),
+        t('premiumFeature5'),
+        projectsWithStorageFeature('premium', t),
+        concurrencyFeature('premium', 'premiumFeature2', t),
+        scheduledTasksAndSandboxesFeature('premium', t),
+        planCodeFeatureLabel('premium'),
       ]);
     case 'max':
       return presentCopy([
@@ -239,14 +239,14 @@ export function individualPlanFeatures(
         scheduledTasksAndSandboxesFeature('max', t),
         planCodeFeatureLabel('max'),
       ]);
-    case 'max_15x':
+    case 'ultra':
       return presentCopy([
-        ...usageComparisonCopy('max_15x', t),
-        t('max15xFeature3'),
-        projectsAndStorageFeature('max_15x', 'max15xFeature4', t),
-        concurrencyFeature('max_15x', 'max15xFeature5', t),
-        scheduledTasksAndSandboxesFeature('max_15x', t),
-        planCodeFeatureLabel('max_15x'),
+        ...usageComparisonCopy('ultra', t),
+        t('ultraFeature3'),
+        projectsAndStorageFeature('ultra', 'ultraFeature4', t),
+        concurrencyFeature('ultra', 'ultraFeature5', t),
+        scheduledTasksAndSandboxesFeature('ultra', t),
+        planCodeFeatureLabel('ultra'),
       ]);
   }
 }
@@ -350,12 +350,12 @@ export function planCtaLabel(plan: SelfServePaidPlanTier, t: PricingT): string {
   switch (plan) {
     case 'basic':
       return t('basicCta');
-    case 'pro':
-      return t('proCta', { plan: BILLING_PLAN_PRICING.pro.label });
+    case 'premium':
+      return t('premiumCta', { plan: BILLING_PLAN_PRICING.premium.label });
     case 'max':
       return t('maxCta', { plan: BILLING_PLAN_PRICING.max.label });
-    case 'max_15x':
-      return t('max15xCta', { plan: BILLING_PLAN_PRICING.max_15x.label });
+    case 'ultra':
+      return t('ultraCta', { plan: BILLING_PLAN_PRICING.ultra.label });
     case 'team':
       return t('teamCta');
   }
@@ -363,7 +363,7 @@ export function planCtaLabel(plan: SelfServePaidPlanTier, t: PricingT): string {
 
 export function pricingUsageExplainer(t: PricingT): string {
   return `${t('usageWindowsExplainer', {
-    sessionExemptPlan: BILLING_PLAN_PRICING.max_15x.label,
+    sessionExemptPlan: BILLING_PLAN_PRICING.ultra.label,
     freePlan: BILLING_PLAN_PRICING.free.label,
     freeHours: shortWindowHoursFor(MANAGED_USAGE_LIMITS.free),
   })} ${t('flagshipShare', {

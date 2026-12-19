@@ -37,7 +37,7 @@ describe('the cloud computer flag', () => {
       cloudComputerAllowed({ evaluations: evaluation('on', 'user_override'), planTier: 'max' }),
     ).toBe(true);
     expect(
-      cloudComputerAllowed({ evaluations: evaluation('on', 'user_override'), planTier: 'max_15x' }),
+      cloudComputerAllowed({ evaluations: evaluation('on', 'user_override'), planTier: 'ultra' }),
     ).toBe(true);
     expect(cloudComputerAllowed({ evaluations: evaluation('on', 'rule'), planTier: 'max' })).toBe(
       false,
@@ -52,7 +52,7 @@ describe('the cloud computer flag', () => {
   });
 
   it('never admits a Free, Premium, Local or BYOK plan, even with the override', () => {
-    for (const plan of ['free', 'pro', 'basic', 'local-only', 'byok', null]) {
+    for (const plan of ['free', 'premium', 'basic', 'local-only', 'byok', null]) {
       expect(
         cloudComputerAllowed({ evaluations: evaluation('on', 'user_override'), planTier: plan }),
         String(plan),
