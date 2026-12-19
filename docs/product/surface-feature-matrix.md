@@ -121,7 +121,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Policy effects | not in the feature registry | Present | Present | Unverified | Present | Unverified | Unverified | Present |
 | Model restrictions | not in the feature registry | Present | Unverified | Unverified | Present | Present | Unverified | Present |
 | Connector restrictions | not in the feature registry | Present | Present | Unverified | Absent | Present | Absent | Present |
-| Sharing restrictions | not in the feature registry | Present | Unverified | Present | Absent | Absent | Absent | Present |
+| Sharing restrictions | not in the feature registry | Present | Unverified | Present | Absent | Absent | Present | Present |
 | Audit visibility | not in the feature registry | Present | Absent | Absent | Present | Absent | Absent | Present |
 | Managed-compute restrictions | not in the feature registry | Present | Present | Present | Unverified | Unverified | Unverified | Present |
 | Administration | not in the feature registry | Present | Absent | Present | Absent | Absent | Absent | Present |
@@ -688,7 +688,7 @@ this document.
 - **mobile**: present. `apps/mobile/app/(app)/settings/shared-links.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 2 mapped (2 n/a). Verified: no record.
 - **cli**: absent. Nothing under apps/cli/src creates a share link. Ledger: 2 mapped (2 missing). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src creates a share link. Ledger: 2 mapped (2 n/a). Verified: no record.
-- **chrome**: absent. Nothing under apps/extension/src creates a share link. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **chrome**: present. `apps/extension/src/features/cloud-bridge/shareClient.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/share/[token]/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 2 mapped (2 n/a). Verified: no record.
 
 ### Audit visibility

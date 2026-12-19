@@ -4181,7 +4181,11 @@
           "absent": "Nothing under apps/extension-vscode/src creates a share link."
         },
         "chrome": {
-          "absent": "Nothing under apps/extension/src creates a share link."
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/cloud-bridge/shareClient.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
         },
         "api": {
           "reach": {
@@ -4192,6 +4196,10 @@
         }
       },
       "ledgerDisagreements": {
+        "chrome": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
         "mobile": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
