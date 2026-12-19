@@ -9,6 +9,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { requireStepUp } from '@/lib/server/step-up-auth';
 import { emitIdentitySecurityEvent } from '@/lib/services/identity-events';
+import { revokeSignedOutPushDelivery } from '@/lib/services/push-notification-service';
 import { resolveSessionsPrincipal } from './session-principal';
 import type { IdentitySession } from '@agiworkforce/identity';
 import { getIdentityProvider } from '@/lib/server/identity';
@@ -145,7 +146,7 @@ async function endSessionsPastLifetime(
   now: number,
 ): Promise<{
   live: IdentitySession[];
-  endedCount: number;
+  endedIds: string[];
   bounds: SessionLifetimeBound[];
   effectiveStarts: Map<string, number>;
 }> {
@@ -176,14 +177,14 @@ async function endSessionsPastLifetime(
     bounds.add(bound);
   }
   if (expired.length === 0) {
-    return { live: sessions, endedCount: 0, bounds: [], effectiveStarts };
+    return { live: sessions, endedIds: [], bounds: [], effectiveStarts };
   }
 
   const outcome = await revokeInBatches(identity, expired);
   const ended = new Set([...outcome.ended, ...outcome.alreadyGone]);
   return {
     live: sessions.filter((session) => !ended.has(session.id)),
-    endedCount: ended.size,
+    endedIds: [...ended],
     bounds: [...bounds],
     effectiveStarts,
   };
@@ -197,12 +198,20 @@ async function handleList(request: NextRequest) {
   const identity = getIdentityProvider();
   const { sessions, totalCount, truncated } = await listActiveIdentitySessions(identity, userId);
 
-  const { live, endedCount, bounds, effectiveStarts } = await endSessionsPastLifetime(
+  const { live, endedIds, bounds, effectiveStarts } = await endSessionsPastLifetime(
     identity,
     userId,
     sessions,
     Date.now(),
   );
+  const endedCount = endedIds.length;
+  const lifetimeSource = bounds.map((bound) => SESSION_LIFETIME_AUDIT_SOURCE[bound]).join(',');
+  await revokeSignedOutPushDelivery(db, {
+    userId,
+    scope: { kind: 'sessions', sessionIds: endedIds },
+    request,
+    source: lifetimeSource,
+  });
   const devices = await readSessionDevices(db, userId);
 
   const projected = live
@@ -225,7 +234,7 @@ async function handleList(request: NextRequest) {
       eventType: 'session_revoked',
       request,
       detail: {
-        source: bounds.map((bound) => SESSION_LIFETIME_AUDIT_SOURCE[bound]).join(','),
+        source: lifetimeSource,
         resourceType: 'session',
         count: endedCount,
       },
@@ -268,6 +277,13 @@ async function handleRevokeAll(request: NextRequest) {
   const settled = result.ended.length + result.alreadyGone.length;
 
   if (result.failed.length > 0 || result.incomplete) {
+    // Only the sessions that ended: a phone whose revoke failed is still signed in.
+    await revokeSignedOutPushDelivery(db, {
+      userId,
+      scope: { kind: 'sessions', sessionIds: [...result.ended, ...result.alreadyGone] },
+      request,
+      source: 'revoke_all_sessions',
+    });
     logger.error(
       {
         userId,
@@ -299,8 +315,20 @@ async function handleRevokeAll(request: NextRequest) {
     revokedIds.push(currentSession.id);
   }
 
+  const pushRegistrationsRevoked = await revokeSignedOutPushDelivery(db, {
+    userId,
+    scope: { kind: 'all' },
+    request,
+    source: 'revoke_all_sessions',
+  });
+
   logger.info(
-    { userId, revokedCount: revokedIds.length, alreadyGoneCount: result.alreadyGone.length },
+    {
+      userId,
+      revokedCount: revokedIds.length,
+      alreadyGoneCount: result.alreadyGone.length,
+      pushRegistrationsRevoked,
+    },
     'All active sessions revoked',
   );
 

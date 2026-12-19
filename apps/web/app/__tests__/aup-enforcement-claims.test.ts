@@ -216,7 +216,9 @@ describe('Q-7 · the sandbox description matches what the runtime provisions', (
   it('claims a per-session extra host allowlist because extraHosts is validated and applied', () => {
     expect(AUP_PROSE).toContain('add up to ten of your own hostnames to that allowlist');
     expect(EGRESS_HOSTS).toContain('export const MAX_EXTRA_EGRESS_HOSTS = 10;');
-    expect(RUNTIME).toContain('for (const host of extraHosts ?? []) hosts.add(host);');
+    expect(RUNTIME).toMatch(
+      /for \(const host of extraHosts \?\? \[\]\) \{[^}]*if \(isWildcardHost\(host\)\) continue;\s*hosts\.add\(host\);/,
+    );
   });
 
   it('claims the provider-credential proxy stays reachable under none because it is always allowed', () => {

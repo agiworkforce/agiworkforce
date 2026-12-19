@@ -244,13 +244,13 @@ commit `.env`, `.env.local`, signing credentials, or provider secrets.
 
 | Surface          | Contract                                 | Local loading                                   |
 | ---------------- | ---------------------------------------- | ----------------------------------------------- |
-| Desktop          | `apps/desktop/.env.example`              | Vite loads `apps/desktop/.env.local`            |
+| Desktop          | `apps/desktop/.env.example`              | Vite loads `VITE_` keys from `.env.local`       |
 | Web              | `apps/web/.env.example`                  | Next.js loads `apps/web/.env.local`             |
 | Mobile           | `apps/mobile/.env.example`               | Expo loads `.env.local`; EAS uses EAS envs      |
 | Chrome extension | `apps/extension/.env.example`            | Vite loads `apps/extension/.env.local`          |
 | CLI              | `apps/cli/.env.example`                  | Reads process environment; does not load `.env` |
-| Signaling        | `services/signaling-server/.env.example` | Loads `services/signaling-server/.env` locally  |
-| Upload scanner   | `services/upload-scanner/.env.example`   | Fly secrets; `docker run --env-file` locally    |
+| Signaling        | `services/signaling-server/.env.example` | Loads `.env.local`, then `.env`, locally        |
+| Upload scanner   | `services/upload-scanner/.env.example`   | `pnpm start` loads `.env.local`; Fly secrets    |
 
 ```bash
 # Reads process.env only and prints key names, never values.

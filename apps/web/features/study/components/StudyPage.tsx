@@ -73,7 +73,7 @@ export function StudyPage({
   createConversation = createConversationForStudy,
 }: StudyPageProps) {
   const router = useRouter();
-  const { conversations, deleteConversation } = useConversations();
+  const { conversations, deleteConversation, updateConversation } = useConversations();
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const [topic, setTopic] = useState('');
   const [mode, setMode] = useState<StudyMode>('learn');
@@ -109,7 +109,16 @@ export function StudyPage({
       const conversationId = projectId
         ? await createConversation(title, { projectId })
         : await createConversation(title);
-      const session = await api.start({ conversationId, topic: normalizedTopic, mode, level });
+      let session: StudySession;
+      try {
+        session = await api.start({ conversationId, topic: normalizedTopic, mode, level });
+      } catch (cause) {
+        // The study row never existed, so the empty chat made for it is put
+        // away rather than left titled in the history. A failed archive keeps
+        // the start error in front of the user; the chat stays restorable.
+        void updateConversation(conversationId, { archived: true });
+        throw cause;
+      }
       if (withPlan) {
         useChatStore
           .getState()

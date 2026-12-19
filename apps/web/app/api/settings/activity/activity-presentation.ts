@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { escapeLikeText } from '@/lib/server/sql-like-pattern';
+
 /**
  * What the account's audit rows mean, in the reader's language.
  *
@@ -134,10 +136,6 @@ function sentenceForEndpoint(endpoint: string | null): string | null {
   return best?.sentence ?? null;
 }
 
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, '\\$&');
-}
-
 /**
  * The SQL twin of presentActivity's recognition rules, built from the same
  * maps so the rows a reader can be shown are exactly the rows a query selects.
@@ -150,7 +148,9 @@ export function presentableAuditRowClause(params: unknown[]): string {
   const eventTypes = `$${params.length}::text[]`;
   params.push(Object.keys(ENDPOINT_SENTENCES));
   const endpoints = `$${params.length}::text[]`;
-  params.push(ENDPOINT_PREFIX_SENTENCES.map(([prefix]) => `${escapeLikePattern(prefix)}%`));
+  // `like any` takes no ESCAPE clause, so this relies on backslash being the
+  // default escape, which is the one escapeLikeText writes.
+  params.push(ENDPOINT_PREFIX_SENTENCES.map(([prefix]) => `${escapeLikeText(prefix)}%`));
   const prefixes = `$${params.length}::text[]`;
   const path = `split_part(sal.endpoint, '?', 1)`;
   return `(sal.event_type = any(${eventTypes}) or ${path} = any(${endpoints}) or ${path} like any(${prefixes}))`;

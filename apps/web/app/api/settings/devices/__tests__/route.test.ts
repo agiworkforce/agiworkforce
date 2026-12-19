@@ -799,12 +799,20 @@ describe('reporting a device lost', () => {
     );
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      loggedOutEverywhere: { ended: 1, failed: 0, incomplete: false },
-    });
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body['loggedOutEverywhere']).toEqual({ ended: 1, failed: 0, incomplete: false });
     expect(mockRevokeSession).toHaveBeenCalledWith('sess_elsewhere');
     expect(mockRevokeSession).not.toHaveBeenCalledWith('sess_current');
     expect(executedSql('update device_refresh_tokens')).toBe(true);
+    const pushStatements = mockQuery.mock.calls.filter(([sql]) =>
+      /update public\.mobile_devices\s+set push_token = null/.test(String(sql)),
+    );
+    expect(pushStatements).toEqual([
+      [
+        expect.stringContaining('identity_session_id = any($2::text[])'),
+        ['user-1', ['sess_elsewhere']],
+      ],
+    ]);
   });
 
   it('leaves an ordinary unlink exactly as it was: revoked, not compromised', async () => {

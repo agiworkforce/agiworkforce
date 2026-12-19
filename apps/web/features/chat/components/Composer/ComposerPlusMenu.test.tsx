@@ -312,7 +312,8 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(row).toBeInTheDocument();
     // The same fragment the AGI Work bar popover asserts: one row component.
     expect(row.className).toContain('items-center gap-3 rounded-lg py-2 pe-3');
-    expect(screen.getByRole('menuitem', { name: 'Browse connectors' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Browse connectors' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Add custom connector' })).toBeInTheDocument();
   });
 
@@ -435,7 +436,7 @@ describe('ComposerPlusMenu, chat mode', () => {
     window.location.hash = '';
     const { props } = renderMenu({ connectorsSubmenuOpen: true });
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Browse connectors' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage connectors' }));
 
     expect(window.location.hash).toBe('#settings/customize-connectors');
     expect(props.onOpenSettings).toHaveBeenCalledWith('connectors');
@@ -772,7 +773,7 @@ describe('ComposerPlusMenu while connectors are coming soon', () => {
     expect(row).toBeDisabled();
     fireEvent.click(row);
     expect(props.onToggleConnectorsSubmenu).not.toHaveBeenCalled();
-    expect(screen.queryByRole('menuitem', { name: 'Browse connectors' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Manage connectors' })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('menuitem', { name: 'Add custom connector' }),
     ).not.toBeInTheDocument();
@@ -873,7 +874,7 @@ describe('ComposerPlusMenu with selective release', () => {
     expect(screen.queryByRole('menuitemcheckbox', { name: 'Gmail' })).toBeNull();
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Notion' }));
     expect(props.onSetConnectorEnabled).toHaveBeenCalledWith('notion', false);
-    expect(screen.getByRole('menuitem', { name: 'Browse connectors' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
   });
   it('filters unreleased connectors out of the work palette', () => {

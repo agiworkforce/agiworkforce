@@ -5,6 +5,7 @@ import {
   DB_QUERY_TIMEOUT_MS,
   DB_STATEMENT_TIMEOUT_MS,
 } from './constants.js';
+import { signalingDatabaseUrl } from './database-url.js';
 import { queryWithStatementTimeout } from './db-query.js';
 import { withinDeadline } from './deadline.js';
 import { logger } from './logger.js';
@@ -33,7 +34,10 @@ export interface SignalingSession {
 
 type RawDbError = { code?: string; message?: string };
 
-const databaseUrl = process.env['NEON_DATABASE_URL'] ?? process.env['DATABASE_URL'];
+const databaseUrl = signalingDatabaseUrl({
+  NEON_DATABASE_URL: process.env['NEON_DATABASE_URL'],
+  DATABASE_URL: process.env['DATABASE_URL'],
+});
 
 if (!databaseUrl) {
   throw new Error(

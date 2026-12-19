@@ -62,7 +62,6 @@
     "developers/webhooks/[endpointId]/test",
     "download",
     "github/install",
-    "github/installations",
     "llm/v1/chat/completions/runs/[runId]/resume/stream",
     "mcp-apps/payload/[payloadId]",
     "mcp-apps/sandbox",

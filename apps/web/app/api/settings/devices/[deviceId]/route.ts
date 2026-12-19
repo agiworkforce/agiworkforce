@@ -13,6 +13,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { notifyDeviceDisconnected } from '@/lib/services/account-activity-notifications';
+import { revokeSignedOutPushDelivery } from '@/lib/services/push-notification-service';
 import {
   revokeDeviceRefreshCredentials,
   revokeEveryDeviceRefreshFamily,
@@ -155,6 +156,16 @@ async function handleUnlink(
     ? await endEverySession(db, userId, currentSessionId)
     : null;
 
+  const source = options.lost ? 'lost_device' : 'unlink_device';
+  if (loggedOutEverywhere) {
+    await revokeSignedOutPushDelivery(db, {
+      userId,
+      scope: { kind: 'sessions', sessionIds: loggedOutEverywhere.endedSessionIds },
+      request,
+      source,
+    });
+  }
+
   logger.info(
     {
       userId,
@@ -173,8 +184,6 @@ async function handleUnlink(
     kind: result.kind,
     name: result.name,
   });
-
-  const source = options.lost ? 'lost_device' : 'unlink_device';
 
   await recordAuditEvent({
     userId,
@@ -226,7 +235,15 @@ async function handleUnlink(
     remoteControlRevoked,
     liveSessionsDropped: revocation?.liveSessionsDropped ?? null,
     signalingReachable: revocation?.signalingReachable ?? null,
-    ...(loggedOutEverywhere ? { loggedOutEverywhere } : {}),
+    ...(loggedOutEverywhere
+      ? {
+          loggedOutEverywhere: {
+            ended: loggedOutEverywhere.ended,
+            failed: loggedOutEverywhere.failed,
+            incomplete: loggedOutEverywhere.incomplete,
+          } satisfies LogoutEverywhere,
+        }
+      : {}),
   });
 }
 
@@ -399,17 +416,23 @@ interface LogoutEverywhere {
   incomplete: boolean;
 }
 
+interface LogoutEverywhereSweep extends LogoutEverywhere {
+  endedSessionIds: string[];
+}
+
 // The caller's own session survives; every other session and refresh credential ends.
 async function endEverySession(
   db: DatabaseAdapter,
   userId: string,
   currentSessionId: string | null,
-): Promise<LogoutEverywhere> {
+): Promise<LogoutEverywhereSweep> {
   const sweep = await revokeEveryOtherSession(getIdentityProvider(), userId, currentSessionId);
   await revokeEveryDeviceRefreshFamily(db, userId);
+  const endedSessionIds = [...sweep.ended, ...sweep.alreadyGone];
 
   return {
-    ended: sweep.ended.length + sweep.alreadyGone.length,
+    endedSessionIds,
+    ended: endedSessionIds.length,
     failed: sweep.failed.length,
     incomplete: sweep.incomplete,
   };

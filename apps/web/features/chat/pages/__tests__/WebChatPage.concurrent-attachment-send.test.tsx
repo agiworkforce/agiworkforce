@@ -36,6 +36,8 @@ const mocks = vi.hoisted(() => ({
   composerUploadAttempt: null as UploadAttempt | null,
   retryAttachmentUpload: null as ((index: number) => void) | null,
   removeAttachmentUpload: null as ((index: number) => void) | null,
+  resolveAttachmentStaging: null as
+    (() => { context: { temporary: boolean; conversationId?: string } } | null) | null,
   sendMessage: vi.fn(async (_content: string, ..._rest: unknown[]) => true),
   createConversation: vi.fn(async () => ({
     id: 'real-conversation-id',
@@ -137,8 +139,11 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
   };
 });
 
-vi.mock('../../services/chat-attachment-upload', () => ({
+type AttachmentUploadModule = typeof import('../../services/chat-attachment-upload');
+vi.mock('../../services/chat-attachment-upload', async (importOriginal) => ({
+  ...(await importOriginal<AttachmentUploadModule>()),
   uploadChatAttachments: mocks.uploadChatAttachments,
+  releaseStagedChatAttachment: async () => undefined,
 }));
 
 vi.mock('../../components/Composer/ChatComposerNew', () => ({
@@ -150,6 +155,9 @@ vi.mock('../../components/Composer/ChatComposerNew', () => ({
     attachmentUploadAttempt?: UploadAttempt | null;
     onRetryAttachmentUpload?: (index: number) => void;
     onRemoveAttachmentUpload?: (index: number) => void;
+    resolveAttachmentStaging?: () => {
+      context: { temporary: boolean; conversationId?: string };
+    } | null;
   }) => {
     mocks.composerOnSend = props.onSend;
     mocks.composerDroppedFiles = props.droppedFiles;
@@ -158,6 +166,7 @@ vi.mock('../../components/Composer/ChatComposerNew', () => ({
     mocks.composerUploadAttempt = props.attachmentUploadAttempt ?? null;
     mocks.retryAttachmentUpload = props.onRetryAttachmentUpload ?? null;
     mocks.removeAttachmentUpload = props.onRemoveAttachmentUpload ?? null;
+    mocks.resolveAttachmentStaging = props.resolveAttachmentStaging ?? null;
     return null;
   },
   SEND_GUARD_BLOCKED: 'guard-blocked',
@@ -332,6 +341,7 @@ describe('WebChatPage concurrent send during attachment upload', () => {
     mocks.composerPrefillText = undefined;
     mocks.composerUploadAttempt = null;
     mocks.retryAttachmentUpload = null;
+    mocks.resolveAttachmentStaging = null;
     mocks.uploadResolvers = [];
     mocks.sendMessage.mockClear();
     mocks.createConversation.mockClear();
@@ -486,7 +496,78 @@ describe('WebChatPage concurrent send during attachment upload', () => {
 
     await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
     expect(mocks.sendMessage.mock.calls[0]![0]).toBe(FIRST_MESSAGE);
+    expect(
+      (mocks.sendMessage.mock.calls[0]![1] as { ensureConversationId?: unknown })
+        .ensureConversationId,
+    ).toEqual(expect.any(Function));
     expect(mocks.composerUploadAttempt).toBeNull();
+  });
+
+  it('creates the conversation on the next send when a new chat was never saved', async () => {
+    mocks.createConversation.mockResolvedValueOnce(null as never);
+    mocks.sendMessage.mockImplementation(async (content: string, ...rest: unknown[]) => {
+      const options = rest[0] as {
+        conversationId: string;
+        userMessageId: string;
+        ensureConversationId?: () => Promise<string | null>;
+      };
+      useChatStore.getState().addMessage(
+        {
+          id: options.userMessageId,
+          role: 'user',
+          content,
+          createdAt: '2026-09-03T00:00:00.000Z',
+        },
+        options.conversationId,
+      );
+      return options.ensureConversationId ? (await options.ensureConversationId()) !== null : true;
+    });
+    try {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
+      await act(async () => {
+        await mocks.composerOnSend!(FIRST_MESSAGE, undefined, undefined, {});
+      });
+      await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
+      const placeholder = (mocks.sendMessage.mock.calls[0]![1] as { conversationId: string })
+        .conversationId;
+      await waitFor(() => expect(mocks.composerConversationId).toBe(placeholder));
+
+      await act(async () => {
+        await mocks.composerOnSend!(SECOND_MESSAGE, undefined, undefined, {});
+      });
+
+      await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(2));
+      const retry = mocks.sendMessage.mock.calls[1]![1] as {
+        conversationId: string;
+        ensureConversationId?: unknown;
+      };
+      expect(retry.conversationId).toBe(placeholder);
+      expect(retry.ensureConversationId).toEqual(expect.any(Function));
+      await waitFor(() => expect(mocks.createConversation).toHaveBeenCalledTimes(2));
+    } finally {
+      mocks.sendMessage.mockImplementation(async () => true);
+    }
+  });
+
+  it('stages an attached file under the same chat and retention the send uploads it under', async () => {
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(mocks.resolveAttachmentStaging).not.toBeNull());
+    const staged = mocks.resolveAttachmentStaging!();
+
+    act(() => {
+      mocks.composerOnSend!(FIRST_MESSAGE, [new File(['notes'], 'notes.txt')], undefined, {});
+    });
+    await waitFor(() => expect(mocks.uploadChatAttachments).toHaveBeenCalledTimes(1));
+    const sent = mocks.uploadChatAttachments.mock.calls[0]![1] as {
+      temporary?: boolean;
+      conversationId?: string;
+    };
+
+    expect(staged?.context).toEqual({
+      temporary: sent.temporary === true,
+      ...(sent.conversationId ? { conversationId: sent.conversationId } : {}),
+    });
   });
 
   it('forwards the composer connector state to sendMessage', async () => {

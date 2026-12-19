@@ -275,7 +275,11 @@ export async function loadLiveVoiceContext(
     try {
       const [suppressedSources, scope] = await Promise.all([
         loadSuppressedMemorySources(db, { userId: params.userId }),
-        loadProjectMemoryScope(db, { userId: params.userId, projectId }),
+        loadProjectMemoryScope(db, {
+          userId: params.userId,
+          organizationId: params.organizationId ?? null,
+          projectId,
+        }),
       ]);
       memoryPrompt = formatManagedMemorySystemPrompt(
         await loadManagedMemoryContext(db, {

@@ -24,7 +24,7 @@ export interface AttachmentUploadVisualStatus {
 interface AttachmentPreviewProps {
   previews: AttachmentPreviewData[];
   onRemove: (index: number) => void;
-  statuses?: AttachmentUploadVisualStatus[];
+  statuses?: ReadonlyArray<AttachmentUploadVisualStatus | undefined>;
   onRetry?: (index: number) => void;
   disableRemove?: boolean;
   numberImages?: boolean;

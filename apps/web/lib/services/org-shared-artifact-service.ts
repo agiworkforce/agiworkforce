@@ -12,6 +12,7 @@ import {
   SHARE_INTO_WORKSPACE_DENIED_MESSAGE,
 } from '@/lib/services/organization-permission-service';
 import { assertOrganizationSharedViewerAdmission } from '@/lib/services/organization-shared-viewer-admission';
+import { shareOwnerMayServe } from '@/lib/services/share-owner-eligibility';
 import {
   PUBLISHED_TOKEN_REGEX,
   rowToPublishedArtifact,
@@ -129,7 +130,7 @@ export async function getOrgReadableArtifactByToken(
     [token],
   );
   const row = rows[0];
-  if (!row) return null;
+  if (!row || !(await shareOwnerMayServe(row.user_id))) return null;
   const artifact = rowToPublishedArtifact(row);
   await assertOrganizationSharedViewerAdmission(db, viewerUserId, {
     type: 'artifact',
