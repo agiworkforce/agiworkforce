@@ -299,6 +299,22 @@ describe('resolveConnectorAccessToken', () => {
     expect(mocks.revokeGrant).not.toHaveBeenCalled();
   });
 
+  it('answers a grant already marked for reauthorization without locking or notifying again', async () => {
+    mocks.getGrant.mockResolvedValue(
+      grant({ refreshToken: null, accessTokenExpiresAt: new Date(Date.now() - 1_000) }),
+    );
+
+    for (let call = 0; call < 2; call += 1) {
+      await expect(resolveConnectorAccessToken('u1', 'linear')).resolves.toEqual({
+        status: 'reauthorization-required',
+        reason: 'expired',
+      });
+    }
+    expect(mocks.getGrant).toHaveBeenCalledTimes(2);
+    expect(mocks.markReauthorization).not.toHaveBeenCalled();
+    expect(mocks.record).not.toHaveBeenCalled();
+  });
+
   // WEB-GOOGLE-DISCONNECT-REVOKES-SIBLINGS-01: a provider-side revoke of a shared client made
   // every sibling's refresh fail with invalid_grant, and each sibling's grant was then deleted,
   // so Drive and Calendar vanished from the connector list instead of asking to reconnect.

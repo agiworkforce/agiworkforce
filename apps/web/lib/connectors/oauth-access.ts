@@ -111,6 +111,9 @@ export async function resolveConnectorAccessToken(
   if (options.discovered && !grant.mcpUrl) return { status: 'not-configured' };
 
   if (!options.forceRefresh && !expiresSoon(grant)) return ready(grant, grant.accountKey);
+  // Nothing can renew an expired grant without a refresh token, and one marked for
+  // reauthorization was already reported, so it is answered without taking the row lock.
+  if (!grant.refreshToken && expiresSoon(grant)) return EXPIRED;
 
   return refreshOnce(userId, connectorId, grant, provider);
 }
