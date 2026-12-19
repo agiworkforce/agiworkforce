@@ -1065,6 +1065,7 @@ describe('a grant the provider will no longer refresh', () => {
     expect(sql).toContain('set refresh_token_enc = null');
     expect(sql).toContain('access_token_expires_at = least(');
     expect(sql).toContain('revoked_at is null');
+    expect(sql).toContain('refresh_token_enc is not null');
     expect(sql).not.toMatch(/set[^;]*revoked_at\s*=/);
     expect(params).toEqual(['u1', 'google-drive', 'default']);
 

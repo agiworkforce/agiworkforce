@@ -775,6 +775,9 @@ export async function markConnectorOAuthGrantReauthorizationRequired(
             access_token_expires_at = least(coalesce(access_token_expires_at, now()), now()),
             updated_at = now()
       where user_id = $1 and connector_id = $2 and account_key = $3 and revoked_at is null
+        and (refresh_token_enc is not null
+             or access_token_expires_at is null
+             or access_token_expires_at > now())
       returning connector_id`,
     [userId, connectorId, normalizeConnectorAccountKey(accountKey)],
   );
