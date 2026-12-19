@@ -91,6 +91,7 @@ vi.mock('@/lib/connectors/oauth-store', async () => ({
 import { GET } from './route';
 import { McpOAuthEgressRefusedError } from '@/lib/connectors/mcp-oauth-fetch';
 import { __resetConnectorOAuthRegistryCacheForTests } from '@/lib/connectors/oauth-registry';
+import { requestedConnectorPermissions } from '@/lib/connectors/requested-permissions';
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -269,6 +270,37 @@ describe('GET /api/connectors/oauth/start', () => {
     expect(location.searchParams.get('state')).toMatch(/^[a-f0-9]{64}$/);
     expect(location.searchParams.get('code_verifier')).toBeNull();
     expect(location.toString()).not.toContain('client-secret-value');
+  });
+
+  // WEB-CONNECTOR-CONSENT-SUMMARY-SCOPE-MISMATCH-01: the connect dialog lists what the
+  // connector list says the request asks for, so that list and this request must not drift.
+  it('asks for exactly the permissions the connector list says connecting will request', async () => {
+    process.env['CONNECTOR_OAUTH_PROVIDERS_JSON'] = JSON.stringify({
+      providers: [
+        {
+          connectorId: 'linear',
+          displayName: 'Linear',
+          authorizationUrl: 'https://auth.example.com/authorize',
+          tokenUrl: 'https://auth.example.com/token',
+          mcpUrl: 'https://mcp.example.com/mcp',
+          scopes: ['read', 'issues:create', 'admin:everything'],
+        },
+      ],
+    });
+    process.env['CONNECTOR_OAUTH_LINEAR_CLIENT_ID'] = 'client-id-value';
+    process.env['CONNECTOR_OAUTH_LINEAR_CLIENT_SECRET'] = 'client-secret-value';
+    __resetConnectorOAuthRegistryCacheForTests();
+
+    const response = await GET(request('?connectorId=linear'));
+    const requested = new URL(response.headers.get('location') as string).searchParams
+      .get('scope')
+      ?.split(' ');
+
+    expect(requested).toEqual(['read', 'issues:create']);
+    expect(requestedConnectorPermissions('linear')?.map((entry) => entry.scope)).toEqual(requested);
+    expect(mocks.createPending).toHaveBeenCalledWith(
+      expect.objectContaining({ requestedScopes: requested }),
+    );
   });
 
   it('stores the verifier server-side, bound to the signed-in user, and never as a cookie', async () => {

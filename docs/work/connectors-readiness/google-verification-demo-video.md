@@ -73,7 +73,9 @@ and need no demonstration.
   `WEB-MAIL-CARD-RECONNECT-NO-ACTION-01` and `WEB-CONNECTOR-STEPUP-SCOPE-LIST-WRONG-01`. Google
   rejects a scope the video does not show, so `gmail.send` was removed from Data Access on
   2026-12-19 and its sentence taken out of the sensitive-scope justification. The submission now
-  lists eleven scopes. The code side is `CONNECTOR-GOOGLE-GMAIL-SEND-SCOPE-UNUSED-01`.
+  lists eleven scopes. The code no longer admits `gmail.send` either: the Gmail ceiling is
+  `gmail.readonly` and `gmail.compose`, and a send refused for want of a scope asks to reconnect
+  for compose.
 - **The scopes requested equal the scopes submitted.** `drive.metadata.readonly` was taken out of
   the local Drive scope list before recording; the Drive consent screen in the video shows
   `drive.readonly` and `drive.file` only.

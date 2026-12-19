@@ -86,7 +86,8 @@ dev account, the in-app browser.
 
 ## Found on the way
 
-- `CONNECTOR-M365-DEPRECATED-ENDPOINT-01` (new row in `audit/registers/known-flaws.md`).
+- The `microsoft-365` connector pointed at a Microsoft server that Microsoft has replaced. It now
+  uses the IT admins server (`/admin`) with a two-scope ceiling.
 - Not a connector defect, seen in the dev server log on this branch and left for the session that
   owns billing: `workflow.enqueue failed`, a Zod error `Unrecognized key: "surface"` at
   `billing.attribution` in `parseCloudAgentWorkflowInput`, after which the first agent turn fell
