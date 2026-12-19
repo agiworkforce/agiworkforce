@@ -43,6 +43,87 @@ test.describe('chat surface layout', () => {
     expect(Math.abs(edges.composer!.right - edges.message!.right)).toBeLessThanOrEqual(1);
   });
 
+  test('the empty home shows three starters as rows above the composer on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/chat');
+    const list = page.getByRole('list', { name: 'Suggestions' });
+    await expect(list).toBeVisible({ timeout: 20000 });
+    const rows = list.getByRole('button');
+    await expect(rows).toHaveCount(3);
+
+    const geometry = await page.evaluate(() => {
+      const list = document.querySelector('ul[aria-label="Suggestions"]');
+      const composer = document.querySelector('#chat-composer');
+      const rows = Array.from(list?.querySelectorAll('button') ?? []).map((row) =>
+        row.getBoundingClientRect(),
+      );
+      return {
+        listBottom: list?.getBoundingClientRect().bottom ?? NaN,
+        composerTop: composer?.getBoundingClientRect().top ?? NaN,
+        rowHeights: rows.map((row) => Math.round(row.height)),
+        rowTops: rows.map((row) => Math.round(row.top)),
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    for (const height of geometry.rowHeights) expect(height).toBeGreaterThanOrEqual(44);
+    expect(geometry.rowTops).toEqual([...geometry.rowTops].sort((a, b) => a - b));
+    expect(geometry.composerTop - geometry.listBottom).toBeGreaterThanOrEqual(0);
+    expect(geometry.composerTop - geometry.listBottom).toBeLessThanOrEqual(24);
+    expect(geometry.pageOverflow).toBeLessThanOrEqual(0);
+  });
+
+  test('the empty home shows three centred pills under the composer on a wide screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/chat');
+    const list = page.getByRole('list', { name: 'Suggestions' });
+    await expect(list).toBeVisible({ timeout: 20000 });
+    await expect(list.getByRole('button')).toHaveCount(3);
+
+    const geometry = await page.evaluate(() => {
+      const list = document.querySelector('ul[aria-label="Suggestions"]');
+      const composer = document.querySelector('#chat-composer');
+      const buttons = Array.from(list?.querySelectorAll('button') ?? []).map((button) =>
+        button.getBoundingClientRect(),
+      );
+      const left = Math.min(...buttons.map((box) => box.left));
+      const right = Math.max(...buttons.map((box) => box.right));
+      const card = composer?.getBoundingClientRect();
+      return {
+        listTop: list?.getBoundingClientRect().top ?? NaN,
+        composerBottom: card?.bottom ?? NaN,
+        pillHeights: buttons.map((box) => Math.round(box.height)),
+        centreOffset: Math.abs((left + right) / 2 - ((card?.left ?? 0) + (card?.right ?? 0)) / 2),
+      };
+    });
+    expect(geometry.listTop).toBeGreaterThanOrEqual(geometry.composerBottom);
+    for (const height of geometry.pillHeights) expect(height).toBeGreaterThanOrEqual(36);
+    expect(geometry.centreOffset).toBeLessThanOrEqual(2);
+  });
+
+  test('starters disappear while there is a draft and a prompt starter sends nothing', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/chat');
+    const list = page.getByRole('list', { name: 'Suggestions' });
+    await expect(list).toBeVisible({ timeout: 20000 });
+
+    await list.getByRole('button', { name: 'Help me write' }).click();
+    const composer = page.getByRole('textbox', { name: /message input/i });
+    await expect(composer).toHaveValue('Help me write ');
+    await expect(composer).toBeFocused();
+    await expect(list).toBeHidden();
+
+    await composer.fill('');
+    await expect(list).toBeVisible();
+    await list.getByRole('button', { name: 'Help me write' }).click();
+    await expect(composer).toHaveValue('Help me write ');
+  });
+
   // Expanding "All models" made the popover taller than the space above its
   // trigger, and it rendered 45px above the viewport with the search field
   // half cut off and no way to scroll it back.

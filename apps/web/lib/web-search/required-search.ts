@@ -255,6 +255,38 @@ export function webSearchToolOfferPolicyFor(input: {
     : undefined;
 }
 
+// The date, the time and the weekday come from the clock in the system prompt,
+// never from a search, however they are phrased.
+const CLOCK_QUESTION =
+  /^\s*(?:(?:what|which)(?:'s|\s+is)?\s+(?:the\s+)?(?:today'?s?\s+|current\s+)?(?:date|time|day(?:\s+of\s+the\s+week)?)(?:\s+(?:today|now|right\s+now|it\s+is))?|what\s+(?:day|time|date)\s+is\s+it(?:\s+(?:today|now|right\s+now))?)\s*[?.!]*\s*$/iu;
+
+// "Currently", "recently" and "tonight" said of the speaker ("I'm currently
+// learning Go", "what should I cook tonight") describe them, not the world now.
+// "Latest" stays a question about the world even in the first person ("I need
+// the latest Node.js LTS").
+const FIRST_PERSON_FRESHNESS =
+  /\b(?:i|i'm|i\s+am|we|we're|we\s+are)\s+(?:\w+\s+){0,2}?(?:currently|recently|right\s+now|today|tonight|this\s+(?:week|month|morning|evening|year))\b/iu;
+
+// Reworking text the user gave keeps to that text; a summary or a piece of
+// writing about the news of the day still needs the news.
+const EDIT_OF_GIVEN_TEXT =
+  /^(?:(?:please|can\s+you|could\s+you)\s+)?(?:rewrite|re-write|proofread|edit|polish|paraphrase|translate|reformat|format|shorten|tighten)\b/iu;
+
+/**
+ * A question about the latest, current or recent state of something: an
+ * answer from memory is out of date by construction, so a Free turn is offered
+ * the search tool for it, within the plan's daily search count. The model still
+ * decides whether to search, as on a paid plan.
+ */
+export function asksAboutCurrentState(message: string, now: Date = new Date()): boolean {
+  const request = requestText(message);
+  if (!request.trim()) return false;
+  if (CLOCK_QUESTION.test(request)) return false;
+  if (FIRST_PERSON_FRESHNESS.test(request)) return false;
+  if (EDIT_OF_GIVEN_TEXT.test(request.trim())) return false;
+  return detectFreshnessIntent(request, now);
+}
+
 export function shouldOfferWebSearchForTurn(input: {
   webSearchEnabled: boolean | undefined;
   requirement: WebSearchRequirement;
@@ -262,13 +294,18 @@ export function shouldOfferWebSearchForTurn(input: {
   surface: string;
   userOptOut?: boolean;
   userMessage?: string;
+  /** Injectable clock so the year classifier is deterministic under test. */
+  now?: Date;
 }): boolean {
   return (
     input.webSearchEnabled === true &&
     input.userOptOut !== true &&
     (input.requirement.required || !isPersonalDataQuestion(input.userMessage ?? '')) &&
     (input.requirement.required || !isSelfContainedResponseRequest(input.userMessage ?? '')) &&
-    (input.surface !== 'web' || input.modelPolicy !== 'required_only' || input.requirement.required)
+    (input.surface !== 'web' ||
+      input.modelPolicy !== 'required_only' ||
+      input.requirement.required ||
+      asksAboutCurrentState(input.userMessage ?? '', input.now))
   );
 }
 

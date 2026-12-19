@@ -347,6 +347,88 @@ describe('Chat tab new chat Cloud send', () => {
     );
   });
 
+  describe('a typed picture request on Free', () => {
+    const typedFreeDecision = {
+      status: 'blocked',
+      code: 'plan_required',
+      prompt: 'Generate an image of a red bicycle',
+      sendAsChat: true,
+      alert: { title: 'Image generation is not included', message: 'Not in your plan.' },
+    };
+
+    beforeEach(() => {
+      mockResolveImageRequest.mockReturnValue(typedFreeDecision);
+      mockSendMessage.mockImplementation(
+        async (
+          _conversationId: string,
+          _text: string,
+          _model: string,
+          _attachments: unknown,
+          options?: { onAccepted?: () => void },
+        ) => {
+          options?.onAccepted?.();
+          return true;
+        },
+      );
+    });
+
+    it('is sent as an ordinary chat turn with the chosen model, and no alert is shown', async () => {
+      mockFreeImageOfferFor.mockResolvedValue({ status: 'chat' });
+      const model = useModelStore.getState().selectedModel;
+
+      render(<ChatTabScreen />);
+      const outcome = await mockChatInputOnSend?.('Generate an image of a red bicycle');
+
+      expect(outcome).toEqual({ openedConversationId: 'conv-1' });
+      expect(mockSendMessage).toHaveBeenCalledTimes(1);
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        'Generate an image of a red bicycle',
+        model,
+        undefined,
+        expect.objectContaining({ onAccepted: expect.any(Function) }),
+      );
+      expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+      expect(alertSpy).not.toHaveBeenCalled();
+    });
+
+    it('still takes the free image offering when the server names one', async () => {
+      mockFreeImageOfferFor.mockResolvedValue({
+        status: 'offered',
+        model: 'fixture-image-model',
+        prompt: 'Generate an image of a red bicycle',
+      });
+
+      render(<ChatTabScreen />);
+      await mockChatInputOnSend?.('Generate an image of a red bicycle');
+
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        'Generate an image of a red bicycle',
+        'fixture-image-model',
+        undefined,
+        expect.anything(),
+      );
+    });
+
+    it('keeps the plan alert for a request that is not a typed one', async () => {
+      const { sendAsChat: _sendAsChat, ...explicit } = typedFreeDecision;
+      mockResolveImageRequest.mockReturnValue(explicit);
+      mockFreeImageOfferFor.mockResolvedValue({ status: 'not_offered' });
+      useChatViewStore.setState({ mediaMode: 'image' });
+
+      render(<ChatTabScreen />);
+      const outcome = await mockChatInputOnSend?.('a red bicycle');
+
+      expect(outcome).toBe(false);
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Image generation is not included',
+        'Not in your plan.',
+      );
+    });
+  });
+
   it('clears only a failure no conversation owns when the new chat screen gains focus', () => {
     render(<ChatTabScreen />);
 

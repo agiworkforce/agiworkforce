@@ -10,6 +10,8 @@ export interface CommandSuggestion {
   example?: string;
   icon?: ReactNode;
   isSkill?: boolean;
+  /** Renders as a plain row that reveals more rows instead of running a command. */
+  expandsList?: boolean;
   slashCommand?: SlashCommand;
   /**
    * Consecutive suggestions sharing a label render under one heading. Omit it
@@ -75,33 +77,39 @@ export const SlashCommandList: React.FC<SlashCommandListProps> = ({
             )}
           >
             <div className="flex items-center gap-3">
-              {suggestion.icon && (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden>
-                  {suggestion.icon}
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <code className="shrink-0 text-sm font-semibold text-primary">
-                    {suggestion.command}
-                  </code>
-                  <span
-                    title={suggestion.description}
-                    className="truncate text-xs text-muted-foreground"
-                  >
-                    {suggestion.description}
-                  </span>
-                </div>
-                {suggestion.example && (
-                  <div className="truncate text-xs text-muted-foreground mt-1">
-                    {suggestion.example}
+              {suggestion.expandsList ? (
+                <span className="text-sm font-medium text-foreground">{suggestion.command}</span>
+              ) : (
+                <>
+                  {suggestion.icon && (
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden>
+                      {suggestion.icon}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <code className="shrink-0 text-sm font-semibold text-primary">
+                        {suggestion.command}
+                      </code>
+                      <span
+                        title={suggestion.description}
+                        className="truncate text-xs text-muted-foreground"
+                      >
+                        {suggestion.description}
+                      </span>
+                    </div>
+                    {suggestion.example && (
+                      <div className="truncate text-xs text-muted-foreground mt-1">
+                        {suggestion.example}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-              {suggestion.isSkill && (
-                <span className="ms-auto shrink-0 rounded-full bg-warning-fill/10 px-1.5 py-0.5 text-caption font-medium text-warning-text">
-                  skill
-                </span>
+                  {suggestion.isSkill && (
+                    <span className="ms-auto shrink-0 rounded-full bg-warning-fill/10 px-1.5 py-0.5 text-caption font-medium text-warning-text">
+                      skill
+                    </span>
+                  )}
+                </>
               )}
             </div>
           </button>

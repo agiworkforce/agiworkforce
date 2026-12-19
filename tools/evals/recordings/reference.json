@@ -1308,9 +1308,21 @@
       }
     },
     "chat-free-plan/word-document-poem": {
-      "fingerprint": "77491d772abdbe0f1976f1b5682d0ebc58c1b932bb89efa24ecc54078d47691d",
+      "fingerprint": "91eed6263f26bebbeb30bbf4a82d79154396afd0083652036535c49e1ae38542",
       "response": {
-        "text": "Word files are on paid plans; Upgrade plan in Settings, under Billing, adds them. I can make the poem as a .txt or .md file instead."
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "create_office_file",
+            "input": {
+              "format": "docx",
+              "filename": "poem.docx",
+              "title": "Poem",
+              "content": "Morning light on quiet streets,\nA kettle hums its patient song,\nThe day begins where stillness meets."
+            }
+          }
+        ]
       }
     },
     "chat-answers/agreeing-sources-no-hedge": {
