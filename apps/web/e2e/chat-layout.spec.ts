@@ -54,6 +54,18 @@ test.describe('chat surface layout', () => {
     const rows = list.getByRole('button');
     await expect(rows).toHaveCount(3);
     await page.waitForLoadState('networkidle').catch(() => undefined);
+    let lastBottom = Number.NaN;
+    await expect
+      .poll(
+        async () => {
+          const bottom = await list.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+          const steady = bottom === lastBottom;
+          lastBottom = bottom;
+          return steady;
+        },
+        { intervals: [500], timeout: 15000 },
+      )
+      .toBe(true);
 
     const geometry = await page.evaluate(() => {
       const list = document.querySelector('ul[aria-label="Suggestions"]');
@@ -84,7 +96,6 @@ test.describe('chat surface layout', () => {
     const list = page.getByRole('list', { name: 'Suggestions' });
     await expect(list).toBeVisible({ timeout: 20000 });
     await expect(list.getByRole('button')).toHaveCount(3);
-    await page.waitForLoadState('networkidle').catch(() => undefined);
 
     const geometry = await page.evaluate(() => {
       const list = document.querySelector('ul[aria-label="Suggestions"]');
