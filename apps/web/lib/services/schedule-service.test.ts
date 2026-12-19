@@ -55,6 +55,7 @@ import {
   type ScheduledExecutionResult,
   type ScheduledTaskExecutor,
 } from './schedule-service';
+import { scheduleHoldsPlanPlaceSql } from './schedule-service-plan-allowance';
 import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
 
 /** A plan with a published schedule allowance, and the contract plan that has none. */
@@ -343,16 +344,17 @@ describe('schedule service persistence', () => {
   });
 
   // WEB-INACTIVE-SCHEDULES-COUNT-TOWARD-CAP-01: only schedules that will run
-  // hold a place in the plan.
+  // hold a place in the plan, by the predicate the run-time check shares.
   it('counts only the schedules that will run toward the plan', async () => {
     const query = vi.fn().mockResolvedValue([{ count: '2' }]);
 
     await countSchedules(database(query), 'user-1');
 
     const sql = String(query.mock.calls[0]?.[0]).replace(/\s+/g, ' ');
-    expect(sql).toContain(
-      "count(*) filter ( where status = 'active' or (status = 'paused' and paused_reason = 'approval_required') )::text as count",
+    expect(scheduleHoldsPlanPlaceSql()).toBe(
+      "(status = 'active' or (status = 'paused' and paused_reason = 'approval_required'))",
     );
+    expect(sql).toContain(`count(*) filter (where ${scheduleHoldsPlanPlaceSql()})::text as count`);
   });
 
   it('leaves completed and expired schedules out of the plan count', async () => {

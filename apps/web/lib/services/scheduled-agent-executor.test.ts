@@ -338,7 +338,7 @@ describe('scheduled managed agent executor', () => {
       expect(result.cancellation).toEqual({
         reason: 'plan_schedule_limit',
         code: 'schedule_limit_reached',
-        message: expect.stringContaining(`up to ${allowance} scheduled`),
+        message: expect.stringContaining(`up to ${allowance} active scheduled`),
       });
       expect(result.billingStatus).toBe('schedule_limit_reached');
       expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
