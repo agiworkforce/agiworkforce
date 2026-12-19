@@ -218,6 +218,47 @@ describe('done-claims need the matching completion event', () => {
     },
   );
 
+  describe('a plan said to be applied or activated', () => {
+    const labels = Object.values(BILLING_PLAN_PRICING).map((plan) => plan.label);
+    const basicActive = stateValues([{ plan_tier: 'basic', subscription_status: 'active' }]);
+    const basicPastDue = stateValues([{ plan_tier: 'basic', subscription_status: 'past_due' }]);
+
+    it.each([
+      `Your ${BILLING_PLAN_PRICING.basic.label} plan is applied to your account.`,
+      'Your plan is activated.',
+    ])('reads %j as the status the checks show when the subscription is active', (text) => {
+      expect(unprovenDoneClaims(text, [], basicActive, labels)).toEqual([]);
+    });
+
+    it('still needs proof when the plan it names is not the plan a check shows', () => {
+      expect(
+        unprovenDoneClaims(
+          `Your ${BILLING_PLAN_PRICING.premium.label} plan is applied.`,
+          [],
+          basicActive,
+          labels,
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('still needs proof when no check shows an active subscription', () => {
+      expect(
+        unprovenDoneClaims(
+          `Your ${BILLING_PLAN_PRICING.basic.label} plan is applied.`,
+          [],
+          basicPastDue,
+          labels,
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('never reads an upgrade as the fact of a status', () => {
+      expect(unprovenDoneClaims('Your plan was upgraded.', [], basicActive, labels)).toHaveLength(
+        1,
+      );
+    });
+  });
+
   it('does not let an unrelated event unlock a refund claim', () => {
     expect(unprovenDoneClaims("I've refunded your charge.", [caseOpened])).toHaveLength(1);
   });
