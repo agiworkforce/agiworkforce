@@ -7,6 +7,7 @@ import { NextRequest } from 'next/server';
 
 type StoreModule = typeof import('@/lib/support/conversation/store');
 type NextServerModule = typeof import('next/server');
+type RateLimitModule = typeof import('@/lib/rate-limit');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -74,7 +75,7 @@ vi.mock('next/server', async (importOriginal) => ({
 vi.mock('@/lib/api-auth', () => ({ getOptionalAuthUser: hoisted.getOptionalAuthUser }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: hoisted.requireCsrfToken }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: hoisted.withRateLimit,
 }));
 vi.mock('@/lib/rate-limit-network', () => ({
