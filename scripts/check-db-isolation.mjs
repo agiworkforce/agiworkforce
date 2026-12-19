@@ -426,6 +426,16 @@ const ALLOWLIST = [
       'the Library, which clears the flag, is never in the candidate set.',
   },
   {
+    match: /lib\/services\/shared-session-revocation\.ts$/,
+    tables: ['shared_sessions'],
+    functions: ['sweepExpiredSharedSessions'],
+    reason:
+      'a time-based fleet sweep reached only from api/cron/purge-temporary-chats, which has no ' +
+      'caller to constrain by: it empties the transcript of share links past their expiry and ' +
+      'deletes the rows of links expired past the retention window, selected by expiry alone. ' +
+      'revokeSharesOfDeletedConversations in the same file stays policed by owner_id.',
+  },
+  {
     match: /lib\/slack\/slack-installations\.ts$/,
     tables: ['slack_installations', 'slack_assistant_runs'],
     reason:

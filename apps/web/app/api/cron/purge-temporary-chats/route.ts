@@ -7,6 +7,10 @@ import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { countHeldRows, legalHoldExclusion } from '@/lib/services/legal-hold-gate';
 import { purgeTemporaryChatFiles } from '@/lib/server/temporary-files';
+import {
+  sweepExpiredSharedSessions,
+  type ExpiredShareSweepResult,
+} from '@/lib/services/shared-session-revocation';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -25,10 +29,22 @@ const PURGE_BUDGET_MS = 240_000;
 const RETENTION_DAYS = 30;
 /** The ads sweep has its own small budget, so a chat backlog can never starve it. */
 const ADS_RETENTION_BUDGET_MS = 30_000;
+/**
+ * Expired share links have their own budget too, for the same reason: 15 seconds
+ * for each of the sweep's two steps, so neither step can spend the other's.
+ */
+const EXPIRED_SHARES_STEP_BUDGET_MS = 15_000;
+const EXPIRED_SHARES_MAX_BATCHES = 20;
 const SETTLED_IMAGE_JOB = `job.status = any (array['completed', 'failed', 'canceled'])
   and coalesce(job.billing_settlement_status, 'succeeded') <> 'pending'`;
 const SETTLED_VIDEO_JOB = `job.status = any (array['completed', 'failed', 'outcome_unknown'])
   and coalesce(job.billing_settlement_status, 'succeeded') <> 'pending'`;
+
+/** The Postgres SQLSTATE of a failed statement, never its message. */
+function sqlStateOf(error: unknown): string | undefined {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code) ? code : undefined;
+}
 
 export async function GET(request: NextRequest) {
   if (!verifyCronRequest(request)) {
@@ -55,6 +71,31 @@ export async function GET(request: NextRequest) {
       return null;
     },
   );
+
+  // An expired share link keeps the copy of the chat it was shared with until
+  // this empties it. Same isolation as the ads sweep: its own budget and its
+  // own failure handling, so neither it nor the chat purge can stop the other.
+  // A failed sweep still fails the run once the purge below has finished.
+  const expiredShares = await sweepExpiredSharedSessions(db, {
+    maxBatches: EXPIRED_SHARES_MAX_BATCHES,
+    stepBudgetMs: EXPIRED_SHARES_STEP_BUDGET_MS,
+  }).catch((error: unknown): ExpiredShareSweepResult | null => {
+    logger.error(
+      {
+        event: 'expired_share_sweep_failed',
+        errorKind: error instanceof Error ? error.name : 'unknown',
+        sqlState: sqlStateOf(error),
+      },
+      '[share] the expired share sweep failed',
+    );
+    return null;
+  });
+  if (expiredShares?.remaining) {
+    logger.warn(
+      { event: 'expired_share_sweep_backlog', ...expiredShares },
+      '[share] the expired share sweep hit its per-run ceiling; the next run continues',
+    );
+  }
 
   let purged = 0;
   let remaining = false;
@@ -169,8 +210,7 @@ export async function GET(request: NextRequest) {
         : 'Purged expired temporary chat conversations',
     );
 
-    return NextResponse.json({
-      message: 'Temporary chat purge completed',
+    const summary = {
       purged,
       jobsPurged,
       attachmentsRetired,
@@ -178,7 +218,17 @@ export async function GET(request: NextRequest) {
       heldAttachments,
       remaining,
       ads,
-    });
+      expiredShares,
+    };
+    // The chat purge ran, but expired share copies were not emptied: the run
+    // answers as failed so the scheduler records it, and says what did happen.
+    if (expiredShares === null) {
+      return NextResponse.json(
+        { error: 'The expired share sweep failed', ...summary },
+        { status: 500 },
+      );
+    }
+    return NextResponse.json({ message: 'Temporary chat purge completed', ...summary });
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : String(error), purged },
