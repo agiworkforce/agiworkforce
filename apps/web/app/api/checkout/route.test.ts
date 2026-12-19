@@ -153,7 +153,7 @@ describe('POST /api/checkout', () => {
     async (state, status, code) => {
       adultEligibilityMock.readAdultEligibilityState.mockResolvedValueOnce(state);
 
-      const response = await POST(makeRequest('pro'));
+      const response = await POST(makeRequest('premium'));
 
       expect(response.status).toBe(status);
       const body = await response.json();
@@ -167,7 +167,7 @@ describe('POST /api/checkout', () => {
   it('refuses rather than admits when the age decision cannot be read', async () => {
     adultEligibilityMock.readAdultEligibilityState.mockRejectedValueOnce(new Error('db down'));
 
-    const response = await POST(makeRequest('pro'));
+    const response = await POST(makeRequest('premium'));
 
     expect(response.status).toBe(503);
     expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();

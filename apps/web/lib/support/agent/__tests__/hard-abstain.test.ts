@@ -15,7 +15,7 @@ interface Case {
 const CASES: Case[] = [
   {
     category: 'billing',
-    question: `why was I charged twice on my last invoice for the ${BILLING_PLAN_PRICING.pro.label} plan`,
+    question: `why was I charged twice on my last invoice for the ${BILLING_PLAN_PRICING.premium.label} plan`,
     reason: 'hard_abstain_billing',
     expectedPaths: ['/pricing', '/settings/billing', '/refund-policy'],
   },

@@ -124,7 +124,7 @@ describe('the plan floor', () => {
   it('never queues a Team or Enterprise plan below high, the /sla one-business-day target', async () => {
     expect(priorityFloorForPlan('team')).toBe('high');
     expect(priorityFloorForPlan('enterprise')).toBe('high');
-    expect(priorityFloorForPlan('pro')).toBeNull();
+    expect(priorityFloorForPlan('premium')).toBeNull();
     expect(priorityFloorForPlan(null)).toBeNull();
     onPlan('team');
     expect(await resolveSupportPriority(db([]), 'user_1')).toEqual({
@@ -153,7 +153,7 @@ describe('the plan floor', () => {
   });
 
   it('leaves an individual plan at normal, and fails open when the plan cannot be read', async () => {
-    onPlan('pro');
+    onPlan('premium');
     expect((await resolveSupportPriority(db([]), 'user_1')).priority).toBe('normal');
     entitlement.resolve.mockRejectedValue(new Error('down'));
     expect((await resolveSupportPriority(db([]), 'user_1')).priority).toBe('normal');

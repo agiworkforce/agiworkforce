@@ -30,7 +30,7 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/billing-owner-row', () => ({
   readBillingOwnerRow: vi.fn(async () => ({
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     stripe_customer_id: null,
     stripe_subscription_id: null,
@@ -82,11 +82,11 @@ function contextOf(db: DatabaseAdapter) {
 
 const APPLE_SUBSCRIPTION = {
   userId: 'user_1',
-  plan: 'pro',
+  plan: 'premium',
   entitled: true,
   seatSource: null,
   subscription: {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     stripe_subscription_id: null,
     stripe_price_id: null,

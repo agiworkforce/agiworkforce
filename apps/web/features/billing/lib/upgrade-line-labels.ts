@@ -6,7 +6,7 @@ function labelOf(plan: string | null | undefined): string | null {
 
 /**
  * Stripe words each proration line with the product name it holds ("Unused
- * time on Pro after ..."), which is Stripe's data and can drift from the plan
+ * time on Starter after ..."), which is Stripe's data and can drift from the plan
  * names the app sells. A mid-cycle individual upgrade is a credit for the plan
  * being left and a charge for the plan being bought, so name them from the
  * catalog. A line whose sign or plan is unknown keeps Stripe's own wording.

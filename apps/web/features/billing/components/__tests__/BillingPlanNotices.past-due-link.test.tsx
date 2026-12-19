@@ -107,7 +107,7 @@ describe('the dispute notice in Settings, Billing', () => {
   it('names the disputed payment without claiming it was a plan charge', () => {
     notices({ status: 'past_due', dispute });
     expect(screen.getByText(/A \$8\.00 payment is disputed with your bank/)).toBeInTheDocument();
-    expect(screen.queryByText(/for your Pro plan/)).toBeNull();
+    expect(screen.queryByText(/for your Premium plan/)).toBeNull();
   });
 
   it('hides Pay and Update payment method when the dispute lookup failed', () => {

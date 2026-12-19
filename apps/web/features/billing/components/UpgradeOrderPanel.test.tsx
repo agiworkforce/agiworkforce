@@ -186,7 +186,7 @@ describe('UpgradeOrderPanel', () => {
   });
 
   it('says so, and offers no purchase, on the page of the plan already held', async () => {
-    render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/pro" />);
+    render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
     const order = await screen.findByRole('region', { name: 'Order details' });
     expect(order).toHaveTextContent(

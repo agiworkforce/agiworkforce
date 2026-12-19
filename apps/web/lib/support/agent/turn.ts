@@ -95,9 +95,9 @@ const PLAN_LABELS: readonly string[] = Object.values(BILLING_PLAN_PRICING).map(
 );
 
 /**
- * Account checks name a plan by its catalog id (pro, max_15x) and a reply by
- * its label (Premium, Ultra): the label of every id a check names is added, so
- * a correct "you're on Premium" is supported by "plan_tier pro".
+ * Account checks name a plan by its catalog id (team_premium) and a reply by
+ * its label (Team Premium): the label of every id a check names is added, so
+ * a correct "you're on Team Premium" is supported by "plan_tier team_premium".
  */
 function withPlanLabels(findings: readonly string[]): string[] {
   const text = findings.join('\n').toLowerCase();

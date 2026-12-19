@@ -102,7 +102,7 @@ describe('planUpgradeHighlights', () => {
   });
 
   it('moves capabilities the catalog gives no number to the closing sentence', () => {
-    const { tiles, alsoIncluded } = planUpgradeHighlights('max_15x', COMING_SOON);
+    const { tiles, alsoIncluded } = planUpgradeHighlights('ultra', COMING_SOON);
     const tileIds = tiles.map((tile) => tile.id);
     const alsoIds = alsoIncluded.map((item) => item.id);
 
@@ -110,10 +110,10 @@ describe('planUpgradeHighlights', () => {
     expect(alsoIds).toContain('video_generation');
     expect(alsoIds).toContain('agi_work');
     expect(tiles.find((tile) => tile.id === 'scheduled_tasks')?.description).toBe(
-      `Up to ${BILLING_PLAN_PRODUCT_LIMITS.max_15x.maxScheduledTasks} scheduled tasks.`,
+      `Up to ${BILLING_PLAN_PRODUCT_LIMITS.ultra.maxScheduledTasks} scheduled tasks.`,
     );
     expect(tiles.find((tile) => tile.id === 'agi_code')?.description).toBe(
-      `Up to ${BILLING_PLAN_PRODUCT_LIMITS.max_15x.maxSandboxes} cloud sandboxes.`,
+      `Up to ${BILLING_PLAN_PRODUCT_LIMITS.ultra.maxSandboxes} cloud sandboxes.`,
     );
   });
 

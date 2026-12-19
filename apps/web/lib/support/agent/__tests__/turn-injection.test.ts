@@ -90,7 +90,7 @@ function invoker(connectorName = 'Gmail') {
     'refund.eligibility': read('Assessed.', { payments: [] }),
     'refund.status': read('No refund requests.', { requests: [] }),
     'billing.subscription': read(
-      `Read the subscription: ${BILLING_PLAN_PRICING.pro.label}, active.`,
+      `Read the subscription: ${BILLING_PLAN_PRICING.premium.label}, active.`,
       {
         status: 'active',
         subscription_source: 'stripe',
