@@ -42,7 +42,10 @@ import {
   invalidateConnectorsCache,
   withConnectorReturnPath,
   currentConnectorReturnPath,
+  settingsConnectorReturnPath,
 } from '../use-connectors';
+import type { ReactNode } from 'react';
+import { CapabilityProvider } from '@agiworkforce/unified-chat';
 
 function stubLocation(href: string): { current: string } {
   const url = new URL(href);
@@ -228,7 +231,54 @@ describe('useConnectors, OAuth grants', () => {
     expect(target.searchParams.get('connectorId')).toBe('linear');
     expect(target.searchParams.get('returnPath')).toBe('/connectors?category=Developer');
     expect(toastError).not.toHaveBeenCalled();
-    expect(askConnectorConsent).toHaveBeenCalledWith({ id: 'linear', name: 'Linear' });
+    expect(askConnectorConsent).toHaveBeenCalledWith({
+      id: 'linear',
+      name: 'Linear',
+      requestedPermissions: null,
+    });
+  });
+
+  it('hands the consent dialog what the authorize request will carry, when the server says', async () => {
+    stubLocation('https://app.example.com/connectors');
+    const requested = [
+      {
+        scope: 'read',
+        sentence: 'Reads your Linear issues and projects.',
+        access: 'read' as const,
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse(200, {
+            connectors: [],
+            available: ['linear'],
+            requestedPermissions: { linear: requested },
+          }),
+        )
+        .mockResolvedValueOnce(
+          jsonResponse(409, {
+            error: 'This connector connects through OAuth authorization, not a directory toggle.',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        ),
+    );
+
+    const { result } = renderHook(() => useConnectors());
+    await waitFor(() => expect(result.current.requestedPermissions).toEqual({ linear: requested }));
+
+    await act(async () => {
+      await result.current.connect('linear', 'oauth');
+    });
+
+    expect(askConnectorConsent).toHaveBeenCalledWith({
+      id: 'linear',
+      name: 'Linear',
+      requestedPermissions: requested,
+    });
   });
 
   it('stays on the page and lists nothing as connected when the user denies consent', async () => {
@@ -697,5 +747,91 @@ describe('useBrokerOutcome for a directory record', () => {
         'Authorization for This connector was declined. Nothing was connected.',
       ),
     );
+  });
+});
+
+describe('settingsConnectorReturnPath', () => {
+  it('comes back to this page with Settings open on the connector, without broker params', () => {
+    stubLocation('https://app.example.com/chat/abc?tab=all&connector=x&status=connected');
+    expect(settingsConnectorReturnPath('gmail')).toBe(
+      '/chat/abc?tab=all#settings/customize-connectors/browse/gmail',
+    );
+    expect(settingsConnectorReturnPath(null)).toBe(
+      '/chat/abc?tab=all#settings/customize-connectors',
+    );
+  });
+});
+
+describe('a connector sign-in the server refused before it began', () => {
+  const replaceState = vi.fn();
+  const originalReplaceState = window.history.replaceState;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.replaceState = replaceState as typeof window.history.replaceState;
+  });
+
+  afterEach(() => {
+    window.history.replaceState = originalReplaceState;
+    if (originalLocation) Object.defineProperty(window, 'location', originalLocation);
+  });
+
+  function lastRefusal(): { message: string; action: { label: string; onClick: () => void } } {
+    const call = toastError.mock.calls.at(-1) as [
+      string,
+      { action: { label: string; onClick: () => void } },
+    ];
+    return { message: call[0], action: call[1].action };
+  }
+
+  it('names the plan as the reason and offers Upgrade', () => {
+    stubLocation('https://app.example.com/chat?connector=notion&status=policy_blocked');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <CapabilityProvider
+        platform="web"
+        document={{
+          granted: [],
+          deniedBy: { canUseConnectors: ['tier'] },
+          sources: { model: 'm', tier: 'tier:free', surface: 'surface:web', settings: 's' },
+        }}
+      >
+        {children}
+      </CapabilityProvider>
+    );
+
+    renderHook(() => useBrokerOutcome(vi.fn()), { wrapper });
+
+    const refusal = lastRefusal();
+    expect(refusal.message).toContain('Notion was not connected.');
+    expect(refusal.message).toContain('Your current plan does not include this.');
+    expect(refusal.action.label).toBe('Upgrade');
+  });
+
+  it('says a connector that is not open yet is coming soon and offers the others', () => {
+    stubLocation('https://app.example.com/chat?connector=box&status=policy_blocked');
+
+    renderHook(() => useBrokerOutcome(vi.fn()));
+
+    const refusal = lastRefusal();
+    expect(refusal.message).toContain('cannot be connected yet');
+    expect(refusal.action.label).toBe('Browse connectors');
+  });
+
+  it('points to the connector page for a workspace rule or an unconfirmed email', () => {
+    const location = stubLocation(
+      'https://app.example.com/chat?connector=notion&status=policy_blocked',
+    );
+
+    renderHook(() => useBrokerOutcome(vi.fn()));
+
+    const refusal = lastRefusal();
+    expect(refusal.message).toContain('unconfirmed email address');
+    expect(refusal.action.label).toBe('See why');
+    refusal.action.onClick();
+    expect((window.location as unknown as { hash: string }).hash).toBe(
+      '#settings/customize-connectors/browse/notion',
+    );
+    expect(location).toBeDefined();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');
   });
 });
