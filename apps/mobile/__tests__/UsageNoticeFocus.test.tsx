@@ -19,7 +19,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 function spentSession(): UsageSnapshot {
   return {
-    planTier: 'pro',
+    planTier: 'premium',
     usagePercentage: 0,
     usageResetAt: null,
     hasUsageRemaining: false,
