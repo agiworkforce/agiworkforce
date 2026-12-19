@@ -25,6 +25,18 @@ import {
   executeGmailAction,
   isGmailActionTool,
 } from '../gmail-actions';
+import { __resetConnectorOAuthRegistryCacheForTests } from '../oauth-registry';
+
+const GMAIL_APP_ENV = [
+  'CONNECTOR_OAUTH_PROVIDERS_JSON',
+  'CONNECTOR_OAUTH_REDIRECT_BASE_URL',
+  'CONNECTOR_OAUTH_GMAIL_CLIENT_ID',
+  'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET',
+] as const;
+const GMAIL_SIGN_IN_SCOPES = [
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/gmail.compose',
+];
 
 const ARGS = {
   to: ['friend@example.test'],
@@ -91,16 +103,43 @@ describe('Gmail send_composed_email', () => {
 
   // CONNECTOR-GOOGLE-GMAIL-SEND-SCOPE-UNUSED-01: messages.send accepts gmail.compose, which is
   // what connect and Reconnect request; no flow requests gmail.send.
-  it('asks to reconnect with the compose scope when Gmail refuses the grant', async () => {
-    mocks.fetch.mockResolvedValue({ ok: true, response: { ok: false, status: 403 } });
-    const result = await executeGmailAction('user-1', GMAIL_SEND_COMPOSED_EMAIL_ACTION, ARGS);
-    expect(result.isError).toBe(true);
-    const payload = JSON.parse(result.content) as { scopes: string[] };
-    expect(payload).toMatchObject({
-      agi_connector_authorization_required: true,
-      reason: 'insufficient_scope',
+  // WEB-CONNECTOR-STEPUP-SCOPE-LIST-WRONG-01: the card lists the authorize request's scopes.
+  it('asks to reconnect with what the Gmail sign-in requests when Gmail refuses the grant', async () => {
+    const saved = Object.fromEntries(GMAIL_APP_ENV.map((key) => [key, process.env[key]]));
+    process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'] = 'https://app.example.test';
+    process.env['CONNECTOR_OAUTH_GMAIL_CLIENT_ID'] = 'client-id-value';
+    process.env['CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET'] = 'client-secret-value';
+    process.env['CONNECTOR_OAUTH_PROVIDERS_JSON'] = JSON.stringify({
+      providers: [
+        {
+          connectorId: 'gmail',
+          displayName: 'Gmail',
+          authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+          tokenUrl: 'https://oauth2.googleapis.com/token',
+          mcpUrl: 'https://gmailmcp.googleapis.com/mcp/v1',
+          scopes: GMAIL_SIGN_IN_SCOPES,
+        },
+      ],
     });
-    expect(payload.scopes).toEqual(['https://www.googleapis.com/auth/gmail.compose']);
+    __resetConnectorOAuthRegistryCacheForTests();
+    try {
+      mocks.fetch.mockResolvedValue({ ok: true, response: { ok: false, status: 403 } });
+      const result = await executeGmailAction('user-1', GMAIL_SEND_COMPOSED_EMAIL_ACTION, ARGS);
+      expect(result.isError).toBe(true);
+      const payload = JSON.parse(result.content) as { scopes: string[] };
+      expect(payload).toMatchObject({
+        agi_connector_authorization_required: true,
+        reason: 'insufficient_scope',
+        connectUrl: '/api/connectors/oauth/start?connectorId=gmail',
+      });
+      expect(payload.scopes).toEqual(GMAIL_SIGN_IN_SCOPES);
+    } finally {
+      for (const key of GMAIL_APP_ENV) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+      __resetConnectorOAuthRegistryCacheForTests();
+    }
   });
 
   // WEB-MAIL-CARD-SEND-LEAVES-DRAFT-01: the card of a draft the assistant created sends that

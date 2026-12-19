@@ -33,7 +33,6 @@ export const GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION = 'create_draft_with_att
 export const GMAIL_SEND_COMPOSED_EMAIL_ACTION = 'send_composed_email';
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
-const GMAIL_COMPOSE_SCOPE = 'https://www.googleapis.com/auth/gmail.compose';
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 10_485_760;
@@ -185,7 +184,6 @@ class GmailApiError extends Error {
 function authorizationRequired(
   toolName: string,
   reason: ConnectorAuthorizationReason,
-  additionalScopes?: string[],
 ): GmailActionResult {
   return {
     content: serializeConnectorAuthorizationRequired(
@@ -193,7 +191,6 @@ function authorizationRequired(
         connectorId: GMAIL_CONNECTOR_ID,
         toolName,
         reason,
-        ...(additionalScopes ? { additionalScopes } : {}),
       }),
     ),
     isError: true,
@@ -643,7 +640,7 @@ export async function executeGmailAction(
     if (error instanceof GmailApiError && error.status === INSUFFICIENT_SCOPE_STATUS) {
       if (toolName === GMAIL_READ_ATTACHMENTS_ACTION)
         return { content: error.message, isError: true };
-      return authorizationRequired(toolName, 'insufficient_scope', [GMAIL_COMPOSE_SCOPE]);
+      return authorizationRequired(toolName, 'insufficient_scope');
     }
     if (error instanceof GmailApiError && error.status === UNAUTHORIZED_STATUS) {
       return authorizationRequired(toolName, 'authorization_expired');

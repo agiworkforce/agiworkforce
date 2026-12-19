@@ -94,6 +94,7 @@ vi.mock('@/lib/connectors/oauth-registry', () => ({
   isConnectorOAuthSupported: (id: string) =>
     mockConfiguredIds().has(id) || isSelfServiceConnector(id),
   buildConnectorOAuthStartPath: (id: string) => `/api/connectors/oauth/start?connectorId=${id}`,
+  authorizationRequestScopes: (provider: { scopes: readonly string[] }) => [...provider.scopes],
   connectorsSharingOAuthClient: () => [],
 }));
 
@@ -315,6 +316,10 @@ describe('OAuth connector catalog gating', () => {
       connectorId,
       displayName: 'Google Calendar',
       mcpUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+      scopes: [
+        'https://www.googleapis.com/auth/calendar.readonly',
+        'https://www.googleapis.com/auth/calendar.events',
+      ],
     });
     mockGrantSummaries.mockResolvedValue([{ connectorId }]);
     mockResolveAccessToken.mockResolvedValue({
@@ -338,7 +343,10 @@ describe('OAuth connector catalog gating', () => {
     const result = await makeUserConnectorExecutor('user-1')(connectorId, 'create_event', {});
     expect(parseConnectorAuthorizationRequired(result.content)).toMatchObject({
       reason: 'insufficient_scope',
-      scopes: expect.arrayContaining(['https://www.googleapis.com/auth/calendar.events']),
+      scopes: [
+        'https://www.googleapis.com/auth/calendar.readonly',
+        'https://www.googleapis.com/auth/calendar.events',
+      ],
     });
     expect(callTool).not.toHaveBeenCalled();
     await evictConnectorOAuthCaches('user-1', connectorId);
@@ -650,7 +658,9 @@ describe('OAuth connector execution, lazy authentication', () => {
     expect(callTool).toHaveBeenCalledTimes(2);
   });
 
-  it('turns a step-up 403 into a scope-specific connect card without retrying', async () => {
+  // WEB-CONNECTOR-STEPUP-SCOPE-LIST-WRONG-01: the scopes a provider's challenge names are not
+  // what Reconnect requests, so the card lists the authorize request's scopes and no others.
+  it('turns a step-up 403 into a connect card that lists only what Reconnect requests', async () => {
     mockResolveAccessToken.mockResolvedValue({
       status: 'ready',
       accessToken: 'tok',
@@ -668,7 +678,7 @@ describe('OAuth connector execution, lazy authentication', () => {
 
     expect(parseConnectorAuthorizationRequired(result.content)).toMatchObject({
       reason: 'insufficient_scope',
-      scopes: ['read', 'write', 'admin'],
+      scopes: ['read'],
     });
     expect(callTool).toHaveBeenCalledTimes(1);
   });
