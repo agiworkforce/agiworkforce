@@ -142,7 +142,9 @@ Descriptor fields, validated by `apps/web/lib/connectors/oauth-registry.ts`:
 `connectorId`, `displayName`, `issuer`, `authorizationUrl`, `tokenUrl`,
 `revocationUrl`, `mcpUrl`, `transport`, `scopes`, `tokenAuthMethod`,
 `authorizationParams`, `codeChallengeMethodsSupported`, `resourceIndicator`,
-`mcpHeaders`, `enabled`. `mcpHeaders` names at most four `X-MCP-*` option
+`mcpHeaders`, `sharedGrantGroup`, `enabled`. `sharedGrantGroup` names connectors
+whose provider-side grant one revocation ends even though their client ids
+differ (see the Google disconnect note below). `mcpHeaders` names at most four `X-MCP-*` option
 headers sent with every call to the MCP server beside the grant's
 `Authorization`, which it cannot replace. `issuer` names the authorization server the app was registered with:
 when the server's protected resource metadata no longer lists it, and lists no
@@ -204,12 +206,12 @@ The preview-membership and no-public-app restrictions recorded here on
 
 What the servers themselves report, read without signing in on 2026-12-19:
 
-| Server   | `mcpUrl`                                    | Tools | Scopes it accepts that AGI requests                                      |
-| -------- | ------------------------------------------- | ----- | ------------------------------------------------------------------------ |
-| Gmail    | `https://gmailmcp.googleapis.com/mcp/v1`    | 30    | `gmail.readonly`, `gmail.compose` (`gmail.send` also accepted)           |
-| Drive    | `https://drivemcp.googleapis.com/mcp/v1`    | 18    | `drive.readonly`, `drive.file` (`drive.metadata.readonly` not listed)    |
-| Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | 9     | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events` |
-| People   | `https://people.googleapis.com/mcp/v1`      | 3     | `contacts.readonly`, `directory.readonly`, `userinfo.profile`            |
+| Server   | `mcpUrl`                                    | Tools | Scopes it accepts that AGI requests                                           |
+| -------- | ------------------------------------------- | ----- | ----------------------------------------------------------------------------- |
+| Gmail    | `https://gmailmcp.googleapis.com/mcp/v1`    | 30    | `gmail.readonly`, `gmail.compose` (`gmail.send` also accepted, not requested) |
+| Drive    | `https://drivemcp.googleapis.com/mcp/v1`    | 18    | `drive.readonly`, `drive.file`                                                |
+| Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | 9     | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`      |
+| People   | `https://people.googleapis.com/mcp/v1`      | 3     | `contacts.readonly`, `directory.readonly`, `userinfo.profile`                 |
 
 Each answers `initialize` and the tool list request (tools/list) unauthenticated and publishes its
 accepted scopes at `/.well-known/oauth-protected-resource/mcp/v1`; rerun those
@@ -259,7 +261,7 @@ sign-in have not been seen.
 5. Set the descriptor and credential variables below in the target environment,
    together with the shared redirect base and persistent token encryption key.
    Review the current scope limits before declaring scopes in Data Access.
-   `gmail.readonly` and `drive.metadata.readonly` are restricted scopes;
+   `gmail.readonly`, `gmail.compose` and `drive.readonly` are restricted scopes;
    public server access may require restricted-scope verification and a security
    assessment unless a documented exception applies.
    [Gmail scope classification](https://developers.google.com/workspace/gmail/api/auth/scopes),
@@ -284,10 +286,13 @@ sign-in have not been seen.
   `https://calendarmcp.googleapis.com/mcp/v1`.
 - Scopes the allowlist permits (each prefixed `https://www.googleapis.com/auth/`
   unless bare): `openid`, `profile`, `email`, `userinfo.email`,
-  `userinfo.profile`, then per connector Gmail `gmail.readonly`, `gmail.compose`
-  (drafts), `gmail.send`;
-  Drive `drive.file`, `drive.readonly` (whole-Drive search, as Claude and
-  ChatGPT; `drive.metadata.readonly` stays allowed for older grants); Calendar `calendar.readonly`,
+  `userinfo.profile`, then per connector Gmail `gmail.readonly` and
+  `gmail.compose` (drafts and sending: `messages.send` and `drafts.send` both
+  accept it, so no flow requests `gmail.send` and the ceiling no longer admits it);
+  Drive `drive.file` and `drive.readonly` (whole-Drive search, as Claude and
+  ChatGPT; the ceiling still admits `drive.metadata.readonly` so grants made
+  when it was requested keep loading, but no flow requests it and Google's Drive
+  server does not list it); Calendar `calendar.readonly`,
   `calendar.calendarlist.readonly` (`list_calendars`), `calendar.events`.
   AGI adds two Gmail tools beside Google's server, both
   calling the Gmail API with the same grant: `send_draft` sends a draft the
@@ -358,12 +363,20 @@ that Google account. Sharing a project therefore means disconnecting Gmail can
 also invalidate Drive and Calendar access; separate client IDs in that project
 do not isolate revocation.
 [Google token revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke).
-The current `apps/web/lib/connectors/oauth-access.ts` attempts provider revocation
-and then deletes the selected connector's local grant whatever the result; it
-does not update sibling Google connectors. Provider revocation is best effort, so
-successful local disconnect does not prove successful upstream revocation. Test
-sibling status and reauthorization explicitly before claiming independent Google
-disconnects.
+`apps/web/lib/connectors/oauth-access.ts` therefore deletes the selected
+connector's local grant and revokes at the provider only when no other connector
+this person still has connected shares the provider-side grant: the same client
+id at the same token endpoint, the same `sharedGrantGroup` there, or, for a
+discovered grant, the same authorization server (`connectorsSharingOAuthClient`
+in `oauth-registry.ts`). Otherwise the disconnect notice says which connectors
+keep that access, and revocation happens when the last of them is disconnected.
+One Google client for all four connectors needs nothing more; separate client
+ids in one Google Cloud project must declare the same `sharedGrantGroup` in
+their descriptors. If a provider-side revocation does end a sibling's access
+anyway (revoked at the provider's own account page, for example), its next
+refresh fails with `invalid_grant` and the grant stays listed as needing
+reauthorization instead of being deleted. Provider revocation is best effort, so
+a successful local disconnect does not prove upstream revocation.
 
 ### Google Contacts (`google-contacts`, hosted, read-only)
 
