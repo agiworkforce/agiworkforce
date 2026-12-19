@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type LoggerModule = typeof import('@/lib/logger');
+type OauthStoreModule = typeof import('@/lib/connectors/oauth-store');
+type CsrfModule = typeof import('@/lib/csrf');
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
@@ -10,13 +16,26 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scopedDb }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.rateLimited }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: mocks.scopedDb,
+}));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
+  withRateLimit: mocks.rateLimited,
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/connectors/oauth-store', () => ({ spendCompletedConnectIntent: mocks.completed }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.csrf }));
+vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
+  ...(await importOriginal<OauthStoreModule>()),
+  spendCompletedConnectIntent: mocks.completed,
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  requireCsrfToken: mocks.csrf,
+}));
 
 import { POST } from './route';
 

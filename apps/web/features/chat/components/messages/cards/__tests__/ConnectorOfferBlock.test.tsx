@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const connectors = vi.hoisted(() => ({
@@ -6,7 +8,8 @@ const connectors = vi.hoisted(() => ({
   mutatingIds: new Set<string>(),
   connect: vi.fn(),
 }));
-vi.mock('@/features/connectors/hooks/use-connectors', () => ({
+vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<UseConnectorsModule>()),
   useConnectors: () => connectors,
 }));
 const upgrade = vi.hoisted(() => ({ openUpgrade: vi.fn() }));

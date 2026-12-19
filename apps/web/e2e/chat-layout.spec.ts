@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { getModelReasoning } from '@agiworkforce/types';
 
 import { signIn } from './qa-capability-harness';
+import { settleConsent } from './lib/settle-consent';
 
 test.describe('chat surface layout', () => {
   test.beforeEach(async ({ page }) => {
@@ -52,6 +53,7 @@ test.describe('chat surface layout', () => {
     await expect(list).toBeVisible({ timeout: 20000 });
     const rows = list.getByRole('button');
     await expect(rows).toHaveCount(3);
+    await page.waitForLoadState('networkidle').catch(() => undefined);
 
     const geometry = await page.evaluate(() => {
       const list = document.querySelector('ul[aria-label="Suggestions"]');
@@ -82,6 +84,7 @@ test.describe('chat surface layout', () => {
     const list = page.getByRole('list', { name: 'Suggestions' });
     await expect(list).toBeVisible({ timeout: 20000 });
     await expect(list.getByRole('button')).toHaveCount(3);
+    await page.waitForLoadState('networkidle').catch(() => undefined);
 
     const geometry = await page.evaluate(() => {
       const list = document.querySelector('ul[aria-label="Suggestions"]');
@@ -151,6 +154,7 @@ test.describe('chat surface layout', () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/chat');
     await expect(page.getByRole('textbox').first()).toBeVisible({ timeout: 20000 });
+    await settleConsent(page);
 
     const catalogueResponse = await page.request.get('/api/models/catalogue');
     expect(catalogueResponse.ok()).toBe(true);

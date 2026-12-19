@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 type ScanModule0 = typeof import('@agiworkforce/ui');
 type ScanModule1 = typeof import('zustand/middleware');
+type LastPickedModelModule = typeof import('@features/chat/lib/last-picked-model');
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined }),
@@ -32,7 +33,8 @@ const FIXTURE_AVAILABLE_MODELS = vi.hoisted(
     ] as Record<string, unknown>[],
 );
 
-vi.mock('@features/chat/lib/last-picked-model', () => ({
+vi.mock('@features/chat/lib/last-picked-model', async (importOriginal) => ({
+  ...(await importOriginal<LastPickedModelModule>()),
   selectWithoutPicking: (select: () => void) => select(),
   recordPickedModel: () => undefined,
 }));

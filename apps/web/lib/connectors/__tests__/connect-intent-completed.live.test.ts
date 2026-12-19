@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+type LoggerModule = typeof import('@/lib/logger');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type CustomConnectorCryptoModule = typeof import('@/lib/custom-connector-crypto');
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 
 /**
@@ -18,16 +22,19 @@ if (connectionString) {
 
 const current = vi.hoisted(() => ({ db: null as DatabaseAdapter | null }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/neon-db', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => {
     if (!current.db) throw new Error('no fixture transaction');
     return current.db;
   },
 }));
-vi.mock('@/lib/custom-connector-crypto', () => ({
+vi.mock('@/lib/custom-connector-crypto', async (importOriginal) => ({
+  ...(await importOriginal<CustomConnectorCryptoModule>()),
   encryptConnectorToken: (value: string) => `enc:${value}`,
   decryptConnectorToken: (value: string) => value.replace(/^enc:/, ''),
 }));
