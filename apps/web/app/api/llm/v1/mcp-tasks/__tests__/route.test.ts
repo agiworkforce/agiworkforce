@@ -11,14 +11,24 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.getUserScopedDb }));
-vi.mock('@/lib/connectors/mcp-background-tasks', async (actual) => ({
-  ...(await actual<typeof import('@/lib/connectors/mcp-background-tasks')>()),
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
+  withRateLimit: vi.fn().mockResolvedValue(null),
+}));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: mocks.getUserScopedDb,
+}));
+vi.mock('@/lib/connectors/mcp-background-tasks', async (importOriginal) => ({
+  ...(await importOriginal<BackgroundTasksModule>()),
   listMcpBackgroundTasks: mocks.list,
 }));
 
 import { GET } from '../route';
+
+type BackgroundTasksModule = typeof import('@/lib/connectors/mcp-background-tasks');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const CONVERSATION = '0190a000-0000-4000-8000-0000000000c1';
 const TASK = '0190a000-0000-4000-8000-000000000001';

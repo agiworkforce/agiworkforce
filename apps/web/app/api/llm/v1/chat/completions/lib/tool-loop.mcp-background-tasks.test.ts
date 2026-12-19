@@ -3,11 +3,13 @@ import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 vi.mock('server-only', () => ({}));
 const provider = vi.hoisted(() => ({ stream: vi.fn() }));
-vi.mock('./tool-loop-anthropic', () => ({
+vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
+  ...(await importOriginal<ToolLoopAnthropicModule>()),
   buildToolLoopStream: provider.stream,
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
-vi.mock('@/lib/e2b/runtime', () => ({
+vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
+  ...(await importOriginal<E2bRuntimeModule>()),
   getE2BExecutor: vi.fn().mockResolvedValue(null),
   pauseE2BSession: vi.fn().mockResolvedValue(undefined),
 }));
@@ -18,15 +20,22 @@ const tasks = vi.hoisted(() => ({
   pollTurn: vi.fn(),
   confirm: vi.fn(),
   release: vi.fn(),
+  countActive: vi.fn(async () => 0),
 }));
-vi.mock('@/lib/connectors/mcp-background-task-jobs', () => ({
+vi.mock('@/lib/connectors/mcp-background-task-jobs', async (importOriginal) => ({
+  ...(await importOriginal<TaskJobsModule>()),
   trackMcpBackgroundTask: tasks.track,
   takeFinishedMcpBackgroundTasksFor: tasks.take,
   hasFinishedMcpBackgroundTasksFor: tasks.has,
   confirmMcpBackgroundTaskDeliveryFor: tasks.confirm,
   releaseMcpBackgroundTaskDeliveryFor: tasks.release,
   pollMcpTasksForTurn: tasks.pollTurn,
+  countActiveMcpBackgroundTasksForTurn: tasks.countActive,
 }));
+
+type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
+type E2bRuntimeModule = typeof import('@/lib/e2b/runtime');
+type TaskJobsModule = typeof import('@/lib/connectors/mcp-background-task-jobs');
 
 import type { McpBackgroundTaskRow } from '@/lib/connectors/mcp-background-tasks';
 import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
