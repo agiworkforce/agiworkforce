@@ -4,6 +4,8 @@ import { NextRequest } from 'next/server';
 vi.mock('server-only', () => ({}));
 const gate = vi.hoisted(() => ({ evaluate: vi.fn() }));
 vi.mock('@/lib/services/connector-policy-gate', () => ({
+  connectableConnectorIdsForUser: vi.fn(),
+  evaluatePluginPolicyForUser: vi.fn(),
   evaluateConnectorPolicyForUser: gate.evaluate,
 }));
 

@@ -27,6 +27,7 @@ vi.mock('@/lib/managed-compute-gate', () => ({
   buildWorkspaceFeatureGateResponse: (...args: unknown[]) => featureGateMock(...args),
 }));
 vi.mock('@/lib/services/connector-policy-gate', () => ({
+  connectableConnectorIdsForUser: vi.fn(),
   evaluateConnectorPolicyForUser: vi.fn(),
   evaluatePluginPolicyForUser: pluginPolicyMock,
 }));

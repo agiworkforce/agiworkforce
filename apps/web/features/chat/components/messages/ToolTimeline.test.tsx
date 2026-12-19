@@ -2,7 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { ToolTimeline } from './ToolTimeline';
 
-vi.mock('@/features/connectors/hooks/use-connectors', () => ({
+type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
+
+vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<UseConnectorsModule>()),
   useRequestedConnectorPermissions: () => ({
     linear: [{ scope: 'read', sentence: 'Reads your Linear issues.', access: 'read' }],
   }),

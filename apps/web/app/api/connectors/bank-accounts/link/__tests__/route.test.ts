@@ -99,6 +99,7 @@ vi.mock('@/lib/connectors/sensitive-data-connectors', () => ({
   sensitiveDataRegionRefusal: mocks.sensitiveDataRegionRefusal,
 }));
 vi.mock('@/lib/services/connector-policy-gate', () => ({
+  connectableConnectorIdsForUser: vi.fn(),
   evaluatePluginPolicyForUser: vi.fn(),
   evaluateConnectorPolicyForUser: mocks.evaluateConnectorPolicyForUser,
 }));
