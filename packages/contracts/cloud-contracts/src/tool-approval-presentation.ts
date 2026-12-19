@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import { CONNECTOR_TOOL_PERMISSIONS_PATH } from './connectors';
 import {
   ToolApprovalRequestContextWireSchema,
   type ToolApprovalRequestContext,
@@ -15,6 +17,28 @@ export const UNREVIEWED_TOOL_APPROVAL: Readonly<ToolApprovalReview> =
     destructive: true,
     scopes: ['once'],
   });
+
+/**
+ * What a connector tool with no saved verdict does: the declared tools the
+ * account's approval level runs without asking, keyed by connector id. Every
+ * other tool with no saved verdict asks.
+ */
+export const CONNECTOR_TOOL_UNSAVED_LEVELS_PATH = `${CONNECTOR_TOOL_PERMISSIONS_PATH}/unsaved-levels`;
+
+export const ConnectorToolUnsavedLevelsResponseSchema = z.object({
+  runsUnasked: z.record(z.string(), z.array(z.string())),
+});
+export type ConnectorToolUnsavedLevelsResponse = z.infer<
+  typeof ConnectorToolUnsavedLevelsResponseSchema
+>;
+
+export function unsavedConnectorToolLevel(
+  levels: ConnectorToolUnsavedLevelsResponse | null,
+  connectorId: string,
+  toolName: string,
+): 'allow' | 'ask' {
+  return levels?.runsUnasked[connectorId]?.includes(toolName) === true ? 'allow' : 'ask';
+}
 
 export const TOOL_APPROVAL_RISK_LABELS: Readonly<Record<ToolApprovalRiskTier, string>> = {
   low: 'Low risk',
