@@ -9,7 +9,10 @@ const connectors = vi.hoisted(() => ({
   > | null,
 }));
 
-vi.mock('@/features/connectors/hooks/use-connectors', () => ({
+type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
+
+vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<UseConnectorsModule>()),
   useRequestedConnectorPermissions: () => connectors.requestedPermissions,
 }));
 
