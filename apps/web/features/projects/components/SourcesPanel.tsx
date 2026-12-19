@@ -6,7 +6,17 @@ import {
   connectorsReleased,
   type ProjectKnowledgeFile,
 } from '@agiworkforce/types';
-import { HardDrive, RefreshCw, Search, Upload, Trash2 } from 'lucide-react';
+import {
+  FileIcon,
+  FileImage,
+  FileJson,
+  FileText,
+  HardDrive,
+  RefreshCw,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import { FilePreviewModal } from './FilePreviewModal';
@@ -58,12 +68,13 @@ type UploadState =
   | { status: 'uploading'; fileName: string; progress: number }
   | { status: 'error'; message: string };
 
-function fileIcon(mimeType: string): string {
-  if (mimeType.startsWith('image/')) return '🖼';
-  if (mimeType === 'application/pdf') return '📄';
-  if (mimeType.startsWith('text/')) return '📝';
-  if (mimeType === 'application/json') return '{ }';
-  return '📁';
+function FileKindIcon({ mimeType }: { mimeType: string }) {
+  if (mimeType.startsWith('image/')) return <FileImage size={16} aria-hidden />;
+  if (mimeType === 'application/json') return <FileJson size={16} aria-hidden />;
+  if (mimeType === 'application/pdf' || mimeType.startsWith('text/')) {
+    return <FileText size={16} aria-hidden />;
+  }
+  return <FileIcon size={16} aria-hidden />;
 }
 
 interface Props {
@@ -595,7 +606,6 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
                   color: 'var(--agi-ink)',
                   fontSize: 12,
                   cursor: 'pointer',
-                  outline: 'none',
                 }}
               >
                 <option value="all">All</option>
@@ -618,7 +628,6 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
                   color: 'var(--agi-ink)',
                   fontSize: 12,
                   cursor: 'pointer',
-                  outline: 'none',
                 }}
               >
                 <option value="newest">Newest</option>
@@ -732,8 +741,8 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
                         font: 'inherit',
                       }}
                     >
-                      <span style={{ fontSize: 16, flexShrink: 0 }} aria-hidden>
-                        {fileIcon(file.mimeType)}
+                      <span style={{ display: 'inline-flex', flexShrink: 0 }} aria-hidden>
+                        <FileKindIcon mimeType={file.mimeType} />
                       </span>
                       <span
                         style={{

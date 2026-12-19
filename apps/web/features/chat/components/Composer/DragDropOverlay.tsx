@@ -77,7 +77,7 @@ export function DragDropOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className={cn(
-            'fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 backdrop-blur-sm',
+            'fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--scrim)]',
             className,
           )}
         >
@@ -86,26 +86,11 @@ export function DragDropOverlay({
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.85, opacity: 0 }}
             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-            className="relative flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-primary bg-card/90 p-12 shadow-e4"
+            className="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-card p-12 shadow-e4"
           >
-            <div className="absolute start-4 top-4 h-8 w-8 rounded-ss-xl border-s-2 border-t-2 border-primary" />
-            <div className="absolute end-4 top-4 h-8 w-8 rounded-se-xl border-e-2 border-t-2 border-primary" />
-            <div className="absolute bottom-4 start-4 h-8 w-8 rounded-es-xl border-b-2 border-s-2 border-primary" />
-            <div className="absolute bottom-4 end-4 h-8 w-8 rounded-ee-xl border-b-2 border-e-2 border-primary" />
-
-            <motion.div
-              className="absolute inset-0 rounded-3xl border-2 border-primary"
-              animate={{ scale: [1, 1.04, 1], opacity: [0.5, 0.15, 0.5] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-            />
-
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-              className="mb-6"
-            >
+            <div className="mb-6">
               <Upload className="h-16 w-16 text-primary" />
-            </motion.div>
+            </div>
 
             <div className="text-center">
               <h3 className="mb-1 text-h2 text-foreground">Drop files here</h3>

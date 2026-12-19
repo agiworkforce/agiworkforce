@@ -33,7 +33,7 @@ export function FlagshipHero({
   frame,
   visual,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   brand?: string;
   titleLines?: string[];
   em?: string;
@@ -43,10 +43,10 @@ export function FlagshipHero({
   visual?: ReactNode;
 }) {
   const hasVisual = !!(visual || frame);
+  const hasTitle = !!(brand || eyebrow || (titleLines && titleLines.length > 0));
 
   return (
-    <section className="agi-fl-hero" aria-labelledby="agi-fl-hero-title">
-      <div className="agi-fl-hero-backdrop" aria-hidden="true" />
+    <section className="agi-fl-hero" aria-labelledby={hasTitle ? 'agi-fl-hero-title' : undefined}>
       <div className={hasVisual ? 'agi-fl-hero-split' : undefined}>
         <div className={hasVisual ? 'agi-fl-hero-copy' : undefined}>
           {brand ? (
@@ -56,16 +56,20 @@ export function FlagshipHero({
                 <h1 id="agi-fl-hero-title" className="sr-only">
                   {brand}
                 </h1>
-                <p className="agi-fl-h1--single agi-fl-hero-brand-sub">{eyebrow}</p>
+                {eyebrow ? (
+                  <p className="agi-fl-h1--single agi-fl-hero-brand-sub">{eyebrow}</p>
+                ) : null}
               </div>
             </div>
           ) : titleLines && titleLines.length > 0 ? (
-            <p className="agi-fl-eyebrow">{eyebrow}</p>
-          ) : (
+            eyebrow ? (
+              <p className="agi-fl-eyebrow">{eyebrow}</p>
+            ) : null
+          ) : eyebrow ? (
             <p id="agi-fl-hero-title" className="agi-fl-h1--single">
               {eyebrow}
             </p>
-          )}
+          ) : null}
           {titleLines && titleLines.length > 0 && (
             <h1 id={brand ? undefined : 'agi-fl-hero-title'} className="sr-only">
               {titleLines.map((line, index) => {
@@ -168,14 +172,14 @@ export function SurfaceIndex({
   lede,
   items,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   lede: string;
   items: SurfaceIndexItem[];
 }) {
   return (
     <section className="agi-fl-section" aria-labelledby="agi-fl-surfaces-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-surfaces-title" className="agi-fl-h2">
         {title}
       </h2>
@@ -193,9 +197,6 @@ export function SurfaceIndex({
             }
           >
             <div className="agi-fl-surface-copy">
-              <span className="agi-fl-surface-num" aria-hidden="true">
-                {item.index}
-              </span>
               <h3 className="agi-fl-surface-name">
                 <Link href={item.href} className="agi-fl-surface-link">
                   {item.name}
@@ -234,7 +235,7 @@ export function SurfaceIndex({
 
 export interface TrustModeCard {
   mode: string;
-  glyph: string;
+  glyph?: string;
   title: string;
   body: string;
   points: string[];
@@ -247,14 +248,14 @@ export function TrustTriptych({
   lede,
   cards,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   lede: string;
   cards: TrustModeCard[];
 }) {
   return (
     <section className="agi-fl-section" aria-labelledby="agi-fl-trust-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-trust-title" className="agi-fl-h2">
         {title}
       </h2>
@@ -262,9 +263,7 @@ export function TrustTriptych({
       <div className="agi-fl-trust-grid">
         {cards.map((card, i) => (
           <Reveal key={card.mode} delay={i * 80} className="agi-fl-trust-card">
-            <p className="agi-fl-trust-mode">
-              <span aria-hidden="true">{card.glyph}</span> {card.mode}
-            </p>
+            <p className="agi-fl-trust-mode">{card.mode}</p>
             <h3 className="agi-fl-trust-title">{card.title}</h3>
             <p className="agi-fl-trust-body">{card.body}</p>
             <ul className="agi-fl-trust-points">
@@ -281,7 +280,7 @@ export function TrustTriptych({
 }
 
 export interface CapabilityItem {
-  meta: string;
+  meta?: string;
   title: string;
   body: string;
   href: string;
@@ -292,13 +291,13 @@ export function CapabilityGrid({
   title,
   items,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   items: CapabilityItem[];
 }) {
   return (
     <section className="agi-fl-section" aria-labelledby="agi-fl-cap-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-cap-title" className="agi-fl-h2">
         {title}
       </h2>
@@ -306,7 +305,7 @@ export function CapabilityGrid({
         {items.map((item, i) => (
           <Reveal key={item.title} delay={(i % 3) * 60} className="agi-fl-cap-cardwrap">
             <Link href={item.href} className="agi-fl-cap-card">
-              <span className="agi-fl-cap-meta">{item.meta}</span>
+              {item.meta ? <span className="agi-fl-cap-meta">{item.meta}</span> : null}
               <span className="agi-fl-cap-title">{item.title}</span>
               <span className="agi-fl-cap-body">{item.body}</span>
               <span className="agi-fl-cap-arrow" aria-hidden="true">
@@ -321,26 +320,30 @@ export function CapabilityGrid({
 }
 
 export function DevBand({
+  id,
   eyebrow,
   title,
   body,
   ctas,
   visual,
 }: {
-  eyebrow: string;
+  id?: string;
+  eyebrow?: string;
   title: string;
   body: string;
   ctas: FlagshipCta[];
   visual?: ReactNode;
 }) {
-  const titleId = `agi-fl-dev-title-${eyebrow
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')}`;
+  const titleId =
+    id ??
+    `agi-fl-dev-title-${(eyebrow || title)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')}`;
   return (
     <section className="agi-fl-devband" aria-labelledby={titleId}>
       <div className="agi-fl-devband-copy">
-        <p className="agi-fl-eyebrow">{eyebrow}</p>
+        {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
         <h2 id={titleId} className="agi-fl-h2">
           {title}
         </h2>
@@ -365,7 +368,7 @@ export function FinalCta({
   ctas,
   stamp,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   body: string;
   ctas: FlagshipCta[];
@@ -373,7 +376,7 @@ export function FinalCta({
 }) {
   return (
     <section className="agi-fl-final" aria-labelledby="agi-fl-final-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-fl-final-title" className="agi-fl-final-title">
         {title}
       </h2>

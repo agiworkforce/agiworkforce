@@ -300,7 +300,7 @@ export function CompareAnswersPage({ requestedModelIds }: CompareAnswersPageProp
               ) : null}
             </fieldset>
 
-            <div className="flex items-end gap-2 rounded-3xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] py-2 ps-4 pe-2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
+            <div className="flex items-end gap-2 rounded-2xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] py-2 ps-4 pe-2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
               <label htmlFor={promptId} className="sr-only">
                 Prompt
               </label>

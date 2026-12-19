@@ -11,7 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Globe,
-  Sparkles,
+  SlidersHorizontal,
 } from '@agiworkforce/icons';
 import {
   Dialog,
@@ -380,7 +380,7 @@ export function VoiceSettingsModal({
             <Picker
               id="intelligence"
               label={LABEL.intelligence}
-              icon={Sparkles}
+              icon={SlidersHorizontal}
               options={intelligenceOptionsFor(chatIntelligence.choice)}
               selectedId={chatIntelligence.choice}
               open={openPicker === LABEL.intelligence}

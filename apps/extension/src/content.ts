@@ -1410,6 +1410,7 @@ function showRecordingIndicator(): void {
       0%,100%{opacity:1;transform:scale(1);}
       50%{opacity:0.4;transform:scale(0.75);}
     }
+    @media (prefers-reduced-motion: reduce) { .agi-rec-circle { animation:none; } }
   `;
   const badge = document.createElement('div');
   badge.className = 'agi-rec-dot';

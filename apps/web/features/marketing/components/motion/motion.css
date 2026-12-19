@@ -53,23 +53,26 @@
   }
 }
 
-.agi-mx-draw path,
-.agi-mx-draw line,
-.agi-mx-draw polyline {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.4s var(--agi-ease-expo);
-}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .agi-mx-draw path,
+  .agi-mx-draw line,
+  .agi-mx-draw polyline {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1.4s var(--agi-ease-expo);
+  }
 
-.agi-mx-draw.is-drawn path,
-.agi-mx-draw.is-drawn line,
-.agi-mx-draw.is-drawn polyline {
-  stroke-dashoffset: 0;
+  .agi-mx-draw.is-drawn path,
+  .agi-mx-draw.is-drawn line,
+  .agi-mx-draw.is-drawn polyline {
+    stroke-dashoffset: 0;
+  }
 }
 
 .agi-mx-deck {
   display: grid;
   gap: clamp(2rem, 4vw, 4rem);
+  margin-block-start: var(--agi-space-4);
 }
 
 .agi-mx-deck-stage {

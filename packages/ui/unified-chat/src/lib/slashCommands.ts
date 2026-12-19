@@ -11,7 +11,6 @@ export type SlashCommandIconName =
   | 'Database'
   | 'Undo2'
   | 'Minimize2'
-  | 'Sparkles'
   | 'History'
   | 'ListChecks'
   | 'CircleHelp';

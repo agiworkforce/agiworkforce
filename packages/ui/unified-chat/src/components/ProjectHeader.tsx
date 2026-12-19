@@ -95,7 +95,7 @@ function SurfaceChips({ presentation }: { presentation: ProjectHeaderPresentatio
         <span
           key={label}
           className={cn(
-            'inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption uppercase tracking-wide',
+            'inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption',
             'border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-secondary)]',
           )}
         >
@@ -141,7 +141,7 @@ export function ProjectHeader({ presentation, className, compact = false }: Proj
                 <span
                   data-testid="project-header-imported-from"
                   className={cn(
-                    'inline-flex items-center rounded-full border px-1.5 py-0.5 text-caption uppercase tracking-wide',
+                    'inline-flex items-center rounded-full border px-1.5 py-0.5 text-caption',
                     'border-border bg-muted text-info-text',
                   )}
                 >

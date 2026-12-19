@@ -6,7 +6,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -248,7 +247,6 @@ export default async function StatusPage() {
           <Stack gap="loose">
             <Stack gap="tight">
               <div>
-                <Eyebrow>Status</Eyebrow>
                 <h1 className="agi-ds-h2" id="agi-status-title">
                   Service status
                 </h1>
@@ -259,7 +257,7 @@ export default async function StatusPage() {
               </Prose>
             </Stack>
             <section aria-label="Current status" className="agi-ds-full">
-              <Stack gap="tight">
+              <div>
                 <h2 className="agi-ds-h3">{HEALTH_LABEL[view.state]}</h2>
                 <div>
                   {view.state === 'stale' && view.reported ? (
@@ -285,7 +283,7 @@ export default async function StatusPage() {
                     .
                   </Prose>
                 </div>
-              </Stack>
+              </div>
             </section>
             {view.rows.length > 0 ? (
               <Ledger
@@ -334,7 +332,7 @@ export default async function StatusPage() {
 
         <Section id="independent" labelledBy="agi-status-independent-title" rule ground="2">
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-status-independent-title">
                 Where to read this when this page is down.
               </h2>
@@ -348,7 +346,7 @@ export default async function StatusPage() {
                 carries the last incident rather than the current state, and both are silent unless
                 configured in the serving environment.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Independent of this deployment"
               rows={[
@@ -376,7 +374,7 @@ export default async function StatusPage() {
 
         <Section id="scope" labelledBy="agi-status-scope-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-status-scope-title">
                 What this signal proves, and what it does not.
               </h2>
@@ -384,7 +382,7 @@ export default async function StatusPage() {
                 A passing result is worth exactly {COVERED.length} checks. {scopeLine(view)} These
                 checks cover the listed dependencies, not the entire platform.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Scope of the check"
               rows={[
@@ -404,7 +402,7 @@ export default async function StatusPage() {
 
         <Section id="service-levels" labelledBy="agi-status-slo-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-status-slo-title">
                 Service levels, measured rather than declared.
               </h2>
@@ -418,7 +416,7 @@ export default async function StatusPage() {
                 days, the same numbers page whoever is on call. A window with no events says so
                 rather than reporting a perfect score over nothing.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Measured service levels"
               rows={
@@ -450,7 +448,7 @@ export default async function StatusPage() {
 
         <Section id="degraded-modes" labelledBy="agi-status-degraded-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-status-degraded-title">
                 What each capability does when its dependency is gone.
               </h2>
@@ -460,7 +458,7 @@ export default async function StatusPage() {
                 refused at the door rather than queued against a page that has moved on, and a
                 durable run that needs a device that is not online waits for it instead of failing.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Degraded modes"
               rows={CAPABILITY_DEGRADATION.map((entry) => ({
@@ -473,7 +471,7 @@ export default async function StatusPage() {
 
         <Section id="boundaries" labelledBy="agi-status-boundaries-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-status-boundaries-title">
                 Most of AGI runs without our servers.
               </h2>
@@ -481,22 +479,19 @@ export default async function StatusPage() {
                 The three trust modes have different failure domains. An incident on our side does
                 not touch work that never leaves your device.
               </Prose>
-            </div>
+            </Stack>
             <FactGrid
               items={[
                 {
-                  meta: 'Local',
-                  title: 'No dependency on AGI’s servers.',
+                  title: 'Local has no dependency on AGI’s servers.',
                   body: 'CLI Local sessions run on your own hardware through Ollama or LM Studio. They keep working during a hosted incident, including a full outage.',
                 },
                 {
-                  meta: 'BYOK',
-                  title: 'Traffic goes straight to your provider.',
+                  title: 'BYOK traffic goes straight to your provider.',
                   body: `BYOK requests from the CLI travel directly to the provider you chose. ${BYOK_SURFACES.availability} Desktop does not accept provider keys. If a model misbehaves, the provider’s own status page is the source of truth.`,
                 },
                 {
-                  meta: 'Cloud',
-                  title: 'Public alpha, open by default.',
+                  title: 'Cloud is in public alpha, open by default.',
                   body: 'Cloud compute is in public alpha: signed-in users can use it now, with metered usage and visible provider labels. This is the only mode the signal above describes.',
                 },
               ]}
@@ -506,7 +501,7 @@ export default async function StatusPage() {
 
         <Section id="incidents" labelledBy="agi-status-incidents-title" rule ground="2">
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-status-incidents-title">
                 How we handle an incident, and what we owe you.
               </h2>
@@ -515,7 +510,7 @@ export default async function StatusPage() {
                 an implied &ldquo;no incidents ever&rdquo;, here is the process and the commitment,
                 so you can hold us to it.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Incident process"
               rows={[
@@ -556,7 +551,7 @@ export default async function StatusPage() {
 
         <Section id="report" labelledBy="agi-status-report-title" rule>
           <Stack>
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-status-report-title">
                 Something looks wrong?
               </h2>
@@ -564,7 +559,7 @@ export default async function StatusPage() {
                 Release notes live in the changelog. Email an incident report with what you saw and
                 when; the support page states the available channels and response commitments.
               </Prose>
-            </div>
+            </Stack>
             <ButtonRow>
               <Button href={contactMailto()}>Email an incident report</Button>
               <Button href="/security" variant="secondary">

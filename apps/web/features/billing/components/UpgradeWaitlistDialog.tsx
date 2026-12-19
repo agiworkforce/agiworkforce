@@ -182,7 +182,7 @@ function UpgradeWaitlistForm({ waitlist }: { waitlist: UpgradeWaitlist }) {
               void waitlist.redeem();
             }
           }}
-          className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm uppercase tracking-wide text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           placeholder="Enter code"
         />
         {waitlist.codeError ? (

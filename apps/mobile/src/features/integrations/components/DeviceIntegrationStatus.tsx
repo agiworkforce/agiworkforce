@@ -68,7 +68,7 @@ function statusLabel(status: IntegrationStatus): string {
     case 'inactive':
       return 'Inactive';
     case 'needs-permission':
-      return 'Needs Permission';
+      return 'Needs permission';
     case 'unavailable':
       return 'Unavailable';
   }
@@ -363,10 +363,9 @@ export function DeviceIntegrationStatus({
             color: colors.textMuted,
             fontSize: typeScale.caption,
             fontWeight: '600',
-            textTransform: 'uppercase',
           }}
         >
-          Device Access
+          Device access
         </Text>
         <Badge
           label={`${activeCount} / ${integrations.length} active`}

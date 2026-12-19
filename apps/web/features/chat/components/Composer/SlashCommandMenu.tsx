@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import {
   Archive,
+  BookOpen,
   Brain,
   CircleHelp,
   Code,
@@ -27,7 +28,6 @@ import {
   Pin,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   SquarePen,
   Terminal,
   Undo2,
@@ -65,7 +65,6 @@ const SLASH_ICONS: Record<SlashCommandIconName, React.ElementType> = {
   Database,
   Undo2,
   Minimize2,
-  Sparkles,
   History,
   ListChecks,
   CircleHelp,
@@ -231,7 +230,7 @@ export const SlashCommandMenu = forwardRef<SlashCommandMenuHandle, SlashCommandM
           id: `skill:${skill.name}`,
           command: `/${skill.name}`,
           description: [skill.description, ...notes].filter(Boolean).join(REQUIREMENT_SEPARATOR),
-          icon: <Sparkles className="h-4 w-4 text-accent-text" />,
+          icon: <BookOpen className="h-4 w-4 text-accent-text" />,
           isSkill: true,
         };
       };
