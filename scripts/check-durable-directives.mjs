@@ -14,8 +14,10 @@ import { fileURLToPath } from 'node:url';
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB_ROOT = 'apps/web';
 const WORKFLOWS_DIR = 'apps/web/lib/workflows';
+// Each comment is matched one way only: a line comment runs to its newline and a block comment
+// to its first close, so a commented-out directive is not a directive and matching stays linear.
 const DIRECTIVE =
-  /\)\s*(?::[^{;]+)?\{\s*(?:\/\/[^\n]*\s*|\/\*[\s\S]*?\*\/\s*)*(['"])use workflow\1/;
+  /\)\s*(?::[^{;]+)?\{\s*(?:(?:\/\/[^\n]*\n|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/)\s*)*(['"])use workflow\1/;
 
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;

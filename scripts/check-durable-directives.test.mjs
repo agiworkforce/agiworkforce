@@ -54,6 +54,31 @@ test('rejects a directive that is not the first statement', () => {
   assert.equal(checkDurableDirectives(root).length, 1);
 });
 
+test('accepts block comments before the directive', () => {
+  const root = fixture({
+    'turn-workflow.ts': `export async function turnWorkflow(): Promise<void> {\n  /* a * b */ /** c **/\n  "use workflow";\n}\n`,
+  });
+  assert.deepEqual(checkDurableDirectives(root), []);
+});
+
+test('rejects a directive that is commented out', () => {
+  const root = fixture({
+    'line-workflow.ts': `export async function lineWorkflow(): Promise<void> {\n  // 'use workflow';\n  await step();\n}\n`,
+    'block-workflow.ts': `export async function blockWorkflow(): Promise<void> {\n  /* 'use workflow'; */\n  await step();\n}\n`,
+  });
+  assert.equal(checkDurableDirectives(root).length, 2);
+});
+
+test('stays fast on a body that opens with many comment markers', () => {
+  const root = fixture({
+    'line-workflow.ts': `export async function lineWorkflow() {//${'//'.repeat(4000)}\n  await step();\n}\n`,
+    'block-workflow.ts': `export async function blockWorkflow() {/*${'*//*'.repeat(4000)}\n  await step();\n}\n`,
+  });
+  const started = performance.now();
+  assert.equal(checkDurableDirectives(root).length, 2);
+  assert.ok(performance.now() - started < 2000);
+});
+
 test('reports a started function it cannot resolve', () => {
   const root = fixture({ 'start-turn.ts': START });
   assert.match(checkDurableDirectives(root).join('\n'), /cannot be resolved/);
