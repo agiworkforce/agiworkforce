@@ -304,6 +304,7 @@ describe('credentials a disconnect has to hand back', () => {
         companionAccessToken: 'work-access',
         issuer: null,
         mcpUrl: null,
+        accountLabel: null,
       },
       {
         accountKey: 'personal',
@@ -312,6 +313,7 @@ describe('credentials a disconnect has to hand back', () => {
         companionAccessToken: null,
         issuer: null,
         mcpUrl: null,
+        accountLabel: null,
       },
     ]);
     const sql = String(mockQuery.mock.calls[0]?.[0]);
@@ -337,6 +339,7 @@ describe('credentials a disconnect has to hand back', () => {
       companionAccessToken: 'vendor-access',
       issuer: 'https://auth.vendor.test',
       mcpUrl: 'https://mcp.vendor.test/mcp',
+      accountLabel: null,
     });
     expect(String(mockQuery.mock.calls[0]?.[0])).toMatch(/issuer, mcp_url/);
   });
@@ -391,6 +394,7 @@ describe('credentials a disconnect has to hand back', () => {
           companionAccessToken: null,
           issuer: 'https://auth.vendor.test',
           mcpUrl: 'https://mcp.vendor.test/mcp',
+          accountLabel: null,
         },
       ]);
     },
@@ -617,6 +621,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
           companionAccessToken: null,
           issuer: null,
           mcpUrl: null,
+          accountLabel: null,
         },
       ],
       incomplete: true,
@@ -644,6 +649,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
             companionAccessToken: null,
             issuer: null,
             mcpUrl: null,
+            accountLabel: null,
           },
         ],
         incomplete: true,
@@ -675,6 +681,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
             companionAccessToken: null,
             issuer: null,
             mcpUrl: null,
+            accountLabel: null,
           },
         ],
         incomplete: true,
@@ -1089,25 +1096,40 @@ describe('a grant the provider will no longer refresh', () => {
 });
 
 describe('connectors that share an OAuth client', () => {
-  it('lists the other live grants by connector id or by the issuer of a discovered grant', async () => {
+  // CONNECTOR-SIBLING-CHECK-IGNORES-ACCOUNT-01
+  it('counts only siblings on the same provider account, or one whose account is unnamed', async () => {
     mockQuery.mockResolvedValueOnce([{ connector_id: 'google-drive' }]);
 
     await expect(
       listOtherLiveConnectorOAuthGrants('u1', 'gmail', {
         connectorIds: ['google-drive', 'google-calendar'],
-        issuers: [],
+        accountLabels: ['A@Example.test'],
       }),
     ).resolves.toEqual(['google-drive']);
 
     const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('revoked_at is null');
-    expect(sql).toContain('connector_id <> $2');
-    expect(params).toEqual(['u1', 'gmail', ['google-drive', 'google-calendar'], []]);
+    expect(sql).toContain('lower(account_label) = any($4::text[])');
+    expect(params).toEqual([
+      'u1',
+      'gmail',
+      ['google-drive', 'google-calendar'],
+      ['a@example.test'],
+    ]);
+  });
+
+  it('counts every sibling when a removed grant never named its account', async () => {
+    mockQuery.mockResolvedValueOnce([]);
+    await listOtherLiveConnectorOAuthGrants('u1', 'gmail', {
+      connectorIds: ['google-drive'],
+      accountLabels: ['a@example.test', null],
+    });
+    expect((mockQuery.mock.calls[0] as [string, unknown[]])[1][3]).toBeNull();
   });
 
   it('asks nothing when nothing could share the client', async () => {
     await expect(
-      listOtherLiveConnectorOAuthGrants('u1', 'linear', { connectorIds: [], issuers: [] }),
+      listOtherLiveConnectorOAuthGrants('u1', 'linear', { connectorIds: [], accountLabels: [] }),
     ).resolves.toEqual([]);
     expect(mockQuery).not.toHaveBeenCalled();
   });
