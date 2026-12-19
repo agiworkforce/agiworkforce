@@ -175,6 +175,9 @@ function OwnedMemorySection({
   const togglesDisabled = !loaded || loadError !== null || !organizationMemoryAllowed;
   const needsMemory = !togglesDisabled && !settings.memory;
   const workspaceMemoryOff = inWorkspace && needsMemory;
+  // An import writes saved memories, which persistent memory being off refuses
+  // fact by fact at the end, so it waits for memory like the switches below.
+  const importUnavailable = !controller || togglesDisabled || !settings.memory;
   const dependentHint = (id: string): MemoryRowHint | undefined =>
     needsMemory ? { id, text: NEEDS_PERSISTENT_MEMORY_HINT } : undefined;
   const snapshot = useCloudMemorySnapshot(controller);
@@ -454,11 +457,13 @@ function OwnedMemorySection({
           <button
             type="button"
             onClick={importDialog.open}
-            disabled={!controller}
-            style={pillButtonStyle(!controller)}
+            aria-describedby={needsMemory ? 'memory-hint-import' : undefined}
+            disabled={importUnavailable}
+            style={pillButtonStyle(importUnavailable)}
           >
             Start import
           </button>,
+          dependentHint('memory-hint-import'),
         )}
       </ul>
 
