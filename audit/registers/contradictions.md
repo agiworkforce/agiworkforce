@@ -486,18 +486,18 @@ only the map from each CR ID to its CX row or its closure.
 ### CX-033 Stale statements inside code and configuration
 
 - **Statement A.** `packages/ai/model-registry/schema/registry.schema.json:2129`: the task-family
-  stage is off unless `AGI_ROUTING_TASK_FAMILY_STAGE=1`. `scripts/check-doc-registry.mjs:66` and
-  `scripts/check-documentation-guards.test.mjs:192` name `docs/launch/QA_LEDGER.md`.
-  `tools/skill-vetting/README.md:29` cites `docs/strategy/PORTING-TRACKER.md`.
+  stage is off unless `AGI_ROUTING_TASK_FAMILY_STAGE=1`. `tools/skill-vetting/README.md:29` cites
+  `docs/strategy/PORTING-TRACKER.md`.
 - **Statement B.** `packages/ai/routing/src/task-family-routing.ts:73` to `:81`: the stage is on
-  unless turned off. The ledger is `docs/work/QA_LEDGER.md`; `docs/launch/QA_LEDGER.md` and the
-  porting tracker do not exist (the README path is allowlisted at
-  `scripts/config/reference-integrity-allowlist.json:96`).
+  unless turned off. The porting tracker does not exist (the README path is allowlisted at
+  `scripts/config/reference-integrity-allowlist.json:96`). The doc registry no longer names
+  `docs/launch/QA_LEDGER.md`; `scripts/check-documentation-guards.test.mjs:192` keeps the path on
+  purpose, as the case the registry must refuse.
 - **Evidence.** _code_. Carries CR-057. The `0212_routing_decision_traces.sql` header ("NOT YET
   APPLIED") is also stale but the migration is immutable, so it stays.
-- **Impact.** Operators and agents read the wrong default and the wrong ledger path.
+- **Impact.** Operators and agents read the wrong default and a tracker path that leads nowhere.
 - **Resolution.** Routing fixes the schema description; the documentation-guard owners fix the
-  guard, its test, the README and the allowlist entry together.
+  README and the allowlist entry together.
 
 ### CX-034 The attachments help article lists six refusal reasons
 
