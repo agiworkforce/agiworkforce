@@ -762,7 +762,7 @@ pub fn format_model_pricing_report(model: &str) -> String {
     format!("Model '{model}' pricing:\n{}", bands.join("\n"))
 }
 
-fn provider_billing_suffix(access: crate::design_system::AccessMode) -> &'static str {
+fn provider_charge_suffix(access: crate::design_system::AccessMode) -> &'static str {
     match access {
         crate::design_system::AccessMode::Byok => ", billed by your provider",
         crate::design_system::AccessMode::Local | crate::design_system::AccessMode::Cloud => "",
@@ -795,7 +795,7 @@ pub fn format_cost(
             crate::cost_ledger::format_usd_as_credits(total_usd),
             crate::cost_ledger::credit_amount(crate::cost_ledger::credits_for_usd(input_usd)),
             crate::cost_ledger::credit_amount(crate::cost_ledger::credits_for_usd(output_usd)),
-            provider_billing_suffix(access)
+            provider_charge_suffix(access)
         )
     }
 }
@@ -828,7 +828,7 @@ pub fn format_recorded_cost(
             total_input_tokens,
             total_output_tokens,
             crate::cost_ledger::format_usd_as_credits(recorded_usd),
-            provider_billing_suffix(access)
+            provider_charge_suffix(access)
         )
     }
 }
