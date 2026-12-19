@@ -560,8 +560,8 @@ describe('public settings window appearance', () => {
       'aria-pressed',
       'true',
     );
-    expect(await screen.findByRole('button', { name: 'GitHub, Coming soon' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Figma, Coming soon' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Connect Figma' })).toBeNull();
   });
 
   it('opens Plugins from the settings page the public window loads without installing one', async () => {
