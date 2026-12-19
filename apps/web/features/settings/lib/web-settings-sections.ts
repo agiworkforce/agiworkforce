@@ -79,6 +79,33 @@ export const WEB_SETTINGS_BUILT_IN_SECTIONS = [
 ] as const satisfies readonly SettingsNavKey[];
 
 /**
+ * Web shows connectors, skills and plugin packs together on the Plugins pane,
+ * the way the leaders group them. `connectors` and `skills` stay real sections
+ * so every address that names them still works: each opens Plugins with that
+ * kind selected, and `plugins` opens it showing every kind.
+ */
+export const WEB_SETTINGS_PLUGINS_PANE = 'plugins';
+
+export type WebPluginsFilter = 'all' | 'connectors' | 'skills';
+
+const WEB_PLUGINS_KIND_SECTIONS: ReadonlySet<string> = new Set(['connectors', 'skills']);
+
+/** The pane a section shows on web: Plugins for a kind it holds, otherwise itself. */
+export function webSettingsPaneFor(section: string): string {
+  return WEB_PLUGINS_KIND_SECTIONS.has(section) ? WEB_SETTINGS_PLUGINS_PANE : section;
+}
+
+/** Which kind the Plugins pane shows for a section. */
+export function webPluginsFilterFor(section: string): WebPluginsFilter {
+  return section === 'connectors' || section === 'skills' ? section : 'all';
+}
+
+/** The section whose address names a Plugins kind filter. */
+export function webSectionForPluginsFilter(filter: WebPluginsFilter): string {
+  return filter === 'all' ? WEB_SETTINGS_PLUGINS_PANE : filter;
+}
+
+/**
  * Sections that exist only when the page is running inside the desktop shell.
  *
  * They are typed apart from `WEB_SETTINGS_CONTENT_SECTIONS` so the modal's

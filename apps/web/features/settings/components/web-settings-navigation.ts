@@ -9,6 +9,7 @@ import type {
   SettingsNavItem,
   SettingsNavKey,
 } from '@agiworkforce/ui/settings-nav';
+import type { SettingsNavBadge } from '@agiworkforce/ui';
 import { featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
 import { canonicalWebSettingsSection, isWebSettingsSection } from '../lib/web-settings-sections';
 
@@ -147,8 +148,64 @@ function withFields(
 
 export const SETTINGS_NAV_FEATURES: Partial<Record<SettingsNavKey, string>> = {
   'computer-use': 'computer_use',
-  plugins: 'plugins',
 };
+
+const PLUGIN_PACKS_FEATURE = 'plugins';
+
+/**
+ * The Plugins entry now also holds released connectors and skills, so the
+ * plugin packs' maturity is shown beside the packs on that pane, not on the
+ * entry itself.
+ */
+export function pluginPacksMaturityLabel(): string | null {
+  const definition = featureDefinition(PLUGIN_PACKS_FEATURE);
+  return definition ? featureMaturityLabel(definition.maturity) : null;
+}
+
+/** Rail entries web folds into the Plugins entry; their addresses open its kind filter. */
+export const WEB_SETTINGS_FOLDED_INTO_PLUGINS: readonly SettingsNavKey[] = ['connectors', 'skills'];
+
+const PLUGINS_NAV_KEYWORDS = [
+  'connectors',
+  'connector',
+  'skills',
+  'skill',
+  'mcp',
+  'integration',
+  'integrations',
+];
+
+function foldIntoPlugins(items: SettingsNavItem[]): SettingsNavItem[] {
+  return items
+    .filter((item) => !WEB_SETTINGS_FOLDED_INTO_PLUGINS.includes(item.key))
+    .map((item) =>
+      item.key === 'plugins'
+        ? { ...item, keywords: [...(item.keywords ?? []), ...PLUGINS_NAV_KEYWORDS] }
+        : item,
+    );
+}
+
+/** A count on a folded entry, such as connectors needing reconnection, shows on Plugins. */
+export function foldNavBadges(
+  badges: Partial<Record<string, SettingsNavBadge>> | undefined,
+): Partial<Record<string, SettingsNavBadge>> | undefined {
+  if (!badges) return undefined;
+  const folded: Partial<Record<string, SettingsNavBadge>> = {};
+  for (const [key, badge] of Object.entries(badges)) {
+    if (!badge) continue;
+    const target = WEB_SETTINGS_FOLDED_INTO_PLUGINS.includes(key as SettingsNavKey)
+      ? 'plugins'
+      : key;
+    const existing = folded[target];
+    folded[target] = existing
+      ? {
+          count: existing.count + badge.count,
+          description: `${existing.description} ${badge.description}`,
+        }
+      : badge;
+  }
+  return folded;
+}
 
 function withMaturityLabels(items: SettingsNavItem[]): SettingsNavItem[] {
   return items.map((item) => {
@@ -194,7 +251,10 @@ export const WEB_SETTINGS_NAV_GROUPS: SettingsNavGroupResolved[] = SETTINGS_NAV_
   (group) => ({
     ...group,
     items: withMaturityLabels(
-      withFields(placeWebItems(withWebKeywords(group.items)), WEB_SETTINGS_NAV_FIELDS),
+      withFields(
+        foldIntoPlugins(placeWebItems(withWebKeywords(group.items))),
+        WEB_SETTINGS_NAV_FIELDS,
+      ),
     ),
   }),
 );

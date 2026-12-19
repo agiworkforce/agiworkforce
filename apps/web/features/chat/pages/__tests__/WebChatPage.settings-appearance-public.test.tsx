@@ -553,9 +553,14 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Connectors' }));
+    await user.click(await screen.findByRole('button', { name: 'Plugins' }));
+    const kinds = await screen.findByRole('group', { name: 'Show' });
+    await user.click(within(kinds).getByRole('button', { name: 'Connectors' }));
 
-    expect(await screen.findByRole('heading', { name: 'Connectors' })).toBeVisible();
+    expect(within(kinds).getByRole('button', { name: 'Connectors' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(await screen.findByRole('button', { name: 'GitHub, Coming soon' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
   });
@@ -581,7 +586,8 @@ describe('public settings window appearance', () => {
     await user.click(await screen.findByRole('button', { name: 'Plugins' }));
 
     expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeVisible();
-    expect(screen.getByPlaceholderText('Search plugins')).toBeVisible();
+    expect(screen.getByPlaceholderText('Search plugins, connectors and skills')).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Your plugins' })).toBeVisible();
   });
 
   it('opens Skills from the settings page the public window loads without installing one', async () => {
@@ -602,10 +608,15 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Skills' }));
+    await user.click(await screen.findByRole('button', { name: 'Plugins' }));
+    const kinds = await screen.findByRole('group', { name: 'Show' });
+    await user.click(within(kinds).getByRole('button', { name: 'Skills' }));
 
-    expect(await screen.findByRole('heading', { name: 'Skills' })).toBeVisible();
-    expect(screen.getByPlaceholderText('Search skills')).toBeVisible();
+    expect(within(kinds).getByRole('button', { name: 'Skills' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByPlaceholderText('Search plugins, connectors and skills')).toBeVisible();
   });
 
   it('turns Reply ready off from Notifications on the public settings window', async () => {

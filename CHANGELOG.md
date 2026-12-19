@@ -6,6 +6,14 @@ Last updated: 2026-12-19
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, one Plugins place in settings], 2026-12-19
+
+### Changed
+
+- Connectors, skills and plugins share one Plugins entry in web Settings, with one search, an All, Connectors and Skills filter, "Your plugins" first and one Add menu. Old Connectors and Skills links open Plugins on that kind.
+- A connector's tool permissions open inside its page instead of in a second window over Settings.
+- The settings window is wider on larger screens.
+
 ## [Unreleased, Google connectors and plugin connector status], 2026-12-19
 
 ### Changed

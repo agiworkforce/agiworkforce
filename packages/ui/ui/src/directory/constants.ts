@@ -470,3 +470,30 @@ export const WITHDRAW_SUBMISSION_CONFIRM_BODY =
   'If it is listed, it leaves the directory and everyone who installed it loses it. You can submit it again later.';
 export const WITHDRAW_SUBMISSION_CONFIRM_LABEL = 'Withdraw it';
 export const SUBMISSION_REVIEW_NOTE_LABEL = 'Reviewer note';
+
+export type DirectoryHubFilter = 'all' | 'connectors' | 'skills';
+
+export const DIRECTORY_HUB_FILTERS: readonly DirectoryHubFilter[] = ['all', 'connectors', 'skills'];
+
+export const DIRECTORY_HUB_TITLE = 'Plugins';
+export const DIRECTORY_HUB_SEARCH_PLACEHOLDER = 'Search plugins, connectors and skills';
+export const DIRECTORY_HUB_FILTER_GROUP_LABEL = 'Show';
+export const DIRECTORY_HUB_FILTER_LABELS: Record<DirectoryHubFilter, string> = {
+  all: 'All',
+  connectors: 'Connectors',
+  skills: 'Skills',
+};
+export const DIRECTORY_HUB_YOURS_HEADING = 'Your plugins';
+export const DIRECTORY_HUB_YOURS_EMPTY =
+  'Nothing added yet. Connect a connector, turn on a skill or add a plugin to see it here.';
+export const DIRECTORY_HUB_YOURS_NO_MATCH = 'Nothing you have added matches this search.';
+export const DIRECTORY_HUB_SHOW_ALL_LABEL = 'Show all';
+export const DIRECTORY_HUB_SHOW_LESS_LABEL = 'Show less';
+export const DIRECTORY_HUB_PREVIEW_LIMIT = 8;
+export const DIRECTORY_HUB_KIND_LABELS = {
+  connector: 'Connector',
+  customConnector: 'Custom connector',
+  skill: 'Skill',
+  plugin: 'Plugin',
+} as const;
+export const DIRECTORY_HUB_PACKS_HEADING = 'Browse plugins';

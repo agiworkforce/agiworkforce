@@ -38,8 +38,8 @@ import { CUSTOM_MCP_UNVERIFIED_NOTICE, isUnverifiedCustomConnector } from './typ
 import { SETTINGS_NAV_KEYWORDS } from '../settings-nav';
 import type { SettingsNavField, SettingsNavGroupResolved, SettingsNavKey } from '../settings-nav';
 import { ConnectorLogo } from './ConnectorLogo';
-import { DirectoryPanel } from '../directory';
-import type { DirectoryAdapter } from '../directory';
+import { DirectoryHub, DirectoryPanel } from '../directory';
+import type { DirectoryAdapter, DirectoryHubFilter, DirectorySectionKey } from '../directory';
 import {
   Dialog,
   DialogClose,
@@ -55,6 +55,8 @@ import {
 } from './custom-mcp-json-import';
 
 const ADD_CUSTOM_CONNECTOR_LABEL = 'Add custom connector';
+const ADD_CUSTOM_CONNECTOR_ACTION_ID = 'add-custom-connector';
+const DIRECTORY_HUB_SECTION = 'plugins';
 const BROWSE_CONNECTORS_LABEL = 'Browse connectors';
 const CONNECTORS_ADD_MENU_LABEL = 'Add';
 const DIRECTORY_SEARCH_SELECTOR = 'input[type="search"]';
@@ -2079,6 +2081,17 @@ export interface SettingsModalProps {
    */
   openCustomConnector?: boolean;
   onCustomConnectorOpenChange?: (open: boolean) => void;
+  /**
+   * Shows connectors, skills and plugin packs together on the Plugins pane,
+   * filtered by kind. The surface owns the filter so its own address can name
+   * one; `sectionContent` entries for those kinds then replace only that kind.
+   * Omit to keep one pane per kind.
+   */
+  directoryHub?: {
+    filter: DirectoryHubFilter;
+    onFilterChange: (filter: DirectoryHubFilter) => void;
+    packsMaturityLabel?: string;
+  };
 }
 
 export function SettingsModal({
@@ -2101,6 +2114,7 @@ export function SettingsModal({
   title,
   openCustomConnector,
   onCustomConnectorOpenChange,
+  directoryHub,
 }: SettingsModalProps) {
   const { t } = useUiTranslation('settings');
   const [navSearch, setNavSearch] = useState('');
@@ -2195,7 +2209,46 @@ export function SettingsModal({
     return () => window.clearTimeout(afterHandBack);
   }, [activeSection, fieldToReveal]);
 
+  function renderDirectoryHub(
+    hub: NonNullable<SettingsModalProps['directoryHub']>,
+    hubAdapter: DirectoryAdapter,
+  ) {
+    if (customConnectorOpen && adapter?.addCustomConnector) {
+      return (
+        <AddCustomConnectorForm adapter={adapter} onBack={() => changeCustomConnectorOpen(false)} />
+      );
+    }
+    const overrides: Partial<Record<DirectorySectionKey, React.ReactNode>> = {};
+    for (const kind of DIRECTORY_SECTIONS) {
+      if (sectionContent[kind] !== undefined) overrides[kind] = sectionContent[kind];
+    }
+    return (
+      <DirectoryHub
+        adapter={hubAdapter}
+        filter={hub.filter}
+        onFilterChange={hub.onFilterChange}
+        sectionOverrides={overrides}
+        {...(directoryHeaderActions ? { sectionHeaderActions: directoryHeaderActions } : {})}
+        connectorAddActions={
+          adapter?.addCustomConnector
+            ? [
+                {
+                  id: ADD_CUSTOM_CONNECTOR_ACTION_ID,
+                  label: ADD_CUSTOM_CONNECTOR_LABEL,
+                  onSelect: () => changeCustomConnectorOpen(true),
+                },
+              ]
+            : []
+        }
+        {...(hub.packsMaturityLabel ? { packsMaturityLabel: hub.packsMaturityLabel } : {})}
+      />
+    );
+  }
+
   function renderSection() {
+    if (directoryHub && directoryAdapter && activeSection === DIRECTORY_HUB_SECTION) {
+      return renderDirectoryHub(directoryHub, directoryAdapter);
+    }
     if (
       directoryAdapter &&
       isDirectorySection(activeSection) &&

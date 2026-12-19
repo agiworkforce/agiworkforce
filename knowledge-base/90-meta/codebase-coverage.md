@@ -55,7 +55,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `packages/ui/design-tokens` | 14 | 2 | [system-architecture](../00-start/system-architecture.md), [shared-ui-and-design](../40-systems/shared-ui-and-design.md) |
 | `packages/ui/i18n` | 20 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [shared-ui-and-design](../40-systems/shared-ui-and-design.md) |
 | `packages/ui/icons` | 1 | 2 | [system-architecture](../00-start/system-architecture.md), [shared-ui-and-design](../40-systems/shared-ui-and-design.md) |
-| `packages/ui/ui` | 87 | 3 | [system-architecture](../00-start/system-architecture.md), [shared-ui-and-design](../40-systems/shared-ui-and-design.md), [troubleshooting](../60-engineering/troubleshooting.md) |
+| `packages/ui/ui` | 87 | 4 | [system-architecture](../00-start/system-architecture.md), [connectors-plugins-and-skills](../40-systems/connectors-plugins-and-skills.md), [shared-ui-and-design](../40-systems/shared-ui-and-design.md), [troubleshooting](../60-engineering/troubleshooting.md) |
 | `packages/ui/unified-chat` | 277 | 9 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [web](../30-surfaces/web.md) |
 | `packages/ai/providers/anthropic` | 9 | 1 | [inference-providers](../40-systems/inference-providers.md) |
 | `packages/ai/providers/deepseek` | 0 | 1 | [inference-providers](../40-systems/inference-providers.md) |
