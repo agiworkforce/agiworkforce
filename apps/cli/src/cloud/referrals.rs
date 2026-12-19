@@ -65,7 +65,7 @@ pub fn invite_text(invite: &Invite) -> String {
          goes through, they get {} bonus credits, and you get {} bonus credits {} days later.",
         invite.link,
         invite.program.friend_trial_days,
-        crate::tier_cache::UserTier::Pro.label(),
+        crate::tier_cache::UserTier::Premium.label(),
         invite.program.reward_credits,
         invite.program.reward_credits,
         invite.program.hold_days,

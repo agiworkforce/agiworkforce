@@ -10,13 +10,12 @@ nothing is left.
 
 - Done when: The user can start a temporary chat (or make new chats temporary by default) from the chat surface.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S41.02: Visible temporary-mode banner.
 
@@ -58,13 +57,12 @@ nothing is left.
 
 - Done when: Nothing from a temporary chat is saved to memory.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S41.06: Custom-instruction choice.
 
@@ -89,7 +87,9 @@ nothing is left.
 | mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
+| chrome | partial | Generic note only; does not show which plugins/connectors work in a temporary chat. | Generic note only; does not show which plugins/connectors work in a temporary chat. |
+
+Code: `apps/extension/_locales/en/messages.json:2265-2265`
 
 ## S41.08: File-retention explanation.
 
@@ -101,7 +101,9 @@ nothing is left.
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
+| chrome | partial | Says files stay out of Library; does not explain retention duration. | Says files stay out of Library; does not explain retention duration. |
+
+Code: `apps/extension/_locales/en/messages.json:2265-2265`, `apps/extension/src/side_panel.ts:11436-11436`
 
 ## S41.09: Generated-output saving choice.
 

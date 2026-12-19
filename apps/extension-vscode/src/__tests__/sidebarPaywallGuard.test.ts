@@ -70,7 +70,7 @@ describe('resolveTier account-owned entitlement', () => {
     await expect(resolveTier(fresh('basic'), neverLoads)).resolves.toBe('basic');
   });
 
-  it.each(['free', 'max_15x', 'team', 'enterprise'] as const)(
+  it.each(['free', 'ultra', 'team', 'enterprise'] as const)(
     'preserves the canonical %s account tier instead of collapsing it to BYOK',
     async (tier) => {
       stubConfiguration();

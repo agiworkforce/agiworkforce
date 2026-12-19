@@ -7,10 +7,10 @@
 //!
 //! ## Tier model
 //! Canonical billing tiers (from `packages/contracts/types/src/billing-catalog.ts`):
-//!   `free` | `basic` | `pro` | `max` | `max_15x` | `team` | `enterprise`
+//!   `free` | `basic` | `premium` | `max` | `ultra` | `team` | `enterprise`
 //! The CLI also tracks `byok` for Local/BYOK sessions (not a server-side tier).
 //! Customer-facing tier identity stays exact here. Model routing may group
-//! Team with Pro and Max 20x with Max, but account/status UI must not relabel
+//! Team with Premium and Ultra with Max, but account/status UI must not relabel
 //! what the customer purchased.
 //!
 //! ## Flow
@@ -30,6 +30,8 @@
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+
+use agiworkforce_model_registry::current_plan_key;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -176,7 +178,7 @@ pub(crate) fn invalidate_for_request(base: &str, jwt: &str) {
 /// User's current subscription tier as returned by the AGI Workforce API.
 ///
 /// Mirrors the managed tiers in `packages/contracts/types/src/billing-catalog.ts`:
-///   `free` | `basic` | `pro` | `max` | `max_15x` | `team` | `team_premium` | `enterprise`
+///   `free` | `basic` | `premium` | `max` | `ultra` | `team` | `team_premium` | `enterprise`
 /// Plus `Byok` and `LocalOnly`, the catalog's two plans without managed cloud:
 /// the user's own provider key, or Local Mode. They stay distinct so an account
 /// is never shown as the one it is not.
@@ -187,10 +189,9 @@ pub enum UserTier {
     #[default]
     Free,
     Basic,
-    Pro,
+    Premium,
     Max,
-    #[serde(rename = "max_15x")]
-    Max15x,
+    Ultra,
     Team,
     #[serde(rename = "team_premium")]
     TeamPremium,
@@ -216,9 +217,9 @@ impl UserTier {
         match self {
             UserTier::Free
             | UserTier::Basic
-            | UserTier::Pro
+            | UserTier::Premium
             | UserTier::Max
-            | UserTier::Max15x
+            | UserTier::Ultra
             | UserTier::Team
             | UserTier::TeamPremium
             | UserTier::Enterprise => Some(crate::model_catalog::economy_default_model()),
@@ -231,9 +232,9 @@ impl UserTier {
         match self {
             UserTier::Free => "Free",
             UserTier::Basic => "Basic",
-            UserTier::Pro => "Premium",
+            UserTier::Premium => "Premium",
             UserTier::Max => "Max",
-            UserTier::Max15x => "Ultra",
+            UserTier::Ultra => "Ultra",
             UserTier::Team => "Team",
             UserTier::TeamPremium => "Team Premium",
             UserTier::Enterprise => "Enterprise",
@@ -245,15 +246,15 @@ impl UserTier {
     /// Canonical bucket used by the shared managed-cloud Auto router.
     ///
     /// Each plan routes as its own bucket in the registry's `routing_tier`:
-    /// Basic as Basic, Team with the Pro roster, Ultra and Team Premium with the
+    /// Basic as Basic, Team with the Premium roster, Ultra and Team Premium with the
     /// Max roster. BYOK and Local Mode hold no managed plan, so a managed route
     /// for them gets the Free policy; that names the route, not the account.
     pub fn managed_auto_routing_tier(&self) -> &'static str {
         match self {
             UserTier::Free | UserTier::Byok | UserTier::LocalOnly => "free",
             UserTier::Basic => "basic",
-            UserTier::Pro | UserTier::Team => "pro",
-            UserTier::Max | UserTier::Max15x | UserTier::TeamPremium => "max",
+            UserTier::Premium | UserTier::Team => "premium",
+            UserTier::Max | UserTier::Ultra | UserTier::TeamPremium => "max",
             UserTier::Enterprise => "enterprise",
         }
     }
@@ -605,7 +606,7 @@ pub(crate) async fn ensure_plan_read() -> Option<SendTier> {
 
 /// The model a session nobody configured should start on when the catalog
 /// default is one its route cannot run. The catalog default is a flagship that
-/// only the top plans include, so a Pro or Team account's first prompt would
+/// only the top plans include, so a Premium or Team account's first prompt would
 /// be refused with "choose a model your plan includes". This returns the plan's
 /// own default instead, and only when the signed-in account really runs it:
 /// a session that can already run the selected model, a signed-out one, and a
@@ -687,7 +688,7 @@ pub(crate) struct MeApiResponse {
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct MePlan {
-    /// e.g. `"free"`, `"basic"`, `"pro"`, `"max"`, `"max_15x"`,
+    /// e.g. `"free"`, `"basic"`, `"premium"`, `"max"`, `"ultra"`,
     /// `"team"`, `"enterprise"`.
     pub(crate) tier: Option<String>,
     #[serde(default)]
@@ -777,16 +778,16 @@ fn is_loopback_host(host: &str) -> bool {
 
 /// Numeric rank for reconcile logic: higher rank = higher privilege.
 /// Byok and LocalOnly are orthogonal (not managed tiers), ranked 0.
-/// Team shares Pro's model-access rank. Max 20x has Max model access but keeps
+/// Team shares Premium's model-access rank. Ultra has Max model access but keeps
 /// its higher customer-facing usage tier.
 fn tier_rank(t: &UserTier) -> u8 {
     match t {
         UserTier::Byok | UserTier::LocalOnly => 0,
         UserTier::Free => 1,
         UserTier::Basic => 2,
-        UserTier::Pro | UserTier::Team => 3,
+        UserTier::Premium | UserTier::Team => 3,
         UserTier::Max | UserTier::TeamPremium => 4,
-        UserTier::Max15x => 5,
+        UserTier::Ultra => 5,
         UserTier::Enterprise => 6,
     }
 }
@@ -1204,7 +1205,7 @@ pub fn parse_plan(value: Option<&str>) -> Result<UserTier, UnrecognisedPlan> {
 /// Map a server-returned tier string to `UserTier`.
 ///
 /// Keeps every canonical billing tier distinct for customer-facing status.
-/// Model-routing call sites explicitly collapse Team→Pro and Max 20x→Max.
+/// Model-routing call sites explicitly collapse Team→Premium and Ultra→Max.
 ///
 /// FAIL-CLOSED: an unrecognized string returns `None` so it is never silently
 /// promoted to a higher tier; [`parse_plan`] turns that into a refusal rather
@@ -1214,12 +1215,13 @@ pub fn parse_tier(s: &str) -> Option<UserTier> {
 }
 
 fn parse_tier_str(s: &str) -> Option<UserTier> {
-    match s.to_lowercase().as_str() {
+    let lowered = s.to_lowercase();
+    match current_plan_key(&lowered) {
         "free" => Some(UserTier::Free),
         "basic" => Some(UserTier::Basic),
-        "pro" => Some(UserTier::Pro),
+        "premium" => Some(UserTier::Premium),
         "max" => Some(UserTier::Max),
-        "max_15x" => Some(UserTier::Max15x),
+        "ultra" => Some(UserTier::Ultra),
         "team" => Some(UserTier::Team),
         "team_premium" => Some(UserTier::TeamPremium),
         "enterprise" => Some(UserTier::Enterprise),
@@ -1238,9 +1240,9 @@ fn tier_to_str(t: &UserTier) -> String {
     match t {
         UserTier::Free => "free",
         UserTier::Basic => "basic",
-        UserTier::Pro => "pro",
+        UserTier::Premium => "premium",
         UserTier::Max => "max",
-        UserTier::Max15x => "max_15x",
+        UserTier::Ultra => "ultra",
         UserTier::Team => "team",
         UserTier::TeamPremium => "team_premium",
         UserTier::Enterprise => "enterprise",
@@ -1325,7 +1327,7 @@ pub(crate) mod plan_conformance {
     const MANAGED_TRUST_MODE: &str = "managed_cloud";
     const UPDATE_ENV: &str = "AGI_UPDATE_PLAN_CONFORMANCE";
     const CHAT_MODEL_TYPES: [&str; 5] = ["chat", "code", "reasoning", "multimodal", "search"];
-    const NAMED_SLOTS: [&str; 3] = ["economy", "pro_additions", "flagship_additions"];
+    const NAMED_SLOTS: [&str; 3] = ["economy", "premium_additions", "flagship_additions"];
     const SAMPLE_SEPARATOR: char = '@';
 
     static UPDATE_LOCK: Mutex<()> = Mutex::new(());
@@ -1457,7 +1459,7 @@ pub(crate) mod plan_conformance {
                 let model_id = match selection.as_str() {
                     "economy_named_free" => economy.iter().find(|id| named_free(id)).cloned(),
                     "economy_named_not_free" => economy.iter().find(|id| !named_free(id)).cloned(),
-                    "pro_addition" => tier_models("pro_additions").into_iter().next(),
+                    "pro_addition" => tier_models("premium_additions").into_iter().next(),
                     "flagship_addition" => tier_models("flagship_additions").into_iter().next(),
                     "unnamed_routed_cheapest" => unnamed.first().cloned(),
                     "unnamed_routed_median" => unnamed.get(unnamed.len() / 2).cloned(),
@@ -1928,7 +1930,7 @@ mod tests {
     #[test]
     fn legacy_envelopes_do_not_acquire_the_current_owner() {
         let tier: TierCacheEnvelope =
-            toml::from_str("tier = 'pro'\ncached_at = 1").expect("legacy tier");
+            toml::from_str("tier = 'premium'\ncached_at = 1").expect("legacy tier");
         let models: PlanModelsEnvelope =
             toml::from_str("models = []\ncached_at = 1").expect("legacy models");
         assert!(tier.owner.is_none());
@@ -1942,7 +1944,7 @@ mod tests {
     fn parse_plan_refuses_a_key_outside_the_catalog_and_reads_absent_as_free() {
         assert_eq!(parse_plan(None), Ok(UserTier::Free));
         assert_eq!(parse_plan(Some("  ")), Ok(UserTier::Free));
-        assert_eq!(parse_plan(Some(" Max_15x ")), Ok(UserTier::Max15x));
+        assert_eq!(parse_plan(Some(" Max_15x ")), Ok(UserTier::Ultra));
         assert_eq!(parse_plan(Some("local-only")), Ok(UserTier::LocalOnly));
         let refused = |raw: &str| parse_plan(Some(raw)).expect_err("refused, not Free");
         assert_eq!(
@@ -1958,7 +1960,7 @@ mod tests {
 
     #[test]
     fn a_fetched_plan_outside_the_catalog_is_refused_with_or_without_a_cached_tier() {
-        for cached in [None, Some(UserTier::Free), Some(UserTier::Max15x)] {
+        for cached in [None, Some(UserTier::Free), Some(UserTier::Ultra)] {
             let refused = tier_after_fetch("unknown_tier", cached.as_ref())
                 .expect_err("an unrecognised plan must not become Free or the cached tier");
             assert_eq!(refused.raw, "unknown_tier");
@@ -1966,8 +1968,8 @@ mod tests {
         assert_eq!(tier_after_fetch("", None), Ok(UserTier::Free));
         assert_eq!(tier_after_fetch("max", None), Ok(UserTier::Max));
         assert_eq!(
-            tier_after_fetch("free", Some(&UserTier::Pro)),
-            Ok(UserTier::Pro)
+            tier_after_fetch("free", Some(&UserTier::Premium)),
+            Ok(UserTier::Premium)
         );
     }
 
@@ -1991,7 +1993,7 @@ mod tests {
         assert_eq!(
             managed_routing_tier_of(TierResolution {
                 cached: Some(CachedTier {
-                    tier: UserTier::Max15x,
+                    tier: UserTier::Ultra,
                 }),
                 ..TierResolution::default()
             }),
@@ -2015,9 +2017,9 @@ mod tests {
     fn parse_tier_str_canonical_variants() {
         assert_eq!(parse_tier_str("free"), Some(UserTier::Free));
         assert_eq!(parse_tier_str("basic"), Some(UserTier::Basic));
-        assert_eq!(parse_tier_str("pro"), Some(UserTier::Pro));
+        assert_eq!(parse_tier_str("premium"), Some(UserTier::Premium));
         assert_eq!(parse_tier_str("max"), Some(UserTier::Max));
-        assert_eq!(parse_tier_str("max_15x"), Some(UserTier::Max15x));
+        assert_eq!(parse_tier_str("ultra"), Some(UserTier::Ultra));
         assert_eq!(parse_tier_str("team"), Some(UserTier::Team));
         assert_eq!(parse_tier_str("enterprise"), Some(UserTier::Enterprise));
         assert_eq!(parse_tier_str("byok"), Some(UserTier::Byok));
@@ -2031,12 +2033,12 @@ mod tests {
     fn canonical_paid_tiers_keep_their_customer_facing_identity() {
         assert_eq!(parse_tier_str("basic"), Some(UserTier::Basic));
         assert_eq!(parse_tier_str("team"), Some(UserTier::Team));
-        assert_eq!(parse_tier_str("max_15x"), Some(UserTier::Max15x));
+        assert_eq!(parse_tier_str("ultra"), Some(UserTier::Ultra));
         assert_eq!(UserTier::Basic.label(), "Basic");
         assert_eq!(UserTier::Team.label(), "Team");
         assert_eq!(UserTier::Max.label(), "Max");
-        assert_eq!(UserTier::Max15x.label(), "Ultra");
-        assert_eq!(tier_to_str(&UserTier::Max15x), "max_15x");
+        assert_eq!(UserTier::Ultra.label(), "Ultra");
+        assert_eq!(tier_to_str(&UserTier::Ultra), "ultra");
     }
 
     #[test]
@@ -2047,10 +2049,10 @@ mod tests {
         assert_eq!(UserTier::Basic.managed_auto_routing_tier(), "basic");
         assert_eq!(UserTier::LocalOnly.managed_auto_routing_tier(), "free");
         assert_eq!(UserTier::Byok.managed_auto_routing_tier(), "free");
-        assert_eq!(UserTier::Pro.managed_auto_routing_tier(), "pro");
-        assert_eq!(UserTier::Team.managed_auto_routing_tier(), "pro");
+        assert_eq!(UserTier::Premium.managed_auto_routing_tier(), "premium");
+        assert_eq!(UserTier::Team.managed_auto_routing_tier(), "premium");
         assert_eq!(UserTier::Max.managed_auto_routing_tier(), "max");
-        assert_eq!(UserTier::Max15x.managed_auto_routing_tier(), "max");
+        assert_eq!(UserTier::Ultra.managed_auto_routing_tier(), "max");
         assert_eq!(
             UserTier::Enterprise.managed_auto_routing_tier(),
             "enterprise"
@@ -2109,21 +2111,23 @@ mod tests {
             .into_iter()
             .next()
             .expect("the catalog names a flagship model");
-        let own = UserTier::Pro.default_model_id().expect("Pro has a default");
+        let own = UserTier::Premium
+            .default_model_id()
+            .expect("Premium has a default");
         assert_ne!(own, flagship);
 
-        let pro = AccountRoute::with(true, Some(UserTier::Pro));
+        let pro = AccountRoute::with(true, Some(UserTier::Premium));
         assert_eq!(
-            plan_start_model(&pro, &UserTier::Pro, &flagship, true),
+            plan_start_model(&pro, &UserTier::Premium, &flagship, true),
             Some(own)
         );
         assert_eq!(
-            plan_start_model(&pro, &UserTier::Pro, &flagship, false),
+            plan_start_model(&pro, &UserTier::Premium, &flagship, false),
             None,
             "a route that already runs the selected model is left alone"
         );
         assert_eq!(
-            plan_start_model(&pro, &UserTier::Pro, own, true),
+            plan_start_model(&pro, &UserTier::Premium, own, true),
             None,
             "nothing to switch to when the plan default is the selected model"
         );
@@ -2139,8 +2143,8 @@ mod tests {
             .expect("the catalog names a flagship model");
         assert_eq!(
             plan_start_model(
-                &AccountRoute::with(false, Some(UserTier::Pro)),
-                &UserTier::Pro,
+                &AccountRoute::with(false, Some(UserTier::Premium)),
+                &UserTier::Premium,
                 &flagship,
                 true
             ),
@@ -2167,7 +2171,7 @@ mod tests {
     fn status_label_shows_tier_only() {
         // Flat subscription: no token counters, just the label.
         let cached = CachedTier {
-            tier: UserTier::Pro,
+            tier: UserTier::Premium,
         };
         assert_eq!(cached.status_label(), "Premium");
 
@@ -2177,7 +2181,7 @@ mod tests {
         assert_eq!(cached.status_label(), "Max");
 
         let cached = CachedTier {
-            tier: UserTier::Max15x,
+            tier: UserTier::Ultra,
         };
         assert_eq!(cached.status_label(), "Ultra");
 
@@ -2300,9 +2304,9 @@ mod tests {
 
     #[test]
     fn reconcile_fetched_free_does_not_clobber_higher_cached_tier() {
-        // /api/me fails-open to 'free' on transient errors; cached Pro must survive.
-        let result = reconcile_fetched_tier(&UserTier::Free, &UserTier::Pro);
-        assert_eq!(result, UserTier::Pro);
+        // /api/me fails-open to 'free' on transient errors; cached Premium must survive.
+        let result = reconcile_fetched_tier(&UserTier::Free, &UserTier::Premium);
+        assert_eq!(result, UserTier::Premium);
 
         let result = reconcile_fetched_tier(&UserTier::Free, &UserTier::Max);
         assert_eq!(result, UserTier::Max);
@@ -2314,17 +2318,17 @@ mod tests {
     #[test]
     fn reconcile_higher_fetched_tier_upgrades_cache() {
         // A genuine tier upgrade from the server should be reflected.
-        let result = reconcile_fetched_tier(&UserTier::Max, &UserTier::Pro);
+        let result = reconcile_fetched_tier(&UserTier::Max, &UserTier::Premium);
         assert_eq!(result, UserTier::Max);
 
-        let result = reconcile_fetched_tier(&UserTier::Pro, &UserTier::Free);
-        assert_eq!(result, UserTier::Pro);
+        let result = reconcile_fetched_tier(&UserTier::Premium, &UserTier::Free);
+        assert_eq!(result, UserTier::Premium);
     }
 
     #[test]
     fn reconcile_same_tier_is_idempotent() {
-        let result = reconcile_fetched_tier(&UserTier::Pro, &UserTier::Pro);
-        assert_eq!(result, UserTier::Pro);
+        let result = reconcile_fetched_tier(&UserTier::Premium, &UserTier::Premium);
+        assert_eq!(result, UserTier::Premium);
     }
 
     // -- JWT helpers tests --------------------------------------------------
@@ -2387,21 +2391,21 @@ mod tests {
     #[test]
     fn a_changed_server_plan_replaces_the_cached_tier() {
         assert_eq!(
-            tier_to_adopt("max_15x", Some(&UserTier::Pro)),
-            Some(UserTier::Max15x)
+            tier_to_adopt("ultra", Some(&UserTier::Premium)),
+            Some(UserTier::Ultra)
         );
         assert_eq!(
             tier_to_adopt("free", Some(&UserTier::Max)),
             Some(UserTier::Free),
             "a downgrade must not be held back by the cached higher tier"
         );
-        assert_eq!(tier_to_adopt("pro", None), Some(UserTier::Pro));
+        assert_eq!(tier_to_adopt("premium", None), Some(UserTier::Premium));
     }
 
     #[test]
     fn an_unchanged_or_unknown_plan_leaves_the_cache_alone() {
-        assert_eq!(tier_to_adopt("pro", Some(&UserTier::Pro)), None);
-        assert_eq!(tier_to_adopt("hobby", Some(&UserTier::Pro)), None);
+        assert_eq!(tier_to_adopt("premium", Some(&UserTier::Premium)), None);
+        assert_eq!(tier_to_adopt("hobby", Some(&UserTier::Premium)), None);
     }
 
     #[test]
@@ -2420,13 +2424,13 @@ mod tests {
     fn tier_cache_roundtrip_toml() {
         let envelope = TierCacheEnvelope {
             owner: None,
-            tier: "pro".to_string(),
+            tier: "premium".to_string(),
             cached_at: 1_746_000_000,
             capability_handshake: None,
         };
         let serialized = toml::to_string(&envelope).expect("should serialize");
         let back: TierCacheEnvelope = toml::from_str(&serialized).expect("should deserialize");
-        assert_eq!(back.tier, "pro");
+        assert_eq!(back.tier, "premium");
         assert_eq!(back.cached_at, 1_746_000_000);
     }
 
@@ -2441,21 +2445,21 @@ mod tests {
         ) {
             return;
         }
-        test_fixture::sign_in_with_plan(&UserTier::Pro);
+        test_fixture::sign_in_with_plan(&UserTier::Premium);
         assert!(read_tier_cache().is_some());
-        assert_eq!(last_known_tier(), Some(UserTier::Pro));
+        assert_eq!(last_known_tier(), Some(UserTier::Premium));
 
         expire_tier_cache();
         assert!(
             read_tier_cache().is_none(),
             "an expired plan is asked of the server again"
         );
-        assert_eq!(last_known_tier(), Some(UserTier::Pro));
+        assert_eq!(last_known_tier(), Some(UserTier::Premium));
 
         std::env::set_var("AGIWORKFORCE_JWT", test_fixture::session_token("renewed"));
         assert_eq!(
             last_known_tier(),
-            Some(UserTier::Pro),
+            Some(UserTier::Premium),
             "a renewal of the same device session is the same account"
         );
         std::env::set_var(

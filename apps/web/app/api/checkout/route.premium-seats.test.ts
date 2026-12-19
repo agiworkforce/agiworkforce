@@ -259,7 +259,7 @@ describe('POST /api/checkout with Premium seats', () => {
       new NextRequest('https://agiworkforce.com/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: 'pro', billingInterval: 'monthly', premiumSeats: 1 }),
+        body: JSON.stringify({ plan: 'premium', billingInterval: 'monthly', premiumSeats: 1 }),
       }),
     );
 

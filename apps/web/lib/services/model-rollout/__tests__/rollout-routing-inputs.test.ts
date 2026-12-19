@@ -46,7 +46,7 @@ import {
 const ROUTING_REQUEST: AutoRoutingRequest = {
   selection: 'auto',
   taskType: 'simple_chat',
-  subscriptionTier: 'pro',
+  subscriptionTier: 'premium',
   trustMode: 'managed_cloud',
   runtimeProfileId: 'web/cloud-chat',
 };
@@ -126,7 +126,7 @@ describe('rollout routing inputs', () => {
   it('leaves every stage at its default when no routing flag exists', async () => {
     const inputs = await resolveWebCloudRolloutInputs({
       request: new Request('http://localhost/api/llm/v1/chat/completions'),
-      subject: { userId: 'user_1', workspaceId: null, role: null, plan: 'pro', surface: 'web' },
+      subject: { userId: 'user_1', workspaceId: null, role: null, plan: 'premium', surface: 'web' },
       requestId: 'request-1',
       signals: {},
     });
@@ -140,7 +140,7 @@ describe('rollout routing inputs', () => {
   it('buckets a conversation rather than a single request when there is one', async () => {
     const inputs = await resolveWebCloudRolloutInputs({
       request: new Request('http://localhost/api/llm/v1/chat/completions'),
-      subject: { userId: 'user_1', workspaceId: null, role: null, plan: 'pro', surface: 'web' },
+      subject: { userId: 'user_1', workspaceId: null, role: null, plan: 'premium', surface: 'web' },
       requestId: 'request-1',
       conversationId: 'conversation-9',
       signals: { tools: [{}] },
@@ -170,7 +170,7 @@ describe('rollout routing inputs', () => {
     });
     const inputs = await resolveWebCloudRolloutInputs({
       request: new Request('http://localhost/api/llm/v1/chat/completions'),
-      subject: { userId: 'user_1', workspaceId: null, role: null, plan: 'pro', surface: 'web' },
+      subject: { userId: 'user_1', workspaceId: null, role: null, plan: 'premium', surface: 'web' },
       requestId: 'request-1',
       signals: {},
     });

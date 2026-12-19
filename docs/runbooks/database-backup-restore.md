@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-12
 
 Neon's point-in-time branch is the recovery mechanism today; there is no
 separate `pg_dump` schedule, and until this document existed no restore had
@@ -142,7 +142,7 @@ What the purge does with the ledger, in order:
 - It marks every row of `object_backup_replicas` due again
   (`erasureLedger.replicasRequeued`), because the restore also rolled that
   table back to a moment when erased objects were still tracked as freshly
-  verified; without it the hourly reconciliation re-checks the wrong keys for
+  verified; without it the scheduled reconciliation re-checks the wrong keys for
   weeks and the erased objects sit in the backup bucket.
 - The next call queues the re-armed subjects for erasure, and the drain
   deletes their rows and objects.
@@ -350,7 +350,7 @@ a bucket-level mistake or a region incident took them with it.
 
 `apps/web/lib/server/object-backup.ts` resolves a **second, independent**
 object store from its own variables and `apps/web/app/api/cron/replicate-object-backups/route.ts`
-copies newly stored objects into it hourly, resuming from a cursor and skipping
+copies newly stored objects into it on its schedule (daily until launch, hourly after), resuming from a cursor and skipping
 anything the backup already holds at the same size.
 
 | Variable                               | Meaning                                      |

@@ -3,7 +3,8 @@ id: "COMP-streaming-and-response-states"
 type: "competitor-trace"
 title: "Streaming and response states"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,47 +14,55 @@ Streaming states are largely built across the six apps. The project ledger rates
 
 **How the products divide this topic.** Claude (chat on web, desktop and phone) documents thinking display, effort, usage-limit and length-limit errors, blocked output and voice interrupts. Its stop, resume and steer controls in the catalogue come from Claude Code (separate coding tool: Esc, Ctrl+C, /btw, --continue) and Cowork. ChatGPT documents stop generating, Regenerate, error messages, thinking levels and early streaming. Steer and queue, interrupt hooks and stream timeouts belong to Codex (separate coding tool). Thinking levels and early streaming depend on plan and model. Review date 2026-11-22. Local-mode behaviour has no leader equivalent.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-streaming-and-response-states-01](#cap-streaming-and-response-states-01) | Request accepted and first-words wait state | unknown | yes | built | seen working by a person |
-| [CAP-streaming-and-response-states-02](#cap-streaming-and-response-states-02) | First-words speed | unknown | unknown | partly built | seen failing by a person |
-| [CAP-streaming-and-response-states-03](#cap-streaming-and-response-states-03) | Streaming text display | unknown | yes | partly built | seen working by a person |
-| [CAP-streaming-and-response-states-04](#cap-streaming-and-response-states-04) | Smooth text fade-in while streaming | unknown | unknown | not built | not verified |
-| [CAP-streaming-and-response-states-05](#cap-streaming-and-response-states-05) | Early streaming while the model is still thinking | unknown | yes | unknown | not verified |
-| [CAP-streaming-and-response-states-06](#cap-streaming-and-response-states-06) | Thinking display (expandable reasoning with time) | yes | partly | partly built | seen working by a person |
-| [CAP-streaming-and-response-states-07](#cap-streaming-and-response-states-07) | Thinking switch and effort level | yes | yes | partly built | code inspected only |
-| [CAP-streaming-and-response-states-08](#cap-streaming-and-response-states-08) | Notice when thinking is cut for safety | yes | unknown | not built | not verified |
-| [CAP-streaming-and-response-states-09](#cap-streaming-and-response-states-09) | Stop a running answer | partly | yes | built | seen working by a person |
-| [CAP-streaming-and-response-states-10](#cap-streaming-and-response-states-10) | Stop shortcut key | yes | yes | partly built | not verified |
-| [CAP-streaming-and-response-states-11](#cap-streaming-and-response-states-11) | Stopped answer keeps what arrived | partly | unknown | built | seen working by a person |
-| [CAP-streaming-and-response-states-12](#cap-streaming-and-response-states-12) | Continue a cut-off answer | unknown | unknown | built | seen working by a person |
-| [CAP-streaming-and-response-states-13](#cap-streaming-and-response-states-13) | Retry or regenerate a reply | unknown | yes | built | seen failing by a person |
-| [CAP-streaming-and-response-states-14](#cap-streaming-and-response-states-14) | Steer or queue a message while a run is active | partly | yes | partly built | not verified |
-| [CAP-streaming-and-response-states-15](#cap-streaming-and-response-states-15) | Interrupt by voice | yes | yes | partly built | not verified |
-| [CAP-streaming-and-response-states-16](#cap-streaming-and-response-states-16) | Tool and search progress during an answer | yes | yes | partly built | seen working by a person |
-| [CAP-streaming-and-response-states-17](#cap-streaming-and-response-states-17) | Waiting for approval or input | unknown | yes | partly built | code inspected only |
-| [CAP-streaming-and-response-states-18](#cap-streaming-and-response-states-18) | Plain error during an answer | yes | yes | built | seen failing by a person |
-| [CAP-streaming-and-response-states-19](#cap-streaming-and-response-states-19) | Usage limit reached during an answer | yes | partly | partly built | seen failing by a person |
-| [CAP-streaming-and-response-states-20](#cap-streaming-and-response-states-20) | Length limit and long-chat summarising | yes | unknown | partly built | not verified |
-| [CAP-streaming-and-response-states-21](#cap-streaming-and-response-states-21) | Blocked output notice | yes | unknown | partly built | not verified |
-| [CAP-streaming-and-response-states-22](#cap-streaming-and-response-states-22) | Stuck answer recovery and stall detection | unknown | yes | partly built | seen failing by a person |
-| [CAP-streaming-and-response-states-23](#cap-streaming-and-response-states-23) | Reconnect and resume an interrupted answer | partly | partly | partly built | seen failing by a person |
-| [CAP-streaming-and-response-states-24](#cap-streaming-and-response-states-24) | Draft kept through errors and offline | unknown | yes | built | seen working by a person |
-| [CAP-streaming-and-response-states-25](#cap-streaming-and-response-states-25) | Partial completion and cancelled-run states | unknown | yes | built | code inspected only |
-| [CAP-streaming-and-response-states-26](#cap-streaming-and-response-states-26) | Streaming and stop on local models | unknown | unknown | unknown | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-streaming-and-response-states-01](#cap-streaming-and-response-states-01) | Request accepted and first-words wait state | unknown | yes | unknown | built | seen working by a person |  |
+| [CAP-streaming-and-response-states-02](#cap-streaming-and-response-states-02) | First-words speed | unknown | unknown | unknown | partly built | seen failing by a person |  |
+| [CAP-streaming-and-response-states-03](#cap-streaming-and-response-states-03) | Streaming text display | unknown | yes | unknown | partly built | seen working by a person |  |
+| [CAP-streaming-and-response-states-04](#cap-streaming-and-response-states-04) | Smooth text fade-in while streaming | unknown | unknown | unknown | built | not verified |  |
+| [CAP-streaming-and-response-states-05](#cap-streaming-and-response-states-05) | Early streaming while the model is still thinking | unknown | yes | unknown | partly built | not verified |  |
+| [CAP-streaming-and-response-states-06](#cap-streaming-and-response-states-06) | Thinking display (expandable reasoning with time) | yes | partly | partly | partly built | seen working by a person |  |
+| [CAP-streaming-and-response-states-07](#cap-streaming-and-response-states-07) | Thinking switch and effort level | yes | yes | yes | built | code inspected only |  |
+| [CAP-streaming-and-response-states-08](#cap-streaming-and-response-states-08) | Notice when thinking is cut for safety | yes | unknown | unknown | not built | not verified |  |
+| [CAP-streaming-and-response-states-09](#cap-streaming-and-response-states-09) | Stop a running answer | partly | yes | unknown | built | seen working by a person |  |
+| [CAP-streaming-and-response-states-10](#cap-streaming-and-response-states-10) | Stop shortcut key | yes | yes | partly | partly built | not verified |  |
+| [CAP-streaming-and-response-states-11](#cap-streaming-and-response-states-11) | Stopped answer keeps what arrived | partly | unknown | unknown | built | seen working by a person |  |
+| [CAP-streaming-and-response-states-12](#cap-streaming-and-response-states-12) | Continue a cut-off answer | unknown | unknown | unknown | built | seen working by a person |  |
+| [CAP-streaming-and-response-states-13](#cap-streaming-and-response-states-13) | Retry or regenerate a reply | unknown | yes | yes | built | seen failing by a person |  |
+| [CAP-streaming-and-response-states-14](#cap-streaming-and-response-states-14) | Steer or queue a message while a run is active | partly | yes | partly | partly built | not verified |  |
+| [CAP-streaming-and-response-states-15](#cap-streaming-and-response-states-15) | Interrupt by voice | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-streaming-and-response-states-16](#cap-streaming-and-response-states-16) | Tool and search progress during an answer | yes | yes | partly | partly built | seen working by a person |  |
+| [CAP-streaming-and-response-states-17](#cap-streaming-and-response-states-17) | Waiting for approval or input | unknown | yes | yes | partly built | code inspected only |  |
+| [CAP-streaming-and-response-states-18](#cap-streaming-and-response-states-18) | Plain error during an answer | yes | yes | partly | built | seen failing by a person |  |
+| [CAP-streaming-and-response-states-19](#cap-streaming-and-response-states-19) | Usage limit reached during an answer | yes | partly | yes | partly built | seen failing by a person |  |
+| [CAP-streaming-and-response-states-20](#cap-streaming-and-response-states-20) | Length limit and long-chat summarising | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-streaming-and-response-states-21](#cap-streaming-and-response-states-21) | Blocked output notice | yes | unknown | unknown | built | not verified |  |
+| [CAP-streaming-and-response-states-22](#cap-streaming-and-response-states-22) | Stuck answer recovery and stall detection | unknown | yes | unknown | partly built | seen failing by a person |  |
+| [CAP-streaming-and-response-states-23](#cap-streaming-and-response-states-23) | Reconnect and resume an interrupted answer | partly | partly | partly | partly built | seen failing by a person |  |
+| [CAP-streaming-and-response-states-24](#cap-streaming-and-response-states-24) | Draft kept through errors and offline | unknown | yes | unknown | built | seen working by a person |  |
+| [CAP-streaming-and-response-states-25](#cap-streaming-and-response-states-25) | Partial completion and cancelled-run states | unknown | yes | unknown | built | code inspected only |  |
+| [CAP-streaming-and-response-states-26](#cap-streaming-and-response-states-26) | Streaming and stop on local models | unknown | unknown | unknown | built | not verified |  |
+| [CAP-streaming-and-response-states-27](#cap-streaming-and-response-states-27) | Edit a sent prompt and regenerate | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-streaming-and-response-states-28](#cap-streaming-and-response-states-28) | Browse versions of a regenerated reply | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-streaming-and-response-states-29](#cap-streaming-and-response-states-29) | Editable research plan before a long run | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-streaming-and-response-states-30](#cap-streaming-and-response-states-30) | Interrupt setting for voice replies | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-streaming-and-response-states-01 Request accepted and first-words wait state
 
 Right after send, the screen shows work has started (Thinking, Generating, Working) until the first words arrive.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): Names the states 'Thinking...', 'Generating...' and 'Working...' and says to wait 30-60 seconds before treating a long one as stuck. Plans: all. Apps: web, desktop.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/competitive-guidance.md section 5.4 items 27 and 31). Every app shows an accepted/working state within one frame of send, replaced by the answer when the first output arrives. The label must come from the app's own state, not from a model.
 
@@ -79,12 +88,16 @@ Right after send, the screen shows work has started (Thinking, Generating, Worki
 
 How long it takes from send to the first visible words.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (proposed; source: AGI has a 2500 ms first-token target in its server log (llm_ttft_slo_breach); no product document states it). First words should appear within the project time target on every app, measured from the user's send. A slow first token must be visible as a measured breach, not hidden.
 
@@ -110,12 +123,16 @@ How long it takes from send to the first visible words.
 
 Answer text appears in steps while the model writes, including lists, tables, code and maths that stay correct mid-stream.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Aug 21, 2026: interactive content renders while still generating; long chats load in smaller sections. Plans: all. Apps: web.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 27 and item 34). Text, lists, tables, code and maths render in order while streaming with no duplicated or vanishing content and no raw markup flash.
 
@@ -141,12 +158,16 @@ Answer text appears in steps while the model writes, including lists, tables, co
 
 New streamed words ease in rather than pop in.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (proposed; source: comparison-desktop.csv row D14 lists it; the catalogue lines read for this page do not show it). Not required until the owner decides.
 
@@ -170,12 +191,16 @@ New streamed words ease in rather than pop in.
 
 On some newer models the answer can start before thinking ends, mixing text, visuals and interactive parts.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): Answers can start before thinking finishes; not available at the Pro effort level. Plans: Eligible paid plans. Apps: web, ios, android.
+- **unknown: unknown**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.05.19 says responses on the Pro model can include interleaved images and timelines, but not that the answer starts before thinking ends. Plans: Pro model.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (inferred; source: competitor parity). If a provider streams answer text while reasoning continues, show both in order without hiding either.
 
@@ -199,12 +224,16 @@ On some newer models the answer can start before thinking ends, mixing text, vis
 
 A collapsible section shows the model's reasoning, with a timer or 'Thought for N s' label.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): Thinking shows in an expandable section before the answer, with a timer; on some models it cannot be turned off. Plans: all. Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): A Thinking slider sets how much thought a model uses; the page does not describe a reasoning panel. Plans: Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini web app (Deep Research): partly**
+  - [https://blog.google/products-and-platforms/products/gemini/tips-how-to-use-deep-research/](https://blog.google/products-and-platforms/products/gemini/tips-how-to-use-deep-research/) (checked 2026-12-07): While a Deep Research report is being written a Show thinking option reveals the steps the model is taking and Sites browsed lists the pages in use; a timer label and the same control in ordinary chat were not confirmed from an official page. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (Thinking/reasoning disclosure)). Reasoning shown by a model is available in an expandable block with a duration label on every app; collapsed by default once the answer starts.
 
@@ -230,12 +259,28 @@ A collapsible section shows the model's reasoning, with a timer or 'Thought for 
 
 A menu beside send sets thinking on or off and an effort level; changes apply from the next reply.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): Model menu has Effort and a Thinking toggle; change any time, applies from the next response; toggle absent on always-thinking models. Plans: all (Enterprise admins may hide). Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): Thinking slider with levels; Plus gets fewer levels than Pro, Business and Enterprise; Free and Go get a Think option. Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/18648722?hl=en](https://support.google.com/gemini/answer/18648722?hl=en) (checked 2026-12-07): The model menu beside the chat box also sets a Low, Medium or High thinking level, which stays with the conversation. Plans: Google AI plans.
+  - `IMG_1345` (checked 2026-11-12): The phone composer shows a Thinking level control. Plans: unknown.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: Composer effort control on web; mobile EffortSlider; CLI effort picker; VS Code agent.effort setting Size of the work: small.
+
+- web: built: per-model effort flyout driven by catalog reasoning metadata
+- mobile: built: EffortSlider and EffortGauge in model picker
+- desktop: same hosted web page
+- cli: built: effort picker widget
+- chrome: built: EFFORT_LABEL and resolveModelEffort in side_panel.ts
+- vscode: built as a setting (agiWorkForce.agent.effort) and settings webview
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ComposerFooter.tsx:305`; `packages/contracts/types/src/reasoning-settings.ts:74`; `apps/extension-vscode/package.json:1429`; `apps/cli/src/tui/tui_app.rs:582`
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.6 item 43). One effort/thinking control per chat that maps to what the selected model really supports and says when a level is not available.
 
@@ -261,12 +306,16 @@ A menu beside send sets thinking on or off and an effort level; changes apply fr
 
 If thinking touches flagged content, the summary is cut and a message says the rest is unavailable.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings](https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings): If thinking touches content flagged as elevated risk, the summary is cut off with a message that the rest is unavailable. Plans: all. Apps: web, desktop, ios, android.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity). When a provider hides or truncates reasoning, say so in the thinking block instead of showing a silent gap.
 
@@ -291,7 +340,7 @@ If thinking touches flagged content, the summary is cut and a message says the r
 
 A visible control ends generation at once.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://support.claude.com/en/articles/14553413-claude-code-cheatsheet](https://support.claude.com/en/articles/14553413-claude-code-cheatsheet): Esc interrupts Claude mid-response so you can type again. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli, desktop.
@@ -299,6 +348,10 @@ A visible control ends generation at once.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Early releases added a stop-generating button. Plans: all. Apps: web.
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): For a stuck answer, click 'Stop generating', then 'Regenerate'. Plans: all. Apps: web, desktop.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 28). Every chat surface has a stop control that is visible during work, takes effect within a second, shows a stopping state until it does, and also stops the server run and spending.
 
@@ -324,12 +377,17 @@ A visible control ends generation at once.
 
 A keyboard shortcut stops the answer.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://support.claude.com/en/articles/14554922-claude-code-user-faq](https://support.claude.com/en/articles/14554922-claude-code-user-faq): Press Ctrl+C to cancel the current generation, then tell it what to do instead; no need to restart. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Added a shortcut to stop streaming responses: Command + period. Apps: desktop (macOS).
+- **Gemini CLI documents it; the consumer web app has no official page: partly**
+  - [https://geminicli.com/docs/reference/keyboard-shortcuts/](https://geminicli.com/docs/reference/keyboard-shortcuts/) (checked 2026-12-07): In the CLI, Ctrl+C cancels the current request (or quits when input is empty). Plans: Not stated on the page.
+  - [https://gemini.google/overview/](https://gemini.google/overview/) (checked 2026-12-07): The overview page does not mention any keyboard shortcut; no official Gemini Apps shortcut list was found, only third-party scripts. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Each app with a keyboard has a documented stop key that works while the composer or answer has focus.
 
@@ -354,12 +412,16 @@ A keyboard shortcut stops the answer.
 
 After a stop, the text so far stays, is marked as stopped, and survives a reload.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/best-practices.md](https://code.claude.com/docs/en/best-practices.md): Esc stops the current action while keeping work done so far. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 31 ('without inventing success')). A stopped turn is saved as stopped with its partial text, and billed only for what was produced.
 
@@ -385,12 +447,16 @@ After a stop, the text so far stays, is marked as stopped, and survives a reload
 
 A button resumes an answer that stopped early or hit a length limit.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (proposed; source: AGI has it; the catalogue lines read do not show a leader doing it). Not required; AGI already has it. Keep it.
 
@@ -415,13 +481,17 @@ A button resumes an answer that stopped early or hit a length limit.
 
 Ask again for a fresh answer, optionally with another model or thinking level, after a stop or failure.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): After 'There was an error generating a response', click Regenerate; may be a one-time error. Plans: all. Apps: web, desktop.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Retry menu offers regenerate with Thinking or Pro. Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web.
+- **Gemini web app and phone apps: yes**
+  - [https://support.google.com/gemini/answer/14262426](https://support.google.com/gemini/answer/14262426) (checked 2026-12-07): Regenerate under a reply gives a fresh answer for the latest reply only, and arrows move between the versions; choosing a different model for the retry is not described. Plans: not stated; sign-in required.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 26). Failed, stopped and finished replies can be retried in place, with the old version kept and a choice of model.
 
@@ -447,7 +517,7 @@ Ask again for a fresh answer, optionally with another model or thinking level, a
 
 Send input during a run either to redirect it now or to wait for the next turn.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://support.claude.com/en/articles/14554000-claude-code-power-user-tips](https://support.claude.com/en/articles/14554000-claude-code-power-user-tips): /btw asks a quick question without interrupting the running work. Apps: cli.
@@ -455,6 +525,10 @@ Send input during a run either to redirect it now or to wait for the next turn.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/prompting.md](https://learn.chatgpt.com/docs/prompting.md): Steer injects the message into the current run; Queue holds it for the next run; queued messages can be edited, reordered, sent or deleted. In the CLI Enter steers and Tab queues. Apps: web, desktop, cli, ide.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Nov 5, 2025: for deep research or Pro runs, send new information from the sidebar without restarting. Apps: web.
+- **Gemini Tasks (text messages): partly**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.11.17 says that when Tasks is managed by text message, replying while a task runs steers it; steering a normal chat answer is not described. Plans: US only, free for Tasks.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 28). Distinguish stop, steer now, queue and side question; queued items can be edited or taken back.
 
@@ -480,12 +554,32 @@ Send input during a run either to redirect it now or to wait for the next turn.
 
 Speaking cuts off the assistant's spoken answer.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11101966-use-voice-mode](https://support.claude.com/en/articles/11101966-use-voice-mode): If Claude is going the wrong way, start talking and Claude will stop and listen. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: ios, android, desktop, web.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/features/voice.md](https://learn.chatgpt.com/docs/features/voice.md): Natural turn-taking lets users interrupt, follow up or change direction while work runs. Apps: desktop.
+- **Gemini phone app (Live): yes**
+  - [https://support.google.com/gemini/answer/15274899?hl=en&co=GENIE.Platform%3DAndroid](https://support.google.com/gemini/answer/15274899?hl=en&co=GENIE.Platform%3DAndroid) (checked 2026-12-07): Speaking over Gemini Live interrupts it under the setting Interrupt Live responses, and tapping the screen interrupts even when the setting is off. Plans: not stated.
+  - `IMG_1336` (checked 2026-11-12): The Live screen shows a Tap to interrupt chip. Plans: unknown.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Speaking over the assistant is not confirmed to stop it on web; no spoken test on any surface.
+
+Entry point: Voice mode in web chat and mobile LiveVoiceBar Size of the work: medium.
+
+- web: web live voice session exists; no client barge-in code found (relies on the realtime provider), no person test
+- mobile: client interrupt: user speech while speaking calls onInterrupted (code only, unverified)
+- desktop: same hosted web page
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/lib/live-voice-session.ts:258`; `apps/mobile/src/features/voice/services/liveVoiceSession.ts:746-751`; `apps/mobile/src/features/voice/hooks/useLiveVoiceSession.ts:369`
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 6 item 122). Voice answers stop the moment the user speaks, and the stopped part is kept in the transcript.
 
@@ -510,12 +604,16 @@ Speaking cuts off the assistant's spoken answer.
 
 While the assistant searches, runs code or calls a connector, the screen names the step and shows it running.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork](https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork): Cowork shows what it does (apps used, steps) and you can stop it at any point. Plans: paid plans. Apps: desktop.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/dots/tasks-and-memory.md](https://learn.chatgpt.com/docs/dots/tasks-and-memory.md): A dot's Activity tab shows task progress, files, results or input requests and lets you give instructions. Apps: desktop.
+- **Gemini web app (Deep Research): partly**
+  - [https://blog.google/products-and-platforms/products/gemini/tips-how-to-use-deep-research/](https://blog.google/products-and-platforms/products/gemini/tips-how-to-use-deep-research/) (checked 2026-12-07): Deep Research shows a Sites browsed list and a step view while it runs; progress labels for search, code or connector calls in ordinary chat were not confirmed. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 27 and section 7 item 85). Search, code, connector and artifact-building steps appear as named, ordered steps with a running, done or failed state.
 
@@ -541,12 +639,17 @@ While the assistant searches, runs code or calls a connector, the screen names t
 
 A run pauses visibly when it needs the user to approve or answer.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Command and file approvals offer accept, accept for session, decline and cancel. Apps: cli, desktop, ide.
+- **Gemini app on Mac and US Tasks: yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release notes 2026.11.19 and 2026.11.17 say computer use pauses for logins or payments and asks before sensitive actions, and calls and purchases wait for the user to approve first. Plans: Plus, Pro, Ultra for computer use; US for Tasks.
+  - [https://support.google.com/gemini/answer/15719111?hl=en](https://support.google.com/gemini/answer/15719111?hl=en) (checked 2026-12-07): Deep Research shows its plan and waits for Start research after an optional Edit plan. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 28). A paused turn shows what it waits for and the controls to continue or cancel.
 
@@ -571,12 +674,16 @@ A run pauses visibly when it needs the user to approve or answer.
 
 A failed turn says in plain words what happened and what to do, and names the cause.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages](https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages): Documents specific messages for usage limits, length limits and sign-in errors with their next step. Plans: all. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): Documents 'Something went wrong', network and websocket errors, 'There was an error generating a response' and stuck spinners with steps. Plans: all. Apps: web, desktop.
+- **Gemini app (error page not split by platform): partly**
+  - [https://support.google.com/gemini/answer/18647528?hl=en](https://support.google.com/gemini/answer/18647528?hl=en) (checked 2026-12-07): Google's error page gives a plain cause and next step for message errors (high traffic, a disconnected app, missing permission, region) but only one generic explanation for the numeric error codes. Plans: Not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 31). Each failure cause (rate limit, provider down, timeout, context too long, attachment, tool call, filtered, plan, session expired, empty reply) has its own plain message and next step; no raw payloads.
 
@@ -602,12 +709,16 @@ A failed turn says in plain words what happened and what to do, and names the ca
 
 A limit stops the answer and the screen says when it resets or switches to credits.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages](https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages): Shows '5-hour limit reached - resets [time]' or, with usage credits, 'continuing with usage credits'. Plans: paid plans for credits. Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): A smaller thinking model is the fallback when a rate limit is hit on the larger one. Plans: paid plans. Apps: web, ios, android.
+- **Gemini web app and phone app: yes**
+  - [https://support.google.com/gemini/answer/16275805?hl=en](https://support.google.com/gemini/answer/16275805?hl=en) (checked 2026-12-07): The app warns when nearing the limit and again on reaching it, giving the time the limit refreshes, and paid users can continue on Flash-Lite or buy credits. Plans: all.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/commercial.md (credits and limits); S19.22). A turn stopped by a plan or budget limit says so and points to the fix; limit-then-credits shows a clear switch message.
 
@@ -633,12 +744,16 @@ A limit stops the answer and the screen says when it resets or switches to credi
 
 Oversized input gets a clear error; long chats are summarised so work continues.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages](https://support.claude.com/en/articles/12466728-troubleshoot-claude-error-messages): A length-limit message for oversized input; paid plans with code execution summarise earlier messages automatically and keep full history. Plans: paid plans. Apps: web, desktop.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): The page only warns that very large uploads may be answered less completely; clear oversize errors and long-chat summarising are not described. Plans: Free.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; S19.26). Too-long input shows what to change; long chats compact without losing the visible history.
 
@@ -663,12 +778,16 @@ Oversized input gets a clear error; long chats are summarised so work continues.
 
 A reply stopped by a content filter says so.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9205721-why-am-i-receiving-an-output-blocked-by-content-filtering-policy-error](https://support.claude.com/en/articles/9205721-why-am-i-receiving-an-output-blocked-by-content-filtering-policy-error): Output blocked error shown when a reply would reproduce existing copyrighted material; repeated attempts can lead to warning or suspension. Apps: web.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (inferred; source: competitor parity). A filtered reply keeps the safe part, says it was stopped by a safety rule, and does not offer a pointless retry.
 
@@ -692,13 +811,17 @@ A reply stopped by a content filter says so.
 
 A hung answer is detected and the user gets a way out.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT, Codex: yes**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): For an endless spinner: wait 30-60 seconds, stop and regenerate, start a new chat, or reload. Plans: all. Apps: web, desktop.
   - [https://learn.chatgpt.com/docs/config-file/config-advanced.md](https://learn.chatgpt.com/docs/config-file/config-advanced.md): Codex has per-provider stream retries and a stream idle timeout setting. Apps: cli, ide, desktop.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 8 (rate limits are configuration; graceful degradation)). The app detects a stalled stream by a time limit and offers retry; the limit is a setting, not a constant.
 
@@ -723,12 +846,16 @@ A hung answer is detected and the user gets a way out.
 
 After a connection drop or reload, the run is picked up again instead of restarting or vanishing.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://support.claude.com/en/articles/14554922-claude-code-user-faq](https://support.claude.com/en/articles/14554922-claude-code-user-faq): --continue resumes the most recent session and --resume opens a picker; sessions are stored locally per project. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages](https://help.openai.com/en/articles/7996703-troubleshooting-chatgpt-error-messages): Names 'A network error occurred' and 'An error occurred while connecting to the websocket' with connection fixes; does not describe resuming the answer. Plans: all. Apps: web, desktop.
+- **Gemini web app and phone app (Deep Research): partly**
+  - [https://support.google.com/gemini/answer/15719111?hl=en](https://support.google.com/gemini/answer/15719111?hl=en) (checked 2026-12-07): A Deep Research run continues when the user leaves the chat and shows a notice beside the chat on web or a device notification on a phone when the report is ready. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-24 (connector case); docs/product/competitive-guidance.md section 5.4 item 31). A dropped turn shows a reconnecting state and resumes when the server still holds the run. A reconnected connector does not auto-resume; the person retries.
 
@@ -754,12 +881,16 @@ After a connection drop or reload, the run is picked up again instead of restart
 
 Unsent text survives failure, offline state and reload and sends after reconnect.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Mar 18, 2025: failed messages can be retried in place and unsent prompt text is saved. Plans: all. Apps: web.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.3 item 23). Unsent text and attachments survive navigation, sign-in refresh, model change and app interruption.
 
@@ -784,12 +915,16 @@ Unsent text survives failure, offline state and reload and sends after reconnect
 
 A run that finished some steps shows as partly done, distinct from success and failure.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/security/plugin/deep-scans.md](https://learn.chatgpt.com/docs/security/plugin/deep-scans.md): Failed or cancelled scans keep saved findings separate from unconfirmed candidates, and the scan can be continued. Apps: desktop, cli.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/competitive-guidance.md section 5.4 item 31 and section 8 item 112). Success, partial, failed, stopped and cancelled are five distinct labelled states.
 
@@ -814,12 +949,16 @@ A run that finished some steps shows as partly done, distinct from success and f
 
 Streaming display, stop and error states for models that run on the device.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 6; docs/product/experience-contract.md (Local Chat row)). Local chats on desktop and mobile use the same streaming, stop and error states, with a visible Local label. A failure never moves the chat to a cloud route silently.
 
@@ -839,6 +978,74 @@ Streaming display, stop and error states for models that run on the device.
 2. A local failure shows a local error with no cloud retry offered unless the user forks it.
 
 **Verification: not verified.** Web scorecards cover Cloud only.
+
+## CAP-streaming-and-response-states-27 Edit a sent prompt and regenerate
+
+Change the wording of an earlier message and get the reply produced again.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app and phone apps: yes**
+  - [https://support.google.com/gemini/answer/13275745?hl=en](https://support.google.com/gemini/answer/13275745?hl=en) (checked 2026-12-07): The edit icon beside a prompt opens it for changes and Update makes Gemini regenerate the response. Plans: not stated; sign-in required.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-streaming-and-response-states-28 Browse versions of a regenerated reply
+
+Arrows under a reply move between earlier and newer versions of it.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app and phone apps: yes**
+  - [https://support.google.com/gemini/answer/14262426](https://support.google.com/gemini/answer/14262426) (checked 2026-12-07): Arrows below a response switch between its versions; only the most recent reply can be regenerated. Plans: not stated; sign-in required.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-streaming-and-response-states-29 Editable research plan before a long run
+
+A long research task shows its plan first and the user edits it and presses start.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app: yes**
+  - [https://support.google.com/gemini/answer/15719111?hl=en](https://support.google.com/gemini/answer/15719111?hl=en) (checked 2026-12-07): After the prompt Gemini drafts a research plan that can be changed with Edit plan before Start research; reports take about 5 to 10 minutes. Plans: Free to Ultra; more reports and Pro model on Pro and Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-streaming-and-response-states-30 Interrupt setting for voice replies
+
+A setting decides whether speaking over the assistant cuts it off, with tapping as a fallback.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini phone app (Live): yes**
+  - [https://support.google.com/gemini/answer/15274899?hl=en&co=GENIE.Platform%3DAndroid](https://support.google.com/gemini/answer/15274899?hl=en&co=GENIE.Platform%3DAndroid) (checked 2026-12-07): Menu, Settings, Interrupt Live responses turns speech interruption on or off and tapping still interrupts. Plans: not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

@@ -6,7 +6,7 @@ aliases: ["Featured plugins", "Recommended plugins", "Popular plugins", "Recomme
 area: "54 Plugin marketplace and customization"
 available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S54.10", "S54.11"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "mode:cloud", "api:GET /api/plugins", "api:GET /api/plugins/marketplaces/entries", "F054-02", "SYS-connectors-plugins-and-skills", "SYS-memory-projects-and-context", "file:apps/mobile/src/features/plugins/pluginsModel.ts", "file:apps/cli/src/cloud/marketplaces.rs"]
 basis: "code inspection"
@@ -26,15 +26,14 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| CLI | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
+| Desktop | partly built | partly built | not seen by a person |
+| Mobile | partly built | partly built | not seen by a person |
+| CLI | partly built | partly built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

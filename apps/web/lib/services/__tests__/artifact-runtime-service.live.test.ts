@@ -76,7 +76,7 @@ function tool(serverId: string, toolName: string) {
 describe('liveArtifactMissingConnectors', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.entitlement.mockResolvedValue({ plan: 'pro', subscription: null });
+    mocks.entitlement.mockResolvedValue({ plan: 'premium', subscription: null });
     mocks.loadPolicy.mockResolvedValue({ mode: 'autonomous' });
     mocks.loadPermissions.mockResolvedValue({
       isDenied: () => false,

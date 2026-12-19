@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 The mechanical monorepo restructure is complete; its plan file was deleted once its phases
 landed, and `docs/architecture/overview.md` now carries the package and crate ownership it

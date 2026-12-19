@@ -19,7 +19,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 import { settleStreamBilling } from './stream-transform';
 import type { ProcessedRequest } from './request-processor';
 
-const MODEL = getDefaultModelFor('pro', 'chat');
+const MODEL = getDefaultModelFor('premium', 'chat');
 const PROVIDER = getModelMetadataById(MODEL)?.provider ?? '';
 
 function processed(): ProcessedRequest {

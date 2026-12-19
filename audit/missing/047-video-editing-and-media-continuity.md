@@ -36,21 +36,9 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, chrome
 
-## S47.06: Reference-consistent characters.
-
-- Done when: User keeps the same character looking consistent across clips via a reference.
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
 ## S47.07: Shot-to-shot continuity.
 
 - Done when: A new shot continues from the previous shot (continuity across shots).
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
-## S47.08: First-frame/last-frame guidance where supported.
-
-- Done when: User supplies a first frame and/or last frame to guide the clip where supported.
 - Wave: 4
 - Build on: web, desktop, mobile, chrome
 

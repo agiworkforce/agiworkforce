@@ -3,7 +3,8 @@ id: "COMP-account-and-sign-in"
 type: "competitor-trace"
 title: "Account and sign-in"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,48 +14,53 @@ Claude and ChatGPT document sign-in, verification, sessions, security and age ru
 
 **How the products divide this topic.** Evidence date for all competitor claims: 2026-11-22, from the saved catalogue only. Claude (support.claude.com) is the chat product: Google, emailed link and SSO sign-in, no password, 28-day web session, active sessions page, 18+ with Yoti or Persona age checks, phone verification at sign-up. Claude Code (code.claude.com) is the separate coding tool: browser login, /login, /logout, setup-token for CI, managed login restrictions, gateway SSO, cloud-provider credentials. It connects to the chat product because a Pro, Max, Ultra, Team or Enterprise claude.ai login is the main way in and the Free plan has no Claude Code access. ChatGPT (help.openai.com) is the chat product: password, Google, Microsoft, Apple, phone-only sign-up, MFA by app, push, SMS or passkey, Advanced Account Security, active sessions, two-account switcher, age prediction with Persona. Codex (learn.chatgpt.com/docs) is the separate coding tool: Sign in with ChatGPT or an API key, device code, access tokens, workspace locks; it shares the ChatGPT account. Plan limits: enterprise SSO, SCIM, admin sign-in locks and account-switching switches are Team, Business or Enterprise only; Advanced Account Security is documented for personal accounts on Free, Go, Plus and Pro. Many pages carry region limits (phone-only sign-up is rolling out in some regions; Italy age check). AGI line numbers below were checked on 2026-11-24 where given as path:line; comparison CSV line numbers drift, so rows cited only by file name were not re-checked. Sign-in is separate from payment: Local chat on mobile and desktop needs no account (requirements.md M-US-002 and decisions 2026-11-13), and Managed Free needs sign-in.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-account-and-sign-in-01](#cap-account-and-sign-in-01) | Passwordless email sign-in | yes | partly | partly built | seen working by a person |
-| [CAP-account-and-sign-in-02](#cap-account-and-sign-in-02) | Email and password sign-in, reset and add password | no | yes | built | code inspected only |
-| [CAP-account-and-sign-in-03](#cap-account-and-sign-in-03) | Social sign-in (Google, Apple, Microsoft, GitHub) | yes | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-04](#cap-account-and-sign-in-04) | Phone number sign-up and phone verification | yes | partly | not built | not verified |
-| [CAP-account-and-sign-in-05](#cap-account-and-sign-in-05) | Passkeys for sign-in and as a second step | unknown | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-06](#cap-account-and-sign-in-06) | Two-step verification (authenticator, SMS, push) and backup codes | unknown | yes | partly built | not verified |
-| [CAP-account-and-sign-in-07](#cap-account-and-sign-in-07) | Hardened account mode (Advanced Account Security) and recovery keys | unknown | yes | built | code inspected only |
-| [CAP-account-and-sign-in-08](#cap-account-and-sign-in-08) | Login verification for new devices and push approval | unknown | yes | partly built | seen working by a person |
-| [CAP-account-and-sign-in-09](#cap-account-and-sign-in-09) | Active sessions list with remote sign-out | yes | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-10](#cap-account-and-sign-in-10) | Log out of all devices | yes | yes | partly built | seen working by a person |
-| [CAP-account-and-sign-in-11](#cap-account-and-sign-in-11) | Session lifetime and renewal | yes | unknown | partly built | seen working by a person |
-| [CAP-account-and-sign-in-12](#cap-account-and-sign-in-12) | Several accounts on one device | partly | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-13](#cap-account-and-sign-in-13) | Personal and work accounts: join, discover, migrate | yes | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-14](#cap-account-and-sign-in-14) | Enterprise single sign-on, domain verification and directory sync | yes | yes | built | code inspected only |
-| [CAP-account-and-sign-in-15](#cap-account-and-sign-in-15) | Admin limits on how and where people sign in | yes | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-16](#cap-account-and-sign-in-16) | Age requirement and server-held age decision | yes | yes | partly built | seen working by a person |
-| [CAP-account-and-sign-in-17](#cap-account-and-sign-in-17) | Age verification by selfie or ID, and teen experience | yes | yes | not built | not verified |
-| [CAP-account-and-sign-in-18](#cap-account-and-sign-in-18) | Verified access programs (identity checks for sensitive capabilities) | yes | yes | not built | not verified |
-| [CAP-account-and-sign-in-19](#cap-account-and-sign-in-19) | Delete account and reuse of email or phone | yes | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-20](#cap-account-and-sign-in-20) | Change email, name and profile | partly | yes | built | code inspected only |
-| [CAP-account-and-sign-in-21](#cap-account-and-sign-in-21) | Account recovery, compromised account and bans | yes | yes | partly built | not verified |
-| [CAP-account-and-sign-in-22](#cap-account-and-sign-in-22) | Use without an account | unknown | yes | partly built | not verified |
-| [CAP-account-and-sign-in-23](#cap-account-and-sign-in-23) | Terminal and editor sign-in (browser, device code, headless) | yes | yes | built | code inspected only |
-| [CAP-account-and-sign-in-24](#cap-account-and-sign-in-24) | Credentials for automation (tokens, API keys, storage) | yes | yes | partly built | code inspected only |
-| [CAP-account-and-sign-in-25](#cap-account-and-sign-in-25) | Use the assistant account to sign in elsewhere | unknown | yes | not built | not verified |
-| [CAP-account-and-sign-in-26](#cap-account-and-sign-in-26) | Linked sign-in methods, security history and device lock | unknown | unknown | built | code inspected only |
-| [CAP-account-and-sign-in-27](#cap-account-and-sign-in-27) | Supported regions and one-person-per-account rule | yes | yes | partly built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-account-and-sign-in-01](#cap-account-and-sign-in-01) | Passwordless email sign-in | yes | partly | partly | partly built | seen working by a person |  |
+| [CAP-account-and-sign-in-02](#cap-account-and-sign-in-02) | Email and password sign-in, reset and add password | no | yes | yes | built | code inspected only |  |
+| [CAP-account-and-sign-in-03](#cap-account-and-sign-in-03) | Social sign-in (Google, Apple, Microsoft, GitHub) | yes | yes | no | partly built | code inspected only |  |
+| [CAP-account-and-sign-in-04](#cap-account-and-sign-in-04) | Phone number sign-up and phone verification | yes | partly | partly | not built | not verified |  |
+| [CAP-account-and-sign-in-05](#cap-account-and-sign-in-05) | Passkeys for sign-in and as a second step | unknown | yes | yes | partly built | code inspected only |  |
+| [CAP-account-and-sign-in-06](#cap-account-and-sign-in-06) | Two-step verification (authenticator, SMS, push) and backup codes | unknown | yes | yes | partly built | not verified |  |
+| [CAP-account-and-sign-in-07](#cap-account-and-sign-in-07) | Hardened account mode (Advanced Account Security) and recovery keys | unknown | yes | yes | built | code inspected only |  |
+| [CAP-account-and-sign-in-08](#cap-account-and-sign-in-08) | Login verification for new devices and push approval | unknown | yes | unknown | partly built | seen working by a person |  |
+| [CAP-account-and-sign-in-09](#cap-account-and-sign-in-09) | Active sessions list with remote sign-out | yes | yes | yes | built | code inspected only |  |
+| [CAP-account-and-sign-in-10](#cap-account-and-sign-in-10) | Log out of all devices | yes | yes | partly | partly built | seen working by a person |  |
+| [CAP-account-and-sign-in-11](#cap-account-and-sign-in-11) | Session lifetime and renewal | yes | unknown | unknown | partly built | seen working by a person |  |
+| [CAP-account-and-sign-in-12](#cap-account-and-sign-in-12) | Several accounts on one device | partly | yes | yes | partly built | code inspected only |  |
+| [CAP-account-and-sign-in-13](#cap-account-and-sign-in-13) | Personal and work accounts: join, discover, migrate | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-account-and-sign-in-14](#cap-account-and-sign-in-14) | Enterprise single sign-on, domain verification and directory sync | yes | yes | partly | built | code inspected only |  |
+| [CAP-account-and-sign-in-15](#cap-account-and-sign-in-15) | Admin limits on how and where people sign in | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-account-and-sign-in-16](#cap-account-and-sign-in-16) | Age requirement and server-held age decision | yes | yes | yes | built | seen working by a person |  |
+| [CAP-account-and-sign-in-17](#cap-account-and-sign-in-17) | Age verification by selfie or ID, and teen experience | yes | yes | partly | not built | not verified |  |
+| [CAP-account-and-sign-in-18](#cap-account-and-sign-in-18) | Verified access programs (identity checks for sensitive capabilities) | yes | yes | unknown | not built | not verified |  |
+| [CAP-account-and-sign-in-19](#cap-account-and-sign-in-19) | Delete account and reuse of email or phone | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-account-and-sign-in-20](#cap-account-and-sign-in-20) | Change email, name and profile | partly | yes | unknown | built | code inspected only |  |
+| [CAP-account-and-sign-in-21](#cap-account-and-sign-in-21) | Account recovery, compromised account and bans | yes | yes | partly | partly built | not verified |  |
+| [CAP-account-and-sign-in-22](#cap-account-and-sign-in-22) | Use without an account | unknown | yes | yes | partly built | not verified |  |
+| [CAP-account-and-sign-in-23](#cap-account-and-sign-in-23) | Terminal and editor sign-in (browser, device code, headless) | yes | yes | partly | built | code inspected only |  |
+| [CAP-account-and-sign-in-24](#cap-account-and-sign-in-24) | Credentials for automation (tokens, API keys, storage) | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-account-and-sign-in-25](#cap-account-and-sign-in-25) | Use the assistant account to sign in elsewhere | unknown | yes | yes | not built | not verified |  |
+| [CAP-account-and-sign-in-26](#cap-account-and-sign-in-26) | Linked sign-in methods, security history and device lock | unknown | unknown | partly | built | code inspected only |  |
+| [CAP-account-and-sign-in-27](#cap-account-and-sign-in-27) | Supported regions and one-person-per-account rule | yes | yes | partly | partly built | not verified |  |
+| [CAP-account-and-sign-in-28](#cap-account-and-sign-in-28) | Supervised under-13 access with a parent switch | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-account-and-sign-in-01 Passwordless email sign-in
 
 Sign up or sign in with a one-time emailed code or link, with no password.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account): Continue with email sends a login link; opened on another device it shows a verification code to enter. Claude accounts cannot have a password. Plans: all. Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10489721-troubleshooting-sso-workspace-access-and-domain-verification](https://help.openai.com/en/articles/10489721-troubleshooting-sso-workspace-access-and-domain-verification): Accounts sign in by password, Google, Microsoft, Apple, temporary code or tenant SSO. The code is a recovery or verification step, not the main path. Apps: web.
+- **Google Account sign-in used by Gemini: partly**
+  - [https://support.google.com/accounts/answer/185839](https://support.google.com/accounts/answer/185839) (checked 2026-12-07): Creating a passkey makes sign-in passkey-first and passwordless by default; an emailed one-time code or link is not described. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S3.04). Email one-time code sign-in works on every surface that has a sign-in screen, with resend and autofill.
 
@@ -81,13 +87,17 @@ Sign up or sign in with a one-time emailed code or link, with no password.
 
 Sign in with email and password, reset a forgotten password by email, and add or change a password later.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account): Claude accounts cannot have a dedicated password; sign-in is Google, email link or SSO.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/4936828-resetting-or-changing-your-chatgpt-password](https://help.openai.com/en/articles/4936828-resetting-or-changing-your-chatgpt-password): Forgot password link emails a reset; Settings > Account adds or updates a password, shared with the API Platform. Apps: web.
   - [https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method](https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method): An email and password account can also sign in with Google, Microsoft or Apple when the email matches. Apps: web.
+- **Google Account sign-in used by Gemini: yes**
+  - [https://support.google.com/accounts/answer/7682439](https://support.google.com/accounts/answer/7682439) (checked 2026-12-07): Forgotten passwords are recovered through a verification flow with unlimited attempts and a new password set afterwards; adding a password later is not covered. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: ledger S86.02 (Should line); docs/product/definition.md line 281 account settings). Password is optional: an account can add, change and reset one on web and mobile.
 
@@ -114,12 +124,16 @@ Sign in with email and password, reset a forgotten password by email, and add or
 
 Continue with a third-party identity, including Apple Hide My Email relay addresses.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account): Continue with Google on web, desktop and mobile; Apple Hide My Email accounts use the relay address with the email option on other devices. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt](https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt): Sign in with email and password or Continue with Google, Microsoft or Apple; the wrong method gives an error. Apple Hide My Email relay accounts need that address; Android uses a browser flow. Apps: web, ios, android.
+- **Gemini web app: no**
+  - [https://support.google.com/gemini/answer/13278668](https://support.google.com/gemini/answer/13278668) (checked 2026-12-07): The sign-in help lists only personal, work and school Google Accounts as ways in, with no Apple, Microsoft or GitHub option. Plans: All.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: ledger S3.08 (Should line); decisions D-2026-09-05-04 (provider catalogue in client-runtime)). Offer Google and Apple at least, plus any provider the owner enables, driven by one configured list; Apple on iPhone is native.
 
@@ -145,13 +159,17 @@ Continue with a third-party identity, including Apple Hide My Email relay addres
 
 A phone number either completes sign-up (phone-only) or is demanded as a verification step.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8287232-verify-your-phone-number](https://support.claude.com/en/articles/8287232-verify-your-phone-number): A six-digit SMS code from a supported-location number is required at sign-up; no VoIP, landlines or app numbers; limited accounts per number. Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10388702-phone-only-signups](https://help.openai.com/en/articles/10388702-phone-only-signups): Eligible new users in some regions can sign up with only a phone number; an email can be linked later; a deleted account frees the number after 30 days. Apps: web.
   - [https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like](https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like): Phone verification is not required for ChatGPT but may be asked for Codex in the desktop app and is mandatory for the first API key. Apps: web.
+- **Google Account: partly**
+  - [https://support.google.com/accounts/answer/185839](https://support.google.com/accounts/answer/185839) (checked 2026-12-07): A phone number can receive text or voice codes as a second step and a QR scan can verify a number in some cases; it is not required to sign up for Gemini on this page. Plans: All personal accounts.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Not required. AGI asks for no phone number; any phone factor would be a proposal needing an owner decision.
 
@@ -176,12 +194,16 @@ A phone number either completes sign-up (phone-only) or is demanded as a verific
 
 Register passkeys or hardware keys, list and remove them, and sign in with one.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001039-passkeys-to-secure-your-openai-account](https://help.openai.com/en/articles/20001039-passkeys-to-secure-your-openai-account): Settings > Security > Passkeys > Add passkey (Face ID, Touch ID, PIN or a hardware key); passkeys work for sign-in and MFA. Apps: web.
+- **Google Account: yes**
+  - [https://support.google.com/accounts/answer/185839](https://support.google.com/accounts/answer/185839) (checked 2026-12-07): Passkeys (on a phone, computer or hardware key) and hardware security keys can sign in or serve as the second step, and passkey sign-in skips the second step. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: ledger S3.11, S3.12, S86.03 (Should lines)). A user can add, rename and remove passkeys and sign in with one on web, desktop and mobile.
 
@@ -207,13 +229,17 @@ Register passkeys or hardware keys, list and remove them, and sign in with one.
 
 A second factor at sign-in with recovery codes, set up and turned off by the user.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa](https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa): MFA can use an authenticator app, push approval, a six-digit SMS or WhatsApp code, or a passkey. Apps: web.
   - [https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method](https://help.openai.com/en/articles/4936824-changing-your-account-sign-in-method): MFA is bound to the login method; to switch method, turn MFA off, sign in with the new method and turn it on again. Apps: web.
+- **Google Account: yes**
+  - [https://support.google.com/accounts/answer/185839](https://support.google.com/accounts/answer/185839) (checked 2026-12-07): 2-Step Verification offers Google prompts, authenticator apps, text or voice codes, hardware keys and 8-digit backup codes, turned on under Security then How you sign in to Google. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: ledger S3.13, S3.14, S3.15, S86.04, S86.05 (Should lines)). Authenticator-app second factor with backup codes on every app that has accounts; a workspace may require it for all members.
 
@@ -240,13 +266,17 @@ A second factor at sign-in with recovery codes, set up and turned off by the use
 
 Optional mode that requires passkeys or hardware keys only, issues recovery keys and adds a waiting period for recovery.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001221-advanced-account-security](https://help.openai.com/en/articles/20001221-advanced-account-security): Optional setting requiring at least two passkeys or FIDO security keys, one cross-device; single-use recovery keys start recovery that unlocks after 48 hours. Plans: Free, Go, Plus, Pro (personal accounts). Apps: web, ios, android.
   - [https://help.openai.com/en/articles/20001259-troubleshooting-openai-daybreak](https://help.openai.com/en/articles/20001259-troubleshooting-openai-daybreak): Not offered to enterprise-managed accounts or accounts tied to a verified claimed domain. Plans: Enterprise, Business. Apps: web.
+- **Google Account Advanced Protection Program: yes**
+  - [https://support.google.com/accounts/answer/7539956](https://support.google.com/accounts/answer/7539956) (checked 2026-12-07): Free opt-in program that requires a passkey or security key, blocks app passwords, restricts third-party access and recovers accounts slowly after identity checks. Plans: Personal accounts; Workspace if the admin enables it.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: ledger S86.26 (Should line)). A hardened account-security mode exists with a stated recovery wait and an undo window, on every surface that has accounts.
 
@@ -272,13 +302,17 @@ Optional mode that requires passkeys or hardware keys only, issues recovery keys
 
 An extra emailed code or push approval when a login comes from a new device or unusual place, plus temporary lockout after repeated failures.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9889414-why-am-i-being-asked-to-verify-my-login](https://help.openai.com/en/articles/9889414-why-am-i-being-asked-to-verify-my-login): A new device, unusual location or sensitive change triggers a six-digit emailed code; the signed-in mobile app can get a push to approve or deny. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt](https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt): Repeated failed codes can trigger a temporary lockout. Apps: web.
+- **Google Account: unknown**
+  - [https://support.google.com/accounts/answer/185839](https://support.google.com/accounts/answer/185839) (checked 2026-12-07): Describes a Don't ask again on this device option but not extra verification for new devices or lockout after failures. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Risky sign-ins get an extra check or at least a visible alert; repeated failures lock briefly.
 
@@ -303,12 +337,27 @@ An extra emailed code or push approval when a login comes from a new device or u
 
 A list of signed-in devices and browsers with place and last active time, and a way to end any one.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13124001-managing-your-active-sessions](https://support.claude.com/en/articles/13124001-managing-your-active-sessions): Settings > Account lists devices and browsers with approximate location, last active time and a Current marker; a three-dot menu ends a session after confirmation. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001257-managing-active-sessions-in-chatgpt](https://help.openai.com/en/articles/20001257-managing-active-sessions-in-chatgpt): Settings > Security > Active sessions shows device, app, approximate location and sign-in time; log out of one session or all. Plans: All plans. Apps: web, ios, android.
+- **Google Account: yes**
+  - [https://support.google.com/accounts/answer/3067630](https://support.google.com/accounts/answer/3067630) (checked 2026-12-07): Security then Manage all devices lists signed-in devices with last activity and approximate place and lets the person sign out of each. Plans: All personal accounts.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: Settings > Account > Linked devices Size of the work: small.
+
+- web: built: session list plus Linked devices panel with per-device revoke
+- mobile: built
+- desktop: shows hosted web app
+- cli: listed as a device, revoke from web
+- chrome: listed as a device
+- vscode: listed as a device
+
+- Code (re-traced 2026-12-12): `apps/web/features/settings/components/LinkedDevicesPanel.tsx:336-378`; `apps/web/features/settings/sections/AccountSection.tsx:335-363`; `packages/contracts/cloud-contracts/src/device-registry.ts:25`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 281; ledger S86.06). Active sessions with device, location, created and last active, with per-session sign-out, on web, desktop and mobile; CLI and extensions are listed or revocable from the account.
 
@@ -335,12 +384,16 @@ A list of signed-in devices and browsers with place and last active time, and a 
 
 One action that ends every session and credential for the account.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10310342-how-do-i-log-out-of-all-active-sessions](https://support.claude.com/en/articles/10310342-how-do-i-log-out-of-all-active-sessions): Settings > Account > Log Out signs out every browser, mobile device, desktop app and Claude Code sign-in; removing a Claude Code token is separate. Apps: web, desktop, ios, android, cli, chrome, slack.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9243857-how-do-i-log-out-of-all-of-my-devices](https://help.openai.com/en/articles/9243857-how-do-i-log-out-of-all-of-my-devices): Settings, Security, Log out all ends the current session at once and others within 30 minutes. Apps: web.
+- **Google Account: partly**
+  - [https://support.google.com/accounts/answer/3067630](https://support.google.com/accounts/answer/3067630) (checked 2026-12-07): Sessions are signed out device by device (all sessions of one device name); a single sign-out-everywhere control is not described. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 281; ledger S86.10). Account settings include log out of all devices, and it also ends CLI, VS Code, Chrome and desktop credentials.
 
@@ -365,13 +418,17 @@ One action that ends every session and credential for the account.
 
 How long a sign-in lasts and how it renews, including idle timeout and expiry handling.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10310342-how-do-i-log-out-of-all-active-sessions](https://support.claude.com/en/articles/10310342-how-do-i-log-out-of-all-active-sessions): A claude.ai session lasts 28 days from last activity and is refreshed each hour of use. Apps: web.
   - [https://code.claude.com/docs/en/authentication.md](https://code.claude.com/docs/en/authentication.md): Claude Code warns three days before login expiry and /login renews; sessions on one machine share a saved login. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Google Account: unknown**
+  - [https://support.google.com/accounts/answer/3067630](https://support.google.com/accounts/answer/3067630) (checked 2026-12-07): Shows devices signed in within recent weeks but states no session lifetime or idle timeout. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity; owner decision 2026-11-11, R-10 in docs/decisions/2026-11-28-recorded-founder-instructions.md). Sessions have a stated lifetime and a quiet recovery when they end; the owner kept the identity vendor's 7-day limit and wants phone sessions to last until sign-out.
 
@@ -397,7 +454,7 @@ How long a sign-in lasts and how it renews, including idle timeout and expiry ha
 
 Stay signed in to two accounts (for example personal and work) and switch without logging out.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization](https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization): The initials menu in the lower left lists personal and organization accounts with a checkmark on the active one. Plans: Team, Enterprise. Apps: web, desktop.
@@ -405,6 +462,10 @@ Stay signed in to two accounts (for example personal and work) and switch withou
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001068-using-multiple-chatgpt-accounts-on-web-and-mobile](https://help.openai.com/en/articles/20001068-using-multiple-chatgpt-accounts-on-web-and-mobile): Stay signed in to two ChatGPT accounts and switch without logging out. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/12289294-managing-your-tenant-in-admin-console](https://help.openai.com/en/articles/12289294-managing-your-tenant-in-admin-console): Enterprise owners enable account switching so members keep separate accounts. Plans: Enterprise. Apps: web, ios, android.
+- **Google Account on the web (Gemini web app): yes**
+  - [https://support.google.com/accounts/answer/1721977](https://support.google.com/accounts/answer/1721977) (checked 2026-12-07): Several Google accounts can be signed in at once and switched from the profile menu with Add account; no maximum is stated and Gemini is not named. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A person can hold more than one signed-in account on mobile and web, with separate chats, files and entitlements, and an owner switch for managed workspaces.
 
@@ -430,13 +491,18 @@ Stay signed in to two accounts (for example personal and work) and switch withou
 
 Join a team by invite, link, admin add or work-email domain, and move a personal account's content into the team.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13566435-find-and-join-a-team-or-enterprise-organization](https://support.claude.com/en/articles/13566435-find-and-join-a-team-or-enterprise-organization): Join via discovery, invite link, email invite or admin add; keep both accounts or use the org only. Plans: Team, Enterprise.
   - [https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization](https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization): Bring what you can or Start fresh; custom skills, connections and some items do not move. Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10479654-onboarding-employees-with-existing-chatgpt-accounts](https://help.openai.com/en/articles/10479654-onboarding-employees-with-existing-chatgpt-accounts): Employees keep a personal workspace or merge it; enterprise migration has a 7-day deadline, deactivates the personal workspace with no undo, and GPTs become private. Plans: Business, Enterprise, Edu. Apps: web.
+- **Google Workspace with Gemini and Google AI plan accounts: partly**
+  - [https://knowledge.workspace.google.com/admin/getting-started/editions/understand-gemini-feature-changes](https://knowledge.workspace.google.com/admin/getting-started/editions/understand-gemini-feature-changes) (checked 2026-12-07): A person with a Google AI subscription who buys Workspace on a Gmail account moves under Workspace policies and limits, and cancelling restores earlier settings; join-by-invite or domain discovery and moving chat content into the team are not described. Plans: Google AI subscription plus Workspace.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Users with a qualifying edition fall under Workspace terms while users with Gemini as an additional service stay under consumer terms. Plans: Google Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 9 (irreversible actions name the consequence)). Email invites exist now; add join-by-domain, invite link and a move-personal-content flow that names what is lost before it runs.
 
@@ -462,7 +528,7 @@ Join a team by invite, link, admin add or work-email domain, and move a personal
 
 SAML or OIDC SSO, verified domains, SCIM provisioning and just-in-time membership.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13917894-okta-sso-setup](https://support.claude.com/en/articles/13917894-okta-sso-setup): SAML or OIDC with email attribute; SCIM is Enterprise and eligible Console orgs while Team uses just-in-time provisioning. Plans: Team, Enterprise, Console. Apps: web.
@@ -470,6 +536,11 @@ SAML or OIDC SSO, verified domains, SCIM provisioning and just-in-time membershi
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11489188-setting-up-single-sign-on-sso-for-chatgpt-business](https://help.openai.com/en/articles/11489188-setting-up-single-sign-on-sso-for-chatgpt-business): Owner verifies domains and sets up SAML or OIDC under Workspace settings. Plans: Business. Apps: web.
   - [https://learn.chatgpt.com/docs/enterprise/user-lifecycle.md](https://learn.chatgpt.com/docs/enterprise/user-lifecycle.md): Members are added by manual invite, automatic account creation or SCIM (Codex and ChatGPT workspace docs). Plans: Enterprise, Edu, Business. Apps: web.
+- **Gemini Enterprise and Workspace (business products): partly**
+  - [https://docs.cloud.google.com/gemini/enterprise/docs/before-you-begin](https://docs.cloud.google.com/gemini/enterprise/docs/before-you-begin) (checked 2026-12-07): The Gemini Enterprise setup guide includes connecting an identity provider with single sign-on and group sync and assigning licences, but this page does not cover SCIM provisioning or domain verification. Plans: Gemini Enterprise.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app) (checked 2026-12-07): For the Gemini app, access follows Workspace users, organisational units and groups managed in the Admin console. Plans: Workspace editions.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: decisions D-2026-09-28-10; ledger S3.09, S3.10). SSO with domain verification, SCIM and just-in-time membership work in the web admin; desktop completes SSO in the system browser.
 
@@ -495,7 +566,7 @@ SAML or OIDC SSO, verified domains, SCIM provisioning and just-in-time membershi
 
 Managed settings that force a login method, a single organisation or workspace, and block personal accounts or keys; require MFA for all members.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/authentication.md](https://code.claude.com/docs/en/authentication.md): forceLoginMethod (claudeai, console or gateway) and forceLoginOrgUUID restrict login; managed key rejects other organisations at startup. Plans: Team, Enterprise. Apps: cli.
@@ -503,6 +574,11 @@ Managed settings that force a login method, a single organisation or workspace, 
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/managed-configuration.md](https://learn.chatgpt.com/docs/enterprise/managed-configuration.md): Local requirements or macOS MDM can limit login to ChatGPT, API or both and allow only approved workspaces. Plans: Enterprise. Apps: cli, desktop.
   - [https://learn.chatgpt.com/docs/enterprise/security-cookbook.md](https://learn.chatgpt.com/docs/enterprise/security-cookbook.md): Restrict Codex sign-in to a company workspace UUID and reject personal accounts. Plans: Enterprise. Apps: cli, ide, desktop.
+- **Gemini app for Google Workspace (admin console) and Antigravity Remote Control: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Admins control access to gemini.google.com, the mobile apps and Gemini in Chrome by organizational unit or group, and can disable Gemini in Chrome by Chrome Enterprise policy; forcing a login method or blocking personal accounts is not described. Plans: Google Workspace.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/explore-the-ai-control-center](https://knowledge.workspace.google.com/admin/generative-ai/explore-the-ai-control-center) (checked 2026-12-07): The AI control center mentions Context-Aware Access and restrictions on external apps among its security controls. Plans: Google Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: decisions 2026-09-27 D-2026-09-28-01 (workspace require-MFA); definition.md one entitlement per account). An owner can require two-step sign-in for every member; managed policy can restrict login method and workspace on CLI, VS Code and desktop.
 
@@ -527,13 +603,30 @@ Managed settings that force a login method, a single organisation or workspace, 
 
 A minimum age (18 for Claude; 13 with parental consent for ChatGPT) confirmed before use.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8114491-get-started-with-claude](https://support.claude.com/en/articles/8114491-get-started-with-claude): Claude is usable only by people aged 18 or older and from supported locations. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/13117299-minimum-age-requirement-access-restriction](https://support.claude.com/en/articles/13117299-minimum-age-requirement-access-restriction): The mobile app blocks sign-up or sign-in when the App Store or Play Store reports under 18; fixes go through Apple or Google. Apps: ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8313401-is-chatgpt-safe-for-all-ages](https://help.openai.com/en/articles/8313401-is-chatgpt-safe-for-all-ages): Not meant for under-13s; 13 to 18 need parent or guardian permission.
+- **Gemini web and mobile apps: yes**
+  - [https://support.google.com/gemini/answer/14579026](https://support.google.com/gemini/answer/14579026) (checked 2026-12-07): Mobile users must be 13 or the applicable age in their country, with parental approval for under-13 accounts. Plans: All.
+  - [https://support.google.com/gemini/answer/13278668](https://support.google.com/gemini/answer/13278668) (checked 2026-12-07): Personal and school accounts need 13 and over and work accounts 18 and over; Family Link can switch Gemini off for under-13 users. Plans: All.
+  - [https://support.google.com/gemini/answer/13278892](https://support.google.com/gemini/answer/13278892) (checked 2026-12-07): History is on by default for users 18 and over. Plans: All.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: Sign-up and sign-in on web and mobile Size of the work: small.
+
+- web: built: chat layout calls requireAdultEligibility, redirects to /login/complete until the server holds a confirmed 18+ decision
+- mobile: built: age-gate.tsx and ageGate.ts
+- desktop: shows hosted web app
+- cli: no account created in terminal
+- chrome: no account created
+- vscode: no account created
+
+- Code (re-traced 2026-12-12): `apps/web/app/chat/layout.tsx:63`; `apps/web/lib/server/require-adult-eligibility.ts:12-18`; `packages/contracts/cloud-contracts/src/adult-eligibility.ts:6,60`; `apps/mobile/app/(public)/age-gate.tsx`
 
 **AGI requirement** (inferred; source: competitor parity; owner decision 2026-11-20, R-08 in docs/decisions/2026-11-28-recorded-founder-instructions.md). Every surface requires 18 or over, and Cloud opens only when the server holds an adult decision for the account.
 
@@ -559,7 +652,7 @@ A minimum age (18 for Claude; 13 with parental consent for ChatGPT) confirmed be
 
 Prove adulthood with a face check or government ID to restore access; teen protections and parental controls.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/15171100-age-assurance-on-claude](https://support.claude.com/en/articles/15171100-age-assurance-on-claude): 18+ confirmed at sign-up; accounts with minor signals are disabled and reinstated after verification by facial age estimation or ID through Yoti or Persona. Apps: web, desktop, ios, android.
@@ -567,6 +660,11 @@ Prove adulthood with a face check or government ID to restore access; teen prote
   - [https://help.openai.com/en/articles/12652064-age-prediction-in-chatgpt](https://help.openai.com/en/articles/12652064-age-prediction-in-chatgpt): Settings > Account > Age > Verify age lets adults confirm with Persona selfie or ID. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/12315553-managing-parental-controls-in-chatgpt](https://help.openai.com/en/articles/12315553-managing-parental-controls-in-chatgpt): A parent and a teen link accounts by phone or email; the teen experience ends at 18. Plans: All plans. Apps: web.
   - [https://help.openai.com/en/articles/8411987-why-am-i-being-asked-to-verify-my-age](https://help.openai.com/en/articles/8411987-why-am-i-being-asked-to-verify-my-age): Where legally required, age is checked with a live selfie or ID; missing it can deactivate the account.
+- **Gemini apps and Google Account: partly**
+  - [https://support.google.com/gemini/answer/16109150](https://support.google.com/gemini/answer/16109150) (checked 2026-12-07): Under-13 supervised accounts need a parent to enable Gemini in Family Link and minors signed in get added content filters; no age estimation or ID check is described on this page. Plans: All.
+  - [https://blog.google/innovation-and-ai/technology/safety-security/age-assurance-measures-safer-online-kids-teens-us/](https://blog.google/innovation-and-ai/technology/safety-security/age-assurance-measures-safer-online-kids-teens-us/) (checked 2026-12-07): In a limited US rollout Google estimates age from account signals and lets a person flagged as under 18 correct it with a selfie or government ID (post dated 30 July 2025; it does not mention Gemini). Plans: US rollout.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity; comparison row 'Off by decision' for teen experience). Teen accounts and parental controls are off by decision. Selfie or ID age proof to restore a wrongly blocked adult is a choice for the owner.
 
@@ -591,7 +689,7 @@ Prove adulthood with a face check or government ID to restore access; teen prote
 
 Application with ID check that unlocks fewer safeguards for security or life-science work.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/14604842-cyber-verification-program](https://support.claude.com/en/articles/14604842-cyber-verification-program): Verified security professionals get fewer cyber-safeguard interruptions in three tiers via a Verification Portal with government ID and selfie. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web.
@@ -599,6 +697,14 @@ Application with ID check that unlocks fewer safeguards for security or life-sci
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access-for-cyber-overview](https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access-for-cyber-overview): Individual access needs age 18+, a paid plan, Advanced Account Security and a hardware key. Plans: Paid plans. Apps: web.
   - [https://learn.chatgpt.com/docs/cyber-safety.md](https://learn.chatgpt.com/docs/cyber-safety.md): Trusted Access for Cyber: individuals and organisations apply; access tied to identity (Codex docs). Plans: Individuals, Enterprise. Apps: web.
+- **Gemini app and Gemini API: unknown**
+  - [https://support.google.com/gemini/announcements/15294201](https://support.google.com/gemini/announcements/15294201) (checked 2026-12-07): No identity-checked access program for sensitive capabilities appears in the Privacy Hub. Plans: n/a.
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plan table lists no identity-verified access programme for reduced safeguards. Plans: n/a.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): No release entry describes an ID-checked application for sensitive security or life-science work; check the AI Studio and Gemini safety pages for a trusted-tester form. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Owner choice; not required today.
 
@@ -622,7 +728,7 @@ Application with ID check that unlocks fewer safeguards for security or life-sci
 
 Permanent deletion with a clear rule on when the same email or number can sign up again.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9028421-delete-your-claude-account](https://support.claude.com/en/articles/9028421-delete-your-claude-account): Delete via Settings Account on web, Settings Profile on iOS, Profile Account Actions on Android; irreversible. Apps: web, ios, android.
@@ -630,6 +736,11 @@ Permanent deletion with a clear rule on when the same email or number can sign u
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9019931-creating-a-new-chatgpt-account-after-deletion](https://help.openai.com/en/articles/9019931-creating-a-new-chatgpt-account-after-deletion): Wait 30 days to reuse the email; the new account has no old chats or memories. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services](https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services): A deleted consumer account's phone number is released after 30 days.
+- **Google Account: partly**
+  - [https://support.google.com/accounts/answer/32046](https://support.google.com/accounts/answer/32046) (checked 2026-12-07): Deleting a Google Account loses its data, services and purchases and it might be recoverable for a limited time; reuse of the address is not covered. Plans: All personal accounts.
+  - [https://support.google.com/accounts/answer/7682439](https://support.google.com/accounts/answer/7682439) (checked 2026-12-07): A dedicated recovery flow exists for recently deleted accounts. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 281; AGENTS.md section 9). Deletion is scheduled with a cancel window and names what is lost; the email reuse rule is stated.
 
@@ -654,12 +765,16 @@ Permanent deletion with a clear rule on when the same email or number can sign u
 
 Change the account email with ownership check, name and photo.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account](https://support.claude.com/en/articles/8452276-how-do-i-change-the-email-address-associated-with-my-account): The email on a Claude account is fixed; switching needs support after cancelling any paid plan. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/4936827-changing-your-openai-account-email-address](https://help.openai.com/en/articles/4936827-changing-your-openai-account-email-address): Change email in Settings > Account > Email on web, verified by code; signs you out of all devices. Plans: Free, Go, Plus, Pro. Apps: web.
+- **Google Account: unknown**
+  - [https://support.google.com/accounts/answer/7682439](https://support.google.com/accounts/answer/7682439) (checked 2026-12-07): Mentions changing recovery info (up to 7 days to apply) but name, photo and email change pages were not read. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Change email with an ownership check on web; mobile hands off to web.
 
@@ -684,13 +799,17 @@ Change the account email with ownership check, name and photo.
 
 Getting back in after lost factors, reporting a compromised account, and suspension appeals.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8241253-safeguards-warnings-and-appeals](https://support.claude.com/en/articles/8241253-safeguards-warnings-and-appeals): Banned users can log in to file an appeal, export data or delete the account. Plans: Free, Pro, Max, Ultra. Apps: web.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8485685-im-seeing-unrecognized-activity-on-my-openai-account](https://help.openai.com/en/articles/8485685-im-seeing-unrecognized-activity-on-my-openai-account): Changing the password logs out all sessions within 30 minutes; Google or Microsoft users reset at that provider.
   - [https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa](https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa): If all MFA methods are lost, support verification grants a one-time login. Apps: web.
+- **Google Account: partly**
+  - [https://support.google.com/accounts/answer/7682439](https://support.google.com/accounts/answer/7682439) (checked 2026-12-07): A recovery flow with unlimited attempts, a recently-deleted flow and a link to hacked-account steps exist; lost second step and suspension appeals are not covered on this page. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: ledger S3.16 (Should line)). A person who lost a password, email or factor can recover; a compromised account can be reported and sessions ended from a screen.
 
@@ -716,13 +835,18 @@ Getting back in after lost factors, reporting a compromised account, and suspens
 
 Try the product or chat locally without signing in.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6378407-deleting-your-chatgpt-account](https://help.openai.com/en/articles/6378407-deleting-your-chatgpt-account): Without logging in, ChatGPT supports one conversation at a time; signing in is needed to save. Plans: Free. Apps: web.
   - [https://help.openai.com/en/articles/12677804-what-is-chatgpt-faq](https://help.openai.com/en/articles/12677804-what-is-chatgpt-faq): Try without an account in supported regions. Plans: Free. Apps: web, ios, android.
+- **Gemini web app (signed out): yes**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Signed out, text-based questions and generation work but past chats, personalization, Connected Apps, image generation, Gems and file upload do not, model switching needs sign-in, and the Android app requires sign-in. Plans: No account.
+  - [https://support.google.com/gemini/answer/13278668](https://support.google.com/gemini/answer/13278668) (checked 2026-12-07): Some features work without signing in; saving history needs a Google Account. Plans: No account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md lines 832 and M-US-002, 947; decisions 2026-11-13 line 96). Local chat on mobile and desktop works with no account. Managed Free requires sign-in.
 
@@ -748,7 +872,7 @@ Try the product or chat locally without signing in.
 
 Sign in to a coding tool through the browser, a copy-code flow over SSH or a device code.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/authentication.md](https://code.claude.com/docs/en/authentication.md): First launch opens a browser; c copies the URL and a pasted code finishes it; /logout and /login reset. Plans: Pro, Max, Ultra, Team, Enterprise, Console. Apps: cli.
@@ -756,6 +880,10 @@ Sign in to a coding tool through the browser, a copy-code flow over SSH or a dev
   - [https://code.claude.com/docs/en/setup.md](https://code.claude.com/docs/en/setup.md): The free claude.ai plan has no Claude Code access. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/auth.md](https://learn.chatgpt.com/docs/auth.md): codex login opens a browser; --device-auth for headless machines; desktop and IDE offer Sign in with ChatGPT or an API key. Apps: cli, desktop, ide.
+- **Gemini CLI and Antigravity CLI: partly**
+  - [https://geminicli.com/docs/resources/quota-and-pricing/](https://geminicli.com/docs/resources/quota-and-pricing/) (checked 2026-12-07): The CLI signs in with a personal Google account, Workspace account, API key or Vertex AI; browser or device-code steps were not read and the page says the CLI was replaced on 18 June 2026. Plans: Free, AI Pro, AI Ultra, Workspace.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 117 (one account, one entitlement); ledger S3.01). One AGI account signs in on CLI, VS Code and Chrome by device code or browser, with status and sign-out.
 
@@ -782,13 +910,17 @@ Sign in to a coding tool through the browser, a copy-code flow over SSH or a dev
 
 Long-lived tokens or keys for CI and scripts, credential precedence and where logins are stored.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/authentication.md](https://code.claude.com/docs/en/authentication.md): claude setup-token prints a one-year OAuth token for CI as CLAUDE_CODE_OAUTH_TOKEN; credentials in the macOS Keychain or a 0600 file; an API key in the environment overrides the subscription login. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/enterprise/access-tokens.md](https://learn.chatgpt.com/docs/enterprise/access-tokens.md): Enterprise admins can let members create access tokens for CODEX_ACCESS_TOKEN automation. Plans: Business, Enterprise. Apps: cli.
   - [https://learn.chatgpt.com/docs/auth.md](https://learn.chatgpt.com/docs/auth.md): Login cache in file, OS keyring, auto or memory. Apps: cli, desktop, ide.
+- **Gemini API and Gemini CLI: partly**
+  - [https://geminicli.com/docs/resources/quota-and-pricing/](https://geminicli.com/docs/resources/quota-and-pricing/) (checked 2026-12-07): A Gemini API key, a free unpaid tier at 250 requests a day on one model, and a pay-as-you-go tier are listed; credential precedence and storage were not read. Plans: API key (free or paid).
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; ledger S86.14). API keys and a documented environment token exist; credential storage is the OS keyring; precedence between key and login is shown to the user.
 
@@ -814,13 +946,17 @@ Long-lived tokens or keys for CI and scripts, credential precedence and where lo
 
 The account acts as an identity provider for partner apps, with a list of connections to revoke.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites): Sign in to participating apps with a ChatGPT account, sharing only name, email and picture; Settings > Security and login > Login connections lists and removes them. Plans: All plans. Apps: web, desktop, ios, android.
   - [https://learn.chatgpt.com/docs/sign-in-with-chatgpt.md](https://learn.chatgpt.com/docs/sign-in-with-chatgpt.md): Developer program for Sign in with ChatGPT. Plans: Plus, Pro (limited trial). Apps: web, desktop.
+- **Google Account (Sign in with Google): yes**
+  - [https://support.google.com/accounts/answer/112802](https://support.google.com/accounts/answer/112802) (checked 2026-12-07): Apps signed into with a Google Account are listed at myaccount.google.com/linkedapps where access can be reviewed and removed. Plans: All personal accounts.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Owner choice; not required.
 
@@ -844,12 +980,16 @@ The account acts as an identity provider for partner apps, with a list of connec
 
 One list of how an account can sign in with last used dates, a security activity log, and an on-device app lock.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Google Account: partly**
+  - [https://support.google.com/accounts/answer/3067630](https://support.google.com/accounts/answer/3067630) (checked 2026-12-07): A devices list with last-activity times exists; a list of sign-in methods with last-used dates, an activity log and an on-device app lock are not described. Plans: All personal accounts.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: ledger S86.01, S3.17, S86.11). Users see every sign-in method, can link or remove one, review recent security events, and lock the mobile app with the device biometric.
 
@@ -875,13 +1015,18 @@ One list of how an account can sign in with last used dates, a security activity
 
 Stated list of countries where sign-up works and a rule on account sharing.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8461763-where-can-i-access-claude](https://support.claude.com/en/articles/8461763-where-can-i-access-claude): A published list of supported countries and territories. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories](https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories): Works only in a published list of about 190 countries and territories. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/10471989-openai-account-sharing-policy](https://help.openai.com/en/articles/10471989-openai-account-sharing-policy): An account is for one individual; several devices are fine.
+- **Gemini web and mobile apps: partly**
+  - [https://support.google.com/gemini/answer/13575153](https://support.google.com/gemini/answer/13575153) (checked 2026-12-07): The web app is in more than 70 languages and over 230 countries and territories with the list shown; mobile has its own list and an account-sharing rule is not stated. Plans: All.
+  - [https://support.google.com/gemini/answer/14579026](https://support.google.com/gemini/answer/14579026) (checked 2026-12-07): The Android download list covers more than 150 countries; the app needs Android 9 and 2 GB RAM and cannot run in a work profile. Plans: All.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 4 keeps regions in configuration). Terms state the one-person rule; any region block is explained in the app.
 
@@ -901,6 +1046,23 @@ Stated list of countries where sign-up works and a rule on account sharing.
 2. A blocked region sees a plain reason.
 
 **Verification: not verified.** Not checked.
+
+## CAP-account-and-sign-in-28 Supervised under-13 access with a parent switch
+
+A child under 13 uses the assistant through a parent-managed account that the parent can turn on or off.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **Claude: unknown**
+  - no official page found
+- **ChatGPT: unknown**
+  - no official page found
+- **Gemini web and mobile apps with Family Link: yes**
+  - [https://support.google.com/gemini/answer/16109150](https://support.google.com/gemini/answer/16109150) (checked 2026-12-07): A parent enables Gemini Apps in Family Link and can turn it off any time; History, Hey Google and Voice Match are unavailable under 13, and supervised access is not offered in the EEA, Switzerland or the UK. Plans: All.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

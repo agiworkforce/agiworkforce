@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 53. Skill creation and management
 
-98 open gaps that touch this area. Area page: [20-features/053-skill-creation-and-management](../../20-features/053-skill-creation-and-management/README.md).
+101 open gaps that touch this area. Area page: [20-features/053-skill-creation-and-management](../../20-features/053-skill-creation-and-management/README.md).
 
 ## CMP-C291
 
@@ -259,13 +259,23 @@ revision: "f51d16e747"
 
 ## GAP-F053-01-NOTBUILT
 
-**Skill directory and installed list: not built on CLI, VS Code**
+**Skill directory and installed list: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code
+- Apps: CLI, VS Code, Chrome
 - Features: [F053-01](../../20-features/053-skill-creation-and-management/F053-01-skill-directory-and-installed-list.md)
 - Requirement items: S53.01
-- Detail: CLI: S53.01; VS Code: S53.01
+- Detail: CLI: S53.01; VS Code: S53.01; Chrome: S53.01
+
+## GAP-F053-01-PARTLY
+
+**Skill directory and installed list: partly built on Chrome**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F053-01](../../20-features/053-skill-creation-and-management/F053-01-skill-directory-and-installed-list.md)
+- Requirement items: S53.02, S53.07
+- Detail: Chrome S53.02: lists only own non-bundled skills; not the installed/active catalog skills | Chrome S53.07: name shown; description only as hover tooltip
 
 ## GAP-F053-02-01
 
@@ -589,13 +599,13 @@ revision: "f51d16e747"
 
 ## GAP-F053-06-NOTBUILT
 
-**Upload, import and export: not built on CLI, Chrome**
+**Upload, import and export: not built on Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F053-06](../../20-features/053-skill-creation-and-management/F053-06-upload-import-and-export.md)
 - Requirement items: S53.21, S53.22
-- Detail: CLI: S53.22; Chrome: S53.21, S53.22
+- Detail: Mobile: S53.22; CLI: S53.22; VS Code: S53.22; Chrome: S53.21, S53.22
 
 ## GAP-F053-07-01
 
@@ -670,6 +680,16 @@ revision: "f51d16e747"
 - Requirement items: S53.10, S53.11
 - Detail: Chrome: S53.10, S53.11
 
+## GAP-F053-07-PARTLY
+
+**Bundled files and scripts: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F053-07](../../20-features/053-skill-creation-and-management/F053-07-bundled-files-and-scripts.md)
+- Requirement items: S53.11
+- Detail: Mobile S53.11: mobile only lists/previews bundled files and imports zips; script execution happens server-side, not verified from mobile
+
 ## GAP-F053-08-01
 
 **The brief marks organisation skills and sharing missing on all apps, but the web code can share a skill with a workspace and publish workspace plugins; the brief and surface matrix are out of date for web.**
@@ -717,13 +737,13 @@ revision: "f51d16e747"
 
 ## GAP-F053-08-NOTBUILT
 
-**Project and organisation scope: not built on Mobile, CLI, VS Code, Chrome**
+**Project and organisation scope: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F053-08](../../20-features/053-skill-creation-and-management/F053-08-project-and-organisation-scope.md)
 - Requirement items: S53.04, S53.05, S53.25
-- Detail: Mobile: S53.04, S53.05, S53.25; CLI: S53.05, S53.25; VS Code: S53.05, S53.25; Chrome: S53.04, S53.05, S53.25
+- Detail: Web: S53.04; Desktop: S53.04; Mobile: S53.04, S53.05, S53.25; CLI: S53.05, S53.25; VS Code: S53.05, S53.25; Chrome: S53.04, S53.05, S53.25
 
 ## GAP-F053-09-01
 
@@ -864,13 +884,23 @@ revision: "f51d16e747"
 
 ## GAP-F053-11-NOTBUILT
 
-**Recorded skills (demonstration and voice teaching): not built on Mobile, VS Code, Chrome**
+**Recorded skills (demonstration and voice teaching): not built on Web, Desktop, Mobile, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, VS Code, Chrome
 - Features: [F053-11](../../20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md)
 - Requirement items: S53.27, S53.28, S53.29, S53.30
-- Detail: Mobile: S53.27, S53.28, S53.29, S53.30; VS Code: S53.27, S53.28, S53.29, S53.30; Chrome: S53.27, S53.28, S53.29, S53.30
+- Detail: Web: S53.27, S53.28, S53.29; Desktop: S53.29, S53.30; Mobile: S53.27, S53.28, S53.29, S53.30; VS Code: S53.27, S53.28, S53.29, S53.30; Chrome: S53.27, S53.28, S53.29, S53.30
+
+## GAP-F053-11-PARTLY
+
+**Recorded skills (demonstration and voice teaching): partly built on Web**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web
+- Features: [F053-11](../../20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md)
+- Requirement items: S53.30
+- Detail: Web S53.30: Save as skill drafts a skill from a chat turn; no example-set or template-based creation flow
 
 ## GAP-F053-12-01
 

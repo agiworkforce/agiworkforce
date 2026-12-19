@@ -77,7 +77,7 @@ describe('POST /api/artifacts/runtime/[token]/connectors', () => {
       ownerUserId: 'owner-1',
     });
     mocks.allowsConnectors.mockResolvedValue(true);
-    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'pro' });
+    mocks.resolveEntitlementBundle.mockResolvedValue({ plan: 'premium' });
     mocks.gate.mockResolvedValue(null);
     mocks.describeArtifactConnectors.mockResolvedValue([{ id: 'github', ready: true }]);
   });
@@ -127,7 +127,7 @@ describe('POST /api/artifacts/runtime/[token]/connectors', () => {
       connectors: [{ id: 'github', ready: true }],
     });
     expect(mocks.describeArtifactConnectors).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-1', planTier: 'pro', connectors: ['github'] }),
+      expect.objectContaining({ userId: 'user-1', planTier: 'premium', connectors: ['github'] }),
     );
   });
 

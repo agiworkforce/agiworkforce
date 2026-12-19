@@ -86,9 +86,9 @@ describe('per-plan attachment limits', () => {
   it.each([
     ['free', 25],
     ['basic', 25],
-    ['pro', 25],
+    ['premium', 25],
     ['max', 25],
-    ['max_15x', 25],
+    ['ultra', 25],
     ['team', 25],
     ['team_premium', 25],
     ['enterprise', 25],
@@ -100,9 +100,9 @@ describe('per-plan attachment limits', () => {
     for (const plan of [
       'free',
       'basic',
-      'pro',
+      'premium',
       'max',
-      'max_15x',
+      'ultra',
       'team',
       'team_premium',
       'enterprise',
@@ -114,9 +114,9 @@ describe('per-plan attachment limits', () => {
   it('counts uploads a day on every cloud plan, from the catalog (owner decision 2026-12-01)', () => {
     expect(getPlanDailyAttachmentUploads('free')).toBe(5);
     expect(getPlanDailyAttachmentUploads('basic')).toBe(25);
-    expect(getPlanDailyAttachmentUploads('pro')).toBe(100);
+    expect(getPlanDailyAttachmentUploads('premium')).toBe(100);
     expect(getPlanDailyAttachmentUploads('max')).toBe(500);
-    expect(getPlanDailyAttachmentUploads('max_15x')).toBe(1_000);
+    expect(getPlanDailyAttachmentUploads('ultra')).toBe(1_000);
     expect(getPlanDailyAttachmentUploads('byok')).toBeNull();
   });
 
@@ -160,14 +160,16 @@ describe('chatAttachmentLimitsForPlan', () => {
         getPlanMaxAttachmentsPerMessage('free'),
       ),
     });
-    expect(chatAttachmentLimitsForPlan('pro').maxFilesPerMessage).toBe(
-      Math.min(MAX_CHAT_ATTACHMENT_COUNT, getPlanMaxAttachmentsPerMessage('pro')),
+    expect(chatAttachmentLimitsForPlan('premium').maxFilesPerMessage).toBe(
+      Math.min(MAX_CHAT_ATTACHMENT_COUNT, getPlanMaxAttachmentsPerMessage('premium')),
     );
-    expect(chatAttachmentLimitsForPlan('pro').maxImageBytes).toBe(MAX_CHAT_IMAGE_ATTACHMENT_BYTES);
+    expect(chatAttachmentLimitsForPlan('premium').maxImageBytes).toBe(
+      MAX_CHAT_IMAGE_ATTACHMENT_BYTES,
+    );
   });
 
   it('hands every Cloud plan twenty files to one message, Free included', () => {
-    for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x', 'team']) {
+    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team']) {
       expect(chatAttachmentLimitsForPlan(plan).maxFilesPerMessage, plan).toBe(20);
     }
   });
@@ -176,26 +178,36 @@ describe('chatAttachmentLimitsForPlan', () => {
 describe('attachmentSizeRefusal', () => {
   it('admits a chat document at the chat limit and refuses one byte more', () => {
     expect(
-      attachmentSizeRefusal('pro', 'chat-attachment', MAX_CHAT_ATTACHMENT_BYTES, 'application/pdf'),
+      attachmentSizeRefusal(
+        'premium',
+        'chat-attachment',
+        MAX_CHAT_ATTACHMENT_BYTES,
+        'application/pdf',
+      ),
     ).toBeNull();
     const refusal = attachmentSizeRefusal(
-      'pro',
+      'premium',
       'chat-attachment',
       MAX_CHAT_ATTACHMENT_BYTES + 1,
       'application/pdf',
     );
     expect(refusal?.statusCode).toBe(413);
     expect(refusal?.message).toBe(
-      `${getBillingPlanPricing('pro').label} accounts can upload files up to 25 MB each.`,
+      `${getBillingPlanPricing('premium').label} accounts can upload files up to 25 MB each.`,
     );
   });
 
   it('refuses a chat image one byte over the image ceiling with the image message', () => {
     expect(
-      attachmentSizeRefusal('pro', 'chat-attachment', MAX_CHAT_IMAGE_ATTACHMENT_BYTES, 'image/png'),
+      attachmentSizeRefusal(
+        'premium',
+        'chat-attachment',
+        MAX_CHAT_IMAGE_ATTACHMENT_BYTES,
+        'image/png',
+      ),
     ).toBeNull();
     const refusal = attachmentSizeRefusal(
-      'pro',
+      'premium',
       'chat-attachment',
       MAX_CHAT_IMAGE_ATTACHMENT_BYTES + 1,
       'image/png',
@@ -217,7 +229,7 @@ describe('attachmentSizeRefusal', () => {
   });
 
   it('admits a file at the plan limit', () => {
-    expect(attachmentSizeRefusal('pro', 'knowledge-file', 25 * MIB)).toBeNull();
+    expect(attachmentSizeRefusal('premium', 'knowledge-file', 25 * MIB)).toBeNull();
   });
 });
 
@@ -266,7 +278,7 @@ describe('admitAttachmentUpload', () => {
   });
 
   it('refuses an upload when the count cannot be kept, without claiming the allowance is used', async () => {
-    mocks.planTier.mockResolvedValue('pro');
+    mocks.planTier.mockResolvedValue('premium');
     mocks.store.mockReturnValue(null);
 
     const refusal = await upload().catch((error: unknown) => error);
@@ -291,7 +303,7 @@ describe('admitAttachmentUpload', () => {
   it('refuses a paid upload over the size limit before counting it', async () => {
     const store = memoryStore();
     mocks.store.mockReturnValue(store);
-    mocks.planTier.mockResolvedValue('pro');
+    mocks.planTier.mockResolvedValue('premium');
 
     await expect(
       admitAttachmentUpload({
@@ -318,7 +330,7 @@ describe('admitAttachmentUpload', () => {
 
 const GIB = 1024 * MIB;
 
-function storageBytes(planTier: 'basic' | 'pro'): number {
+function storageBytes(planTier: 'basic' | 'premium'): number {
   return getBillingPlanProductLimits(planTier)!.knowledgeStorageBytes as number;
 }
 const SCANNER_MAX_BYTES = PROTOCOL_2.answers['capability']!.body['maxSourceScanBytes'] as number;
@@ -398,14 +410,14 @@ describe('large chat files', () => {
 
     it('answers today’s limits byte for byte with the flag off, asking nothing', async () => {
       vi.stubEnv('CHAT_LARGE_FILES_ENABLED', '');
-      const { input, query, deps } = scope('pro', {
+      const { input, query, deps } = scope('premium', {
         storedBytes: 0,
         inFlightBytes: 0,
         inFlightCount: 0,
       });
 
       expect(await resolveChatAttachmentLimits(input)).toStrictEqual(
-        chatAttachmentLimitsForPlan('pro'),
+        chatAttachmentLimitsForPlan('premium'),
       );
       expect(query).not.toHaveBeenCalled();
       expect(deps.fetch).not.toHaveBeenCalled();
@@ -425,20 +437,28 @@ describe('large chat files', () => {
         queueDepth: 0,
         running: 0,
       });
-      const { input } = scope('pro', { storedBytes: 0, inFlightBytes: 0, inFlightCount: 0 }, deps);
+      const { input } = scope(
+        'premium',
+        { storedBytes: 0, inFlightBytes: 0, inFlightCount: 0 },
+        deps,
+      );
       expect(await resolveChatAttachmentLimits(input)).toStrictEqual(
-        chatAttachmentLimitsForPlan('pro'),
+        chatAttachmentLimitsForPlan('premium'),
       );
     });
 
     it('offers the large limits and keeps today’s message limit as the inline one', async () => {
-      const { input } = scope('pro', { storedBytes: GIB, inFlightBytes: GIB, inFlightCount: 1 });
-      const today = chatAttachmentLimitsForPlan('pro');
+      const { input } = scope('premium', {
+        storedBytes: GIB,
+        inFlightBytes: GIB,
+        inFlightCount: 1,
+      });
+      const today = chatAttachmentLimitsForPlan('premium');
 
       expect(await resolveChatAttachmentLimits(input)).toStrictEqual({
         maxFileBytes: Math.min(
           CHAT_LARGE_FILE_POLICY.largeFiles.maxBytes,
-          getPlanMaxChatFileBytes('pro'),
+          getPlanMaxChatFileBytes('premium'),
           SCANNER_MAX_BYTES,
         ),
         maxImageBytes: today.maxImageBytes,
@@ -450,11 +470,11 @@ describe('large chat files', () => {
           today.maxFilesPerMessage,
           Math.min(
             CHAT_LARGE_FILE_POLICY.largeFiles.maxCount,
-            getPlanMaxAttachmentsPerMessage('pro'),
+            getPlanMaxAttachmentsPerMessage('premium'),
           ),
         ),
         largeFilesAvailable: true,
-        storageRemainingBytes: storageBytes('pro') - 2 * GIB,
+        storageRemainingBytes: storageBytes('premium') - 2 * GIB,
         inlineMessageBytes: today.maxMessageBytes,
       });
     });
@@ -480,14 +500,14 @@ describe('large chat files', () => {
     });
 
     it('answers today’s limits when storage cannot be read', async () => {
-      const { input } = scope('pro', {
+      const { input } = scope('premium', {
         storedBytes: 0,
         inFlightBytes: 0,
         inFlightCount: 0,
         failStorage: true,
       });
       expect(await resolveChatAttachmentLimits(input)).toStrictEqual(
-        chatAttachmentLimitsForPlan('pro'),
+        chatAttachmentLimitsForPlan('premium'),
       );
     });
   });
@@ -533,7 +553,7 @@ describe('large chat files', () => {
       const store = memoryStore();
       mocks.store.mockReturnValue(store);
 
-      await expect(admit('pro', EMPTY)).rejects.toMatchObject({
+      await expect(admit('premium', EMPTY)).rejects.toMatchObject({
         statusCode: 413,
         details: { code: CHAT_LARGE_FILES_UNAVAILABLE_CODE },
       });
@@ -547,7 +567,7 @@ describe('large chat files', () => {
         queueDepth: 0,
         running: 0,
       });
-      await expect(admit('pro', EMPTY, { deps })).rejects.toMatchObject({
+      await expect(admit('premium', EMPTY, { deps })).rejects.toMatchObject({
         statusCode: 413,
         details: { code: CHAT_LARGE_FILES_UNAVAILABLE_CODE },
       });
@@ -596,7 +616,9 @@ describe('large chat files', () => {
         queueDepth: 0,
         running: 0,
       });
-      await expect(admit('pro', EMPTY, { byteCount: 200 * MIB + 1, deps })).rejects.toMatchObject({
+      await expect(
+        admit('premium', EMPTY, { byteCount: 200 * MIB + 1, deps }),
+      ).rejects.toMatchObject({
         statusCode: 413,
         details: { code: ATTACHMENT_TOO_LARGE_CODE },
       });

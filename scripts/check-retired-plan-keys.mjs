@@ -26,6 +26,7 @@ export const RETIRED_PLAN_KEYS = Object.freeze([
   'max_20x',
   'max-20x',
   'max_5x',
+  'max_15x',
 ]);
 
 export const SCAN_ROOTS = Object.freeze(['apps', 'packages', 'crates', 'scripts']);
@@ -47,6 +48,14 @@ export const EXEMPT_PATHS = Object.freeze([
   {
     prefix: 'apps/web/db/neon/',
     why: 'the append-only migration chain; 0442 is the migration that rewrites the retired keys',
+  },
+  {
+    prefix: 'packages/contracts/types/src/renamed-plan-keys.ts',
+    why: 'the read alias for values written before Ultra took its own key',
+  },
+  {
+    prefix: 'crates/agiworkforce-model-registry/src/renamed_plan_keys.rs',
+    why: 'the same read alias for the Rust readers, including the CLI tier cache on disk',
   },
   {
     prefix: 'scripts/check-retired-plan-keys',

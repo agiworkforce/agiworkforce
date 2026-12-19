@@ -300,13 +300,13 @@ revision: "f51d16e747"
 
 ## GAP-F030-04-NOTBUILT
 
-**Slide content editing and layout: not built on Desktop, CLI, VS Code, Chrome**
+**Slide content editing and layout: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F030-04](../../20-features/030-presentation-workspace/F030-04-slide-content-editing-and-layout.md)
 - Requirement items: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14
-- Detail: Desktop: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14; CLI: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14; VS Code: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14; Chrome: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14
+- Detail: Web: S30.07; Desktop: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14; Mobile: S30.07, S30.11, S30.12, S30.13, S30.14; CLI: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14; VS Code: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14; Chrome: S30.07, S30.10, S30.11, S30.12, S30.13, S30.14
 
 ## GAP-F030-05-01
 
@@ -456,13 +456,13 @@ revision: "f51d16e747"
 
 ## GAP-F030-07-NOTBUILT
 
-**AI edits to slides: not built on CLI, VS Code, Chrome**
+**AI edits to slides: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F030-07](../../20-features/030-presentation-workspace/F030-07-ai-edits-to-slides.md)
 - Requirement items: S30.20, S30.21, S30.22, S30.23
-- Detail: CLI: S30.20, S30.21, S30.22, S30.23; VS Code: S30.20, S30.21, S30.22, S30.23; Chrome: S30.20, S30.21, S30.22, S30.23
+- Detail: Web: S30.21, S30.22; Desktop: S30.20; Mobile: S30.20; CLI: S30.20, S30.21, S30.22, S30.23; VS Code: S30.20, S30.21, S30.22, S30.23; Chrome: S30.20, S30.21, S30.22, S30.23
 
 ## GAP-F030-08-01
 
@@ -609,7 +609,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F030-10](../../20-features/030-presentation-workspace/F030-10-export.md)
 - Requirement items: S30.28, S30.29, S30.30
-- Detail: Web: S30.29, S30.30; Desktop: S30.29, S30.30; Mobile: S30.29, S30.30; CLI: S30.28, S30.29, S30.30; VS Code: S30.28, S30.29, S30.30; Chrome: S30.29, S30.30
+- Detail: Web: S30.30; Desktop: S30.29, S30.30; Mobile: S30.29, S30.30; CLI: S30.28, S30.29, S30.30; VS Code: S30.28, S30.29, S30.30; Chrome: S30.29, S30.30
 
 ## GAP-F030-11-01
 
@@ -658,13 +658,13 @@ revision: "f51d16e747"
 
 ## GAP-F030-11-NOTBUILT
 
-**Versions, templates and sharing: not built on CLI, VS Code, Chrome**
+**Versions, templates and sharing: not built on Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Mobile, CLI, VS Code, Chrome
 - Features: [F030-11](../../20-features/030-presentation-workspace/F030-11-versions-templates-and-sharing.md)
 - Requirement items: S30.25, S30.32, S30.33
-- Detail: CLI: S30.25, S30.32, S30.33; VS Code: S30.25, S30.32, S30.33; Chrome: S30.25, S30.32, S30.33
+- Detail: Mobile: S30.32, S30.33; CLI: S30.25, S30.32, S30.33; VS Code: S30.25, S30.32, S30.33; Chrome: S30.25, S30.32, S30.33
 
 ## GAP-F030-12-01
 

@@ -49,7 +49,7 @@ async function mockNotebookApi(page: Page): Promise<{ uploaded: string[] }> {
         availability: {
           deploymentEnabled: true,
           planEntitled: true,
-          planTier: 'pro',
+          planTier: 'premium',
           maxSessions: 5,
         },
         sessions: [session()],

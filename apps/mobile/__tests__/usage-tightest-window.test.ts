@@ -4,7 +4,7 @@ import { enforcesUsageWindow, tightestUsageWindow, type UsageSnapshot } from '@/
 
 function snapshot(overrides: Partial<UsageSnapshot>): UsageSnapshot {
   return {
-    planTier: 'pro',
+    planTier: 'premium',
     usagePercentage: 20,
     usageResetAt: '2026-12-01T00:00:00Z',
     hasUsageRemaining: true,

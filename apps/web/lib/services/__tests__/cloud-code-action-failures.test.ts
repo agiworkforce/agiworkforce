@@ -36,7 +36,7 @@ import {
 
 const OWNER = { userId: 'usr_1', organizationId: null } as never;
 const UNKNOWN_SESSION = 'not-a-session-id';
-const PLAN = 'pro';
+const PLAN = 'premium';
 
 // Every action is driven for real against a database it never reaches: the
 // session id is refused before any dependency is asked for.

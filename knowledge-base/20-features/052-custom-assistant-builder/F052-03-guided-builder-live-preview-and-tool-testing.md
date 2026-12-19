@@ -6,7 +6,7 @@ aliases: ["Guided builder", "Conversational builder", "Live preview", "Test chat
 area: "52 Custom-assistant builder"
 available_on: ["cli"]
 implementation: {web: "missing", desktop: "missing", mobile: "missing", cli: "partial", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S52.03", "S52.05", "S52.24"]
 depends_on: ["surface:web", "surface:cli", "surface:mobile", "mode:cloud", "mode:own-key", "mode:local", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "SYS-agents-tools-and-automation", "SYS-connectors-plugins-and-skills", "F052-02", "F052-05"]
 basis: "code inspection"
@@ -29,12 +29,11 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | not built | not built | n/a |
 | Desktop | not built | not built | n/a |
 | Mobile | not built | not built | n/a |
-| CLI | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| CLI | partly built | partly built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

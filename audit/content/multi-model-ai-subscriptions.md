@@ -3,6 +3,7 @@
 Status: Implemented locally; production publication pending
 Owner: Product content / growth
 Verified: 2026-11-07
+Checked 2026-12-12: the article page and blog registry entry still exist; production publication is still pending and is tracked in the visibility tracker below. Retire this outline when that tracker records the article as live.
 
 The canonical page copy now lives in [the article implementation](../../apps/web/app/blog/multi-model-ai-vs-separate-subscriptions/page.tsx). Its title, description, URL and verification date are owned by [the blog registry](../../apps/web/lib/blog-posts.ts). This file retains the editorial outline rather than a second copy of the article.
 

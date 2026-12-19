@@ -140,7 +140,7 @@ describe('reserveManagedUsageRequest, the funding organization cap', () => {
         provider: 'fixture-provider',
         model: 'fixture-model',
         estimatedCostMicrousd: 1_000_000,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
       },
     };

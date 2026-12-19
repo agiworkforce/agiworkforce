@@ -172,7 +172,7 @@ async function runTurn(options: {
     sessionId: 'session-1',
     goal: 'Fix the failing test',
     model: options.model ?? STANDARD_MODEL,
-    planTier: 'pro',
+    planTier: 'premium',
     idempotencyKey: '11111111-1111-4111-8111-111111111111',
     signal: new AbortController().signal,
   });
@@ -224,7 +224,7 @@ describe('Cloud Code and the operator switch for cloud execution (S-F57)', () =>
     expect(switchMocks.assertCapabilityAvailable).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
-        plan: 'pro',
+        plan: 'premium',
         country: null,
         clientVersion: null,
       }),
@@ -257,7 +257,7 @@ describe('Cloud Code and the operator switch for cloud execution (S-F57)', () =>
       sessionId: 'session-1',
       goal: 'Run the tests',
       model: STANDARD_MODEL,
-      planTier: 'pro',
+      planTier: 'premium',
       idempotencyKey: '11111111-1111-4111-8111-111111111111',
       signal: new AbortController().signal,
     });
@@ -310,7 +310,7 @@ describe('Cloud Code turn lifecycle', () => {
       sessionId: 'session-1',
       goal: 'Print the node version',
       model: STANDARD_MODEL,
-      planTier: 'pro',
+      planTier: 'premium',
       idempotencyKey: '11111111-1111-4111-8111-111111111111',
       signal: new AbortController().signal,
     });
@@ -383,7 +383,7 @@ describe('Cloud Code keeps how a file stood before the turn wrote it', () => {
       sessionId: 'session-1',
       goal: 'Write the files',
       model: STANDARD_MODEL,
-      planTier: 'pro',
+      planTier: 'premium',
       idempotencyKey: '11111111-1111-4111-8111-111111111111',
       signal: new AbortController().signal,
     });
@@ -547,7 +547,7 @@ function startTurn(db: TrackedDb, signal?: AbortSignal) {
     sessionId: 'session-1',
     goal: 'Fix the failing test',
     model: STANDARD_MODEL,
-    planTier: 'pro',
+    planTier: 'premium',
     idempotencyKey: '11111111-1111-4111-8111-111111111111',
     signal: signal ?? new AbortController().signal,
   });
@@ -844,7 +844,7 @@ describe('Cloud Code loop budget fits inside the platform ceiling', () => {
       goal: 'Fix the failing test',
       model: STANDARD_MODEL,
       provider: 'anthropic',
-      planTier: 'pro',
+      planTier: 'premium',
       idempotencyKey: '11111111-1111-4111-8111-111111111111',
       signal: new AbortController().signal,
       initialStepIndex: completedSteps,
@@ -1100,7 +1100,7 @@ describe('Cloud Code runs the harness the session was created with', () => {
       goal: 'Fix the failing test',
       model: STANDARD_MODEL,
       provider: 'anthropic',
-      planTier: 'pro',
+      planTier: 'premium',
       idempotencyKey: '11111111-1111-4111-8111-111111111111',
       signal: new AbortController().signal,
       preApproved: {

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-09-27
+Last updated: 2026-12-12
 
 How the plugin directory behind `GET /api/plugins` is built, refreshed and
 installed from, and what each source contributes. The code lives under
@@ -141,13 +141,6 @@ packs use: `GET /api/skills` lists them with `source: "extra"`, an explicit
 account's own skills, and the skill tool loads them on `skill_not_found`.
 
 Blocked installs answer 409 with the runtime note and the CLI install command.
-While migration 0159 is not applied every install, uninstall and settings route
-under `marketplace-installations` answers 503 with "Plugin installs are not
-enabled on this deployment yet", and every route under `marketplaces` answers
-503 with "The plugin marketplace is not available yet. Please try again later."
-That second sentence is raised as `capabilityUnavailable`, not
-`serviceUnavailable`: the error handler replaces a `SERVICE_UNAVAILABLE`
-message with generic copy, so only the capability code reaches the reader.
 
 ## Three install paths, and what each one delivers
 

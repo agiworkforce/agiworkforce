@@ -34,7 +34,7 @@ describe('usage warning from a usage snapshot', () => {
   });
 
   it('states a paid limit as a share of the plan, never in credits (owner decision 2026-12-02)', () => {
-    const headline = usageWarningFromSnapshot(snapshot('pro'))?.headline ?? '';
+    const headline = usageWarningFromSnapshot(snapshot('premium'))?.headline ?? '';
     expect(headline).toMatch(/limit reached$/);
     expect(headline).not.toMatch(/credit/i);
   });
@@ -48,7 +48,7 @@ describe('the usage notice line (mobile/VQ-2)', () => {
   });
 
   it('keeps a paid headline as it is and drops the reset when none is known', () => {
-    const warning = usageWarningFromSnapshot(snapshot('pro'));
+    const warning = usageWarningFromSnapshot(snapshot('premium'));
     expect(warning && usageLimitLine(warning)).toMatch(/limit reached$/);
     const free = usageWarningFromSnapshot(snapshot('free'));
     expect(free && usageLimitLine(free)).toBe('Free limit reached');

@@ -219,7 +219,7 @@ function processedRequest(
     provider: 'anthropic',
     requestedModel: 'claude-test',
     originalModel: 'claude-test',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     estimatedCostCents: 4,
     estimatedPromptTokens: 120,
     maxTokens: 4096,
@@ -290,7 +290,7 @@ beforeEach(() => {
     ok: true,
     userId: 'user-1',
     token: 'tok',
-    subscription: { plan_tier: 'pro' },
+    subscription: { plan_tier: 'premium' },
   });
   gateMocks.managedCompute.mockReturnValue(null);
   gateMocks.organizationPolicy.mockResolvedValue(null);

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-12
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -47,6 +47,10 @@ instance reads that table before it serves managed traffic and refuses all of it
 table is missing, so promoting the code before step 1 takes managed inference down on every
 fresh instance rather than on one route. Apply 0453 first, as part of the single apply from 0426
 onward, and confirm it with `pnpm db:migrate -- verify` before step 2.
+
+The production record in `scripts/config/production-migrations-applied.json` reads applied
+through 0469 on 2026-12-09, so production has 0453; the order matters again for any
+environment that has not applied it.
 
 Code that reads a table or column from a migration production has not yet applied
 is written for this order. `pnpm check:migration-dependencies` fails any such

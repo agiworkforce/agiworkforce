@@ -112,8 +112,8 @@ import {
 import { UpgradePlanDialog } from './UpgradePlanDialog';
 const PLAN_LABEL = {
   max: getBillingPlanPricing('max').label,
-  max_15x: getBillingPlanPricing('max_15x').label,
-  pro: getBillingPlanPricing('pro').label,
+  ultra: getBillingPlanPricing('ultra').label,
+  premium: getBillingPlanPricing('premium').label,
 } as const;
 
 function usd(cents: number | null): string {
@@ -147,9 +147,9 @@ function localizedCatalog(
     requestedCurrency: 'usd',
     plans: {
       basic: { monthly: entry('basic', 'monthly') },
-      pro: { monthly: entry('pro', 'monthly') },
+      premium: { monthly: entry('premium', 'monthly') },
       max: { monthly: entry('max', 'monthly') },
-      max_15x: { monthly: entry('max_15x', 'monthly') },
+      ultra: { monthly: entry('ultra', 'monthly') },
       team: { monthly: entry('team', 'monthly'), yearly: entry('team', 'yearly') },
       team_premium: {
         monthly: entry('team_premium', 'monthly'),
@@ -234,7 +234,7 @@ describe('UpgradePlanDialog default offer', () => {
       renderDialog({ currentTier: tier });
       await pricingSettled();
 
-      const offer = ['pro', 'max'] as const;
+      const offer = ['premium', 'max'] as const;
       expect(
         screen.getAllByTestId(/^plan-card-/).map((element) => element.getAttribute('data-testid')),
       ).toEqual(offer.map((plan) => `plan-card-${plan}`));
@@ -323,7 +323,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     renderDialog();
     await showAllPlans();
 
-    const individual = ['free', 'basic', 'pro', 'max', 'max_15x'] as const;
+    const individual = ['free', 'basic', 'premium', 'max', 'ultra'] as const;
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
       individual.map((plan) => BILLING_PLAN_PRICING[plan].label),
     );
@@ -348,9 +348,9 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     for (const plan of [
       'Free',
       'Basic',
-      `${PLAN_LABEL.pro}`,
+      `${PLAN_LABEL.premium}`,
       `${PLAN_LABEL.max}`,
-      `${PLAN_LABEL.max_15x}`,
+      `${PLAN_LABEL.ultra}`,
     ]) {
       expect(card(plan).queryByText(/billed (yearly|monthly)/i)).toBeNull();
     }
@@ -372,14 +372,14 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     await showAllPlans();
 
     expect(screen.queryByRole('button', { name: /^Upgrade to / })).toBeNull();
-    for (const plan of ['basic', 'max', 'pro', 'max_15x'] as const) {
+    for (const plan of ['basic', 'max', 'premium', 'ultra'] as const) {
       fireEvent.click(screen.getByRole('button', { name: planCtaLabel(plan, t()) }));
     }
     expect(onUpgrade.mock.calls).toEqual([
       ['basic', 'checkout'],
       ['max', 'checkout'],
-      ['pro', 'checkout'],
-      ['max_15x', 'checkout'],
+      ['premium', 'checkout'],
+      ['ultra', 'checkout'],
     ]);
   });
 
@@ -427,7 +427,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
 
   it('prices Team yearly only when the yearly price is checkout ready', async () => {
     fetchState.pricing = localizedCatalog({ teamYearlyReady: true });
-    renderDialog({ currentTier: 'pro', targetTier: 'team' });
+    renderDialog({ currentTier: 'premium', targetTier: 'team' });
 
     for (const plan of ['team', 'team_premium'] as const) {
       const yearlyCents = getPublishedPlanPriceCents(plan, 'yearly');
@@ -453,12 +453,12 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
   });
 
   it('blocks a paid CTA the pricing page would block for the region', async () => {
-    fetchState.pricing = localizedCatalog({ notReady: ['pro'] });
+    fetchState.pricing = localizedCatalog({ notReady: ['premium'] });
     renderDialog();
     await showAllPlans();
 
-    expect(screen.getByText(`${PLAN_LABEL.pro} checkout is not available yet.`)).toBeTruthy();
-    expect(screen.getByRole('button', { name: planCtaLabel('pro', t()) })).toBeDisabled();
+    expect(screen.getByText(`${PLAN_LABEL.premium} checkout is not available yet.`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: planCtaLabel('premium', t()) })).toBeDisabled();
     expect(screen.getByRole('button', { name: planCtaLabel('max', t()) })).toBeEnabled();
   });
 
@@ -476,12 +476,10 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
   });
 
   it('focuses the exact required tier carried by a transcript refusal', async () => {
-    renderDialog({ currentTier: 'pro', targetTier: 'max_15x' });
+    renderDialog({ currentTier: 'premium', targetTier: 'ultra' });
 
-    expect(screen.getAllByText(`Upgrade to ${PLAN_LABEL.max_15x}`).length).toBeGreaterThanOrEqual(
-      1,
-    );
-    expect(await screen.findByRole('button', { name: planCtaLabel('max_15x', t()) })).toBeEnabled();
+    expect(screen.getAllByText(`Upgrade to ${PLAN_LABEL.ultra}`).length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByRole('button', { name: planCtaLabel('ultra', t()) })).toBeEnabled();
     expect(screen.queryByRole('button', { name: planCtaLabel('max', t()) })).toBeNull();
   });
 
@@ -490,7 +488,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     await showAllPlans();
     fireEvent.click(screen.getByRole('button', { name: t()('audienceIndividual') }));
 
-    for (const plan of ['basic', 'pro', 'max', 'max_15x'] as const) {
+    for (const plan of ['basic', 'premium', 'max', 'ultra'] as const) {
       expect(screen.queryByRole('button', { name: planCtaLabel(plan, t()) })).toBeNull();
     }
   });
@@ -517,7 +515,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     expect(screen.queryByText('Your current plan')).toBeNull();
     expect(screen.queryByRole('button', { name: 'See all plans' })).toBeNull();
     expect(card('Free').queryByRole('button')).toBeNull();
-    expect(screen.getByRole('button', { name: planCtaLabel('pro', t()) })).toBeEnabled();
+    expect(screen.getByRole('button', { name: planCtaLabel('premium', t()) })).toBeEnabled();
   });
 });
 
@@ -533,28 +531,28 @@ describe('UpgradePlanDialog recommended plan', () => {
 
     const marked = recommendedCards();
     expect(marked).toHaveLength(1);
-    expect(marked[0]?.getAttribute('data-testid')).toBe('plan-card-pro');
+    expect(marked[0]?.getAttribute('data-testid')).toBe('plan-card-premium');
     expect(within(marked[0]!).getByText('Recommended')).toBeTruthy();
     expect(screen.getAllByText('Recommended')).toHaveLength(1);
   });
 
   it('moves the pill up with the current plan and never marks the current plan', async () => {
-    renderDialog({ currentTier: 'pro' });
+    renderDialog({ currentTier: 'premium' });
     await showAllPlans();
 
     const marked = recommendedCards();
     expect(marked).toHaveLength(1);
     expect(marked[0]?.getAttribute('data-testid')).toBe('plan-card-max');
-    expect(card(`${PLAN_LABEL.pro}`).queryByText('Recommended')).toBeNull();
+    expect(card(`${PLAN_LABEL.premium}`).queryByText('Recommended')).toBeNull();
   });
 
   it('marks the exact tier a transcript refusal asked for', async () => {
-    renderDialog({ currentTier: 'pro', targetTier: 'max_15x' });
+    renderDialog({ currentTier: 'premium', targetTier: 'ultra' });
     await pricingSettled();
 
     const marked = recommendedCards();
     expect(marked).toHaveLength(1);
-    expect(marked[0]?.getAttribute('data-testid')).toBe('plan-card-max_15x');
+    expect(marked[0]?.getAttribute('data-testid')).toBe('plan-card-ultra');
   });
 
   it('recommends nothing while the plan is unknown', async () => {
@@ -590,7 +588,9 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     await pricingSettled();
 
     expect(
-      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
+      screen.getByRole('button', {
+        name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.premium }),
+      }),
     ).toBeVisible();
     expect(screen.queryByTestId('service-notices')).toBeNull();
   });
@@ -640,47 +640,51 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     await pricingSettled();
 
     expect(screen.getByText(STAGED_UPGRADES)).toBeVisible();
-    expect(screen.queryByRole('button', { name: planCtaLabel('pro', t()) })).toBeNull();
+    expect(screen.queryByRole('button', { name: planCtaLabel('premium', t()) })).toBeNull();
     fireEvent.click(
-      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
-    );
-
-    expect(onUpgrade).toHaveBeenCalledWith('pro', 'join-waitlist');
-  });
-
-  it('shows a plan the account already joined as on the waitlist, with the access code still reachable', async () => {
-    stageUpgrades(['pro']);
-    const { onUpgrade } = renderDialog({ waitlistApplies: true });
-    await pricingSettled();
-
-    const premium = card(PLAN_LABEL.pro);
-    expect(premium.getByText(t()('onPlanWaitlistNote'))).toBeVisible();
-    expect(
-      premium.queryByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
-    ).toBeNull();
-    fireEvent.click(
-      premium.getByRole('button', {
-        name: t()('enterAccessCodeForPlan', { plan: PLAN_LABEL.pro }),
+      screen.getByRole('button', {
+        name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.premium }),
       }),
     );
 
-    expect(onUpgrade).toHaveBeenCalledWith('pro', 'open-waitlist');
+    expect(onUpgrade).toHaveBeenCalledWith('premium', 'join-waitlist');
+  });
+
+  it('shows a plan the account already joined as on the waitlist, with the access code still reachable', async () => {
+    stageUpgrades(['premium']);
+    const { onUpgrade } = renderDialog({ waitlistApplies: true });
+    await pricingSettled();
+
+    const premium = card(PLAN_LABEL.premium);
+    expect(premium.getByText(t()('onPlanWaitlistNote'))).toBeVisible();
+    expect(
+      premium.queryByRole('button', {
+        name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.premium }),
+      }),
+    ).toBeNull();
+    fireEvent.click(
+      premium.getByRole('button', {
+        name: t()('enterAccessCodeForPlan', { plan: PLAN_LABEL.premium }),
+      }),
+    );
+
+    expect(onUpgrade).toHaveBeenCalledWith('premium', 'open-waitlist');
   });
 
   it('offers checkout to an account that holds access', async () => {
     waitlistState.status = {
-      joinedPlans: ['pro'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: true,
     };
     const { onUpgrade } = renderDialog({ waitlistApplies: true });
 
-    const checkout = await screen.findByRole('button', { name: planCtaLabel('pro', t()) });
+    const checkout = await screen.findByRole('button', { name: planCtaLabel('premium', t()) });
     await waitFor(() => expect(checkout).toBeEnabled());
     expect(screen.queryByText(STAGED_UPGRADES)).toBeNull();
     fireEvent.click(checkout);
 
-    expect(onUpgrade).toHaveBeenCalledWith('pro', 'checkout');
+    expect(onUpgrade).toHaveBeenCalledWith('premium', 'checkout');
   });
 
   it('holds the paid plan buttons while upgrade access is being read', async () => {
@@ -690,15 +694,17 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     await pricingSettled();
 
     const pending = screen.getByRole('button', {
-      name: `Checking upgrade access for ${PLAN_LABEL.pro}`,
+      name: `Checking upgrade access for ${PLAN_LABEL.premium}`,
     });
     expect(pending).toBeDisabled();
     fireEvent.click(pending);
     expect(onUpgrade).not.toHaveBeenCalled();
     expect(
-      screen.queryByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
+      screen.queryByRole('button', {
+        name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.premium }),
+      }),
     ).toBeNull();
-    expect(screen.queryByRole('button', { name: planCtaLabel('pro', t()) })).toBeNull();
+    expect(screen.queryByRole('button', { name: planCtaLabel('premium', t()) })).toBeNull();
     expect(screen.queryByTestId('service-notices')).toBeNull();
     expect(waitlistState.enabled).toContain(true);
   });
@@ -709,18 +715,20 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     await pricingSettled();
 
     expect(screen.getByText(STAGED_UPGRADES)).toBeVisible();
-    expect(screen.queryByRole('button', { name: planCtaLabel('pro', t()) })).toBeNull();
+    expect(screen.queryByRole('button', { name: planCtaLabel('premium', t()) })).toBeNull();
     expect(screen.queryByTestId('service-notices')).toBeNull();
     fireEvent.click(
-      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.pro }) }),
+      screen.getByRole('button', {
+        name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.premium }),
+      }),
     );
 
-    expect(onUpgrade.mock.calls).toEqual([['pro', 'join-waitlist']]);
+    expect(onUpgrade.mock.calls).toEqual([['premium', 'join-waitlist']]);
   });
 
   it('never asks a paying subscriber about the waitlist', async () => {
     stageUpgrades();
-    renderDialog({ currentTier: 'pro', waitlistApplies: false });
+    renderDialog({ currentTier: 'premium', waitlistApplies: false });
 
     expect(await screen.findByRole('button', { name: planCtaLabel('max', t()) })).toBeVisible();
     expect(screen.queryByText(STAGED_UPGRADES)).toBeNull();

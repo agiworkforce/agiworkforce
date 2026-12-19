@@ -21,11 +21,10 @@ nothing is left.
 
 - Done when: User opens an image generated earlier (this chat or an older one) into an editing state where changes apply to it.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -44,22 +43,56 @@ nothing is left.
 
 - Done when: User selects a region of the image in the product and only that region is edited.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S45.06: Brush selection.
+
+- Done when: User paints the area to change with a brush on the image.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S45.08: Brush-size control.
+
+- Done when: User changes the brush size used for painting a selection.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S45.09: Selection overlay.
+
+- Done when: The selected or masked area is shown as an overlay on the image before the edit is sent.
+- Wave: 3
+- Already works on: mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S45.10: Clear selection.
 
 - Done when: User clears the current selection or mask in one action.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S45.15: Background removal.
@@ -90,11 +123,10 @@ nothing is left.
 
 - Done when: User changes the framing or aspect ratio of an existing image and gets the same scene reframed.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 

@@ -22,7 +22,7 @@ function modelOnPlanOnly(included: string, excluded: string): string {
   return model.id;
 }
 
-const MAX_ONLY_MODEL = modelOnPlanOnly('max', 'pro');
+const MAX_ONLY_MODEL = modelOnPlanOnly('max', 'premium');
 
 const mocks = vi.hoisted(() => ({
   resolveCloudHost: vi.fn(),

@@ -134,7 +134,7 @@ revision: "f51d16e747"
 
 **Source-provider filters.** Users can filter the Library by where files came from (upload, generated, connector/provider).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F024-05 Filter by origin, owner, project or date](../../20-features/024-library-and-file-management-experience/F024-05-filter-by-origin-owner-project-or-date.md)
 - Competitor trace: CAP-files-and-attachments-18
 
@@ -175,7 +175,7 @@ revision: "f51d16e747"
 
 **Multi-selection.** Users can select several Library items at once.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F024-06 Select and act on several files](../../20-features/024-library-and-file-management-experience/F024-06-select-and-act-on-several-files.md)
 - Competitor trace: CAP-files-and-attachments-19
 
@@ -199,7 +199,7 @@ revision: "f51d16e747"
 
 **Batch delete.** Users can delete several selected files at once.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F024-06 Select and act on several files](../../20-features/024-library-and-file-management-experience/F024-06-select-and-act-on-several-files.md)
 - Competitor trace: CAP-files-and-attachments-19
 

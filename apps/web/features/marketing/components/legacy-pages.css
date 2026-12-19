@@ -1385,7 +1385,7 @@
   color: var(--agi-amber);
 }
 
-/* Four-up individual cloud grid (Free/Basic/Pro/Max). */
+/* Four-up individual cloud grid (Free/Basic/Premium/Max). */
 [data-design='agi'] .agi-tier-grid--four {
   grid-template-columns: repeat(4, 1fr);
 }

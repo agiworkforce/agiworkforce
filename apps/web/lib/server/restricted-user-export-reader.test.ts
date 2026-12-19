@@ -151,7 +151,7 @@ describe('restricted user export reader', () => {
         product_kind: 'subscription',
         store_transaction_id: `store_${userId}`,
         original_transaction_id: null,
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         units_granted: 0,
         intended_amount_cents: 2000,
         refunded_amount_cents: 0,

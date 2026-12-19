@@ -2,7 +2,7 @@
 id: 'QA-README'
 type: 'qa'
 title: 'QA: testing the apps like a person'
-last_reviewed: '2026-12-05'
+last_reviewed: '2026-12-12'
 ---
 
 # QA: testing the apps like a person
@@ -69,6 +69,8 @@ How to keep it honest:
 
 ## Where the results are now
 
-Since 2026-11-28 results from every app go to `audit/ledger/verification-records.jsonl` through `pnpm evidence:record`; `results/web/verifications.csv` stays the older Web record. How the two relate, what CI and the hooks run, and the visual QA program of 2026-12-05 (Web done; Desktop, Mobile, Chrome, CLI and VS Code pending) are in `docs/standards/qa-governance.md`, sections 10 to 14. Read the records for counts; this page does not repeat them.
+Checked 2026-12-12: the ledger has 362 lines (187 person-style records and 175 test records, all local builds). The folder table and reading order above are unchanged and still correct.
+
+Since 2026-11-28 results from every app go to `audit/ledger/verification-records.jsonl` through `pnpm evidence:record`; `results/web/verifications.csv` stays the older Web record. How the two relate, what CI and the hooks run, and the visual QA program of 2026-12-05 (Web on 2026-12-05; Desktop, Mobile, Chrome, CLI and VS Code have records dated 2026-12-06) are in `docs/standards/qa-governance.md`, sections 10 to 14. Read the records for counts; this page does not repeat them.
 
 The figures below are from 2026-11-24 and are history: 7,200 plan items across six apps, 149 seen working then; Web's 19 basics as Free and Subscribed 1 pass, 30 partial, 2 fail, 5 blocked; other apps' basics not run except 9 of 108 CLI checks.

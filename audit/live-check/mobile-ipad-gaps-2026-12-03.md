@@ -2,7 +2,7 @@
 
 Status: Wave 1 fixed and seen working on a local simulator build; wave 2 (2026-12-13) fixed most rows under Open in code, marked in each row, not yet seen on the iPad; the hardware-keyboard rows are with the iOS keyboard work
 Owner: Mobile maintainers
-Last verified: 2026-12-03
+Last verified: 2026-12-12 (code read against origin/main 241fadb64b: no file under Open changed in a way that closes a row; no iPad run since 2026-12-03)
 Purpose: The open items from the 2026-12-03 iPad audit of AGI Mobile, checked against Apple's
 Human Interface Guidelines and the leaders' iPad apps.
 Retention: Delete when every item under Open is fixed or moved to its owner.

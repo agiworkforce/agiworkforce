@@ -128,7 +128,7 @@ revision: "f51d16e747"
 
 **Footnotes where supported.** Footnote references ([^1]) render as superscript markers linked to a footnotes section.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F020-04 Footnotes](../../20-features/020-markdown-and-text-rendering/F020-04-footnotes.md)
 - Competitor trace: CAP-rich-content-rendering-01
 

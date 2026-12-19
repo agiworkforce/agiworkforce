@@ -105,11 +105,11 @@ interface LedgerRow {
 }
 
 /**
- * Max 5x account after a $20 top-up with usage credits on: 234.16 credits of
+ * Max account after a $20 top-up with usage credits on: 234.16 credits of
  * plan usage, then 383.59 credits of turns the reservation funded from usage
  * credits. Reservation and reconciliation rows net to each request's actual cost.
  */
-const MAX_5X_LEDGER: LedgerRow[] = [
+const MAX_LEDGER: LedgerRow[] = [
   { account: 'acct-1', type: 'allocation', microusd: 50_000_000, overage: false, flagship: false },
   { account: 'acct-1', type: 'purchase', microusd: 5_000_000, overage: false, flagship: false },
   { account: 'acct-1', type: 'deduction', microusd: 1_925_788, overage: false, flagship: false },
@@ -143,7 +143,7 @@ function ledgerDb(rows: LedgerRow[]) {
 
 describe('getRollingUsage · plan allowance only', () => {
   it('leaves turns paid from usage credits out of the 5-hour and weekly windows', async () => {
-    const { db } = ledgerDb(MAX_5X_LEDGER);
+    const { db } = ledgerDb(MAX_LEDGER);
 
     const session = await getRollingUsage(db, 'user_1', 5, false);
     const weekly = await getRollingUsage(db, 'user_1', 168, false);
@@ -176,7 +176,7 @@ describe('getRollingUsage · plan allowance only', () => {
 
 describe('getAccountOverageMicrousd · what usage credits paid for in a period', () => {
   it('nets the usage-credit turns booked to that credit period', async () => {
-    const { db, query } = ledgerDb(MAX_5X_LEDGER);
+    const { db, query } = ledgerDb(MAX_LEDGER);
 
     await expect(getAccountOverageMicrousd(db, 'user_1', 'acct-1')).resolves.toBe(1_917_964);
     expect(query.mock.calls[0]?.[1]).toEqual(['user_1', 'acct-1']);

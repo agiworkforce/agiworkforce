@@ -6,7 +6,7 @@ aliases: ["Remix", "New version (card button)", "Revise this image (panel)", "Op
 area: "45 Image editor"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "n/a", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S45.02"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "F045-01", "F045-03", "file:apps/web/features/library/lib/library-chat-handoff.ts", "table:media_assets", "store:web-chat-store", "api:POST /api/media/keep", "SYS-files-artifacts-and-storage", "SYS-memory-projects-and-context", "SYS-shared-ui-and-design"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

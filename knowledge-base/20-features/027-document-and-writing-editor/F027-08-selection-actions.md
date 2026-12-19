@@ -5,8 +5,8 @@ title: "Selection actions"
 aliases: ["Selection toolbar", "Selection actions", "Edit with AI", "Improve menu", "Rewrite / Make shorter / Make longer", "Change tone", "Adjust for (audience)", "Translate to", "Rewrite selection (Chrome)", "Translate this (Chrome)", "S27.15 to S27.21"]
 area: "27 Document and writing editor"
 available_on: ["web", "desktop", "vscode", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "missing", cli: "n/a", vscode: "partial", chrome: "partial"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
+implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "n/a", vscode: "partial", chrome: "partial"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S27.15", "S27.16", "S27.17", "S27.18", "S27.19", "S27.20", "S27.21"]
 depends_on: ["surface:web", "surface:chrome", "surface:vscode", "surface:mobile", "mode:local", "mode:own-key", "mode:cloud", "F027-07", "F027-09", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "file:packages/ui/unified-chat/src/lib/artifact-selection-request.ts"]
 basis: "code inspection"
@@ -26,15 +26,14 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | built (this page lists unfinished parts) | partly built | not seen by a person |
+| Desktop | built (this page lists unfinished parts) | partly built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | partly built | partly built | not seen by a person |
 | Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

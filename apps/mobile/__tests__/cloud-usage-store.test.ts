@@ -25,7 +25,7 @@ function deferred<T>() {
 
 function usage(percentage: number) {
   return {
-    planTier: 'pro',
+    planTier: 'premium',
     usagePercentage: percentage,
     usageResetAt: '2026-10-01T00:00:00Z',
     hasUsageRemaining: true,

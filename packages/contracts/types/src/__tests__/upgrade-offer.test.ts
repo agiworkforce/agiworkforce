@@ -13,14 +13,14 @@ import {
 
 describe('general Upgrade offer', () => {
   it.each<[string | null, string[]]>([
-    [null, ['pro', 'max']],
-    ['free', ['pro', 'max']],
-    ['byok', ['pro', 'max']],
-    ['local-only', ['pro', 'max']],
-    ['basic', ['pro', 'max']],
-    ['pro', ['max', 'max_15x']],
-    ['max', ['max_15x']],
-    ['max_15x', []],
+    [null, ['premium', 'max']],
+    ['free', ['premium', 'max']],
+    ['byok', ['premium', 'max']],
+    ['local-only', ['premium', 'max']],
+    ['basic', ['premium', 'max']],
+    ['premium', ['max', 'ultra']],
+    ['max', ['ultra']],
+    ['ultra', []],
     ['team', []],
     ['team_premium', []],
     ['enterprise', []],
@@ -30,9 +30,9 @@ describe('general Upgrade offer', () => {
   });
 
   it('starts a capability-gated offer at the lowest plan that has the feature', () => {
-    expect(upgradeOfferTiers('free', 'basic')).toEqual(['basic', 'pro']);
-    expect(upgradeOfferTiers('free', 'max')).toEqual(['max', 'max_15x']);
-    expect(upgradeOfferTiers('pro', 'team')).toEqual(['team']);
+    expect(upgradeOfferTiers('free', 'basic')).toEqual(['basic', 'premium']);
+    expect(upgradeOfferTiers('free', 'max')).toEqual(['max', 'ultra']);
+    expect(upgradeOfferTiers('premium', 'team')).toEqual(['team']);
   });
 
   it('agrees with the yes-or-no upgrade path every surface checks', () => {
@@ -43,17 +43,17 @@ describe('general Upgrade offer', () => {
 
   it('names the lowest plan with a blocked capability, not the general offer', () => {
     expect(capabilityUpgradeTier('image_generation')).toBe('basic');
-    expect(capabilityUpgradeTier('agi_work')).toBe('pro');
-    expect(capabilityUpgradeTier('video_generation')).toBe('max_15x');
+    expect(capabilityUpgradeTier('agi_work')).toBe('premium');
+    expect(capabilityUpgradeTier('video_generation')).toBe('ultra');
     expect(capabilityUpgradeTier('enterprise_controls')).toBeNull();
   });
 
   it('names the general offer for spent usage and the next plan for a missing model or feature', () => {
-    expect(quotaUpgradeTier('free', { feature: 'token_cap' })).toBe('pro');
-    expect(quotaUpgradeTier('free', { feature: 'rolling_capacity' })).toBe('pro');
+    expect(quotaUpgradeTier('free', { feature: 'token_cap' })).toBe('premium');
+    expect(quotaUpgradeTier('free', { feature: 'rolling_capacity' })).toBe('premium');
     expect(quotaUpgradeTier('free', { feature: 'model_access' })).toBe('basic');
     expect(quotaUpgradeTier('free', { feature: 'paid_capability' })).toBe('basic');
-    expect(quotaUpgradeTier('basic', { feature: 'token_cap' })).toBe('pro');
-    expect(quotaUpgradeTier('max_15x', { feature: 'token_cap' })).toBeNull();
+    expect(quotaUpgradeTier('basic', { feature: 'token_cap' })).toBe('premium');
+    expect(quotaUpgradeTier('ultra', { feature: 'token_cap' })).toBeNull();
   });
 });

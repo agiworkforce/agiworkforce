@@ -16,12 +16,12 @@ export function mapBillingPlanToUIPlan(plan: BillingPlanTier): UIPlanTier {
       return 'local';
     case 'basic':
       return 'local';
-    case 'pro':
-      return 'pro';
+    case 'premium':
+      return 'premium';
     case 'team':
-      return 'pro';
+      return 'premium';
     case 'max':
-    case 'max_15x':
+    case 'ultra':
     case 'team_premium':
       return 'max';
     case 'enterprise':

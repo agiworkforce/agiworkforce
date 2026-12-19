@@ -6,7 +6,7 @@ aliases: ["Retry, restart and duplicate", "Retry failed step (S60.24)", "Restart
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S60.24", "S60.25", "S60.26"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "mode:cloud", "plan:pro", "plan:max", "plan:max_15x", "plan:team", "plan:team_premium", "plan:enterprise", "file:apps/web/features/chat/pages/WebChatPage.tsx", "file:packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx", "table:web_messages", "table:cloud_agent_runs", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "F060-11", "F060-07"]
 basis: "code inspection"
@@ -28,7 +28,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | not built **(disagrees with the ledger on whether it exists)** | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |

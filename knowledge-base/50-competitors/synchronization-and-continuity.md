@@ -3,7 +3,8 @@ id: "COMP-synchronization-and-continuity"
 type: "competitor-trace"
 title: "Synchronization and continuity"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,49 +14,55 @@ Claude and ChatGPT both keep chats and cloud work on the account across web, des
 
 **How the products divide this topic.** Division of the topic (evidence reviewed 2026-11-22). Claude (chat product, support.claude.com): account sign-in on web, desktop and phone; conversations carry over (documented for the Education page); log out of all sessions; Cowork cloud sessions follow the account and keep running with the laptop closed; the Chrome side panel saves chats that reopen on other devices. Claude Code (code.claude.com, separate coding tool): Remote Control from phone or browser to a session on your own machine, teleport of a cloud session into the terminal, /desktop hand-off, send a Desktop session to the cloud, Dispatch (phone to Desktop, marked deprecated and not available to new users). Claude Code connects to the Claude chat product through the same account, the Claude phone app Code tab and claude.ai/code. ChatGPT (chat product, help.openai.com and chatgpt.com): chat history syncs across devices; one subscription on all devices; log out of one or all sessions; Cloud Work chats sync across web, mobile and desktop; local Work stays on the computer; Apple Handoff between iPhone and Mac (macOS release notes). Codex (separate coding tool, learn.chatgpt.com and some help.openai.com pages): remote connections from the ChatGPT phone app or another desktop to a host computer, QR pairing, hand off a chat between hosts, SSH hosts. Codex connects to ChatGPT through the ChatGPT desktop and mobile apps (Codex tab or Remote tab) and the same account. Plan limits: Claude Code Remote Control lists Pro, Max, Ultra, Team, Enterprise. Claude Cowork cloud lists Pro, Max, Ultra, Team, Enterprise. ChatGPT Work local sync lists Enterprise and Business (one page) and Paid plans (another). Several ChatGPT remote features are marked rolling out or preview. The catalogue is the only competitor source; any behaviour it does not show is marked unknown. AGI's own rules: two continuity domains (Account Cloud, and Host developer), nothing crosses without an explicit provenance-preserving handoff, Local chats are never synced silently, and Remote Control comes with paid plans only (owner decision 2026-10-22).
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-synchronization-and-continuity-01](#cap-synchronization-and-continuity-01) | Chat history follows the account | partly | yes | built | code inspected only |
-| [CAP-synchronization-and-continuity-02](#cap-synchronization-and-continuity-02) | Settings and personalization follow the account | unknown | partly | partly built | code inspected only |
-| [CAP-synchronization-and-continuity-03](#cap-synchronization-and-continuity-03) | Memory follows the account | partly | unknown | built | code inspected only |
-| [CAP-synchronization-and-continuity-04](#cap-synchronization-and-continuity-04) | Projects, files and artifacts follow the account | partly | unknown | built | seen working by a person |
-| [CAP-synchronization-and-continuity-05](#cap-synchronization-and-continuity-05) | Pinned chats sync | unknown | yes | built | seen working by a person |
-| [CAP-synchronization-and-continuity-06](#cap-synchronization-and-continuity-06) | Draft message follows the user | unknown | unknown | built | seen working by a person |
-| [CAP-synchronization-and-continuity-07](#cap-synchronization-and-continuity-07) | Safe sync: conflicts, offline queue, deletions | unknown | unknown | built | code inspected only |
-| [CAP-synchronization-and-continuity-08](#cap-synchronization-and-continuity-08) | Sign in on another device | yes | yes | built | seen working by a person |
-| [CAP-synchronization-and-continuity-09](#cap-synchronization-and-continuity-09) | Log out of all devices and sessions | yes | yes | partly built | code inspected only |
-| [CAP-synchronization-and-continuity-10](#cap-synchronization-and-continuity-10) | One subscription across devices | unknown | yes | partly built | seen failing by a person |
-| [CAP-synchronization-and-continuity-11](#cap-synchronization-and-continuity-11) | Cloud work continues when the device is off | yes | yes | partly built | seen failing by a person |
-| [CAP-synchronization-and-continuity-12](#cap-synchronization-and-continuity-12) | Choose cloud or local for continuing work | unknown | yes | partly built | not verified |
-| [CAP-synchronization-and-continuity-13](#cap-synchronization-and-continuity-13) | Remote Control: drive a session on your own computer from a phone or browser | yes | yes | off by decision | not verified |
-| [CAP-synchronization-and-continuity-14](#cap-synchronization-and-continuity-14) | Pair a device by QR code or code, and revoke | yes | yes | partly built | not verified |
-| [CAP-synchronization-and-continuity-15](#cap-synchronization-and-continuity-15) | Device list, host cards and offline explanation | yes | yes | built | code inspected only |
-| [CAP-synchronization-and-continuity-16](#cap-synchronization-and-continuity-16) | Dispatch a task from the phone to the desktop | partly | partly | off by decision | not verified |
-| [CAP-synchronization-and-continuity-17](#cap-synchronization-and-continuity-17) | Pull a cloud session into the terminal or desktop | yes | partly | partly built | not verified |
-| [CAP-synchronization-and-continuity-18](#cap-synchronization-and-continuity-18) | Send a local session to the cloud | yes | no | partly built | not verified |
-| [CAP-synchronization-and-continuity-19](#cap-synchronization-and-continuity-19) | Hand off a chat between hosts | unknown | yes | not built | not verified |
-| [CAP-synchronization-and-continuity-20](#cap-synchronization-and-continuity-20) | Move a terminal session to the desktop app and between CLI, desktop and IDE | yes | yes | built | not verified |
-| [CAP-synchronization-and-continuity-21](#cap-synchronization-and-continuity-21) | Approve and follow a running session from another device | yes | yes | partly built | code inspected only |
-| [CAP-synchronization-and-continuity-22](#cap-synchronization-and-continuity-22) | Resume after a dropped connection and resume past sessions | yes | yes | built | seen working by a person |
-| [CAP-synchronization-and-continuity-23](#cap-synchronization-and-continuity-23) | Apple Handoff between iPhone and Mac | unknown | yes | not built | not verified |
-| [CAP-synchronization-and-continuity-24](#cap-synchronization-and-continuity-24) | Cross-surface: browser extension chats appear in the app | yes | unknown | built | not verified |
-| [CAP-synchronization-and-continuity-25](#cap-synchronization-and-continuity-25) | Account skills and plugins sync into the coding tool | yes | partly | partly built | not verified |
-| [CAP-synchronization-and-continuity-26](#cap-synchronization-and-continuity-26) | Admin controls for Remote Control and trusted devices | yes | yes | partly built | not verified |
-| [CAP-synchronization-and-continuity-27](#cap-synchronization-and-continuity-27) | Move or import conversations between accounts | yes | partly | partly built | code inspected only |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-synchronization-and-continuity-01](#cap-synchronization-and-continuity-01) | Chat history follows the account | partly | yes | yes | built | code inspected only |  |
+| [CAP-synchronization-and-continuity-02](#cap-synchronization-and-continuity-02) | Settings and personalization follow the account | unknown | partly | unknown | partly built | code inspected only |  |
+| [CAP-synchronization-and-continuity-03](#cap-synchronization-and-continuity-03) | Memory follows the account | partly | unknown | yes | built | code inspected only |  |
+| [CAP-synchronization-and-continuity-04](#cap-synchronization-and-continuity-04) | Projects, files and artifacts follow the account | partly | unknown | partly | built | seen working by a person |  |
+| [CAP-synchronization-and-continuity-05](#cap-synchronization-and-continuity-05) | Pinned chats sync | unknown | yes | unknown | built | seen working by a person |  |
+| [CAP-synchronization-and-continuity-06](#cap-synchronization-and-continuity-06) | Draft message follows the user | unknown | unknown | unknown | built | seen working by a person |  |
+| [CAP-synchronization-and-continuity-07](#cap-synchronization-and-continuity-07) | Safe sync: conflicts, offline queue, deletions | unknown | unknown | unknown | built | code inspected only |  |
+| [CAP-synchronization-and-continuity-08](#cap-synchronization-and-continuity-08) | Sign in on another device | yes | yes | yes | built | seen working by a person |  |
+| [CAP-synchronization-and-continuity-09](#cap-synchronization-and-continuity-09) | Log out of all devices and sessions | yes | yes | no | partly built | code inspected only |  |
+| [CAP-synchronization-and-continuity-10](#cap-synchronization-and-continuity-10) | One subscription across devices | unknown | yes | unknown | partly built | seen failing by a person |  |
+| [CAP-synchronization-and-continuity-11](#cap-synchronization-and-continuity-11) | Cloud work continues when the device is off | yes | yes | partly | partly built | seen failing by a person |  |
+| [CAP-synchronization-and-continuity-12](#cap-synchronization-and-continuity-12) | Choose cloud or local for continuing work | unknown | yes | partly | partly built | not verified |  |
+| [CAP-synchronization-and-continuity-13](#cap-synchronization-and-continuity-13) | Remote Control: drive a session on your own computer from a phone or browser | yes | yes | yes | off by decision | not verified | All three leaders have this: owner decision needed |
+| [CAP-synchronization-and-continuity-14](#cap-synchronization-and-continuity-14) | Pair a device by QR code or code, and revoke | yes | yes | unknown | partly built | not verified |  |
+| [CAP-synchronization-and-continuity-15](#cap-synchronization-and-continuity-15) | Device list, host cards and offline explanation | yes | yes | partly | built | code inspected only |  |
+| [CAP-synchronization-and-continuity-16](#cap-synchronization-and-continuity-16) | Dispatch a task from the phone to the desktop | partly | partly | unknown | off by decision | not verified |  |
+| [CAP-synchronization-and-continuity-17](#cap-synchronization-and-continuity-17) | Pull a cloud session into the terminal or desktop | yes | partly | unknown | partly built | not verified |  |
+| [CAP-synchronization-and-continuity-18](#cap-synchronization-and-continuity-18) | Send a local session to the cloud | yes | no | unknown | partly built | not verified |  |
+| [CAP-synchronization-and-continuity-19](#cap-synchronization-and-continuity-19) | Hand off a chat between hosts | unknown | yes | unknown | not built | not verified |  |
+| [CAP-synchronization-and-continuity-20](#cap-synchronization-and-continuity-20) | Move a terminal session to the desktop app and between CLI, desktop and IDE | yes | yes | partly | built | not verified |  |
+| [CAP-synchronization-and-continuity-21](#cap-synchronization-and-continuity-21) | Approve and follow a running session from another device | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-synchronization-and-continuity-22](#cap-synchronization-and-continuity-22) | Resume after a dropped connection and resume past sessions | yes | yes | yes | built | seen working by a person |  |
+| [CAP-synchronization-and-continuity-23](#cap-synchronization-and-continuity-23) | Apple Handoff between iPhone and Mac | unknown | yes | unknown | not built | not verified |  |
+| [CAP-synchronization-and-continuity-24](#cap-synchronization-and-continuity-24) | Cross-surface: browser extension chats appear in the app | yes | unknown | unknown | built | not verified |  |
+| [CAP-synchronization-and-continuity-25](#cap-synchronization-and-continuity-25) | Account skills and plugins sync into the coding tool | yes | partly | unknown | partly built | not verified |  |
+| [CAP-synchronization-and-continuity-26](#cap-synchronization-and-continuity-26) | Admin controls for Remote Control and trusted devices | yes | yes | unknown | partly built | not verified |  |
+| [CAP-synchronization-and-continuity-27](#cap-synchronization-and-continuity-27) | Move or import conversations between accounts | yes | partly | partly | partly built | code inspected only |  |
+| [CAP-synchronization-and-continuity-28](#cap-synchronization-and-continuity-28) | Import chat history and memory from other AI apps | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-synchronization-and-continuity-01 Chat history follows the account
 
 Chats started on one device appear, with full history, on the same account on other devices, and a follow-up on one shows on the others.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (chat); the catalogue shows it only for the Education page and the Chrome panel: partly**
   - [https://support.claude.com/en/articles/11139144-use-claude-for-education-at-your-university](https://support.claude.com/en/articles/11139144-use-claude-for-education-at-your-university): Sign in on web, desktop, iOS or Android and conversations carry over. Plans: Education. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app](https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app): Sidebar lists recent chats newest first and syncs across devices. Apps: ios, android.
   - [https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience](https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience): History syncs across devices. Apps: ios, android.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13594961](https://support.google.com/gemini/answer/13594961) (checked 2026-12-07): With History on, chats are saved to the Google Account's Gemini History and the same Recent list appears in web and mobile; no page states cross-device sync in those words. Plans: Personal account.
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Pinned and recent chats are described identically for the web app and the mobile app. Plans: Personal account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock; docs/product/requirements.md section 4.1). Chats, messages and their versions in the signed-in Cloud domain converge across Web, Mobile Cloud and Desktop Cloud. Surface caches are replicas of the account copy.
 
@@ -82,12 +89,16 @@ Chats started on one device appear, with full history, on the same account on ot
 
 Profile, instructions, theme and similar settings saved on the account apply on every device.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001274-chatgpt-voice](https://help.openai.com/en/articles/20001274-chatgpt-voice): The audio and video sharing choice applies across devices. This shows one setting that follows the account; no page lists all settings. Plans: Free, Plus, Pro. Apps: web, ios, android.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/13278668](https://support.google.com/gemini/answer/13278668) (checked 2026-12-07): The sign-in page does not say whether settings sync across devices. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock (settings, profile instructions and personalization)). Settings and personalization in the account Cloud domain converge across Web, Mobile Cloud and Desktop Cloud. Device-only settings (permissions, local folders, local model downloads) stay on the device.
 
@@ -113,12 +124,16 @@ Profile, instructions, theme and similar settings saved on the account apply on 
 
 Saved memories are available on every device, with controls to view and delete them.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/12138966-release-notes](https://support.claude.com/en/articles/12138966-release-notes): Memory from chat history became available to all plans including Free in March 2026. The page does not say it follows the account across devices. Plans: All plans. Apps: web, desktop, ios, android.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web, mobile, Mac, Windows, Chrome, watch): yes**
+  - [https://support.google.com/gemini/answer/16598469](https://support.google.com/gemini/answer/16598469) (checked 2026-12-07): Memory of past chats applies in the mobile and web apps, Gemini on macOS, Windows and Chrome and on smartwatches, with a Memory switch under Personal Intelligence and deletion through Activity. Plans: Personal account, 18+, Keep Activity on.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock; docs/product/requirements.md line 1524). Cloud memory is part of the account Cloud domain and converges on the Cloud surfaces. Local-only sensitive data is never absorbed into synced memory.
 
@@ -144,12 +159,17 @@ Saved memories are available on every device, with controls to view and delete t
 
 Projects and generated artifacts open on any signed-in device and outside the chat that made them.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork projects): partly**
   - [https://support.claude.com/en/articles/14116274-organize-your-tasks-with-projects-in-claude-cowork](https://support.claude.com/en/articles/14116274-organize-your-tasks-with-projects-in-claude-cowork): Cowork projects are saved to the Claude account so they follow across devices. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app and Gemini Notebook: partly**
+  - [https://support.google.com/gemini/answer/16972047](https://support.google.com/gemini/answer/16972047) (checked 2026-12-07): Notebook changes sync between Gemini Apps and Gemini Notebook, and notebooks are available in both the web and mobile apps. Plans: Not stated.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Shared Canvas links open only at gemini.google.com, not in the Gemini mobile app. Plans: All plans.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock). Projects, Cloud files and artifacts converge across the Cloud surfaces.
 
@@ -175,13 +195,17 @@ Projects and generated artifacts open on any signed-in device and outside the ch
 
 Pins set on one device show on the others.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **Codex and ChatGPT desktop/iOS: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Aug 20, 2026: pins stay in sync across ChatGPT desktop and iOS on the same Codex account; Android not included. Apps: desktop, ios.
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): Pinned chats sync across the desktop app and iOS (rolling out). Apps: desktop, ios.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Pins, stars and archive state are part of conversation metadata and converge across Cloud surfaces.
 
@@ -207,12 +231,16 @@ Pins set on one device show on the others.
 
 A half-written message is saved per chat and restored, including on another device.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (proposed; source: AGI ledger S90.07 (no competitor page in the catalogue)). A half-written composer message survives reload and offline, and in the Cloud domain follows the user to other devices.
 
@@ -238,12 +266,16 @@ A half-written message is saved per chat and restored, including on another devi
 
 Changes made offline are queued and merged without losing or duplicating data. Deletions reach other devices and are not recreated.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: AGI ledger S90.16, S90.19, S90.21, S90.23). Sync pushes carry a base version, conflicts are reconciled, offline changes are queued, and deletions propagate as tombstones. Old clients get an update-required answer, not a parse failure.
 
@@ -269,12 +301,16 @@ Changes made offline are queued and merged without losing or duplicating data. D
 
 A person can reach the same account on a new device, for example by an emailed link or code.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account): Continue with email sends a login link; opening it on another device shows a verification code to enter on the original device. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10471989-openai-account-sharing-policy](https://help.openai.com/en/articles/10471989-openai-account-sharing-policy): An account is for one individual; using it on multiple devices is fine, usage limits may apply.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13278668](https://support.google.com/gemini/answer/13278668) (checked 2026-12-07): Signing in with a Google Account unlocks saved history and more features on any device. Plans: Personal (13+ or local age), work (18+, qualifying Workspace) or school.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock (one account, one entitlement)). One account signs in on every surface and device. Sign-in needs no payment. Free local inference works without a paid plan; any sign-in requirement for it is a separate decision.
 
@@ -299,13 +335,17 @@ A person can reach the same account on a new device, for example by an emailed l
 
 One control ends the account's sign-in on every browser, phone, desktop app and coding tool.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10310342-how-do-i-log-out-of-all-active-sessions](https://support.claude.com/en/articles/10310342-how-do-i-log-out-of-all-active-sessions): Settings > Account > Log Out signs the account out on every browser, mobile device, desktop app, Claude Code and tools like Chrome and Slack; API keys are unaffected. Apps: web, desktop, ios, android, cli, chrome, slack.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001257-managing-active-sessions-in-chatgpt](https://help.openai.com/en/articles/20001257-managing-active-sessions-in-chatgpt): Log out ends a chosen session; Log out of all sessions also ends the current one and can take up to 30 minutes. Plans: All plans. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/9243857-how-do-i-log-out-of-all-of-my-devices](https://help.openai.com/en/articles/9243857-how-do-i-log-out-of-all-of-my-devices): Settings, Security, Log out all ends the current session now and others within 30 minutes. Apps: web.
+- **Google Account security page (account-level, applies to Gemini on every device): no**
+  - [https://support.google.com/accounts/answer/3067630](https://support.google.com/accounts/answer/3067630) (checked 2026-12-07): For a personal account Google's page describes signing out one device or session at a time under Manage all devices, with no single sign out of everything; Workspace admins have a separate sign-out-user tool. Plans: All Google Accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md says parity is measured by revocation). A person can see active sessions and end one or all, and the end reaches every surface including CLI, VS Code and Chrome. The account revokes at once and pairings stop working.
 
@@ -331,13 +371,17 @@ One control ends the account's sign-in on every browser, phone, desktop app and 
 
 A plan bought once works on every device and surface of that account.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience](https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience): One account and subscription work on all devices. Apps: ios, android.
   - [https://help.openai.com/en/articles/20001043-how-do-i-avoid-being-charged-twice-if-i-subscribe-to-chatgpt-on-ios-android-and-the-web](https://help.openai.com/en/articles/20001043-how-do-i-avoid-being-charged-twice-if-i-subscribe-to-chatgpt-on-ios-android-and-the-web): Apple, Google Play and web subscriptions are billed and canceled separately; sign in with the same account to reuse a plan. Plans: Go, Plus, Pro. Apps: ios, android, web.
+- **Google AI plans: unknown**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): Plans are sold per Google account and Pro lists family sharing; an explicit statement that one plan works on every device was not found. Plans: Plus, Pro, Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock; docs/product/commercial.md). One AGI Subscription system gives entitlements, usage and limits on every app. No separate subscription per surface.
 
@@ -363,13 +407,18 @@ A plan bought once works on every device and surface of that account.
 
 Long tasks run on the provider's servers, follow the account across devices and keep going when the laptop closes.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): yes**
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Cowork sessions run on Anthropic servers, follow the account across devices and keep working while away; local files, browser and computer need the desktop app open. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android.
   - [https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile): Work runs on servers so it continues when the laptop closes; same sessions and files across devices. Plans: Pro, Max, Ultra. Apps: web, desktop, ios, android.
 - **ChatGPT (Work Cloud): yes**
   - [https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex): Cloud Work chats sync across web, mobile and desktop; local Work runs on the computer. Plans: Paid plans. Apps: web, ios, android, desktop.
+- **Gemini app Tasks and Deep Research: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Gemini continues a task if you close your device by using a remote browser on mobile, but scheduled runs do not run while the device is off and a local Chrome run needs the device awake. Plans: Personal account, 18+, History on; not EEA, Switzerland, UK or Nigeria.
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): You can leave a Deep Research chat while it runs and get a notification when the report is ready. Plans: Signed in, 18+.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 (Cloud routine, Dispatch); docs/product/definition.md). Cloud tasks run server-side, show on every device, and continue after the device closes. The task says clearly what runs in the cloud and what needs a device.
 
@@ -395,7 +444,7 @@ Long tasks run on the provider's servers, follow the account across devices and 
 
 The user picks whether new work is cloud-coordinated (continuable elsewhere) or stays on the computer. An offline computer can fall back to a cloud container.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
@@ -403,6 +452,10 @@ The user picks whether new work is cloud-coordinated (continuable elsewhere) or 
   - [https://learn.chatgpt.com/docs/get-started-with-work.md](https://learn.chatgpt.com/docs/get-started-with-work.md): With Work Cloud and local computer access, a Cloud task started on desktop continues on mobile or web; the laptop must stay online for steps needing its files. Plans: Enterprise, Edu. Apps: desktop, web, ios, android.
   - [https://learn.chatgpt.com/docs/reference/troubleshooting.md](https://learn.chatgpt.com/docs/reference/troubleshooting.md): If the computer is offline, a synced turn may run in a cloud container without local files; turning off local access lets new turns use Work Cloud only. Apps: desktop.
   - [https://help.openai.com/en/articles/20001548-agent-security-and-local-work-sync-in-chatgpt](https://help.openai.com/en/articles/20001548-agent-security-and-local-work-sync-in-chatgpt): New Work tasks started on desktop can continue on web or mobile; steps needing local files still need the computer online; existing tasks are not migrated. Plans: Enterprise, Business. Apps: desktop, web, ios, android.
+- **Gemini app Tasks: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks use a local Chrome browser and may switch to a remote browser when the device is unavailable (mobile only); there is no explicit cloud-or-local picker. Plans: Personal account, 18+, History on.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock (explicit provenance-preserving handoff)). Where a task runs (device, our servers, outside service) is shown before it starts and when it continues elsewhere. Moving from local to cloud is an explicit handoff with a preview. A fall-back to cloud never happens silently from Local mode.
 
@@ -428,7 +481,7 @@ The user picks whether new work is cloud-coordinated (continuable elsewhere) or 
 
 A phone or another browser follows and steers a coding session that keeps running on the person's own computer, with files and tools staying local.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (reached through claude.ai/code and the Claude phone app): yes**
   - [https://code.claude.com/docs/en/remote-control.md](https://code.claude.com/docs/en/remote-control.md): Connects claude.ai/code or the Claude iOS/Android app to a session on your machine; execution and files stay local; reconnects after sleep or network drops. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli, web, ios, android, ide, desktop.
@@ -436,6 +489,25 @@ A phone or another browser follows and steers a coding session that keeps runnin
 - **Codex (inside the ChatGPT apps): yes**
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): The Codex tab or Remote tab in the ChatGPT mobile app, or another desktop app, drives chats on a connected host using that host's projects, files, plugins, Computer Use and sandbox. Apps: ios, android, desktop.
   - [https://learn.chatgpt.com/docs/mobile.md](https://learn.chatgpt.com/docs/mobile.md): Start tasks on Cloud or a connected Mac or Windows PC, follow progress, send instructions, approve commands and review changed files. Apps: ios, android.
+- **Antigravity App and CLI Remote Control (coding tools): yes**
+  - [https://antigravity.google/docs/remote-control](https://antigravity.google/docs/remote-control) (checked 2026-12-07): After enabling Remote Control in the app or with /remote-control in the CLI, a browser, including a phone, can view and steer sessions while tasks and shell commands keep running on the user's own machine. Plans: Account or organization policy; tiers not stated.
+
+**All three leaders have this; AGI has it off by decision.** The owner decides whether the decision stands.
+
+**AGI status as of 2026-12-12: off by decision.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A user cannot pair a phone to follow and steer a computer session; the feature is labelled Coming soon.
+
+Entry point: none (every entry point refuses until the founder switches it on) Size of the work: large.
+
+- web: refused by the server while REMOTE_CONTROL_RELEASE_STATE is coming_soon
+- mobile: hidden
+- desktop: Coming soon label
+- cli: missing (S110.21)
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `packages/contracts/types/src/remote-control-release.ts:17`; `docs/decisions/2026-12-01-free-and-plan-limits.md:74`; `d76b060226`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 303 (owner decision 2026-10-22); docs/product/requirements.md section 20 (Dispatch)). A paired phone or browser can follow and steer sessions on the person's own computer. Execution, files and approvals stay on that computer. Remote Control comes with paid plans only.
 
@@ -462,12 +534,19 @@ A phone or another browser follows and steers a coding session that keeps runnin
 
 A phone or other client is paired with a computer by scanning a QR code or entering a code, per device pair, and the pairing can be removed from either side.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/remote-control.md](https://code.claude.com/docs/en/remote-control.md): Open the URL, scan the QR code, or find the session in the app's Code tab marked by a computer icon with a green dot. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, ios, android, cli.
 - **Codex (in ChatGPT): yes**
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): On the host, Settings > Connections > Control this Mac or PC > Set up shows a QR code; pair each phone with each host; connections unused since June 8 2026 need re-pairing. Apps: desktop, ios, android.
+- **Gemini app on phone, Mac and Chrome: unknown**
+  - [https://support.google.com/gemini/answer/16596215](https://support.google.com/gemini/answer/16596215) (checked 2026-12-07): The tasks page describes the phone using a remote browser or the Mac and Chrome using a local one and describes no QR or code pairing. Plans: Google AI subscription tiers.
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): The permissions page lists settings for mobile, web and Mac and mentions no device pairing; check Settings in the Mac app and phone app. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; AGI ledger S68.22, S68.23). Pairing is explicit, per device, shows the device name, and is revocable from either side with immediate effect. Signing out turns off Remote Control but keeps pairings.
 
@@ -493,13 +572,17 @@ A phone or other client is paired with a computer by scanning a QR code or enter
 
 The person sees which of their computers are available, with name, platform, status and what each can host, and is told what offline means.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/remote-control.md](https://code.claude.com/docs/en/remote-control.md): Failures show reasons like taken over, archived elsewhere or deleted, with reconnect via /remote-control. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
 - **Codex (in ChatGPT): yes**
   - [https://learn.chatgpt.com/docs/mobile.md](https://learn.chatgpt.com/docs/mobile.md): The mobile task list shows active tasks in Cloud and on connected computers and when input is needed. Apps: ios.
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): Keep-awake setting; Mac laptop needs lid open with power or external display; Sleep stops access. Apps: desktop.
+- **Antigravity Remote Control dashboard (web): partly**
+  - [https://antigravity.google/docs/remote-control](https://antigravity.google/docs/remote-control) (checked 2026-12-07): The dashboard has an instance switcher of named machines, each able to host an app session, CLI session or headless daemon, and the page notes a machine may be missing when asleep or offline; platform labels and status indicators are not described. Plans: Account or organization policy; tiers not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; AGI ledger S68.19, S68.20, S68.21, S68.25). Each paired machine shows as a card with name, platform, status and what it can host (local models, browser, MCP, computer use, code sessions). Offline states explain the consequence.
 
@@ -525,13 +608,17 @@ The person sees which of their computers are available, with name, platform, sta
 
 The person sends a task from the phone, and it starts as a session on the paired desktop.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/remote-control.md](https://code.claude.com/docs/en/remote-control.md): Dispatch: pair the Claude mobile app with Desktop to hand off a task that spawns a Desktop session. Status listed as deprecated; table says not available to new users. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: ios, android, desktop.
   - [https://code.claude.com/docs/en/overview.md](https://code.claude.com/docs/en/overview.md): Message a task from the phone and open the Desktop session it creates. Apps: ios, android, desktop.
 - **Codex (in ChatGPT): partly**
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): Start or continue chats, steer, answer questions, approve commands, review outputs and switch hosts (rolling out). The page does not use the word Dispatch. Apps: ios, android, desktop.
+- **Gemini app Tasks: unknown**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks work in the mobile, Mac and web apps; sending a task from a phone to start on a paired Mac is not described. Plans: Personal account, 18+, History on.
+
+**AGI status as of 2026-12-07: off by decision.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: off by decision.
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 (Dispatch from mobile/web to Desktop; Mobile v1 only needs readiness)). A task sent from mobile or web runs on the paired desktop under that desktop's approvals; the result returns to the phone.
 
@@ -557,13 +644,17 @@ The person sends a task from the phone, and it starts as a session on the paired
 
 A session that ran in the cloud is brought to a local terminal or desktop so work continues there.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/claude-code-on-the-web.md](https://code.claude.com/docs/en/claude-code-on-the-web.md): claude --teleport, /teleport or Open in > Terminal pulls a cloud session and its branch local; needs clean git state, same repo, pushed branch and same account. Apps: cli, web, desktop.
   - [https://code.claude.com/docs/en/overview.md](https://code.claude.com/docs/en/overview.md): claude --teleport pulls a web or mobile session into the terminal; needs a claude.ai subscription. Plans: claude.ai subscription. Apps: cli, web.
 - **Codex: partly**
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): Hand off a chat between hosts: cloud handoff unsupported. Apps: desktop.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; AGI ledger S68.17, S110.23). A cloud coding session can be opened in CLI, Desktop and VS Code, with the branch brought in after review.
 
@@ -589,13 +680,17 @@ A session that ran in the cloud is brought to a local terminal or desktop so wor
 
 The person hands a local coding session to a cloud runner, seeing what moves, and it continues there.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/desktop.md](https://code.claude.com/docs/en/desktop.md): Open in Cloud continues the session as a cloud session with the conversation carried as a summary; not possible for SSH or WSL sessions. Apps: desktop.
   - [https://code.claude.com/docs/en/glossary.md](https://code.claude.com/docs/en/glossary.md): --cloud sends a local task to the cloud. Apps: cli.
 - **Codex: no**
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): Hand off a chat between hosts; cloud handoff unsupported. Apps: desktop.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock (payload preview, secret scanning, consent)). A local session is handed to cloud execution only after a review of files, context and environment, with consent, and creates a new destination record. Never silent.
 
@@ -621,13 +716,17 @@ The person hands a local coding session to a cloud runner, seeing what moves, an
 
 The person moves a running chat and its Git state to another connected computer from the chat footer.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **Codex (in ChatGPT): yes**
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): From the chat footer choose a destination host and Hand off; Git state moves via a worktree; needs a matching saved project; interrupts a running response; cloud handoff unsupported. Apps: desktop.
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): Moves a chat and its Git state between your computer and a connected remote host, creating or reusing a worktree on the destination. Apps: desktop, ios.
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity (one competitor only); AGI ledger S68.13). A developer session can be moved between hosts with the same session ID, worktree and branch, as an explicit action.
 
@@ -653,7 +752,7 @@ The person moves a running chat and its Git state to another connected computer 
 
 Local coding sessions are shared between the terminal, the desktop app and the editor for the same folder.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/overview.md](https://code.claude.com/docs/en/overview.md): /desktop continues the current session in the Desktop app for visual diff review; macOS and x64 Windows, claude.ai subscription. Plans: claude.ai subscription. Apps: cli, desktop.
@@ -661,6 +760,11 @@ Local coding sessions are shared between the terminal, the desktop app and the e
   - [https://code.claude.com/docs/en/sessions.md](https://code.claude.com/docs/en/sessions.md): Desktop app, claude.ai/code and VS Code each keep their own list; desktop can resume CLI sessions. Apps: desktop, web, ide, cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/developer-settings.md](https://learn.chatgpt.com/docs/developer-settings.md): Desktop app and IDE extension in the same project share active chats and editor context; chats can continue across both. Apps: desktop, ide.
+- **Gemini CLI with its VS Code companion (not the consumer app): partly**
+  - [https://geminicli.com/docs/ide-integration/](https://geminicli.com/docs/ide-integration/) (checked 2026-12-07): The VS Code companion shares open files, cursor and selection with the CLI and opens diffs in the editor, but the page does not say sessions move between CLI, desktop and IDE. Plans: Not stated.
+  - [https://geminicli.com/docs/cli/tutorials/session-management/](https://geminicli.com/docs/cli/tutorials/session-management/) (checked 2026-12-07): Sessions are resumed from the same CLI by folder with /resume, and the CLI site says Antigravity CLI replaced it for unpaid and Google One users on 2026-06-18. Plans: Not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock (host developer domain)). Desktop Code, CLI and VS Code share session IDs, transcripts, tools, permission decisions and repositories through one host runtime. Resuming appends to the same session ID; forking makes a new one.
 
@@ -686,12 +790,16 @@ Local coding sessions are shared between the terminal, the desktop app and the e
 
 A pending approval, tool activity and turn status show on every attached client, can be answered from any, and notify the user on other devices.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/remote-control.md](https://code.claude.com/docs/en/remote-control.md): Messages, subagent and workflow progress sync across terminal, browser and phone; stopping a task from the device stops it locally. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, ios, android, cli.
 - **Codex (in ChatGPT): yes**
   - [https://learn.chatgpt.com/docs/remote-connections.md](https://learn.chatgpt.com/docs/remote-connections.md): Start or continue chats, steer, answer questions, approve commands, review outputs, diffs and screenshots, get notified. Apps: ios, android, desktop.
+- **Gemini app (mobile, Mac, web): partly**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): The mobile app sends a device notification when a Deep Research report is ready; approving a pending action from another device is not described. Plans: Signed in, 18+.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; AGI ledger S68.08, S68.09, S68.30, S90.18). Approvals, tool activity and finish or failure events reach every attached client and notify the user. The user can stop a run from any client.
 
@@ -717,13 +825,18 @@ A pending approval, tool activity and turn status show on every attached client,
 
 After a network drop or restart, clients reconnect and show the same state; sessions can be resumed or forked.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/remote-control.md](https://code.claude.com/docs/en/remote-control.md): Server mode gives up after about 10 minutes offline; 403 retries up to three minutes; reconnects after sleep or network drops. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli.
   - [https://code.claude.com/docs/en/glossary.md](https://code.claude.com/docs/en/glossary.md): Sessions can be resumed with claude -c, forked with --fork-session; /clear starts new while old stays in /resume. Apps: cli.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): iOS release: reliable task reconnect after returning or Face ID unlock. Apps: ios.
+- **Antigravity App and CLI (coding tools): yes**
+  - [https://antigravity.google/docs/remote-control](https://antigravity.google/docs/remote-control) (checked 2026-12-07): The remote web view reconnects by itself after a network drop, background tasks keep running while the host is online, and the daemon restarts after a crash. Plans: Account or organization policy.
+  - [https://antigravity.google/docs/cli/conversations/](https://antigravity.google/docs/cli/conversations/) (checked 2026-12-07): /resume reopens past conversations in the current directory and /fork copies one into a new session. Plans: Not stated.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity; AGI ledger S68.26, S90.15). A dropped stream resumes from a sequence cursor without duplicates; local sessions resume under the same session ID.
 
@@ -749,12 +862,16 @@ After a network drop or restart, clients reconnect and show the same state; sess
 
 The operating system offers to continue the open chat on the other Apple device.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Continue a ChatGPT conversation between iPhone and Mac through Handoff. Apps: desktop, ios.
+- **Gemini app for Mac and iPhone: unknown**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): The Mac app help page does not mention Apple Handoff or chat sync with iPhone. Plans: Personal or Workspace account.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (inferred; source: competitor parity (one competitor only)). Where the platform provides a continuity feature, a signed-in Cloud chat can be continued on the other device from it.
 
@@ -780,12 +897,16 @@ The operating system offers to continue the open chat on the other Apple device.
 
 Chats started in the browser extension side panel show in the main app history and open on other devices.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork side panel in Chrome): yes**
   - [https://support.claude.com/en/articles/12902405-claude-in-chrome-troubleshooting](https://support.claude.com/en/articles/12902405-claude-in-chrome-troubleshooting): Conversations save to history and reopen on other devices. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: chrome.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini in Chrome: unknown**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): A Chrome side panel exists (2026-01-28 note); whether its chats appear in the app history is not stated. Plans: US Pro and Ultra (preview).
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md, Continuity And Reuse Lock (provenance-eligible Chrome Managed Cloud; browser-task state)). Chrome Managed Cloud chats join the account Cloud domain; browser-task state stays browser-scoped unless the user moves it.
 
@@ -811,13 +932,17 @@ Chats started in the browser extension side panel show in the main app history a
 
 Skills and plugins saved on the account load into the terminal tool signed in with the same account.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude to Claude Code: yes**
   - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude): Claude Code signed in with the same account lists synced skills; one-way, checks about every 10 minutes. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: cli.
   - [https://support.claude.com/en/articles/13837440-use-plugins-in-claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude): Installed and org-distributed plugins sync to Claude Code at each start for Claude-account sign-ins. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: cli, web, desktop.
 - **ChatGPT to Codex (comparison note only): partly**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Skills and plugins installed on the account are available in CLI and VS Code through the same account, subject to workspace policy.
 
@@ -843,12 +968,19 @@ Skills and plugins saved on the account load into the terminal tool signed in wi
 
 Admins can turn Remote Control off for the organization or require verified devices.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/desktop.md](https://code.claude.com/docs/en/desktop.md): Settings > Code toggle makes new sessions connect automatically unless managed remoteControlAtStartup is false. Apps: desktop.
 - **Codex (enterprise): yes**
   - [https://learn.chatgpt.com/docs/enterprise/managed-configuration.md](https://learn.chatgpt.com/docs/enterprise/managed-configuration.md): Users can pick up work from another device by remote control; admins can disable it with allow_remote_control=false, which does not disable SSH remote connections. Plans: Enterprise. Apps: desktop.
+- **Workspace admin console for the Gemini app and Gemini tasks: unknown**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app) (checked 2026-12-07): The admin overview covers service on/off, history, Chrome and blocking the mobile app through device management, with no remote-control or trusted-device setting. Plans: Workspace editions.
+  - [https://support.google.com/gemini/answer/16596215](https://support.google.com/gemini/answer/16596215) (checked 2026-12-07): Tasks are limited to personal accounts, so a Workspace admin switch for them is not described; check Admin console, Generative AI, Gemini app. Plans: Personal accounts 18+.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Organization admins can disable Remote Control and require verified devices. The switch is enforced server-side.
 
@@ -874,12 +1006,17 @@ Admins can turn Remote Control off for the organization or require verified devi
 
 Export from one account and bring into another, or migrate a personal account into an organization.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization](https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization): Bring what you can moves chats, artifacts, projects, files and memory into the organization account; same email required. Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/9106926-transfer-exported-conversations-between-chatgpt-accounts](https://help.openai.com/en/articles/9106926-transfer-exported-conversations-between-chatgpt-accounts): Accounts cannot be merged; export and upload conversations.json into a new chat as reference only, not as sidebar history. Plans: Free, Plus, Pro, Edu. Apps: web, ios, android.
+- **Gemini app (web): partly**
+  - [https://support.google.com/gemini/answer/16868299](https://support.google.com/gemini/answer/16868299) (checked 2026-12-07): Memory and chat history can be imported from ChatGPT and Claude exports (zip up to 5 GB, 5 per day); moving chats from one Gemini account to another is not described. Plans: Personal account, 18+; not EEA, Switzerland, UK.
+  - [https://support.google.com/gemini/answer/16920332](https://support.google.com/gemini/answer/16920332) (checked 2026-12-07): Gemini chats export through Google Takeout. Plans: Personal account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; AGI ledger S90.10, S90.22). A person can export and import history, including from other products, and a personal account can move into an organization with a preview of what moves.
 
@@ -899,6 +1036,23 @@ Export from one account and bring into another, or migrate a personal account in
 2. A move to an organization lists what moves before it starts.
 
 **Verification: code inspected only.** Ledger rows.
+
+## CAP-synchronization-and-continuity-28 Import chat history and memory from other AI apps
+
+Upload another assistant's export (zip) or paste a memory summary so past chats and preferences arrive in the new product, with imports marked and removable as a batch.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **claude.ai: unknown**
+  - no official page found
+- **chatgpt.com: unknown**
+  - no official page found
+- **Gemini app (web): yes**
+  - [https://support.google.com/gemini/answer/16868299](https://support.google.com/gemini/answer/16868299) (checked 2026-12-07): Memory import and full chat-history import from ChatGPT and Claude exports; imported chats show with an icon, are searchable, and deleting an import entry removes that zip's chats. Plans: Free and paid; personal account, 18+; not EEA, Switzerland, UK.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

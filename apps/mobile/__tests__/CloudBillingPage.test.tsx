@@ -204,7 +204,7 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     Object.assign(mockFeatures, { billing: true });
     Object.assign(mockTierState, {
       tier: 'free',
-      billingTier: 'pro',
+      billingTier: 'premium',
       billingStatus: 'past_due',
       billingSource: 'stripe',
     });
@@ -243,7 +243,7 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     Object.assign(mockFeatures, { billing: true });
     Object.assign(mockTierState, {
       tier: 'free',
-      billingTier: 'pro',
+      billingTier: 'premium',
       billingStatus: 'past_due',
       billingSource: 'stripe',
     });
@@ -263,7 +263,7 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
     Object.assign(mockFeatures, { billing: true });
     Object.assign(mockTierState, {
       tier: 'free',
-      billingTier: 'pro',
+      billingTier: 'premium',
       billingStatus: 'past_due',
       billingSource: 'apple',
     });
@@ -353,21 +353,21 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
   it('shows a canceled recorded plan without granting paid feature status', () => {
     Object.assign(mockTierState, {
       tier: 'free',
-      billingTier: 'pro',
+      billingTier: 'premium',
       billingStatus: 'canceled',
     });
     useChatAppModeStore.setState({ appMode: 'cloud' });
 
     const { getAllByText, getByText } = render(<CloudBillingScreen />);
 
-    expect(getByText(`${getBillingPlanPricing('pro').label} plan`)).toBeTruthy();
+    expect(getByText(`${getBillingPlanPricing('premium').label} plan`)).toBeTruthy();
     expect(getAllByText(/Canceled/i).length).toBeGreaterThan(0);
   });
 
   it('does not advertise a billing-management action while mobile billing is disabled', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
     });
     useChatAppModeStore.setState({ appMode: 'cloud' });
@@ -422,8 +422,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
 
   it('blocks plan changes owned by Web and links to the correct management surface', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'stripe',
     });
@@ -447,8 +447,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
 
   it('says a web-billed plan is managed where it was started, without sending anyone to buy on the web', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'stripe',
     });
@@ -465,8 +465,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
 
   it('keeps the outside-the-app line off a plan the store bills', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'apple',
     });
@@ -480,8 +480,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
 
   it('offers invoices only for a plan billed on the web', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'apple',
     });
@@ -497,8 +497,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
 
   it('blocks a store-sourced subscription without claiming a store AGI has no listing on', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'apple',
     });
@@ -529,8 +529,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
 
   it('tells a store subscriber that deleting the app does not cancel the plan', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'google',
     });
@@ -552,8 +552,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
       .spyOn(releaseState, 'storeSubscriptionManagementUrl')
       .mockReturnValue('https://play.google.com/store/account/subscriptions');
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'google',
     });
@@ -577,8 +577,8 @@ describe('Cloud Billing screen, Local-mode-blocked tier refresh (2026-07-05)', (
   it('keeps the uninstall line off web plans and plans already set to end', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'stripe',
     });
@@ -681,14 +681,14 @@ describe('buying and changing plans in the app', () => {
     const state = iapState();
     const screen = renderWith(state);
 
-    for (const label of (['basic', 'pro', 'max', 'max_15x'] as const).map(
+    for (const label of (['basic', 'premium', 'max', 'ultra'] as const).map(
       (tier) => getBillingPlanPricing(tier).label,
     )) {
       expect(screen.getByLabelText(`${label} · monthly`)).toBeTruthy();
     }
-    expect(screen.getByText('price:subscription_pro_monthly')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(`${getBillingPlanPricing('pro').label} · monthly`));
-    expect(state.purchase).toHaveBeenCalledWith('subscription_pro_monthly');
+    expect(screen.getByText('price:subscription_premium_monthly')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(`${getBillingPlanPricing('premium').label} · monthly`));
+    expect(state.purchase).toHaveBeenCalledWith('subscription_premium_monthly');
   });
 
   it('states auto-renewal and links Terms and Privacy wherever a plan can be bought', () => {
@@ -720,27 +720,27 @@ describe('buying and changing plans in the app', () => {
       iapState({ priceFor: () => ({ label: null, currency: null, offerToken: null }) }),
     );
 
-    const row = screen.getByLabelText(`${getBillingPlanPricing('pro').label} · monthly`);
+    const row = screen.getByLabelText(`${getBillingPlanPricing('premium').label} · monthly`);
     expect(row.props.accessibilityState.disabled).toBe(true);
     expect(screen.queryByText(/\$\s?\d/)).toBeNull();
   });
 
   it('marks the current plan and labels each other plan as an upgrade or a downgrade', () => {
-    holdStorePlan('pro');
+    holdStorePlan('premium');
     const state = iapState();
     const screen = renderWith(state);
 
     expect(
-      screen.getByLabelText(`${getBillingPlanPricing('pro').label} · monthly`).props
+      screen.getByLabelText(`${getBillingPlanPricing('premium').label} · monthly`).props
         .accessibilityState.disabled,
     ).toBe(true);
     expect(screen.getByText('Current plan')).toBeTruthy();
     expect(screen.getByText('Downgrade · price:subscription_basic_monthly')).toBeTruthy();
     expect(screen.getByText('Upgrade · price:subscription_max_monthly')).toBeTruthy();
-    expect(screen.getByText('Upgrade · price:subscription_max_15x_monthly')).toBeTruthy();
+    expect(screen.getByText('Upgrade · price:subscription_ultra_monthly')).toBeTruthy();
     expect(
       screen.getByText(
-        `Upgrades start right away; downgrades start at renewal, and you keep ${getBillingPlanPricing('pro').label} until then.`,
+        `Upgrades start right away; downgrades start at renewal, and you keep ${getBillingPlanPricing('premium').label} until then.`,
       ),
     ).toBeTruthy();
 
@@ -750,8 +750,8 @@ describe('buying and changing plans in the app', () => {
 
   it('tells an Android buyer a downgrade is immediate when the server sets it that way', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'google',
     });
@@ -775,22 +775,22 @@ describe('buying and changing plans in the app', () => {
   });
 
   it('shows a downgrade the store has scheduled and when it starts', () => {
-    holdStorePlan('pro');
+    holdStorePlan('premium');
     const screen = renderWith(iapState({ scheduledProductKey: 'subscription_basic_monthly' }));
 
     expect(screen.getByText('Changing to Basic at renewal')).toBeTruthy();
   });
 
   it('confirms a deferred downgrade without claiming the plan already changed', () => {
-    holdStorePlan('pro');
+    holdStorePlan('premium');
     const screen = renderWith(
       iapState({
         lastResult: {
           success: true,
           kind: 'subscription',
-          productKey: 'subscription_pro_monthly',
+          productKey: 'subscription_premium_monthly',
           status: 'already_processed',
-          planTier: 'pro',
+          planTier: 'premium',
           scheduledPlanTier: 'basic',
         },
       }),
@@ -821,7 +821,7 @@ describe('buying and changing plans in the app', () => {
   });
 
   it('sells top-ups in the app when the catalog returns them', () => {
-    holdStorePlan('pro');
+    holdStorePlan('premium');
     const state = iapState();
     const screen = renderWith(state);
 
@@ -846,12 +846,12 @@ describe('buying and changing plans in the app', () => {
 
   it('shows a purchase the store is holding as waiting, and asks before sending a second request', () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const state = iapState({ awaitingApproval: new Set(['subscription_pro_monthly']) });
+    const state = iapState({ awaitingApproval: new Set(['subscription_premium_monthly']) });
     const screen = renderWith(state);
 
     expect(screen.getByText('Waiting for the store')).toBeTruthy();
     expect(screen.getByText('Waiting for approval')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(`${getBillingPlanPricing('pro').label} · monthly`));
+    fireEvent.press(screen.getByLabelText(`${getBillingPlanPricing('premium').label} · monthly`));
 
     expect(state.purchase).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
@@ -864,8 +864,8 @@ describe('buying and changing plans in the app', () => {
 
   it('does not sell a second subscription to a plan billed somewhere else', () => {
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'stripe',
     });
@@ -960,8 +960,8 @@ describe('MOBILE-037, the Upgrade row never fails after the tap', () => {
   it('mounts no plan sheet before or after the row is pressed while another platform owns the plan', () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'stripe',
     });
@@ -1037,8 +1037,8 @@ describe('web billing links outside the US App Store and on Android', () => {
   it('names where a web-billed plan is managed without a link or portal', () => {
     Object.assign(mockFeatures, { billing: true });
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'stripe',
     });
@@ -1058,7 +1058,7 @@ describe('web billing links outside the US App Store and on Android', () => {
   });
 
   it.each([
-    ['pro', 'Included with your account', 'By your organization'],
+    ['premium', 'Included with your account', 'By your organization'],
     ['team', 'By your organization', 'Included with your account'],
   ])('names who bills a %s plan given without a purchase', (planTier, shown, hidden) => {
     Object.assign(mockFeatures, { billing: true });
@@ -1084,7 +1084,7 @@ describe('web billing links outside the US App Store and on Android', () => {
     });
 
     it.each([
-      ['pro', 'manual'],
+      ['premium', 'manual'],
       ['team', 'manual'],
     ])('shows no renewal or end date for a %s plan from %s billing', (planTier, source) => {
       Object.assign(mockTierState, {
@@ -1105,8 +1105,8 @@ describe('web billing links outside the US App Store and on Android', () => {
 
     it('keeps the end date of a plan given without a purchase once it is set to end', () => {
       Object.assign(mockTierState, {
-        tier: 'pro',
-        billingTier: 'pro',
+        tier: 'premium',
+        billingTier: 'premium',
         billingStatus: 'active',
         billingSource: 'manual',
         billingPeriodEnd: PERIOD_END,
@@ -1121,8 +1121,8 @@ describe('web billing links outside the US App Store and on Android', () => {
 
     it('keeps the renewal line for a plan bought on the web', () => {
       Object.assign(mockTierState, {
-        tier: 'pro',
-        billingTier: 'pro',
+        tier: 'premium',
+        billingTier: 'premium',
         billingStatus: 'active',
         billingSource: 'stripe',
         billingPeriodEnd: PERIOD_END,
@@ -1138,8 +1138,8 @@ describe('web billing links outside the US App Store and on Android', () => {
   it('keeps the double-billing warning but drops its web button', () => {
     Object.assign(mockFeatures, { billing: false });
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'stripe',
     });
@@ -1186,8 +1186,8 @@ describe('web billing links outside the US App Store and on Android', () => {
       .mockReturnValue('https://play.google.com/store/account/subscriptions');
     const nameSpy = jest.spyOn(releaseState, 'storeDisplayName').mockReturnValue('Google Play');
     Object.assign(mockTierState, {
-      tier: 'pro',
-      billingTier: 'pro',
+      tier: 'premium',
+      billingTier: 'premium',
       billingStatus: 'active',
       billingSource: 'google',
     });

@@ -211,7 +211,7 @@ describe('filling checkboxes, radio groups and selects in a page form', () => {
         <input type="checkbox" name="newsletter" value="yes" />
         <input type="checkbox" name="terms" value="accepted" checked />
         <input type="radio" name="plan" value="free" checked />
-        <input type="radio" name="plan" value="pro" />
+        <input type="radio" name="plan" value="premium" />
         <select name="region"><option value="us">US</option><option value="eu">EU</option></select>
       </form>`;
     const form = document.querySelector('form') as HTMLFormElement;
@@ -240,13 +240,13 @@ describe('filling checkboxes, radio groups and selects in a page form', () => {
   it('selects the radio whose value matches and leaves every option value alone', async () => {
     const form = seedChoiceForm();
 
-    await callTool({ name: 'subscribe', arguments: { plan: 'pro' } });
+    await callTool({ name: 'subscribe', arguments: { plan: 'premium' } });
 
-    expect(submitted(form)['plan']).toBe('pro');
+    expect(submitted(form)['plan']).toBe('premium');
     const values = Array.from(form.querySelectorAll<HTMLInputElement>('[name="plan"]')).map(
       (radio) => radio.value,
     );
-    expect(values).toEqual(['free', 'pro']);
+    expect(values).toEqual(['free', 'premium']);
   });
 
   it('refuses a radio or select value that matches no option, and submits nothing', async () => {

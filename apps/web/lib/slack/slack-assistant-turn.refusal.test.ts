@@ -79,7 +79,7 @@ vi.mock('@agiworkforce/routing', async (importOriginal) => ({
 const { runSlackAssistantTurn } = await import('./slack-assistant-turn');
 const { ManagedUsageRequestError } = await import('@/lib/services/managed-usage-request-service');
 
-const MODEL = getDefaultModelFor('pro', 'chat');
+const MODEL = getDefaultModelFor('premium', 'chat');
 
 const TEAM_SEAT = {
   plan: 'team',

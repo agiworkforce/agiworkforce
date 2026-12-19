@@ -20,9 +20,9 @@ A person writes a text prompt, picks a video model and the clip's length, shape 
 | [F046-01](F046-01-write-a-prompt-and-pick-the-clip-options.md) | Write a prompt and pick the clip options | built | built | built | n/a | n/a | partly |
 | [F046-02](F046-02-cost-estimate.md) | Cost estimate | built | built | built | n/a | n/a | no |
 | [F046-03](F046-03-progress-and-stop.md) | Progress and stop | built | built | built | n/a | n/a | partly |
-| [F046-04](F046-04-try-again-after-a-failure.md) | Try again after a failure | built | built | built | n/a | n/a | partly |
-| [F046-05](F046-05-clip-library-playback-download-and-share.md) | Clip library, playback, download and share | partly | partly | built | n/a | n/a | built |
-| [F046-06](F046-06-start-from-an-image-or-video.md) | Start from an image or video | built | built | no | n/a | n/a | no |
+| [F046-04](F046-04-try-again-after-a-failure.md) | Try again after a failure | built | built | built | n/a | n/a | built |
+| [F046-05](F046-05-clip-library-playback-download-and-share.md) | Clip library, playback, download and share | partly | partly | built | n/a | n/a | partly |
+| [F046-06](F046-06-start-from-an-image-or-video.md) | Start from an image or video | partly | partly | no | n/a | n/a | no |
 | [F046-07](F046-07-reference-audio-and-frame-rate.md) | Reference audio and frame rate | no | no | no | n/a | n/a | no |
 | [F046-08](F046-08-style-presets-and-templates.md) | Style presets and templates | no | no | no | n/a | n/a | no |
 | [F046-09](F046-09-saved-characters-and-references.md) | Saved characters and references | partly | no | no | n/a | n/a | no |

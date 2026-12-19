@@ -38,7 +38,7 @@ function saveMemory(conversationId: string | null) {
     conversationId,
     model: 'auto',
     requestId: 'request-1',
-    planTier: 'pro',
+    planTier: 'premium',
     surface: 'web',
     killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   });
@@ -117,7 +117,7 @@ describe('Google connector calls', () => {
       conversationId,
       model: 'auto',
       requestId: 'request-2',
-      planTier: 'pro',
+      planTier: 'premium',
       surface: 'web',
       killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     });

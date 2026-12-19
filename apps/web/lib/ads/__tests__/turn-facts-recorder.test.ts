@@ -241,7 +241,7 @@ describe('recordAdTurnFacts: nothing is written for a person who cannot get an a
     expect(databaseFor).not.toHaveBeenCalled();
   });
 
-  it.each(['pro', 'max_15x', 'max_5x'])(
+  it.each(['premium', 'ultra', 'max_5x'])(
     'writes nothing for a person on the %s plan',
     async (planTier) => {
       const { databaseFor } = await recorded({ ...INPUT, planTier });
@@ -272,7 +272,7 @@ describe('recordAdTurnFacts: nothing is written for a person who cannot get an a
 describe('recordAdTurnFacts: a Continue under a condition that skips recording', () => {
   const conditions: Array<[string, Partial<AdTurnFactsInput>, typeof onSwitches]> = [
     ['an opt-out signal', { globalPrivacyControl: true }, onSwitches],
-    ['a plan that is not a candidate', { planTier: 'pro' }, onSwitches],
+    ['a plan that is not a candidate', { planTier: 'premium' }, onSwitches],
     [
       'a house provider that is switched off',
       {},

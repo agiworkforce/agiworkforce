@@ -482,7 +482,7 @@ describe('ModelPickerSheet', () => {
   });
 
   it('offers the same registry-owned Auto modes in AGI Cloud on a paid plan', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     const { getByLabelText } = renderPicker({ modelScope: 'cloud' });
 
     for (const mode of AUTO_MODES) {
@@ -1121,12 +1121,12 @@ describe('ModelPickerSheet', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('shows an upgrade lock (not sign-in) for a Max-only model on a Pro subscription', () => {
+  it('shows an upgrade lock (not sign-in) for a Max-only model on a Premium subscription', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
 
     const maxOnlyForFree = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'free');
-    const maxOnlyForPro = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'pro');
+    const maxOnlyForPro = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'premium');
     const maxOnlyForMax = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'max');
     expect(maxOnlyForFree?.availability).toBe('locked');
     expect(maxOnlyForPro?.availability).toBe('locked');
@@ -1163,9 +1163,9 @@ describe('ModelPickerSheet', () => {
 
   it('shows an Upgrade badge with upgrade a11y strings for tier-locked rows', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
 
-    const maxOnlyModel = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'pro')!;
+    const maxOnlyModel = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'premium')!;
     const screen = renderPicker({ modelScope: 'cloud' });
     revealRow(screen, MAX_ONLY_MODEL);
 
@@ -1180,13 +1180,13 @@ describe('ModelPickerSheet', () => {
 
   it('suppresses the selected checkmark when the selected cloud model is tier-locked', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useModelStore.setState({
       selectedModel: MAX_ONLY_MODEL.id,
       selectedProvider: 'cloud_managed',
     });
 
-    const maxOnlyModel = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'pro')!;
+    const maxOnlyModel = getModelByIdForCloudAccess(MAX_ONLY_MODEL.id, true, 'premium')!;
     const screen = renderPicker({ modelScope: 'cloud' });
     revealRow(screen, MAX_ONLY_MODEL);
 
@@ -1202,9 +1202,9 @@ describe('ModelPickerSheet', () => {
     useModelStore.getState().setModel(MAX_ONLY_MODEL.id);
     expect(useModelStore.getState().selectedModel).toBe(MAX_ONLY_MODEL.id);
 
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
 
-    expect(useModelStore.getState().selectedModel).toBe(getDefaultCloudModelIdForTier('pro'));
+    expect(useModelStore.getState().selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
     expect(useModelStore.getState().selectedProvider).toBe('cloud_managed');
   });
 

@@ -62,7 +62,7 @@ describe('SubscriptionService managed usage periods', () => {
     await SubscriptionService.allocateCreditsForPeriod(
       'user-1',
       'subscription-1',
-      'pro',
+      'premium',
       new Date('2026-01-18T12:00:00.000Z'),
       new Date('2027-01-18T12:00:00.000Z'),
       { db: scopedDb },
@@ -87,7 +87,7 @@ describe('SubscriptionService managed usage periods', () => {
     await SubscriptionService.allocateCreditsForPeriod(
       'user-1',
       'subscription-1',
-      'pro',
+      'premium',
       new Date('2026-07-18T12:00:00.000Z'),
       new Date('2026-08-18T12:00:00.000Z'),
       { db: scopedDb, catalogVersion: 1 },
@@ -109,7 +109,7 @@ describe('SubscriptionService managed usage periods', () => {
     await SubscriptionService.allocateCreditsForPeriod(
       'user-1',
       'subscription-1',
-      'pro',
+      'premium',
       new Date('2026-07-18T12:00:00.000Z'),
       new Date('2026-08-18T12:00:00.000Z'),
       { db: scopedDb, catalogVersion: 1 },
@@ -120,7 +120,7 @@ describe('SubscriptionService managed usage periods', () => {
       'subscription-1',
       new Date('2026-07-18T12:00:00.000Z'),
       new Date('2026-08-18T12:00:00.000Z'),
-      getPlanCreditAllowance('pro', 1).monthly / CREDITS_PER_CENT,
+      getPlanCreditAllowance('premium', 1).monthly / CREDITS_PER_CENT,
       scopedDb,
       1,
     );
@@ -130,7 +130,7 @@ describe('SubscriptionService managed usage periods', () => {
     await SubscriptionService.resetCreditsForNewPeriod(
       'user-1',
       'subscription-1',
-      'pro',
+      'premium',
       new Date('2026-01-18T12:00:00.000Z'),
       new Date('2027-01-18T12:00:00.000Z'),
       { db: scopedDb },
@@ -151,7 +151,7 @@ describe('SubscriptionService managed usage periods', () => {
     await SubscriptionService.carryCreditsForUpgradePeriod(
       'user-1',
       'subscription-1',
-      'pro',
+      'premium',
       'max',
       new Date('2026-01-18T12:00:00.000Z'),
       new Date('2027-01-18T12:00:00.000Z'),
@@ -175,7 +175,7 @@ function grantedRow(overrides: Record<string, unknown> = {}) {
   return {
     id: 'subscription-1',
     user_id: 'user-1',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     current_period_start: '2026-06-18T12:00:00.000Z',
     current_period_end: '2026-07-18T12:00:00.000Z',

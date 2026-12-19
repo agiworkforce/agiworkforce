@@ -83,7 +83,7 @@ import { processRequest } from './request-processor';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-09-01T00:00:00Z'),
   current_period_end: new Date('2026-10-01T00:00:00Z'),
@@ -92,7 +92,7 @@ const proSubscription = {
 };
 
 const proModels = getManualOverrideModelIds().filter((modelId) =>
-  canAccessModelForSubscriptionTier(modelId, 'pro'),
+  canAccessModelForSubscriptionTier(modelId, 'premium'),
 );
 
 const routeProviders = new Set(Object.values(modelRegistry.routes).map((route) => route.provider));
@@ -221,7 +221,7 @@ describe('the main chat route treats the training opt-out as admission, not rank
       .mockResolvedValue(true);
     const expensive = getManualOverrideModelIds().find(
       (modelId) =>
-        canAccessModelForSubscriptionTier(modelId, 'pro') &&
+        canAccessModelForSubscriptionTier(modelId, 'premium') &&
         modelKeepsInputsOutOfTraining(modelId) &&
         !getAllowedModelsForTier('economy').includes(modelId),
     )!;

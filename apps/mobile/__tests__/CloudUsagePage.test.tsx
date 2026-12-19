@@ -120,7 +120,7 @@ import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 
 function snap(overrides: Record<string, unknown> = {}) {
   return {
-    planTier: 'pro',
+    planTier: 'premium',
     usagePercentage: 25,
     usageResetAt: '2026-08-01T00:00:00.000Z',
     hasUsageRemaining: true,
@@ -162,19 +162,19 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
   });
 
   it('shows usage as a percentage, never a dollar figure, on the primary card', async () => {
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro', usagePercentage: 25 }));
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'premium', usagePercentage: 25 }));
 
     const { getByText, queryByText } = render(<CloudUsageScreen />);
 
     await waitFor(() => {
       expect(getByText('25% used')).toBeTruthy();
     });
-    expect(getByText(`${getBillingPlanPricing('pro').label} plan`)).toBeTruthy();
+    expect(getByText(`${getBillingPlanPricing('premium').label} plan`)).toBeTruthy();
     expect(queryByText(/\$\d/)).toBeNull();
   });
 
   it('states history in requests, and in credits only where credits paid for the usage', async () => {
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro', usagePercentage: 25 }));
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'premium', usagePercentage: 25 }));
     const row = (key: string, requests: number, credits: number) => ({
       key,
       label: null,
@@ -209,7 +209,9 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     [91, lightColors.agentWarning],
     [97, lightColors.agentError],
   ])('paints the meter at %i%% with the shared urgency colour', async (percent, expected) => {
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro', usagePercentage: percent }));
+    mockFetchUsageSnapshot.mockResolvedValue(
+      snap({ planTier: 'premium', usagePercentage: percent }),
+    );
 
     const { getAllByTestId } = render(<CloudUsageScreen />);
 
@@ -222,7 +224,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
   it('states plan usage as a percentage with its reset, never in credits (owner decision 2026-12-02)', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
-        planTier: 'pro',
+        planTier: 'premium',
         usagePercentage: 25,
         prepaidCredits: {
           purchased: { remaining: 0, overage_enabled: false },
@@ -247,7 +249,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
   it('shows purchased and bonus balances to a paid account while the store sells credits', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
-        planTier: 'pro',
+        planTier: 'premium',
         prepaidCredits: {
           purchased: { remaining: 250, overage_enabled: false },
           bonus: { remaining: 40, next_expiry_at: null },
@@ -271,7 +273,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
   it('dates the web credits that expire and says credits bought in the app do not', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
-        planTier: 'pro',
+        planTier: 'premium',
         prepaidCredits: {
           purchased: { remaining: 250, overage_enabled: false },
           purchase_expiry: { expiring_credits: 100, next_expiry_at: '2028-01-15T00:00:00.000Z' },
@@ -337,13 +339,13 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     expect(queryByText(/\$\d/)).toBeNull();
   });
 
-  it('labels the max_15x tier with its registry name instead of collapsing Max tiers', async () => {
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'max_15x', usagePercentage: 40 }));
+  it('labels the ultra tier with its registry name instead of collapsing Max tiers', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'ultra', usagePercentage: 40 }));
 
     const { getByText } = render(<CloudUsageScreen />);
 
     await waitFor(() => {
-      expect(getByText(`${getBillingPlanPricing('max_15x').label} plan`)).toBeTruthy();
+      expect(getByText(`${getBillingPlanPricing('ultra').label} plan`)).toBeTruthy();
     });
   });
 
@@ -389,7 +391,7 @@ describe('Cloud Usage screen, Buy credits row', () => {
     mockAccountEpoch = 1;
     useCloudUsageStore.getState().clear();
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro' }));
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'premium' }));
   });
 
   it('opens the store top-up purchase when the store sells top-ups', async () => {
@@ -441,7 +443,7 @@ describe('Cloud Usage screen, session (rolling 5h) + weekly limits', () => {
   it('shows Current session and Weekly limits (All models + Flagship) for a paid tier', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
-        planTier: 'pro',
+        planTier: 'premium',
         usagePercentage: 25,
         sessionUsagePercentage: 43,
         sessionResetAt: new Date(Date.now() + 3 * 60 * 60 * 1000 + 27 * 60 * 1000).toISOString(),
@@ -473,7 +475,7 @@ describe('Cloud Usage screen, session (rolling 5h) + weekly limits', () => {
     ).toISOString();
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
-        planTier: 'pro',
+        planTier: 'premium',
         usagePercentage: 25,
         sessionUsagePercentage: 2,
         sessionResetAt: new Date(
@@ -523,7 +525,7 @@ describe('Cloud Usage screen, session (rolling 5h) + weekly limits', () => {
   it('hides Current session and Weekly limits when their windows are inactive', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
-        planTier: 'pro',
+        planTier: 'premium',
         usagePercentage: 0,
         periodStart: null,
         periodEnd: null,
@@ -565,7 +567,7 @@ describe('Cloud Usage screen, blocked by Local Mode', () => {
   });
 
   it('fetches usage as soon as the user switches to Cloud mode via the banner', async () => {
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro', usagePercentage: 25 }));
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'premium', usagePercentage: 25 }));
 
     const { getByText, getByLabelText, queryByText } = render(<CloudUsageScreen />);
 

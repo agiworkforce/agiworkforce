@@ -110,8 +110,8 @@ async function payingAccounts(prefix: string, count: number): Promise<string[]> 
   const ids = await makeAccounts(prefix, count, true);
   await serviceDb.execute(
     `insert into public.subscriptions (user_id, plan_tier, status)
-     select id, 'pro', 'active' from unnest($1::text[]) id
-     on conflict (user_id) do update set plan_tier = 'pro', status = 'active'`,
+     select id, 'premium', 'active' from unnest($1::text[]) id
+     on conflict (user_id) do update set plan_tier = 'premium', status = 'active'`,
     [ids],
   );
   return ids;
@@ -139,7 +139,7 @@ async function planCommitted(): Promise<string | undefined> {
                 from public.managed_usage_plan_daily_spend_changes change
                where change.plan_tier = spend.plan_tier and change.day = spend.day
             ), 0))::text as committed
-       from public.managed_usage_plan_daily_spend spend where spend.plan_tier = 'pro'`,
+       from public.managed_usage_plan_daily_spend spend where spend.plan_tier = 'premium'`,
   );
   return row?.committed;
 }
@@ -598,14 +598,14 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     const counter = async () => {
       const [row] = await serviceDb.query<{ committed: string }>(
         `select committed_microusd::text as committed
-           from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
+           from public.managed_usage_plan_daily_spend where plan_tier = 'premium'`,
       );
       return row?.committed;
     };
     const pendingChanges = async () => {
       const [row] = await serviceDb.query<{ n: number }>(
         `select count(*)::int as n from public.managed_usage_plan_daily_spend_changes
-          where plan_tier = 'pro'`,
+          where plan_tier = 'premium'`,
       );
       return row?.n;
     };

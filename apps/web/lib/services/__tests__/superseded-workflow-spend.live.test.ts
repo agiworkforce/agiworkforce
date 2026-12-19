@@ -100,7 +100,7 @@ async function inTurn(
         model: 'fixture-model',
         estimatedCostMicrousd: TURN_MICROUSD,
         leaseSeconds: 86_400,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
       });
       const [run] = await tx.query<{ id: string }>(

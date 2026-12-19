@@ -22,7 +22,7 @@ revision: "f51d16e747"
 
 **Structured rich-text editor.** Documents open in a structured rich-text editor where formatting is edited visually (not as raw source).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, Chrome missing
 - Feature: [F027-03 Rich text editing, find and word count](../../20-features/027-document-and-writing-editor/F027-03-rich-text-editing-find-and-word-count.md)
 - Competitor trace: CAP-artifacts-and-documents-06
 
@@ -121,7 +121,7 @@ revision: "f51d16e747"
 
 **Selection toolbar.** Selecting text in a document shows a toolbar of actions for that selection.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, VS Code done
 - Feature: [F027-08 Selection actions](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 - Competitor trace: CAP-artifacts-and-documents-04
 
@@ -129,7 +129,7 @@ revision: "f51d16e747"
 
 **Rewrite selection.** The user can select text in a document and ask for that selection to be rewritten in place.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, Chrome missing
 - Feature: [F027-08 Selection actions](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 - Competitor trace: CAP-artifacts-and-documents-04
 
@@ -137,35 +137,35 @@ revision: "f51d16e747"
 
 **Shorten selection.** The user can ask for a selected passage to be made shorter.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, VS Code missing, Chrome missing
 - Feature: [F027-08 Selection actions](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 
 ## S27.18
 
 **Expand selection.** The user can ask for a selected passage to be expanded.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, VS Code missing, Chrome missing
 - Feature: [F027-08 Selection actions](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 
 ## S27.19
 
 **Change tone.** The user can change the tone of a selected passage (e.g. formal, friendly).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, VS Code missing, Chrome missing
 - Feature: [F027-08 Selection actions](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 
 ## S27.20
 
 **Adjust audience.** The user can adapt a selected passage for a chosen audience or reading level.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, VS Code missing, Chrome missing
 - Feature: [F027-08 Selection actions](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 
 ## S27.21
 
 **Translate selection.** The user can translate a selected passage into another language.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, VS Code missing, Chrome done
 - Feature: [F027-08 Selection actions](../../20-features/027-document-and-writing-editor/F027-08-selection-actions.md)
 
 ## S27.22

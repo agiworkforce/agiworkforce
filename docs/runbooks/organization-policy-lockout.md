@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-11
+Last updated: 2026-12-12
 
 ## Why this exists
 
@@ -56,15 +56,18 @@ and to stop enforcing on an instance that cached a since-cleared list.
    exclude the requester's own current network address. Both refusals return a
    plain-copy validation error naming what would happen.
 
-2. **Owner exemption from the MFA gate.** The organization-policy PATCH and GET
-   routes and the two-factor enrollment routes
-   (`apps/web/app/api/settings/2fa/*`) call `getClerkAuthUser` with
+2. **Owner exemption from the MFA gate.** The organization-policy routes
+   (`apps/web/app/api/settings/organization/policy/route.ts` and
+   `.../policy/code/route.ts`) call `getClerkAuthUser` with
    `mfaGateExemptForOwner: true`. When the caller is confirmed to hold the
    `owner` role on their active organization, the MFA gate is skipped for
-   those routes only. An owner can therefore always reach the policy screen to
-   turn `requireMfa` back off, and can always reach two-factor enrollment to
-   satisfy the policy instead. Every other route, and every role other than
-   `owner`, stays fully gated.
+   those routes only. The two-factor enrollment routes
+   (`apps/web/app/api/settings/2fa/*`) skip the MFA gate for every caller
+   through `mfaEnrollment: true` (`apps/web/app/api/settings/2fa/lib/scope.ts`),
+   so any member can enroll to meet the policy. An owner can therefore always
+   reach the policy screen to turn `requireMfa` back off, and can always reach
+   two-factor enrollment to satisfy the policy instead. Every other route, and
+   every role other than `owner`, stays fully gated.
 
 3. **The ip allow list has no equivalent exemption.** Unlike the MFA gate, the
    ip allow list is enforced on the policy route with no bypass, because there

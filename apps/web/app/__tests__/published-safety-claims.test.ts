@@ -491,7 +491,7 @@ describe('the terms of service additions', () => {
   });
 
   it('says paid features stop while a payment is overdue because past due is not entitled', () => {
-    const access = resolveSubscriptionAccess('past_due', 'pro');
+    const access = resolveSubscriptionAccess('past_due', 'premium');
     expect(access.planFeatures).toBe(false);
     expect(access.effectivePlanTier).toBe('free');
     expect(TERMS).toContain('There is no grace period.');

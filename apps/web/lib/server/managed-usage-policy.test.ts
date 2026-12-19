@@ -24,9 +24,9 @@ import {
 const PLAN_TABLE = {
   free: { fiveHour: 1_500, weekly: 1_800, monthly: 2_000 },
   basic: { fiveHour: 100, weekly: 200, monthly: 800 },
-  pro: { fiveHour: 250, weekly: 500, monthly: 2_000 },
+  premium: { fiveHour: 250, weekly: 500, monthly: 2_000 },
   max: { fiveHour: 1_250, weekly: 2_500, monthly: 10_000 },
-  max_15x: { fiveHour: 0, weekly: 5_000, monthly: 20_000 },
+  ultra: { fiveHour: 0, weekly: 5_000, monthly: 20_000 },
   team: { fiveHour: 250, weekly: 500, monthly: 2_000 },
 } as const;
 
@@ -46,7 +46,7 @@ describe('managed usage policy', () => {
   });
 
   it('converts paid allowances to the cents ledger at two credits a cent', () => {
-    for (const tier of ['basic', 'pro', 'max', 'max_15x', 'team'] as const) {
+    for (const tier of ['basic', 'premium', 'max', 'ultra', 'team'] as const) {
       expect(getPlanUsageBudgetCents(tier), tier).toBe(PLAN_TABLE[tier].monthly / CREDITS_PER_CENT);
     }
     // No placeholder: an Enterprise member's ledger holds the finite seat allowance.
@@ -74,22 +74,22 @@ describe('managed usage policy', () => {
       expect(getPlanFlagshipWeeklyUsageCapCents(tier)).toBe(0);
     }
 
-    expect(getPlanSessionUsageCapCents('pro')).toBe(125);
-    expect(getPlanWeeklyUsageCapCents('pro')).toBe(250);
-    expect(getPlanFlagshipWeeklyUsageCapCents('pro')).toBe(125);
+    expect(getPlanSessionUsageCapCents('premium')).toBe(125);
+    expect(getPlanWeeklyUsageCapCents('premium')).toBe(250);
+    expect(getPlanFlagshipWeeklyUsageCapCents('premium')).toBe(125);
   });
 
   it('keeps the rolling five-hour and flagship sub-limits tied to the weekly window', () => {
-    expect(getPlanWeeklyUsageBudgetCents('pro')).toBe(250);
-    expect(getPlanSessionUsageBudgetCents('pro')).toBe(125);
-    expect(getPlanFlagshipWeeklyUsageBudgetCents('pro')).toBe(125);
+    expect(getPlanWeeklyUsageBudgetCents('premium')).toBe(250);
+    expect(getPlanSessionUsageBudgetCents('premium')).toBe(125);
+    expect(getPlanFlagshipWeeklyUsageBudgetCents('premium')).toBe(125);
   });
 
   it('removes Ultra’s session cap while retaining weekly and monthly enforcement', () => {
-    expect(getPlanSessionUsageCapCents('max_15x')).toBeNull();
-    expect(getPlanWeeklyUsageCapCents('max_15x')).toBe(2_500);
-    expect(getPlanUsageBudgetCents('max_15x')).toBe(10_000);
-    expect(isPlanUsageUncapped('max_15x')).toBe(false);
+    expect(getPlanSessionUsageCapCents('ultra')).toBeNull();
+    expect(getPlanWeeklyUsageCapCents('ultra')).toBe(2_500);
+    expect(getPlanUsageBudgetCents('ultra')).toBe(10_000);
+    expect(isPlanUsageUncapped('ultra')).toBe(false);
   });
 
   it('fails unknown plan names closed', () => {

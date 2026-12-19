@@ -10,7 +10,7 @@ import {
 
 function subscription(overrides: Record<string, unknown> = {}) {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     stripe_subscription_id: null,
     apple_original_transaction_id: null,

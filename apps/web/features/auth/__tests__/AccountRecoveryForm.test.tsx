@@ -25,7 +25,7 @@ describe('the account recovery confirmation', () => {
       target: { value: 'owner@example.com' },
     });
     fireEvent.change(screen.getByLabelText('Anything that shows the account is yours'), {
-      target: { value: 'Signed up in spring on the Pro plan.' },
+      target: { value: 'Signed up in spring on the Premium plan.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Request recovery' }));
 

@@ -34,8 +34,8 @@ function projectRealDeviceSession(): void {
     id: 'user_demo',
     email: null,
     displayName: 'demo',
-    plan: 'max_15x',
-    planDisplayName: 'Max 20x',
+    plan: 'ultra',
+    planDisplayName: 'Ultra',
     subscriptionStatus: 'active',
     subscriptionFetchStatus: 'succeeded',
     accessToken: 'device-bearer',
@@ -62,7 +62,7 @@ describe('desktop cloud session: one predicate for every surface', () => {
 
     const state = useAuthStore.getState();
     expect(state.user?.email).toBe('');
-    expect(state.plan).toBe('max_15x');
+    expect(state.plan).toBe('ultra');
     expect(selectHasCloudAccountSession(state)).toBe(true);
   });
 

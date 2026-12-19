@@ -999,7 +999,7 @@ describe('chatStore, streaming state', () => {
       expect(capturedBody).not.toHaveProperty('agi_work_goal');
     });
 
-    it('does not send Work for Basic because the server requires Pro', async () => {
+    it('does not send Work for Basic because the server requires Premium', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({ tier: 'basic' });
@@ -1058,7 +1058,7 @@ describe('chatStore, streaming state', () => {
 
       capturedBody = null;
       useTierStore.setState({
-        tier: 'pro',
+        tier: 'premium',
         grantedCapabilities: ['canUseWebSearch'],
         capabilityHandshakeReceived: true,
       } as never);

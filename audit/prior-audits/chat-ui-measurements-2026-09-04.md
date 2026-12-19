@@ -4,6 +4,11 @@ Status: Historical repository snapshot
 Owner: Product (founder) and the parity agents
 Last updated: 2026-09-04
 
+Checked 2026-12-12: historical as of 2026-09-04 and not a list of open work. Open chat UI work
+lives in `audit/registers/known-flaws.md` and `audit/registers/ui-gaps.csv`. Kept because
+`chat-parity-gap-matrix-2026-09-04.md` and `docs/work/public-readiness-audit-2026-11-22.md` cite
+its numbers. The body was not rewritten.
+
 These measurements describe the recorded September 4 build and viewport only.
 They do not describe the current Web implementation or release readiness.
 

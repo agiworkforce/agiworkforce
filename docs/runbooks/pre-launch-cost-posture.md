@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-01
+Last updated: 2026-12-12
 
 Until launch nobody uses the product and nobody can pay, so the scheduled jobs that only matter
 with real users run less often. This page lists every job that ran more often than daily, the

@@ -126,7 +126,7 @@ describe('the monthly voice allowance of a plan with no paid usage ledger', () =
   it('is ten minutes on the Free plan and absent on a paid one', () => {
     expect(freeVoiceAllowanceSeconds(normalizeBillingPlanTier(null))).toBe(TEN_MINUTES);
     expect(FREE_VOICE_SESSION_ALLOWANCE_SECONDS).toBe(TEN_MINUTES);
-    expect(freeVoiceAllowanceSeconds('pro')).toBeNull();
+    expect(freeVoiceAllowanceSeconds('premium')).toBeNull();
     expect(freeVoiceAllowanceSeconds('max')).toBeNull();
   });
 
