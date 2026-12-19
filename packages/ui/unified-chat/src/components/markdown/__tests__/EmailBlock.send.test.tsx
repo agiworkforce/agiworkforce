@@ -331,3 +331,32 @@ describe('email card send and connect', () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe('a send refused until the mail account is connected again', () => {
+  it('says the account needs reconnecting, keeps the draft and offers the host reconnect', async () => {
+    const reconnect = vi.fn();
+    const send = vi.fn().mockResolvedValue({ outcome: 'reconnect-required', reconnect });
+    const card = renderCard(sendCapability(send));
+
+    await confirmSend(card);
+
+    const status = await within(card).findByRole('status');
+    expect(status.textContent).toContain('Gmail needs to be connected again');
+    expect(status.textContent).toContain('Your draft is kept here.');
+    expect(status.textContent).not.toContain('try again');
+    expect(within(card).getByText('Hi Jane,')).toBeTruthy();
+    fireEvent.click(within(status).getByRole('button', { name: 'Reconnect Gmail' }));
+    expect(reconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so without an action on a surface that cannot start the sign-in', async () => {
+    const send = vi.fn().mockResolvedValue({ outcome: 'reconnect-required' });
+    const card = renderCard(sendCapability(send));
+
+    await confirmSend(card);
+
+    const status = await within(card).findByRole('status');
+    expect(status.textContent).toContain('Gmail needs to be connected again');
+    expect(within(status).queryByRole('button')).toBeNull();
+  });
+});
