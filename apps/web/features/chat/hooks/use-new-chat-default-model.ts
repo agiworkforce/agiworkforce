@@ -9,7 +9,7 @@ import {
 } from '@features/chat/lib/default-model-preference';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
 import {
-  consumeDisplacedPick,
+  displacedPick,
   hasPickedModel,
   selectWithoutPicking,
   trackLastPickedModel,
@@ -31,8 +31,7 @@ export function useNewChatDefaultModel(conversationId: string | null): void {
 
   useEffect(() => {
     if (conversationId !== null || tier === null) return;
-    const lastPicked = consumeDisplacedPick();
-    const model = lastPicked ? findSelectableModel(lastPicked) : null;
+    const model = findSelectableModel(displacedPick());
     if (!model || !isModelOnPlan(model, tier)) return;
     setSelectedModelId(model.id);
   }, [conversationId, setSelectedModelId, tier]);
