@@ -39,6 +39,9 @@ const mocks = vi.hoisted(() => {
     getGrant: vi.fn(),
     updateTokens: vi.fn(),
     revokeGrant: vi.fn(),
+    markReauthorization: vi.fn(),
+    liveSiblings: vi.fn(),
+    clientSiblings: vi.fn(),
     captureGrant: vi.fn(),
     cancelPending: vi.fn(),
     listRevocable: vi.fn(),
@@ -73,6 +76,7 @@ vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
       grant: await mocks.getGrant(userId, connectorId, accountKey),
       saveTokens: (tokens: unknown) => mocks.updateTokens(userId, connectorId, tokens, accountKey),
       revoke: () => mocks.revokeGrant(userId, connectorId, accountKey),
+      markReauthorizationRequired: () => mocks.markReauthorization(userId, connectorId, accountKey),
     }),
   captureAndRevokeConnectorOAuthGrants: (...a: unknown[]) => mocks.captureGrant(...a),
   cancelPendingConnectorAuthorizations: (...a: unknown[]) => mocks.cancelPending(...a),
@@ -80,6 +84,7 @@ vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
   updateConnectorOAuthGrantTokens: (...a: unknown[]) => mocks.updateTokens(...a),
   revokeConnectorOAuthGrant: (...a: unknown[]) => mocks.revokeGrant(...a),
   listRevocableConnectorTokens: (...a: unknown[]) => mocks.listRevocable(...a),
+  listOtherLiveConnectorOAuthGrants: (...a: unknown[]) => mocks.liveSiblings(...a),
   createPendingAuthorization: vi.fn(),
   upsertConnectorOAuthGrant: vi.fn(),
 }));
@@ -95,6 +100,7 @@ vi.mock('@/lib/connectors/oauth-client', async (importOriginal) => ({
 vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getConnectorOAuthProvider: (...a: unknown[]) => mocks.getProvider(...a),
+  connectorsSharingOAuthClient: (...a: unknown[]) => mocks.clientSiblings(...a),
 }));
 
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -153,6 +159,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.getProvider.mockReturnValue(PROVIDER);
   mocks.revokeGrant.mockResolvedValue(true);
+  mocks.markReauthorization.mockResolvedValue(true);
+  mocks.liveSiblings.mockResolvedValue([]);
+  mocks.clientSiblings.mockReturnValue([]);
   mocks.listRevocable.mockResolvedValue([]);
   mocks.cancelPending.mockResolvedValue(undefined);
   mocks.captureGrant.mockImplementation(async (...args: unknown[]) => ({
@@ -280,23 +289,28 @@ describe('resolveConnectorAccessToken', () => {
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('revokes the grant when there is nothing to refresh with', async () => {
+  it('keeps a grant with nothing to refresh with, marked as needing reauthorization', async () => {
     mocks.getGrant.mockResolvedValue(grant({ refreshToken: null }));
 
     await expect(
       resolveConnectorAccessToken('u1', 'linear', { forceRefresh: true }),
     ).resolves.toEqual({ status: 'reauthorization-required', reason: 'expired' });
-    expect(mocks.revokeGrant).toHaveBeenCalledWith('u1', 'linear', 'default');
+    expect(mocks.markReauthorization).toHaveBeenCalledWith('u1', 'linear', 'default');
+    expect(mocks.revokeGrant).not.toHaveBeenCalled();
   });
 
-  it('revokes the grant when the provider says invalid_grant', async () => {
+  // WEB-GOOGLE-DISCONNECT-REVOKES-SIBLINGS-01: a provider-side revoke of a shared client made
+  // every sibling's refresh fail with invalid_grant, and each sibling's grant was then deleted,
+  // so Drive and Calendar vanished from the connector list instead of asking to reconnect.
+  it('keeps the grant, marked as needing reauthorization, when the provider says invalid_grant', async () => {
     mocks.getGrant.mockResolvedValue(grant());
     mocks.refresh.mockRejectedValue(new MockTokenError('dead', 400, 'invalid_grant'));
 
     await expect(
       resolveConnectorAccessToken('u1', 'linear', { forceRefresh: true }),
     ).resolves.toEqual({ status: 'reauthorization-required', reason: 'refresh-failed' });
-    expect(mocks.revokeGrant).toHaveBeenCalledWith('u1', 'linear', 'default');
+    expect(mocks.markReauthorization).toHaveBeenCalledWith('u1', 'linear', 'default');
+    expect(mocks.revokeGrant).not.toHaveBeenCalled();
     expect(mocks.record).toHaveBeenCalledWith(
       expect.objectContaining({ privileged: true }),
       expect.objectContaining({
@@ -311,7 +325,7 @@ describe('resolveConnectorAccessToken', () => {
 
   it('tells the user nothing when the grant was already gone', async () => {
     mocks.getGrant.mockResolvedValue(grant());
-    mocks.revokeGrant.mockResolvedValue(false);
+    mocks.markReauthorization.mockResolvedValue(false);
     mocks.refresh.mockRejectedValue(new MockTokenError('dead', 400, 'invalid_grant'));
 
     await resolveConnectorAccessToken('u1', 'linear', { forceRefresh: true });
@@ -425,7 +439,7 @@ describe('resolveConnectorAccessToken', () => {
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
-  it('revokes a discovered grant when the authorization server changes', async () => {
+  it('marks a discovered grant for reauthorization when the authorization server changes', async () => {
     mocks.getProvider.mockReturnValue(null);
     mocks.getGrant.mockResolvedValue(
       grant({
@@ -440,7 +454,8 @@ describe('resolveConnectorAccessToken', () => {
       status: 'reauthorization-required',
       reason: 'refresh-failed',
     });
-    expect(mocks.revokeGrant).toHaveBeenCalledWith('u1', 'linear', 'default');
+    expect(mocks.markReauthorization).toHaveBeenCalledWith('u1', 'linear', 'default');
+    expect(mocks.revokeGrant).not.toHaveBeenCalled();
     expect(mocks.updateTokens).not.toHaveBeenCalled();
   });
 });
@@ -493,6 +508,82 @@ describe('disconnectConnectorOAuthGrant', () => {
       'refresh_token',
     );
     expect(mocks.captureGrant).toHaveBeenCalledWith('u1', 'linear', undefined);
+  });
+
+  // WEB-GOOGLE-DISCONNECT-REVOKES-SIBLINGS-01: Google's revocation ends the user's whole grant
+  // for the client, so revoking Gmail's token signed Drive, Calendar and Contacts out too.
+  it('keeps provider access while another connected connector shares the OAuth client', async () => {
+    mocks.getProvider.mockImplementation((id: string) => ({
+      ...PROVIDER,
+      connectorId: id,
+      displayName: id === 'google-drive' ? 'Google Drive' : 'Gmail',
+      revocationUrl: 'https://auth.example.com/revoke',
+    }));
+    mocks.clientSiblings.mockReturnValue(['google-drive', 'google-calendar']);
+    mocks.liveSiblings.mockResolvedValue(['google-drive']);
+    mocks.listRevocable.mockResolvedValue([revocable()]);
+    mocks.revokeAtProvider.mockResolvedValue(true);
+
+    await expect(disconnectConnectorOAuthGrant('u1', 'gmail')).resolves.toEqual({
+      disconnected: true,
+      vendorRevocation: { status: 'kept-for-shared-client', sharedWith: ['Google Drive'] },
+    });
+    expect(mocks.revokeAtProvider).not.toHaveBeenCalled();
+    expect(mocks.captureGrant).toHaveBeenCalledWith('u1', 'gmail', undefined);
+    expect(mocks.liveSiblings).toHaveBeenCalledWith('u1', 'gmail', {
+      connectorIds: ['google-drive', 'google-calendar'],
+      issuers: [],
+    });
+  });
+
+  it('revokes at the provider once no other connected connector shares the client', async () => {
+    mocks.getProvider.mockReturnValue({
+      ...PROVIDER,
+      revocationUrl: 'https://auth.example.com/revoke',
+    });
+    mocks.clientSiblings.mockReturnValue(['google-drive']);
+    mocks.liveSiblings.mockResolvedValue([]);
+    mocks.listRevocable.mockResolvedValue([revocable()]);
+    mocks.revokeAtProvider.mockResolvedValue(true);
+
+    await expect(disconnectConnectorOAuthGrant('u1', 'gmail')).resolves.toEqual({
+      disconnected: true,
+      vendorRevocation: { status: 'revoked' },
+    });
+    expect(mocks.revokeAtProvider).toHaveBeenCalledOnce();
+  });
+
+  it('treats discovered grants from the same authorization server as sharing a client', async () => {
+    mocks.getProvider.mockReturnValue(null);
+    mocks.listRevocable.mockResolvedValue([
+      revocable({ issuer: 'https://auth.atlassian.example', mcpUrl: 'https://mcp.example/v2/mcp' }),
+    ]);
+    mocks.liveSiblings.mockResolvedValue(['confluence']);
+
+    await expect(disconnectConnectorOAuthGrant('u1', 'jira')).resolves.toMatchObject({
+      vendorRevocation: { status: 'kept-for-shared-client', sharedWith: ['confluence'] },
+    });
+    expect(mocks.liveSiblings).toHaveBeenCalledWith('u1', 'jira', {
+      connectorIds: [],
+      issuers: ['https://auth.atlassian.example'],
+    });
+    expect(mocks.revokeDiscovered).not.toHaveBeenCalled();
+  });
+
+  it('keeps provider access when it cannot tell whether a sibling is connected', async () => {
+    mocks.getProvider.mockReturnValue({
+      ...PROVIDER,
+      revocationUrl: 'https://auth.example.com/revoke',
+    });
+    mocks.clientSiblings.mockReturnValue(['google-drive']);
+    mocks.liveSiblings.mockRejectedValue(new Error('database unavailable'));
+    mocks.listRevocable.mockResolvedValue([revocable()]);
+
+    await expect(disconnectConnectorOAuthGrant('u1', 'gmail')).resolves.toEqual({
+      disconnected: true,
+      vendorRevocation: { status: 'not-revoked', reason: 'failed', manageUrl: null },
+    });
+    expect(mocks.revokeAtProvider).not.toHaveBeenCalled();
   });
 
   it('hands back every connected account credential, not only the default one', async () => {
@@ -784,6 +875,19 @@ describe('disconnectConnectorOAuthGrant', () => {
           'remain until you remove it in your Vendor account settings.',
       );
     });
+  });
+
+  it('says which connectors keep the shared sign-in alive', () => {
+    expect(
+      vendorRevocationNotice('Gmail', {
+        status: 'kept-for-shared-client',
+        sharedWith: ['Google Drive', 'Google Calendar'],
+      }),
+    ).toBe(
+      'Disconnected here. Gmail signs in with the same app as Google Drive and Google Calendar, ' +
+        'which stay connected, so access is removed at the provider only when you disconnect ' +
+        'those too.',
+    );
   });
 });
 
