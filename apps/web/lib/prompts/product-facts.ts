@@ -10,7 +10,10 @@ import {
 } from '@agiworkforce/types';
 import type { SettingsNavGroupResolved } from '@agiworkforce/ui/settings-nav';
 
-import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
+import {
+  WEB_SETTINGS_HELD_SECTION_LABELS,
+  WEB_SETTINGS_NAV_GROUPS,
+} from '@/features/settings/components/web-settings-navigation';
 import { caseTokens } from '@/lib/connectors/directory/display-name';
 import firstPartyTargets from '@/lib/connectors/directory/sources/first-party.json';
 import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
@@ -36,6 +39,8 @@ interface FirstPartyTarget {
 
 export interface ProductFactSources {
   readonly navGroups?: readonly SettingsNavGroupResolved[];
+  /** The sections each Settings entry holds inside its pane, by that entry's key. */
+  readonly heldSections?: ReadonlyMap<string, readonly string[]>;
   readonly connectors?: readonly FirstPartyTarget[];
   readonly releasedConnectorIds?: readonly string[];
   readonly isReleased?: (connectorId: string) => boolean;
@@ -83,9 +88,25 @@ function listed(names: readonly string[]): string {
   return names.join(', ');
 }
 
-function settingsSectionsOf(groups: readonly SettingsNavGroupResolved[]): string {
+/**
+ * The Settings list as the person sees it: its groups in order, a group's name only where it
+ * shows one, and beside each entry the sections its pane holds, so a section that is no longer
+ * an entry of its own (Connectors, Security) is still sent to the right place.
+ */
+function settingsSectionsOf(
+  groups: readonly SettingsNavGroupResolved[],
+  heldSections: ReadonlyMap<string, readonly string[]>,
+): string {
   return groups
-    .map((group) => `${group.label}: ${listed(group.items.map((item) => item.label))}`)
+    .map((group) => {
+      const entries = listed(
+        group.items.map((item) => {
+          const held = heldSections.get(item.key) ?? [];
+          return held.length > 0 ? `${item.label} (holds ${listed(held)})` : item.label;
+        }),
+      );
+      return group.label ? `${group.label}: ${entries}` : entries;
+    })
     .join('; ');
 }
 
@@ -132,6 +153,7 @@ export function productFactValues(
   sources: ProductFactSources = {},
 ): ProductFactValues {
   const groups = sources.navGroups ?? WEB_SETTINGS_NAV_GROUPS;
+  const heldSections = sources.heldSections ?? WEB_SETTINGS_HELD_SECTION_LABELS;
   const targets = sources.connectors ?? (firstPartyTargets as readonly FirstPartyTarget[]);
   const isConnectorReleased = sources.isReleased ?? offeredConnector();
   const allReleased = sources.allReleased ?? connectorsReleased();
@@ -185,7 +207,7 @@ export function productFactValues(
     // The phone app lays its Settings out differently, so it gets no web pane names.
     ...(input.settingsGuidance === 'mobile'
       ? {}
-      : { settingsSections: settingsSectionsOf(groups) }),
+      : { settingsSections: settingsSectionsOf(groups, heldSections) }),
     connectorsPane: connectorsPaneOf(groups),
     connectorAccess: !connectableLine ? 'unavailable' : input.connectorAccess,
     ...(connectableLine ? { connectorsConnectable: connectableLine } : {}),

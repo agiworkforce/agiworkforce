@@ -239,17 +239,15 @@ function withWebKeywords(items: SettingsNavItem[]): SettingsNavItem[] {
   });
 }
 
+/** Every web settings section, before the kinds Plugins holds are folded into it. */
+const WEB_SETTINGS_UNFOLDED_NAV_ITEMS: SettingsNavItem[] = withWebKeywords([
+  ...SETTINGS_NAV_GROUPS_WEB.flatMap((group) => group.items),
+  ...WEB_SETTINGS_EXTRA_NAV_ITEMS,
+]);
+
 /** Every web settings entry, before it is placed in the rail. */
 const WEB_SETTINGS_NAV_ITEMS: SettingsNavItem[] = withMaturityLabels(
-  withFields(
-    foldIntoPlugins(
-      withWebKeywords([
-        ...SETTINGS_NAV_GROUPS_WEB.flatMap((group) => group.items),
-        ...WEB_SETTINGS_EXTRA_NAV_ITEMS,
-      ]),
-    ),
-    WEB_SETTINGS_NAV_FIELDS,
-  ),
+  withFields(foldIntoPlugins(WEB_SETTINGS_UNFOLDED_NAV_ITEMS), WEB_SETTINGS_NAV_FIELDS),
 );
 
 const WEB_SETTINGS_NAV_ITEM_BY_KEY: ReadonlyMap<SettingsNavKey, SettingsNavItem> = new Map(
@@ -280,6 +278,27 @@ export const WEB_SETTINGS_RAIL: readonly (readonly SettingsNavKey[])[] = [
   ],
   ['plugins', 'slack', 'help'],
 ];
+
+/**
+ * The sections each rail entry shows inside its pane, under the names they had
+ * as entries of their own: its merged blocks, and for Plugins the kinds it
+ * holds. Whatever tells a person where a setting lives reads this, so a section
+ * that left the rail is still found by name.
+ */
+export const WEB_SETTINGS_HELD_SECTION_LABELS: ReadonlyMap<SettingsNavKey, readonly string[]> =
+  new Map(
+    WEB_SETTINGS_RAIL.flat().flatMap((key) => {
+      const sections: readonly string[] = [
+        ...webSettingsBlocksFor(key).slice(1),
+        ...(key === 'plugins' ? WEB_SETTINGS_FOLDED_INTO_PLUGINS : []),
+      ];
+      const held = sections.flatMap((section) => {
+        const label = WEB_SETTINGS_UNFOLDED_NAV_ITEMS.find((item) => item.key === section)?.label;
+        return label ? [label] : [];
+      });
+      return held.length > 0 ? [[key, held] as const] : [];
+    }),
+  );
 
 /** An entry that holds merged blocks is also found by their names and fields. */
 function withMergedBlocks(item: SettingsNavItem): SettingsNavItem {

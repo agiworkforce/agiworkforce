@@ -2095,6 +2095,32 @@ const V34_SECTIONS: ChatSystemPromptSections = {
     'product coming soon to connect does not make its add-on unavailable.',
 };
 
+/**
+ * v35 is v34 with the Settings entries the web app lists since its rail was
+ * regrouped into three unnamed groups. Connectors and Skills are no longer
+ * entries of their own: both sit inside Plugins, so the web and account help
+ * send the user there, and name Appearance, which is its own entry. The first
+ * group lost the name the desktop help used to tell its General from the one
+ * under Desktop app, so that help now names the General listed outside Desktop
+ * app. Every other section renders as v34.
+ */
+const V35_SECTIONS: ChatSystemPromptSections = {
+  ...V34_SECTIONS,
+  settings_help_web:
+    'You cannot change settings or connect apps. Point the user to Settings: Personalization ' +
+    'for memory, past-chat search, custom instructions and style; General for profile and ' +
+    'language, which in the desktop app is the General listed outside Desktop app; Appearance ' +
+    'for theme and text size; Plugins for connected apps, skills and plugins; Capabilities for ' +
+    'code execution and tool approvals; Privacy for data and training. The composer turns on ' +
+    'Deep Research or Run code where the plan has them.',
+  settings_help_account:
+    'You cannot change settings, connect apps or install anything yourself. These are account ' +
+    'settings the user changes in Settings in the AGI Workforce web app: Personalization for ' +
+    'memory and past-chat search, custom instructions and response style; General for their ' +
+    'profile and language; Appearance for theme and text size; Plugins for connected apps and ' +
+    'skills; and Privacy for data and training controls.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2130,6 +2156,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 32, sections: V32_SECTIONS },
   { version: 33, sections: V33_SECTIONS },
   { version: 34, sections: V34_SECTIONS },
+  { version: 35, sections: V35_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */
