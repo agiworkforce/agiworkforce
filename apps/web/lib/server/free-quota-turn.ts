@@ -7,6 +7,11 @@ import {
 
 import { createHash } from 'node:crypto';
 import { NextResponse, after, type NextRequest } from 'next/server';
+
+import {
+  clientOffersPlanUpgrade,
+  planLockedImageRequestNotice,
+} from '@/lib/prompts/plan-locked-request';
 import { z } from 'zod';
 import { MEMORY_COMMAND_KINDS } from '@agiworkforce/agent-core';
 import { isNamedProviderConsentCurrent, type NamedProviderConsent } from '@agiworkforce/compliance';
@@ -1131,8 +1136,17 @@ export async function serveFreeQuotaTurn(
             body.memory_command,
           )
         : null;
+    const imagePlanNotice = latestUserPrompt
+      ? planLockedImageRequestNotice({
+          planTier,
+          userMessage: freeOfferingContentText(latestUserPrompt.content),
+          turnOffersImageTool: false,
+          clientOffersUpgrade: clientOffersPlanUpgrade(request.headers),
+        })
+      : null;
     const contextBlocks: Parameters<typeof freeQuotaSystemMessages>[0]['blocks'] = [
       { layer: 'developer', text: memoryCommandNote ?? '' },
+      { layer: 'developer', text: imagePlanNotice ?? '' },
       ...personalContext.projectBlocks,
       ...personalContext.blocks,
       {

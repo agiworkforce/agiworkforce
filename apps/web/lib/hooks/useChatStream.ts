@@ -43,7 +43,11 @@ import {
   type KnownInteractiveCardKind,
   type StreamSequenceState,
 } from '@agiworkforce/types';
-import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
+import {
+  CLIENT_CAPABILITIES_REQUEST_HEADER,
+  PLAN_UPGRADE_CAPABILITY,
+  parseInteractiveCardDelta,
+} from '@agiworkforce/cloud-contracts';
 import { accountSecurityVerifyPageHref } from '@agiworkforce/cloud-contracts/account-security';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { webSearchAskedInText } from '@/lib/web-search/asked-in-text';
@@ -5096,6 +5100,7 @@ export function useChatStream(
             'Content-Type': 'application/json',
             Authorization: `Bearer ${await getAuthToken()}`,
             'X-AGI-Surface': hostContext.surface,
+            [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
             'Idempotency-Key': createManagedChatIdempotencyKey({
               surface: hostContext.surface,
               purpose: 'send',
@@ -5605,6 +5610,7 @@ export function useChatStream(
             'Content-Type': 'application/json',
             Authorization: `Bearer ${authToken}`,
             'X-AGI-Surface': 'web',
+            [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
             'Idempotency-Key': createManagedChatIdempotencyKey({
               surface: 'web',
               purpose: 'continue',
