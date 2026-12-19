@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-19",
- "built_at_commit": "9acc133637",
+ "built_at_commit": "3dce881621",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -13939,7 +13939,7 @@
    "type": "system",
    "title": "Connectors, plugins, skills and MCP",
    "path": "40-systems/connectors-plugins-and-skills.md",
-   "words": 5390,
+   "words": 5452,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

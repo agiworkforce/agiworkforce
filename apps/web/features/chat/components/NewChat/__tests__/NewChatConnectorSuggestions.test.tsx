@@ -6,6 +6,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { baseInitOptions } from '@agiworkforce/i18n';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { buildSettingsBrowseHash } from '@/features/directory';
+import { CapabilityProvider } from '@agiworkforce/unified-chat';
 
 interface ConnectorState {
   connectedIds: Set<string>;
@@ -67,6 +68,21 @@ function renderWithLocale(ui: ReactElement) {
 
 function renderRow(show = true) {
   return renderWithLocale(<NewChatConnectorSuggestions show={show} />);
+}
+
+function renderOnPlan(deniedBy: Record<string, string[]>) {
+  return renderWithLocale(
+    <CapabilityProvider
+      platform="web"
+      document={{
+        granted: Object.keys(deniedBy).length === 0 ? ['canUseConnectors'] : [],
+        deniedBy,
+        sources: { model: 'm', tier: 'tier:test', surface: 'surface:web', settings: 's' },
+      }}
+    >
+      <NewChatConnectorSuggestions show />
+    </CapabilityProvider>,
+  );
 }
 
 function expectHidden() {
@@ -212,5 +228,22 @@ describe('NewChatConnectorSuggestions', () => {
     fireEvent.click(screen.getByRole('button', { name: DISMISS_NAME }));
 
     expectHidden();
+  });
+});
+
+describe('NewChatConnectorSuggestions plan admission', () => {
+  beforeEach(() => {
+    window.localStorage.removeItem(DISMISSED_STORAGE_KEY);
+    setConnectors();
+  });
+
+  it('invites nobody to connect apps on a plan without connectors', () => {
+    renderOnPlan({ canUseConnectors: ['tier'] });
+    expect(screen.queryByRole('button', { name: LINK_NAME })).toBeNull();
+  });
+
+  it('invites a plan that includes connectors', () => {
+    renderOnPlan({});
+    expect(screen.getByRole('button', { name: LINK_NAME })).toBeTruthy();
   });
 });

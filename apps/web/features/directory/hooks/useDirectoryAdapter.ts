@@ -56,9 +56,10 @@ import {
   plaidLinkRoutesOf,
 } from '@/features/connectors/lib/plaid-link';
 import {
-  currentConnectorReturnPath,
+  settingsConnectorReturnPath,
   withConnectorReturnPath,
 } from '@features/connectors/hooks/use-connectors';
+import type { RequestedConnectorPermissions } from '@features/connectors/lib/requested-permissions';
 import { invalidateSkillsCatalog } from '@features/skills/services/skills-catalog';
 import {
   announceSkillCatalogChanged,
@@ -337,6 +338,8 @@ export interface DirectoryAdapterOptions {
   onRetryConnectors?: () => Promise<void> | void;
   onConnectConnector?: (id: string) => Promise<void> | void;
   onDisconnectConnector?: (id: string) => Promise<void> | void;
+  /** What each connector's authorize request carries, for the consent dialog; null when unknown. */
+  requestedPermissions?: RequestedConnectorPermissions | null;
 }
 
 export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): DirectoryAdapter {
@@ -352,7 +355,10 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
     onRetryConnectors,
     onConnectConnector,
     onDisconnectConnector,
+    requestedPermissions,
   } = options;
+  const requestedPermissionsRef = useRef(requestedPermissions);
+  requestedPermissionsRef.current = requestedPermissions;
   const router = useRouter();
   const { closeSettings } = useSettingsModal();
   const composerHandoff = useRef({ router, closeSettings });
@@ -1290,7 +1296,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
         return;
       }
       const start = body?.oauthStartPath
-        ? withConnectorReturnPath(body.oauthStartPath, currentConnectorReturnPath())
+        ? withConnectorReturnPath(body.oauthStartPath, settingsConnectorReturnPath(id))
         : body?.installStartPath;
       if (start && typeof window !== 'undefined') {
         const consent = await requestConnectorConsent({
@@ -1298,6 +1304,7 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
           name:
             connectorPageRef.current.records.find((record) => record.id === id)?.name ??
             connectorDisplayName(id),
+          requestedPermissions: requestedPermissionsRef.current?.[id] ?? null,
         });
         if (consent) openConnectorAuthorization(consent, start, () => void loadConnectors());
         return;
