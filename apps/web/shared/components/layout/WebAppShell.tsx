@@ -81,7 +81,6 @@ import {
 import { accountInitial, resolveAccountDisplayName } from '@agiworkforce/utils/display-name';
 import { CODE_ROUTES } from '@/features/code/code-surface';
 import { CHATS_AND_TASKS_ROUTE } from '@/features/chat/components/ChatsAndTasksList';
-import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { GlobalSearchDialog } from '@/features/chat/components/dialogs/GlobalSearchDialog';
 import {
@@ -524,8 +523,6 @@ export function WebAppShell({
     await identitySignOut({ redirectUrl: '/login' });
   }, [identitySignOut, logout]);
 
-  const desktopDownload = isReleased('desktop') ? surfaceCta('desktop') : null;
-
   const isAccountLoading =
     !isAuthInitialized || isAuthLoading || !isBillingInitialized || isBillingLoading;
 
@@ -557,7 +554,6 @@ export function WebAppShell({
       isFreeTier={isFreeTier}
       menuItems={accountMenuItems}
       onFreePlanUpgrade={() => openShellSettings('billing')}
-      desktopDownload={desktopDownload}
     />
   );
 

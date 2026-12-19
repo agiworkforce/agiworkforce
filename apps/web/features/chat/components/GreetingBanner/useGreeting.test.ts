@@ -1,13 +1,27 @@
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useGreeting } from './useGreeting';
 
+type NameOptedOutModule = typeof import('./useNameOptedOut');
+
 const greetingMocks = vi.hoisted(() => ({
   canonicalUser: null as null | {
+    id?: string;
     name?: string;
     profile?: { preferred_name?: string | null };
   },
+  optedOut: false as boolean | null,
+  unavailable: false,
+  accountNameCurrent: true,
+}));
+
+vi.mock('./useNameOptedOut', async (importOriginal) => ({
+  ...(await importOriginal<NameOptedOutModule>()),
+  useNameOptedOut: () => ({
+    optedOut: greetingMocks.optedOut,
+    unavailable: greetingMocks.unavailable,
+    accountNameCurrent: greetingMocks.accountNameCurrent,
+  }),
 }));
 
 vi.mock('@shared/stores/authentication-store', () => ({
@@ -35,6 +49,9 @@ function renderGreeting(hour: number, day: number, userName?: string) {
 beforeEach(() => {
   vi.useFakeTimers();
   greetingMocks.canonicalUser = null;
+  greetingMocks.optedOut = false;
+  greetingMocks.unavailable = false;
+  greetingMocks.accountNameCurrent = true;
 });
 
 afterEach(() => {
@@ -251,5 +268,116 @@ describe('useGreeting · non-printable character stripping', () => {
   it('preserves hyphens in hyphenated first names like Mary-Jane', () => {
     const { result } = renderGreeting(10, 3, 'Mary-Jane');
     expect(result.current.headline).toBe('Good morning, Mary-Jane');
+  });
+});
+
+describe('useGreeting · the headline is held until it is final', () => {
+  function renderAccount(
+    authUser: { id: string; name?: string } | null,
+    auth: { initialized: boolean; isLoading: boolean },
+  ) {
+    vi.setSystemTime(new Date(2026, 0, 3, 10, 0, 0));
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: authUser,
+      ...auth,
+    } as ReturnType<typeof useAuthStore>);
+    return renderHook(() => useGreeting());
+  }
+
+  it('holds a known name while the greet-by-name preference is still being read', () => {
+    greetingMocks.optedOut = null;
+    const { result } = renderAccount(
+      { id: 'u1', name: 'Jane Doe' },
+      { initialized: true, isLoading: false },
+    );
+    expect(result.current.nameResolved).toBe(false);
+    expect(result.current.headline).toBe('Good morning');
+  });
+
+  it('settles nameless, never named, for an account that switched names off', () => {
+    greetingMocks.optedOut = true;
+    const { result } = renderAccount(
+      { id: 'u1', name: 'Jane Doe' },
+      { initialized: true, isLoading: false },
+    );
+    expect(result.current).toMatchObject({ nameResolved: true, headline: 'Good morning' });
+  });
+
+  it('settles named once the preference says names are on', () => {
+    greetingMocks.optedOut = false;
+    const { result } = renderAccount(
+      { id: 'u1', name: 'Jane Doe' },
+      { initialized: true, isLoading: false },
+    );
+    expect(result.current).toMatchObject({ nameResolved: true, headline: 'Good morning, Jane' });
+  });
+
+  it('needs no preference read when the account carries a preferred name', () => {
+    greetingMocks.optedOut = null;
+    greetingMocks.canonicalUser = { id: 'u1', name: 'Jane Doe', profile: { preferred_name: 'JD' } };
+    const { result } = renderAccount(null, { initialized: false, isLoading: true });
+    expect(result.current).toMatchObject({ nameResolved: true, headline: 'Good morning, JD' });
+  });
+
+  it('lets a just-saved opt-out win over a preferred name the account still carries', () => {
+    greetingMocks.optedOut = true;
+    greetingMocks.canonicalUser = { id: 'u1', name: 'Jane Doe', profile: { preferred_name: 'JD' } };
+    const { result } = renderAccount(null, { initialized: true, isLoading: false });
+    expect(result.current).toMatchObject({ nameResolved: true, headline: 'Good morning' });
+  });
+
+  it('settles nameless when the preference cannot be read and the account carries no preferred name', () => {
+    greetingMocks.optedOut = null;
+    greetingMocks.unavailable = true;
+    const { result } = renderAccount(
+      { id: 'u1', name: 'Jane Doe' },
+      { initialized: true, isLoading: false },
+    );
+    expect(result.current).toMatchObject({ nameResolved: true, headline: 'Good morning' });
+  });
+
+  it('holds instead of trusting a preferred name a save in this tab may have switched off', () => {
+    greetingMocks.optedOut = null;
+    greetingMocks.accountNameCurrent = false;
+    greetingMocks.canonicalUser = { id: 'u1', name: 'Jane Doe', profile: { preferred_name: 'JD' } };
+    const { result } = renderAccount(null, { initialized: true, isLoading: false });
+    expect(result.current.nameResolved).toBe(false);
+    expect(result.current.headline).toBe('Good morning');
+  });
+
+  it('greets by neither account while the two account stores name different accounts', () => {
+    greetingMocks.optedOut = false;
+    greetingMocks.canonicalUser = {
+      id: 'account-a',
+      name: 'Alice Doe',
+      profile: { preferred_name: 'Alice' },
+    };
+    const { result } = renderAccount(
+      { id: 'account-b', name: 'Bob Roe' },
+      { initialized: true, isLoading: false },
+    );
+    expect(result.current.headline).toBe('Good morning');
+    expect(result.current.firstName).toBeUndefined();
+  });
+
+  it('offers both the named and the nameless headline while a known name is held', () => {
+    greetingMocks.optedOut = null;
+    const { result } = renderAccount(
+      { id: 'u1', name: 'Jane Doe' },
+      { initialized: true, isLoading: false },
+    );
+    expect([...result.current.candidateHeadlines].sort()).toEqual([
+      'Good morning',
+      'Good morning, Jane',
+    ]);
+  });
+
+  it('holds the nameless headline while the account is still loading, then settles it', () => {
+    greetingMocks.optedOut = null;
+    const loading = renderAccount(null, { initialized: false, isLoading: true });
+    expect(loading.result.current.nameResolved).toBe(false);
+
+    const settled = renderAccount(null, { initialized: true, isLoading: false });
+    expect(settled.result.current).toMatchObject({ nameResolved: true, headline: 'Good morning' });
   });
 });
