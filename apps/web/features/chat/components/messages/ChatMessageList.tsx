@@ -29,6 +29,7 @@ import {
 import type { AssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence';
 import { hasUnavailableWebSearch } from '@agiworkforce/client-runtime';
 import {
+  awaitsTurnOutcome,
   buildStreamAnnouncement,
   NO_RESPONSE_MESSAGE,
   readAgentActivityStatus,
@@ -495,6 +496,8 @@ interface MessageGroupRowProps {
   countVariantFollowers?: (id: string) => number;
   onReact?: (id: string, reactionType: 'up' | 'down' | null) => void;
   onPin?: (id: string) => void;
+  /** A temporary chat keeps no server rows, so a turn cannot be rated. */
+  ratingUnavailable?: boolean;
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroupsByMessageId?: Readonly<Record<string, MessageBranchGroup>>;
   branchingMessageId?: string | null;
@@ -552,6 +555,8 @@ interface MessageRowProps {
   countVariantFollowers?: (id: string) => number;
   onReact?: (id: string, reactionType: 'up' | 'down' | null) => void;
   onPin?: (id: string) => void;
+  /** A temporary chat keeps no server rows, so a turn cannot be rated. */
+  ratingUnavailable?: boolean;
   onFenceEdit?: (messageId: string, edit: AssistantFenceEdit) => Promise<void>;
   branchGroup?: MessageBranchGroup;
   isBranching: boolean;
@@ -755,6 +760,7 @@ const MessageRow = memo(function MessageRow({
   countVariantFollowers,
   onReact,
   onPin,
+  ratingUnavailable = false,
   onFenceEdit,
   branchGroup,
   isBranching,
@@ -959,6 +965,7 @@ const MessageRow = memo(function MessageRow({
         countVariantFollowers={countVariantFollowers}
         onReact={onReact && displayRole === 'assistant' ? onReact : undefined}
         onPin={onPin}
+        ratingUnavailable={ratingUnavailable}
         onFenceEdit={onFenceEdit}
         onBranch={onBranch && !isRefusedAsFull ? handleBranch : undefined}
         isBranching={isBranching}
@@ -1024,6 +1031,7 @@ const MessageGroupRow = memo(
     countVariantFollowers,
     onReact,
     onPin,
+    ratingUnavailable,
     onFenceEdit,
     branchGroupsByMessageId,
     branchingMessageId,
@@ -1075,6 +1083,7 @@ const MessageGroupRow = memo(
             countVariantFollowers={countVariantFollowers}
             onReact={onReact}
             onPin={onPin}
+            ratingUnavailable={ratingUnavailable}
             onFenceEdit={onFenceEdit}
             branchGroup={branchGroupsByMessageId?.[message.id]}
             isBranching={branchingMessageId === message.id}
@@ -1116,6 +1125,7 @@ const MessageGroupRow = memo(
       prev.countVariantFollowers === next.countVariantFollowers &&
       prev.onReact === next.onReact &&
       prev.onPin === next.onPin &&
+      prev.ratingUnavailable === next.ratingUnavailable &&
       prev.onFenceEdit === next.onFenceEdit &&
       prev.branchGroupsByMessageId === next.branchGroupsByMessageId &&
       prev.branchingMessageId === next.branchingMessageId &&
@@ -2091,16 +2101,20 @@ const ChatMessageListComponent = ({
     isGenerating && readAgentActivityStatus(lastMessage) === 'awaiting-approval';
   const [streamAnnouncement, setStreamAnnouncement] = useState('');
   const announcedPhaseRef = useRef<string | null>(null);
+  const settledOutcomePendingRef = useRef(false);
 
   useEffect(() => {
     const phase = !isGenerating ? 'settled' : awaitingApproval ? 'awaiting' : 'generating';
     if (announcedPhaseRef.current === phase) return;
     const opening = announcedPhaseRef.current === null;
     announcedPhaseRef.current = phase;
+    settledOutcomePendingRef.current = phase === 'settled' && awaitsTurnOutcome(lastMessage);
     if (opening && phase === 'settled' && lastMessage?.role !== 'assistant') return;
     setStreamAnnouncement(
       phase === 'settled'
-        ? useChatStore.getState().accountUsageBlock || isContextWindowFullTurn(lastMessage)
+        ? useChatStore.getState().accountUsageBlock ||
+          isContextWindowFullTurn(lastMessage) ||
+          settledOutcomePendingRef.current
           ? ''
           : buildStreamAnnouncement(lastMessage)
         : phase === 'awaiting'
@@ -2111,6 +2125,16 @@ const ChatMessageListComponent = ({
 
   useEffect(() => {
     if (isGenerating || lastMessage?.role !== 'assistant') return;
+    if (settledOutcomePendingRef.current) {
+      if (awaitsTurnOutcome(lastMessage)) return;
+      settledOutcomePendingRef.current = false;
+      setStreamAnnouncement(
+        useChatStore.getState().accountUsageBlock || isContextWindowFullTurn(lastMessage)
+          ? ''
+          : buildStreamAnnouncement(lastMessage),
+      );
+      return;
+    }
     if (isContextWindowFullTurn(lastMessage)) {
       setStreamAnnouncement((current) => (current === NO_RESPONSE_MESSAGE ? '' : current));
       return;
@@ -2232,12 +2256,15 @@ const ChatMessageListComponent = ({
       onDelete: handleDelete,
       onDeleteVariant,
       countVariantFollowers,
+      // A temporary chat keeps no server rows, so rating, pinning and branching
+      // a turn have nothing to act on there.
       onReact: handleReact,
-      onPin,
+      onPin: temporaryChat ? undefined : onPin,
+      ratingUnavailable: temporaryChat,
       onFenceEdit,
       branchGroupsByMessageId,
       branchingMessageId,
-      onBranch,
+      onBranch: temporaryChat ? undefined : onBranch,
       onSwitchBranch,
       variantInfoByMessageId,
       connectorSuggestionsByMessageId,
@@ -2260,6 +2287,7 @@ const ChatMessageListComponent = ({
       contextFullRefusedMessageIds,
     }),
     [
+      temporaryChat,
       branchGroupsByMessageId,
       branchingMessageId,
       countVariantFollowers,
@@ -2576,6 +2604,7 @@ export const ChatMessageList = memo(ChatMessageListComponent, (prev, next) => {
     prev.branchingMessageId === next.branchingMessageId &&
     prev.onBranch === next.onBranch &&
     prev.onSwitchBranch === next.onSwitchBranch &&
+    prev.temporaryChat === next.temporaryChat &&
     prev.variantInfoByMessageId === next.variantInfoByMessageId &&
     prev.onSelectVariant === next.onSelectVariant &&
     prev.activeLeafId === next.activeLeafId &&

@@ -124,6 +124,7 @@
     "moreOptions": "More options",
     "moreOptionsFor": "More options for {{name}}",
     "moveToProject": "Move to project",
+    "removeFromProject": "Remove from project",
     "navLabel": "Chat history",
     "codeAction": "Code",
     "newChatAction": "New chat",

@@ -532,6 +532,63 @@ describe('useConversations.updateConversation', () => {
     ]);
   });
 
+  it('takes a chat out of its project with a null projectId and drops it from the project view', async () => {
+    const filed = { ...WIRE_CONVERSATION, project_id: 'proj-123' };
+    useChatProjectStore.setState({
+      projects: [
+        {
+          id: 'proj-123',
+          name: 'Investor Demo Recall',
+          createdAt: '2026-07-16T00:00:00.000Z',
+          updatedAt: '2026-07-16T00:00:00.000Z',
+          conversationIds: [filed.id],
+          conversationCount: 1,
+        },
+      ],
+      activeProjectId: null,
+    });
+    const putBodies: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PUT') {
+          putBodies.push(JSON.parse(String(init.body)));
+          return new Response(JSON.stringify({ conversation: { ...filed, project_id: null } }), {
+            status: 200,
+          });
+        }
+        return new Response(
+          JSON.stringify({ conversations: [filed], hasMore: false, nextOffset: 1 }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const { result } = renderHook(() => ({
+      list: useConversations(),
+      project: useProjectConversations('proj-123'),
+    }));
+    await waitFor(() => {
+      expect(useChatStore.getState().conversations.some(({ id }) => id === filed.id)).toBe(true);
+      expect(result.current.project.conversations.map(({ id }) => id)).toEqual([filed.id]);
+    });
+
+    await act(async () => {
+      expect(await result.current.list.updateConversation(filed.id, { projectId: null })).toBe(
+        true,
+      );
+    });
+
+    expect(putBodies).toEqual([{ projectId: null }]);
+    expect(
+      useChatStore.getState().conversations.find(({ id }) => id === filed.id)?.projectId,
+    ).toBeNull();
+    expect(result.current.project.conversations).toEqual([]);
+    const project = useChatProjectStore.getState().projects[0];
+    expect(project?.conversationIds).toEqual([]);
+    expect(project?.conversationCount).toBe(0);
+  });
+
   it('persists a catalog model change and mirrors the server value into the conversation', async () => {
     const selectedModel = getModelsForTierAndSurface('max', 'web/cloud-chat', {
       modelTypes: ['chat', 'code', 'reasoning', 'multimodal', 'search'],

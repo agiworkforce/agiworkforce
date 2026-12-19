@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { getNextUpgradeTier } from '@agiworkforce/types';
 import { useVoiceInputStore, type AllowanceRefusal } from '@features/chat/stores/voice-input-store';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
@@ -35,6 +36,8 @@ const ANNOUNCEMENT = {
   cancelled: 'Recording discarded',
 } as const;
 
+export const RECORDING_LIMIT_MESSAGE =
+  'Recording stopped at the length limit. What you said so far is being transcribed.';
 const FALLBACK_CAPTURE_ERROR = 'The microphone could not be started. Try again.';
 const FALLBACK_TRANSCRIBE_ERROR = 'That recording could not be transcribed. Try again.';
 const EMPTY_TRANSCRIPT_ERROR = 'Nothing was heard in that recording. Try again.';
@@ -111,6 +114,7 @@ export function useDictation(options: UseDictationOptions): DictationController 
   const reducedMotion = usePrefersReducedMotion();
   const captureStream = useVoiceInputStore((state) => state.captureStream);
   const allowanceRefusal = useVoiceInputStore((state) => state.allowanceRefusal);
+  const recordingLimitReached = useVoiceInputStore((state) => state.recordingLimitReached);
   const planUpgradable = useBillingStore(
     (state) => getNextUpgradeTier(state.subscription?.tier) !== null,
   );
@@ -230,6 +234,15 @@ export function useDictation(options: UseDictationOptions): DictationController 
     [deliver],
   );
   const stop = useCallback(() => finish(DICTATION_INTENT.insert), [finish]);
+  // A recording that reaches what one request can carry is stopped here and
+  // transcribed, rather than left to grow into a request that is refused whole.
+  useEffect(() => {
+    if (!recordingLimitReached || machine.status !== DICTATION_STATUS.recording) return;
+    if (!ownerRef.current?.isCurrent() || finishing.current) return;
+    finish(DICTATION_INTENT.insert);
+    setAnnouncement(RECORDING_LIMIT_MESSAGE);
+    toast.info(RECORDING_LIMIT_MESSAGE);
+  }, [recordingLimitReached, machine.status, finish]);
   const send = useCallback(() => finish(DICTATION_INTENT.send), [finish]);
   const retry = useCallback(() => {
     const owner = ownerRef.current;

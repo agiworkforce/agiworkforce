@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_NAMES, managedUsageBucketLabel } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 
@@ -179,11 +179,19 @@ describe('UpgradeChooser offer', () => {
 
 describe('UpgradeChooser plan period end', () => {
   const PERIOD_END_UNIX = Math.floor(Date.UTC(2026, 11, 14, 12) / 1000);
+  // These cases describe a plan whose period end is still ahead. A plan given
+  // without a purchase reads as lapsed once that date passes, so the clock is held before it.
+  const BEFORE_PERIOD_END = Date.UTC(2026, 11, 9, 12);
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: BEFORE_PERIOD_END });
     billingState.plan = 'premium';
     billingState.status = 'active';
     billingState.usagePeriodEnd = new Date(Date.UTC(2026, 10, 14, 12)).toISOString();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('says a card-billed plan renews on its plan period end, not the usage window end', () => {

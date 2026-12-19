@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { INCOMPLETE_TURN_DEFAULT_MESSAGE, incompleteTurnNoticeMessage } from './turn-error-notice';
+import {
+  INCOMPLETE_TURN_DEFAULT_MESSAGE,
+  incompleteTurnNoticeMessage,
+  interruptedTurnFailure,
+} from './turn-error-notice';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
 
 function assistantMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
@@ -192,5 +196,21 @@ describe('the wait and the reference a reader can act on', () => {
     );
 
     expect(text).not.toContain('Reference:');
+  });
+});
+
+describe('a turn the server saved as cut short after the connection dropped', () => {
+  it('says what arrived is kept when part of the answer arrived', () => {
+    expect(interruptedTurnFailure('The first half. ')).toEqual({
+      message: 'The response was interrupted; what arrived is kept.',
+      code: 'stream_interrupted',
+      retryable: true,
+    });
+  });
+
+  it('never claims something was kept when nothing arrived', () => {
+    const failure = interruptedTurnFailure('\u200B');
+    expect(failure.message).not.toContain('kept');
+    expect(failure).toMatchObject({ code: 'stream_interrupted', retryable: true });
   });
 });

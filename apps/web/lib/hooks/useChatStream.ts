@@ -1,7 +1,10 @@
 'use client';
 
 import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
-import { assistantErrorContent } from '@/features/chat/lib/turn-error-notice';
+import {
+  assistantErrorContent,
+  interruptedTurnFailure,
+} from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
@@ -309,6 +312,7 @@ import type { RoutingProfileChoice } from '@agiworkforce/types';
 import { createAgentEventLedger, type AgentEventLedger } from '@/lib/streaming/agent-event-id';
 import {
   citedSourcesFirst,
+  CitationOffsetRecorder,
   displaySourceSnippet,
   mergeNumberedSearchResults,
 } from '@agiworkforce/unified-chat/message-sources';
@@ -701,6 +705,29 @@ export interface StreamErrorInfo {
   /** Only ever the figure the provider supplied; never defaulted here. */
   retryAfterSeconds?: number;
   requestId?: string;
+}
+
+/**
+ * The activity a Continue starts from. A leg that failed left the activity
+ * closed as failed, with the failure this client appended for it; closed, it
+ * would ignore the new leg and be saved as failed however the leg ends. It is
+ * reopened so the new leg's own ending closes it, keeping every other entry.
+ */
+function reopenedAfterFailedLeg(
+  activity: AgentActivityState | undefined,
+): AgentActivityState | undefined {
+  if (activity?.status !== 'failed') return activity;
+  const { completedAtMs: _closedAt, stopReason: _stopReason, ...open } = activity;
+  return {
+    ...open,
+    status: 'running',
+    entries: activity.entries.flatMap((entry) => {
+      if (entry.kind === 'error' && entry.id.startsWith('error:local:')) return [];
+      if (entry.kind !== 'progress' || entry.progressId !== 'local-starting') return [entry];
+      const { completedAtMs: _entryClosedAt, ...running } = entry;
+      return [{ ...running, status: 'running' as const }];
+    }),
+  };
 }
 
 /**
@@ -1794,25 +1821,39 @@ function turnResumeEndpoint(turnId: string): string {
   return `/api/llm/v1/chat/completions/runs/${encodeURIComponent(turnId)}/resume/stream`;
 }
 
-/** Reads the replay leg and returns only the assistant text the cursor did not cover. */
-async function readTurnResumeRemainder(body: ReadableStream<Uint8Array>): Promise<string> {
-  let out = '';
+interface TurnResumeReplay {
+  /** Only the assistant text the cursor did not cover. */
+  text: string;
+  finishReason: string | null;
+  streamError: StreamErrorInfo | undefined;
+}
+
+/** Reads the replay leg: the uncovered text and how the stored turn ended. */
+async function readTurnResumeReplay(body: ReadableStream<Uint8Array>): Promise<TurnResumeReplay> {
+  const replay: TurnResumeReplay = { text: '', finishReason: null, streamError: undefined };
   for await (const event of readServerSentEvents(body, { acceptUnterminatedFinalFrame: true })) {
     for (const payload of splitJoinedServerSentEventData(event.data)) {
       if (!payload || payload === SSE_DONE_DATA) continue;
       try {
         const parsed = JSON.parse(payload) as {
-          choices?: Array<{ delta?: { content?: unknown } }>;
+          choices?: Array<{
+            delta?: { content?: unknown; x_stream_error?: unknown };
+            finish_reason?: unknown;
+          }>;
         };
         for (const choice of parsed.choices ?? []) {
-          if (typeof choice.delta?.content === 'string') out += choice.delta.content;
+          if (typeof choice.delta?.content === 'string') replay.text += choice.delta.content;
+          replay.streamError ??= readStreamErrorFrame(choice.delta?.x_stream_error);
+          if (typeof choice.finish_reason === 'string' && choice.finish_reason) {
+            replay.finishReason = choice.finish_reason;
+          }
         }
       } catch {
         continue;
       }
     }
   }
-  return out;
+  return replay;
 }
 
 function admitAgentEvent(
@@ -2260,6 +2301,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   const citationsInModelMarkerOrder: NonNullable<MessageMetadata['citations']> = [
     ...(seedMetadata?.citations ?? []),
   ];
+  const citationOffsets = new CitationOffsetRecorder(
+    ctx.seedContent ? { text: ctx.seedContent, stored: seedMetadata?.citationOffsets } : undefined,
+  );
   let currentCodeExecutionResult: MessageMetadata['codeExecutionResult'] =
     seedMetadata?.codeExecutionResult;
   let currentResearch: MessageResearchState | undefined = seedMetadata?.research
@@ -2972,6 +3016,14 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     if (citationsForTurn.length > 0) {
       metadata.citations = citationsForTurn;
     }
+    // The offsets describe the text as it streamed. Markers this client
+    // inserted itself move that text, and those markers already follow the
+    // citation order, so the offsets are kept only for the model's own text.
+    const offsetsForTurn =
+      answerText === readStreamedText() ? citationOffsets.snapshot(answerText) : undefined;
+    if (offsetsForTurn) {
+      metadata.citationOffsets = offsetsForTurn;
+    }
     if (reasoningRequestedForTurn !== undefined) {
       metadata.reasoningRequested = reasoningRequestedForTurn;
     }
@@ -3291,19 +3343,25 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       if (response.status === 404) continue;
       if (!response.ok || !response.body) return false;
 
-      const remainder = await readTurnResumeRemainder(response.body);
+      const replay = await readTurnResumeReplay(response.body);
       assertTokenOwner(getAuthToken);
       ctx.signal?.throwIfAborted();
-      if (remainder) {
+      if (replay.text) {
         contentSplitter.discardPendingPublic();
-        emitPublicText(remainder, true);
+        emitPublicText(replay.text, true);
         coalescedAppends.flush();
       }
-      if (!finishReason) {
-        finishReason = response.headers.get('X-AGI-Stream-Truncation')
-          ? STOPPED_FINISH_REASON
-          : 'stop';
+      // A Stop pressed here aborts before this replay runs, so a stored Stop came
+      // from another tab and stays a Stop. Any other turn the server saved as cut
+      // short failed: for the reason it stored, or the dropped connection.
+      const stoppedElsewhere = replay.finishReason === STOPPED_FINISH_REASON && !replay.streamError;
+      const cutShort = Boolean(response.headers.get('X-AGI-Stream-Truncation'));
+      if (!streamErrorInfo && !stoppedElsewhere) {
+        streamErrorInfo =
+          replay.streamError ??
+          (cutShort ? interruptedTurnFailure(fullAssistantContent) : undefined);
       }
+      if (!finishReason) finishReason = replay.finishReason ?? (cutShort ? 'error' : 'stop');
       return true;
     }
     return false;
@@ -4041,6 +4099,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             Partial<WebSearchCitationDeltaWire> | undefined;
           if (typeof citationBlock?.url === 'string' && typeof citationBlock.title === 'string') {
             appendMarkerOrderedCitation(citationBlock.url, citationBlock.title);
+            if (!seamPending) {
+              citationOffsets.record(fullAssistantContent.length, citationBlock.url);
+              patchMessageMeta({
+                citationOffsets: citationOffsets.snapshot(fullAssistantContent),
+              });
+            }
             const citedKey = normalizeCitationUrl(citationBlock.url) ?? citationBlock.url;
             const marker =
               citationsInModelMarkerOrder.findIndex(
@@ -4916,12 +4980,20 @@ export function useChatStream(
         stopStreaming(turnConversationId);
         setLoading(false, turnConversationId);
         deleteMessage(assistantMessageId, turnConversationId);
+        // The question stays on screen with its Retry, but it never reached the
+        // server, so it may only become the leaf of a conversation that was
+        // already a tree; naming it as the leaf of a linear one made the next
+        // send state a parent the server has never seen.
         useChatStore
           .getState()
-          .setActiveLeaf(turnConversationId, regenerateParentId ? restoreLeafId : userMessageId);
+          .setActiveLeaf(
+            turnConversationId,
+            regenerateParentId || !threadsThisWrite ? restoreLeafId : userMessageId,
+          );
         endConversationRequest(turnConversationId, request);
       };
 
+      let createdConversation = false;
       if (options.ensureConversationId) {
         let realConversationId: string | null = null;
         try {
@@ -4955,6 +5027,7 @@ export function useChatStream(
             .adoptConversationPreference(conversationId, realConversationId);
           conversationId = realConversationId;
         }
+        createdConversation = true;
       }
 
       const isTemporaryConversation = Boolean(
@@ -5000,6 +5073,7 @@ export function useChatStream(
       });
 
       let retriedEmptyTurn = false;
+      let userMessageAccepted = false;
       try {
         if (localModel) {
           connectingTicker.stop();
@@ -5053,6 +5127,14 @@ export function useChatStream(
           stopStreaming(conversationId);
           setLoading(false, conversationId);
           return outcome.error === null;
+        }
+
+        if (createdConversation && !isTemporaryConversation) {
+          await saveUnsentQuestions(
+            conversationId,
+            [userMessageId, assistantMessageId],
+            getAuthToken,
+          );
         }
 
         for (;;) {
@@ -5252,6 +5334,7 @@ export function useChatStream(
           if (!response.ok) {
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
+          userMessageAccepted = true;
 
           if (!isTemporaryConversation && !regenerateParentId) {
             reportTurnCommitted(Boolean(options.replacesMessageIds?.length));
@@ -5456,6 +5539,7 @@ export function useChatStream(
                   metadata: userMetadata,
                   parentId: userMessageParentId,
                 },
+                userMessageAccepted,
               }
             : {}),
           ...(regenerateParentId && branchesFromSibling
@@ -5576,7 +5660,16 @@ export function useChatStream(
 
         const seedContent = message.content;
         const seedTools = message.metadata?.tools?.map((t) => ({ ...t }));
-        const priorMetadata = message.metadata;
+        // A Continue is a new leg: its own ending decides whether the answer
+        // failed. A failure the earlier leg left would otherwise be re-saved
+        // over a continuation that finished, and would mask a new one. A
+        // Continue refused before it ran puts the earlier metadata back whole.
+        const earlierLegMetadata = message.metadata;
+        const { streamError: _earlierLegFailure, ...continuedMetadata } = earlierLegMetadata ?? {};
+        const reopenedActivity = reopenedAfterFailedLeg(continuedMetadata.agentActivity);
+        const priorMetadata: MessageMetadata = reopenedActivity
+          ? { ...continuedMetadata, agentActivity: reopenedActivity }
+          : continuedMetadata;
 
         updateMessage(
           assistantMessageId,
@@ -5643,7 +5736,7 @@ export function useChatStream(
             getAuthToken,
             seedContent,
             seedTools,
-            seedMetadata: priorMetadata ?? {},
+            seedMetadata: priorMetadata,
             onRunHandle: (handle) => {
               if (!tokenOwnerCurrent(getAuthToken)) return;
               if (handle) {
@@ -5698,7 +5791,7 @@ export function useChatStream(
             }
             updateMessage(
               assistantMessageId,
-              { isStreaming: false, metadata: priorMetadata },
+              { isStreaming: false, metadata: earlierLegMetadata },
               conversationId,
             );
             setError(errorMessage, conversationId);
@@ -5730,7 +5823,7 @@ export function useChatStream(
               {
                 isStreaming: false,
                 metadata: {
-                  ...priorMetadata,
+                  ...earlierLegMetadata,
                   paywall: { ...continueLimit, keepsPartialAnswer: true },
                 },
               },
@@ -6731,6 +6824,43 @@ function useResolveToolInput(
   );
 }
 
+/**
+ * A new chat whose first create failed keeps that question on screen, and the
+ * model reads it as history, but no conversation existed to save it in. Once a
+ * later send creates the conversation, those rows are written ahead of the turn
+ * so the saved chat is the one the reader saw and the model answered.
+ */
+async function saveUnsentQuestions(
+  conversationId: string,
+  turnMessageIds: readonly string[],
+  getAuthToken: AuthTokenProvider,
+): Promise<void> {
+  const unsent = readConversationMessages(conversationId).filter(
+    (message) =>
+      !turnMessageIds.includes(message.id) &&
+      (message.role === 'user' || message.role === 'assistant'),
+  );
+  for (const message of unsent) {
+    try {
+      await saveMessageToDb(
+        conversationId,
+        {
+          id: message.id,
+          role: message.role,
+          content: message.content,
+          ...(message.model ? { model: message.model } : {}),
+          ...(message.metadata ? { metadata: message.metadata } : {}),
+        },
+        getAuthToken,
+      );
+    } catch (error) {
+      // The question being sent now is still the reader's to have answered.
+      notifyPersistenceFailure(message.role === 'user' ? 'user' : 'assistant', error);
+      return;
+    }
+  }
+}
+
 interface StreamErrorContext {
   assistantMessageId: string;
   model: string;
@@ -6742,6 +6872,8 @@ interface StreamErrorContext {
     metadata?: MessageMetadata;
     parentId?: string | null;
   };
+  /** The completions route answered, so it has already saved the user message. */
+  userMessageAccepted?: boolean;
   getAuthToken: AuthTokenProvider;
   setError: (message: string | null, conversationId?: string) => void;
   stopStreaming: (conversationId?: string) => void;
@@ -6799,7 +6931,30 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
       { isStreaming: false, metadata: cancelledMetadata },
       conversationId,
     );
-    if (!isTemporaryConversation && currentMessage) {
+    // A Stop that lands before the route answers can cancel the request before
+    // the route saved the question, and the stopped answer would then reopen
+    // under no question at all.
+    let questionSaved = true;
+    if (!isTemporaryConversation && ctx.userMessage && !ctx.userMessageAccepted) {
+      questionSaved = await saveMessageToDb(
+        conversationId,
+        {
+          id: ctx.userMessage.id,
+          role: 'user',
+          content: ctx.userMessage.content,
+          metadata: ctx.userMessage.metadata,
+          ...(ctx.userMessage.parentId !== undefined ? { parentId: ctx.userMessage.parentId } : {}),
+        },
+        getAuthToken,
+      ).then(
+        () => true,
+        (err) => {
+          notifyPersistenceFailure('user', err);
+          return false;
+        },
+      );
+    }
+    if (!isTemporaryConversation && currentMessage && questionSaved) {
       await saveMessageToDb(
         conversationId,
         {

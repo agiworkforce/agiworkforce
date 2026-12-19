@@ -70,8 +70,9 @@ async function handleGetProjects(request: NextRequest) {
   const cursor = decodeKeysetCursor(url.searchParams.get('cursor'));
 
   const sharedScope = await resolveSharedProjectScope(db, userId, organizationId);
-  const sharedProjectIds =
-    sharedScope?.organizationId === organizationId ? sharedScope.projectIds : [];
+  const inScope = sharedScope?.organizationId === organizationId;
+  const sharedProjectIds = inScope ? sharedScope.projectIds : [];
+  const writableSharedProjectIds = inScope ? sharedScope.writableProjectIds : [];
 
   const params: unknown[] = [userId, limit + 1, sharedProjectIds, organizationId];
   let offsetClause = '';
@@ -86,6 +87,8 @@ async function handleGetProjects(request: NextRequest) {
     firstParamIndex: params.length + 1,
   });
   params.push(...keyset.params);
+  params.push(writableSharedProjectIds);
+  const writableParam = `$${params.length}`;
 
   let data: Record<string, unknown>[];
   try {
@@ -99,6 +102,9 @@ async function handleGetProjects(request: NextRequest) {
                 p.icon_emoji, p.accent_color, p.imported_from, p.created_at, p.updated_at,
                 to_char(p.updated_at at time zone 'utc', ${PAGE_SORT_KEY_FORMAT}) as ${PAGE_SORT_COLUMN},
                 (p.user_id <> $1) as is_org_shared,
+                case when p.user_id = $1 then null
+                     when p.id = any(${writableParam}::uuid[]) then 'write'
+                     else 'read' end as shared_access,
                 (select count(*)::int
                    from web_conversations c
                   where c.project_id = p.id::text

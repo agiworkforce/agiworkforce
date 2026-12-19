@@ -124,6 +124,7 @@
     "moreOptions": "अधिक विकल्प",
     "moreOptionsFor": "{{name}} के लिए अधिक विकल्प",
     "moveToProject": "प्रोजेक्ट में ले जाएं",
+    "removeFromProject": "प्रोजेक्ट से हटाएं",
     "codeAction": "AGI कोड",
     "newChatAction": "नई चैट",
     "newChatInProject": "प्रोजेक्ट में नई चैट",

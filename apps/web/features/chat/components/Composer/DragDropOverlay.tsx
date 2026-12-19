@@ -6,6 +6,18 @@ import { Upload } from '@agiworkforce/icons';
 import { MAX_CHAT_ATTACHMENT_COUNT } from '@agiworkforce/cloud-contracts';
 import { cn } from '@shared/lib/utils';
 
+/**
+ * An element that takes file drops itself (a project's Sources or Knowledge
+ * zone) carries `data-file-drop-zone`. The composer listens on the whole window,
+ * so it stands aside while a drag is over one: no overlay, and the drop stays
+ * with the zone instead of also landing in the chat draft.
+ */
+const FILE_DROP_ZONE_SELECTOR = '[data-file-drop-zone]';
+
+function overFileDropZone(event: DragEvent): boolean {
+  return event.target instanceof Element && event.target.closest(FILE_DROP_ZONE_SELECTOR) !== null;
+}
+
 interface DragDropOverlayProps {
   onDrop: (files: File[]) => void;
   maxFiles?: number;
@@ -22,31 +34,36 @@ export function DragDropOverlay({
 
   useEffect(() => {
     const handleDragEnter = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer?.types.includes('Files')) {
-        dragDepth.current += 1;
-        setIsDragging(true);
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      dragDepth.current += 1;
+      if (overFileDropZone(e)) {
+        setIsDragging(false);
+        return;
       }
+      e.preventDefault();
+      setIsDragging(true);
     };
 
-    const handleDragLeave = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
+    const handleDragLeave = () => {
       dragDepth.current = Math.max(0, dragDepth.current - 1);
       if (dragDepth.current === 0) setIsDragging(false);
     };
 
     const handleDragOver = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      if (overFileDropZone(e)) {
+        setIsDragging(false);
+        return;
+      }
       e.preventDefault();
-      e.stopPropagation();
+      setIsDragging(true);
     };
 
     const handleDrop = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
       setIsDragging(false);
       dragDepth.current = 0;
+      if (overFileDropZone(e)) return;
+      e.preventDefault();
 
       const files = Array.from(e.dataTransfer?.files || []);
       // Every dropped file goes to the attachment hook, which owns the limit
@@ -77,7 +94,7 @@ export function DragDropOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className={cn(
-            'fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 backdrop-blur-sm',
+            'pointer-events-none fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 backdrop-blur-sm',
             className,
           )}
         >

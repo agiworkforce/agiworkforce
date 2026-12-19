@@ -157,7 +157,11 @@ async function contents(
 }
 
 async function agentScope(world: World, agentId: string) {
-  const resolved = await context.agentMemoryScope(world.tx, { userId: world.userId, agentId });
+  const resolved = await context.agentMemoryScope(world.tx, {
+    userId: world.userId,
+    organizationId: null,
+    agentId,
+  });
   if (!resolved.enabled) throw new Error('expected the agent memory to be on');
   return resolved.scope;
 }
@@ -188,7 +192,11 @@ describe.skipIf(!live)('agent memory against the real memory tables', () => {
           await contents(
             tx,
             userId,
-            await context.loadProjectMemoryScope(tx, { userId, projectId: null }),
+            await context.loadProjectMemoryScope(tx, {
+              userId,
+              organizationId: null,
+              projectId: null,
+            }),
           ),
         ).toEqual(['account fact']);
       });
@@ -239,14 +247,24 @@ describe.skipIf(!live)('agent memory against the real memory tables', () => {
           [agentA, userId],
         );
 
-        expect(await context.agentMemoryScope(tx, { userId, agentId: agentA })).toEqual({
+        expect(
+          await context.agentMemoryScope(tx, { userId, organizationId: null, agentId: agentA }),
+        ).toEqual({
           enabled: false,
         });
         expect(
-          await context.conversationAgentMemory(tx, { userId, conversationId: conversationA }),
+          await context.conversationAgentMemory(tx, {
+            userId,
+            organizationId: null,
+            conversationId: conversationA,
+          }),
         ).toEqual({ agentId: agentA, enabled: false });
         expect(
-          await context.conversationAgentMemory(tx, { userId, conversationId: plainConversation }),
+          await context.conversationAgentMemory(tx, {
+            userId,
+            organizationId: null,
+            conversationId: plainConversation,
+          }),
         ).toBeNull();
       });
     });

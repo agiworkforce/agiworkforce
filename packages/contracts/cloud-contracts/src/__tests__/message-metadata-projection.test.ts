@@ -456,3 +456,33 @@ describe('interactive cards in a saved message', () => {
     expect(cards.every((card) => card.recognized)).toBe(true);
   });
 });
+
+describe('citation offsets', () => {
+  it('keeps a well-formed copy and bounds its entries and URLs', () => {
+    const offsets = Array.from({ length: 80 }, (_, index) => [
+      index * 10,
+      `https://example.com/${'p'.repeat(index === 0 ? 5_000 : 4)}/${index}`,
+    ]);
+    const projected = projectPersistedMessageMetadata({
+      citationOffsets: { textLength: 800, textHash: 'm8-abc', offsets },
+    });
+    const kept = projected?.['citationOffsets'] as {
+      textLength: number;
+      textHash: string;
+      offsets: Array<[number, string]>;
+    };
+    expect(kept.textLength).toBe(800);
+    expect(kept.textHash).toBe('m8-abc');
+    expect(kept.offsets.length).toBeLessThanOrEqual(60);
+    expect(kept.offsets[0]![1].length).toBeLessThanOrEqual(2_048);
+    expect(JSON.stringify(kept).length).toBeLessThanOrEqual(3_000);
+  });
+
+  it('drops a malformed copy rather than storing it', () => {
+    expect(
+      projectPersistedMessageMetadata({ citationOffsets: { offsets: 'not a list' } })?.[
+        'citationOffsets'
+      ],
+    ).toBeUndefined();
+  });
+});
