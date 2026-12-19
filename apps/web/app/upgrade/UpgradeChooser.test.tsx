@@ -178,12 +178,19 @@ describe('UpgradeChooser offer', () => {
 });
 
 describe('UpgradeChooser plan period end', () => {
-  const PERIOD_END_UNIX = Math.floor(Date.UTC(2026, 11, 14, 12) / 1000);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const PERIOD_END_UNIX = Math.floor((Date.now() + 10 * DAY_MS) / 1000);
+
+  function periodEndLabel(): string {
+    const label = formatBillingDateFromSeconds(PERIOD_END_UNIX);
+    if (label === null) throw new Error('the plan period end did not format as a date');
+    return label;
+  }
 
   beforeEach(() => {
     billingState.plan = 'premium';
     billingState.status = 'active';
-    billingState.usagePeriodEnd = new Date(Date.UTC(2026, 10, 14, 12)).toISOString();
+    billingState.usagePeriodEnd = new Date(Date.now() - 20 * DAY_MS).toISOString();
   });
 
   it('says a card-billed plan renews on its plan period end, not the usage window end', () => {
@@ -195,9 +202,7 @@ describe('UpgradeChooser plan period end', () => {
     };
     render(<UpgradeChooser />);
 
-    expect(screen.getByTestId('upgrade-renewal').textContent).toBe(
-      `Renews ${formatBillingDateFromSeconds(PERIOD_END_UNIX)}`,
-    );
+    expect(screen.getByTestId('upgrade-renewal').textContent).toBe(`Renews ${periodEndLabel()}`);
   });
 
   it('prints no renewal wording and no date for a plan given without a purchase', () => {
@@ -211,7 +216,8 @@ describe('UpgradeChooser plan period end', () => {
     render(<UpgradeChooser />);
 
     expect(screen.queryByTestId('upgrade-renewal')).toBeNull();
-    expect(screen.queryByText(/Renews|Included until|2026/)).toBeNull();
+    expect(screen.queryByText(/Renews|Included until/)).toBeNull();
+    expect(screen.queryByText(periodEndLabel(), { exact: false })).toBeNull();
   });
 
   it('says when a plan given without a purchase is set to end', () => {
@@ -225,7 +231,7 @@ describe('UpgradeChooser plan period end', () => {
     render(<UpgradeChooser />);
 
     expect(screen.getByTestId('upgrade-renewal').textContent).toBe(
-      `Access ends ${formatBillingDateFromSeconds(PERIOD_END_UNIX)}`,
+      `Access ends ${periodEndLabel()}`,
     );
     expect(screen.queryByText(/Renews/)).toBeNull();
   });
