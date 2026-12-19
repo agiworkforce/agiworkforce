@@ -1013,10 +1013,77 @@ function eventFacts(payload: unknown): string[] {
 
 const SETTINGS_SECTION = /\bsettings(?:\s*(?:,\s*)?then\s+|\s*,\s*|\s*>\s*|\s*->\s*)([a-z]+)/g;
 
-function settingsSections(text: string): Set<string> {
+/** "Settings, the Billing page": the page is the word between the article and the noun. */
+const ARTICLE_THEN_SECTION = /^\s+([a-z]+)\s+(?:page|tab|section|menu|panel|screen|area)\b/;
+
+/**
+ * Words that follow "Settings," in ordinary prose and name no page: "In
+ * Settings, you can see your usage" points at Settings, not at a page called
+ * "you". A real page name is never one of these.
+ */
+const NOT_A_SECTION: ReadonlySet<string> = new Set([
+  'a',
+  'also',
+  'an',
+  'and',
+  'as',
+  'at',
+  'but',
+  'choose',
+  'click',
+  'find',
+  'for',
+  'from',
+  'go',
+  'i',
+  'if',
+  'in',
+  'is',
+  'it',
+  'look',
+  'no',
+  'not',
+  'on',
+  'open',
+  'or',
+  'press',
+  'scroll',
+  'select',
+  'so',
+  'tap',
+  'that',
+  'the',
+  'then',
+  'there',
+  'these',
+  'this',
+  'those',
+  'to',
+  'under',
+  'we',
+  'where',
+  'which',
+  'with',
+  'you',
+  'your',
+]);
+
+/** The settings pages a text points at ("Settings, Billing", "Settings, then Usage"), lowercased. */
+export function settingsSections(text: string): Set<string> {
   const sections = new Set<string>();
-  for (const match of text.toLowerCase().matchAll(SETTINGS_SECTION)) {
-    if (match[1] && match[1] !== 'then') sections.add(match[1]);
+  const lower = text.toLowerCase();
+  for (const match of lower.matchAll(SETTINGS_SECTION)) {
+    const word = match[1];
+    if (!word) continue;
+    if (!NOT_A_SECTION.has(word)) {
+      sections.add(word);
+      continue;
+    }
+    if (word === 'the' || word === 'your') {
+      const after = lower.slice((match.index ?? 0) + match[0].length);
+      const named = ARTICLE_THEN_SECTION.exec(after)?.[1];
+      if (named && !NOT_A_SECTION.has(named)) sections.add(named);
+    }
   }
   return sections;
 }
