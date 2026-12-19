@@ -45,6 +45,8 @@ export const NOT_A_SECRET = {
     'the account route that lists and revokes API keys, not a key',
   'apps/cli/src/features/a2a/registry.rs:TOKEN_REQUIRED_KEY':
     'the agent-card metadata key that flags a peer as needing a token, whose value is a boolean, not a token',
+  'apps/cli/src/features/exec/tools/bash/mod.rs:HIDDEN_CREDENTIAL_NOTE':
+    'the note appended to command output when a command names a credential location the sandbox hides, not a credential',
 };
 
 /**

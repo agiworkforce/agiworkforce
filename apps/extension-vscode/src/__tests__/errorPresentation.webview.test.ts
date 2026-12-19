@@ -265,6 +265,27 @@ describe('presentTurnFailure', () => {
       action: 'retry',
     });
     expect(offline.action).toBeUndefined();
+    expect(offline.headline).toBe("Couldn't reach DeepSeek. Check your connection and try again.");
+  });
+
+  it('names AGI Cloud, not "the provider", when the managed route cannot be reached', () => {
+    const managed = presentTurnFailure({
+      code: 'network',
+      message: 'connection reset',
+      provider: 'managed_cloud',
+      retryable: true,
+      action: 'retry',
+    });
+    expect(managed.headline).toBe("Couldn't reach AGI Cloud. Check your connection and try again.");
+
+    const byok = presentTurnFailure({
+      code: 'network',
+      message: 'connection reset',
+      provider: 'anthropic',
+      retryable: true,
+      action: 'retry',
+    });
+    expect(byok.headline).toBe("Couldn't reach Anthropic. Check your connection and try again.");
   });
 
   it('offers nothing at all for an interrupt', () => {

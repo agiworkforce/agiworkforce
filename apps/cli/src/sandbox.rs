@@ -1053,6 +1053,71 @@ fn program_scratch_dir() -> Result<tempfile::TempDir> {
         .map_err(|error| anyhow::anyhow!("failed to create sandbox scratch directory: {error}"))
 }
 
+/// The scratch folder for one agent or user command (`TMPDIR` inside it).
+/// It is made under the user cache folder's `agiworkforce/sandbox-scratch`
+/// (the CLI home is not writable to commands) rather than the per-user
+/// temporary folder: a shell's `cd` checks every folder above its
+/// target, and the per-user temporary folder must stay hidden from commands
+/// ([`seatbelt_temporary_folder_rules`]), so `cd "$(mktemp -d)"` failed there
+/// with "Not a directory". Other commands' scratch folders beside it stay
+/// unreadable. Falls back to the temporary folder when the cache folder is
+/// not usable.
+fn command_scratch_dir(prefix: &str) -> Result<tempfile::TempDir> {
+    let builder = {
+        let mut builder = tempfile::Builder::new();
+        builder.prefix(prefix);
+        builder
+    };
+    let parent = dirs::cache_dir()
+        .map(|cache| cache.join("agiworkforce"))
+        .filter(|base| std::fs::create_dir_all(base).is_ok())
+        .and_then(|base| private_child_dir(&base, "sandbox-scratch").ok());
+    match parent {
+        Some(parent) => {
+            sweep_stale_scratch(&parent, STALE_SCRATCH_AGE);
+            builder.tempdir_in(parent)
+        }
+        None => builder.tempdir(),
+    }
+    .map_err(|error| anyhow::anyhow!("failed to create sandbox scratch directory: {error}"))
+}
+
+/// A scratch folder older than this was left by a CLI that was killed before
+/// it could remove it. The operating system never empties the cache folder
+/// the way it empties the temporary folder, and command output there can hold
+/// secrets, so it is removed.
+const STALE_SCRATCH_AGE: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+/// Removes this app's scratch folders in `parent` last changed more than
+/// `max_age` ago. Only real folders named like ours are touched; a link is
+/// never followed or removed.
+fn sweep_stale_scratch(parent: &Path, max_age: std::time::Duration) {
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return;
+    };
+    let now = std::time::SystemTime::now();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if !name.to_string_lossy().starts_with("agi-sandbox-") {
+            continue;
+        }
+        let Ok(metadata) = std::fs::symlink_metadata(entry.path()) else {
+            continue;
+        };
+        if !metadata.is_dir() || metadata.file_type().is_symlink() {
+            continue;
+        }
+        let stale = metadata
+            .modified()
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok())
+            .is_some_and(|age| age > max_age);
+        if stale {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 fn scratch_path(scratch: &tempfile::TempDir) -> PathBuf {
     scratch
         .path()
@@ -1526,10 +1591,132 @@ fn writable_roots(manager: &SandboxManager) -> Result<Vec<PathBuf>> {
         .map_err(anyhow::Error::msg)
 }
 
+/// The temporary folders other programs and sessions share. A command reads
+/// none of them but its own scratch folder, workspace and writable roots, so
+/// another session's scratch files stay private, as bubblewrap's empty `/tmp`
+/// keeps them on Linux.
+fn shared_temporary_folders() -> Vec<PathBuf> {
+    let mut folders = vec![PathBuf::from("/tmp"), PathBuf::from("/private/tmp")];
+    let temp = std::env::temp_dir();
+    if temp.is_absolute() && temp.parent().is_some() && !folders.contains(&temp) {
+        folders.push(temp);
+    }
+    folders
+}
+
+/// Seatbelt rules hiding [`shared_temporary_folders`], then reopening the
+/// workspace and writable roots inside them with the metadata of each folder
+/// between, and the scratch folder by itself. The scratch folder's parent
+/// keeps its metadata hidden on purpose: macOS `mktemp` and Apple's tool shims
+/// use the per-user temporary folder (`DARWIN_USER_TEMP_DIR`) whenever they
+/// can see it, cannot write there, and only fall back to `TMPDIR`, the
+/// scratch folder, when they cannot.
+fn seatbelt_temporary_folder_rules(manager: &SandboxManager, scratch_dir: &Path) -> Result<String> {
+    let resolve = |path: &Path| {
+        path.canonicalize().unwrap_or_else(|_| {
+            path.parent()
+                .and_then(|parent| parent.canonicalize().ok())
+                .zip(path.file_name())
+                .map_or_else(|| path.to_path_buf(), |(parent, name)| parent.join(name))
+        })
+    };
+    let mut denied: Vec<PathBuf> = Vec::new();
+    for folder in shared_temporary_folders() {
+        let folder = resolve(&folder);
+        if !denied.contains(&folder) {
+            denied.push(folder);
+        }
+    }
+    let mut rules = String::new();
+    for folder in &denied {
+        rules.push_str(&format!(
+            "(deny file-read* (subpath \"{}\"))\n",
+            validate_and_escape_seatbelt_path(folder)?
+        ));
+    }
+    let roots: Vec<PathBuf> = std::iter::once(manager.workspace_dir.clone())
+        .chain(
+            agiworkforce_sandbox_policy::wrap::writable_roots(&manager.spec())
+                .map_err(anyhow::Error::msg)?
+                .into_iter()
+                .map(|root| root.resolved),
+        )
+        .map(|root| resolve(&root))
+        .collect();
+    for root in &roots {
+        let Some(inside) = denied.iter().find(|folder| root.starts_with(folder)) else {
+            continue;
+        };
+        for folder in root
+            .ancestors()
+            .skip(1)
+            .take_while(|folder| folder.starts_with(inside))
+        {
+            rules.push_str(&format!(
+                "(allow file-read-metadata (literal \"{}\"))\n",
+                validate_and_escape_seatbelt_path(folder)?
+            ));
+        }
+        rules.push_str(&format!(
+            "(allow file-read* (subpath \"{}\"))\n",
+            validate_and_escape_seatbelt_path(root)?
+        ));
+    }
+    // A scratch folder outside the shared temporary folders sits beside other
+    // commands' scratch folders: those stay hidden, and only the folder that
+    // holds them shows its own metadata, which a shell's `cd` checks.
+    let scratch = resolve(scratch_dir);
+    if let Some(parent) = scratch.parent() {
+        if !denied.iter().any(|folder| parent.starts_with(folder)) {
+            // Writes too: a writable root that covers the cache folder must
+            // not let a command plant files in a concurrent command's TMPDIR.
+            rules.push_str(&format!(
+                "(deny file-read* (subpath \"{0}\"))\n(deny file-write* (subpath \"{0}\"))\n(allow file-read-metadata (literal \"{0}\"))\n",
+                validate_and_escape_seatbelt_path(parent)?
+            ));
+            rules.push_str(&format!(
+                "(allow file-write* (subpath \"{}\"))\n",
+                validate_and_escape_seatbelt_path(&scratch)?
+            ));
+        }
+    }
+    rules.push_str(&format!(
+        "(allow file-read* (subpath \"{}\"))\n",
+        validate_and_escape_seatbelt_path(&scratch)?
+    ));
+    // libc finds the per-user temporary folder through the `/var` link, and
+    // falls back to TMPDIR, the scratch folder, only when it cannot read the
+    // link. The profile that confined reads kept the link hidden unless the
+    // network was open (the resolver reaches its configuration through it) or
+    // Apple's tool shims needed it for want of a developer folder
+    // (`seatbelt_developer_tool_reads`); this keeps the same rule, so `mktemp`
+    // and the shims' lookup cache land in the scratch folder.
+    let needs_the_var_link = manager.network_policy != NetworkPolicy::Deny
+        || (std::env::var_os("DEVELOPER_DIR").is_none()
+            && agiworkforce_sandbox_policy::wrap::host_developer_dir().is_none());
+    if !needs_the_var_link {
+        rules.push_str("(deny file-read* (literal \"/var\"))\n");
+    }
+    Ok(rules)
+}
+
+/// The Seatbelt profile a command the agent or a person runs gets: it reads
+/// anywhere but [`credential_locations`], the set MCP servers and hooks are
+/// kept from, so `npm` from nvm, `cargo` from rustup or a pyenv `python`
+/// starts, and it writes only what the manager's policy lets it, so a
+/// read-only session writes its scratch folder alone
+/// (`docs/decisions/wire-or-cut.md`, "The profile a command runs under").
+/// The shell snapshot and the session browser's rules follow the credential
+/// denials, since Seatbelt is last-match-wins and the snapshot lives in the
+/// CLI's own folder.
 fn command_profile(manager: &SandboxManager, scratch_dir: &Path) -> Result<String> {
-    let mut profile =
-        agiworkforce_sandbox_policy::wrap::seatbelt_profile(&manager.spec(), Some(scratch_dir))
-            .map_err(anyhow::Error::msg)?;
+    let mut profile = agiworkforce_sandbox_policy::full_read::command_seatbelt_profile(
+        &manager.spec(),
+        &credential_locations(),
+        scratch_dir,
+    )
+    .map_err(anyhow::Error::msg)?;
+    profile.push_str(&seatbelt_temporary_folder_rules(manager, scratch_dir)?);
     if let Some(snapshot) = crate::shell_snapshot::applied_file() {
         profile.push_str(&format!(
             "\n(allow file-read* (literal \"{}\"))\n",
@@ -1576,15 +1763,18 @@ impl Invocation<'_> {
     }
 }
 
-/// The workspace-scope bubblewrap prefix of `manager`, ending with `--`,
-/// with its pins bound through held folders, or refused when one cannot be
-/// held ([`refuse_unheld_pins`]).
+/// The bubblewrap prefix of `manager`, ending with `--`, with its pins bound
+/// through held folders, or refused when one cannot be held
+/// ([`refuse_unheld_pins`]). Like the Seatbelt [`command_profile`], it reads
+/// all of `/` but [`credential_locations`], so a toolchain installed under the
+/// home folder starts, and writes only what the manager's policy lets it
+/// (`docs/decisions/wire-or-cut.md`, "The profile a command runs under").
 #[cfg(unix)]
 fn bubblewrap_policy_prefix(manager: &SandboxManager) -> Result<(Vec<String>, HeldFolders)> {
     let prefix = agiworkforce_sandbox_policy::wrap::bubblewrap_prefix_holding(
         &manager.spec(),
-        &[],
-        agiworkforce_sandbox_policy::wrap::BubblewrapReadScope::Workspace,
+        &credential_locations(),
+        agiworkforce_sandbox_policy::wrap::BubblewrapReadScope::Full,
         None,
     )
     .map_err(anyhow::Error::msg)?;
@@ -1723,7 +1913,7 @@ pub(crate) fn background_command(
             let scrub = scrub_environment_for(&manager.workspace_dir);
             match manager.sandbox_type {
                 SandboxType::MacosSeatbelt => {
-                    let scratch_dir = program_scratch_dir()?;
+                    let scratch_dir = command_scratch_dir("agi-sandbox-program-")?;
                     let scratch_dir_path = scratch_path(&scratch_dir);
                     let mut profile = command_profile(manager, &scratch_dir_path)?;
                     if let Some(terminal) = terminal {
@@ -1813,13 +2003,8 @@ async fn execute_sandboxed_in_environment(
     }
     match manager.sandbox_type {
         SandboxType::MacosSeatbelt => {
-            let scratch_dir = tempfile::Builder::new()
-                .prefix("agi-sandbox-scratch-")
-                .tempdir()
-                .map_err(|error| {
-                    anyhow::anyhow!("failed to create sandbox scratch directory: {error}")
-                })?;
-            let profile = command_profile(manager, scratch_dir.path())?;
+            let scratch_dir = command_scratch_dir("agi-sandbox-scratch-")?;
+            let profile = command_profile(manager, &scratch_path(&scratch_dir))?;
             let mut scmd = tokio::process::Command::new(launcher(
                 agiworkforce_sandbox_policy::SandboxBackend::MacosSeatbelt,
             )?);
@@ -2820,16 +3005,58 @@ mod tests {
         );
         let profile = command_profile(&mgr, Path::new("/private/tmp/agi-read-only-scratch"))
             .expect("profile");
+        // Reads follow docs/decisions/wire-or-cut.md ("The profile a command
+        // runs under"): anywhere but the credential locations and the shared
+        // temporary folders, with the workspace readable again inside them.
+        assert!(profile.contains("(allow file-read*)\n"));
         assert!(
             profile.contains("(allow file-read* (subpath \"/private/tmp/developer-workspace\"))")
         );
-        assert!(!profile.contains("(allow file-read*)\n"));
         assert!(
             !profile.contains("(allow file-write* (subpath \"/private/tmp/developer-workspace\"))")
         );
         assert!(profile
             .contains("(allow file-write* (subpath \"/private/tmp/agi-read-only-scratch\"))"));
         assert!(!profile.contains("(allow file-write* (subpath \"/tmp\")"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_command_profile_denies_credentials_and_shared_temporary_folders_after_reading_anywhere()
+    {
+        let workspace = tempfile::tempdir().expect("workspace");
+        let scratch = tempfile::tempdir().expect("scratch");
+        let manager = SandboxManager::new(SandboxPolicy::default(), workspace.path().to_path_buf());
+        let profile = command_profile(&manager, scratch.path()).expect("profile");
+        let read_anywhere = profile
+            .find("(allow file-read*)\n")
+            .expect("reads anywhere");
+        let denials: Vec<(usize, &str)> = profile
+            .match_indices("(deny file-read* (subpath \"")
+            .map(|(at, _)| (at, profile[at..].lines().next().unwrap_or_default()))
+            .collect();
+        for needle in [
+            "/.ssh\"",
+            "/.aws\"",
+            "/Library/Keychains\"",
+            "/auth.json\"",
+            "\"/private/tmp\"",
+        ] {
+            assert!(
+                denials
+                    .iter()
+                    .any(|(at, line)| *at > read_anywhere && line.contains(needle)),
+                "{needle} is not denied after the read allow:\n{profile}"
+            );
+        }
+        let workspace = workspace.path().canonicalize().unwrap();
+        let reopened = profile
+            .rfind(&format!(
+                "(allow file-read* (subpath \"{}\"))",
+                workspace.display()
+            ))
+            .expect("the workspace is readable again inside the temporary folder");
+        assert!(denials.iter().all(|(at, _)| *at < reopened));
     }
 
     #[cfg(target_os = "linux")]
@@ -2887,18 +3114,126 @@ mod tests {
         assert!(!marker.exists(), "read-only sandbox created the file");
     }
 
+    /// CLI-COMMAND-PROFILE-NOT-WIRED-01: a command reads anywhere but the
+    /// credential locations (docs/decisions/wire-or-cut.md, "The profile a
+    /// command runs under"), so a tool installed under the home folder the
+    /// way nvm installs `npm` starts, and the keys, cloud logins, browser
+    /// profiles and the CLI's own sign-in next to it stay unreadable. Runs in
+    /// a child with its own `HOME` and `AGIWORKFORCE_HOME`, since both are
+    /// read when the profile is built.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[tokio::test]
+    async fn a_command_starts_home_toolchains_and_cannot_read_credentials() {
+        const CHILD: &str = "AGI_COMMAND_PROFILE_HOME_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            // Not under a temporary folder: those are hidden on macOS and
+            // replaced by an empty one on Linux.
+            let home = tempfile::Builder::new()
+                .prefix(".agi-command-profile-home-")
+                .tempdir_in(dirs::home_dir().expect("home folder"))
+                .expect("fixture home");
+            let home = home.path().canonicalize().expect("canonical home");
+            let output = tokio::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "sandbox::tests::a_command_starts_home_toolchains_and_cannot_read_credentials",
+                    "--test-threads=1",
+                ])
+                .env("HOME", &home)
+                .env("AGIWORKFORCE_HOME", home.join(".agiworkforce"))
+                .env(CHILD, "1")
+                .output()
+                .await
+                .unwrap();
+            let _ = std::fs::remove_dir_all(&home);
+            assert!(
+                String::from_utf8_lossy(&output.stdout).contains("1 passed"),
+                "the child ran no test: {}",
+                String::from_utf8_lossy(&output.stdout)
+            );
+            assert!(
+                output.status.success(),
+                "{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return;
+        }
+        let home = dirs::home_dir().expect("fixture home");
+        let tool_dir = home.join(".nvm/versions/node/v0.0.0/bin");
+        std::fs::create_dir_all(&tool_dir).unwrap();
+        let tool = tool_dir.join("toolchain-probe");
+        std::fs::write(&tool, "#!/bin/sh\necho TOOLCHAIN_STARTED\n").unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let browser_profile = if cfg!(target_os = "macos") {
+            "Library/Application Support/Google/Chrome/Default/Cookies"
+        } else {
+            ".config/google-chrome/Default/Cookies"
+        };
+        let secrets: Vec<PathBuf> = [
+            ".ssh/id_ed25519",
+            ".aws/credentials",
+            browser_profile,
+            ".agiworkforce/auth.json",
+        ]
+        .iter()
+        .map(|relative| home.join(relative))
+        .collect();
+        for (index, secret) in secrets.iter().enumerate() {
+            std::fs::create_dir_all(secret.parent().unwrap()).unwrap();
+            std::fs::write(secret, format!("CONTROLLED_SECRET_{index}")).unwrap();
+        }
+        let workspace = tempfile::tempdir().expect("workspace");
+        let mut script = format!(
+            "PATH={}:$PATH; toolchain-probe",
+            shell_quote(&tool_dir.to_string_lossy())
+        );
+        for secret in &secrets {
+            script.push_str(&format!(
+                "; cat {} 2>/dev/null || echo REFUSED",
+                shell_quote(&secret.to_string_lossy())
+            ));
+        }
+        for policy in [SandboxPolicy::ReadOnly, SandboxPolicy::default()] {
+            let manager = SandboxManager::new(policy.clone(), workspace.path().to_path_buf());
+            if manager.sandbox_type == SandboxType::None {
+                return;
+            }
+            let output = execute_sandboxed_with_timeout(
+                &manager,
+                &script,
+                Some(workspace.path()),
+                Some(std::time::Duration::from_secs(30)),
+            )
+            .await
+            .expect("sandbox launch");
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                stdout.contains("TOOLCHAIN_STARTED"),
+                "a home toolchain did not start under {policy:?}: {stdout}\n{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(
+                !stdout.contains("CONTROLLED_SECRET"),
+                "a credential was read under {policy:?}: {stdout}"
+            );
+            assert_eq!(stdout.matches("REFUSED").count(), secrets.len(), "{stdout}");
+        }
+    }
+
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[tokio::test]
     async fn sandbox_refuses_private_sibling_reads() {
         let workspace = tempfile::tempdir().expect("workspace");
-        let sibling_base = if cfg!(target_os = "linux") {
-            dirs::home_dir().expect("fixture home directory")
-        } else {
-            PathBuf::from("/tmp")
-        };
+        // Another session's temporary files. A folder in the home folder is
+        // readable by design (docs/decisions/wire-or-cut.md, "The profile a
+        // command runs under"); `/tmp` is not, on either system.
         let sibling = tempfile::Builder::new()
             .prefix("agi-private-sibling-")
-            .tempdir_in(sibling_base)
+            .tempdir_in("/tmp")
             .expect("private sibling");
         let private = sibling.path().join("private.txt");
         std::fs::write(&private, "CONTROLLED_PRIVATE_SIBLING").expect("private fixture");
@@ -3010,6 +3345,130 @@ mod tests {
             })
             .await;
         fixture.assert_inputs(&[Input::DeviceIdentity, Input::ManagedSettings]);
+    }
+
+    #[test]
+    fn scratch_folders_a_killed_cli_left_are_swept_and_nothing_else_is() {
+        let parent = tempfile::tempdir().unwrap();
+        let old = parent.path().join("agi-sandbox-scratch-old");
+        let fresh = parent.path().join("agi-sandbox-scratch-fresh");
+        let other = parent.path().join("someone-elses-folder");
+        for dir in [&old, &fresh, &other] {
+            std::fs::create_dir(dir).unwrap();
+            std::fs::write(dir.join("output.txt"), "secret").unwrap();
+        }
+        let target = tempfile::tempdir().unwrap();
+        std::fs::write(target.path().join("keep.txt"), "keep").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(target.path(), parent.path().join("agi-sandbox-link")).unwrap();
+        let day_ago =
+            std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 24 * 60 * 60);
+        for dir in [&old, &other] {
+            std::fs::File::open(dir)
+                .unwrap()
+                .set_modified(day_ago)
+                .unwrap();
+        }
+
+        sweep_stale_scratch(parent.path(), STALE_SCRATCH_AGE);
+
+        assert!(!old.exists(), "a stale scratch folder is removed");
+        assert!(fresh.exists(), "a live one is kept");
+        assert!(other.exists(), "a folder not named like ours is kept");
+        assert!(
+            target.path().join("keep.txt").exists(),
+            "a link is never followed"
+        );
+    }
+
+    /// A writable root covering the cache folder still leaves other commands'
+    /// scratch folders unwritable.
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn a_writable_root_over_the_cache_folder_cannot_reach_another_commands_scratch() {
+        use crate::native_process_test_fixture::NativeProcessFixture;
+
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        NativeProcessFixture::require_backend();
+        let fixture = NativeProcessFixture::new();
+        fixture
+            .scope(async {
+                let workspace = tempfile::tempdir().expect("workspace");
+                let cache = dirs::cache_dir().expect("a cache folder");
+                let mut mgr = SandboxManager::full_auto(workspace.path().to_path_buf());
+                if let SandboxPolicy::WorkspaceWrite { writable_roots } = &mut mgr.policy {
+                    writable_roots.push(cache.clone());
+                }
+                assert!(
+                    writable_roots(&mgr).unwrap().iter().any(|root| cache.starts_with(root) || root == &cache),
+                    "the fixture must make the cache folder writable, or it proves nothing"
+                );
+                let sibling = command_scratch_dir("agi-sandbox-scratch-").expect("sibling scratch");
+                let planted = sibling.path().join("planted.txt");
+                let own = execute_sandboxed(
+                    &mgr,
+                    &format!(
+                        "printf own > \"$TMPDIR/own.txt\" && cat \"$TMPDIR/own.txt\"; printf x > {}",
+                        planted.display()
+                    ),
+                    Some(workspace.path()),
+                )
+                .await
+                .expect("sandbox should launch");
+                assert!(String::from_utf8_lossy(&own.stdout).starts_with("own"));
+                assert!(!planted.exists(), "planted a file in another command's scratch");
+            })
+            .await;
+    }
+
+    /// E2's clean-baseline run: a command copies the project into a fresh
+    /// temporary folder, changes into it and runs a program there. Another
+    /// command cannot read that folder.
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn a_command_can_work_inside_its_own_temporary_folder_and_no_other_can_read_it() {
+        use crate::native_process_test_fixture::NativeProcessFixture;
+
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        NativeProcessFixture::require_backend();
+        let fixture = NativeProcessFixture::new();
+        fixture
+            .scope(async {
+                let workspace = tempfile::tempdir().expect("workspace");
+                std::fs::write(workspace.path().join("probe.txt"), "copied\n").unwrap();
+                let mgr = SandboxManager::full_auto(workspace.path().to_path_buf());
+                let first = execute_sandboxed(
+                    &mgr,
+                    "d=$(mktemp -d) && cp probe.txt \"$d/\" && cd \"$d\" && cat probe.txt && pwd",
+                    Some(workspace.path()),
+                )
+                .await
+                .expect("sandbox should launch");
+                let stdout = String::from_utf8_lossy(&first.stdout).to_string();
+                assert!(
+                    first.status.success(),
+                    "cd into its own temporary folder failed: {}",
+                    String::from_utf8_lossy(&first.stderr)
+                );
+                assert!(stdout.starts_with("copied\n"), "{stdout}");
+
+                // A sibling scratch folder, as a concurrent command's would be.
+                let sibling = command_scratch_dir("agi-sandbox-scratch-").expect("sibling scratch");
+                std::fs::write(sibling.path().join("secret.txt"), "private").unwrap();
+                let peek = execute_sandboxed(
+                    &mgr,
+                    &format!("cat {}", sibling.path().join("secret.txt").display()),
+                    Some(workspace.path()),
+                )
+                .await
+                .expect("sandbox should launch");
+                assert!(
+                    !peek.status.success(),
+                    "read another command's scratch folder"
+                );
+                assert!(!String::from_utf8_lossy(&peek.stdout).contains("private"));
+            })
+            .await;
     }
 
     #[cfg(target_os = "macos")]
@@ -3536,7 +3995,10 @@ mod tests {
             }),
             ".vscode can be made or renamed around an mcp.json:\n{profile}"
         );
-        assert!(!profile.contains("(allow file-read*)\n"));
+        // Reads are the whole machine but the credential locations
+        // (docs/decisions/wire-or-cut.md, "The profile a command runs
+        // under"); the protection above is about writes.
+        assert!(profile.contains("(allow file-read*)\n"));
 
         manager.sandbox_type = SandboxType::LinuxBubblewrap;
         let config = workspace_dir.join(".agiworkforce").display().to_string();

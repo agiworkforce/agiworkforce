@@ -152,6 +152,49 @@ describe('native chat prompt references', () => {
     expect(vi.mocked(vscode.workspace.openTextDocument)).not.toHaveBeenCalled();
   });
 
+  it('resolves a multi-root reference by its folder name (VSCODE-MULTIROOT-MENTIONS-DROPPED-01)', async () => {
+    const shop = path.join(root, 'shopcart');
+    const ledger = path.join(root, 'ledger');
+    await fs.mkdir(path.join(shop, 'src'), { recursive: true });
+    await fs.mkdir(path.join(ledger, 'src'), { recursive: true });
+    await fs.writeFile(path.join(shop, 'src/format.js'), 'money formatting');
+    await fs.writeFile(path.join(ledger, 'src/format.js'), 'ledger formatting');
+    for (const folder of [shop, ledger]) {
+      execFileSync('git', ['-c', 'init.templateDir=', 'init', '-q'], { cwd: folder });
+    }
+    const folders = [
+      { name: 'shopcart', index: 0, uri: vscode.Uri.file(shop) },
+      { name: 'ledger', index: 1, uri: vscode.Uri.file(ledger) },
+    ];
+    vscode.workspace.workspaceFolders = folders;
+    vi.mocked(vscode.workspace.getWorkspaceFolder).mockImplementation((uri) =>
+      folders.find((folder) => uri.fsPath.startsWith(`${folder.uri.fsPath}${path.sep}`)),
+    );
+    vi.mocked(vscode.workspace.asRelativePath).mockImplementation((target: unknown) => {
+      const fsPath = String((target as { fsPath?: string }).fsPath ?? target);
+      const folder = folders.find((entry) => fsPath.startsWith(`${entry.uri.fsPath}${path.sep}`));
+      return folder === undefined
+        ? fsPath
+        : `${folder.name}/${path.relative(folder.uri.fsPath, fsPath)}`;
+    });
+    vi.mocked(vscode.workspace.openTextDocument).mockImplementation((async (uri: vscode.Uri) => {
+      const text = await fs.readFile(uri.fsPath, 'utf8');
+      return { getText: () => text };
+    }) as never);
+
+    const inputs = await buildWorkspaceReferenceInputs(vscode.Uri.file(shop), [
+      { path: 'ledger/src/format.js' },
+      { path: 'shopcart/src/format.js' },
+    ]);
+
+    const texts = inputs.map((input) => (input as { text: string }).text);
+    expect(texts).toHaveLength(2);
+    expect(texts[0]).toContain('<untrusted_file_reference path="ledger/src/format.js">');
+    expect(texts[0]).toContain('ledger formatting');
+    expect(texts[1]).toContain('<untrusted_file_reference path="shopcart/src/format.js">');
+    expect(texts[1]).toContain('money formatting');
+  });
+
   it('rejects traversal and malformed sidebar ranges', async () => {
     const inputs = await buildWorkspaceReferenceInputs(vscode.Uri.file(root), [
       { path: '../../outside.ts' },

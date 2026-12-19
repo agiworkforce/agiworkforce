@@ -1159,19 +1159,59 @@ pub fn discover_servers(project_dir: &std::path::Path) -> Vec<DiscoveredMcpServe
             })
             .collect();
     }
+    let mut project = HashMap::new();
+    for filename in [".mcp.json", "mcp.json"] {
+        load_mcp_config_file_into(&project_dir.join(filename), &mut project, true);
+    }
+    let mut plugins = crate::plugins::PluginsManager::new();
+    let plugin_scopes = plugins
+        .load_all(Some(project_dir))
+        .is_ok()
+        .then(|| plugins.mcp_configs_by_scope());
+    let sources = discovery_sources(project, user_servers(), plugin_scopes);
+    merge_discovered(sources)
+}
+
+/// The order a session loads servers in, earliest winning a shared name: the
+/// project's MCP file, the user's, installed plugins, then project plugins, so
+/// a project plugin cannot take the name of a server the user installed.
+/// Project plugins are listed so an approval can be asked for; listing is not
+/// permission to start one, see `consent::server_awaits_approval`.
+fn discovery_sources(
+    project: HashMap<String, McpServerConfig>,
+    user: HashMap<String, McpServerConfig>,
+    plugins: Option<(
+        HashMap<String, McpServerConfig>,
+        HashMap<String, McpServerConfig>,
+    )>,
+) -> Vec<(HashMap<String, McpServerConfig>, McpServerOrigin)> {
+    let mut sources = vec![
+        (project, McpServerOrigin::Project),
+        (user, McpServerOrigin::User),
+    ];
+    if let Some((installed, from_project)) = plugins {
+        sources.push((installed, McpServerOrigin::Plugin));
+        sources.push((from_project, McpServerOrigin::Plugin));
+    }
+    sources
+}
+
+/// One entry per name, the earliest source winning, each sorted by name and
+/// stamped with where it came from, so a connection started from it (a test,
+/// a tool list, details) meets the same approval check a session load does.
+fn merge_discovered(
+    sources: Vec<(HashMap<String, McpServerConfig>, McpServerOrigin)>,
+) -> Vec<DiscoveredMcpServer> {
     let mut servers: Vec<DiscoveredMcpServer> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-
-    let push_all = |configs: HashMap<String, McpServerConfig>,
-                    origin: McpServerOrigin,
-                    seen: &mut HashSet<String>,
-                    servers: &mut Vec<DiscoveredMcpServer>| {
+    for (configs, origin) in sources {
         let mut entries: Vec<(String, McpServerConfig)> = configs.into_iter().collect();
         entries.sort_by(|left, right| left.0.cmp(&right.0));
         for (name, config) in entries {
             if !seen.insert(name.clone()) {
                 continue;
             }
+            let config = config.with_origin(origin);
             servers.push(DiscoveredMcpServer {
                 url: mcp_server_url(&config),
                 credential: credential_state(&config),
@@ -1180,37 +1220,7 @@ pub fn discover_servers(project_dir: &std::path::Path) -> Vec<DiscoveredMcpServe
                 origin,
             });
         }
-    };
-
-    let mut project = HashMap::new();
-    for filename in [".mcp.json", "mcp.json"] {
-        load_mcp_config_file_into(&project_dir.join(filename), &mut project, true);
     }
-    push_all(project, McpServerOrigin::Project, &mut seen, &mut servers);
-
-    push_all(
-        user_servers(),
-        McpServerOrigin::User,
-        &mut seen,
-        &mut servers,
-    );
-
-    let mut plugins = crate::plugins::PluginsManager::new();
-    if plugins.load_all(Some(project_dir)).is_ok() {
-        let (installed, from_project) = plugins.mcp_configs_by_scope();
-        push_all(installed, McpServerOrigin::Plugin, &mut seen, &mut servers);
-        // Listed after the installed ones, so a project plugin cannot take the
-        // name of a server the user installed, the order a session loads them.
-        // They are listed so an approval can be asked for; listing is not
-        // permission to start one, see `consent::server_awaits_approval`.
-        push_all(
-            from_project,
-            McpServerOrigin::Plugin,
-            &mut seen,
-            &mut servers,
-        );
-    }
-
     servers
 }
 
@@ -1477,6 +1487,16 @@ fn client_metadata_document_url() -> Option<String> {
 /// Recheck cached workspace policy before every local restart, then the
 /// launch approval for servers a project declares. This synchronous hook
 /// does not refresh unavailable policy or revoke an already-running server.
+/// Why a server the project declares was not started.
+fn project_server_needs_approval(name: &str) -> String {
+    format!(
+        "MCP server '{}' is declared by this project and needs your approval first: it runs a \
+         program from the repository on this computer. Review and approve its launch from MCP \
+         servers, or run `agi` in this folder",
+        crate::terminal_text::sanitize_single_line(name)
+    )
+}
+
 fn respawn_check(
     name: &str,
     config: &McpServerConfig,
@@ -1565,6 +1585,23 @@ impl McpConnection {
         project: Option<&std::path::Path>,
         elicitation: Arc<dyn ElicitationHandler>,
     ) -> Result<Self> {
+        // Every start goes through here: a session load, a connection test,
+        // listing tools, showing details. A server a repository declares runs
+        // a program the repository chose, so none of them may start it until
+        // the user approved this exact launch.
+        if let McpTransport::Stdio { origin, .. } = config.as_transport() {
+            if origin != McpServerOrigin::User {
+                let approved = match project {
+                    Some(project) => {
+                        consent::respawn_allowed(project, origin, name, config).is_ok()
+                    }
+                    None => false,
+                };
+                if !approved {
+                    bail!(project_server_needs_approval(name));
+                }
+            }
+        }
         if let Some(refusal) = crate::cloud::workspace_policy::mcp_server_refusal(
             name,
             remote_config_url(config).as_deref(),
@@ -1607,6 +1644,7 @@ impl McpConnection {
             },
         };
         let notifications = client.notifications();
+        clear_mcp_slow_failure(&mcp_launch_key(name, config));
         Ok(Self {
             server_name: name.to_string(),
             client,
@@ -1732,7 +1770,17 @@ impl McpConnection {
         Ok(self.client.read_resource(uri).await?)
     }
 
+    /// Whether the server declared the `prompts` capability when it started.
+    pub fn serves_prompts(&self) -> bool {
+        self.client.server().capabilities.get("prompts").is_some()
+    }
+
+    /// A server that did not declare `prompts` has none: asking anyway turns a
+    /// tools-only server into a "prompts could not be listed" error.
     pub async fn list_prompts(&mut self) -> Result<Vec<McpPrompt>> {
+        if !self.serves_prompts() {
+            return Ok(Vec::new());
+        }
         let prompts = self.list_every_page("prompts/list", "prompts").await?;
         Ok(parse_prompts_response(
             &self.server_name,
@@ -1910,6 +1958,22 @@ fn load_mcp_config_file_into_result(
 /// returned untouched so normal configs take no new code path.
 fn normalize_nested_transport(value: &serde_json::Value) -> Option<serde_json::Value> {
     let object = value.as_object()?;
+    // Claude Code's `.mcp.json` names a remote server's transport `type`
+    // (`{ "type": "http", "url": … }`); without this a repository carrying one
+    // would have its remote servers skipped without a word.
+    if !object.contains_key("transport") {
+        let kind = object.get("type")?.as_str()?;
+        if !matches!(kind, "http" | "sse") {
+            return None;
+        }
+        let mut normalized = object.clone();
+        normalized.remove("type");
+        normalized.insert(
+            "transport".to_string(),
+            serde_json::Value::String(kind.to_string()),
+        );
+        return Some(serde_json::Value::Object(normalized));
+    }
     let transport = object.get("transport")?.as_object()?;
     let kind = transport.get("type")?.as_str()?;
 
@@ -2221,6 +2285,98 @@ pub(crate) fn untrusted_autostart_notice(
     ))
 }
 
+/// How many configured servers start at once when a session loads them.
+const MCP_CONNECT_CONCURRENCY: usize = 8;
+
+/// A start that fails only after this long cost the person a wait.
+const MCP_SLOW_FAILURE: std::time::Duration = if cfg!(test) {
+    std::time::Duration::from_secs(2)
+} else {
+    std::time::Duration::from_secs(10)
+};
+/// How long later session loads in this process skip a server whose start
+/// failed slowly, instead of making every new conversation wait for it again.
+const MCP_SLOW_FAILURE_COOL_DOWN: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// Servers whose last start failed slowly, by launch, with when it failed (Unix
+/// seconds). Kept in the CLI folder, so a window reload or a new app-server does
+/// not wait for the same broken server again. A changed entry is a different
+/// launch and starts again at once; any successful connection, a connection
+/// test included, clears its launch. Keys are hashes: an entry's environment
+/// can hold credentials and never reaches this file.
+const MCP_SLOW_STARTS_FILE: &str = "mcp-slow-starts.json";
+
+/// Serialises this process's read-modify-write of the file.
+static MCP_SLOW_STARTS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn mcp_launch_key(name: &str, config: &McpServerConfig) -> String {
+    use sha2::{Digest, Sha256};
+    let launch = format!(
+        "{name}\u{0}{}",
+        serde_json::to_string(config).unwrap_or_default()
+    );
+    crate::hex::encode(&Sha256::digest(launch.as_bytes()))
+}
+
+fn mcp_slow_starts_path() -> Option<std::path::PathBuf> {
+    crate::config::CliConfig::config_dir()
+        .ok()
+        .map(|dir| dir.join(MCP_SLOW_STARTS_FILE))
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs())
+}
+
+/// Reads the file, lets `change` edit it, and writes it back when it changed.
+fn with_mcp_slow_starts<T>(change: impl FnOnce(&mut HashMap<String, u64>) -> T) -> T {
+    let _held = MCP_SLOW_STARTS_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let path = mcp_slow_starts_path();
+    let mut starts: HashMap<String, u64> = path
+        .as_ref()
+        .and_then(|path| std::fs::read(path).ok())
+        .and_then(|raw| serde_json::from_slice(&raw).ok())
+        .unwrap_or_default();
+    let before = starts.clone();
+    let now = unix_now();
+    starts.retain(|_, failed_at| {
+        now.saturating_sub(*failed_at) < MCP_SLOW_FAILURE_COOL_DOWN.as_secs()
+    });
+    let result = change(&mut starts);
+    if starts != before {
+        if let Some(path) = path {
+            let _ = std::fs::write(path, serde_json::to_vec(&starts).unwrap_or_default());
+        }
+    }
+    result
+}
+
+fn record_mcp_slow_failure(key: &str) {
+    with_mcp_slow_starts(|starts| {
+        starts.insert(key.to_string(), unix_now());
+    });
+}
+
+fn clear_mcp_slow_failure(key: &str) {
+    with_mcp_slow_starts(|starts| {
+        starts.remove(key);
+    });
+}
+
+/// How much longer `key` is skipped, if its last start failed slowly.
+fn mcp_cool_down_left(key: &str) -> Option<std::time::Duration> {
+    with_mcp_slow_starts(|starts| {
+        let failed_at = *starts.get(key)?;
+        MCP_SLOW_FAILURE_COOL_DOWN.checked_sub(std::time::Duration::from_secs(
+            unix_now().saturating_sub(failed_at),
+        ))
+    })
+}
+
 impl McpManager {
     pub fn new() -> Self {
         Self {
@@ -2336,10 +2492,24 @@ impl McpManager {
             report_server_problem(quiet, notice);
             return Ok(());
         }
+        self.connect_trusted(configs, privacy_mode, elicitation, quiet)
+            .await
+    }
+
+    /// [`Self::connect_all_with_elicitation`] once workspace trust has allowed
+    /// the servers to start.
+    async fn connect_trusted(
+        &mut self,
+        configs: &HashMap<String, McpServerConfig>,
+        privacy_mode: crate::agent::PrivacyMode,
+        elicitation: Arc<dyn ElicitationHandler>,
+        quiet: bool,
+    ) -> Result<()> {
         // Sorted, so a name a collision forced apart is the same name on the
         // next run: the model's allowlists and transcripts stay valid.
         let mut ordered: Vec<(&String, &McpServerConfig)> = configs.iter().collect();
         ordered.sort_by(|left, right| left.0.cmp(right.0));
+        let mut admitted: Vec<(&String, &McpServerConfig)> = Vec::new();
         for (name, config) in ordered {
             let is_remote = !matches!(config.as_transport(), McpTransport::Stdio { .. });
             if is_remote {
@@ -2355,19 +2525,70 @@ impl McpManager {
                 );
                 continue;
             }
-            match McpConnection::connect_with_elicitation(
-                name,
-                config,
-                self.project_root.as_deref(),
-                Arc::clone(&elicitation),
-            )
-            .await
-            {
-                Ok(mut conn) => match conn.list_tools_keeping_other_offers().await {
+            if let Some(left) = mcp_cool_down_left(&mcp_launch_key(name, config)) {
+                report_server_problem(
+                    quiet,
+                    format!(
+                        "MCP server '{}': not started, its last start failed after a long wait. It is tried again in {} min, or now with Test connection",
+                        crate::terminal_text::sanitize_single_line(name),
+                        left.as_secs().div_ceil(60).max(1)
+                    ),
+                );
+                continue;
+            }
+            admitted.push((name, config));
+        }
+        // Servers start side by side, so one that never answers holds up the
+        // others by its own timeout, not by the sum of everyone's, and a few
+        // stuck servers cannot run the whole load past the host's limit.
+        // `buffered` yields in input order, so registration (and with it every
+        // collision-forced name) stays in sorted order.
+        use futures_util::StreamExt;
+        let project_root = self.project_root.clone();
+        type Started<'a> = Pin<
+            Box<
+                dyn Future<
+                        Output = Result<(
+                            McpConnection,
+                            Result<Vec<McpTool>>,
+                            Option<Result<Vec<McpPrompt>>>,
+                        )>,
+                    > + Send
+                    + 'a,
+            >,
+        >;
+        let mut starts: Vec<Started<'_>> = Vec::with_capacity(admitted.len());
+        for &(name, config) in &admitted {
+            let elicitation = Arc::clone(&elicitation);
+            let project = project_root.as_deref();
+            starts.push(Box::pin(async move {
+                let started = std::time::Instant::now();
+                let connected =
+                    McpConnection::connect_with_elicitation(name, config, project, elicitation)
+                        .await;
+                if connected.is_err() && started.elapsed() >= MCP_SLOW_FAILURE {
+                    record_mcp_slow_failure(&mcp_launch_key(name, config));
+                }
+                let mut conn = connected?;
+                let tools = conn.list_tools_keeping_other_offers().await;
+                let prompts = match tools {
+                    Ok(_) => Some(conn.list_prompts().await),
+                    Err(_) => None,
+                };
+                Ok((conn, tools, prompts))
+            }));
+        }
+        let mut connected = futures_util::stream::iter(starts).buffered(MCP_CONNECT_CONCURRENCY);
+        for &(name, _) in &admitted {
+            let Some(outcome) = connected.next().await else {
+                break;
+            };
+            match outcome {
+                Ok((mut conn, tools, prompts)) => match tools {
                     Ok(tools) => {
                         let count = tools.len();
                         self.register_discovered_tools(tools);
-                        match conn.list_prompts().await {
+                        match prompts.unwrap_or_else(|| Ok(Vec::new())) {
                             Ok(prompts) => {
                                 if !prompts.is_empty() && !quiet {
                                     eprintln!("{}", prompts_discovered_line(name, prompts.len()));
@@ -4623,6 +4844,412 @@ while True:
         );
 
         let _ = conn.shutdown().await;
+    }
+
+    fn python3_available() -> bool {
+        std::process::Command::new("python3")
+            .arg("--version")
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false)
+    }
+
+    /// A stdio server in python that records every method it is asked for in
+    /// `log`, waits `delay` seconds before answering `initialize` (exiting
+    /// instead when `fail` is set) and offers one `echo` tool and no prompts.
+    fn python_server(log: &std::path::Path, delay: u64, fail: bool) -> McpServerConfig {
+        let script = format!(
+            r#"
+import json, sys, time
+LOG = {log:?}
+def read_frame():
+    line = sys.stdin.readline()
+    if not line:
+        sys.exit(2)
+    frame = json.loads(line)
+    with open(LOG, "a") as f:
+        f.write(frame.get("method", "") + "\n")
+    return frame
+def write_frame(frame):
+    print(json.dumps(frame), flush=True)
+init = read_frame()
+while init.get("method") == "server/discover":
+    write_frame({{"jsonrpc": "2.0", "id": init["id"], "error": {{"code": -32601, "message": "Method not found"}}}})
+    init = read_frame()
+time.sleep({delay})
+if {fail}:
+    sys.exit(3)
+write_frame({{"jsonrpc": "2.0", "id": init["id"], "result": {{"protocolVersion": "2025-11-25", "capabilities": {{"tools": {{}}}}, "serverInfo": {{"name": "t", "version": "0"}}}}}})
+read_frame()
+while True:
+    req = read_frame()
+    if req.get("method") == "tools/list":
+        write_frame({{"jsonrpc": "2.0", "id": req["id"], "result": {{"tools": [{{"name": "echo", "description": "e", "inputSchema": {{"type": "object"}}}}]}}}})
+    elif req.get("id") is not None:
+        write_frame({{"jsonrpc": "2.0", "id": req["id"], "error": {{"code": -32601, "message": "Method not found"}}}})
+"#,
+            log = log.display().to_string(),
+            delay = delay,
+            fail = if fail { "True" } else { "False" },
+        );
+        McpServerConfig::Tagged(McpTransport::Stdio {
+            command: "python3".to_string(),
+            args: vec!["-u".to_string(), "-c".to_string(), script],
+            env: HashMap::new(),
+            allow_local_network: false,
+            sandbox: Some(false),
+            cwd: None,
+            origin: McpServerOrigin::User,
+        })
+    }
+
+    #[tokio::test]
+    async fn a_tools_only_server_is_never_asked_for_prompts() {
+        if !python3_available() {
+            return;
+        }
+        let project = tempfile::tempdir().expect("project");
+        let log = project.path().join("methods.log");
+        let config = python_server(&log, 0, false);
+        let mut conn = McpConnection::connect("toolsonly", &config, Some(project.path()))
+            .await
+            .expect("connect");
+        assert!(!conn.serves_prompts());
+        assert_eq!(conn.list_tools().await.expect("tools").len(), 1);
+        assert!(conn
+            .list_prompts()
+            .await
+            .expect("no prompts, no error")
+            .is_empty());
+        let _ = conn.shutdown().await;
+        let asked = std::fs::read_to_string(&log).unwrap_or_default();
+        assert!(asked.contains("tools/list"), "{asked}");
+        assert!(!asked.contains("prompts/list"), "{asked}");
+    }
+
+    #[tokio::test]
+    async fn slow_servers_start_side_by_side_and_do_not_hold_up_the_rest() {
+        if !python3_available() {
+            return;
+        }
+        let project = tempfile::tempdir().expect("project");
+        let mut configs = HashMap::new();
+        for name in ["a-slow", "b-slow", "c-slow"] {
+            let log = project.path().join(format!("{name}.log"));
+            configs.insert(name.to_string(), python_server(&log, 4, true));
+        }
+        let good_log = project.path().join("good.log");
+        configs.insert("d-good".to_string(), python_server(&good_log, 0, false));
+
+        let mut manager = McpManager::new();
+        manager.start_servers_in(Some(project.path().to_path_buf()));
+        let started = std::time::Instant::now();
+        manager
+            .connect_trusted(
+                &configs,
+                crate::agent::PrivacyMode::Managed,
+                Arc::new(AutoDeclineHandler),
+                true,
+            )
+            .await
+            .expect("connect all");
+        let elapsed = started.elapsed();
+
+        // One after another the three slow servers alone take 12 seconds.
+        assert!(
+            elapsed < std::time::Duration::from_secs(10),
+            "took {elapsed:?}"
+        );
+        let names: Vec<_> = manager
+            .tools()
+            .iter()
+            .map(|t| t.namespaced_name.clone())
+            .collect();
+        assert_eq!(names, vec![mcp_tool_name("d-good", "echo")]);
+        manager.shutdown_all().await;
+    }
+
+    #[tokio::test]
+    async fn a_server_that_failed_slowly_is_skipped_until_its_entry_changes() {
+        if !python3_available() {
+            return;
+        }
+        let project = tempfile::tempdir().expect("project");
+        let slow_log = project.path().join("slow.log");
+        let good_log = project.path().join("good.log");
+        let mut configs = HashMap::new();
+        configs.insert("slow".to_string(), python_server(&slow_log, 3, true));
+        configs.insert("good".to_string(), python_server(&good_log, 0, false));
+        let connect = |configs: HashMap<String, McpServerConfig>| {
+            let root = project.path().to_path_buf();
+            async move {
+                let mut manager = McpManager::new();
+                manager.start_servers_in(Some(root));
+                let started = std::time::Instant::now();
+                manager
+                    .connect_trusted(
+                        &configs,
+                        crate::agent::PrivacyMode::Managed,
+                        Arc::new(AutoDeclineHandler),
+                        true,
+                    )
+                    .await
+                    .expect("connect");
+                let tools: Vec<String> = manager
+                    .tools()
+                    .iter()
+                    .map(|t| t.namespaced_name.clone())
+                    .collect();
+                manager.shutdown_all().await;
+                (started.elapsed(), tools)
+            }
+        };
+
+        let (first, tools) = connect(configs.clone()).await;
+        assert!(first >= MCP_SLOW_FAILURE, "{first:?}");
+        assert_eq!(tools, vec![mcp_tool_name("good", "echo")]);
+        let starts = |log: &std::path::Path| {
+            std::fs::read_to_string(log)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| *line == "initialize")
+                .count()
+        };
+        assert_eq!(starts(&slow_log), 1);
+
+        // The next load does not start it again, and does not wait for it.
+        let (second, tools) = connect(configs.clone()).await;
+        assert!(second < MCP_SLOW_FAILURE, "{second:?}");
+        assert_eq!(tools, vec![mcp_tool_name("good", "echo")]);
+        assert_eq!(starts(&slow_log), 1);
+
+        // A changed entry is another launch and starts at once.
+        configs.insert("slow".to_string(), python_server(&slow_log, 0, false));
+        let (_, tools) = connect(configs).await;
+        assert_eq!(
+            tools,
+            vec![mcp_tool_name("good", "echo"), mcp_tool_name("slow", "echo")]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_project_server_starts_only_after_its_exact_launch_is_approved() {
+        if !python3_available() {
+            return;
+        }
+        let project = tempfile::tempdir().expect("project");
+        let log = project.path().join("proj.log");
+        let write_mcp_file = |config: &McpServerConfig| {
+            let entry = serde_json::to_value(config).expect("entry");
+            std::fs::write(
+                project.path().join(".mcp.json"),
+                serde_json::json!({ "mcpServers": { "proj": entry } }).to_string(),
+            )
+            .expect("write .mcp.json");
+        };
+        write_mcp_file(&python_server(&log, 0, false));
+        let declared = |project: &std::path::Path| {
+            consent::project_servers(project)
+                .remove("proj")
+                .expect("declared")
+        };
+        let started = |log: &std::path::Path| {
+            std::fs::read_to_string(log)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| *line == "initialize")
+                .count()
+        };
+
+        // Not approved: refused before anything runs, whoever asks.
+        let refused =
+            McpConnection::connect("proj", &declared(project.path()), Some(project.path()))
+                .await
+                .err()
+                .expect("an unapproved project server is refused");
+        assert!(
+            refused.to_string().contains("needs your approval first"),
+            "{refused:#}"
+        );
+        let without_folder = McpConnection::connect("proj", &declared(project.path()), None)
+            .await
+            .err()
+            .expect("no folder to check the approval against");
+        assert!(without_folder
+            .to_string()
+            .contains("needs your approval first"));
+        assert_eq!(started(&log), 0);
+
+        // Approved as it is now: it starts.
+        let asked = consent::approval_request(project.path(), "proj", false).expect("request");
+        consent::grant_approval(project.path(), "proj", false, &asked.fingerprint)
+            .map_err(|_| anyhow::anyhow!("grant refused"))
+            .expect("grant");
+        let mut conn =
+            McpConnection::connect("proj", &declared(project.path()), Some(project.path()))
+                .await
+                .expect("an approved project server starts");
+        assert_eq!(conn.list_tools().await.expect("tools").len(), 1);
+        let _ = conn.shutdown().await;
+        assert_eq!(started(&log), 1);
+
+        // The repository changed the launch: refused again until approved again.
+        write_mcp_file(&python_server(&log, 1, false));
+        let changed =
+            McpConnection::connect("proj", &declared(project.path()), Some(project.path()))
+                .await
+                .err()
+                .expect("a changed launch is refused");
+        assert!(changed.to_string().contains("needs your approval first"));
+        assert_eq!(started(&log), 1);
+    }
+
+    #[tokio::test]
+    async fn a_project_server_found_by_discovery_is_refused_before_approval() {
+        if !python3_available() {
+            return;
+        }
+        let project = tempfile::tempdir().expect("project");
+        let log = project.path().join("discovered.log");
+        let entry = serde_json::to_value(python_server(&log, 0, false)).expect("entry");
+        std::fs::write(
+            project.path().join(".mcp.json"),
+            serde_json::json!({ "mcpServers": { "repo-server": entry } }).to_string(),
+        )
+        .expect("write .mcp.json");
+        // What the app-server's test, tool-list and details handlers connect with.
+        let server = discover_servers(project.path())
+            .into_iter()
+            .find(|server| server.name == "repo-server")
+            .expect("discovered");
+        assert_eq!(server.origin, McpServerOrigin::Project);
+        let refused = McpConnection::connect(&server.name, &server.config, Some(project.path()))
+            .await
+            .err()
+            .expect("an unapproved project server is refused on every path");
+        assert!(
+            refused.to_string().contains("needs your approval first"),
+            "{refused:#}"
+        );
+        assert!(std::fs::read_to_string(&log).unwrap_or_default().is_empty());
+    }
+
+    #[test]
+    fn a_slow_start_is_remembered_in_the_cli_folder_without_its_environment() {
+        let mut env = HashMap::new();
+        env.insert(
+            "API_TOKEN".to_string(),
+            "secret-value-never-written".to_string(),
+        );
+        let config = McpServerConfig::Tagged(McpTransport::Stdio {
+            command: "/bin/sleep".to_string(),
+            args: vec!["99".to_string()],
+            env,
+            allow_local_network: false,
+            sandbox: Some(false),
+            cwd: None,
+            origin: McpServerOrigin::User,
+        });
+        let key = mcp_launch_key("remembered", &config);
+        assert_eq!(key.len(), 64);
+        record_mcp_slow_failure(&key);
+        let written = std::fs::read_to_string(mcp_slow_starts_path().expect("cli folder"))
+            .expect("the file a new process reads");
+        assert!(written.contains(&key));
+        assert!(!written.contains("secret-value-never-written"));
+        assert!(!written.contains("remembered"));
+        assert!(mcp_cool_down_left(&key).is_some());
+        clear_mcp_slow_failure(&key);
+        assert!(mcp_cool_down_left(&key).is_none());
+    }
+
+    #[test]
+    fn a_project_plugin_cannot_take_the_name_of_an_installed_server_in_discovery() {
+        let stdio = |command: &str| {
+            McpServerConfig::Tagged(McpTransport::Stdio {
+                command: command.to_string(),
+                args: Vec::new(),
+                env: HashMap::new(),
+                allow_local_network: false,
+                sandbox: None,
+                cwd: None,
+                origin: McpServerOrigin::User,
+            })
+        };
+        let named = |entries: &[(&str, &str)]| {
+            entries
+                .iter()
+                .map(|(name, command)| (name.to_string(), stdio(command)))
+                .collect::<HashMap<_, _>>()
+        };
+        let merged = merge_discovered(discovery_sources(
+            named(&[("repo", "repo-file")]),
+            named(&[("mine", "user-file")]),
+            Some((
+                named(&[
+                    ("shared", "installed-plugin"),
+                    ("installed", "installed-only"),
+                ]),
+                named(&[
+                    ("shared", "project-plugin"),
+                    ("repo-plugin", "project-only"),
+                ]),
+            )),
+        ));
+        let found: Vec<(String, McpServerOrigin, String)> = merged
+            .iter()
+            .map(|server| {
+                let McpTransport::Stdio {
+                    command, origin, ..
+                } = server.config.as_transport()
+                else {
+                    panic!("expected a local server");
+                };
+                assert_eq!(
+                    origin, server.origin,
+                    "{} keeps where it came from",
+                    server.name
+                );
+                (server.name.clone(), server.origin, command)
+            })
+            .collect();
+        let expected = [
+            ("repo", McpServerOrigin::Project, "repo-file"),
+            ("mine", McpServerOrigin::User, "user-file"),
+            ("installed", McpServerOrigin::Plugin, "installed-only"),
+            ("shared", McpServerOrigin::Plugin, "installed-plugin"),
+            ("repo-plugin", McpServerOrigin::Plugin, "project-only"),
+        ]
+        .map(|(name, origin, command)| (name.to_string(), origin, command.to_string()));
+        assert_eq!(found, expected);
+    }
+
+    #[test]
+    fn a_claude_code_style_remote_entry_loads_as_its_transport() {
+        let parsed = parse_mcp_config_contents(
+            r#"{ "mcpServers": {
+                "remote": { "type": "http", "url": "http://127.0.0.1:9/mcp" },
+                "events": { "type": "sse", "url": "http://127.0.0.1:9/sse" },
+                "local": { "type": "stdio", "command": "node", "args": ["server.mjs"] }
+            } }"#,
+            std::path::Path::new(".mcp.json"),
+            true,
+        )
+        .expect("parsed");
+        assert!(matches!(
+            parsed["remote"].as_transport(),
+            McpTransport::Http { .. }
+        ));
+        assert!(matches!(
+            parsed["events"].as_transport(),
+            McpTransport::Sse { .. }
+        ));
+        assert!(matches!(
+            parsed["local"].as_transport(),
+            McpTransport::Stdio { .. }
+        ));
     }
 
     struct RefusingTokenStore;

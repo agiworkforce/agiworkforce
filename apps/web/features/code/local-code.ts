@@ -420,7 +420,7 @@ export function localSessionStatusLabel(status: ThreadStatus): string | null {
 export const LOCAL_AGENT_MODE_HINTS: Record<DeveloperAgentMode, string> = {
   plan: 'Reads and plans. Changes nothing.',
   ask: 'Asks before each edit or command.',
-  auto: 'Edits files without asking. Asks before commands and git hook or MCP changes.',
+  auto: 'Edits files and runs safe commands without asking. Asks before other commands and git hook or MCP changes.',
   bypass: 'Does everything without asking, changes to git hooks and MCP servers included.',
 };
 
