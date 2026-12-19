@@ -42,11 +42,8 @@ import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { SlashCommandMenu, type SlashCommandMenuHandle } from './SlashCommandMenu';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
-import {
-  agiWorkLowestPlan,
-  agiWorkNeedsPlan,
-  agiWorkUpgradeReason,
-} from '@features/chat/lib/agiwork-access';
+import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
+import { useAgiWorkAccess } from '@features/chat/lib/use-agi-work-access';
 import type {
   UpgradeContext,
   UpgradeTarget,
@@ -203,6 +200,7 @@ import {
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
   AGI_WORK_MODE,
+  PRODUCT_NAMES,
   CLOUD_WORK_MODE_AUTO,
   type CloudWorkMode,
   type CloudWorkModeRequest,
@@ -220,6 +218,7 @@ import {
   COMPOSER_FOLLOW_UP_INVERT_SHORTCUT,
   decideComposerPaste,
   findShortcut,
+  largePasteToFile,
   matchMentionQuery,
   matchesShortcut,
   pastedCodeFence,
@@ -464,6 +463,12 @@ interface ChatComposerProps {
    * this id and restored per conversation.
    */
   conversationId?: string | null;
+  /**
+   * Where a new-chat composer keeps its mode and tool choices when it is not
+   * the home composer (a project page's, for one). Without it every new-chat
+   * composer shares the home composer's choices, Work included.
+   */
+  toggleScope?: string;
   projectId?: string | null;
   isLoading?: boolean;
   awaitingApproval?: boolean;
@@ -829,6 +834,12 @@ function composerRestingHeightPx(emptyState: boolean): number {
  * here; and the undo copy is only worth what the read returns, so a failed
  * read degrades to an empty banner rather than throwing inside a paste.
  */
+/** Where in the message a paste landed, as character offsets. */
+interface PasteSelection {
+  start: number;
+  end: number;
+}
+
 function readPastedText(file: File): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -900,6 +911,7 @@ function restoredDraftNotice(): string {
 const ChatComposerNewComponent = ({
   onSend,
   conversationId = null,
+  toggleScope,
   isLoading = false,
   isGenerating = false,
   placeholder = 'Ask anything. Type / for commands',
@@ -977,6 +989,11 @@ const ChatComposerNewComponent = ({
   }, [online]);
   const [statusLines, setStatusLines] = useState<readonly ChatStatusLine[] | null>(null);
   const [pastedTextUndo, setPastedTextUndo] = useState<{ file: File; text: string } | null>(null);
+  /**
+   * A paste that would take the message past its limit, kept whole instead of
+   * truncated or dropped, for the conversation it was pasted into.
+   */
+  const [heldPaste, setHeldPaste] = useState<{ text: string; owner: string | null } | null>(null);
   const [pastedCodeUndo, setPastedCodeUndo] = useState<{ fenced: string; raw: string } | null>(
     null,
   );
@@ -1049,6 +1066,7 @@ const ChatComposerNewComponent = ({
     preparing: preparingAttachments,
     addFiles,
     admitFiles,
+    admitRecoverableFile,
     removeFile,
     clearAll: clearAttachmentDraft,
   } = useAttachments({
@@ -1170,24 +1188,14 @@ const ChatComposerNewComponent = ({
   const billingPolicyError = useBillingStore((s) => s.error);
   const refreshBillingPolicy = useBillingStore((s) => s.refreshUser);
   const canUseImages = useCapability('canUseImages');
-  const agiWorkCapability = useCapability('canUseAgiWork');
   const videoCapability = useCapability('canUseVideoGeneration');
   const imageDecision = useCapabilityDecision('canUseImages');
   const videoDecision = useCapabilityDecision('canUseVideoGeneration');
-  const agiWorkDecision = useCapabilityDecision('canUseAgiWork');
   const connectorsDecision = useCapabilityDecision('canUseConnectors');
   const connectorsNeedUpgrade =
     connectorsDecision?.allowed === false && connectorsDecision.reason === 'requires_upgrade';
-  const canUseAgiWork =
-    billingPolicyReady &&
-    !isFreeTrial &&
-    agiWorkCapability &&
-    (agiWorkDecision !== null || canUseBillingPlanCapability(subscriptionTier, 'agi_work'));
-  const agiWorkNeedsUpgrade = agiWorkNeedsPlan({
-    policyReady: billingPolicyReady,
-    granted: canUseAgiWork,
-    tier: entitlementTier,
-  });
+  const { canUse: canUseAgiWork, needsUpgrade: agiWorkNeedsUpgrade } =
+    useAgiWorkAccess(isFreeTrial);
   const canUseImageGeneration = billingPolicyReady && !isFreeTrial && canUseImages;
   const canUseVideoGeneration =
     billingPolicyReady &&
@@ -1201,7 +1209,11 @@ const ChatComposerNewComponent = ({
   const hostCanGenerateImage = typeof onGenerateImage === 'function';
   const hostCanGenerateVideo = typeof onGenerateVideo === 'function';
 
-  const toggleBucketKey = conversationId ?? PENDING_CONVERSATION_KEY;
+  // One key for every per-chat choice this composer keeps (toggles, connector
+  // opt-outs, Memory, style, thinking), so a scoped composer shares none of
+  // them with the home composer.
+  const composerToggleKey = conversationId ?? toggleScope ?? null;
+  const toggleBucketKey = composerToggleKey ?? PENDING_CONVERSATION_KEY;
   const storedComposerToggles = useChatStore(
     (s) => s.composerTogglesByConversation[toggleBucketKey],
   );
@@ -1214,9 +1226,9 @@ const ChatComposerNewComponent = ({
   );
   const setComposerToggles = useCallback(
     (updates: Partial<ComposerToggleState>) => {
-      setComposerTogglesInStore(updates, conversationId);
+      setComposerTogglesInStore(updates, composerToggleKey);
     },
-    [setComposerTogglesInStore, conversationId],
+    [setComposerTogglesInStore, composerToggleKey],
   );
   const {
     workMode,
@@ -1303,8 +1315,8 @@ const ChatComposerNewComponent = ({
   const setConnectorEnabledInStore = useChatStore((s) => s.setConnectorEnabled);
   const setConnectorEnabled = useCallback(
     (connectorId: string, enabled: boolean) =>
-      setConnectorEnabledInStore(connectorId, enabled, conversationId),
-    [setConnectorEnabledInStore, conversationId],
+      setConnectorEnabledInStore(connectorId, enabled, composerToggleKey),
+    [setConnectorEnabledInStore, composerToggleKey],
   );
 
   // Per-conversation Memory opt-out (persisted, mirrors the connector opt-out
@@ -1316,8 +1328,8 @@ const ChatComposerNewComponent = ({
   );
   const setMemoryEnabledInStore = useChatStore((s) => s.setMemoryEnabled);
   const setMemoryEnabledForChat = useCallback(
-    (enabled: boolean) => setMemoryEnabledInStore(enabled, conversationId),
-    [setMemoryEnabledInStore, conversationId],
+    (enabled: boolean) => setMemoryEnabledInStore(enabled, composerToggleKey),
+    [setMemoryEnabledInStore, composerToggleKey],
   );
   const [memoryCapabilityEnabled, setMemoryCapabilityEnabled] = useState(false);
   useEffect(() => {
@@ -2450,6 +2462,21 @@ const ChatComposerNewComponent = ({
     if (!suppressAutoFocus) takeIdleFocus();
   }, [clearComposerState, clearSignal, suppressAutoFocus, takeIdleFocus]);
 
+  /**
+   * Whether the current mode takes this file at all. Image mode, video mode and
+   * a text-only free model take pictures or nothing, so a long paste that would
+   * become a text file is left as text instead of being refused.
+   */
+  const modeAdmitsFile = useCallback(
+    (file: File): boolean => {
+      if (videoMode) return videoInputLimit > 0 && isVideoInputImage(file);
+      if (imageMode) return isChatImageMimeType(file.type);
+      if (restrictedFreeChat) return promotionalVisionChat && isChatImageMimeType(file.type);
+      return true;
+    },
+    [imageMode, promotionalVisionChat, restrictedFreeChat, videoInputLimit, videoMode],
+  );
+
   const addChatAttachments = useCallback(
     (files: File[]): Promise<File[]> => {
       if (files.length === 0) return Promise.resolve([]);
@@ -2464,7 +2491,7 @@ const ChatComposerNewComponent = ({
         return Promise.resolve([]);
       }
       if (videoMode) {
-        const images = files.filter(isVideoInputImage);
+        const images = files.filter(modeAdmitsFile);
         if (images.length === 0) {
           setLocalNotice(
             'Video takes PNG, JPEG or WebP images only. Leave video mode to send this file to the chat model.',
@@ -2480,7 +2507,7 @@ const ChatComposerNewComponent = ({
         return accepted.length > 0 ? admitFiles(accepted) : Promise.resolve([]);
       }
       if (imageMode) {
-        const images = files.filter((file) => isChatImageMimeType(file.type));
+        const images = files.filter(modeAdmitsFile);
         if (images.length === 0) {
           setLocalNotice(
             'Image mode takes images only. Attach a picture to edit it, or leave image mode to send this file to the chat model.',
@@ -2499,7 +2526,7 @@ const ChatComposerNewComponent = ({
           setLocalNotice('This free model accepts text only. Choose Free Auto to attach files.');
           return Promise.resolve([]);
         }
-        const images = files.filter((file) => isChatImageMimeType(file.type));
+        const images = files.filter(modeAdmitsFile);
         if (images.length === 0) {
           setLocalNotice(
             'This free model accepts images, but not this file type. Choose Free Auto for other files.',
@@ -2520,6 +2547,7 @@ const ChatComposerNewComponent = ({
       admitFiles,
       attachments.length,
       imageMode,
+      modeAdmitsFile,
       plural,
       restrictedFreeChat,
       promotionalVisionChat,
@@ -2575,6 +2603,56 @@ const ChatComposerNewComponent = ({
 
   const attachmentNames = useMemo(() => attachments.map((file) => file.name), [attachments]);
 
+  const holdPaste = useCallback(
+    (text: string) => {
+      if (text.length > 0) setHeldPaste({ text, owner: conversationId });
+    },
+    [conversationId],
+  );
+
+  /**
+   * Puts pasted text into the message only when all of it fits, and keeps it
+   * whole otherwise, because both arms enforce the limit by losing text: the
+   * textarea drops whatever runs past it and the editor refuses the whole
+   * insert. `at` is where the paste happened, the caret as it is now, or the
+   * end of the message.
+   */
+  const putBackPastedText = useCallback(
+    (text: string, at: PasteSelection | 'caret' | 'end') => {
+      if (text.length === 0) return;
+      const base = messageRef.current;
+      const editor = composerEditorRef.current;
+      if (editor) {
+        if (base.length + text.length > COMPOSER_MAX_CHARS) {
+          holdPaste(text);
+          return;
+        }
+        if (at === 'end') editor.appendText(text);
+        else editor.insertText(text);
+        return;
+      }
+      const node = textareaRef.current;
+      const where =
+        at === 'end'
+          ? { start: base.length, end: base.length }
+          : at === 'caret'
+            ? {
+                start: node?.selectionStart ?? base.length,
+                end: node?.selectionEnd ?? base.length,
+              }
+            : at;
+      const start = Math.min(where.start, base.length);
+      const end = Math.min(Math.max(where.end, start), base.length);
+      const next = `${base.slice(0, start)}${text}${base.slice(end)}`;
+      if (next.length > COMPOSER_MAX_CHARS) {
+        holdPaste(text);
+        return;
+      }
+      writeComposerMessage(next);
+    },
+    [holdPaste, writeComposerMessage],
+  );
+
   /**
    * A long paste turning into a file is a reasonable default and a surprising
    * one: the composer emptied and a chip appeared, with Remove as the only
@@ -2584,58 +2662,120 @@ const ChatComposerNewComponent = ({
    * The editor arm cannot hand over the clipboard; ProseMirror owns the event
    * and reports only the decision; but the attachment IS the pasted text, so
    * the undo copy is recovered from the file itself.
+   *
+   * Returns false when the mode takes no text file, so the paste lands in the
+   * message box as text. When the draft has no room for the file the text goes
+   * back where it was pasted, with no refusal on record, since nothing is
+   * missing from the message; and a draft sent or cleared while the file
+   * waited gets nothing back.
    */
   const applyComposerPasteDecision = useCallback(
-    (decision: ComposerAttachmentPasteDecision, plainText?: string) => {
-      addChatAttachments(decision.kind === 'files' ? decision.files : [decision.file]);
-      if (decision.kind !== 'attachment') return;
-      const { file } = decision;
-      if (plainText !== undefined) {
-        setPastedTextUndo({ file, text: plainText });
-        return;
+    (
+      decision: ComposerAttachmentPasteDecision,
+      plainText?: string,
+      selection?: PasteSelection,
+    ): boolean => {
+      if (decision.kind === 'files') {
+        void addChatAttachments(decision.files);
+        return true;
       }
-      void readPastedText(file).then((text) => setPastedTextUndo({ file, text }));
+      const { file } = decision;
+      if (!modeAdmitsFile(file)) return false;
+      setLocalNotice(null);
+      const text = plainText !== undefined ? Promise.resolve(plainText) : readPastedText(file);
+      void Promise.all([admitRecoverableFile(file), text]).then(([outcome, pasted]) => {
+        if (outcome === 'taken') setPastedTextUndo({ file, text: pasted });
+        else if (outcome === 'refused') putBackPastedText(pasted, selection ?? 'caret');
+      });
+      return true;
     },
-    [addChatAttachments],
+    [addChatAttachments, admitRecoverableFile, modeAdmitsFile, putBackPastedText],
   );
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-      if (disabled || trialExhausted) return;
+      if (disabled) return;
+      const plain = e.clipboardData.getData('text/plain');
+      const node = e.currentTarget;
+      const base = messageRef.current;
+      const start = node.selectionStart ?? base.length;
+      const end = node.selectionEnd ?? start;
       // The paste decision itself is shared, so the same
       // clipboard produces the same attachment on web, the unified composer and
       // the extension. `text` leaves the event alone so ordinary text still
       // inserts as text.
-      const decision = decideComposerPaste(e.clipboardData, {
-        existingFileNames: attachmentNames,
-      });
-      if (decision.kind === 'text') {
-        const fenced = pastedCodeFence(e.clipboardData);
-        if (!fenced) return;
+      if (!trialExhausted) {
+        const decision = decideComposerPaste(e.clipboardData, {
+          existingFileNames: attachmentNames,
+        });
+        if (
+          decision.kind !== 'text' &&
+          applyComposerPasteDecision(decision, plain, { start, end })
+        ) {
+          e.preventDefault();
+          return;
+        }
+      }
+      const fenced = trialExhausted ? null : pastedCodeFence(e.clipboardData);
+      const leading = fenced && start > 0 && !base.slice(0, start).endsWith('\n') ? '\n' : '';
+      const inserted = fenced ? `${leading}${fenced.text}` : plain;
+      if (base.length - (end - start) + inserted.length > COMPOSER_MAX_CHARS) {
         e.preventDefault();
-        const node = e.currentTarget;
-        const start = node.selectionStart ?? messageRef.current.length;
-        const end = node.selectionEnd ?? start;
-        const base = messageRef.current;
-        const leading = start > 0 && !base.slice(0, start).endsWith('\n') ? '\n' : '';
-        const inserted = `${leading}${fenced.text}`;
-        writeComposerMessage(`${base.slice(0, start)}${inserted}${base.slice(end)}`);
-        setPastedCodeUndo({ fenced: inserted, raw: e.clipboardData.getData('text/plain') });
+        holdPaste(plain);
         return;
       }
+      if (!fenced) return;
       e.preventDefault();
-      applyComposerPasteDecision(decision, e.clipboardData.getData('text/plain'));
+      writeComposerMessage(`${base.slice(0, start)}${inserted}${base.slice(end)}`);
+      setPastedCodeUndo({ fenced: inserted, raw: plain });
     },
-    [applyComposerPasteDecision, attachmentNames, disabled, trialExhausted, writeComposerMessage],
+    [
+      applyComposerPasteDecision,
+      attachmentNames,
+      disabled,
+      holdPaste,
+      trialExhausted,
+      writeComposerMessage,
+    ],
   );
 
   const handleEditorPasteDecision = useCallback(
-    (decision: ComposerAttachmentPasteDecision) => {
-      if (disabled || trialExhausted) return;
-      applyComposerPasteDecision(decision);
+    (decision: ComposerAttachmentPasteDecision): boolean => {
+      if (disabled || trialExhausted) return false;
+      return applyComposerPasteDecision(decision);
     },
     [applyComposerPasteDecision, disabled, trialExhausted],
   );
+
+  const visibleHeldPaste = heldPaste && heldPaste.owner === conversationId ? heldPaste.text : null;
+  const heldPasteAttachable = useMemo(
+    () =>
+      visibleHeldPaste !== null &&
+      modeAdmitsFile(new File([], 'held-paste.txt', { type: 'text/plain' })),
+    [modeAdmitsFile, visibleHeldPaste],
+  );
+  const attachHeldPaste = useCallback(() => {
+    if (visibleHeldPaste === null) return;
+    const text = visibleHeldPaste;
+    const file = largePasteToFile(text, { threshold: 0, existingFileNames: attachmentNames });
+    if (!file || !modeAdmitsFile(file)) return;
+    // The text stays held until the file is in, so a refusal records nothing
+    // against the message and only says why.
+    void admitRecoverableFile(file).then((outcome) => {
+      if (outcome === 'taken') {
+        setHeldPaste((current) => (current?.text === text ? null : current));
+        setPastedTextUndo({ file, text });
+        return;
+      }
+      if (outcome === 'refused') {
+        setLocalNotice(
+          tChat('composerPaste.noRoom', {
+            defaultValue: 'This message has no room for another file. Remove one, then attach it.',
+          }),
+        );
+      }
+    });
+  }, [admitRecoverableFile, attachmentNames, modeAdmitsFile, tChat, visibleHeldPaste]);
 
   const handleEditorPasteCode = useCallback((paste: ComposerCodePaste) => {
     setPastedCodeUndo({ fenced: paste.text, raw: paste.text.split('\n').slice(1, -1).join('\n') });
@@ -5148,6 +5288,12 @@ const ChatComposerNewComponent = ({
    * count here because neither is a + menu setting.
    */
   const overflowActiveOptions: Array<{ label: string; Icon: React.ElementType }> = [];
+  // Work is a + menu setting too. Elsewhere the Work greeting or the chat says
+  // it is on; a scoped new-chat composer (a project page's) has neither, so
+  // this is the only place it shows.
+  if (toggleScope && !conversationId && agiWorkActive && !mediaModeActive) {
+    overflowActiveOptions.push({ label: PRODUCT_NAMES.work, Icon: ListChecks });
+  }
   if (selectedSkillName) {
     overflowActiveOptions.push({ label: `Skill: ${selectedSkillName}`, Icon: Sparkles });
   }
@@ -5256,7 +5402,7 @@ const ChatComposerNewComponent = ({
             onClick={() => {
               const index = attachments.indexOf(pastedTextUndo.file);
               if (index >= 0) removeDraftFile(index);
-              appendComposerMessage(pastedTextUndo.text);
+              putBackPastedText(pastedTextUndo.text, 'end');
               setPastedTextUndo(null);
               focusComposer();
             }}
@@ -5268,6 +5414,59 @@ const ChatComposerNewComponent = ({
             aria-label="Dismiss paste notice"
             className="ms-auto text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => setPastedTextUndo(null)}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {visibleHeldPaste !== null && (
+        <div
+          role="alert"
+          data-testid="held-paste-notice"
+          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-warning-fill/30 bg-warning-fill/10 px-3 py-2 text-xs text-warning-text"
+        >
+          <span>
+            {tChat('composerPaste.tooLong', {
+              count: visibleHeldPaste.length.toLocaleString(),
+              limit: COMPOSER_MAX_CHARS.toLocaleString(),
+              defaultValue:
+                'This paste has {{count}} characters, more than the {{limit}} a message can hold, so it was kept out of the message.',
+            })}{' '}
+            {heldPasteAttachable
+              ? tChat('composerPaste.attachInstead', {
+                  defaultValue: 'Attach it as a file to send all of it.',
+                })
+              : videoMode
+                ? tChat('composerPaste.leaveVideoMode', {
+                    defaultValue:
+                      'Video mode cannot take it as a file. Leave video mode to attach it.',
+                  })
+                : imageMode
+                  ? tChat('composerPaste.leaveImageMode', {
+                      defaultValue:
+                        'Image mode cannot take it as a file. Leave image mode to attach it.',
+                    })
+                  : tChat('composerPaste.textOnlyModel', {
+                      defaultValue:
+                        'This model takes text only. Choose Free Auto to attach it as a file.',
+                    })}
+          </span>
+          {heldPasteAttachable && (
+            <button
+              type="button"
+              data-testid="held-paste-attach"
+              className="font-medium text-foreground underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={attachHeldPaste}
+            >
+              {tChat('composerPaste.attach', { defaultValue: 'Attach as a file' })}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={tChat('composerPaste.discard', { defaultValue: 'Discard this paste' })}
+            className="ms-auto text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => setHeldPaste(null)}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -6147,6 +6346,7 @@ const ChatComposerNewComponent = ({
                 onPaste={handlePaste}
                 onPasteDecision={handleEditorPasteDecision}
                 onPasteCode={handleEditorPasteCode}
+                onPasteOverflow={holdPaste}
                 onDropFiles={handleEditorDropFiles}
                 onSubmit={handleSubmit}
                 onAlternateSubmit={handleSubmitInverted}
@@ -6494,6 +6694,7 @@ const ChatComposerNewComponent = ({
             {!imageMode && !videoMode && (
               <ComposerFooter
                 conversationId={conversationId}
+                thinkingScope={toggleScope}
                 inline
                 className="min-w-0 shrink"
                 showModelSelector

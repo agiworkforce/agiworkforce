@@ -3,10 +3,14 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import type { SearchResult, SearchStats } from '@/features/chat/services/global-search-service';
 import { CommandPalette } from './CommandPalette';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES, SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
+import { useBillingStore } from '@shared/stores/web-auth-store';
+
+const TOP_SELF_SERVE_TIER = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.at(-1)!;
 
 type ScanModule0 = typeof import('@/features/chat/services/global-search-service');
 type ScanModule1 = typeof import('@agiworkforce/ui');
+type ModelStoreModule = typeof import('@/shared/stores/model-store');
 
 const modelFixtureIds = vi.hoisted(() => ({
   primary: 'test-command-model-primary',
@@ -79,32 +83,46 @@ vi.mock('@/lib/identity/client', () => ({
   }),
 }));
 
-vi.mock('@/shared/stores/model-store', () => ({
-  AVAILABLE_MODELS: [
-    {
-      id: modelFixtureIds.primary,
-      name: 'Fixture Primary Model',
-      provider: 'Provider A',
-      description: 'Primary command palette fixture model',
-    },
-    {
-      id: modelFixtureIds.secondary,
-      name: 'Fixture Secondary Model',
-      provider: 'Provider B',
-      description: 'Secondary command palette fixture model',
-    },
-  ],
-  useModelStore: (
-    selector: (state: {
-      selectedModelId: string;
-      setSelectedModelId: typeof modelStoreMocks.setSelectedModelId;
-    }) => unknown,
-  ) =>
-    selector({
-      selectedModelId: modelFixtureIds.primary,
-      setSelectedModelId: modelStoreMocks.setSelectedModelId,
-    }),
-}));
+vi.mock('@/shared/stores/model-store', async (importOriginal) => {
+  const actual = await importOriginal<ModelStoreModule>();
+  const { SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER: ladder } = await import('@agiworkforce/types');
+  const { modelLock } = await import('@/features/chat/lib/model-plan-admission');
+  // Real catalog rows the top plan admits, so the palette's plan locks pass them
+  // exactly as the composer picker would.
+  const [primary, secondary] = actual.AVAILABLE_MODELS.filter(
+    (model) => !modelLock(model, ladder.at(-1)!).locked && model.providerKey !== 'managed_cloud',
+  );
+  if (!primary || !secondary) throw new Error('the catalog has no two models the top plan admits');
+  modelFixtureIds.primary = primary.id;
+  modelFixtureIds.secondary = secondary.id;
+  return {
+    ...actual,
+    AVAILABLE_MODELS: [
+      {
+        ...primary,
+        name: 'Fixture Primary Model',
+        provider: 'Provider A',
+        description: 'Primary command palette fixture model',
+      },
+      {
+        ...secondary,
+        name: 'Fixture Secondary Model',
+        provider: 'Provider B',
+        description: 'Secondary command palette fixture model',
+      },
+    ],
+    useModelStore: (
+      selector: (state: {
+        selectedModelId: string;
+        setSelectedModelId: typeof modelStoreMocks.setSelectedModelId;
+      }) => unknown,
+    ) =>
+      selector({
+        selectedModelId: modelFixtureIds.primary,
+        setSelectedModelId: modelStoreMocks.setSelectedModelId,
+      }),
+  };
+});
 
 vi.mock('@agiworkforce/ui', async (importOriginal) => {
   const actual = await importOriginal<ScanModule1>();
@@ -137,6 +155,15 @@ describe('CommandPalette', () => {
     vi.clearAllMocks();
     globalSearch.mockResolvedValue({ results: [], stats: EMPTY_SEARCH_STATS });
     navigationState.pathname = '/';
+    useBillingStore.setState({
+      subscription: {
+        tier: TOP_SELF_SERVE_TIER,
+        display_name: TOP_SELF_SERVE_TIER,
+        status: 'active',
+        current_period_end: null,
+        plan_name: TOP_SELF_SERVE_TIER,
+      },
+    });
   });
 
   describe('visibility', () => {
