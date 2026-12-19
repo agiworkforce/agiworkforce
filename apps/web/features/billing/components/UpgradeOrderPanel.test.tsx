@@ -207,10 +207,12 @@ describe('UpgradeOrderPanel', () => {
   });
 
   it('says so, and offers no purchase, on the page of the plan already held', async () => {
-    render(<UpgradeOrderPanel plan="pro" returnPath="/upgrade/pro" />);
+    render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
     const order = await screen.findByRole('region', { name: 'Order details' });
-    expect(order).toHaveTextContent(`You are already on ${getBillingPlanPricing('pro').label}.`);
+    expect(order).toHaveTextContent(
+      `You are already on ${getBillingPlanPricing('premium').label}.`,
+    );
     expect(within(order).getByRole('link', { name: 'Go to billing settings' })).toHaveAttribute(
       'href',
       '/settings/billing',
