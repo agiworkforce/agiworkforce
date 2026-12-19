@@ -2,6 +2,7 @@ import { expectSdkBearerCredential } from '../connectors/__tests__/mcp-auth-cont
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SELECTIVELY_RELEASED_CONNECTOR_IDS } from '@agiworkforce/types';
 import { isSelfServiceConnector } from '@/lib/connectors/mcp-endpoints';
+import { isGraphAdapterConnector } from '@/lib/connectors/microsoft-graph';
 import * as grantStore from '@/lib/connectors/oauth-store';
 import { CONNECTOR_CAPABILITIES } from '@/lib/connectors/catalog';
 const connectorRelease = vi.hoisted(() => ({ released: true }));
@@ -696,7 +697,7 @@ describe('selective OAuth connector discovery', () => {
   });
 
   it('discovers the canonical released IDs while withholding all other grants before refresh', async () => {
-    const blocked = ['slack', 'huggingface', 'stripe', 'io.notion/mcp'];
+    const blocked = ['box', 'huggingface', 'paypal', 'io.notion/mcp'];
     const ids = [...SELECTIVELY_RELEASED_CONNECTOR_IDS, ...blocked];
     mockConfiguredIds.mockReturnValue(new Set(ids));
     mockGrantSummaries.mockResolvedValue(ids.map((connectorId) => ({ connectorId })));
@@ -720,12 +721,13 @@ describe('selective OAuth connector discovery', () => {
     expect([...new Set(tools.map((tool) => tool.serverId))].sort()).toEqual(
       [...SELECTIVELY_RELEASED_CONNECTOR_IDS].sort(),
     );
-    expect(mockResolveAccessToken.mock.calls.map((call) => call[1]).sort()).toEqual(
-      [...SELECTIVELY_RELEASED_CONNECTOR_IDS].sort(),
-    );
-    expect(mockBuildMcpToolCatalog).toHaveBeenCalledTimes(
-      SELECTIVELY_RELEASED_CONNECTOR_IDS.length,
-    );
+    // The Microsoft Graph connectors list their tools from the adapter and read
+    // their token only when a tool runs, so discovery neither refreshes nor dials them.
+    const dialled = SELECTIVELY_RELEASED_CONNECTOR_IDS.filter(
+      (id) => !isGraphAdapterConnector(id),
+    ).sort();
+    expect(mockResolveAccessToken.mock.calls.map((call) => call[1]).sort()).toEqual(dialled);
+    expect(mockBuildMcpToolCatalog).toHaveBeenCalledTimes(dialled.length);
   });
 
   it('keeps a per-chat connector denial ahead of token refresh and discovery', async () => {
