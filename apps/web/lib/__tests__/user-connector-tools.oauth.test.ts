@@ -305,6 +305,44 @@ describe('OAuth connector catalog gating', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  // WEB-GMAIL-TOOLS-BEYOND-GRANTED-SCOPES-01
+  it('withholds tools the granted scopes cannot run and says so in their place', async () => {
+    const connectorId = 'google-calendar';
+    mockConfiguredIds.mockReturnValue(new Set([connectorId]));
+    mockProviderOverrides.set(connectorId, {
+      ...PROVIDER,
+      connectorId,
+      displayName: 'Google Calendar',
+      mcpUrl: 'https://calendarmcp.googleapis.com/mcp/v1',
+    });
+    mockGrantSummaries.mockResolvedValue([{ connectorId }]);
+    mockResolveAccessToken.mockResolvedValue({
+      status: 'ready',
+      accessToken: 'tok',
+      tokenType: 'Bearer',
+      accountKey: 'default',
+      grantedScopes: ['https://www.googleapis.com/auth/calendar.readonly'],
+    });
+    const listed = catalogWith(connectorId, 'list_events');
+    listed.catalog.tools.push({ ...listed.catalog.tools[0]!, toolName: 'create_event' });
+    mockBuildMcpToolCatalog.mockResolvedValue(listed);
+
+    const defs = await loadUserConnectorToolDefs('user-1');
+
+    expect(defs.map((def) => def.toolName)).toEqual(['list_events', 'agi_reconnect']);
+    expect(defs[1]?.description).toContain('create_event');
+
+    const callTool = vi.fn();
+    mockConnectMcpServer.mockResolvedValue({ callTool, close: async () => undefined });
+    const result = await makeUserConnectorExecutor('user-1')(connectorId, 'create_event', {});
+    expect(parseConnectorAuthorizationRequired(result.content)).toMatchObject({
+      reason: 'insufficient_scope',
+      scopes: expect.arrayContaining(['https://www.googleapis.com/auth/calendar.events']),
+    });
+    expect(callTool).not.toHaveBeenCalled();
+    await evictConnectorOAuthCaches('user-1', connectorId);
+  });
+
   it('offers tools for a self-service connector without an operator OAuth registration', async () => {
     mockConfiguredIds.mockReturnValue(new Set());
     mockGrantSummaries.mockResolvedValue([{ connectorId: 'airtable' }]);

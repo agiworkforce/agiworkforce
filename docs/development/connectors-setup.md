@@ -309,6 +309,11 @@ sign-in have not been seen.
   full-drive and full-calendar scopes are
   forbidden and dropped. `gmail.modify`, which Gmail's label tools need, is left
   out like Microsoft's `Mail.ReadWrite`; admitting it is an owner decision.
+  A chat turn offers only the tools the connection's granted scopes can run
+  (`CONNECTOR_TOOL_SCOPE_REQUIREMENTS` in `connector-scopes.ts`, applied in
+  `apps/web/lib/user-connector-tools.ts`), so Gmail's 18 label, trash, spam and
+  filter tools are withheld; the reconnect tool takes their place and tells the
+  model they need a permission this app does not request.
 - Variables: `CONNECTOR_OAUTH_GMAIL_CLIENT_ID`,
   `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET`, `CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_ID`,
   `CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_SECRET`,
