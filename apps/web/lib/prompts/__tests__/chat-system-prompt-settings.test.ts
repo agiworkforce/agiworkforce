@@ -8,6 +8,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/capability-preamble';
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
+  WEB_SETTINGS_HELD_SECTION_LABELS,
   WEB_SETTINGS_NAV_GROUPS,
 } from '@/features/settings/components/web-settings-navigation';
 
@@ -73,14 +74,13 @@ const SECTION_LABELS: Readonly<Record<string, readonly string[]>> = {
   settings_help_web: [
     'Personalization',
     'General',
-    'Connectors',
-    'Skills',
+    'Appearance',
     'Plugins',
     'Capabilities',
     'Privacy',
   ],
   account_help_web: ['Usage', 'Billing', 'Help'],
-  settings_help_account: ['Personalization', 'General', 'Connectors', 'Privacy'],
+  settings_help_account: ['Personalization', 'General', 'Appearance', 'Plugins', 'Privacy'],
   account_help_account: ['Usage', 'Billing', 'Help'],
   settings_help_mobile: ['Memory', 'Personalization', 'Connectors', 'Capabilities', 'Privacy'],
   account_help_mobile: ['Usage', ...mobileTitles('SUBSCRIPTION_SCREEN_TITLE'), 'Help Center'],
@@ -89,9 +89,9 @@ const SECTION_LABELS: Readonly<Record<string, readonly string[]>> = {
 /**
  * A label a served version does not name yet, each an open row in
  * audit/registers/known-flaws.md. chat.system@26 is pinned and was published
- * before the phone titled its plan section Plan, and a published version is
- * never rewritten; the gap closes when the pin moves to a version that names
- * both titles, and this entry must go with it.
+ * before the phone titled its plan section Plan and before the web rail was
+ * regrouped, and a published version is never rewritten; a gap closes when the
+ * pin moves to a version that names the label, and its entry must go with it.
  */
 const KNOWN_GAPS: readonly {
   readonly flaw: string;
@@ -105,7 +105,69 @@ const KNOWN_GAPS: readonly {
     key: 'account_help_mobile',
     label: 'Plan',
   },
+  {
+    flaw: 'WEB-CHAT-PROMPT-SETTINGS-REGROUP-01',
+    version: 26,
+    key: 'settings_help_web',
+    label: 'Appearance',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-SETTINGS-REGROUP-01',
+    version: 26,
+    key: 'settings_help_account',
+    label: 'Appearance',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-SETTINGS-REGROUP-01',
+    version: 26,
+    key: 'settings_help_account',
+    label: 'Plugins',
+  },
 ];
+
+/**
+ * A name a served version still uses for something the web Settings rail no
+ * longer shows under it, each an open row in audit/registers/known-flaws.md.
+ * `heldBy` is the entry whose pane holds the section now, so the person sent to
+ * the old name still finds it; `label` is the entry a stale group name was
+ * telling apart. An entry goes when the pin leaves its version.
+ */
+const KNOWN_STALE_NAMES: readonly {
+  readonly flaw: string;
+  readonly version: number;
+  readonly key: string;
+  readonly phrase: string;
+  readonly heldBy?: string;
+  readonly label?: string;
+}[] = [
+  {
+    flaw: 'WEB-CHAT-PROMPT-SETTINGS-REGROUP-01',
+    version: 26,
+    key: 'settings_help_web',
+    phrase: 'Connectors; Skills and Plugins',
+    heldBy: 'Plugins',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-SETTINGS-REGROUP-01',
+    version: 26,
+    key: 'settings_help_account',
+    phrase: 'Connectors for connected apps',
+    heldBy: 'Plugins',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-SETTINGS-REGROUP-01',
+    version: 26,
+    key: 'settings_help_web',
+    phrase: 'General under Settings',
+    label: 'General',
+  },
+];
+
+function knownStalePlacement(version: number, key: string, label: string): boolean {
+  return KNOWN_STALE_NAMES.some(
+    (stale) => stale.version === version && stale.key === key && stale.label === label,
+  );
+}
 
 function knownGap(version: number, key: string, label: string): boolean {
   return KNOWN_GAPS.some(
@@ -250,6 +312,30 @@ describe('Settings sections the chat system prompt names', () => {
     },
   );
 
+  it.each(KNOWN_STALE_NAMES)(
+    '$flaw: v$version is still served and still says "$phrase"',
+    ({ flaw, version, key, phrase, heldBy, label }) => {
+      expect(SERVABLE_VERSIONS, `${flaw} is closed once v${version} is no longer served`).toContain(
+        version,
+      );
+      expect(chatSystemPromptSections(version)[key]).toContain(phrase);
+      const groupNames = MENU_ITEMS.desktop.map((item) => item.group);
+      if (label !== undefined) {
+        const group = phrase.slice(`${label} under `.length);
+        expect(
+          groupNames,
+          `${group} is a group again, so ${phrase} is no longer stale`,
+        ).not.toContain(group);
+      }
+      if (heldBy !== undefined) {
+        const holder = MENU_ITEMS.web.find((item) => item.label === heldBy);
+        expect(holder, `${heldBy} is the entry that holds what "${phrase}" names`).toBeDefined();
+        const held = [...WEB_SETTINGS_HELD_SECTION_LABELS.values()].flat();
+        expect(held.some((section) => phrase.includes(section))).toBe(true);
+      }
+    },
+  );
+
   it.each(Object.keys(OWN_SETTINGS_MENU) as PreambleSurface[])(
     'sends %s users only to sections the Settings they are told to open holds',
     (surface) => {
@@ -278,10 +364,16 @@ describe('Settings sections the chat system prompt names', () => {
               .filter((item) => item.label === label)
               .map((item) => item.group);
             if (groups.length < 2) continue;
+            if (knownStalePlacement(version, key, label)) continue;
+            const named = groups.filter((group): group is string => group !== undefined);
+            // One of the entries may sit in a group Settings shows no name for. The text
+            // then tells it apart by naming every group that holds another one.
+            const namesItsGroup = named.some((group) => text.includes(`${label} under ${group}`));
+            const namesTheOthers =
+              named.length === groups.length - 1 &&
+              named.every((group) => text.includes(`${label} listed outside ${group}`));
             expect(
-              groups.some(
-                (group) => group !== undefined && text.includes(`${label} under ${group}`),
-              ),
+              namesItsGroup || namesTheOthers,
               `v${version} ${key} sends ${surface} users to ${label}, which ${menu} Settings lists ${groups.length} times`,
             ).toBe(true);
           }
