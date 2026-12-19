@@ -87,6 +87,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
 }));
 
 import { settleWorkflowInvocation } from './steps/settle-workflow-invocation';
+import { readPersistedAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
@@ -752,12 +753,12 @@ describe('durable cloud agent workflow settlement', () => {
       expect(persistedTurn()?.metadata['truncated']).toBe(false);
     });
 
-    it('records a failed turn as having no reason', async () => {
+    it('records a failed turn as ending on an error, whatever stop the journal last read', async () => {
       journalStop('end-turn');
 
       await settleWorkflowInvocation(makeInput(), 'failed');
 
-      expect(persistedTurn()?.metadata).toHaveProperty('finishReason', null);
+      expect(persistedTurn()?.metadata).toHaveProperty('finishReason', 'error');
     });
 
     it.each(['cancelled', 'awaiting_input', 'paused'] as const)(
@@ -770,6 +771,192 @@ describe('durable cloud agent workflow settlement', () => {
         expect(persistedTurn()?.metadata).not.toHaveProperty('finishReason');
       },
     );
+  });
+
+  // WEB-WORKFLOW-FAILED-LEG-REASON-01: a failed leg is stored as the chat stream
+  // stores a provider failure, so a reload shows the failure, not a finished answer.
+  describe('how a leg ended', () => {
+    const FAILURE = {
+      type: 'error',
+      message: 'The model provider stopped responding. Try again.',
+      code: 'provider_unavailable',
+      retryable: true,
+      retryAfterSeconds: 30,
+    };
+
+    function envelope(sequence: number, event: Record<string, unknown>) {
+      return {
+        envelope: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: CONVERSATION_ID,
+          turnId: 'agi.chat.desktop.send.turn-1',
+          sequence,
+          emittedAtMs: 1_795_800_212_868 + sequence * 10,
+          event,
+        },
+      };
+    }
+
+    function journal(stop: string | null, events: Array<Record<string, unknown>> | Error) {
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (/select envelope\s+from public\.cloud_agent_events/.test(String(sql))) {
+          if (events instanceof Error) throw events;
+          return events.map((event, index) => envelope(index, event));
+        }
+        if (String(sql).includes('cloud_agent_events'))
+          return stop === null ? [] : [{ reason: stop }];
+        return [{ active_leaf_message_id: null }];
+      });
+      mocks.assistantText.mockResolvedValue({
+        text: 'Half an answ',
+        lastSequence: 3,
+        interactiveCards: [],
+      });
+    }
+
+    it('stores a failed leg as cut short by the failure the reader was shown', async () => {
+      journal('error', [
+        { type: 'text-delta', delta: 'Half an answ' },
+        FAILURE,
+        { type: 'stop', reason: 'error' },
+      ]);
+
+      await settleWorkflowInvocation(makeInput(), 'failed', undefined, 'provider_unavailable');
+
+      const turn = persistedTurn();
+      expect(turn?.content).toBe('Half an answ');
+      expect(turn?.metadata).toMatchObject({
+        truncated: true,
+        completionStatus: 'truncated',
+        truncationReason: 'stream_failed',
+        finishReason: 'error',
+        streamError: {
+          message: FAILURE.message,
+          code: FAILURE.code,
+          retryable: true,
+          retryAfterSeconds: 30,
+        },
+      });
+
+      // The resume stream replays the turn from this row: it reads back as the failure.
+      mocks.query.mockImplementation(async (sql: string) =>
+        String(sql).includes('select m.content, m.model, m.metadata')
+          ? [{ content: turn?.content, model: turn?.model, metadata: turn?.metadata }]
+          : [],
+      );
+      await expect(
+        readPersistedAssistantTurn({
+          userId: 'user-1',
+          organizationId: null,
+          conversationId: CONVERSATION_ID,
+          messageId: ASSISTANT_MESSAGE_ID,
+        }),
+      ).resolves.toMatchObject({
+        truncated: true,
+        truncationReason: 'stream_failed',
+        finishReason: 'error',
+        streamError: { message: FAILURE.message, code: FAILURE.code, retryable: true },
+      });
+    });
+
+    it('stores the last failure the run journalled', async () => {
+      journal('error', [
+        { ...FAILURE, message: 'An earlier step failed.', code: 'earlier' },
+        { type: 'text-delta', delta: 'Half an answ' },
+        FAILURE,
+      ]);
+
+      await settleWorkflowInvocation(makeInput(), 'failed');
+
+      expect(persistedTurn()?.metadata['streamError']).toMatchObject({ code: FAILURE.code });
+    });
+
+    it('gives a completed leg whose journal closed on an error the same failure', async () => {
+      journal('error', [{ type: 'text-delta', delta: 'Half an answ' }, FAILURE]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.metadata).toMatchObject({
+        truncated: true,
+        truncationReason: 'stream_failed',
+        finishReason: 'error',
+        streamError: { message: FAILURE.message, code: FAILURE.code },
+      });
+    });
+
+    it.each([
+      ['holds no failure', [{ type: 'text-delta', delta: 'Half an answ' }]],
+      ['cannot be read', new Error('journal unavailable')],
+    ] as const)(
+      'still stores a failed leg as failed when the journal %s, with no invented reason',
+      async (_case, events) => {
+        journal(null, events instanceof Error ? events : [...events]);
+
+        await settleWorkflowInvocation(makeInput(), 'failed');
+
+        const metadata = persistedTurn()?.metadata;
+        expect(metadata).toMatchObject({
+          truncated: true,
+          truncationReason: 'stream_failed',
+          finishReason: 'error',
+        });
+        expect(metadata).not.toHaveProperty('streamError');
+      },
+    );
+
+    it.each([
+      ['with', [FAILURE, { type: 'stop', reason: 'error' }]],
+      ['without', [{ type: 'stop', reason: 'error' }]],
+    ] as const)(
+      'writes a leg that failed before any text %s a journalled failure as a failure, not an empty reply',
+      async (journalled, events) => {
+        journal('error', [...events]);
+        mocks.assistantText.mockResolvedValue({ text: '', lastSequence: 1, interactiveCards: [] });
+
+        await settleWorkflowInvocation(makeInput(), 'failed');
+
+        const turn = persistedTurn();
+        expect(turn?.content).toBe('');
+        expect(turn?.metadata).toMatchObject({
+          truncated: true,
+          truncationReason: 'stream_failed',
+          finishReason: 'error',
+        });
+        if (journalled === 'with') {
+          expect(turn?.metadata['streamError']).toMatchObject({ message: FAILURE.message });
+        } else {
+          expect(turn?.metadata).not.toHaveProperty('streamError');
+        }
+      },
+    );
+
+    it('stores a cancelled leg as stopped, never as the failure an earlier step journalled', async () => {
+      journal('cancelled', [{ type: 'text-delta', delta: 'Half an answ' }, FAILURE]);
+
+      await settleWorkflowInvocation(makeInput(), 'cancelled');
+
+      const metadata = persistedTurn()?.metadata;
+      expect(metadata).toMatchObject({ truncated: true, truncationReason: 'stream_cancelled' });
+      expect(metadata).not.toHaveProperty('finishReason');
+      expect(metadata).not.toHaveProperty('streamError');
+    });
+
+    it('stores a succeeded leg as finished, with no failure', async () => {
+      journal('end-turn', [
+        { type: 'text-delta', delta: 'The audit is clean.' },
+        { type: 'stop', reason: 'end-turn' },
+      ]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      const metadata = persistedTurn()?.metadata;
+      expect(metadata).toMatchObject({
+        truncated: false,
+        truncationReason: null,
+        finishReason: 'stop',
+      });
+      expect(metadata).not.toHaveProperty('streamError');
+    });
   });
 
   it('ends a turn whose steps did not all land as partial, with the per-step reasons', async () => {

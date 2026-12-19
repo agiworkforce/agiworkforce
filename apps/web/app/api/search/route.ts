@@ -12,6 +12,11 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { readJsonBody } from '@/lib/read-json-body';
 import {
+  LIKE_ESCAPE_CLAUSE,
+  containsLikePattern,
+  escapeLikeText,
+} from '@/lib/server/sql-like-pattern';
+import {
   DEFAULT_SEARCH_RETRIEVAL_STRATEGY,
   SearchResidencyError,
   SEARCH_SOURCE_KINDS,
@@ -288,9 +293,11 @@ async function handleGet(request: NextRequest) {
 
   if (type === 'suggestions') {
     if (q.trim().length < 2) return NextResponse.json({ suggestions: [] });
+    // The function wraps this in ILIKE '%...%' with Postgres's default
+    // backslash escape, so the escaped text matches literally.
     const rows = await db.query<SuggestionRow>(
       'select * from get_search_suggestions($1, $2, $3, $4)',
-      [userId, organizationId, q, limit],
+      [userId, organizationId, escapeLikeText(q), limit],
     );
     return NextResponse.json({ suggestions: rows });
   }
@@ -319,10 +326,11 @@ async function handleGet(request: NextRequest) {
     throw createError.validation('startDate must not be after endDate');
   }
 
-  const sessionParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const likeQuery = containsLikePattern(q);
+  const sessionParams: unknown[] = [userId, likeQuery, organizationId];
   const sessionClauses: string[] = [
     'user_id = $1',
-    'title ilike $2',
+    `title ilike $2 ${LIKE_ESCAPE_CLAUSE}`,
     'organization_id is not distinct from $3::uuid',
     'deleted_at is null',
     'coalesce(is_temporary, false) = false',
@@ -337,10 +345,10 @@ async function handleGet(request: NextRequest) {
     sessionParams.push(endDate);
   }
 
-  const projectParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const projectParams: unknown[] = [userId, likeQuery, organizationId];
   const projectClauses: string[] = [
     'user_id = $1',
-    '(name ilike $2 or description ilike $2)',
+    `(name ilike $2 ${LIKE_ESCAPE_CLAUSE} or description ilike $2 ${LIKE_ESCAPE_CLAUSE})`,
     'organization_id is not distinct from $3::uuid',
     'deleted_at is null',
   ];
@@ -354,10 +362,10 @@ async function handleGet(request: NextRequest) {
     projectParams.push(endDate);
   }
 
-  const fileParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const fileParams: unknown[] = [userId, likeQuery, organizationId];
   const fileClauses: string[] = [
     'user_id = $1',
-    "(coalesce(metadata->>'filename','') ilike $2 or coalesce(prompt,'') ilike $2)",
+    `(coalesce(metadata->>'filename','') ilike $2 ${LIKE_ESCAPE_CLAUSE} or coalesce(prompt,'') ilike $2 ${LIKE_ESCAPE_CLAUSE})`,
     'organization_id is not distinct from $3::uuid',
     'deleted_at is null',
     'not temporary_chat',
@@ -370,10 +378,10 @@ async function handleGet(request: NextRequest) {
     fileClauses.push(`created_at <= $${fileParams.length + 1}`);
     fileParams.push(endDate);
   }
-  const msgParams: unknown[] = [userId, `%${q}%`, organizationId];
+  const msgParams: unknown[] = [userId, likeQuery, organizationId];
   const msgClauses: string[] = [
     'c.user_id = $1',
-    'm.content ilike $2',
+    `m.content ilike $2 ${LIKE_ESCAPE_CLAUSE}`,
     'c.organization_id is not distinct from $3::uuid',
     'c.deleted_at is null',
     'coalesce(c.is_temporary, false) = false',
@@ -477,12 +485,12 @@ async function handleGet(request: NextRequest) {
             `select id, name, created_at, updated_at
            from scheduled_tasks
            where user_id = $1 and organization_id is not distinct from $2::uuid
-             and name ilike $3
+             and name ilike $3 ${LIKE_ESCAPE_CLAUSE}
              and ($4::timestamptz is null or created_at >= $4::timestamptz)
              and ($5::timestamptz is null or created_at <= $5::timestamptz)
            order by updated_at desc, id
            limit $6`,
-            [userId, organizationId, `%${q}%`, startDate, endDate, limit],
+            [userId, organizationId, likeQuery, startDate, endDate, limit],
           )
         : [],
     ]);

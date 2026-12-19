@@ -26,8 +26,7 @@ import {
   IMAGE_MODELS,
   normalizeImageAspectRatioForModel,
   buildReframeEdit,
-  readImageFileAsBase64,
-  readImageUrlAsBase64,
+  readImageUrl,
   selectEditCapableImageModel,
   type ImageAspectRatio,
   type ImageEditRequest,
@@ -471,16 +470,12 @@ function EditPanel({
 
   const buildEdit = useCallback(
     async (operation: ImageEditRequest['operation']): Promise<ImageEditRequest> => {
-      const [sourceImageBase64, maskImageBase64] = await Promise.all([
-        readImageUrlAsBase64(currentUrl),
-        operation === 'inpaint' && activeMask
-          ? readImageFileAsBase64(activeMask)
-          : Promise.resolve(undefined),
-      ]);
+      const sourceImage = await readImageUrl(currentUrl);
+      const maskImage = operation === 'inpaint' && activeMask ? activeMask : undefined;
       return {
         operation,
-        sourceImageBase64,
-        ...(maskImageBase64 ? { maskImageBase64 } : {}),
+        sourceImage,
+        ...(maskImage ? { maskImage } : {}),
       };
     },
     [currentUrl, activeMask],

@@ -39,9 +39,13 @@ import {
 } from '@agiworkforce/types';
 
 import {
+  CitationOffsetRecorder,
   citedSourcesFirst,
   displaySourceSnippet,
+  type CitationOffsets,
 } from '@agiworkforce/unified-chat/message-sources';
+
+export type { CitationOffsets };
 
 export interface PersistedTurnSource {
   /** Stable across turns and providers, so the same page is one citation. */
@@ -206,6 +210,9 @@ export class AssistantTurnSourceCollector {
   private readonly citationsById = new Map<string, PersistedTurnCitation>();
   private readonly filesById = new Map<string, PersistedTurnGeneratedFile>();
   private codeExecution: PersistedTurnCodeExecution | undefined;
+  private readonly citationOffsets = new CitationOffsetRecorder();
+  /** The answer text as the wire carried it, which the citation offsets count in. */
+  private wireText = '';
   private readonly now: () => Date;
 
   constructor(options: { now?: () => Date } = {}) {
@@ -225,6 +232,7 @@ export class AssistantTurnSourceCollector {
   }
 
   ingestWireEvent(event: unknown): void {
+    this.ingestCitationOffsets(event);
     this.ingestCitation(event);
     this.ingestCodeExecution(event);
     this.ingestGeneratedFiles(event);
@@ -254,6 +262,26 @@ export class AssistantTurnSourceCollector {
         ...readIdentity(result, source, this.now().toISOString()),
         ...(position !== undefined ? { position } : {}),
       });
+    }
+  }
+
+  /**
+   * Where each citation arrived in the answer. A provider sends a citation just
+   * before the text it supports, so the text seen so far is where that text
+   * starts, and a `[n]` the model writes after it can be resolved to this page
+   * rather than to whatever sits n-th in a list.
+   */
+  private ingestCitationOffsets(event: unknown): void {
+    const choices = asRecord(event)?.['choices'];
+    if (!Array.isArray(choices)) return;
+    for (const choice of choices) {
+      const delta = asRecord(asRecord(choice)?.['delta']);
+      if (!delta) continue;
+      const citation = asRecord(delta[CITATION_DELTA_KEY]);
+      const url = citation ? readString(citation, 'url') : '';
+      if (url) this.citationOffsets.record(this.wireText.length, url);
+      const content = delta['content'];
+      if (typeof content === 'string') this.wireText += content;
     }
   }
 
@@ -356,6 +384,15 @@ export class AssistantTurnSourceCollector {
       0,
       MAX_PERSISTED_TURN_SOURCES,
     );
+  }
+
+  /**
+   * The citation offsets bound to `answerText`, or undefined when the turn cited
+   * nothing or the answer stored is not the text the wire carried (a continued
+   * answer, say), since offsets into other text would name the wrong claims.
+   */
+  citationOffsetSnapshot(answerText: string): CitationOffsets | undefined {
+    return answerText === this.wireText ? this.citationOffsets.snapshot(answerText) : undefined;
   }
 
   /** The cited pages in marker order, or undefined when the turn cited none. */

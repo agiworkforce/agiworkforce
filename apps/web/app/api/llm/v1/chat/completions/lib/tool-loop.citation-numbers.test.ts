@@ -44,7 +44,7 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
   };
 });
 
-import { runToolLoop } from './tool-loop';
+import { createCallOrderTurnstile, runToolLoop } from './tool-loop';
 import { AssistantTurnSourceCollector } from './assistant-turn-sources';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
@@ -206,7 +206,7 @@ beforeEach(() => {
 });
 
 describe('one citation number per source for the whole turn', () => {
-  it('persists the number each source was shown under when parallel searches finish out of order', async () => {
+  it('numbers parallel searches in call order and persists those numbers when they finish out of order', async () => {
     factoryMocks.streamRequest
       .mockResolvedValueOnce(
         parallelToolCallStream([
@@ -214,7 +214,7 @@ describe('one citation number per source for the whole turn', () => {
           { toolName: 'web_search', args: { query: 'pixel' }, callId: 'call_pixel' },
         ]),
       )
-      .mockResolvedValueOnce(finalAnswerStream('Apple A19 Pro [3]. Google Tensor G5 [1].'));
+      .mockResolvedValueOnce(finalAnswerStream('Apple A19 Pro [1]. Google Tensor G5 [3].'));
     vi.stubGlobal('fetch', searchBackend('iphone'));
     vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
 
@@ -223,9 +223,12 @@ describe('one citation number per source for the whole turn', () => {
         runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }),
       );
       const shown = numbersTheModelSaw(toolResultTexts(output));
-      // The call listed second finished first, so it took the low numbers.
-      expect(shown.get(1)).toMatch(/^https:\/\/store\.google\.com\//);
-      expect(shown.get(3)).toMatch(/^https:\/\/www\.apple\.com\//);
+      // The call listed second finished first, yet the call listed first still
+      // holds [1] and [2]: numbers follow the order the model asked in.
+      expect(shown.get(1)).toBe('https://www.apple.com/iphone-17-pro/specs/');
+      expect(shown.get(2)).toBe('https://www.apple.com/newsroom/iphone-17-pro/');
+      expect(shown.get(3)).toBe('https://store.google.com/product/pixel_10_pro');
+      expect(shown.get(4)).toBe('https://store.google.com/product/pixel_10_pro_specs');
 
       const stored = persistedSources(output);
       for (const [number, url] of shown) {
@@ -245,6 +248,131 @@ describe('one citation number per source for the whole turn', () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it('gives a page fetched first the first number even when a later search finishes before it', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        parallelToolCallStream([
+          {
+            toolName: 'url_fetch',
+            args: { url: 'https://www.apple.com/newsroom/iphone-17-pro/' },
+            callId: 'call_fetch_first',
+          },
+          { toolName: 'web_search', args: { query: 'pixel' }, callId: 'call_search_second' },
+        ]),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('A19 Pro [1]. Tensor G5 [2].'));
+    const backend = searchBackend('none');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url !== 'https://api.perplexity.ai/search') {
+          await new Promise((resolve) => setTimeout(resolve, 40));
+        }
+        return backend(url, init);
+      }),
+    );
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const output = await collect(
+        runToolLoop(makeProcessed([webSearchToolDef(), urlFetchToolDef()]), {
+          approvalMode: 'auto',
+        }),
+      );
+      const shown = numbersTheModelSaw(toolResultTexts(output));
+      expect(shown.get(1)).toBe('https://www.apple.com/newsroom/iphone-17-pro/');
+      expect(shown.get(2)).toBe('https://store.google.com/product/pixel_10_pro');
+      expect(shown.get(3)).toBe('https://store.google.com/product/pixel_10_pro_specs');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('lets later calls take numbers when an earlier call in the batch fails', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        parallelToolCallStream([
+          { toolName: 'web_search', args: { query: 'broken' }, callId: 'call_broken' },
+          { toolName: 'web_search', args: { query: 'pixel' }, callId: 'call_pixel' },
+        ]),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('Tensor G5 [1].'));
+    const backend = searchBackend('none');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const query =
+          url === 'https://api.perplexity.ai/search'
+            ? (JSON.parse(String(init?.body)) as { query: string }).query
+            : '';
+        if (query === 'broken') {
+          await new Promise((resolve) => setTimeout(resolve, 40));
+          return new Response('upstream error', { status: 500 });
+        }
+        return backend(url, init);
+      }),
+    );
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const output = await collect(
+        runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }),
+      );
+      const shown = numbersTheModelSaw(toolResultTexts(output));
+      expect(shown.get(1)).toBe('https://store.google.com/product/pixel_10_pro');
+      expect(shown.get(2)).toBe('https://store.google.com/product/pixel_10_pro_specs');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('numbers a later search before its own deadline when an earlier search hangs', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        parallelToolCallStream([
+          { toolName: 'web_search', args: { query: 'hangs' }, callId: 'call_hangs' },
+          { toolName: 'web_search', args: { query: 'pixel' }, callId: 'call_pixel' },
+        ]),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('Tensor G5 [1].'));
+    const backend = searchBackend('none');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const query =
+          url === 'https://api.perplexity.ai/search'
+            ? (JSON.parse(String(init?.body)) as { query: string }).query
+            : '';
+        if (query === 'hangs') {
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          });
+        }
+        return backend(url, init);
+      }),
+    );
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const output = await collect(
+        runToolLoop(makeProcessed([webSearchToolDef()]), {
+          approvalMode: 'auto',
+          inFlightWindowMs: 4_000,
+        }),
+      );
+      const texts = toolResultTexts(output);
+      const shown = numbersTheModelSaw(texts);
+      expect(shown.get(1)).toBe('https://store.google.com/product/pixel_10_pro');
+      expect(shown.get(2)).toBe('https://store.google.com/product/pixel_10_pro_specs');
+      expect(texts.some((text) => text.includes('Search results for "pixel"'))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  }, 20_000);
 
   it('keeps the numbers a resumed turn already showed the model, even out of call order', async () => {
     factoryMocks.streamRequest
@@ -354,6 +482,33 @@ describe('one citation number per source for the whole turn', () => {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe('call-order numbering turns', () => {
+  it('runs each step after the earlier ones, and a call that never numbers does not hold the rest', async () => {
+    const turnstile = createCallOrderTurnstile();
+    const first = turnstile.take();
+    const second = turnstile.take();
+    const third = turnstile.take();
+    const order: string[] = [];
+
+    const thirdDone = third.run(() => order.push('third'));
+    const secondDone = second.run(() => order.push('second'));
+    await Promise.resolve();
+    expect(order).toEqual([]);
+
+    first.release();
+    await Promise.all([secondDone, thirdDone]);
+    expect(order).toEqual(['second', 'third']);
+  });
+
+  it('stops waiting for an earlier turn that never ends once its own wait runs out', async () => {
+    const turnstile = createCallOrderTurnstile();
+    turnstile.take();
+    const later = turnstile.take();
+
+    await expect(later.run(() => 'numbered', 20)).resolves.toBe('numbered');
   });
 });
 

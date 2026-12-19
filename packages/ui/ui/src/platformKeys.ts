@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 
 interface UserAgentDataLike {
   platform?: string;
@@ -21,6 +22,15 @@ function detectIsApplePlatform(): boolean {
 
 export function isApplePlatform(): boolean {
   return detectIsApplePlatform();
+}
+
+const subscribeToPlatform = () => () => {};
+const readUnknownPlatform = (): null => null;
+
+// The server cannot know the reader's keyboard (Node's own `navigator` names
+// the host OS), so the server render and the hydrating render both get null.
+export function useApplePlatform(): boolean | null {
+  return useSyncExternalStore(subscribeToPlatform, detectIsApplePlatform, readUnknownPlatform);
 }
 
 export function primaryModifierLabel(): string {

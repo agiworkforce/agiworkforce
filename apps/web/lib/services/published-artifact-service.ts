@@ -1079,8 +1079,12 @@ export async function isInviteOnlyPublication(
 ): Promise<boolean> {
   if (!PUBLISHED_TOKEN_REGEX.test(token)) return false;
   const rows = await db.query<{ token: string }>(
-    `select token from public.published_artifacts where token = $1 and visibility = 'invited' limit 1`,
-    [token],
+    `select token from public.published_artifacts
+      where token = $1
+        and visibility = 'invited'
+        and ${ownerMayRunUnattendedSql('published_artifacts.user_id', 2)}
+      limit 1`,
+    [token, UNATTENDED_RUN_DENIED_STATUSES],
   );
   return rows.length > 0;
 }

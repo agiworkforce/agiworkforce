@@ -64,6 +64,7 @@ describe('sidebar toggle names its shortcut', () => {
     expect(toggleSidebarShortcutLabel(false)).toBe('Ctrl+B');
     expect(toggleSidebarAriaKeyShortcuts(true)).toBe('Meta+B');
     expect(toggleSidebarAriaKeyShortcuts(false)).toBe('Control+B');
+    expect(toggleSidebarAriaKeyShortcuts(null)).toBe('Meta+B Control+B');
   });
 
   it('gives the other rail buttons no shortcut badge', async () => {

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { VideoInputImages } from '@features/media/services/media-api-service';
 import { resolveVideoRetryInputs, videoInputKindOf } from './videoRetryInputs';
 
-const firstFrame: VideoInputImages = { kind: 'first_frame', imageBase64: 'AAAA' };
-const references: VideoInputImages = { kind: 'reference', imagesBase64: ['AAAA', 'BBBB'] };
+const firstFrame: VideoInputImages = { kind: 'first_frame', image: { b64_json: 'AAAA' } };
+const references: VideoInputImages = {
+  kind: 'reference',
+  images: [{ b64_json: 'AAAA' }, { b64_json: 'BBBB' }],
+};
 
 describe('video retry input custody', () => {
   it('names the conditioning a request carried and nothing for a prompt-only request', () => {
