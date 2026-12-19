@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0477: record the recipient's email preference on each support
+-- Migration 0478: record the recipient's email preference on each support
 --                 notification, and index the support retention sweeps
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running on any
@@ -17,7 +17,7 @@
 --          a configured number of days after it closed. Both sweeps select only
 --          signed-out rows, so partial indexes keep them off the full tables.
 --
--- Depends: 0475 (support_notifications, support_tickets.closed_at), 0089
+-- Depends: 0476 (support_notifications, support_tickets.closed_at), 0089
 -- =============================================================================
 
 begin;

@@ -129,7 +129,7 @@ describe('restricted user export reader', () => {
       readFileSync(join(process.cwd(), 'db/neon/0089_support_live_handoff.sql'), 'utf8'),
     ).toMatch(/revoke all on public\.support_handoff_messages from app_rls/i);
     expect(
-      readFileSync(join(process.cwd(), 'db/neon/0475_support_conversation_spine.sql'), 'utf8'),
+      readFileSync(join(process.cwd(), 'db/neon/0476_support_conversation_spine.sql'), 'utf8'),
     ).toMatch(/revoke all on public\.support_feedback from public, app_rls/i);
     expect(
       readFileSync(join(process.cwd(), 'db/neon/0213_product_analytics_events.sql'), 'utf8'),

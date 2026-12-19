@@ -1,4 +1,4 @@
--- Reversal of 0476: conversation starts are no longer idempotent, assistant
+-- Reversal of 0477: conversation starts are no longer idempotent, assistant
 -- turns are no longer leased, and the provider's refund state is forgotten.
 --
 -- WHAT THIS COSTS: a retried conversation start can create a second
@@ -38,6 +38,6 @@ alter table public.support_handoff_sessions
   drop column if exists ai_turn_started_at,
   drop column if exists ai_turn_through_seq;
 
-delete from public.schema_migrations where filename = '0476_support_conversation_turns.sql';
+delete from public.schema_migrations where filename = '0477_support_conversation_turns.sql';
 
 commit;
