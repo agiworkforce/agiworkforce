@@ -124,6 +124,13 @@ There are three install paths. [requirement] (docs/development/plugins-directory
 - A write from AGI (an issue or pull request comment, a review) uses an installation token narrowed to one repository and one act, and needs the repository in the set the linked account can push to; reading needs only the set it can see. [code] (apps/web/lib/github-write-access.ts:56-100)
 - Automatic review needs the pull request author to be an owner, member or collaborator, and a review mention counts only from one of those. A coding task also needs the linker's push access and the commenter's. [code] (apps/web/app/api/github/webhook/route.ts:53-57,230,327; apps/web/lib/services/cloud-code-github-task.ts:223,232)
 
+### 10. Where it lives in web Settings
+
+- Web Settings has one Plugins entry for connectors, skills and plugin packs. Its pane has one search field, a kind filter (All, Connectors, Skills) and one Add menu grouped by kind. All lists "Your plugins" (connected and custom connectors, active skills, installed packs, each with its kind and publisher) and then the plugin catalog; Connectors and Skills show the directory pane for that kind. [code] (packages/ui/ui/src/directory/DirectoryHub.tsx; apps/web/features/settings/components/web-settings-navigation.ts)
+- `connectors` and `skills` stay settings sections, so `/settings/connectors`, `/connectors`, `/skills`, `#settings/customize-connectors[/browse/<id>|/new]` and `#settings/customize-skills[/browse/<name>]` open Plugins with that kind, entry or form. The hash builders are unchanged. [code] (apps/web/features/settings/lib/web-settings-sections.ts; apps/web/features/directory/routing.ts)
+- A connector's tool permissions (Allow, Ask, Deny by group) expand inside its detail pane; there is no second dialog. [code] (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx)
+- The combined pane is opt-in on the shared settings modal (`directoryHub`). Desktop's cloud settings modal and the mobile app keep separate Connectors, Skills and Plugins entries or screens. [code] (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx)
+
 ## Implementation map
 
 | Concern | Where | Basis |
