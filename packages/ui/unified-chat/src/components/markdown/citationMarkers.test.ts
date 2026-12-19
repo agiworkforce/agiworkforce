@@ -10,6 +10,7 @@ import {
   insertCitationMarkers,
   collapseRepeatedSoleSource,
   isCitationOnlyLinkText,
+  safeExternalHref,
   linkifyCitationMarkers,
   readCitationSpans,
   withoutCitationMarkers,
@@ -404,5 +405,28 @@ describe('collapseRepeatedSoleSource on hostile answers', () => {
     const started = performance.now();
     collapseRepeatedSoleSource(answer, keyOf);
     expect(performance.now() - started).toBeLessThan(2000);
+  });
+});
+
+describe('safeExternalHref', () => {
+  it('keeps an absolute web address and strips its tracking parameters', () => {
+    expect(safeExternalHref(' https://example.com/a?q=1&utm_medium=x ')).toBe(
+      'https://example.com/a?q=1',
+    );
+    expect(safeExternalHref('http://example.com/')).toBe('http://example.com/');
+  });
+
+  it('refuses script, data, protocol-relative, relative and malformed addresses', () => {
+    for (const raw of [
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      '//evil.example/x',
+      '/relative/path',
+      'mailto:a@example.com',
+      'not a url',
+      '',
+    ]) {
+      expect(safeExternalHref(raw)).toBeNull();
+    }
   });
 });

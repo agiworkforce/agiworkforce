@@ -38,8 +38,9 @@ import {
   type ReportCategory,
 } from '../services/contentReport';
 import { reportAssetFor } from '../services/contentReportAsset';
+import { CONTENT_REPORT_EXCERPT_MAX_CHARS } from '@agiworkforce/cloud-contracts';
 
-const MAX_EXCERPT_LEN = 500;
+const MAX_EXCERPT_LEN = CONTENT_REPORT_EXCERPT_MAX_CHARS;
 const MAX_STORED_REPORTS = 100;
 const MMKV_KEY = 'content-reports:v1';
 

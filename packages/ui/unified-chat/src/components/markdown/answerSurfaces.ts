@@ -1,4 +1,4 @@
-import { stripTrackingParams } from './citationMarkers';
+import { safeExternalHref } from './citationMarkers';
 
 export const ANSWER_SURFACE_LANGUAGES: ReadonlySet<string> = new Set([
   'cards',
@@ -741,18 +741,16 @@ export function checklistProgress(items: readonly CheckItem[]): string {
   return `${done} of ${items.length}`;
 }
 
-const CITATION_WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
-
 // The same schemes assistantFence's safeHref admits: mobile asks before handing a mailto citation to Mail.
 function citationHref(raw: string): string | null {
-  let parsed: URL;
+  const web = safeExternalHref(raw);
+  if (web) return web;
   try {
-    parsed = new URL(raw.trim());
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'mailto:' ? parsed.href : null;
   } catch {
     return null;
   }
-  if (CITATION_WEB_PROTOCOLS.has(parsed.protocol)) return stripTrackingParams(parsed.href);
-  return parsed.protocol === 'mailto:' ? parsed.href : null;
 }
 
 export function parseCitation(source: string): CitationSpec | null {

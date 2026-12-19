@@ -18,6 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
   useConfirmAction,
+  useUiTranslation,
   AgiMark,
 } from '@agiworkforce/ui';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@agiworkforce/ui';
@@ -90,6 +91,7 @@ import { WorkWithheldNotice } from './WorkWithheldNotice';
 import { buildStreamAnnouncement, RESPONSE_STOPPED_MESSAGE } from './stream-announcement';
 import { MessageContextChips } from './MessageContextChips';
 import { toast } from 'sonner';
+import { ReportResponseDialog } from './ReportResponseDialog';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -1253,7 +1255,11 @@ const MessageBubbleComponent = function MessageBubble({
     return '';
   });
 
-  const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const { t } = useUiTranslation('chat');
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [moreActionsOpen, setMoreActionsOpen] = useState(false);
+  const [reported, setReported] = useState(false);
+  const moreActionsRef = useRef<HTMLButtonElement>(null);
   const projectAnswerSave = useProjectAnswerSave();
   const saveAsSkill = useSaveAsSkill();
   const saveAnswerAsDocument = useSaveAnswerAsDocument();
@@ -1273,40 +1279,12 @@ const MessageBubbleComponent = function MessageBubble({
   }, [message.content, projectAnswerSave, savingToProject]);
   const [ratingState, setRatingState] = useState<'idle' | 'up' | 'down'>('idle');
 
-  /**
-   * File a trust-and-safety report for this answer.
-   *
-   * Category is 'harmful' by default because that is the report a user most
-   * urgently needs to be able to file; the excerpt gives triage something to
-   * act on without opening the whole conversation. `reportId` is client-
-   * generated and the server treats it as an idempotency key, so a retry after
-   * a flaky network never files the same report twice.
-   */
-  const reportMessage = useCallback(async () => {
-    if (reportState !== 'idle') return;
-    setReportState('sending');
-    try {
-      const response = await fetch('/api/content-report', {
-        method: 'POST',
-        headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-        credentials: 'include',
-        body: JSON.stringify({
-          reportId: crypto.randomUUID(),
-          messageId: message.id,
-          conversationId: message.sessionId ?? activeConversationId ?? 'unknown',
-          category: 'harmful',
-          contentExcerpt: (message.content ?? '').slice(0, 500),
-          userNote: '',
-        }),
-      });
-      if (!response.ok) throw new Error(`Report failed: ${response.status}`);
-      setReportState('sent');
-      toast.success('Reported. Thank you: our trust and safety team will review it.');
-    } catch {
-      setReportState('idle');
-      toast.error('Could not send the report. Please try again.');
-    }
-  }, [activeConversationId, message.content, message.id, message.sessionId, reportState]);
+  const handleReported = useCallback(() => {
+    setReported(true);
+    toast.success(
+      t('reportResponse.sent', 'Reported. Thank you: our trust and safety team will review it.'),
+    );
+  }, [t]);
   /**
    * Thumbs up / down on an assistant answer, the one signal every comparable
    * product collects on every message and this app collected nowhere. The only
@@ -2578,24 +2556,21 @@ const MessageBubbleComponent = function MessageBubble({
     }, 2000);
   }, [isUser, message.content]);
 
-  const handleShare = useCallback(async () => {
-    const text = richBlocksAsPlainText(message.content);
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text });
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) {
-          toast.error('This answer could not be shared');
-        }
+  // Hands the answer's text to the system share sheet; it makes no link. Where
+  // the browser has no share sheet the item is not offered, because Copy
+  // already does the only thing left.
+  const canShareAnswerText =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const handleShareText = useCallback(async () => {
+    if (typeof navigator.share !== 'function') return;
+    try {
+      await navigator.share({ text: richBlocksAsPlainText(message.content) });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        toast.error(t('answerShare.failed', 'This answer could not be shared'));
       }
-      return;
     }
-    if (await copyTextToClipboard(text, { notify: false })) {
-      toast.success('Copied to clipboard');
-    } else {
-      toast.error('This answer could not be shared');
-    }
-  }, [message.content]);
+  }, [message.content, t]);
 
   const hasThinkingSteps =
     message.metadata?.thinkingSteps && message.metadata.thinkingSteps.length > 0;
@@ -2970,6 +2945,17 @@ const MessageBubbleComponent = function MessageBubble({
         <h6 className="sr-only">Assistant said:</h6>
       )}
       {destructiveConfirmDialog}
+      {!isUser && (
+        <ReportResponseDialog
+          open={reportDialogOpen}
+          onOpenChange={setReportDialogOpen}
+          messageId={message.id}
+          conversationId={message.sessionId ?? activeConversationId ?? 'unknown'}
+          answerText={message.content ?? ''}
+          onReported={handleReported}
+          returnFocusRef={moreActionsRef}
+        />
+      )}
       {/* Inner content row · constrained to max-w-3xl. No avatars: user messages
           read as a right-aligned bubble, assistant messages as a flat left column. */}
       <div className={cn('message-inner', isUser && 'flex-row-reverse')}>
@@ -4414,9 +4400,10 @@ const MessageBubbleComponent = function MessageBubble({
                       </Tooltip>
                     )}
 
-                    <DropdownMenu>
+                    <DropdownMenu open={moreActionsOpen} onOpenChange={setMoreActionsOpen}>
                       <DropdownMenuTrigger asChild>
                         <Button
+                          ref={moreActionsRef}
                           variant="ghost"
                           size="icon"
                           className={cn(ACTION_BUTTON_SIZE, ACTION_BUTTON_TONE)}
@@ -4487,15 +4474,18 @@ const MessageBubbleComponent = function MessageBubble({
                             {isBranching ? 'Creating branch…' : 'Branch conversation from here'}
                           </DropdownMenuItem>
                         )}
-                        {!isUser && hasReadableTurn && !message.isStreaming && (
-                          <DropdownMenuItem
-                            onClick={() => void handleShare()}
-                            data-testid="message-share"
-                          >
-                            <Share2 className="me-2 h-4 w-4" aria-hidden="true" />
-                            Share answer
-                          </DropdownMenuItem>
-                        )}
+                        {!isUser &&
+                          hasReadableTurn &&
+                          !message.isStreaming &&
+                          canShareAnswerText && (
+                            <DropdownMenuItem
+                              onClick={() => void handleShareText()}
+                              data-testid="message-share"
+                            >
+                              <Share2 className="me-2 h-4 w-4" aria-hidden="true" />
+                              {t('answerShare.shareText', 'Share answer text')}
+                            </DropdownMenuItem>
+                          )}
                         {!isUser && hasReadableTurn && projectAnswerSave && (
                           <DropdownMenuItem
                             disabled={savingToProject}
@@ -4534,15 +4524,20 @@ const MessageBubbleComponent = function MessageBubble({
                         )}
                         {!isUser && (
                           <DropdownMenuItem
-                            disabled={reportState !== 'idle'}
-                            onClick={() => void reportMessage()}
+                            disabled={reported}
+                            onSelect={(event) => {
+                              // Radix restores focus as the menu closes, which
+                              // cancels a dialog opened in the same tick, so the
+                              // menu is dismissed here instead (CodeSessionMenu).
+                              event.preventDefault();
+                              setMoreActionsOpen(false);
+                              setReportDialogOpen(true);
+                            }}
                           >
                             <Flag className="me-2 h-4 w-4" aria-hidden="true" />
-                            {reportState === 'sent'
-                              ? 'Reported'
-                              : reportState === 'sending'
-                                ? 'Reporting…'
-                                : 'Report this response'}
+                            {reported
+                              ? t('reportResponse.reported', 'Reported')
+                              : t('reportResponse.menuItem', 'Report this response')}
                           </DropdownMenuItem>
                         )}
                         {message.metadata?.tokensUsed ? (
