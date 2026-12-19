@@ -1,4 +1,4 @@
-import { safeExternalHref } from './citationMarkers';
+import { stripTrackingParams } from './citationMarkers';
 
 export const ANSWER_SURFACE_LANGUAGES: ReadonlySet<string> = new Set([
   'cards',
@@ -182,8 +182,10 @@ export interface TimelineStep {
 export interface CitationSpec {
   title: string;
   source: string;
-  /** An http(s) address with tracking parameters removed, a mailto address, or null when none is safe to open. */
+  /** An absolute http(s) address with tracking parameters removed, or null when none is safe to open. */
   href: string | null;
+  /** The address as the model wrote it, unchecked: only a caller that applies its own link policy reads it. */
+  address: string;
   summary: string;
 }
 
@@ -741,26 +743,28 @@ export function checklistProgress(items: readonly CheckItem[]): string {
   return `${done} of ${items.length}`;
 }
 
-// The same schemes assistantFence's safeHref admits: mobile asks before handing a mailto citation to Mail.
+const CITATION_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+
 function citationHref(raw: string): string | null {
-  const web = safeExternalHref(raw);
-  if (web) return web;
+  let parsed: URL;
   try {
-    const parsed = new URL(raw.trim());
-    return parsed.protocol === 'mailto:' ? parsed.href : null;
+    parsed = new URL(raw.trim());
   } catch {
     return null;
   }
+  return CITATION_PROTOCOLS.has(parsed.protocol) ? stripTrackingParams(parsed.href) : null;
 }
 
 export function parseCitation(source: string): CitationSpec | null {
   const { fields } = fieldMap(source);
   const title = fields.get('title') ?? '';
   if (!title) return null;
+  const address = fields.get('url') ?? fields.get('href') ?? '';
   return {
     title,
     source: fields.get('source') ?? '',
-    href: citationHref(fields.get('url') ?? fields.get('href') ?? ''),
+    href: citationHref(address),
+    address,
     summary: fields.get('summary') ?? '',
   };
 }
