@@ -311,7 +311,7 @@ describe('scheduled managed agent executor', () => {
   // WEB-SCHEDULE-RESUME-PLAN-QUOTA-01: a downgrade leaves the newer schedules
   // past the smaller allowance; they are refused before any usage is reserved.
   describe('a plan allowance smaller than the schedules already made', () => {
-    const allowance = getPlanMaxScheduledTasks('pro') ?? 0;
+    const allowance = getPlanMaxScheduledTasks('premium') ?? 0;
     const madeBefore = vi.fn();
     const allowanceDb = createWorkspaceMemberDatabaseFake(ORGANIZATION_ID, {
       query: (async (sql: string, params?: unknown[]) => {

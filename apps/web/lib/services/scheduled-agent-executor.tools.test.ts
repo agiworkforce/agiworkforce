@@ -177,7 +177,7 @@ const FALLBACK_TOOL_MODEL = requireCatalogModel(
     model.id !== TOOL_CAPABLE_MODEL.id &&
     model.provider === TOOL_CAPABLE_MODEL.provider &&
     model.capabilities.tools === true &&
-    canAccessModel(model.id, 'pro') &&
+    canAccessModel(model.id, 'premium') &&
     listManagedRoutesForModel(model.id).length > 0,
 );
 // A real managed route, so each failover hop is judged by the routing owner's

@@ -541,6 +541,8 @@ describe('falling back from a silent durable turn', () => {
       error: { code: 'agent_turn_unreachable', run_id: 'run-durable-1' },
     });
     expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
+    // A resend would start the turn again, so SDK auto-retry is switched off.
+    expect(response.headers.get('x-should-retry')).toBe('false');
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
 

@@ -15,7 +15,7 @@ export interface PlanAtCatalogVersion {
  * The owner chose the plan rank: the new plan ranks strictly higher than a paid
  * one, in the order the upgrade route charges by. A sideways change at renewal
  * resets usage like any other renewal. The carry also moves usage onto the new
- * allowance, so a higher rank with a smaller monthly allowance (Max 15x to
+ * allowance, so a higher rank with a smaller monthly allowance (Ultra to
  * Enterprise) is not carried: SubscriptionService.carryCreditsForUpgradePeriod
  * refuses it, and a webhook that asked would fail on every redelivery.
  * Allowances are read at the same catalog versions the carry reads.
