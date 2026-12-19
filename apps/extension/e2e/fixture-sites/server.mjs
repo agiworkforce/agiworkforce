@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { PORT, Store, send, siteUrl } from './lib/core.mjs';
+import { PORT, Store, esc, send, siteUrl } from './lib/core.mjs';
 import * as careers from './sites/careers.mjs';
 import * as crm from './sites/crm.mjs';
 import * as shops from './sites/shops.mjs';
@@ -61,12 +61,12 @@ const server = http.createServer(async (req, res) => {
       return send(
         res,
         404,
-        `<!doctype html><title>Unknown fixture host</title><p>No fixture site at ${host}. See <a href="${siteUrl(admin.HOST)}">${siteUrl(admin.HOST)}</a>.</p>`,
+        `<!doctype html><title>Unknown fixture host</title><p>No fixture site at ${esc(host)}. See <a href="${siteUrl(admin.HOST)}">${siteUrl(admin.HOST)}</a>.</p>`,
       );
     }
     return await handler(req, res, url, store, { resumePath });
   } catch (error) {
-    console.error(`${req.method} ${host}${url.pathname}:`, error);
+    console.error('%s %s%s:', req.method, host, url.pathname, error);
     if (!res.headersSent)
       send(
         res,

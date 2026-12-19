@@ -446,7 +446,7 @@ describe('linked-page text sent to the model', () => {
   it('refuses a link that redirects to a site the rules refuse', async () => {
     const result = await linkedPageCapture(
       { ...page, url: 'https://blocked.example/landing' },
-      (url) => (url.startsWith('https://blocked.example') ? 'blocked by policy' : null),
+      (url) => (new URL(url).hostname === 'blocked.example' ? 'blocked by policy' : null),
     );
     expect(result).toEqual({ ok: false, reason: 'blocked by policy' });
   });
