@@ -9,8 +9,7 @@ import {
 
 import { HANDLER_LABEL, formatAgo, formatMoney, slaState } from '../lib/desk-format';
 
-const CHIP =
-  'inline-flex items-center rounded-md border border-border px-1.5 py-0.5 text-[11px] leading-4';
+const CHIP = 'inline-flex items-center rounded-md border border-border px-1.5 py-0.5 text-metadata';
 
 /**
  * Who the case is from, as far as the viewer may see: a name, else the email (only
