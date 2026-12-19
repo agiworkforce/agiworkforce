@@ -20,7 +20,7 @@ Resume from this file.
 | A released connector is offered only where it can connect             | Source changed, tests pass (`offeredConnectorIds`)                                                           |
 | A plugin page shows each connector with its own status                | Seen working locally (Calendar Assistant: Gmail and Google Calendar, each Connect)                           |
 | A plugin row reads Needs setup where the deployment cannot connect it | Source changed, unit tests pass; not seen in the app, because every released connector is configured locally |
-| A skill from an installed plugin runs in chat                         | Seen working locally (Engineering Pack, `/code-review`, Claude Sonnet)                                       |
+| A skill from an installed plugin runs in chat                         | Seen working locally (Engineering Pack, `/code-review`, a managed Claude model)                              |
 | Connect starts for all 17 released connectors                         | Seen working locally: each returns the vendor's authorization URL with PKCE S256                             |
 | Gmail consent, callback, tool list, a read, a draft                   | Blocked: Google's sign-in page is open in the in-app browser, waiting for the founder                        |
 | Drive, Calendar, Contacts connect                                     | Not started; same sign-in                                                                                    |
@@ -52,8 +52,8 @@ dev account, the in-app browser.
   "Not added", each with Connect and no lock banner; Slack stayed "Coming soon" in the connectors
   directory.
 - **Plugin skill.** After installing Engineering Pack, typing `/code-rev` offered `/code-review`
-  under "Engineering Pack"; the turn ran on `claude-sonnet-5-5`, the server log recorded the
-  `skill` tool completing, and the chat persisted.
+  under "Engineering Pack"; the turn ran on a managed Claude model (its id is in the S54.14
+  evidence record), the server log recorded the `skill` tool completing, and the chat persisted.
 
 - **Automated, 2026-12-19, working tree.** Web (vitest): the connector, directory, plugin, project,
   settings, prompt, composer, trigger and chat-completions tests the change reaches, 618 files and
