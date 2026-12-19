@@ -2,12 +2,22 @@
 
 Status: Current
 Owner: Team Lead session (Claude Code)
-Last updated: 2026-12-04
+Last updated: 2026-12-12
+Checked 2026-12-12: historical report, not re-verified line by line.
 
 The lead's reviewed synthesis of five read-only discovery reports on `origin/main` at
 `e41c8a720b`. Raw member reports are kept privately because some describe unfixed security
 weaknesses; every finding below was either re-checked by the lead (marked **verified**) or is
 carried with its source and marked as a member's reading.
+
+## Status on 2026-12-12
+
+This report is a dated snapshot of `e41c8a720b` and stays as history. Since then: the CLI safety
+flaw is closed and gone from `audit/registers/known-flaws.md`; Free-launch blockers 5 and 8 (merge
+gating, secret scanning) were settled on 2026-12-04 (`main-protection` ruleset, scanning on);
+production migrations are recorded through 469 (`scripts/config/production-migrations-applied.json`);
+`v-cli-0.0.1` is still the only GitHub release. Open items live in the dashboard
+(`README.md`), `audit/registers/known-flaws.md` and `audit/decisions/founder-actions.md`.
 
 ## Who did what
 

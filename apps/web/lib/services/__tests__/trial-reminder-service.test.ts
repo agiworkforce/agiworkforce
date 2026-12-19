@@ -32,7 +32,7 @@ const DAY_SECONDS = 86_400;
 const TRIAL = {
   user_id: 'user_123',
   stripe_subscription_id: 'sub_1TrialEndingAbc123',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
 };
 
 const query = vi.fn();

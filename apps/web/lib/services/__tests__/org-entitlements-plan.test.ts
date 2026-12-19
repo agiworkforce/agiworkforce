@@ -111,7 +111,7 @@ describe('resolveOrganizationEntitlementPlan', () => {
     ['team', 'canceled', 'free'],
     ['team', 'incomplete_expired', 'free'],
     ['team', 'unpaid', 'free'],
-    ['pro', 'active', 'pro'],
+    ['premium', 'active', 'premium'],
   ])('normalizes %s/%s to %s', async (planTier, status, expected) => {
     dbWith([{ user_id: 'owner-1', plan_tier: planTier, status }]);
     getSubscription.mockResolvedValue({ plan_tier: planTier, status });

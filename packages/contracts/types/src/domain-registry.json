@@ -164,6 +164,7 @@
         "early_access_cohort_members",
         "organization_subscription_state_transitions",
         "plan_key_migration_0446_backup",
+        "plan_key_migration_0474_backup",
         "subscriptions",
         "test_accounts"
       ]

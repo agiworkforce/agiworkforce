@@ -93,8 +93,8 @@ describe('startImageReferenceCreation', () => {
     useChatViewStore.setState({ mediaMode: 'text', selectedMediaModel: {} });
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'images-owner' } as never);
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] } as never);
-    useModelStore.setState({ selectedModel: getDefaultCloudModelIdForTier('pro')! } as never);
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] } as never);
+    useModelStore.setState({ selectedModel: getDefaultCloudModelIdForTier('premium')! } as never);
   });
 
   it('has an editing model and a text-only model in the catalog to test with', () => {

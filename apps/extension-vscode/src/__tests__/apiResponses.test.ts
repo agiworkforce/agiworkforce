@@ -3,7 +3,7 @@ import { TierInfoSchema } from '../protocol/apiResponses';
 import { parseTierInfoResponse } from '../utils/api';
 
 const canonicalUsageResponse = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   usage_percentage: 42,
   usage_reset_at: '2026-09-01T00:00:00.000Z',
   has_usage_remaining: true,
@@ -21,7 +21,7 @@ const canonicalUsageResponse = {
 describe('usage summary parsing', () => {
   it('reads every published limit out of the full /api/usage summary', () => {
     expect(parseTierInfoResponse(canonicalUsageResponse)).toEqual({
-      tier: 'pro',
+      tier: 'premium',
       subscriptionStatus: 'active',
       usagePercentage: 42,
       resetsAt: '2026-09-01T00:00:00.000Z',
@@ -79,7 +79,7 @@ describe('usage summary parsing', () => {
 
 describe('plan usage stays a percentage (owner decision 2026-12-02)', () => {
   const legacyPlanCredits = {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     subscription_status: 'active',
     usage_percentage: 40,
     usage_reset_at: '2026-10-01T00:00:00.000Z',

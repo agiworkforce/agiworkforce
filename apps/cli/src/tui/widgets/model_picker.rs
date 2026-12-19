@@ -666,9 +666,9 @@ fn render_effort_bar(frame: &mut ratatui::Frame, area: Rect, state: &ModelPicker
 const PLAN_UNLOCK_LADDER: [crate::tier_cache::UserTier; 6] = [
     crate::tier_cache::UserTier::Free,
     crate::tier_cache::UserTier::Basic,
-    crate::tier_cache::UserTier::Pro,
+    crate::tier_cache::UserTier::Premium,
     crate::tier_cache::UserTier::Max,
-    crate::tier_cache::UserTier::Max15x,
+    crate::tier_cache::UserTier::Ultra,
     crate::tier_cache::UserTier::Enterprise,
 ];
 
@@ -1313,7 +1313,7 @@ mod tests {
         );
     }
 
-    /// The CLI composes the model roster with the Pro-or-higher developer
+    /// The CLI composes the model roster with the Premium-or-higher developer
     /// surface gate. Free, Basic, and BYOK therefore reach no managed model.
     #[test]
     fn free_basic_and_byok_tiers_reach_no_managed_cloud_model() {
@@ -1336,31 +1336,31 @@ mod tests {
         }
     }
 
-    /// Team inherits the Pro roster. Flagships stay Max/Max 20x/Enterprise.
+    /// Team inherits the Premium roster. Flagships stay Max/Ultra/Enterprise.
     #[test]
-    fn team_uses_pro_roster_and_max_15x_reaches_flagships() {
+    fn team_uses_the_premium_roster_and_ultra_reaches_flagships() {
         use crate::model_catalog::can_access_model_for_tier;
         use crate::tier_cache::UserTier;
 
-        for pro_id in crate::model_catalog::tier_allowed_models("pro_additions") {
+        for premium_id in crate::model_catalog::tier_allowed_models("premium_additions") {
             assert!(
-                can_access_model_for_tier(&pro_id, &UserTier::Team),
-                "Team must reach Pro model {pro_id}"
+                can_access_model_for_tier(&premium_id, &UserTier::Team),
+                "Team must reach Premium model {premium_id}"
             );
         }
 
         for flagship_id in crate::model_catalog::tier_allowed_models("flagship_additions") {
             assert!(
-                !can_access_model_for_tier(&flagship_id, &UserTier::Pro),
-                "Pro must not reach flagship model {flagship_id}"
+                !can_access_model_for_tier(&flagship_id, &UserTier::Premium),
+                "Premium must not reach flagship model {flagship_id}"
             );
             assert!(
                 can_access_model_for_tier(&flagship_id, &UserTier::Max),
                 "Max must reach flagship model {flagship_id}"
             );
             assert!(
-                can_access_model_for_tier(&flagship_id, &UserTier::Max15x),
-                "Max 20x must reach flagship model {flagship_id}"
+                can_access_model_for_tier(&flagship_id, &UserTier::Ultra),
+                "Ultra must reach flagship model {flagship_id}"
             );
             assert!(
                 !can_access_model_for_tier(&flagship_id, &UserTier::Team),

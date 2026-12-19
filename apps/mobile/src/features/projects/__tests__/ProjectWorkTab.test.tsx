@@ -47,7 +47,7 @@ describe('ProjectWorkTab', () => {
   });
 
   it('lists the project’s runs on a plan with AGI Work and explains the empty list', async () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: new Date().toISOString() });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: new Date().toISOString() });
     render(<ProjectWorkTab projectId="p-1" projectName="Launch plan" />);
 
     expect(
@@ -76,7 +76,7 @@ describe('ProjectWorkTab', () => {
     render(<ProjectWorkTab projectId="p-1" projectName="Launch plan" />);
 
     act(() => {
-      useTierStore.setState({ tier: 'pro', lastRefreshedAt: new Date().toISOString() });
+      useTierStore.setState({ tier: 'premium', lastRefreshedAt: new Date().toISOString() });
     });
 
     expect(screen.queryByText(/isn’t included in your plan/)).toBeNull();

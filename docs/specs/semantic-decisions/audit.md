@@ -3,7 +3,13 @@
 Status: In progress; foundation, managed host, four shadow consumers and a held-out live
 benchmark implemented; every decision kind is disabled and no production request evaluates one
 Owner: AI platform maintainers
-Last updated: 2026-11-11
+Last updated: 2026-12-12
+
+Checked 2026-12-12 against origin/main 241fadb64b: still in progress. The managed host
+(`apps/web/lib/services/semantic-decisions/`, last changed 2026-11-18, `2b8a6a83ed`) and the eval
+harness (`tools/evals/semantic-decisions/`) exist; every kind stays disabled by default and
+`decision.kill` overrides all (`policy.ts:75`). Open work has no `audit/registers/known-flaws.md`
+row: see the proposed row in the report. Open items are those under "Rollout and remaining work".
 
 ## Decision
 

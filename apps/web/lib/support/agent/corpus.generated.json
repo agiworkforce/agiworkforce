@@ -363,7 +363,7 @@
           "ordinal": 4,
           "heading": "Monthly and yearly billing",
           "headingPath": "Plans, upgrading, and cancelling › Monthly and yearly billing",
-          "text": "{{PLAN.basic}}, {{PLAN.pro}}, {{PLAN.max}} and {{PLAN.max_15x}} are billed\nmonthly only; {{PLAN.team}} can be billed monthly or yearly.\n\nIf you already pay yearly for {{PLAN.pro}}, nothing changes. Your subscription keeps its\nprice and renews yearly until you switch to monthly or cancel. Once you switch\nto monthly, yearly billing is no longer available for that plan.\n\n**Switch to monthly billing** in Settings, Billing makes the switch when your\nyearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.max_15x}} moves you to\nthat plan's monthly price straight away, and the unused part of your year is credited\ntoward future invoices."
+          "text": "{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed\nmonthly only; {{PLAN.team}} can be billed monthly or yearly.\n\nIf you already pay yearly for {{PLAN.premium}}, nothing changes. Your subscription keeps its\nprice and renews yearly until you switch to monthly or cancel. Once you switch\nto monthly, yearly billing is no longer available for that plan.\n\n**Switch to monthly billing** in Settings, Billing makes the switch when your\nyearly term ends. Upgrading to {{PLAN.max}} or {{PLAN.ultra}} moves you to\nthat plan's monthly price straight away, and the unused part of your year is credited\ntoward future invoices."
         },
         {
           "id": "billing-and-plans#5",

@@ -120,7 +120,7 @@ describe('InlinePaywallCard · free limit variant', () => {
         { reason: 'daily_limit_reached', alternativeModel: undefined, onSwitchModel: undefined },
         'Resets in 3 hr',
       ),
-      requiredTier: 'pro' as RequiredTier,
+      requiredTier: 'premium' as RequiredTier,
     };
     render(<InlinePaywallCard {...props} />);
 
@@ -130,7 +130,7 @@ describe('InlinePaywallCard · free limit variant', () => {
     expect(screen.getByRole('button', { name: 'Try later' })).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', {
-        name: new RegExp(`^Upgrade to ${getBillingPlanPricing('pro').label}`),
+        name: new RegExp(`^Upgrade to ${getBillingPlanPricing('premium').label}`),
       }),
     );
     expect(props.onUpgrade).toHaveBeenCalledOnce();

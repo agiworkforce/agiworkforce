@@ -58,7 +58,7 @@ function snapshot(
   credits: Partial<Credits> = {},
 ): UsageSnapshot {
   return {
-    planTier: 'pro',
+    planTier: 'premium',
     usagePercentage: 40,
     usageResetAt: null,
     hasUsageRemaining: false,

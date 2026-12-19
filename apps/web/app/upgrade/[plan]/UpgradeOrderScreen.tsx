@@ -13,7 +13,7 @@ import {
   planUsageComparisonLabel,
 } from '@features/billing/lib/plan-display';
 
-const MAX_CAPACITIES: readonly SelfServeIndividualPlanTier[] = ['max', 'max_15x'];
+const MAX_CAPACITIES: readonly SelfServeIndividualPlanTier[] = ['max', 'ultra'];
 
 export function UpgradeOrderScreen({ plan }: { plan: SelfServeIndividualPlanTier }) {
   const [selected, setSelected] = useState<SelfServeIndividualPlanTier>(plan);

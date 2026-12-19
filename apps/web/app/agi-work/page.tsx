@@ -32,7 +32,7 @@ const IDS = {
 
 const RUN_FACTS = [
   'three to six steps asked for before the first tool call',
-  `${BILLING_PLAN_PRICING.pro.label} plans and above`,
+  `${BILLING_PLAN_PRICING.premium.label} plans and above`,
   'every run listed end to end at /tasks',
   'approvals pause the run, never skip it',
 ] as const;

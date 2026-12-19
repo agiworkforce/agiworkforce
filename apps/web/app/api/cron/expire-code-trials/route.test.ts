@@ -39,7 +39,7 @@ function cron(secret: string | null = CRON_SECRET) {
 function trials(count: number) {
   return Array.from({ length: count }, (_, index) => ({
     userId: `user_${index}`,
-    previousPlanTier: 'pro',
+    previousPlanTier: 'premium',
     endedAt: '2026-09-27T00:00:00.000Z',
   }));
 }
@@ -75,7 +75,7 @@ describe('GET /api/cron/expire-code-trials', () => {
         eventType: 'plan_changed',
         endpoint: '/api/cron/expire-code-trials',
         detail: expect.objectContaining({
-          previousPlanTier: 'pro',
+          previousPlanTier: 'premium',
           planTier: 'free',
           source: 'code_trial_expiry',
           status: 'canceled',

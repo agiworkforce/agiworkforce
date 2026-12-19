@@ -74,7 +74,7 @@ const CORE_CLOUD_PROVIDERS: Provider[] = ['anthropic', 'openai', 'google'];
 
 const AUTO_PROFILE_TIER = {
   economy: { subscription: 'free', presentation: 'fast' },
-  balanced: { subscription: 'pro', presentation: 'standard' },
+  balanced: { subscription: 'premium', presentation: 'standard' },
   premium: { subscription: 'max', presentation: 'flagship' },
 } as const;
 

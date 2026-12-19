@@ -2,7 +2,7 @@
 
 Status: Open
 Owner: Mobile + product (founder)
-Verified: 2026-11-13
+Verified: 2026-11-13; rechecked 2026-12-12 against origin/main 241fadb64b: no row of the first table has a recorded device check, no left-out part has been built or declined, so none is closed. Row 13 (the side panel) has changed since: `DrawerContent.tsx` gained a Pinned section on 2026-12-06 (`6312e7d663`), so check it as it is now.
 Scope: The mobile app in the working tree, read against the founder's 229 iPhone screenshots of ChatGPT, Claude, Perplexity and Gemini (2026-11-12). The features below were built on 2026-11-13 and checked by unit tests and the type check only. Nothing here was run on a device or against a server, and this is not evidence about any released build.
 
 The full comparison, 512 features with the pictures and code lines behind each, is `docs/research/mobile-layout-2026-11-12/feature-comparison.md` and `features.jsonl` beside it. It records the app as it was before this work. The founder answered its questions in `docs/decisions/2026-11-13-founder-decisions.md` (`D-2026-11-13-01` to `D-2026-11-13-06`): build what most of the apps share, except a greeting with the user's name, image style templates, an Images page and changes to two-step sign-in. This file holds what is still open after that build: the live checks, the parts that were left out, and the steps only the founder can take.

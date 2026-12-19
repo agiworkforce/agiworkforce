@@ -92,7 +92,7 @@ export interface UpgradeChargeBreakdown {
  * both are due today:
  *
  *   proration=true   -$1.05   Unused time on Basic
- *   proration=false  $20.00   1 x Pro (at $20.00 / month)
+ *   proration=false  $20.00   1 x Premium (at $20.00 / month)
  *
  * The new plan's charge is NOT a proration line, because the cycle restarts and
  * a full period is being bought outright. Filtering to proration lines would

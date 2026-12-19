@@ -98,8 +98,10 @@ nothing is left.
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | No delete action for a custom output style. | No delete action for a custom output style. |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts:73-73`, `apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts:74-74`
 
 ## S40.28: Effective-instruction explanation where useful.
 

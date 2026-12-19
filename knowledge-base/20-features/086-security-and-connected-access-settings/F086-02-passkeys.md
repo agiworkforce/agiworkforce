@@ -6,7 +6,7 @@ aliases: ["Passkeys", "Passkeys panel", "Passkeys and security keys", "Add a pas
 area: "86 Security and connected-access settings"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "n/a", vscode: "n/a", chrome: "n/a"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S86.03"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "file:apps/web/features/settings/components/Settings/PasskeysPanel.tsx", "file:apps/web/lib/identity/client.ts", "api:GET /api/account-security", "api:POST /api/account-security/credentials", "api:DELETE /api/account-security/credentials/[credentialId]", "table:account_security_credentials", "F086-04", "SYS-authentication-and-identity"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

@@ -199,7 +199,7 @@ revision: "f51d16e747"
 
 **Clear local storage.** The user can wipe the data the app keeps on this device (local chats, cache, settings) from within the app.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop missing, Mobile done, CLI missing, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop partial, Mobile done, CLI missing, VS Code missing
 - Feature: [F085-12 Clear device data, and options that are not offered](../../20-features/085-personalization-and-data-settings/F085-12-clear-device-data-and-options-that-are-not-offered.md)
 - Competitor trace: CAP-settings-27, CAP-privacy-and-data-controls-28
 

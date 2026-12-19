@@ -103,7 +103,7 @@ async function installCodeRoutes(
         availability: {
           deploymentEnabled: true,
           planEntitled: true,
-          planTier: 'pro',
+          planTier: 'premium',
           maxSessions: 5,
         },
         sessions: creates.length > 0 ? [created] : [],

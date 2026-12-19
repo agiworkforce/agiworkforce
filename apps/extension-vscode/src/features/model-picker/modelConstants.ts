@@ -504,12 +504,12 @@ const DEFAULT_CONTEXT_LIMIT = 128_000;
  * task type and reports the intersection, so the context limit below is a floor
  * Auto can honour rather than one route's best case.
  *
- * Computed at the `pro` tier to preserve the previous module-level constant's
+ * Computed at the `premium` tier to preserve the previous module-level constant's
  * shape; these tables are not tier-parameterised.
  */
 const AUTO_ENVELOPE = getAutoCapabilityEnvelope({
   selection: 'auto',
-  subscriptionTier: 'pro',
+  subscriptionTier: 'premium',
   trustMode: 'managed_cloud',
   runtimeProfileId: 'vscode/managed-chat',
 });
@@ -546,7 +546,7 @@ function autoEnvelopeSelection(modelId: string): string {
 function autoProfileEnvelope(modelId: string): ReturnType<typeof getAutoCapabilityEnvelope> {
   return getAutoCapabilityEnvelope({
     selection: modelId,
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     trustMode: 'managed_cloud',
     runtimeProfileId: 'vscode/managed-chat',
   });

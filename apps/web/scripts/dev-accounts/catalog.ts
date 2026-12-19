@@ -6,7 +6,7 @@ import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   isFreeBillingPlanTier,
   isFreeOfChargePlanTier,
-  isProPlanTier,
+  isPremiumPlanTier,
   teamSeatPlanTier,
   type BillingPlanTier,
 } from '@agiworkforce/types';
@@ -49,7 +49,7 @@ const TOP_INDIVIDUAL_PLAN = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.length - 1
 ] as BillingPlanTier;
 const ENTRY_METERED_PLAN = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
-  isProPlanTier,
+  isPremiumPlanTier,
 ) as BillingPlanTier;
 const TEAM_PLAN = teamSeatPlanTier(DEFAULT_TEAM_SEAT_TYPE);
 const TEAM_OWNER = slugOfPlan(TEAM_PLAN);

@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Text-to-speech playback.** An assistant reply can be played aloud as speech.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F050-01 Read aloud a reply](../../20-features/050-audio-overviews-speech-generation-and-music/F050-01-read-aloud-a-reply.md)
 - Competitor trace: CAP-voice-23
 
@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Voice and language selection.** The user can choose the voice and language used for spoken playback.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F050-02 Voice, language and speed for playback](../../20-features/050-audio-overviews-speech-generation-and-music/F050-02-voice-language-and-speed-for-playback.md)
 - Competitor trace: CAP-voice-23
 
@@ -31,7 +31,7 @@ revision: "f51d16e747"
 
 **Speaking-rate control where supported.** Where supported, the user can set the speaking rate of playback.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F050-02 Voice, language and speed for playback](../../20-features/050-audio-overviews-speech-generation-and-music/F050-02-voice-language-and-speed-for-playback.md)
 - Competitor trace: CAP-voice-06, CAP-voice-23
 

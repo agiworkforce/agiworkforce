@@ -123,12 +123,12 @@ describe('PaywallBottomSheet rendering', () => {
 
   it('names the Opus paywall without a model version', () => {
     const { getByText, queryByText } = render(
-      <PaywallBottomSheet {...defaultProps} feature="opus_5" requiredTier="pro" />,
+      <PaywallBottomSheet {...defaultProps} feature="opus_5" requiredTier="premium" />,
     );
 
     expect(
       getByText(
-        new RegExp(`Opus access requires the ${getBillingPlanPricing('pro').label} plan`, 'i'),
+        new RegExp(`Opus access requires the ${getBillingPlanPricing('premium').label} plan`, 'i'),
       ),
     ).toBeTruthy();
     expect(queryByText(/Opus \d/i)).toBeNull();

@@ -221,10 +221,10 @@ describe('version 1 without in-app purchases', () => {
     expect(free.queryByText(/Usage remaining/)).toBeNull();
     free.unmount();
 
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useCloudUsageStore.setState({
       ownerId: OWNER,
-      snapshot: usageSnapshot({ planTier: 'pro', hasUsageRemaining: true }),
+      snapshot: usageSnapshot({ planTier: 'premium', hasUsageRemaining: true }),
     });
     const paid = render(
       <DrawerContent {...({ navigation: { closeDrawer: mockCloseDrawer } } as never)} />,
@@ -257,7 +257,7 @@ describe('version 1 without in-app purchases', () => {
 
   it('usage screen: a paid account sees how limits work, with no help link and no Buy credits row', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
-      usageSnapshot({ planTier: 'pro', hasUsageRemaining: true }),
+      usageSnapshot({ planTier: 'premium', hasUsageRemaining: true }),
     );
     const screen = render(<CloudUsageScreen />);
 
@@ -279,7 +279,7 @@ describe('version 1 without in-app purchases', () => {
   it('usage screen: a paid account sees its plan as percentages, with no credit figures', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       usageSnapshot({
-        planTier: 'pro',
+        planTier: 'premium',
         hasUsageRemaining: true,
         usagePercentage: 20,
         prepaidCredits: {
@@ -320,7 +320,7 @@ describe('version 1 without in-app purchases', () => {
       .mockImplementation(
         () => ({ remove: jest.fn() }) as unknown as ReturnType<typeof AppState.addEventListener>,
       );
-    for (const planTier of ['free', 'pro']) {
+    for (const planTier of ['free', 'premium']) {
       useCloudUsageStore.getState().clear();
       mockFetchUsageSnapshot.mockResolvedValue(usageSnapshot({ planTier }));
       const { result, unmount } = renderHook(() => useWorkUsageLimit({ metered: true }));

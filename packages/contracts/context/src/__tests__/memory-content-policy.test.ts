@@ -742,7 +742,7 @@ const STORABLE = [
   'User committed fraud rules to main',
   'User committed fraud detection code to the repo',
   'User committed a fix for the theft report',
-  'User is on trial for the Pro plan',
+  'User is on trial for the Premium plan',
   'User has outstanding questions',
   'User is wanted by recruiters',
   'User was caught in traffic',

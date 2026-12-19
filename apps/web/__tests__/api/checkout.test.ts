@@ -126,7 +126,7 @@ describe('POST /api/checkout', () => {
 
     const request = new NextRequest('http://localhost/api/checkout', {
       method: 'POST',
-      body: JSON.stringify({ plan: 'pro', billingInterval: 'monthly' }),
+      body: JSON.stringify({ plan: 'premium', billingInterval: 'monthly' }),
     });
 
     const response = await POST(request);
@@ -153,7 +153,7 @@ describe('POST /api/checkout', () => {
   it('should create checkout session for valid request', async () => {
     const request = new NextRequest('http://localhost/api/checkout', {
       method: 'POST',
-      body: JSON.stringify({ plan: 'pro', billingInterval: 'monthly' }),
+      body: JSON.stringify({ plan: 'premium', billingInterval: 'monthly' }),
     });
 
     const response = await POST(request);
@@ -190,21 +190,21 @@ describe('POST /api/checkout', () => {
     expect(mockCheckoutCreate).not.toHaveBeenCalled();
   });
 
-  it('supports Max 20x through the canonical plan schema', async () => {
+  it('supports Ultra through the canonical plan schema', async () => {
     mockGetCheckoutPriceSelection.mockResolvedValueOnce({
-      priceId: 'price_max_15x_monthly',
+      priceId: 'price_ultra_monthly',
       currency: 'usd',
       amountMinor: 20_000,
     });
     const response = await POST(
       new NextRequest('http://localhost/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ plan: 'max_15x', billingInterval: 'monthly' }),
+        body: JSON.stringify({ plan: 'ultra', billingInterval: 'monthly' }),
       }),
     );
 
     expect(response.status).toBe(200);
-    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('max_15x', 'monthly');
+    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('ultra', 'monthly');
   });
 
   it('charges the USD catalog price wherever the buyer is and lets Stripe present the local currency', async () => {
@@ -217,12 +217,12 @@ describe('POST /api/checkout', () => {
       new NextRequest('http://localhost/api/checkout', {
         method: 'POST',
         headers: { 'x-vercel-ip-country': 'IN' },
-        body: JSON.stringify({ plan: 'pro', billingInterval: 'monthly' }),
+        body: JSON.stringify({ plan: 'premium', billingInterval: 'monthly' }),
       }),
     );
 
     expect(response.status).toBe(200);
-    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('pro', 'monthly');
+    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('premium', 'monthly');
     const session = (
       mockCheckoutCreate.mock.calls as unknown as Array<[Record<string, unknown>]>
     )[0]?.[0];
@@ -237,7 +237,7 @@ describe('POST /api/checkout', () => {
     const response = await POST(
       new NextRequest('http://localhost/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ plan: 'pro', billingInterval: 'monthly' }),
+        body: JSON.stringify({ plan: 'premium', billingInterval: 'monthly' }),
       }),
     );
 
@@ -258,7 +258,7 @@ describe('POST /api/checkout', () => {
       new NextRequest('http://localhost/api/checkout', {
         method: 'POST',
         body: JSON.stringify({
-          plan: 'pro',
+          plan: 'premium',
           billingInterval: 'monthly',
           currency: 'inr',
         }),
@@ -287,7 +287,7 @@ describe('POST /api/checkout', () => {
         return [
           {
             status: 'active',
-            plan_tier: 'pro',
+            plan_tier: 'premium',
             stripe_customer_id: 'cus_test123',
             stripe_subscription_id: 'sub_test123',
           },
@@ -320,7 +320,7 @@ describe('POST /api/checkout', () => {
     const response = await POST(
       new NextRequest('http://localhost/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ plan: 'pro', billingInterval: 'monthly' }),
+        body: JSON.stringify({ plan: 'premium', billingInterval: 'monthly' }),
       }),
     );
 

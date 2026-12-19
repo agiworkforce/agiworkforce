@@ -24,9 +24,9 @@ vi.mock('@/lib/services/notification-service', () => ({
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_pro',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_pro' ? 'pro' : null,
-  isValidPlanTier: (tier: string | null | undefined) => tier === 'pro',
-  getTierMapping: () => ({ price_pro: { tier: 'pro', interval: 'monthly' } }),
+    priceId === 'price_pro' ? 'premium' : null,
+  isValidPlanTier: (tier: string | null | undefined) => tier === 'premium',
+  getTierMapping: () => ({ price_pro: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -200,7 +200,7 @@ function checkoutBody(eventId: string, spacing: string | number = ''): string {
           customer: 'cus_1',
           subscription: 'sub_1',
           payment_status: 'paid',
-          metadata: { user_id: 'user_1', plan_tier: 'pro' },
+          metadata: { user_id: 'user_1', plan_tier: 'premium' },
           line_items: { data: [{ price: { id: 'price_pro' }, quantity: 1 }] },
         },
       },

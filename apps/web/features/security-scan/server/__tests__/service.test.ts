@@ -203,7 +203,7 @@ function context(model: SecurityScanModel) {
     db: {} as never,
     owner: { userId: 'user-1', organizationId: null },
     sessionId: SESSION_ID,
-    planTier: 'pro',
+    planTier: 'premium',
     resolveModel: async () => model,
   };
 }
@@ -248,7 +248,7 @@ describe('readSecurityScanState', () => {
 
 describe('the models a scan may use', () => {
   it('lists catalogue models with the efforts each offers where the plan may choose a model', () => {
-    const options = securityScanModelOptions('pro');
+    const options = securityScanModelOptions('premium');
 
     expect(options.length).toBeGreaterThan(0);
     expect(options.every((option) => option.id !== '' && option.name !== '')).toBe(true);
@@ -268,7 +268,7 @@ describe('the models a scan may use', () => {
       planTier: 'free',
     });
 
-    expect(paid.models).toEqual(securityScanModelOptions('pro'));
+    expect(paid.models).toEqual(securityScanModelOptions('premium'));
     expect(free.models).toEqual([]);
   });
 });
@@ -281,13 +281,13 @@ describe('runSecurityScan', () => {
     await runSecurityScan({ ...context(scriptedModel({ scan: {} })), resolveModel }, null);
 
     expect(resolveModel).toHaveBeenCalledWith(
-      expect.objectContaining({ selection: null, effort: null, planTier: 'pro' }),
+      expect.objectContaining({ selection: null, effort: null, planTier: 'premium' }),
     );
   });
 
   it('resolves the chosen model and effort through the model resolver', async () => {
     fakeWorkspace();
-    const option = securityScanModelOptions('pro').find(
+    const option = securityScanModelOptions('premium').find(
       (candidate) => candidate.efforts.length > 0,
     );
     expect(option).toBeDefined();
@@ -306,7 +306,7 @@ describe('runSecurityScan', () => {
 
   it('refuses a model outside the list, an effort without a model, and an effort the model lacks', async () => {
     const resolveModel = vi.fn();
-    const run = (choice: { model?: string; effort?: 'low' }, planTier = 'pro') =>
+    const run = (choice: { model?: string; effort?: 'low' }, planTier = 'premium') =>
       runSecurityScan(
         { ...context(scriptedModel({ scan: {} })), planTier, resolveModel },
         null,
@@ -317,7 +317,7 @@ describe('runSecurityScan', () => {
       CloudCodeValidationError,
     );
     await expect(run({ effort: 'low' })).rejects.toBeInstanceOf(CloudCodeValidationError);
-    const lacking = securityScanModelOptions('pro').find((candidate) =>
+    const lacking = securityScanModelOptions('premium').find((candidate) =>
       SECURITY_SCAN_EFFORTS.some((effort) => !candidate.efforts.includes(effort)),
     );
     const missing = SECURITY_SCAN_EFFORTS.find((effort) => !lacking!.efforts.includes(effort));
@@ -327,7 +327,7 @@ describe('runSecurityScan', () => {
         effort: missing!,
       }),
     ).rejects.toBeInstanceOf(CloudCodeValidationError);
-    const anyModel = securityScanModelOptions('pro')[0]!;
+    const anyModel = securityScanModelOptions('premium')[0]!;
     await expect(run({ model: anyModel.id }, 'free')).rejects.toBeInstanceOf(
       CloudCodeValidationError,
     );
@@ -527,7 +527,7 @@ describe('decideSecurityScanFinding', () => {
       {},
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
-      'pro',
+      'premium',
       'fix: SQL injection in handler',
       'src/api/users.ts',
     );

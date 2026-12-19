@@ -112,7 +112,7 @@ describe.skipIf(!connectionString)('live voice starts across devices at once', (
     await Promise.all([control, ...devices].map((db) => db?.dispose()));
   });
 
-  it.each(['basic', 'pro'])(
+  it.each(['basic', 'premium'])(
     'admits exactly the %s plan concurrency ceiling from a parallel burst',
     async (planTier) => {
       const limit = getPlanMaxConcurrentTurns(planTier);
@@ -181,7 +181,7 @@ describe.skipIf(!connectionString)('live voice starts across devices at once', (
         userId,
         voiceSessionId,
         conversationId,
-        planTier: 'pro',
+        planTier: 'premium',
         startWindowSeconds: START_WINDOW_SECONDS,
       });
     const released = randomUUID();

@@ -575,13 +575,13 @@ describe('cloud completion error envelopes', () => {
       JSON.stringify({
         kind: 'paywall',
         feature: 'chat',
-        requiredTier: 'pro',
+        requiredTier: 'premium',
         reason: 'Monthly allowance used.',
       }),
     );
 
     expect(error).toBeInstanceOf(AgiWorkforcePaywallError);
-    expect(error).toMatchObject({ recoveryAction: 'upgrade', requiredTier: 'pro' });
+    expect(error).toMatchObject({ recoveryAction: 'upgrade', requiredTier: 'premium' });
   });
 
   it('maps an inactive subscription to billing recovery', () => {
@@ -609,14 +609,14 @@ describe('cloud completion error envelopes', () => {
       JSON.stringify({
         error: {
           code: 'developer_surface_plan_required',
-          message: 'IDE access requires Pro.',
-          requiredTier: 'pro',
+          message: 'IDE access requires Premium.',
+          requiredTier: 'premium',
         },
       }),
     );
 
     expect(error).toBeInstanceOf(AgiWorkforcePaywallError);
-    expect(error).toMatchObject({ recoveryAction: 'upgrade', requiredTier: 'pro' });
+    expect(error).toMatchObject({ recoveryAction: 'upgrade', requiredTier: 'premium' });
   });
 
   it('keeps an ordinary rate limit retryable and hides raw proxy output', () => {
@@ -747,8 +747,8 @@ describe('AGI Cloud account identity projection', () => {
     created_at: null,
     updated_at: 1_750_000_000,
     plan: {
-      tier: 'pro',
-      display_name: 'Pro',
+      tier: 'premium',
+      display_name: 'Premium',
       status: 'active',
       current_period_end: 1_786_579_200,
       cancel_at_period_end: true,
@@ -765,8 +765,8 @@ describe('AGI Cloud account identity projection', () => {
       displayName: 'Ada L.',
       email: 'ada@example.com',
       accountType: 'Personal account',
-      planName: 'Pro',
-      tier: 'pro',
+      planName: 'Premium',
+      tier: 'premium',
       subscriptionStatus: 'active',
       currentPeriodEnd: '2026-08-13T00:00:00.000Z',
       cancelAtPeriodEnd: true,
@@ -1167,18 +1167,22 @@ describe('AgiWorkforcePaywallError', () => {
   });
 
   it('names the required plan by its catalog label in the message', () => {
-    const err = new AgiWorkforcePaywallError('image', 'pro', 'Image generation requires Pro');
+    const err = new AgiWorkforcePaywallError(
+      'image',
+      'premium',
+      'Image generation requires Premium',
+    );
     expect(err.message).toBe(
-      `Upgrade to ${BILLING_PLAN_PRICING.pro.label} required for image: Image generation requires Pro`,
+      `Upgrade to ${BILLING_PLAN_PRICING.premium.label} required for image: Image generation requires Premium`,
     );
   });
 
   it('labels the $200 plan from the catalog rather than its tier key', () => {
-    const err = new AgiWorkforcePaywallError('video', 'max_15x', 'Video generation needs more');
+    const err = new AgiWorkforcePaywallError('video', 'ultra', 'Video generation needs more');
     expect(err.message).toBe(
-      `Upgrade to ${BILLING_PLAN_PRICING.max_15x.label} required for video: Video generation needs more`,
+      `Upgrade to ${BILLING_PLAN_PRICING.ultra.label} required for video: Video generation needs more`,
     );
-    expect(err.message).not.toContain('max_15x');
+    expect(err.message).not.toContain('ultra');
   });
 
   it('keeps an unknown tier readable instead of dropping it', () => {

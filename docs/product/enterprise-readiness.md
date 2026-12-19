@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product lead
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 What a serious business buyer needs from AGI Workforce, how far the product meets it, what a
 first enterprise pilot needs before it starts, what can follow, and how a proof of concept runs.
@@ -56,7 +56,7 @@ app (Runtime, above).
 
 | Area                      | Status      | What shows it                                                                                                                                                                                                                                                                                                                                                      | Detail     |
 | ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| SSO                       | partial     | Built and gated to Enterprise (`apps/web/lib/server/sso/sso-access.ts:20-22`, `billing-catalog.ts:355`), but not labelled Coming soon as D-2026-12-01-12 requires (`apps/web/app/enterprise/page.tsx:107-118`; CX-012); mandatory SSO missing (CAP-098)                                                                                                            | 1.1        |
+| SSO                       | partial     | Built and gated to Enterprise (`apps/web/lib/server/sso/sso-access.ts:20-22`, `billing-catalog.ts:355`), labelled Coming soon and refused by the server as D-2026-12-01-12 requires (`apps/web/app/enterprise/page.tsx`, `apps/web/lib/server/sso/sso-route-guard.ts`; CX-012); mandatory SSO missing (CAP-098)                                                    | 1.1        |
 | SCIM                      | implemented | SCIM 2.0 Users and Groups with deprovisioning (`apps/web/app/api/scim/v2/Users/route.ts:23,44`, `Users/[userId]/route.ts:59`; `docs/compliance/directory-sync.md`)                                                                                                                                                                                                 | 1.1        |
 | Admin controls            | partial     | Roles, permission grid, policy overrides, IP allow-list, scoped admin keys in code (`packages/contracts/types/src/enterprise/permissions.ts:9-43`, `apps/web/lib/ip-allow-list-gate.ts:14-66`, `admin-api-keys/route.ts:113-126`); route policy misses CLI and desktop BYOK (POLICY-CLIENT-ROUTE-POLICY-01); per-group and per-user spend limits missing (CAP-099) | 1.2, 1.3   |
 | Audit logs                | implemented | Audit read, JSONL export and signed streaming (`apps/web/app/api/settings/organization/audit/destination/route.ts`; `docs/compliance/siem-event-schema.md`); no compliance API or named SIEM integrations                                                                                                                                                          | 1.4        |
@@ -86,17 +86,19 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
   `apps/web/app/api/settings/organization/policy/route.ts:145-165`).
 - **Intended.** S87.09, S87.10, S87.11. D-2026-12-01-12: Enterprise SSO on a paid identity tier
   is labelled Coming soon on every surface and refused by the server.
-- **Gap.** (a) SSO has no release state or Coming soon label, and `/enterprise` and `/business`
-  present it as available (Code `apps/web/app/enterprise/page.tsx:107-118`,
-  `apps/web/app/business/page.tsx:120,150`); recorded as CX-012 in
-  `audit/registers/contradictions.md`, whose resolution (a release state, label and server
-  refusal like Remote Control's) this file follows. The only refusal is the identity provider's own: a 402
+- **Gap.** (a) SSO now has a release state (`ENTERPRISE_SSO_RELEASE_STATE`, `coming_soon`; Code
+  `packages/contracts/types/src/sso-release.ts`), the Coming soon label on `/enterprise` and
+  `/business` (Code `apps/web/app/enterprise/page.tsx`, `apps/web/app/business/page.tsx`) and a
+  403 `sso_coming_soon` refusal on the admin SSO routes before the provider is called (Code
+  `apps/web/lib/server/sso/sso-route-guard.ts`); recorded as CX-012 in
+  `audit/registers/contradictions.md`. Whether the workspace console shows the label was not
+  checked. Once the state is turned on, the refusal that remains is the identity provider's own: a 402
   or 403 from the provider becomes `not_entitled` with a message that enterprise connections need
   the provider's paid tier (Code `apps/web/lib/server/sso/clerk-enterprise-connections.ts:138-143`,
   reached from `provisionConnection` at `:195-206`), returned as 503 by the connection routes (Code
   `apps/web/app/api/admin/sso/[id]/route.ts:108-111`). The code therefore assumes the paid-tier
   dependency the decision names; the provider's current terms and whether production refuses
-  today are Unknown. The decision stands, so this is missing implementation, not a founder choice. (b) Requiring SSO
+  today are Unknown. The decision stands. (b) Requiring SSO
   for every member is absent: the organization route refuses settings patches (Code
   `apps/web/app/api/settings/organization/route.ts:77-82,375-383`; CAP-098). (c) Domain capture
   of unmanaged accounts is absent (CAP-054).
@@ -313,8 +315,8 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
   `apps/web/db/neon/0288_enterprise_offline_payment_records.sql`, whose header still reads "not
   yet applied"; applied state Unknown).
 - **Intended.** S100.18, S100.21, S100.25; D-2026-11-30-26.
-- **Gap.** CAP-060 names the unused `billingMode` on the managed credit account; whether that
-  field still matters beside the contract path is Unknown, so the row needs a recheck. No
+- **Gap.** CAP-060 names an unused `billingMode` on the managed credit account; no such field
+  remains in code on origin/main (2026-12-12), so the register row needs a recheck. No
   self-serve seats (CAP-061). Numbers stay in code and the private archive.
 - **Architecture.** Supports. **Effort.** S to recheck CAP-060; M for CAP-061.
 
@@ -347,9 +349,10 @@ Effort: S is days, M is one to three weeks, L is longer or needs a purchase or a
 
 **Before the first pilot (all S or M):**
 
-1. SSO matches D-2026-12-01-12: a release state, the Coming soon label on `/enterprise`,
-   `/business` and the console, and a server refusal before the provider is called, lifted when
-   the identity tier is bought (1.1). Pilots run invite-only until then.
+1. SSO matches D-2026-12-01-12 in the console too: the release state, the label on `/enterprise`
+   and `/business` and the server refusal before the provider is called exist; confirm the
+   label in the console, and lift the state when the identity tier is bought (1.1). Pilots run
+   invite-only until then.
 2. The Enterprise plan on the pilot workspace through the operator-created Enterprise
    subscription, run once locally on a seeded workspace and recorded; an agreement grant only if
    the pilot is unpaid (1.14).

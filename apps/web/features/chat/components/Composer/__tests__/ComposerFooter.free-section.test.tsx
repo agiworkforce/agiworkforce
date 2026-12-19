@@ -222,7 +222,7 @@ describe('ComposerFooter · free section', () => {
   });
 
   it('lets a paid account type in the free model search without opening the full catalogue', async () => {
-    billing.tier = 'max_15x';
+    billing.tier = 'ultra';
     const imageKeys = Object.entries(getProviderOfferings())
       .filter(
         ([, offering]) =>

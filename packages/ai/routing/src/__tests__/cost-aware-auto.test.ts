@@ -86,7 +86,7 @@ describe('cost-aware Auto · floor first, then price', () => {
     const decision = resolveAutoRoute({
       selection: 'auto-balanced',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'general_chat',
       ...MANAGED,
     });
@@ -116,7 +116,7 @@ describe('cost-aware Auto · floor first, then price', () => {
     const decision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'simple_chat',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'simple_chat',
       ...MANAGED,
     });
@@ -135,7 +135,7 @@ describe('cost-aware Auto · floor first, then price', () => {
     const decision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'coding',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'code_execution',
       ...MANAGED,
     });
@@ -185,7 +185,7 @@ describe('cost-aware Auto · floor first, then price', () => {
     const decision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'coding',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'code_execution',
       availableProviderIds,
       ...MANAGED,
@@ -207,7 +207,7 @@ describe('cost-aware Auto · flag, continuity and explicit selection', () => {
     const request = {
       selection: 'auto-balanced',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'general_chat',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'web/cloud-chat',
@@ -239,7 +239,7 @@ describe('cost-aware Auto · flag, continuity and explicit selection', () => {
     const request = {
       selection: named,
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'general_chat',
       ...MANAGED,
     } as const satisfies AutoRoutingRequest;
@@ -258,7 +258,7 @@ describe('cost-aware Auto · flag, continuity and explicit selection', () => {
     const base = {
       selection: 'auto-balanced',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'general_chat',
       previousTaskType: 'general',
       ...MANAGED,
@@ -278,7 +278,7 @@ describe('cost-aware Auto · flag, continuity and explicit selection', () => {
     const decision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'coding',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'code_execution',
       currentModelKey: belowFloor,
       previousTaskType: 'coding',
@@ -294,7 +294,7 @@ describe('cost-aware Auto · flag, continuity and explicit selection', () => {
     const decision = resolveAutoRoute({
       selection: 'auto',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       taskFamily: 'general_chat',
       ...MANAGED,
     });

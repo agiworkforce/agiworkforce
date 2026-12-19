@@ -111,3 +111,20 @@ nothing is left.
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S76.36: Serving-speed options.
+
+- Done when: The registry records serving-speed options (priority/flex/standard tiers) per route and requests can choose one.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | only standard\|fast toggle; no priority/flex tiers recorded per route in registry | only standard\|fast toggle; no priority/flex tiers recorded per route in registry |
+| desktop | partial | only standard\|fast toggle; no priority/flex tiers recorded per route in registry | only standard\|fast toggle; no priority/flex tiers recorded per route in registry |
+| mobile | partial | only standard\|fast toggle; no priority/flex tiers recorded per route in registry | only standard\|fast toggle; no priority/flex tiers recorded per route in registry |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+| api | missing | Not built on this surface. |  |
+
+Code: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:985-985`, `apps/web/features/chat/components/Composer/ComposerFooter.tsx:2144-2144`, `apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:868-868`

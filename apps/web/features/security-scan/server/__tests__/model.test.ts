@@ -62,7 +62,7 @@ const INPUT = {
   db: {} as never,
   userId: 'user-1',
   organizationId: null,
-  planTier: 'pro',
+  planTier: 'premium',
   scanId: '22222222-2222-4222-8222-222222222222',
 };
 
@@ -145,7 +145,7 @@ describe('resolveSecurityScanModel', () => {
     expect(mocks.admit).toHaveBeenCalledWith({
       kind: 'background',
       account: { db: INPUT.db, userId: 'user-1', organizationId: 'org-1' },
-      planTier: 'pro',
+      planTier: 'premium',
       need: { taskType: 'coding' },
     });
     expect(mocks.reserve).toHaveBeenCalledWith(

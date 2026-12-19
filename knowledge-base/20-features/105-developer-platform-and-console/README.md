@@ -21,7 +21,7 @@ A developer uses this area to create projects and API keys, then call the AGI Wo
 | [F105-02](F105-02-api-keys.md) | API keys | built | built | n/a | n/a | n/a | n/a |
 | [F105-03](F105-03-service-accounts-workspace-admin.md) | Service accounts (workspace admin) | built | built | n/a | n/a | n/a | n/a |
 | [F105-04](F105-04-model-list-and-deprecation-notices.md) | Model list and deprecation notices | built | built | n/a | built | n/a | n/a |
-| [F105-05](F105-05-try-a-request-in-the-browser.md) | Try a request in the browser | partly | partly | n/a | n/a | n/a | n/a |
+| [F105-05](F105-05-try-a-request-in-the-browser.md) | Try a request in the browser | built | built | n/a | n/a | n/a | n/a |
 | [F105-06](F105-06-prompt-templates-versions-and-test-cases.md) | Prompt templates, versions and test cases | partly | partly | n/a | partly | n/a | n/a |
 | [F105-07](F105-07-request-logs-and-usage.md) | Request logs and usage | partly | partly | n/a | built | n/a | n/a |
 | [F105-08](F105-08-rate-limits-and-budget-caps.md) | Rate limits and budget caps | built | built | n/a | built | n/a | n/a |

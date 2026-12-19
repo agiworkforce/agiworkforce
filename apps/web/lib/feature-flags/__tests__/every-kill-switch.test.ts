@@ -42,7 +42,7 @@ const SUBJECT: FlagSubject = {
   userId: 'user_1',
   workspaceId: '11111111-1111-4111-8111-111111111111',
   role: 'member',
-  plan: 'pro',
+  plan: 'premium',
   region: 'us-east-1',
   country: 'US',
   surface: 'desktop',

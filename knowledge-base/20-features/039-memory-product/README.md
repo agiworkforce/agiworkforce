@@ -24,7 +24,7 @@ Memory lets the assistant keep useful facts about the person (preferences, work,
 | [F039-05](F039-05-edit-delete-and-reset-memory.md) | Edit, delete and reset memory | built | built | built | partly | built | partly |
 | [F039-06](F039-06-pin-correct-stale-facts-and-settle-conflicts.md) | Pin, correct stale facts and settle conflicts | built | built | built | partly | no | no |
 | [F039-07](F039-07-summaries-of-what-the-assistant-knows.md) | Summaries of what the assistant knows | partly | partly | partly | no | no | no |
-| [F039-08](F039-08-project-scoped-and-agent-scoped-memory.md) | Project-scoped and agent-scoped memory | partly | partly | partly | partly | no | no |
+| [F039-08](F039-08-project-scoped-and-agent-scoped-memory.md) | Project-scoped and agent-scoped memory | built | partly | partly | partly | no | no |
 | [F039-09](F039-09-work-and-organization-knowledge-kept-apart.md) | Work and organization knowledge kept apart | built | built | built | built | built | built |
 | [F039-10](F039-10-import-and-export-memories.md) | Import and export memories | built | built | built | built | no | no |
 | [F039-11](F039-11-capacity-display.md) | Capacity display | no | no | no | built | no | no |

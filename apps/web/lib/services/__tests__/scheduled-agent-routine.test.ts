@@ -170,7 +170,7 @@ beforeEach(() => {
     fallbacks: [],
     reason: 'explicit',
   });
-  mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro' });
+  mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium' });
   mocks.evaluateManagedComputeAccess.mockResolvedValue({ allowed: true, code: 'allowed' });
   mocks.resolveContext.mockResolvedValue({
     itemsOf: () => [],

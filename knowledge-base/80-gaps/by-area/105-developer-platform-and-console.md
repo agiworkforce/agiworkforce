@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 105. Developer platform and console
 
-66 open gaps that touch this area. Area page: [20-features/105-developer-platform-and-console](../../20-features/105-developer-platform-and-console/README.md).
+68 open gaps that touch this area. Area page: [20-features/105-developer-platform-and-console](../../20-features/105-developer-platform-and-console/README.md).
 
 ## GAP-F105-01-01
 
@@ -604,3 +604,23 @@ revision: "f51d16e747"
 - Features: [F105-12](../../20-features/105-developer-platform-and-console/F105-12-inspectors-and-data-tools-not-built.md)
 - Detail: Affects: Readers of the decision doc. Work needed: Update the decision doc.
 - Evidence: docs/decisions/wire-or-cut.md (2026-08-06 section) vs openapi.json:726
+
+## GAP-F105-12-NOTBUILT
+
+**Inspectors and data tools (not built): not built on Web, Desktop**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F105-12](../../20-features/105-developer-platform-and-console/F105-12-inspectors-and-data-tools-not-built.md)
+- Requirement items: S105.07, S105.09, S105.10, S105.11
+- Detail: Web: S105.07, S105.09, S105.10, S105.11; Desktop: S105.07, S105.09, S105.10, S105.11
+
+## GAP-F105-12-PARTLY
+
+**Inspectors and data tools (not built): partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F105-12](../../20-features/105-developer-platform-and-console/F105-12-inspectors-and-data-tools-not-built.md)
+- Requirement items: S105.08
+- Detail: Web S105.08: shows model-returned tool calls only (non-streaming); no tool results or agent-loop inspection | Desktop S105.08: shows model-returned tool calls only (non-streaming); no tool results or agent-loop inspection

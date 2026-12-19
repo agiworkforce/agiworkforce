@@ -104,7 +104,11 @@ describe('GET /api/cron/remind-trials', () => {
     mocks.remindConvertingTrials.mockImplementationOnce(remindConvertingTrials);
     mocks.sendBillingNotice.mockResolvedValue({ recorded: true, emailed: false });
     DB.query.mockResolvedValueOnce([
-      { user_id: 'user_123', stripe_subscription_id: 'sub_1TrialEndingAbc123', plan_tier: 'pro' },
+      {
+        user_id: 'user_123',
+        stripe_subscription_id: 'sub_1TrialEndingAbc123',
+        plan_tier: 'premium',
+      },
     ]);
     const stripe = {
       subscriptions: {

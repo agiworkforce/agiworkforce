@@ -712,7 +712,7 @@ describe('selective OAuth connector discovery', () => {
     });
 
     const tools = await loadUserConnectorToolDefs('user-selective-all', {
-      planTier: 'pro',
+      planTier: 'premium',
       allowSelective: true,
     });
 
@@ -732,7 +732,7 @@ describe('selective OAuth connector discovery', () => {
 
     await expect(
       loadUserConnectorToolDefs('user-selective-denied', {
-        planTier: 'pro',
+        planTier: 'premium',
         allowSelective: true,
         isConnectorDenied: (id) => id === 'linear',
       }),

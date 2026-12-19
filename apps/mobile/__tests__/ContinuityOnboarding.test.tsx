@@ -117,7 +117,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('presents once when an owner whose plan includes Work first enters Managed Cloud', async () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: PLAN_REFRESHED_AT });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: PLAN_REFRESHED_AT });
     const screen = render(<ContinuityOnboardingGate />);
 
     await waitFor(() =>
@@ -140,7 +140,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('waits for the plan before presenting, then presents once it includes Work', async () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: null });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: null });
     render(<ContinuityOnboardingGate />);
     await act(async () => Promise.resolve());
     expect(mockPush).not.toHaveBeenCalled();
@@ -151,7 +151,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('does not present in Local Mode or after the owner acknowledged it', async () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: PLAN_REFRESHED_AT });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: PLAN_REFRESHED_AT });
     useChatAppModeStore.setState({ appMode: 'local' });
     const screen = render(<ContinuityOnboardingGate />);
     await act(async () => Promise.resolve());
@@ -200,7 +200,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('lands an owner whose plan includes Work in the Work composer', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     const { getByLabelText } = render(<ContinuityOnboardingScreen />);
 
     fireEvent.press(getByLabelText('Start a Managed Cloud task'));
@@ -211,7 +211,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('chooses Work only once Cloud is entered, when the provider question is still open', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useChatAppModeStore.setState({ appMode: 'local' });
     let enterWhenAllowed: (() => void) | undefined;
     const entry = jest
@@ -239,7 +239,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('keeps the Chat composer while Cloud access is still locked', () => {
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useWaitlistStore.setState({ cloudUnlocked: false });
     const { getByLabelText } = render(<ContinuityOnboardingScreen />);
 

@@ -77,12 +77,12 @@ vi.mock('../hooks/use-settings-queries', async (importOriginal) => ({
   }),
 }));
 
-const PRO_LABEL = getBillingPlanPricing('pro').label;
+const PREMIUM_LABEL = getBillingPlanPricing('premium').label;
 
-function proPlan(overrides: Partial<MockSubscription> = {}): MockSubscription {
+function premiumPlan(overrides: Partial<MockSubscription> = {}): MockSubscription {
   return {
-    tier: 'pro',
-    display_name: PRO_LABEL,
+    tier: 'premium',
+    display_name: PREMIUM_LABEL,
     status: 'active',
     current_period_end: 1_800_000_000,
     cancel_at_period_end: false,
@@ -116,7 +116,7 @@ beforeEach(() => {
 
 describe('AccountSection delete account while a paid plan is live', () => {
   it('lets a renewing web plan be deleted and says deleting stops its renewal', async () => {
-    billing.subscription = proPlan({ subscription_source: 'stripe' });
+    billing.subscription = premiumPlan({ subscription_source: 'stripe' });
     renderAccountSection();
 
     const trigger = screen.getByTestId('delete-account-trigger');
@@ -124,7 +124,7 @@ describe('AccountSection delete account while a paid plan is live', () => {
     expect(trigger).toHaveAttribute('aria-describedby', 'delete-account-hint');
     expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
       new RegExp(
-        `Deleting stops your ${PRO_LABEL} plan renewing and ends it at erasure, not .+\\. Unused time is not refunded\\.`,
+        `Deleting stops your ${PREMIUM_LABEL} plan renewing and ends it at erasure, not .+\\. Unused time is not refunded\\.`,
       ),
     );
     expect(screen.queryByRole('link', { name: 'Billing' })).toBeNull();
@@ -136,12 +136,12 @@ describe('AccountSection delete account while a paid plan is live', () => {
   ])(
     'lets a renewing %s plan be deleted and says billing continues in the store',
     async (source, storeName, manageUrl) => {
-      billing.subscription = proPlan({ subscription_source: source });
+      billing.subscription = premiumPlan({ subscription_source: source });
       renderAccountSection();
 
       await waitFor(() => expect(screen.getByTestId('delete-account-trigger')).toBeEnabled());
       expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
-        `Deleting does not cancel your ${PRO_LABEL} plan. ${storeName} keeps charging until you cancel it there.`,
+        `Deleting does not cancel your ${PREMIUM_LABEL} plan. ${storeName} keeps charging until you cancel it there.`,
       );
       expect(screen.getByRole('link', { name: 'cancel it there' })).toHaveAttribute(
         'href',
@@ -151,36 +151,36 @@ describe('AccountSection delete account while a paid plan is live', () => {
   );
 
   it('lets a plan already cancelled at period end be deleted now and says what ends', async () => {
-    billing.subscription = proPlan({ cancel_at_period_end: true });
+    billing.subscription = premiumPlan({ cancel_at_period_end: true });
     renderAccountSection();
 
     await waitFor(() => expect(screen.getByTestId('delete-account-trigger')).toBeEnabled());
     expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
       new RegExp(
-        `Deleting ends your cancelled ${PRO_LABEL} plan at erasure, not .+\\. Unused time is not refunded\\.`,
+        `Deleting ends your cancelled ${PREMIUM_LABEL} plan at erasure, not .+\\. Unused time is not refunded\\.`,
       ),
     );
   });
 
   it('still blocks a cancelled plan whose payment is outstanding', () => {
-    billing.subscription = proPlan({ status: 'past_due', cancel_at_period_end: true });
+    billing.subscription = premiumPlan({ status: 'past_due', cancel_at_period_end: true });
     renderAccountSection();
 
     expect(screen.getByTestId('delete-account-trigger')).toBeDisabled();
     expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
-      `A ${PRO_LABEL} payment is still being collected.`,
+      `A ${PREMIUM_LABEL} payment is still being collected.`,
     );
   });
 
   it('blocks a past-due paid plan as the server does', () => {
-    billing.subscription = proPlan({ status: 'past_due', subscription_source: 'stripe' });
+    billing.subscription = premiumPlan({ status: 'past_due', subscription_source: 'stripe' });
     renderAccountSection();
 
     const trigger = screen.getByTestId('delete-account-trigger');
     expect(trigger).toBeDisabled();
     expect(trigger.style.color).toBe('var(--text-disabled)');
     expect(screen.getByTestId('delete-account-plan-note')).toHaveTextContent(
-      `A ${PRO_LABEL} payment is still being collected.`,
+      `A ${PREMIUM_LABEL} payment is still being collected.`,
     );
   });
 
@@ -199,7 +199,7 @@ describe('AccountSection delete account while a paid plan is live', () => {
   });
 
   it('keeps Delete open once a paid plan has ended', async () => {
-    billing.subscription = proPlan({ status: 'canceled' });
+    billing.subscription = premiumPlan({ status: 'canceled' });
     renderAccountSection();
 
     await waitFor(() => expect(screen.getByTestId('delete-account-trigger')).toBeEnabled());

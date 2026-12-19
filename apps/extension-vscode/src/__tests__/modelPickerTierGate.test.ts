@@ -27,7 +27,7 @@ const CLOUD_MODEL =
   catalogModels.find(
     (model) =>
       canAccessModelForSubscriptionTier(model.id, 'max') &&
-      !canAccessModelForSubscriptionTier(model.id, 'pro'),
+      !canAccessModelForSubscriptionTier(model.id, 'premium'),
   )?.id ?? '';
 const BASIC_MODEL =
   catalogModels.find((model) => canAccessModelForSubscriptionTier(model.id, 'basic'))?.id ?? '';
@@ -59,7 +59,7 @@ describe('isModelReachableForTier', () => {
   });
 
   it('admits Auto on a paid plan and keeps it off Free', () => {
-    expect(isModelReachableForTier('auto', 'pro')).toBe(true);
+    expect(isModelReachableForTier('auto', 'premium')).toBe(true);
     expect(isModelReachableForTier('auto', 'free')).toBe(false);
   });
 });
@@ -84,7 +84,7 @@ describe('own provider key and local runtime on plans without managed editor mod
   });
 
   it('leaves paid-plan gating to the plan, where the CLI routes in-plan models to managed cloud', () => {
-    expect(isModelReachableForTier(CLOUD_MODEL, 'pro', new Set([CLOUD_MODEL]))).toBe(false);
+    expect(isModelReachableForTier(CLOUD_MODEL, 'premium', new Set([CLOUD_MODEL]))).toBe(false);
   });
 
   it('keeps Auto off Free even when the CLI holds a key', () => {
@@ -106,7 +106,7 @@ describe('own provider key and local runtime on plans without managed editor mod
   });
 
   it('names the plan that unlocks managed models in the editor, not a lower one', () => {
-    const developerTier = (['basic', 'pro', 'max', 'max_15x'] as const).find((tier) =>
+    const developerTier = (['basic', 'premium', 'max', 'ultra'] as const).find((tier) =>
       isModelReachableForTier(BASIC_MODEL, tier),
     );
     expect(developerTier).toBeDefined();
@@ -218,7 +218,7 @@ describe('buildGroupedQuickPickItems, the owner decides the managed universe', (
   });
 
   it('files nothing under an upgrade that no plan could ever unlock', () => {
-    const upgradeLocked = buildGroupedQuickPickItems('pro')
+    const upgradeLocked = buildGroupedQuickPickItems('premium')
       .filter((item) => item.lock?.kind === 'upgrade' && item.modelId !== undefined)
       .map((item) => item.modelId!);
 
@@ -355,7 +355,7 @@ describe('getModelPickerOptionsForTier, webview <select>', () => {
 describe('model picker plan labels', () => {
   // Managed models in the editor also need the developer-surfaces capability,
   // so the editor's minimum is the later of the model's own minimum and that.
-  const ladder = ['free', 'basic', 'pro', 'max', 'max_15x'] as const;
+  const ladder = ['free', 'basic', 'premium', 'max', 'ultra'] as const;
   const developerTier = ladder.find(
     (tier) => tier !== 'free' && isModelReachableForTier(BASIC_MODEL, tier),
   )!;
@@ -364,7 +364,7 @@ describe('model picker plan labels', () => {
 
   it('names a plan only when it is the minimum plan the model needs in the editor', () => {
     const planLabels = Object.values(BILLING_PLAN_PRICING).map((plan) => plan.label);
-    const rows = buildGroupedQuickPickItems('pro').filter(
+    const rows = buildGroupedQuickPickItems('premium').filter(
       (item): item is typeof item & { modelId: string } =>
         'modelId' in item && typeof item.modelId === 'string',
     );

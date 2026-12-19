@@ -212,6 +212,8 @@ Founder business decisions, from the visual QA of 2026-12-06:
 
 ## From the security fix program of 2026-12-05
 
+Item 38 (refund wording for seated Team charges) is closed: `apps/web/app/refund-policy/page.tsx` now says a person settles those refunds within 14 days (commit `e520c80d94`, read on origin/main 2026-12-12). Numbers are not reused, because other documents cite them.
+
 The fixes of this program changed behaviour in the places below. Each needs an
 answer before the work that depends on it can claim to be finished.
 
@@ -239,7 +241,7 @@ Founder business decisions:
     production until `TRUST_PROXY` is declared `true` or `false`
     (`services/signaling-server/src/client-ip.ts`). Fly declares `true` with
     `TRUSTED_PROXY_HOPS=2` (`fly.toml`). Railway does not publish which header
-    carries the client address or how many proxies write it, so `railway.toml`
+    carries the client address or how many proxies write it, so `services/signaling-server/railway.toml`
     declares nothing and a Railway deploy will not start. Before any Railway
     deploy, the value and the hop count must be measured on the live service and
     declared; a guessed count would give every client one shared limit. Is a
@@ -261,13 +263,6 @@ Founder business decisions:
 
 Legal and compliance review:
 
-38. **Refund policy text for Team charges.** A plan charge whose subscription
-    also funds seated members' credits now goes to review instead of an instant
-    refund, on the unused-seven-day path and the statutory-withdrawal path
-    (`apps/web/lib/services/billing-refund-service.ts`). `/refund-policy` still
-    says withdrawals and unused refunds are refunded as soon as the person
-    confirms. The wording is being drafted separately; until it lands, the page
-    over-promises for seated Team charges.
 39. **Code proxy calls that settle above their hold (S-F71).** A Code session
     provider-proxy call whose real cost exceeds its reservation has the
     settlement refused (`settlement_refused_above_hold` in

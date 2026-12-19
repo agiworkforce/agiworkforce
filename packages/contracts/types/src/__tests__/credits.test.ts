@@ -34,7 +34,7 @@ describe('credits identities', () => {
     expect(creditsFromCents(1)).toBe(2);
   });
 
-  it('holds the Pro allowance of 2,000 credits as ten dollars of provider cost', () => {
+  it('holds the Premium allowance of 2,000 credits as ten dollars of provider cost', () => {
     expect(centsFromCredits(2_000)).toBe(1_000);
     expect(usdFromCredits(2_000)).toBe(10);
   });

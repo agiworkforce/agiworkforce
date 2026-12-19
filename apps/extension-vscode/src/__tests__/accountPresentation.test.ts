@@ -12,14 +12,14 @@ describe('AGI Cloud account presentation', () => {
       displayName: 'Ada Lovelace',
       email: 'ada@example.com',
       accountType: 'Personal account',
-      planName: 'Pro',
-      tier: 'pro',
+      planName: 'Premium',
+      tier: 'premium',
     });
 
     expect(items.map((item) => [item.label, item.description])).toEqual([
       ['AGI Cloud account', undefined],
       ['$(account) Ada Lovelace', 'ada@example.com'],
-      ['$(organization) Personal account', 'Pro plan'],
+      ['$(organization) Personal account', 'Premium plan'],
     ]);
     expect(items.every((item) => !('action' in item))).toBe(true);
   });
@@ -37,8 +37,8 @@ describe('AGI Cloud account presentation', () => {
       displayName: 'Ada Lovelace',
       email: 'ada@example.com',
       accountType: 'Personal account' as const,
-      planName: 'Pro',
-      tier: 'pro',
+      planName: 'Premium',
+      tier: 'premium',
       currentPeriodEnd: '2026-09-01T00:00:00.000Z',
       cancelAtPeriodEnd: true,
       subscriptionSource: 'stripe' as const,
@@ -50,7 +50,7 @@ describe('AGI Cloud account presentation', () => {
       day: 'numeric',
     });
 
-    expect(describeAccountPlan(identity)).toBe(`Pro plan · ends ${endsOn}`);
+    expect(describeAccountPlan(identity)).toBe(`Premium plan · ends ${endsOn}`);
     expect(buildAccountIdentityItems(true, identity)[2]).toMatchObject({
       detail: `Access remains active through ${endsOn}, then the plan ends`,
     });
@@ -61,14 +61,14 @@ describe('AGI Cloud account presentation', () => {
       displayName: 'Ada Lovelace',
       email: 'ada@example.com',
       accountType: 'Personal account' as const,
-      planName: 'Max 20x',
-      tier: 'max_15x',
+      planName: 'Ultra',
+      tier: 'ultra',
       currentPeriodEnd: '2026-09-01T00:00:00.000Z',
       cancelAtPeriodEnd: false,
       subscriptionSource: 'stripe' as const,
     };
 
-    expect(describeAccountPlan(identity)).toBe('Max 20x plan · Web billing');
+    expect(describeAccountPlan(identity)).toBe('Ultra plan · Web billing');
     expect(buildAccountIdentityItems(true, identity)[2]).toMatchObject({
       detail: 'Who owns this plan',
     });
@@ -83,8 +83,8 @@ describe('AGI Cloud account presentation', () => {
       displayName: 'Ada Lovelace',
       email: 'ada@example.com',
       accountType: 'Personal account',
-      planName: 'Pro',
-      tier: 'pro',
+      planName: 'Premium',
+      tier: 'premium',
     });
 
     expect(items.map((item) => item.label)).toEqual([

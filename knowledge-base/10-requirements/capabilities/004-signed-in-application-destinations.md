@@ -171,7 +171,7 @@ revision: "f51d16e747"
 
 **Remote devices.** A devices destination lists the user's linked devices with status/last activity and lets them manage (rename, unlink, pair) them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI partial, VS Code missing, Chrome missing
 - Feature: [F004-08 Devices and remote sessions](../../20-features/004-signed-in-application-destinations/F004-08-devices-and-remote-sessions.md)
 
 ## S4.22
@@ -257,14 +257,14 @@ revision: "f51d16e747"
 
 **Custom-assistant manager.** A signed-in destination lists the user's custom assistants (GPT/Gem-style) and lets them open, create, edit and delete them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
 - Feature: [F004-11 Agents (custom assistants)](../../20-features/004-signed-in-application-destinations/F004-11-agents-custom-assistants.md)
 
 ## S4.34
 
 **Custom-assistant builder.** A builder lets the user define a custom assistant (name, instructions, knowledge, tools, starters), preview it and save it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile partial, VS Code missing, Chrome missing
 - Feature: [F004-11 Agents (custom assistants)](../../20-features/004-signed-in-application-destinations/F004-11-agents-custom-assistants.md)
 
 ## S4.35

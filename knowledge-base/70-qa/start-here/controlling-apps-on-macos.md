@@ -9,6 +9,8 @@ revision: "f51d16e747"
 
 For a QA model that can see the screen and use the mouse and keyboard. Written 2026-11-24 from the terminal session; lines marked **confirm** have not been tried from the desktop app and must be checked on first use.
 
+Checked 2026-12-12: nothing here is known to be false. The lines marked **confirm** are still untried from this page's session; the visual QA runs of 2026-12-05 and 2026-12-06 used the browser pane, the iOS simulator and a terminal, which is consistent with the table below.
+
 ## Before the first test
 
 1. macOS must allow the controlling app to record the screen and to control the computer (System Settings, Privacy & Security: Screen Recording, Accessibility). **confirm**

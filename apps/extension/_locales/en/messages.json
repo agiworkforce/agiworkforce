@@ -118,7 +118,7 @@
     "message": "Manage billing",
     "description": "Quota button that opens the billing settings page"
   },
-  "spQuotaProRequired": {
+  "spQuotaPremiumRequired": {
     "message": "Managed Cloud chat is not available for this account.",
     "description": "Quota row for an account without managed-chat capability"
   },
@@ -1731,7 +1731,7 @@
       },
       "plan": {
         "content": "$2",
-        "example": "Pro"
+        "example": "Premium"
       }
     }
   },
@@ -1933,7 +1933,7 @@
     "placeholders": {
       "plan": {
         "content": "$1",
-        "example": "Pro"
+        "example": "Premium"
       }
     }
   },

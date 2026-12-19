@@ -111,7 +111,7 @@
               "locale": "en_US"
             }
           ],
-          "productID": "com.agiworkforce.app.sub.pro.monthly",
+          "productID": "com.agiworkforce.app.sub.premium.monthly",
           "recurringSubscriptionPeriod": "P1M",
           "referenceName": "AGI Premium Monthly",
           "subscriptionGroupID": "7A1C0001",
@@ -153,7 +153,7 @@
               "locale": "en_US"
             }
           ],
-          "productID": "com.agiworkforce.app.sub.max20x.monthly",
+          "productID": "com.agiworkforce.app.sub.ultra.monthly",
           "recurringSubscriptionPeriod": "P1M",
           "referenceName": "AGI Ultra Monthly",
           "subscriptionGroupID": "7A1C0001",

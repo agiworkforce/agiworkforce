@@ -46,7 +46,7 @@ function renderCard(overrides: Partial<ModelCatalogueEntry>): void {
   render(
     <ModelCard
       entry={entry(overrides)}
-      planLabel="Pro"
+      planLabel="Premium"
       isFavourite={false}
       isCompared={false}
       canCompare

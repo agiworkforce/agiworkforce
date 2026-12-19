@@ -182,26 +182,26 @@ describe('refreshTier, success cases', () => {
     expect(refreshed).toBe(true);
   });
 
-  it('normalises "PRO" to "pro"', async () => {
+  it('normalises "PRO" to "premium"', async () => {
     mockApiGet.mockResolvedValueOnce(mePayload('PRO'));
 
     await getState().refreshTier();
 
-    expect(getState().tier).toBe('pro');
+    expect(getState().tier).toBe('premium');
   });
 
   it('keeps cached tier when the payload violates the /api/me contract', async () => {
-    useTierStore.setState({ tier: 'pro', isRefreshing: false, lastRefreshedAt: null });
+    useTierStore.setState({ tier: 'premium', isRefreshing: false, lastRefreshedAt: null });
     mockApiGet.mockResolvedValueOnce({ plan: { tier: 'basic' } });
 
     await getState().refreshTier();
 
-    expect(getState().tier).toBe('pro');
+    expect(getState().tier).toBe('premium');
     expect(getState().lastRefreshedAt).toBeNull();
   });
 
   it('sets lastRefreshedAt on success', async () => {
-    mockApiGet.mockResolvedValueOnce(mePayload('max_15x'));
+    mockApiGet.mockResolvedValueOnce(mePayload('ultra'));
     const before = Date.now();
 
     await getState().refreshTier();
@@ -236,17 +236,17 @@ describe('refreshTier, success cases', () => {
   });
 
   it('keeps the raw plan for billing copy but fails closed on a canceled paid plan', async () => {
-    mockApiGet.mockResolvedValueOnce(mePayload('pro', { status: 'canceled' }));
+    mockApiGet.mockResolvedValueOnce(mePayload('premium', { status: 'canceled' }));
 
     await getState().refreshTier();
 
     expect(getState().tier).toBe('free');
-    expect((getState() as unknown as { billingTier: string }).billingTier).toBe('pro');
+    expect((getState() as unknown as { billingTier: string }).billingTier).toBe('premium');
   });
 
   it('hydrates the server-authoritative subscription management source', async () => {
     mockApiGet.mockResolvedValueOnce(
-      mePayload('pro', { status: 'active', subscriptionSource: 'apple' }),
+      mePayload('premium', { status: 'active', subscriptionSource: 'apple' }),
     );
 
     await getState().refreshTier();
@@ -313,12 +313,12 @@ describe('refreshTier, code execution switch mirror', () => {
 
 describe('refreshTier, failure cases', () => {
   it('keeps cached tier when network call fails', async () => {
-    useTierStore.setState({ tier: 'pro', isRefreshing: false, lastRefreshedAt: null });
+    useTierStore.setState({ tier: 'premium', isRefreshing: false, lastRefreshedAt: null });
     mockApiGet.mockRejectedValueOnce(new Error('Network error'));
 
     const refreshed = await getState().refreshTier();
 
-    expect(getState().tier).toBe('pro');
+    expect(getState().tier).toBe('premium');
     expect(refreshed).toBe(false);
   });
 
@@ -426,7 +426,7 @@ describe('setTier', () => {
   });
 
   it('does not affect isRefreshing or lastRefreshedAt', () => {
-    getState().setTier('max_15x');
+    getState().setTier('ultra');
 
     expect(getState().isRefreshing).toBe(false);
     expect(getState().lastRefreshedAt).toBeNull();
@@ -626,11 +626,11 @@ describe('currentConversationProvider', () => {
   });
 
   it('setCurrentConversationProvider does not affect tier or refresh state', () => {
-    useTierStore.setState({ tier: 'pro', isRefreshing: false, lastRefreshedAt: '2026-01-01' });
+    useTierStore.setState({ tier: 'premium', isRefreshing: false, lastRefreshedAt: '2026-01-01' });
 
     getState().setCurrentConversationProvider('xai');
 
-    expect(getState().tier).toBe('pro');
+    expect(getState().tier).toBe('premium');
     expect(getState().isRefreshing).toBe(false);
     expect(getState().lastRefreshedAt).toBe('2026-01-01');
   });

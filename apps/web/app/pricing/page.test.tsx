@@ -43,9 +43,9 @@ const testState = vi.hoisted(() => ({
 
 const stripeMocks = vi.hoisted(() => ({
   upgradeToBasicPlan: vi.fn(),
-  upgradeToProPlan: vi.fn(),
+  upgradeToPremiumPlan: vi.fn(),
   upgradeToMaxPlan: vi.fn(),
-  upgradeToMax15xPlan: vi.fn(),
+  upgradeToUltraPlan: vi.fn(),
   upgradeToTeamPlan: vi.fn(),
   upgradePlanMidCycle: vi.fn(),
   previewUpgrade: vi.fn(),
@@ -233,6 +233,7 @@ import {
   AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
 } from '@features/billing/services/stripe-payments';
+import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import PricingPage from './page';
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
@@ -362,7 +363,7 @@ function mockPricingFetch(
         json: async () => ({
           country: 'US',
           requestedCurrency: 'usd',
-          plans: { basic: {}, pro: {}, max: {}, max_15x: {}, team },
+          plans: { basic: {}, premium: {}, max: {}, ultra: {}, team },
         }),
       } as Response;
     }
@@ -484,8 +485,8 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     expect(within(planCard('Max')).getByRole('button', { name: 'maxCta' })).toBeVisible();
-    expect(within(planCard('Ultra')).getByRole('button', { name: 'max15xCta' })).toBeVisible();
-    expect(document.body.textContent).not.toMatch(/max_15x|Max 15x/i);
+    expect(within(planCard('Ultra')).getByRole('button', { name: 'ultraCta' })).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/max[_ ]15x/i);
   });
 
   it('offers Team as a real per-seat checkout instead of a sales hand-off', async () => {
@@ -564,9 +565,9 @@ describe('PricingPage', () => {
         requestedCurrency: 'usd',
         plans: {
           basic: {},
-          pro: {},
+          premium: {},
           max: {},
-          max_15x: {},
+          ultra: {},
           team: {
             monthly: {
               amountMinor: 2_000,
@@ -773,9 +774,9 @@ describe('PricingPage', () => {
                   checkoutReady: true,
                 },
               },
-              pro: {},
+              premium: {},
               max: {},
-              max_15x: {},
+              ultra: {},
               team: {},
             },
           }),
@@ -938,7 +939,7 @@ describe('PricingPage', () => {
 
   it('lets an account that can only join the waitlist join a plan checkout cannot sell yet', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    const joined = { joinedPlans: ['pro'], upgradeGateEnabled: true, accessGranted: false };
+    const joined = { joinedPlans: ['premium'], upgradeGateEnabled: true, accessGranted: false };
     waitlistMocks.status = joined;
     waitlistMocks.resolveStatus.mockResolvedValue(joined);
     vi.mocked(global.fetch).mockResolvedValueOnce({
@@ -955,16 +956,16 @@ describe('PricingPage', () => {
               checkoutReady: false,
             },
           },
-          pro: {
+          premium: {
             monthly: {
-              amountMinor: getPublishedMonthlyPriceCents('pro'),
+              amountMinor: getPublishedMonthlyPriceCents('premium'),
               currency: 'usd',
               localized: false,
               checkoutReady: false,
             },
           },
           max: {},
-          max_15x: {},
+          ultra: {},
           team: {},
         },
       }),
@@ -994,9 +995,9 @@ describe('PricingPage', () => {
 
   it('carries billing notices for a subscriber whose plan buttons change billing', () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'pro', status: 'active' };
+    testState.billing = { plan: 'premium', status: 'active' };
     testState.account.subscription = {
-      tier: 'pro',
+      tier: 'premium',
       status: 'active',
       subscription_source: 'stripe',
     };
@@ -1137,7 +1138,7 @@ describe('PricingPage', () => {
   });
 
   it.each([
-    ['pro', 'monthly', 'false'],
+    ['premium', 'monthly', 'false'],
     ['team', 'yearly', 'true'],
   ] as const)(
     'opens Team on the %s subscriber’s own %s cadence, which a mid-cycle change must keep',
@@ -1195,9 +1196,9 @@ describe('PricingPage', () => {
         requestedCurrency: 'usd',
         plans: {
           basic: {},
-          pro: {},
+          premium: {},
           max: {},
-          max_15x: {},
+          ultra: {},
           team: {
             monthly: { amountMinor: 2_500, currency: 'usd', localized: false, checkoutReady: true },
             // Present but not checkout-ready (no Stripe price carries agi_team_yearly yet).
@@ -1260,7 +1261,7 @@ describe('PricingPage', () => {
         scheduledTasks: string;
         sandboxes: string;
         training?: string;
-        proFeatures?: boolean;
+        premiumFeatures?: boolean;
         /** Deep Research and image generation, which start at Basic (owner decision 2026-12-01). */
         researchAndImages?: boolean;
         video?: boolean;
@@ -1293,15 +1294,15 @@ describe('PricingPage', () => {
           plan === 'free' ? NOT_INCLUDED : connectorsPending ? COMING_SOON_LABEL : INCLUDED,
         // Remote Control ships as Coming soon (decision E31) on every plan that would include it.
         [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
-        [CAPABILITY.agi_work]: included(facts.proFeatures),
-        [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.proFeatures),
-        [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.proFeatures),
+        [CAPABILITY.agi_work]: included(facts.premiumFeatures),
+        [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.premiumFeatures),
+        [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.premiumFeatures),
         [CAPABILITY.video_generation]: included(facts.video),
-        [CAPABILITY.managed_api]: included(facts.proFeatures),
+        [CAPABILITY.managed_api]: included(facts.premiumFeatures),
         [CAPABILITY.developer_surfaces]:
-          facts.proFeatures && developerSurfacesPending
+          facts.premiumFeatures && developerSurfacesPending
             ? COMING_SOON_LABEL
-            : included(facts.proFeatures),
+            : included(facts.premiumFeatures),
         [CAPABILITY.team_admin]: included(facts.teamAdmin),
         [CAPABILITY.enterprise_controls]: included(facts.enterpriseControls),
         compareRowTrainsOnContent: facts.training ?? 'compareNo',
@@ -1331,7 +1332,7 @@ describe('PricingPage', () => {
       sandboxes: '5 at once, 24 h each',
       researchAndImages: true,
     });
-    column('pro', {
+    column('premium', {
       usage: INCLUDED,
       projects: 'noSetLimit',
       storage: '20 GB',
@@ -1341,7 +1342,7 @@ describe('PricingPage', () => {
       chats: '4',
       scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
     });
     column('max', {
       usage: '5x more usage than Premium',
@@ -1353,9 +1354,9 @@ describe('PricingPage', () => {
       chats: '20',
       scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
     });
-    column('max_15x', {
+    column('ultra', {
       usage: 'noSessionLimit · 10x more weekly usage than Premium',
       projects: 'noSetLimit',
       storage: '100 GB',
@@ -1365,7 +1366,7 @@ describe('PricingPage', () => {
       chats: '40',
       scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
       video: true,
     });
 
@@ -1380,7 +1381,7 @@ describe('PricingPage', () => {
       chats: '4',
       scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
       teamAdmin: true,
     });
     expect(comparisonPlans()).toEqual(['Team', 'Enterprise']);
@@ -1447,7 +1448,7 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     const lockedKeys =
-      /\b(basicFeature5|proFeature2|maxFeature4|maxFeature5|max15xFeature4|max15xFeature5|teamFeature3)\b/;
+      /\b(basicFeature5|premiumFeature2|maxFeature4|maxFeature5|ultraFeature4|ultraFeature5|teamFeature3)\b/;
     expect(document.body.textContent).not.toMatch(lockedKeys);
     expect(within(planCard('Basic')).getByText('cardStandardChats')).toBeVisible();
     expect(within(planCard('Max')).getByText('cardExtendedProjects')).toBeVisible();
@@ -1474,14 +1475,27 @@ describe('PricingPage', () => {
     const table = screen.getByRole('table', { name: 'compareHeading' });
     expect(table).toBe(comparisonTable());
     expect(document.querySelectorAll('table')).toHaveLength(1);
-    expect(document.querySelector('details')).toBeNull();
+    expect(table.closest('section')?.querySelector('details')).toBeNull();
     const scrollBoxes = document.querySelectorAll('[role="region"]');
     expect(scrollBoxes).toHaveLength(1);
     expect(scrollBoxes[0]).toHaveAccessibleName('compareHeading');
     expect(scrollBoxes[0]).toHaveAttribute('tabindex', '0');
     expect(scrollBoxes[0]?.firstElementChild).toBe(table);
     expect(screen.queryByText(/compare(Show|Hide)FullTable|compareScrollCue/)).toBeNull();
-    expect(table.querySelectorAll('button, a, select')).toHaveLength(0);
+    expect(table.querySelectorAll('button, select')).toHaveLength(0);
+    expect([...table.querySelectorAll('tbody a')]).toHaveLength(0);
+    expect(comparisonPlanHeader('Free').querySelector('a')).toHaveAttribute('href', WEB_ENTRY_HREF);
+    for (const [plan, id] of [
+      ['Basic', 'basic'],
+      ['Premium', 'premium'],
+      ['Max', 'max'],
+      ['Ultra', 'ultra'],
+    ] as const) {
+      expect(comparisonPlanHeader(plan).querySelector('a')).toHaveAttribute(
+        'href',
+        `/upgrade/${id}`,
+      );
+    }
 
     expect(comparisonPlans()).toEqual(['Free', 'Basic', 'Premium', 'Max', 'Ultra']);
     for (const header of comparisonPlanHeaders()) {
@@ -1559,14 +1573,14 @@ describe('PricingPage', () => {
     const roster = [
       ...new Set([
         ...getAllowedModelsForTier('economy'),
-        ...getAllowedModelsForTier('pro_additions'),
+        ...getAllowedModelsForTier('premium_additions'),
         ...getAllowedModelsForTier('flagship_additions'),
       ]),
     ];
     const tiers = [
       ['free', 'compareModelsFree'],
       ['basic', 'compareModelsFast'],
-      ['pro', 'compareModelsBalanced'],
+      ['premium', 'compareModelsBalanced'],
       ['max', 'compareModelsFlagship'],
     ] as const;
     const matchesCatalog = () => {
@@ -1689,7 +1703,7 @@ describe('PricingPage', () => {
   });
 
   it('shows a buyer in any country the USD base price, never a converted or tax-inclusive one', async () => {
-    const entry = (plan: 'basic' | 'pro' | 'max' | 'max_15x') => ({
+    const entry = (plan: 'basic' | 'premium' | 'max' | 'ultra') => ({
       monthly: {
         amountMinor: getPublishedMonthlyPriceCents(plan),
         currency: 'usd',
@@ -1705,9 +1719,9 @@ describe('PricingPage', () => {
         requestedCurrency: 'usd',
         plans: {
           basic: entry('basic'),
-          pro: entry('pro'),
+          premium: entry('premium'),
           max: entry('max'),
-          max_15x: entry('max_15x'),
+          ultra: entry('ultra'),
           team: {},
         },
       }),
@@ -1720,7 +1734,9 @@ describe('PricingPage', () => {
         0,
       ),
     );
-    expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('pro'))).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('premium'))).length).toBeGreaterThan(
+      0,
+    );
     expect(screen.queryByText(/₹/)).toBeNull();
     expect(screen.queryByText(/taxIncluded/)).toBeNull();
     expect(screen.getAllByText(/pricingFootnote/).length).toBeGreaterThan(0);
@@ -1728,9 +1744,9 @@ describe('PricingPage', () => {
 
   it('sends an active paid subscriber to the order screen instead of charging from the card', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'pro', status: 'active' };
+    testState.billing = { plan: 'premium', status: 'active' };
     testState.account.subscription = {
-      tier: 'pro',
+      tier: 'premium',
       status: 'active',
       subscription_source: 'stripe',
     };
@@ -1757,9 +1773,9 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
     expect(screen.queryByRole('button', { name: /annual/i })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'proCta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'premiumCta' }));
 
-    await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/upgrade/pro'));
+    await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/upgrade/premium'));
   });
 
   it('keeps refetching after confirm until the webhook has actually moved the plan', async () => {
@@ -1768,9 +1784,9 @@ describe('PricingPage', () => {
     // but plan_tier is only written when customer.subscription.updated lands, so
     // a single refetch on confirm re-reads the OLD plan.
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'pro', status: 'active' };
+    testState.billing = { plan: 'premium', status: 'active' };
     testState.account.subscription = {
-      tier: 'pro',
+      tier: 'premium',
       status: 'active',
       subscription_source: 'stripe',
     };
@@ -1785,7 +1801,7 @@ describe('PricingPage', () => {
     let polls = 0;
     billingMocks.refetch.mockImplementation(async () => {
       polls += 1;
-      // Still `pro` on the first read, the webhook has not landed yet.
+      // Still `premium` on the first read, the webhook has not landed yet.
       if (polls > 1) {
         testState.billing = { plan: 'team', status: 'active' };
         testState.billingVersion += 1;
@@ -1820,9 +1836,9 @@ describe('PricingPage', () => {
     'routes an active %s-owned plan to its billing owner instead of a Stripe preview',
     async (source, actionLabel) => {
       testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-      testState.billing = { plan: 'pro', status: 'active' };
+      testState.billing = { plan: 'premium', status: 'active' };
       testState.account.subscription = {
-        tier: 'pro',
+        tier: 'premium',
         status: 'active',
         ...(source ? { subscription_source: source } : {}),
       };
@@ -1842,9 +1858,9 @@ describe('PricingPage', () => {
 
   it('prevents active subscribers from purchasing their current or a lower plan', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'pro', status: 'active' };
+    testState.billing = { plan: 'premium', status: 'active' };
     testState.account.subscription = {
-      tier: 'pro',
+      tier: 'premium',
       status: 'active',
       subscription_source: 'stripe',
     };
@@ -1860,7 +1876,7 @@ describe('PricingPage', () => {
     expect(stripeMocks.openBillingPortal).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'basicCta' })).toBeNull();
     expect(screen.getByRole('button', { name: 'maxCta' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'max15xCta' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'ultraCta' })).toBeEnabled();
     // Team is a different product, not a rung on the individual ladder: a Premium
     // subscriber can still buy it (as a seat-carrying org plan).
     showBusinessPlans();
@@ -1926,7 +1942,7 @@ describe('PricingPage', () => {
               checkoutReady: false,
             },
           },
-          pro: {
+          premium: {
             monthly: {
               amountMinor: 2_000,
               currency: 'usd',
@@ -1942,7 +1958,7 @@ describe('PricingPage', () => {
               checkoutReady: true,
             },
           },
-          max_15x: {
+          ultra: {
             monthly: {
               amountMinor: 20_000,
               currency: 'usd',
@@ -1971,7 +1987,7 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'proCta' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'premiumCta' })).toBeEnabled();
     const notice = screen.getByText('Basic checkout is not available yet.');
     expect(planCard('Basic')).toContainElement(notice);
     expect(notice.closest('.agi-tier-cta-group')).toContainElement(
@@ -2001,7 +2017,7 @@ describe('PricingPage', () => {
         requestedCurrency: 'gbp',
         plans: {
           basic: {},
-          pro: {
+          premium: {
             monthly: {
               amountMinor: 1_700,
               currency: 'gbp',
@@ -2010,7 +2026,7 @@ describe('PricingPage', () => {
             },
           },
           max: {},
-          max_15x: {},
+          ultra: {},
           team: {
             monthly: {
               amountMinor: 1_800,
@@ -2053,9 +2069,9 @@ describe('PricingPage', () => {
             requestedCurrency: 'usd',
             plans: {
               basic: {},
-              pro: {},
+              premium: {},
               max: {},
-              max_15x: {},
+              ultra: {},
               team,
               ...(teamPremium ? { team_premium: teamPremium } : {}),
             },
@@ -2167,6 +2183,42 @@ describe('PricingPage', () => {
 
     expect(screen.queryByText('waitlistHeading')).toBeNull();
     expect(screen.queryByText('requestHostedAccessCta')).toBeNull();
+  });
+
+  it('gives a plan the account cannot upgrade to no button in the comparison header', () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    testState.billing = { plan: 'max', status: 'active' };
+    testState.account.subscription = {
+      tier: 'max',
+      status: 'active',
+      subscription_source: 'stripe',
+    };
+
+    render(<PricingPage />);
+
+    expect(comparisonPlanHeader('Basic').querySelector('a')).toBeNull();
+    expect(comparisonPlanHeader('Max').querySelector('a')).toBeNull();
+    expect(comparisonPlanHeader('Ultra').querySelector('a')).toHaveAttribute(
+      'href',
+      '/upgrade/ultra',
+    );
+  });
+
+  it('answers plan questions on the page and lists what Enterprise adds', () => {
+    render(<PricingPage />);
+
+    const questions = [...document.querySelectorAll('details > summary')].map(
+      (summary) => summary.textContent,
+    );
+    expect(questions).toEqual([
+      'faqFreeQuestion',
+      'faqBillingQuestion',
+      'faqChangeQuestion',
+      'faqSeatsQuestion',
+      'faqTrainingQuestion',
+    ]);
+    showBusinessPlans();
+    expect(within(planCard('Enterprise')).getByText('enterpriseIncludesSso')).toBeVisible();
   });
 
   it('links to the FAQ for billing and plan questions', () => {

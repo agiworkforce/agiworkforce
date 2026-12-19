@@ -115,7 +115,7 @@ function summary(
   overrides: Partial<ManagedUsageSummaryResponse> = {},
 ): ManagedUsageSummaryResponse {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: 42,
     usage_reset_at: null,
     has_usage_remaining: true,

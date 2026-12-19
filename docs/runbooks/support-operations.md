@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead (the support desk sections: web support)
-Last updated: 2026-12-13
+Last updated: 2026-12-19
 
 How a support request reaches a person, how it is prioritised, escalated and
 answered, and what support may say. Written for whoever answers support, and
@@ -184,13 +184,22 @@ in the product.
   break-glass grant: requested with a reason, approved by a second operator,
   expiring, and written to a hash-chained trail
   (`docs/runbooks/break-glass-production-access.md`).
-- **Lost every sign-in factor.** An access recovery request (`/api/support/recovery`)
-  opens a case owned by the account, with the requester's contact address. Only
-  the CEO can remove a second factor or replace the sign-in email, from the
-  desk's Actions on that case; each ends every signed-in session and is audited,
-  and the case never goes back to the assistant. What evidence proves such a
-  person is the account holder has not been decided; until it is, do not use
-  those controls, and never take a new sign-in address from the thread alone.
+- **Lost every sign-in factor.** A person who has lost the authenticator and
+  every backup code files an access recovery request without signing in
+  (`POST /api/support/recovery`, `apps/web/app/api/support/recovery/route.ts`;
+  `lost` is `password`, `email` or `factor`). It is CSRF-checked, rate limited
+  and bot-challenged, and always answers 202 so it does not reveal which
+  addresses have accounts. For an account that exists and does not have
+  Advanced Account Security on, it opens a case owned by the account, with the
+  requester's contact address; nothing is mailed to that address. Only the CEO can remove a second factor or replace the sign-in
+  email, from the desk's Actions on that case
+  (`apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts`); each
+  ends every signed-in session and is audited, and the case never goes back to
+  the assistant. An account with Advanced Account Security on gets no case and
+  cannot be restored by support; the owner recovers with a recovery key. What evidence
+  proves the requester is the account holder has not been decided (an owner
+  decision); until it is, do not use those controls, and never take a new
+  sign-in address from the thread alone.
 
 ## 6. Diagnostics
 
@@ -285,8 +294,9 @@ Stated so nobody promises it:
 - A published list of known issues. Current defects are tracked for engineers in
   `audit/registers/known-flaws.md`, which is not written for customers and is
   not to be quoted to them.
-- An evidence standard for restoring access to an account that has lost every
-  sign-in factor (section 5).
+- A written evidence standard for completing a recovery request for an account
+  that has lost every sign-in factor (section 5). The filing route and the
+  staff completion route exist; the standard does not.
 
 ## 9. Triaging feedback and bug reports
 

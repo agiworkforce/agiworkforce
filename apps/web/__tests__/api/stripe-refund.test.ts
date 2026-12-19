@@ -66,7 +66,7 @@ vi.mock('@/lib/services/credit-service', () => ({
 }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
-  resolvePlanTier: vi.fn(() => 'pro'),
+  resolvePlanTier: vi.fn(() => 'premium'),
   isValidPlanTier: vi.fn(() => true),
   getTierMapping: vi.fn(() => ({})),
   isPriceIdRegistered: vi.fn(() => true),
@@ -313,7 +313,7 @@ describe('Stripe Refund Webhook Tests (charge.refunded)', () => {
                 subscription_id: 'sub_db_1',
                 stripe_subscription_id:
                   attribution === 'missing-subscription' ? null : 'sub_refundrpc',
-                plan_tier: 'pro',
+                plan_tier: 'premium',
                 current_period_start: new Date((nowSeconds - 10 * 86_400) * 1000).toISOString(),
                 current_period_end: new Date((nowSeconds + 20 * 86_400) * 1000).toISOString(),
               },

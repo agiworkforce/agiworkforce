@@ -6,7 +6,7 @@ aliases: ["Drag-and-drop intake (S14.02)", "Paste-image intake (S14.03)", "Drop 
 area: "14 Attachment intake components"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "built", vscode: "built", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S14.02", "S14.03"]
 depends_on: ["SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design", "SYS-execution-boundaries", "SYS-security-and-privacy", "F014-01", "F014-05", "surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:local", "file:packages/platform/utils/src/composerPaste.ts"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built (this page lists unfinished parts) | built | not seen by a person |
 | VS Code | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Chrome | partly built (this page lists unfinished parts) | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

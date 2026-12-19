@@ -45,8 +45,8 @@ interface DeniedBody {
 }
 
 const CASES = [
-  { callerPlan: 'basic', requiredTier: 'pro', additions: 'pro_additions' },
-  { callerPlan: 'pro', requiredTier: 'max', additions: 'flagship_additions' },
+  { callerPlan: 'basic', requiredTier: 'premium', additions: 'premium_additions' },
+  { callerPlan: 'premium', requiredTier: 'max', additions: 'flagship_additions' },
 ] as const;
 
 function subscriptionFor(planTier: string) {

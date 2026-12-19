@@ -14,7 +14,7 @@ import {
   getPlanPriceUsd,
   isBasicPlanTier,
   isFreeBillingPlanTier,
-  isProPlanTier,
+  isPremiumPlanTier,
   normalizeBillingPlanTier,
   purchasedCreditLifetimeLine,
   quoteTopUp,
@@ -51,7 +51,7 @@ function formatHighlights(highlights: readonly string[]): string {
  */
 function upgradePrompt(plan: string | null | undefined): string | null {
   const current = normalizeBillingPlanTier(plan);
-  if (!isFreeBillingPlanTier(current) && !isBasicPlanTier(current) && !isProPlanTier(current)) {
+  if (!isFreeBillingPlanTier(current) && !isBasicPlanTier(current) && !isPremiumPlanTier(current)) {
     return null;
   }
   const next = upgradeOfferTier(current);

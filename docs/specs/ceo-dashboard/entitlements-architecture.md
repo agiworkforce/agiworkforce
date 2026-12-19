@@ -304,7 +304,7 @@ characters (`settings-definitions.ts:122`).
 | Column                                              | Constraint                                                |
 | --------------------------------------------------- | --------------------------------------------------------- |
 | `user_id` or `group_id`                             | exactly one                                               |
-| `plan_tier`                                         | `basic`, `pro`, `max` or `max_15x`                        |
+| `plan_tier`                                         | `basic`, `premium`, `max` or `ultra`                      |
 | `starts_at`, `expires_at`                           | `expires_at` not null and later than `starts_at`          |
 | `source`                                            | `staff`, `tester_group`, `test_account` or `compensation` |
 | `reason`, `granted_by`, `revoked_*`, `operation_id` |                                                           |

@@ -5,8 +5,8 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-const PRO_MONTHLY_PRICE = 'price_pro_monthly_test';
-const PRO_YEARLY_PRICE = 'price_pro_yearly_test';
+const PREMIUM_MONTHLY_PRICE = 'price_premium_monthly_test';
+const PREMIUM_YEARLY_PRICE = 'price_premium_yearly_test';
 const MAX_MONTHLY_PRICE = 'price_max_monthly_test';
 
 const TEAM_STANDARD_PRICE = 'price_team_standard_test';
@@ -26,7 +26,7 @@ import {
   requeueSubscriptionsForReview,
 } from '../billing-reconciliation';
 
-const PRO_MONTHLY_CENTS = 20_00;
+const PREMIUM_MONTHLY_CENTS = 20_00;
 const MAX_MONTHLY_CENTS = 100_00;
 
 const MONTHLY = { interval: 'month', interval_count: 1 };
@@ -48,7 +48,7 @@ function subscriptionRow(overrides: Record<string, unknown> = {}) {
   return {
     user_id: 'user-1',
     stripe_subscription_id: 'sub_1',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     billing_interval: 'monthly',
     ...overrides,
   };
@@ -61,8 +61,8 @@ function fakeDb(rows: unknown[]) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getTierMapping.mockReturnValue({
-    [PRO_MONTHLY_PRICE]: { tier: 'pro', interval: 'monthly' },
-    [PRO_YEARLY_PRICE]: { tier: 'pro', interval: 'yearly' },
+    [PREMIUM_MONTHLY_PRICE]: { tier: 'premium', interval: 'monthly' },
+    [PREMIUM_YEARLY_PRICE]: { tier: 'premium', interval: 'yearly' },
     [MAX_MONTHLY_PRICE]: { tier: 'max', interval: 'monthly' },
     [TEAM_STANDARD_PRICE]: { tier: 'team', interval: 'monthly' },
     [TEAM_PREMIUM_PRICE]: { tier: 'team', interval: 'monthly' },
@@ -70,20 +70,21 @@ beforeEach(() => {
   mocks.getPricePoint.mockImplementation((priceId: string) => {
     if (priceId === TEAM_STANDARD_PRICE) return { plan: 'team', current: true };
     if (priceId === TEAM_PREMIUM_PRICE) return { plan: 'team_premium', current: true };
-    if (priceId === PRO_YEARLY_PRICE) return { plan: 'pro', interval: 'yearly', current: false };
+    if (priceId === PREMIUM_YEARLY_PRICE)
+      return { plan: 'premium', interval: 'yearly', current: false };
     return null;
   });
 });
 
 describe('expectedUnitAmount', () => {
   it('reads the published list price rather than a literal', () => {
-    expect(expectedUnitAmount('pro', 'monthly', 'usd')).toBe(PRO_MONTHLY_CENTS);
+    expect(expectedUnitAmount('premium', 'monthly', 'usd')).toBe(PREMIUM_MONTHLY_CENTS);
     expect(expectedUnitAmount('max', 'monthly', 'usd')).toBe(MAX_MONTHLY_CENTS);
   });
 
   it('has no opinion on a currency the catalogue does not publish, rupees included', () => {
-    expect(expectedUnitAmount('pro', 'monthly', 'eur')).toBeNull();
-    expect(expectedUnitAmount('pro', 'monthly', 'inr')).toBeNull();
+    expect(expectedUnitAmount('premium', 'monthly', 'eur')).toBeNull();
+    expect(expectedUnitAmount('premium', 'monthly', 'inr')).toBeNull();
   });
 
   it('has no opinion where the plan publishes no price for that interval', () => {
@@ -95,10 +96,10 @@ describe('compareBilledPrice', () => {
   it('agrees when the stored plan matches the price being charged', () => {
     expect(
       compareBilledPrice({
-        storedPlanTier: 'pro',
+        storedPlanTier: 'premium',
         storedInterval: 'monthly',
-        priceId: PRO_MONTHLY_PRICE,
-        unitAmount: PRO_MONTHLY_CENTS,
+        priceId: PREMIUM_MONTHLY_PRICE,
+        unitAmount: PREMIUM_MONTHLY_CENTS,
         currency: 'usd',
         recurring: { interval: 'month', intervalCount: 1 },
       }).fields,
@@ -109,36 +110,36 @@ describe('compareBilledPrice', () => {
     const result = compareBilledPrice({
       storedPlanTier: 'max',
       storedInterval: 'monthly',
-      priceId: PRO_MONTHLY_PRICE,
-      unitAmount: PRO_MONTHLY_CENTS,
+      priceId: PREMIUM_MONTHLY_PRICE,
+      unitAmount: PREMIUM_MONTHLY_CENTS,
       currency: 'usd',
       recurring: { interval: 'month', intervalCount: 1 },
     });
 
     expect(result.fields).toEqual(['plan_tier']);
-    expect(result.stripePlanTier).toBe('pro');
+    expect(result.stripePlanTier).toBe('premium');
   });
 
   it('flags an amount that has drifted from the published list price', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
-      priceId: PRO_MONTHLY_PRICE,
-      unitAmount: PRO_MONTHLY_CENTS - 500,
+      priceId: PREMIUM_MONTHLY_PRICE,
+      unitAmount: PREMIUM_MONTHLY_CENTS - 500,
       currency: 'usd',
       recurring: { interval: 'month', intervalCount: 1 },
     });
 
     expect(result.fields).toEqual(['unit_amount']);
-    expect(result.expected).toBe(PRO_MONTHLY_CENTS);
+    expect(result.expected).toBe(PREMIUM_MONTHLY_CENTS);
   });
 
   it('flags a billing interval that does not match the price', () => {
     expect(
       compareBilledPrice({
-        storedPlanTier: 'pro',
+        storedPlanTier: 'premium',
         storedInterval: 'monthly',
-        priceId: PRO_YEARLY_PRICE,
+        priceId: PREMIUM_YEARLY_PRICE,
         unitAmount: null,
         currency: 'usd',
         recurring: { interval: 'month', intervalCount: 1 },
@@ -149,10 +150,10 @@ describe('compareBilledPrice', () => {
   it('flags a price this deployment does not recognise at all', () => {
     expect(
       compareBilledPrice({
-        storedPlanTier: 'pro',
+        storedPlanTier: 'premium',
         storedInterval: 'monthly',
         priceId: 'price_never_registered',
-        unitAmount: PRO_MONTHLY_CENTS,
+        unitAmount: PREMIUM_MONTHLY_CENTS,
         currency: 'usd',
         recurring: { interval: 'month', intervalCount: 1 },
       }).fields,
@@ -165,7 +166,9 @@ describe('reconcileBilledPlans', () => {
     const db = fakeDb([subscriptionRow()]);
     const stripe = {
       subscriptions: {
-        retrieve: vi.fn(async () => stripeSubscription(PRO_MONTHLY_PRICE, PRO_MONTHLY_CENTS)),
+        retrieve: vi.fn(async () =>
+          stripeSubscription(PREMIUM_MONTHLY_PRICE, PREMIUM_MONTHLY_CENTS),
+        ),
       },
     };
 
@@ -183,7 +186,9 @@ describe('reconcileBilledPlans', () => {
     const db = fakeDb([subscriptionRow({ plan_tier: 'max' })]);
     const stripe = {
       subscriptions: {
-        retrieve: vi.fn(async () => stripeSubscription(PRO_MONTHLY_PRICE, PRO_MONTHLY_CENTS)),
+        retrieve: vi.fn(async () =>
+          stripeSubscription(PREMIUM_MONTHLY_PRICE, PREMIUM_MONTHLY_CENTS),
+        ),
       },
     };
 
@@ -198,7 +203,7 @@ describe('reconcileBilledPlans', () => {
       stripeSubscriptionId: 'sub_1',
       storedPlanTier: 'max',
       fields: ['plan_tier'],
-      lines: [{ priceId: PRO_MONTHLY_PRICE, stripePlanTier: 'pro', fields: ['plan_tier'] }],
+      lines: [{ priceId: PREMIUM_MONTHLY_PRICE, stripePlanTier: 'premium', fields: ['plan_tier'] }],
     });
   });
 
@@ -206,7 +211,9 @@ describe('reconcileBilledPlans', () => {
     const db = fakeDb([subscriptionRow({ plan_tier: 'max' })]);
     const stripe = {
       subscriptions: {
-        retrieve: vi.fn(async () => stripeSubscription(PRO_MONTHLY_PRICE, PRO_MONTHLY_CENTS)),
+        retrieve: vi.fn(async () =>
+          stripeSubscription(PREMIUM_MONTHLY_PRICE, PREMIUM_MONTHLY_CENTS),
+        ),
       },
     };
 
@@ -229,7 +236,7 @@ describe('reconcileBilledPlans', () => {
       subscriptions: {
         retrieve: vi.fn(async (id: string) => {
           if (id === 'sub_unreadable') throw new Error('stripe unavailable');
-          return stripeSubscription(PRO_MONTHLY_PRICE, PRO_MONTHLY_CENTS);
+          return stripeSubscription(PREMIUM_MONTHLY_PRICE, PREMIUM_MONTHLY_CENTS);
         }),
       },
     };
@@ -275,7 +282,9 @@ describe('reconcileBilledPlans', () => {
     const db = fakeDb([subscriptionRow({ plan_tier: 'max' })]);
     const stripe = {
       subscriptions: {
-        retrieve: vi.fn(async () => stripeSubscription(PRO_MONTHLY_PRICE, PRO_MONTHLY_CENTS)),
+        retrieve: vi.fn(async () =>
+          stripeSubscription(PREMIUM_MONTHLY_PRICE, PREMIUM_MONTHLY_CENTS),
+        ),
       },
     };
 
@@ -289,13 +298,15 @@ describe('reconcileBilledPlans', () => {
       subscriptionRow({
         user_id: `user-${index}`,
         stripe_subscription_id: `sub_${index}`,
-        plan_tier: index < 5 ? 'max' : 'pro',
+        plan_tier: index < 5 ? 'max' : 'premium',
       }),
     );
     const db = fakeDb(rows);
     const stripe = {
       subscriptions: {
-        retrieve: vi.fn(async () => stripeSubscription(PRO_MONTHLY_PRICE, PRO_MONTHLY_CENTS)),
+        retrieve: vi.fn(async () =>
+          stripeSubscription(PREMIUM_MONTHLY_PRICE, PREMIUM_MONTHLY_CENTS),
+        ),
       },
     };
 
@@ -309,10 +320,10 @@ describe('reconcileBilledPlans', () => {
 describe('provider cadence', () => {
   it('flags a price that bills every three months under a monthly price id', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
-      priceId: PRO_MONTHLY_PRICE,
-      unitAmount: PRO_MONTHLY_CENTS,
+      priceId: PREMIUM_MONTHLY_PRICE,
+      unitAmount: PREMIUM_MONTHLY_CENTS,
       currency: 'usd',
       recurring: { interval: 'month', intervalCount: 3 },
     });
@@ -322,10 +333,10 @@ describe('provider cadence', () => {
 
   it('flags a yearly cadence behind a monthly price id even when the stored interval agrees', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
-      priceId: PRO_MONTHLY_PRICE,
-      unitAmount: PRO_MONTHLY_CENTS,
+      priceId: PREMIUM_MONTHLY_PRICE,
+      unitAmount: PREMIUM_MONTHLY_CENTS,
       currency: 'usd',
       recurring: { interval: 'year', intervalCount: 1 },
     });
@@ -335,10 +346,10 @@ describe('provider cadence', () => {
 
   it('records a missing cadence as not compared instead of agreement', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
-      priceId: PRO_MONTHLY_PRICE,
-      unitAmount: PRO_MONTHLY_CENTS,
+      priceId: PREMIUM_MONTHLY_PRICE,
+      unitAmount: PREMIUM_MONTHLY_CENTS,
       currency: 'usd',
       recurring: null,
     });
@@ -350,10 +361,10 @@ describe('provider cadence', () => {
 
 describe('comparison coverage', () => {
   const base = {
-    storedPlanTier: 'pro',
+    storedPlanTier: 'premium',
     storedInterval: 'monthly' as const,
-    priceId: PRO_MONTHLY_PRICE,
-    unitAmount: PRO_MONTHLY_CENTS,
+    priceId: PREMIUM_MONTHLY_PRICE,
+    unitAmount: PREMIUM_MONTHLY_CENTS,
     currency: 'usd',
     recurring: { interval: 'month', intervalCount: 1 },
   };
@@ -379,7 +390,7 @@ describe('comparison coverage', () => {
       subscriptions: {
         retrieve: vi.fn(async () => ({
           items: {
-            data: [stripeItem(PRO_MONTHLY_PRICE, PRO_MONTHLY_CENTS, 'usd', null)],
+            data: [stripeItem(PREMIUM_MONTHLY_PRICE, PREMIUM_MONTHLY_CENTS, 'usd', null)],
           },
         })),
       },
@@ -500,9 +511,9 @@ type ImportedModule0 = typeof import('@/lib/pricing');
 describe('retired prices', () => {
   it('reports a subscription on an earlier price as a gap, not a price drift', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'yearly',
-      priceId: PRO_YEARLY_PRICE,
+      priceId: PREMIUM_YEARLY_PRICE,
       unitAmount: 20_000,
       currency: 'usd',
       recurring: { interval: 'year', intervalCount: 1 },
@@ -510,6 +521,6 @@ describe('retired prices', () => {
 
     expect(result.fields).toEqual([]);
     expect(result.gaps).toEqual(['retired_price']);
-    expect(result.stripePlanTier).toBe('pro');
+    expect(result.stripePlanTier).toBe('premium');
   });
 });

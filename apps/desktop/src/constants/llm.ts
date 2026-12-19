@@ -151,7 +151,7 @@ export const MODEL_CONTEXT_WINDOWS: Record<string, number> = Object.fromEntries(
 const SELECTABLE_MODELS: readonly string[] = Array.from(
   new Set([
     ...getCatalogAllowedModelsForTier('economy'),
-    ...getCatalogAllowedModelsForTier('pro_additions'),
+    ...getCatalogAllowedModelsForTier('premium_additions'),
     ...getCatalogAllowedModelsForTier('flagship_additions'),
   ]),
 );

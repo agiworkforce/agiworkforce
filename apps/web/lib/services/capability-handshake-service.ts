@@ -253,12 +253,12 @@ function buildLimits(
     });
   }
   // Both of these are gated on the plan the customer actually bought, not on
-  // `TIER_POLICIES`, because `normalizeProductTier` folds max_15x into max and
+  // `TIER_POLICIES`, because `normalizeProductTier` folds ultra into max and
   // basic into pro and so cannot tell those plans apart. The result was a plan
   // gate that contradicted itself in the customer's favour and then refused
   // them: a Max subscriber was told they had 300 video seconds a month and got
   // a paywall from `/api/media/video/generate`, which reads
-  // `BILLING_PLAN_CAPABILITY_TIERS` and admits only max_15x and enterprise.
+  // `BILLING_PLAN_CAPABILITY_TIERS` and admits only ultra and enterprise.
   // That table is what the pricing page derives its Video column from, so it is
   // what the customer was sold, and it is the one that wins.
   if (
