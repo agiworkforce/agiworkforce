@@ -842,6 +842,11 @@ export type FreeTrialChunk =
        */
       requestId?: string;
       quota?: ManagedQuotaBlock;
+      /**
+       * The gateway kept this turn running elsewhere and would not run it again here. Sending it
+       * again, under any idempotency key, starts a second paid run, so nothing resends it.
+       */
+      turnStillRunning?: true;
     };
 
 export interface ManagedMemoryCommandTurn {
@@ -1319,6 +1324,12 @@ const MODEL_REFUSED_MESSAGE =
 
 const POLICY_BLOCKED_MESSAGE = 'Your workspace policy does not allow this AGI Cloud request.';
 
+/** The gateway's code for a turn it kept running elsewhere instead of running it twice. */
+const TURN_STILL_RUNNING_CODE = 'agent_turn_unreachable';
+
+const TURN_STILL_RUNNING_MESSAGE =
+  'This reply is still being worked on but could not be shown here. Open the chat again in a moment to see it.';
+
 const ACCOUNT_GATE_MESSAGE =
   'This AGI account needs an extra sign-in check before AGI Cloud can answer. Finish it in AGI Cloud settings, then try again.';
 
@@ -1729,6 +1740,16 @@ export async function* streamFreeChat(
 
     if (!response.ok) {
       const body = await readBoundedErrorBody(response);
+      const gatewayError = readGatewayErrorBody(body);
+      if (gatewayError.code === TURN_STILL_RUNNING_CODE) {
+        yield {
+          type: 'error',
+          message: gatewayError.message ?? TURN_STILL_RUNNING_MESSAGE,
+          code: 'server_error',
+          turnStillRunning: true,
+        };
+        return;
+      }
       try {
         const parsed = ToolApprovalResumeErrorResponseSchema.safeParse(JSON.parse(body));
         if (parsed.success) {

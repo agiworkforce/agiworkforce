@@ -939,6 +939,7 @@ export async function executeChromeManagedChat(
     let terminal: ChromeManagedChatResult | null = null;
     for (let attempt = 0; ; attempt += 1) {
       let admitted = false;
+      let turnStillRunning = false;
       terminal = null;
       const attemptOptions: ManagedChatStreamOptions =
         attempt === 0 || callerResume
@@ -1029,6 +1030,7 @@ export async function executeChromeManagedChat(
           continue;
         }
         if (chunk.type === 'error') {
+          turnStillRunning = chunk.turnStillRunning === true;
           terminal = {
             status: 'error',
             code: chunk.code,
@@ -1054,6 +1056,7 @@ export async function executeChromeManagedChat(
       if (
         leg > 0 &&
         !admitted &&
+        !turnStillRunning &&
         attempt < MANAGED_TOOL_CONTINUATION_RETRIES &&
         terminal?.status === 'error' &&
         terminal.code === 'server_error' &&
