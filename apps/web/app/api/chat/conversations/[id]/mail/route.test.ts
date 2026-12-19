@@ -396,6 +396,35 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
     });
   });
 
+  // WEB-MAIL-CARD-SEND-LEAVES-DRAFT-01
+  it('sends the Gmail draft this answer created instead of a new message', async () => {
+    connectGmail();
+    state.messages.set(MESSAGE_ID, {
+      conversationId: CONVERSATION_ID,
+      role: 'assistant',
+      metadata: {
+        model: 'stored-model',
+        tools: [
+          {
+            name: 'mcp__gmail__create_draft',
+            status: 'completed',
+            result: JSON.stringify({ id: 'draft-1', subject: 'Lunch', threadId: 'thread-1' }),
+          },
+        ],
+      },
+    });
+
+    const response = await POST(postRequest(sendBody()), routeContext);
+
+    expect(response.status).toBe(200);
+    expect(spies.gmail).toHaveBeenCalledWith(
+      'user-1',
+      'send_composed_email',
+      { ...DRAFT, draft_id: 'draft-1' },
+      null,
+    );
+  });
+
   it('refuses a retried request as already sent, naming when it went', async () => {
     connectGmail();
     const first = await POST(postRequest(sendBody()), routeContext);

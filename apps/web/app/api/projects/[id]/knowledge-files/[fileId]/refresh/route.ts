@@ -19,6 +19,8 @@ import {
   importDriveFileIntoProject,
   resolveDriveAccess,
 } from '@/lib/server/project-drive-import';
+import { assertMemberConnectorAllowed } from '@/lib/connectors/member-connector-policy';
+import { GOOGLE_DRIVE_CONNECTOR_ID } from '@/lib/connectors/google-drive-files';
 
 type RouteContext = { params: Promise<{ id: string; fileId: string }> };
 
@@ -61,6 +63,13 @@ async function handleRefresh(request: NextRequest, context: RouteContext): Promi
     throw createError.conflict('Only sources added from Google Drive can be refreshed.');
   }
 
+  await assertMemberConnectorAllowed({
+    db,
+    userId,
+    organizationId,
+    request,
+    connectorId: GOOGLE_DRIVE_CONNECTOR_ID,
+  });
   const access = await resolveDriveAccess(userId, 'refresh');
   if (access instanceof NextResponse) return access;
 

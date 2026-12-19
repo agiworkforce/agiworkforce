@@ -650,11 +650,13 @@ export interface RevocableConnectorToken {
   companionAccessToken: string | null;
   issuer: string | null;
   mcpUrl: string | null;
+  /** The provider account the grant signs in as, when the provider named it. */
+  accountLabel: string | null;
 }
 
 type RevocableGrantRow = Pick<
   GrantRow,
-  'access_token_enc' | 'refresh_token_enc' | 'account_key' | 'issuer' | 'mcp_url'
+  'access_token_enc' | 'refresh_token_enc' | 'account_key' | 'account_label' | 'issuer' | 'mcp_url'
 >;
 
 function openRevocable(sealed: string, purpose: 'oauth-access-token' | 'oauth-refresh-token') {
@@ -673,7 +675,7 @@ export async function listRevocableConnectorTokens(
 ): Promise<RevocableConnectorToken[]> {
   const scoped = accountKey !== undefined && accountKey !== null;
   const rows = await getNeonDb().query<RevocableGrantRow>(
-    `select access_token_enc, refresh_token_enc, issuer, mcp_url, account_key
+    `select access_token_enc, refresh_token_enc, issuer, mcp_url, account_key, account_label
        from public.connector_oauth_grants
       where user_id = $1 and connector_id = $2 and revoked_at is null${
         scoped ? ' and account_key = $3' : ''
@@ -721,6 +723,7 @@ function decodeRevocableRows(rows: RevocableGrantRow[], connectorId: string) {
       companionAccessToken: refreshToken !== null ? accessToken : null,
       issuer: row.issuer ?? null,
       mcpUrl: row.mcp_url ?? null,
+      accountLabel: row.account_label ?? null,
     });
   }
   return { tokens, incomplete };
@@ -785,24 +788,28 @@ export async function markConnectorOAuthGrantReauthorizationRequired(
 }
 
 /**
- * The other connectors this user still has connected that sign in through the same OAuth
- * client: the configured ids sharing a registered client, or discovered grants minted by the
- * same authorization server.
+ * The other connectors this user still has connected through the same OAuth client and on the
+ * same provider account, so one revocation would end their access too. A grant whose account
+ * the provider never named counts as the same account, the safe side; when any captured grant
+ * has no account name, every sibling counts.
  */
 export async function listOtherLiveConnectorOAuthGrants(
   userId: string,
   connectorId: string,
-  sharing: { connectorIds: readonly string[]; issuers: readonly string[] },
+  sharing: { connectorIds: readonly string[]; accountLabels: readonly (string | null)[] },
 ): Promise<string[]> {
-  if (sharing.connectorIds.length === 0 && sharing.issuers.length === 0) return [];
+  if (sharing.connectorIds.length === 0) return [];
+  const labels = sharing.accountLabels.some((label) => label === null)
+    ? null
+    : [...new Set(sharing.accountLabels.map((label) => (label as string).toLowerCase()))];
   const rows = await getNeonDb().query<{ connector_id: string }>(
     `select distinct connector_id
        from public.connector_oauth_grants
       where user_id = $1 and connector_id <> $2 and revoked_at is null
-        and (connector_id = any($3::text[])
-             or (mcp_url is not null and issuer = any($4::text[])))
+        and connector_id = any($3::text[])
+        and ($4::text[] is null or account_label is null or lower(account_label) = any($4::text[]))
       order by connector_id`,
-    [userId, connectorId, [...sharing.connectorIds], [...sharing.issuers]],
+    [userId, connectorId, [...sharing.connectorIds], labels],
   );
   return rows.map((row) => row.connector_id);
 }
@@ -838,7 +845,7 @@ export async function captureAndRevokeConnectorOAuthGrants(
   const scoped = accountKey !== undefined && accountKey !== null;
   return getNeonDb().transaction(async (tx) => {
     const rows = await tx.query<RevocableGrantRow & { id: string }>(
-      `select id, access_token_enc, refresh_token_enc, issuer, mcp_url, account_key
+      `select id, access_token_enc, refresh_token_enc, issuer, mcp_url, account_key, account_label
          from public.connector_oauth_grants
         where user_id = $1 and connector_id = $2 and revoked_at is null${
           scoped ? ' and account_key = $3' : ''

@@ -370,18 +370,22 @@ do not isolate revocation.
 [Google token revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke).
 `apps/web/lib/connectors/oauth-access.ts` therefore deletes the selected
 connector's local grant and revokes at the provider only when no other connector
-this person still has connected shares the provider-side grant: the same client
-id at the same token endpoint, the same `sharedGrantGroup` there, or, for a
-discovered grant, the same authorization server (`connectorsSharingOAuthClient`
-in `oauth-registry.ts`). Otherwise the disconnect notice says which connectors
-keep that access, and revocation happens when the last of them is disconnected.
-One Google client for all four connectors needs nothing more; separate client
-ids in one Google Cloud project must declare the same `sharedGrantGroup` in
-their descriptors. If a provider-side revocation does end a sibling's access
-anyway (revoked at the provider's own account page, for example), its next
-refresh fails with `invalid_grant` and the grant stays listed as needing
-reauthorization instead of being deleted. Provider revocation is best effort, so
-a successful local disconnect does not prove upstream revocation.
+this person still has connected shares the provider-side grant on the same
+provider account: the same client id at the same token endpoint, or the same
+`sharedGrantGroup` there (`connectorsSharingOAuthClient` in `oauth-registry.ts`),
+and the same account as the provider named it at sign-in (`account_label`; a grant
+whose account was never named counts as the same account). Otherwise the
+disconnect notice says which connectors keep that access, and revoking the last
+of them ends the whole grant, the skipped tokens included. One Google client for
+all four connectors needs nothing more; separate client ids in one Google Cloud
+project must declare the same `sharedGrantGroup` in their descriptors. A
+discovered grant (Jira, Confluence and other self-registered servers) is revoked
+token by token as RFC 7009 describes, because its authorization server is not
+known to end the whole grant. If a provider-side revocation does end a sibling's
+access (revoked at the provider's own account page, for example), its next refresh
+fails with `invalid_grant` and the grant stays listed as needing reauthorization
+instead of being deleted. Provider revocation is best effort, so a successful
+local disconnect does not prove upstream revocation.
 
 ### Google Contacts (`google-contacts`, hosted, read-only)
 

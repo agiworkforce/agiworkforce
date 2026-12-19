@@ -172,6 +172,7 @@ const ComposedEmailArgs = z.object({
     .max(MAX_SUBJECT_CHARS)
     .transform((value) => value.replace(/[\r\n]+/g, ' ').trim()),
   body: z.string().min(1).max(MAX_BODY_CHARS),
+  draft_id: z.string().trim().min(1).max(200).optional(),
 });
 
 class GmailApiError extends Error {
@@ -309,8 +310,59 @@ function mimeDraft(
   return `${headers.join('\r\n')}\r\n\r\n${parts.join('\r\n')}\r\n--${boundary}--\r\n`;
 }
 
-function mimeTextMessage(input: z.infer<typeof ComposedEmailArgs>): string {
+const NOT_FOUND_STATUS = 404;
+const THREAD_HEADERS = ['In-Reply-To', 'References'] as const;
+const HEADER_LINE_BREAK_RE = /[\r\n]+/g;
+
+interface DraftThread {
+  threadId: string | null;
+  headers: string[];
+}
+
+/**
+ * The thread a Gmail draft replies in, read so that sending the edited card keeps it there.
+ * Null when the draft no longer exists.
+ */
+async function readDraftThread(
+  token: { accessToken: string; tokenType: string },
+  draftId: string,
+): Promise<DraftThread | null> {
+  const query = THREAD_HEADERS.map((name) => `metadataHeaders=${name}`).join('&');
+  let draft: { message?: { threadId?: string; payload?: { headers?: unknown } } };
+  try {
+    draft = (await gmailRequest(
+      token.accessToken,
+      token.tokenType,
+      `/drafts/${encodeURIComponent(draftId)}?format=metadata&${query}`,
+      { method: 'GET' },
+    )) as typeof draft;
+  } catch (error) {
+    if (error instanceof GmailApiError && error.status === NOT_FOUND_STATUS) return null;
+    throw error;
+  }
+  const headers = Array.isArray(draft.message?.payload?.headers)
+    ? (draft.message.payload.headers as { name?: unknown; value?: unknown }[])
+    : [];
+  return {
+    threadId: draft.message?.threadId ?? null,
+    headers: THREAD_HEADERS.flatMap((name) => {
+      const found = headers.find(
+        (header) =>
+          typeof header.name === 'string' && header.name.toLowerCase() === name.toLowerCase(),
+      );
+      return typeof found?.value === 'string'
+        ? [`${name}: ${found.value.replace(HEADER_LINE_BREAK_RE, ' ').trim()}`]
+        : [];
+    }),
+  };
+}
+
+function mimeTextMessage(
+  input: z.infer<typeof ComposedEmailArgs>,
+  threadHeaders: readonly string[] = [],
+): string {
   return [
+    ...threadHeaders,
     `To: ${input.to.join(', ')}`,
     ...(input.cc?.length ? [`Cc: ${input.cc.join(', ')}`] : []),
     ...(input.bcc?.length ? [`Bcc: ${input.bcc.join(', ')}`] : []),
@@ -333,6 +385,38 @@ async function sendComposedEmail(
     return {
       content: `${GMAIL_SEND_COMPOSED_EMAIL_ACTION} needs one to ${MAX_RECIPIENTS} recipient addresses, a subject and a plain-text body.`,
       isError: true,
+    };
+  }
+  const draftId = parsed.data.draft_id;
+  const thread = draftId ? await readDraftThread(token, draftId) : null;
+  if (draftId && thread) {
+    const raw = Buffer.from(mimeTextMessage(parsed.data, thread.headers), 'utf8').toString(
+      'base64url',
+    );
+    await gmailRequest(
+      token.accessToken,
+      token.tokenType,
+      `/drafts/${encodeURIComponent(draftId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({
+          id: draftId,
+          message: { raw, ...(thread.threadId ? { threadId: thread.threadId } : {}) },
+        }),
+      },
+    );
+    const sentDraft = (await gmailRequest(token.accessToken, token.tokenType, '/drafts/send', {
+      method: 'POST',
+      body: JSON.stringify({ id: draftId }),
+    })) as { id?: string; threadId?: string };
+    return {
+      content: JSON.stringify({
+        sent: true,
+        messageId: sentDraft.id ?? null,
+        threadId: sentDraft.threadId ?? null,
+        draftId,
+      }),
+      isError: false,
     };
   }
   const raw = Buffer.from(mimeTextMessage(parsed.data), 'utf8').toString('base64url');

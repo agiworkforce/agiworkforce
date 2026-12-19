@@ -548,7 +548,7 @@ describe('disconnectConnectorOAuthGrant', () => {
     expect(mocks.captureGrant).toHaveBeenCalledWith('u1', 'gmail', undefined);
     expect(mocks.liveSiblings).toHaveBeenCalledWith('u1', 'gmail', {
       connectorIds: ['google-drive', 'google-calendar'],
-      issuers: [],
+      accountLabels: [null],
     });
   });
 
@@ -569,21 +569,40 @@ describe('disconnectConnectorOAuthGrant', () => {
     expect(mocks.revokeAtProvider).toHaveBeenCalledOnce();
   });
 
-  it('treats discovered grants from the same authorization server as sharing a client', async () => {
+  // CONNECTOR-SIBLING-CHECK-IGNORES-ACCOUNT-01: a skipped discovered token was deleted locally
+  // and could never be revoked; discovered grants are revoked token by token.
+  it('revokes a discovered token even while a same-issuer connector stays connected', async () => {
     mocks.getProvider.mockReturnValue(null);
     mocks.listRevocable.mockResolvedValue([
       revocable({ issuer: 'https://auth.atlassian.example', mcpUrl: 'https://mcp.example/v2/mcp' }),
     ]);
     mocks.liveSiblings.mockResolvedValue(['confluence']);
+    mocks.revokeDiscovered.mockResolvedValue({ status: 'revoked' });
 
     await expect(disconnectConnectorOAuthGrant('u1', 'jira')).resolves.toMatchObject({
-      vendorRevocation: { status: 'kept-for-shared-client', sharedWith: ['confluence'] },
+      vendorRevocation: { status: 'revoked' },
     });
-    expect(mocks.liveSiblings).toHaveBeenCalledWith('u1', 'jira', {
-      connectorIds: [],
-      issuers: ['https://auth.atlassian.example'],
+    expect(mocks.revokeDiscovered).toHaveBeenCalledOnce();
+    expect(mocks.liveSiblings).not.toHaveBeenCalled();
+  });
+
+  it('asks for siblings on the provider accounts of the grants it removed', async () => {
+    mocks.getProvider.mockReturnValue({
+      ...PROVIDER,
+      revocationUrl: 'https://auth.example.com/revoke',
     });
-    expect(mocks.revokeDiscovered).not.toHaveBeenCalled();
+    mocks.clientSiblings.mockReturnValue(['google-drive']);
+    mocks.liveSiblings.mockResolvedValue([]);
+    mocks.listRevocable.mockResolvedValue([revocable({ accountLabel: 'a@example.test' })]);
+    mocks.revokeAtProvider.mockResolvedValue(true);
+
+    await expect(disconnectConnectorOAuthGrant('u1', 'gmail')).resolves.toMatchObject({
+      vendorRevocation: { status: 'revoked' },
+    });
+    expect(mocks.liveSiblings).toHaveBeenCalledWith('u1', 'gmail', {
+      connectorIds: ['google-drive'],
+      accountLabels: ['a@example.test'],
+    });
   });
 
   it('keeps provider access when it cannot tell whether a sibling is connected', async () => {

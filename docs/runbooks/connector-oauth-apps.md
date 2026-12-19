@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-05
+Last updated: 2026-12-19
 
 What the owner registers with each vendor so that AGI Workforce connectors sign
 in the way Claude and ChatGPT connectors do. Most connectors need nothing from
@@ -111,7 +111,6 @@ shown and broken. Redeploy after adding variables.
 | Slack     | Slack                                          | minutes for the app; weeks if you list it in the Slack Marketplace           | third    |
 | GitHub    | GitHub                                         | minutes                                                                      | any time |
 | HubSpot   | HubSpot                                        | minutes                                                                      | any time |
-| Box       | Box                                            | minutes                                                                      | any time |
 | PagerDuty | PagerDuty                                      | minutes                                                                      | any time |
 
 ## 1. Google: Gmail, Google Calendar, Google Drive, BigQuery
@@ -145,7 +144,7 @@ One Google Cloud project and one OAuth client serve all four connectors.
    | Connector       | Scopes (all prefixed `https://www.googleapis.com/auth/` except OpenID) |
    | --------------- | ---------------------------------------------------------------------- |
    | all five        | `openid`, `profile`, `email`, `userinfo.email`, `userinfo.profile`     |
-   | Gmail           | `gmail.readonly`, `gmail.compose`, `gmail.send`                        |
+   | Gmail           | `gmail.readonly`, `gmail.compose`                                      |
    | Google Calendar | `calendar.readonly`, `calendar.events`                                 |
    | Google Drive    | `drive.file`, `drive.readonly`                                         |
    | Google Contacts | `contacts.readonly`, `directory.readonly`                              |
@@ -153,8 +152,9 @@ One Google Cloud project and one OAuth client serve all four connectors.
 
    The console labels each scope non-sensitive, sensitive or restricted when
    you add it; trust its label over this page. Expect `gmail.readonly`,
-   `gmail.compose` and `drive.readonly` to be restricted, and the Calendar and
-   `gmail.send` scopes to be sensitive.
+   `gmail.compose` and `drive.readonly` to be restricted, and the Calendar
+   scopes to be sensitive. Do not add `gmail.send`: `gmail.compose` covers
+   sending, and no flow requests it.
 
 6. **Create the OAuth client.** In Clients, create an OAuth client of type
    **Web application**, named `AGI Workforce web`, with the authorized redirect
@@ -180,8 +180,8 @@ One Google Cloud project and one OAuth client serve all four connectors.
      resellers. Tokens are encrypted at rest and revoked on disconnect.
    - `gmail.readonly`: search and read the user's messages and attachments to
      answer questions about their mail.
-   - `gmail.compose`: create drafts, with attachments, that the user reviews.
-   - `gmail.send`: send a draft after the user approves that specific send.
+   - `gmail.compose`: create drafts, with attachments, that the user reviews, and
+     send a draft or a composed email after the user approves that specific send.
    - `calendar.readonly`: read events and free/busy to answer scheduling
      questions. `calendar.events`: create or change an event the user asked for.
    - `drive.readonly`: search and read the user's Drive files to answer questions
@@ -279,17 +279,18 @@ after an assessment, so add it before the first submission.
 2. OAuth and Permissions: add the redirect URL
    `https://agiworkforce.com/api/connectors/oauth/callback` (Slack requires
    HTTPS and an exact match).
-3. Scopes: add `channels:read`, `channels:history`, `groups:read`,
-   `chat:write`, `users:read`, `users:read.email`, `team:read` and
-   `files:read` under the token type the
-   [Slack MCP server guide](https://docs.slack.dev/ai/slack-mcp-server/)
-   specifies. Slack's MCP server does not support dynamic registration, which
-   is why this app is needed.
+3. Scopes: under **User Token Scopes**, add the 18 scopes listed with their
+   reasons in `docs/development/connectors-setup.md` (Slack section), which
+   match what the [Slack MCP server guide](https://docs.slack.dev/ai/slack-mcp-server/)
+   lists for its read tools plus `chat:write`. Slack's MCP server does not
+   support dynamic registration, which is why this app is needed.
 4. Turn on token rotation.
-5. Manage Distribution: **Activate public distribution**, so workspaces other
-   than yours can connect. Listing in the Slack Marketplace is optional and
-   goes through Slack's review
-   ([distribution](https://docs.slack.dev/app-management/distribution)).
+5. Distribution: Slack lets only Marketplace apps and internal apps use its MCP
+   server, so the app works at once for your own workspace and other
+   workspaces can connect only after it is listed in the Slack Marketplace,
+   through Slack's review
+   ([review guide](https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide)).
+   Public distribution without a listing is not enough.
 6. Basic Information: copy the client ID and client secret into the `slack`
    Vercel variables.
 
@@ -350,19 +351,19 @@ expire. Anthropic's GitHub integration is a GitHub App.
    (Development, MCP Connectors, Create MCP connector), as HubSpot's
    [MCP guide](https://developers.hubspot.com/mcp) describes.
 2. Redirect URL: `https://agiworkforce.com/api/connectors/oauth/callback`.
-3. Scopes: `oauth`, `crm.objects.contacts.read`, `crm.objects.contacts.write`,
-   `crm.objects.companies.read`, `crm.objects.deals.read`,
-   `crm.objects.deals.write`.
+3. Scopes: none to choose. A HubSpot MCP connector takes no scope parameter;
+   access follows the tools and what each user grants at install.
 4. Copy the client ID and secret into the `hubspot` Vercel variables.
 
 ## 6. Box
 
-1. Follow Box's [remote MCP server guide](https://developer.box.com/guides/box-mcp/remote/);
-   Box issues the credentials from the Integration Credentials section of the
-   Admin Console when the Box MCP server is configured.
-2. Redirect URL: `https://agiworkforce.com/api/connectors/oauth/callback`.
-3. Scopes: `root_readonly`, `item_preview`, `item_download`, `item_upload`.
-4. Copy the client ID and secret into the `box` Vercel variables.
+Nothing to register. Box issues the client id and secret per customer enterprise
+from that enterprise's own Admin Console (Integration Credentials under the Box
+MCP server app), with the scopes its administrator picks
+([remote MCP server guide](https://developer.box.com/guides/box-mcp/remote/)), so
+one AGI Workforce app cannot serve every Box customer. A Box customer adds
+`https://mcp.box.com` as a custom connector with the client id and secret their
+administrator created for this deployment's redirect URI.
 
 ## 7. PagerDuty
 
@@ -444,11 +445,15 @@ pair. The fields, and the exact endpoints and scopes for each vendor, are in
 [`docs/development/connectors-setup.md`](../development/connectors-setup.md).
 
 - First-party descriptors: `gmail`, `google-drive`, `google-calendar`,
-  `google-contacts`, `github-mcp` and `microsoft-365`. `notion`, `linear` and `airtable` are
-  optional, because those servers register themselves.
-- Pre-registered directory connectors: `asana`, `box`, `docusign`, `dropbox`,
-  `figma`, `hubspot`, `intercom`, `pagerduty`, `slack`, `square` and `vercel`.
-- Microsoft 365 also needs the tenant provisioned and admin consent granted.
+  `google-contacts`, `github-mcp`, `microsoft-365`, `outlook`, `onedrive`,
+  `sharepoint` and `teams`. `notion`, `linear` and `airtable` are optional,
+  because those servers register themselves.
+- Pre-registered directory connectors: `asana`, `docusign`, `dropbox`, `figma`,
+  `hubspot`, `pagerduty`, `slack`, `square` and `vercel`. Box is not here: each
+  Box customer issues its own credentials (section 6). Intercom registers itself
+  and needs only the redirect allowlist below.
+- Microsoft 365 also needs each tenant's administrator to grant admin consent for
+  `MCP.Server.Access`.
 
 ## Vendors that advertise registration and refuse it
 
@@ -460,7 +465,8 @@ one step from you before its connector can sign in:
 - **Dropbox:** register a Dropbox app, or ask Dropbox support to allow dynamic
   registration for us.
 - **Figma:** join Figma's MCP client waitlist or catalog.
-- **Intercom:** ask Intercom developer support to allowlist our redirect URL.
+- **Intercom:** ask Intercom Customer Support to allowlist our redirect URL;
+  localhost callbacks already work, so a local trial needs nothing.
 - **Square:** request the redirect allowlist in the MCP category of Square's
   developer forum.
 - **Vercel:** ask Vercel to approve our client.

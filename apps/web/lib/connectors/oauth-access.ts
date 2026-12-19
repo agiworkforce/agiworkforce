@@ -455,32 +455,29 @@ export async function revokeAllConnectorTokensAtProviders(
 }
 
 /**
- * A provider may answer one token's revocation by ending the person's whole grant for the
- * client, which would sign out every other connector sharing it. Their credentials are left
- * alone at the provider while any of them is still connected here; when that cannot be read,
- * nothing is revoked upstream either.
+ * A provider that issues one client to several connectors may answer one token's revocation by
+ * ending the person's whole grant for that client, as Google does, which would sign out every
+ * sibling on the same account. Their access is left in place while any of them is still
+ * connected on that account; revoking the last one ends the grant, the skipped tokens included,
+ * so none is left unrevocable. A discovered grant is revoked as RFC 7009 describes, token by
+ * token, because its authorization server is not known to end the whole grant; a sibling it does
+ * sign out asks to be reconnected. When the siblings cannot be read, nothing is revoked upstream.
  */
 async function connectedConnectorsSharingClient(
   userId: string,
   connectorId: string,
   captured: readonly RevocableConnectorToken[],
 ): Promise<{ status: 'known'; connectorIds: string[] } | { status: 'unknown' }> {
-  if (captured.length === 0) return { status: 'known', connectorIds: [] };
+  const registered = captured.filter((token) => !token.mcpUrl);
+  if (registered.length === 0) return { status: 'known', connectorIds: [] };
   const connectorIds = connectorsSharingOAuthClient(connectorId);
-  const discovered = captured.filter((token) => token.mcpUrl && token.issuer);
-  const ownClient =
-    discovered.length > 0
-      ? await getCustomConnectorOAuthClient(userId, connectorId).catch(() => null)
-      : null;
-  const issuers = ownClient ? [] : [...new Set(discovered.map((token) => token.issuer as string))];
-  if (connectorIds.length === 0 && issuers.length === 0)
-    return { status: 'known', connectorIds: [] };
+  if (connectorIds.length === 0) return { status: 'known', connectorIds: [] };
   try {
     return {
       status: 'known',
       connectorIds: await listOtherLiveConnectorOAuthGrants(userId, connectorId, {
         connectorIds,
-        issuers,
+        accountLabels: registered.map((token) => token.accountLabel ?? null),
       }),
     };
   } catch (error) {
