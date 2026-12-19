@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  CONNECTOR_OAUTH_START_PATH,
   IDEMPOTENCY_KEY_HEADER,
   MailCapabilityResponseSchema,
   MailDraftSchema,
@@ -94,9 +95,10 @@ function readError(payload: unknown): { code: string | null; sentAt: string | nu
  * not, is reported as possibly sent: telling the person to retry an email
  * that may already be in someone's inbox is the mistake this avoids.
  */
-function resultFrom(status: number, payload: unknown): SendResult {
+function resultFrom(status: number, payload: unknown, reconnect: () => void): SendResult {
   const { code, sentAt } = readError(payload);
   if (code === 'mail_already_sent' && sentAt) return { outcome: 'already-sent', sentAt };
+  if (code === 'mail_reconnect_required') return { outcome: 'reconnect-required', reconnect };
   if (code === 'mail_send_outcome_unknown') return { outcome: 'maybe-sent' };
   if (code !== null && NOT_SENT_CODES.has(code)) return { outcome: 'not-sent' };
   return status >= 400 && status < 500 ? { outcome: 'not-sent' } : { outcome: 'maybe-sent' };
@@ -118,6 +120,10 @@ async function readCapability(
 
 function currentReturnPath(): string {
   return `${window.location.pathname}${window.location.search}`;
+}
+
+function reconnectUrl(connectorId: string): string {
+  return `${CONNECTOR_OAUTH_START_PATH}?${new URLSearchParams({ connectorId }).toString()}`;
 }
 
 function receiptKey(messageId: string, blockIndex: number, fingerprint: string): string {
@@ -199,7 +205,11 @@ export function useMailSendCapability(
         const sent = response.ok ? MailSendResponseSchema.safeParse(payload) : null;
         const result: SendResult = sent?.success
           ? { outcome: 'sent', sentAt: sent.data.sentAt }
-          : resultFrom(response.status, payload);
+          : resultFrom(response.status, payload, () =>
+              window.location.assign(
+                buildConnectHref(reconnectUrl(value.connectorId), currentReturnPath()),
+              ),
+            );
         if (result.outcome === 'sent' || result.outcome === 'already-sent') {
           await remember(draft, card, result.sentAt);
         }

@@ -5,7 +5,11 @@ import { SettingsModal } from '@agiworkforce/ui';
 
 import { AppearanceSection } from '../../sections/AppearanceSection';
 import { GeneralSection } from '../../sections/GeneralSection';
-import { HOSTED_SETTINGS_NAV_GROUPS, WEB_SETTINGS_NAV_GROUPS } from '../web-settings-navigation';
+import {
+  HOSTED_SETTINGS_NAV_GROUPS,
+  WEB_SETTINGS_NAV_FIELDS,
+  WEB_SETTINGS_NAV_GROUPS,
+} from '../web-settings-navigation';
 
 type SettingsStoreModule = typeof import('@shared/stores/web-settings-store');
 
@@ -162,7 +166,7 @@ function navFields(key: string) {
   );
 }
 
-const GENERAL_FIELDS = navFields('general');
+const GENERAL_FIELDS = WEB_SETTINGS_NAV_FIELDS.general ?? [];
 const APPEARANCE_FIELDS = navFields('appearance');
 
 describe('web settings search reaches the chat font controls', () => {
@@ -284,8 +288,8 @@ describe('web settings search reaches the chat font controls', () => {
     expect(matchedFields(searchSettings('motion'))).toEqual({ Appearance: 'Motion' });
     expect(resultLabels(searchSettings('remo'))).toEqual([]);
     expect(matchedFields(searchSettings('language'))).toEqual({
+      General: 'Dictation language',
       Personalization: 'Response language',
-      Voice: 'Dictation language',
     });
   });
 
@@ -324,10 +328,10 @@ describe('web settings search reaches the chat font controls', () => {
     expect(resultLabels(searchSettings('custom instructions'))).toEqual(['Personalization']);
     expect(resultLabels(searchSettings('profile'))).toEqual(['General']);
     expect(resultLabels(searchSettings('invoice'))).toEqual(['Billing']);
-    expect(resultLabels(searchSettings('dictation'))).toEqual(['Voice']);
+    expect(resultLabels(searchSettings('dictation'))).toEqual(['General']);
     expect(resultLabels(searchSettings('remember'))).toEqual(['Personalization']);
     expect(resultLabels(searchSettings('memory'))).toEqual(['Personalization']);
-    expect(resultLabels(searchSettings('referral link'))).toEqual(['Referrals']);
+    expect(resultLabels(searchSettings('referral link'))).toEqual(['Billing']);
 
     const nav = searchSettings('no such setting');
     expect(resultLabels(nav)).toEqual([]);

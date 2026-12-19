@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { cn } from '../cn';
 import { Spinner } from '../primitives/Spinner';
 import { Switch } from '../primitives/Switch';
-import { Menu, MenuItem } from '../sidebar/Menu';
+import { Menu, MenuItem, MenuSeparator } from '../sidebar/Menu';
 import {
   DIRECTORY_ADD_MENU_LABEL,
   DIRECTORY_BROWSE_LABEL,
@@ -33,6 +33,7 @@ import {
 import { DIRECTORY_CREATE_BUTTON, DIRECTORY_FOCUS_RING, DIRECTORY_MENU_TRIGGER } from './styles';
 import type {
   DirectoryGroup,
+  DirectoryManageAction,
   DirectoryManageColumn,
   DirectoryManageRow,
   DirectoryManageSection,
@@ -114,6 +115,101 @@ function groupRows(
   ].filter((group) => group.rows.length > 0);
 }
 
+export interface DirectoryAddMenuGroup {
+  id: string;
+  label: string;
+  actions: readonly DirectoryManageAction[];
+}
+
+function AddMenuItems({
+  actions,
+  close,
+}: {
+  actions: readonly DirectoryManageAction[];
+  close: () => void;
+}) {
+  return actions.map((action) => {
+    const Icon = action.icon;
+    return (
+      <MenuItem
+        key={action.id}
+        onSelect={action.onSelect}
+        close={close}
+        {...(Icon ? { icon: <Icon className="size-4" /> } : {})}
+        {...(action.description ? { className: 'items-start py-2' } : {})}
+      >
+        {action.description ? (
+          <>
+            <span className="block truncate">{action.label}</span>
+            <span className="block whitespace-normal text-xs text-muted-foreground">
+              {action.description}
+            </span>
+          </>
+        ) : (
+          action.label
+        )}
+      </MenuItem>
+    );
+  });
+}
+
+/**
+ * The Add menu. Given more than one group it labels each, because two kinds
+ * can offer an action with the same name ("Create with AGI" for a skill and
+ * for a plugin) and only the group says which one it is.
+ */
+export function DirectoryAddMenu({
+  actions = [],
+  groups,
+}: {
+  actions?: readonly DirectoryManageAction[];
+  groups?: readonly DirectoryAddMenuGroup[];
+}) {
+  const filled = (groups ?? []).filter((group) => group.actions.length > 0);
+  const all = groups ? filled.flatMap((group) => group.actions) : actions;
+  if (all.length === 0) return null;
+  const describedActions = all.some((action) => action.description);
+  const labelled = filled.length > 1;
+  return (
+    <Menu
+      align="end"
+      {...(describedActions ? { menuClassName: 'w-72 max-w-[calc(100vw-2rem)]' } : {})}
+      trigger={({ open, toggle }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          className={cn(DIRECTORY_MENU_TRIGGER, 'min-h-8', DIRECTORY_FOCUS_RING)}
+        >
+          <Plus aria-hidden className="size-3.5" />
+          {DIRECTORY_ADD_MENU_LABEL}
+          <ChevronDown aria-hidden className="size-3.5" />
+        </button>
+      )}
+    >
+      {({ close }) =>
+        labelled ? (
+          filled.map((group, index) => (
+            <div key={group.id} role="group" aria-labelledby={`directory-add-${group.id}`}>
+              {index > 0 ? <MenuSeparator /> : null}
+              <p
+                id={`directory-add-${group.id}`}
+                className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground"
+              >
+                {group.label}
+              </p>
+              <AddMenuItems actions={group.actions} close={close} />
+            </div>
+          ))
+        ) : (
+          <AddMenuItems actions={all} close={close} />
+        )
+      }
+    </Menu>
+  );
+}
+
 export function DirectoryManageView({
   section,
   view,
@@ -123,6 +219,7 @@ export function DirectoryManageView({
   busyId,
   status,
   headerActions,
+  embeddedQuery,
 }: {
   section: DirectorySectionKey;
   view: DirectoryManageSection;
@@ -132,8 +229,12 @@ export function DirectoryManageView({
   busyId?: string | null;
   status?: ReactNode;
   headerActions?: ReactNode;
+  /** The host's search text; the view then draws no heading or search field of its own. */
+  embeddedQuery?: string;
 }) {
-  const [query, setQuery] = useState('');
+  const [ownQuery, setQuery] = useState('');
+  const embedded = embeddedQuery !== undefined;
+  const query = embedded ? embeddedQuery : ownQuery;
   const columns = DIRECTORY_MANAGE_COLUMNS[section];
   const trailing = columns.filter(
     (column): column is Exclude<DirectoryManageColumn, 'name'> => column !== 'name',
@@ -144,7 +245,6 @@ export function DirectoryManageView({
     [view.rows, needle],
   );
   const actions = view.actions ?? [];
-  const describedActions = actions.some((action) => action.description);
   const grouped = useMemo(() => groupRows(rows, view.groups), [rows, view.groups]);
   const switchable = onSetEnabled !== undefined && rows.some((row) => row.enabled !== undefined);
 
@@ -237,78 +337,38 @@ export function DirectoryManageView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-h4 text-foreground">{DIRECTORY_SECTION_LABELS[section]}</h2>
+      <div className={cn('flex items-start justify-between gap-3', embedded && 'justify-end')}>
+        {embedded ? null : (
+          <h2 className="text-h4 text-foreground">{DIRECTORY_SECTION_LABELS[section]}</h2>
+        )}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <button type="button" onClick={onBrowse} className={DIRECTORY_CREATE_BUTTON}>
             {DIRECTORY_BROWSE_LABEL}
           </button>
-          {actions.length > 0 ? (
-            <Menu
-              align="end"
-              {...(describedActions ? { menuClassName: 'w-72 max-w-[calc(100vw-2rem)]' } : {})}
-              trigger={({ open, toggle }) => (
-                <button
-                  type="button"
-                  onClick={toggle}
-                  aria-expanded={open}
-                  aria-haspopup="menu"
-                  className={cn(DIRECTORY_MENU_TRIGGER, 'min-h-8', DIRECTORY_FOCUS_RING)}
-                >
-                  <Plus aria-hidden className="size-3.5" />
-                  {DIRECTORY_ADD_MENU_LABEL}
-                  <ChevronDown aria-hidden className="size-3.5" />
-                </button>
-              )}
-            >
-              {({ close }) =>
-                actions.map((action) => {
-                  const Icon = action.icon;
-                  return (
-                    <MenuItem
-                      key={action.id}
-                      onSelect={action.onSelect}
-                      close={close}
-                      {...(Icon ? { icon: <Icon className="size-4" /> } : {})}
-                      {...(action.description ? { className: 'items-start py-2' } : {})}
-                    >
-                      {action.description ? (
-                        <>
-                          <span className="block truncate">{action.label}</span>
-                          <span className="block whitespace-normal text-xs text-muted-foreground">
-                            {action.description}
-                          </span>
-                        </>
-                      ) : (
-                        action.label
-                      )}
-                    </MenuItem>
-                  );
-                })
-              }
-            </Menu>
-          ) : null}
+          <DirectoryAddMenu actions={actions} />
           {headerActions}
         </div>
       </div>
 
-      <div className="relative">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
-          aria-label={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
-          className={cn(
-            'h-10 w-full rounded-lg border border-border bg-background ps-9 pe-3 text-sm text-foreground placeholder:text-muted-foreground',
-            DIRECTORY_FOCUS_RING,
-          )}
-        />
-      </div>
+      {embedded ? null : (
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
+            aria-label={DIRECTORY_SEARCH_PLACEHOLDERS[section]}
+            className={cn(
+              'h-10 w-full rounded-lg border border-border bg-background ps-9 pe-3 text-sm text-foreground placeholder:text-muted-foreground',
+              DIRECTORY_FOCUS_RING,
+            )}
+          />
+        </div>
+      )}
 
       {status}
 

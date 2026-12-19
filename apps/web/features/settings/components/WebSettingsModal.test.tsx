@@ -328,9 +328,23 @@ async function settleParentConnectorState() {
   });
 }
 
-function openConnectorsSection() {
+function openPluginsKind(kind: 'Connectors' | 'Skills') {
   const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
-  fireEvent.click(within(nav).getByRole('button', { name: 'Connectors' }));
+  fireEvent.click(within(nav).getByRole('button', { name: 'Plugins' }));
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: kind }),
+  );
+}
+
+function openConnectorsSection() {
+  openPluginsKind('Connectors');
+}
+
+function expectNoCustomConnectorAdd() {
+  const add = screen.queryByRole('button', { name: /^Add$/ });
+  if (add) fireEvent.click(add);
+  expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
+  if (add) fireEvent.click(add);
 }
 
 describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
@@ -349,7 +363,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(await screen.findByText('Connected')).toBeTruthy();
   });
 
-  // The Connectors nav row carries a red count badge for connectors needing
+  // The Plugins nav row carries a red count badge for connectors needing
   // reauthorization (title/aria-label explain the count), but nothing named
   // which connector it was about once you opened the panel it points at.
   it('names the connector a reconnect badge is about, on its own card', async () => {
@@ -362,12 +376,17 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     await settleParentConnectorState();
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
-    const connectorsNavButton = within(nav)
+    const pluginsNavButton = within(nav)
       .getByTitle('1 connector needs to be reconnected')
       .closest('button')!;
-    expect(connectorsNavButton).toHaveTextContent('Connectors');
+    expect(pluginsNavButton).toHaveTextContent('Plugins');
 
-    fireEvent.click(connectorsNavButton);
+    fireEvent.click(pluginsNavButton);
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Show' })).getByRole('button', {
+        name: 'Connectors',
+      }),
+    );
 
     expect(await screen.findByRole('button', { name: 'Notion' })).toBeTruthy();
     expect(await screen.findByText('Needs to be reconnected.')).toBeTruthy();
@@ -431,9 +450,10 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /^Add$/ }));
     expect(await screen.findByRole('menuitem', { name: 'Add custom connector' })).toBeTruthy();
-    expect(await screen.findByRole('menuitem', { name: 'Browse connectors' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(await screen.findByPlaceholderText('Search connectors')).toBeTruthy();
+    expect(
+      await screen.findByPlaceholderText('Search plugins, connectors and skills'),
+    ).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(await screen.findByRole('button', { name: 'Notion' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Connect Notion' })).toBeNull();
@@ -673,7 +693,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     expect(trigger).toBeTruthy();
   });
 
-  it('opens the real tri-state tool permissions dialog and persists a change to the API', async () => {
+  it('expands the real tri-state tool permissions inline and persists a change to the API', async () => {
     const fetchMock = stubFetch({
       installations: [{ installation_id: 42, created_at: '2026-06-01T00:00:00Z' }],
     });
@@ -683,10 +703,12 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     const patient = { timeout: 5_000 };
     fireEvent.click(await screen.findByRole('button', { name: 'GitHub' }, patient));
+    const settingsDialog = screen.getByRole('dialog');
     fireEvent.click(await screen.findByRole('button', { name: /Tool permissions/ }, patient));
 
-    const dialog = await screen.findByRole('dialog', undefined, patient);
-    expect(within(dialog).getByText('GitHub - Tool Permissions')).toBeTruthy();
+    expect(screen.getAllByRole('dialog')).toEqual([settingsDialog]);
+    const dialog = within(settingsDialog).getByRole('region', { name: 'Tool permissions' });
+    await within(dialog).findByText('get_pull_request_diff', undefined, patient);
     expect(within(dialog).getByText('get_pull_request_diff')).toBeTruthy();
     expect(within(dialog).getByText('post_issue_comment')).toBeTruthy();
     expect(within(dialog).getByText('post_pull_request_review')).toBeTruthy();
@@ -710,7 +732,7 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
         }),
       );
     });
-    // Renders the whole modal and a dialog, with three 5s waits: 5s overall is too tight under load.
+    // Renders the whole modal and the inline panel, with 5s waits: 5s overall is too tight under load.
   }, 20_000);
 
   it('names an expired session instead of blaming the network when connectors 401', async () => {
@@ -764,11 +786,16 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
     fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
-    fireEvent.click(within(nav).getByRole('button', { name: 'Skills' }));
+    // Plugins opens on All, whose Your plugins list is the second skills load.
+    fireEvent.click(within(nav).getByRole('button', { name: 'Plugins' }));
 
     expect(await screen.findByText('Skills are unavailable right now.')).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]!);
+    await waitFor(() => expect(screen.queryByText('Skills are unavailable right now.')).toBeNull());
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Skills' }),
+    );
 
     fireEvent.click((await screen.findAllByRole('button', { name: 'Browse' }))[0]!);
     expect(await screen.findByText('/fixture-reviewed-skill')).toBeTruthy();
@@ -823,7 +850,6 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add' }));
     expect(await screen.findByRole('menuitem', { name: /^Create a skill/ })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: /^Create with AGI/ })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: /^Add from the catalog/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
@@ -836,13 +862,11 @@ describe('WebSettingsModal connectors adapter (honest web semantics)', () => {
     stubFetch({ pluginCatalogFailAttempts: [2] });
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="plugins" />);
     const { fireEvent } = await import('@testing-library/react');
-    fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
     await screen.findByText('GitHub Automation');
 
     const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
     fireEvent.click(within(nav).getByRole('button', { name: 'General' }));
     fireEvent.click(within(nav).getByRole('button', { name: 'Plugins' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
 
     expect(await screen.findByText('The plugin catalog is unavailable right now.')).toBeTruthy();
 
@@ -935,8 +959,7 @@ describe('WebSettingsModal connectors while connectors are coming soon', () => {
     expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
     expect(screen.queryByText('Connectors are unavailable right now')).toBeNull();
 
-    expect(screen.queryByRole('button', { name: /^Add$/ })).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
+    expectNoCustomConnectorAdd();
   }, 15_000);
 });
 
@@ -978,11 +1001,17 @@ describe('WebSettingsModal connectors on a plan that does not include them', () 
       billingPlanCapabilityUpgradeMessage('connectors'),
     );
     expect(within(pane).getByRole('button', { name: 'Upgrade' })).toBeTruthy();
-    expect(within(pane).queryByRole('button', { name: /^Add$/ })).toBeNull();
     expect(within(pane).queryByText('Needs setup')).toBeNull();
+    expectNoCustomConnectorAdd();
 
     fireEvent.click(within(pane).getByRole('button', { name: 'Notion' }));
     fireEvent.click(await within(pane).findByRole('button', { name: 'Disconnect' }));
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      '/api/connectors?connectorId=notion',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    const confirm = await screen.findByRole('alertdialog', { name: 'Disconnect Notion?' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Disconnect' }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
@@ -1002,7 +1031,7 @@ describe('WebSettingsModal connectors on a plan that does not include them', () 
     expect(within(settingsPane()).getByRole('button', { name: 'Upgrade' })).toBeTruthy();
     expect(screen.queryByText('Needs setup')).toBeNull();
     expect(screen.queryByText(/needs credentials this deployment/)).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Add$/ })).toBeNull();
+    expectNoCustomConnectorAdd();
   }, 15_000);
 });
 
@@ -1117,11 +1146,46 @@ it('composes TOTP admission from open and the selected section without changing 
   );
 });
 
+describe('WebSettingsModal merged panes', () => {
+  it.each([
+    ['security', 'Account'],
+    ['referrals', 'Billing'],
+    ['reflect', 'Time and focus'],
+    ['voice', 'General'],
+    ['keyboard', 'General'],
+  ])('opens %s inside %s, marked current, with its block on the pane', (section, entry) => {
+    stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection={section} />);
+
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    expect(within(nav).getByRole('button', { name: entry })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(document.getElementById(`settings-block-${section}`)).not.toBeNull();
+  });
+
+  it('lists the merged sections under no rail entry of their own', () => {
+    stubFetch();
+    render(<WebSettingsModal open onClose={vi.fn()} initialSection="general" />);
+
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    for (const name of ['Security', 'Referrals', 'Reflect', 'Voice', 'Keyboard']) {
+      expect(within(nav).queryByRole('button', { name })).toBeNull();
+    }
+  });
+});
+
 describe('WebSettingsModal keyboard section', () => {
   it('shows the shortcut list when Keyboard is the open settings section', async () => {
     render(<WebSettingsModal open onClose={vi.fn()} initialSection="keyboard" />);
 
     expect(await screen.findByRole('heading', { name: 'Keyboard' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    expect(within(nav).getByRole('button', { name: 'General' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.getByText('Copy last message')).toBeInTheDocument();
     expect(screen.getByText('Send message')).toBeInTheDocument();
   });

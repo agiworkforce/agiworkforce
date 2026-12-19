@@ -195,6 +195,30 @@ describe('useMailSendCapability', () => {
   });
 });
 
+describe('a send the mail account must be reconnected for', () => {
+  it('says so and offers the sign-in that comes back to this chat, instead of a plain retry', async () => {
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: 'mail_reconnect_required', message: 'reconnect' } }, 409),
+    );
+    const outcome = await result.current.send(DRAFT, CARD);
+    expect(outcome.outcome).toBe('reconnect-required');
+    if (outcome.outcome !== 'reconnect-required') throw new Error('expected reconnect');
+
+    const assign = vi.fn();
+    const location = window.location;
+    vi.stubGlobal('location', { ...location, assign, pathname: '/chat/abc', search: '?x=1' });
+    outcome.reconnect?.();
+    expect(assign).toHaveBeenCalledWith(
+      `/api/connectors/oauth/start?connectorId=gmail&returnPath=${encodeURIComponent('/chat/abc?x=1')}`,
+    );
+  });
+});
+
 describe('MessageMailSendScope', () => {
   function Probe({ onScope }: { onScope: (value: EmailSendCapability | null) => void }) {
     onScope(useContext(EmailSendContext));

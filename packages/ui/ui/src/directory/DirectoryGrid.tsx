@@ -57,7 +57,13 @@ function Monogram({ entry, iconSize }: { entry: DirectoryEntry; iconSize: string
   );
 }
 
-function EntryIcon({ entry, compact = false }: { entry: DirectoryEntry; compact?: boolean }) {
+export function EntryIcon({
+  entry,
+  compact = false,
+}: {
+  entry: DirectoryEntry;
+  compact?: boolean;
+}) {
   const [iconFailed, setIconFailed] = useState(false);
   const iconSize = compact ? QUICK_ADD_ICON_SIZE : ENTRY_ICON_SIZE;
   if (entry.slashName) return null;
