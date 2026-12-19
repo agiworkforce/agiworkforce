@@ -142,7 +142,7 @@ describe('SettingsModal nav (web IA)', () => {
 
     expect(dialog.getAttribute('aria-labelledby')).toBeTruthy();
     expect(dialog.className).toContain('roomy:flex-row');
-    expect(nav.className).toContain('roomy:w-[220px]');
+    expect(nav.className).toContain('roomy:w-56');
     expect(screen.getByRole('searchbox', { name: 'Search settings' })).toBeTruthy();
     expect(dialog.querySelector('#settings-pane')?.tagName).toBe('SECTION');
   });
@@ -1619,6 +1619,8 @@ describe('the combined Plugins pane', () => {
   it('sizes the desktop modal to the 64rem container, capped by the viewport', () => {
     renderModal();
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    const pane = dialog.querySelector('#settings-pane > div');
+    expect(pane?.className).toBe('w-full');
     expect(dialog.className).toContain('roomy:w-5xl');
     expect(dialog.className).toContain('roomy:max-w-[96vw]');
     expect(dialog.className).toContain('roomy:h-[min(90vh,800px)]');
