@@ -166,6 +166,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { recordManagedAutoMemoryTurn } from '@/lib/services/managed-auto-memory-service';
 import { settleFreeTrialRequest } from '@/lib/services/free-trial-service';
 import { servedOnIsolatedPromotionCredential } from '@/lib/server/free-model-promotion';
+import { mcpSkillsForTurn, offerMcpSkillsToTurn } from './lib/mcp-skill-offer';
 
 /** Current Vercel Hobby maximum for the request-scoped managed agent stream. */
 export const maxDuration = 300;
@@ -956,6 +957,12 @@ async function dispatchChatCompletions(
       agentAllowsConnector(processed.agentTurn?.config ?? null, tool.serverId),
     );
     const mcpTools = [...operatorTools, ...connectorTools];
+    // Skills over MCP: what the offered connectors publish, told to the model
+    // before either transport starts so both carry the same request.
+    offerMcpSkillsToTurn(
+      processed.llmRequest,
+      mcpSkillsForTurn(connectorCatalog.skills, connectorTools, processed.googleUserData === true),
+    );
 
     // A provider-native search runs inside the provider's own turn, so it never
     // reaches the tool loop as a call and cannot be gated there. When the
