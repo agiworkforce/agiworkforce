@@ -28,7 +28,7 @@ const {
   mockGetUserScopedDb: vi.fn(),
   mockVerifyToken: vi.fn(),
   mockNeonExecute: vi.fn(async () => 1),
-  mockNeonQuery: vi.fn(async () => [] as Record<string, unknown>[]),
+  mockNeonQuery: vi.fn(async (..._args: unknown[]) => [] as Record<string, unknown>[]),
   mockEmitIdentitySecurityEvent: vi.fn(async (..._args: unknown[]) => ({
     level: 'none',
     signals: [] as string[],
@@ -530,6 +530,31 @@ describe('/api/settings/sessions', () => {
       );
     });
 
+    it('stops push to the phone of a session it ends for age, and to no other', async () => {
+      mockGetSessionList.mockResolvedValue({
+        data: [
+          session('sess_current'),
+          session('sess_ancient', { createdAt: Date.now() - 400 * DAY_MS }),
+        ],
+        totalCount: 2,
+      });
+
+      const response = await GET(
+        new Request('http://localhost:3000/api/settings/sessions') as never,
+      );
+
+      expect(response.status).toBe(200);
+      const pushStatements = mockNeonQuery.mock.calls.filter(([sql]) =>
+        /mobile_devices|web_push_subscriptions/.test(String(sql)),
+      );
+      expect(pushStatements).toEqual([
+        [
+          expect.stringContaining('identity_session_id = any($2::text[])'),
+          ['user-1', ['sess_ancient']],
+        ],
+      ]);
+    });
+
     it('counts a desktop session handed on from a browser sign-in from that sign-in', async () => {
       const handedOnAt = Date.now() - DAY_MS;
       const browserStartedAt = Date.now() - 10 * DAY_MS;
@@ -712,6 +737,57 @@ describe('/api/settings/sessions', () => {
       expect(await response.json()).toMatchObject({ currentSessionRevoked: true, revokedCount: 2 });
       expect(mockNeonQuery).toHaveBeenCalledWith(expect.stringContaining('device_refresh_tokens'), [
         'user-1',
+      ]);
+    });
+
+    it('stops push to every phone and browser once every session has ended', async () => {
+      mockGetSessionList
+        .mockResolvedValueOnce({
+          data: [session('sess_current'), session('sess_other')],
+          totalCount: 2,
+        })
+        .mockResolvedValue({ data: [session('sess_current')], totalCount: 1 });
+
+      const response = await DELETE(revokeAllRequest());
+
+      expect(response.status).toBe(200);
+      const statements = mockNeonQuery.mock.calls.map(([sql, params]) => ({
+        sql: String(sql),
+        params,
+      }));
+      expect(statements).toContainEqual({
+        sql: expect.stringMatching(/update public\.mobile_devices\s+set push_token = null/),
+        params: ['user-1'],
+      });
+      expect(statements).toContainEqual({
+        sql: expect.stringMatching(
+          /delete from public\.web_push_subscriptions\s+where user_id = \$1/,
+        ),
+        params: ['user-1'],
+      });
+    });
+
+    it('stops push only to the phones whose sessions ended when the sweep could not finish', async () => {
+      mockGetSessionList.mockResolvedValue({
+        data: [session('sess_current'), session('sess_gone'), session('sess_stuck')],
+        totalCount: 3,
+      });
+      mockRevokeSession.mockImplementation(async (id: string) => {
+        if (id === 'sess_stuck') throw providerError(500);
+        return { status: 'revoked' };
+      });
+
+      const response = await DELETE(revokeAllRequest());
+
+      expect(response.status).toBe(502);
+      const pushStatements = mockNeonQuery.mock.calls.filter(([sql]) =>
+        /mobile_devices|web_push_subscriptions/.test(String(sql)),
+      );
+      expect(pushStatements).toEqual([
+        [
+          expect.stringContaining('identity_session_id = any($2::text[])'),
+          ['user-1', ['sess_gone']],
+        ],
       ]);
     });
 

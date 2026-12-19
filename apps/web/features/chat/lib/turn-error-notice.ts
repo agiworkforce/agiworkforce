@@ -158,6 +158,8 @@ export type IncompleteTurnCause =
   | 'timeBudget'
   | 'emptyResponse';
 
+const STREAM_INTERRUPTED_CODE = 'stream_interrupted';
+
 /**
  * One row per failure a turn can end on, because a reader who cannot tell an
  * attachment this model cannot read from a conversation that outgrew its
@@ -169,7 +171,7 @@ export const INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE: Readonly<Record<string, Incomp
   provider_rate_limited: 'rateLimit',
   provider_quota_exhausted: 'rateLimit',
   free_allowance_exhausted: 'sharedFreeAllowance',
-  stream_interrupted: 'interrupted',
+  [STREAM_INTERRUPTED_CODE]: 'interrupted',
   agent_time_budget_reached: 'timeBudget',
   provider_overloaded: 'providerOutage',
   provider_unreachable: 'providerOutage',
@@ -330,6 +332,23 @@ export function incompleteTurnNoticeMessage(message: TurnMessage | undefined | n
 
 function causeMessage(cause: IncompleteTurnCause): string {
   return translateUi('errors', `turn.cause.${cause}`, INCOMPLETE_TURN_MESSAGE_BY_CAUSE[cause]);
+}
+
+/**
+ * A turn the server saved as cut short, read back after this client's own
+ * connection dropped. Nobody here pressed Stop, so it is a failure with Retry,
+ * never the Stop notice.
+ */
+export function interruptedTurnFailure(content: string): {
+  message: string;
+  code: string;
+  retryable: true;
+} {
+  return {
+    message: causeMessage(hasVisibleContent(content) ? 'interrupted' : 'emptyResponse'),
+    code: STREAM_INTERRUPTED_CODE,
+    retryable: true,
+  };
 }
 
 const IMAGE_GENERATION_FAILED_MESSAGE =

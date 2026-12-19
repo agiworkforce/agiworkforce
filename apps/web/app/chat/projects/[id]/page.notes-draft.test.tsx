@@ -6,6 +6,7 @@ type ScanModule0 = typeof import('@/features/projects');
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useParams: () => ({ id: 'project-1' }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@shared/components/layout/WebAppShell', async (importOriginal) => ({

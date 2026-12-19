@@ -127,6 +127,11 @@ describe('shared knowledge capacity keeps the admitted workspace', () => {
   ) {
     const organizationId = options.organizationId === undefined ? ORG : options.organizationId;
     const query = vi.fn(async (sql: string, parameters: unknown[]) => {
+      if (sql.includes('from user_projects p') && sql.includes('organization_shared_projects s')) {
+        expect(sql).toContain(READABLE_PROJECT_SCOPE_SQL);
+        expect(parameters).toEqual([SHARED_PROJECT, 'member-1', organizationId]);
+        return [{ id: SHARED_PROJECT, user_id: 'owner-1', is_archived: options.archived ?? false }];
+      }
       if (sql.includes('from user_projects') && sql.includes('user_id = $2')) {
         expect(parameters).toEqual([SHARED_PROJECT, 'member-1', organizationId]);
         expect(sql).toContain('organization_id is not distinct from $3::uuid');
@@ -148,12 +153,6 @@ describe('shared knowledge capacity keeps the admitted workspace', () => {
         }
         return [{ project_id: SHARED_PROJECT }];
       }
-      if (sql.includes('from user_projects')) {
-        expect(parameters).toEqual([SHARED_PROJECT, ORG]);
-        expect(sql).toContain('organization_id is not distinct from $2::uuid');
-        expect(sql).toContain('deleted_at is null');
-        return [{ id: SHARED_PROJECT, is_archived: options.archived ?? false }];
-      }
       if (sql.includes('from project_knowledge_files')) {
         expect(sql).toContain('deleted_at is null');
         expect(sql).toContain('superseded_at is null');
@@ -164,7 +163,8 @@ describe('shared knowledge capacity keeps the admitted workspace', () => {
           ];
         }
         expect(sql).toContain('checksum_sha256 = $2');
-        expect(parameters).toEqual([SHARED_PROJECT, metadata.checksumSha256]);
+        expect(sql).toContain('owner_project.user_id = $3');
+        expect(parameters).toEqual([SHARED_PROJECT, metadata.checksumSha256, 'owner-1']);
         return options.duplicate ? [{ id: 'existing-file', file_name: 'existing.txt' }] : [];
       }
       throw new Error(`Unexpected capacity SQL: ${sql}`);
@@ -188,6 +188,7 @@ describe('shared knowledge capacity keeps the admitted workspace', () => {
     await expect(checkProjectKnowledgeCapacity(scope, metadata)).resolves.toEqual({
       status: 'ready',
       planTier: 'free',
+      projectOwnerUserId: 'owner-1',
     });
 
     expect(query).toHaveBeenCalledWith(
@@ -215,7 +216,7 @@ describe('shared knowledge capacity keeps the admitted workspace', () => {
     await expect(checkProjectKnowledgeCapacity(scope, metadata)).rejects.toMatchObject({
       statusCode: 404,
     });
-    expect(query).toHaveBeenCalledTimes(2);
+    expect(query).toHaveBeenCalledTimes(1);
     expect(mockSavedWorkspace).not.toHaveBeenCalled();
     expect(mockPermissions).not.toHaveBeenCalled();
     expect(mockStorageAllowance).not.toHaveBeenCalled();
@@ -268,6 +269,7 @@ describe('shared knowledge capacity keeps the admitted workspace', () => {
     await expect(checkProjectKnowledgeCapacity(scope, metadata)).resolves.toEqual({
       status: 'ready',
       planTier: 'free',
+      projectOwnerUserId: 'owner-1',
     });
   });
 

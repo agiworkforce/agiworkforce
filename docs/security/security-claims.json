@@ -815,6 +815,149 @@
       ]
     },
     {
+      "id": "proxy-refusals-flow-through-cached-decision",
+      "section": "1.6 Sandbox limits",
+      "kind": "prose",
+      "sentence": "**Revocation reaches a running session within a bounded window, not at once.** For a harness session served through the provider proxy, every refusal `evaluateManagedComputeAccess` returns (the subscription or enterprise billing hold, the workspace's managed-compute policy, its Code feature switch, a spend limit) flows through the proxy's cached decision.",
+      "implementation": [
+        "apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.ts#readCachedProviderProxyAccess",
+        "apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.ts#evaluateManagedComputeAccess",
+        "apps/web/lib/e2b/provider-proxy-access-cache.ts#writeCachedProviderProxyAccess"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.test.ts",
+          "name": "refuses a proxied call when the workspace has turned Code off (WEB-CODE-SESSION-AUXILIARY-POLICY-01)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.test.ts",
+          "name": "skips the subscription and gate database reads when a cached allow decision exists"
+        }
+      ]
+    },
+    {
+      "id": "proxy-allow-cache-window-is-thirty-seconds",
+      "section": "1.6 Sandbox limits",
+      "kind": "prose",
+      "sentence": "The proxy trusts an allowed decision for up to 30 s from when it was written (`CACHE_TTL_SECONDS` in `apps/web/lib/e2b/provider-proxy-access-cache.ts`, a key-value TTL, or a per-instance entry without a store), and a revocation does not clear it, so new calls can be served for up to 30 s after an administrator or billing change.",
+      "implementation": ["apps/web/lib/e2b/provider-proxy-access-cache.ts#CACHE_TTL_SECONDS"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/provider-proxy-access-cache.test.ts",
+          "name": "trusts an allowed decision for 30 s from when it was written, then asks again"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/provider-proxy-access-cache.test.ts",
+          "name": "writes a key-value entry that expires after 30 s"
+        }
+      ]
+    },
+    {
+      "id": "proxy-never-caches-a-refusal",
+      "section": "1.6 Sandbox limits",
+      "kind": "prose",
+      "sentence": "A refused decision is never cached.",
+      "implementation": [
+        "apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.ts#invalidateCachedProviderProxyAccess"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.test.ts",
+          "name": "refuses a proxied call the gate denies, in the provider error shape, without forwarding upstream"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/provider-proxy-access-cache.test.ts",
+          "name": "forgets an entry once a refusal invalidates it"
+        }
+      ]
+    },
+    {
+      "id": "github-code-work-refuses-unreadable-rule",
+      "section": "1.6 Sandbox limits",
+      "kind": "prose",
+      "sentence": "A rule that cannot be read refuses.",
+      "implementation": [
+        "apps/web/lib/services/github-code-access.ts#authorizeGitHubCodeWork",
+        "apps/web/lib/services/cloud-code-agent-service.ts#cloudCodeTurnSwitchedOff"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-github-task.test.ts",
+          "name": "opens no session when managed-compute access cannot be read"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/github/webhook/__tests__/actor-gates.test.ts",
+          "name": "does not review when managed-compute access cannot be read"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-github-task.test.ts",
+          "name": "opens no session when the operator switches cannot be read"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-turn-switch.test.ts",
+          "name": "reads closed when the operator switches cannot be read"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/github-code-access.test.ts",
+          "name": "refuses by throwing when the active workspace cannot be resolved"
+        }
+      ]
+    },
+    {
+      "id": "github-code-replies-carry-no-refusal-reason",
+      "section": "1.6 Sandbox limits",
+      "kind": "prose",
+      "sentence": "Replies on GitHub are fixed sentences, never a refusal's reason or an error's message, which can name billing state, an administrator's wording, an operator's lockdown or a plan's limits on a thread that may be public.",
+      "implementation": [
+        "apps/web/lib/services/cloud-code-github-task.ts#TASK_COPY",
+        "apps/web/app/api/github/webhook/route.ts#REVIEW_COPY_NO_PLAN",
+        "apps/web/lib/services/cloud-code-github-task.ts#userFacingFailure"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-github-task.test.ts",
+          "name": "replies to a workspace Code refusal without the administrator's wording"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-github-task.test.ts",
+          "name": "opens no session where the workspace turned Code off, and keeps the reason off GitHub"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/github/webhook/__tests__/actor-gates.test.ts",
+          "name": "does not review on a mention where the workspace turned Code off, and posts no reason"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-github-task.test.ts",
+          "name": "posts no operator lockdown text when the turn's switch read refuses it"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-github-task.test.ts",
+          "name": "posts a fixed sentence when opening the session throws a limit error"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-code-github-task.test.ts",
+          "name": "posts no final message that quotes a switch which closed during the turn"
+        }
+      ]
+    },
+    {
       "id": "oauth-registry-ships-no-providers",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",

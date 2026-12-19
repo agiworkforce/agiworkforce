@@ -210,6 +210,93 @@ describe('stream envelope consumption', () => {
     expect(seen.some((url) => url.includes('/resume/stream'))).toBe(true);
   });
 
+  function resumeFinish(delta: Record<string, unknown>, finishReason: string) {
+    return () => {
+      const response = sseResponse(
+        `data: ${JSON.stringify({
+          choices: [{ delta, finish_reason: finishReason }],
+        })}\n\ndata: [DONE]\n\n`,
+      );
+      response.headers.set('X-AGI-Stream-Truncation', 'stream_cancelled');
+      return response;
+    };
+  }
+
+  async function sendDroppedTurn(): Promise<void> {
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('answer me', { conversationId: CONVERSATION.id });
+    });
+  }
+
+  it('ends a turn the server saved as cut short as a failure with its reason, never as a Stop', async () => {
+    useChatStore.setState({
+      activeConversationId: CONVERSATION.id,
+      conversations: [CONVERSATION],
+    });
+    routeFetch({
+      completion: () => droppedSseResponse(envelopedEvent('The first half. ', 1)),
+      resume: resumeFinish({}, 'error'),
+    });
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('answer me', { conversationId: CONVERSATION.id });
+    });
+
+    const message = assistantMessage();
+    expect(message?.content).toBe('The first half. ');
+    expect(message?.metadata?.finishReason).not.toBe('stopped');
+    expect(message?.metadata?.finishReason).toBe('error');
+    expect(message?.metadata?.streamError).toMatchObject({
+      code: 'stream_interrupted',
+      retryable: true,
+      message: 'The response was interrupted; what arrived is kept.',
+    });
+  });
+
+  it('shows the failure the server stored for a resumed partial answer, not a generic interruption', async () => {
+    useChatStore.setState({
+      activeConversationId: CONVERSATION.id,
+      conversations: [CONVERSATION],
+    });
+    const stored = {
+      message: 'The provider is overloaded right now. Try again in a moment.',
+      code: 'provider_overloaded',
+      retryable: true,
+      requestId: 'req-stored',
+    };
+    routeFetch({
+      completion: () => droppedSseResponse(envelopedEvent('The first half. ', 1)),
+      resume: resumeFinish({ x_stream_error: stored }, 'error'),
+    });
+
+    await sendDroppedTurn();
+
+    const message = assistantMessage();
+    expect(message?.content).toBe('The first half. ');
+    expect(message?.metadata?.finishReason).toBe('error');
+    expect(message?.metadata?.streamError).toEqual(stored);
+  });
+
+  it('keeps a turn stopped from another tab a Stop when this tab resumes it', async () => {
+    useChatStore.setState({
+      activeConversationId: CONVERSATION.id,
+      conversations: [CONVERSATION],
+    });
+    routeFetch({
+      completion: () => droppedSseResponse(envelopedEvent('The first half. ', 1)),
+      resume: resumeFinish({}, 'stopped'),
+    });
+
+    await sendDroppedTurn();
+
+    const message = assistantMessage();
+    expect(message?.content).toBe('The first half. ');
+    expect(message?.metadata?.finishReason).toBe('stopped');
+    expect(message?.metadata?.streamError).toBeUndefined();
+  });
+
   it('resumes a sequence gap from the last contiguous character instead of duplicating its tail', async () => {
     useChatStore.setState({
       activeConversationId: CONVERSATION.id,

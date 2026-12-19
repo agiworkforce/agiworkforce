@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   deleteConversation: vi.fn(async (_id: string) => true),
+  updateConversation: vi.fn(async (_id: string, _updates: { archived?: boolean }) => true),
   conversations: [] as Array<{ id: string; title: string }>,
 }));
 
@@ -13,6 +14,7 @@ vi.mock('@/lib/hooks/useConversations', () => ({
   useConversations: () => ({
     conversations: mocks.conversations,
     deleteConversation: mocks.deleteConversation,
+    updateConversation: mocks.updateConversation,
   }),
 }));
 
@@ -47,6 +49,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.conversations = [];
   mocks.deleteConversation.mockImplementation(async () => true);
+  mocks.updateConversation.mockImplementation(async () => true);
 });
 
 describe('the entry point', () => {
@@ -127,6 +130,87 @@ describe('starting a session', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/unavailable/i);
     expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it('archives the chat it made when the session cannot be started', async () => {
+    const user = userEvent.setup();
+    render(
+      <StudyPage
+        api={api({
+          start: vi.fn(async () => {
+            throw new Error('Study mode is unavailable right now.');
+          }),
+        })}
+        createConversation={vi.fn(async () => '11111111-1111-4111-8111-111111111111')}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText(/eigenvalues/i), 'Eigenvalues');
+    await user.click(screen.getByRole('button', { name: 'Start studying' }));
+
+    await screen.findByRole('alert');
+    expect(mocks.updateConversation).toHaveBeenCalledTimes(1);
+    expect(mocks.updateConversation).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', {
+      archived: true,
+    });
+    expect(mocks.deleteConversation).not.toHaveBeenCalled();
+  });
+
+  it('keeps the start error in view when the chat cannot be archived either', async () => {
+    const user = userEvent.setup();
+    mocks.updateConversation.mockImplementation(async () => false);
+    render(
+      <StudyPage
+        api={api({
+          start: vi.fn(async () => {
+            throw new Error('Study mode is unavailable right now.');
+          }),
+        })}
+        createConversation={vi.fn(async () => '11111111-1111-4111-8111-111111111111')}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText(/eigenvalues/i), 'Eigenvalues');
+    await user.click(screen.getByRole('button', { name: 'Start studying' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/unavailable/i);
+    expect(screen.getByRole('button', { name: 'Start studying' })).toBeEnabled();
+  });
+
+  it('leaves the chat alone when the session started', async () => {
+    const user = userEvent.setup();
+    render(
+      <StudyPage
+        api={api()}
+        createConversation={vi.fn(async () => '11111111-1111-4111-8111-111111111111')}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText(/eigenvalues/i), 'Eigenvalues');
+    await user.click(screen.getByRole('button', { name: 'Start studying' }));
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(mocks.updateConversation).not.toHaveBeenCalled();
+  });
+
+  it('archives nothing when the chat itself could not be made', async () => {
+    const user = userEvent.setup();
+    const studyApi = api();
+    render(
+      <StudyPage
+        api={studyApi}
+        createConversation={vi.fn(async () => {
+          throw new Error('The study conversation could not be created.');
+        })}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText(/eigenvalues/i), 'Eigenvalues');
+    await user.click(screen.getByRole('button', { name: 'Start studying' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be created/i);
+    expect(studyApi.start).not.toHaveBeenCalled();
+    expect(mocks.updateConversation).not.toHaveBeenCalled();
   });
 });
 

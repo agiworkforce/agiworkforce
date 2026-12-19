@@ -311,6 +311,19 @@ async function cloudExecutionRefusal(subject: FlagSubject): Promise<string | nul
   }
 }
 
+/**
+ * Whether the operator switches would refuse a Code turn for this owner now,
+ * read for the same subject the turn reads, so a caller with no client (a
+ * GitHub mention) can decline before it provisions a sandbox or pushes. A
+ * switch that cannot be read counts as closed.
+ */
+export async function cloudCodeTurnSwitchedOff(
+  owner: CloudCodeOwner,
+  planTier: string,
+): Promise<boolean> {
+  return (await cloudExecutionRefusal(codeTurnKillSwitchSubject(owner, planTier))) !== null;
+}
+
 /** Reads the switch again before every call that reaches the workspace. */
 function switchGatedRunner(runner: CloudCodeToolRunner, subject: FlagSubject): CloudCodeToolRunner {
   const gated =
