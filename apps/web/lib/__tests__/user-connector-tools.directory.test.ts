@@ -65,6 +65,7 @@ vi.mock('@/lib/connectors/oauth-registry', () => ({
   isConnectorOAuthSupported: () => false,
   buildConnectorOAuthStartPath: (id: string) =>
     `/api/connectors/oauth/start?connectorId=${encodeURIComponent(id)}`,
+  connectorsSharingOAuthClient: () => [],
 }));
 
 const mockResolveAccessToken = vi.fn();
