@@ -62,8 +62,19 @@ export interface ComposerEditorProps {
   onSubmit?: () => void;
   onAlternateSubmit?: () => void;
   onFocusChange?: (focused: boolean) => void;
-  onPasteDecision?: (decision: ComposerAttachmentPasteDecision) => void;
+  /**
+   * Return false when the host will not take the paste as an attachment; the
+   * clipboard then lands in the editor as ordinary text instead of being lost.
+   */
+  onPasteDecision?: (decision: ComposerAttachmentPasteDecision) => boolean | void;
   onPasteCode?: (paste: ComposerCodePaste) => void;
+  /**
+   * A paste that would take the message past `maxLength`. The editor keeps it
+   * out of the message whole, rather than letting the length limit drop it
+   * without a word, and hands the clipboard text over so the host can say so
+   * and keep it.
+   */
+  onPasteOverflow?: (text: string) => void;
   onDropFiles?: (files: readonly File[]) => void;
   isSlashMenuActive?: () => boolean;
   onSlashMenuKey?: (key: string) => boolean;
