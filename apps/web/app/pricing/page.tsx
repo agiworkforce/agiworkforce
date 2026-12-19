@@ -773,7 +773,7 @@ export default function PricingPage() {
   };
   function comparisonAction(plan: ComparedPlan): PlanComparisonPlan['action'] {
     if (isEnterprisePlanTier(plan)) return { href: '/contact-sales', label: t('contactSalesCta') };
-    if (isFreeBillingPlanTier(plan)) return { href: freeHref, label: t('freeCta') };
+    if (isFreeBillingPlanTier(plan)) return freePlanLink() ?? undefined;
     if (!authInitialized || paymentOverdue || !CHECKOUT_ENABLED) return undefined;
     if (planRelationship(plan) !== 'upgrade' || upgradesWaitlisted) return undefined;
     if (hasActivePaidPlan && accountSubscription?.subscription_source !== 'stripe')
@@ -985,20 +985,23 @@ export default function PricingPage() {
 
   // A paying account does not "start" Free: it leaves a paid plan, which happens in billing
   // (cancel at period end for Stripe, or the store or administrator that owns the plan).
-  function renderFreeAction() {
+  // Null for an account already on Free. The Free card and the comparison table both use it.
+  function freePlanLink(): { href: string; label: string } | null {
     if (user && (hasActivePaidPlan || paymentOverdue)) {
       const stripeOwned =
         !billingPolicyReady || accountSubscription?.subscription_source === 'stripe';
-      return (
-        <Link
-          href={stripeOwned ? '/settings/billing' : billingOwnerPlanActionHref(accountSubscription)}
-          className="agi-tier-cta agi-tier-cta--ghost"
-        >
-          {stripeOwned ? t('freeCtaPaid') : billingOwnerPlanActionLabel(accountSubscription)}
-        </Link>
-      );
+      return {
+        href: stripeOwned ? '/settings/billing' : billingOwnerPlanActionHref(accountSubscription),
+        label: stripeOwned ? t('freeCtaPaid') : billingOwnerPlanActionLabel(accountSubscription),
+      };
     }
-    if (user && billing && isFreeBillingPlanTier(billing.plan)) {
+    if (user && billing && isFreeBillingPlanTier(billing.plan)) return null;
+    return { href: freeHref, label: t('freeCta') };
+  }
+
+  function renderFreeAction() {
+    const link = freePlanLink();
+    if (!link) {
       return (
         <button type="button" className="agi-tier-cta" disabled>
           {t('currentPlan')}
@@ -1006,8 +1009,8 @@ export default function PricingPage() {
       );
     }
     return (
-      <Link href={freeHref} className="agi-tier-cta agi-tier-cta--ghost">
-        {t('freeCta')}
+      <Link href={link.href} className="agi-tier-cta agi-tier-cta--ghost">
+        {link.label}
       </Link>
     );
   }

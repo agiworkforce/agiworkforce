@@ -61,14 +61,18 @@ const TILE_ORDER: readonly PlanHighlightId[] = [
 
 const MAX_TILES = 6;
 
-function count(limit: BillingPlanLimit | undefined): number | null {
-  return typeof limit === 'number' && limit > 0 ? limit : null;
+/** A highlight names a number only when the plan sets a positive one: unlimited, custom and zero say nothing. */
+function positive(enforceable: number | null): number | null {
+  return enforceable !== null && enforceable > 0 ? enforceable : null;
 }
 
 function grew(plan: BillingPlanLimit | undefined, baseline: BillingPlanLimit | undefined): boolean {
   if (plan === undefined) return false;
   if (plan === 'unlimited') return baseline !== 'unlimited';
-  return typeof plan === 'number' && typeof baseline === 'number' && plan > baseline;
+  if (baseline === undefined) return false;
+  const planCount = toEnforceableBillingPlanLimit(plan);
+  const baselineCount = toEnforceableBillingPlanLimit(baseline);
+  return planCount !== null && baselineCount !== null && planCount > baselineCount;
 }
 
 function capabilityHighlight(
@@ -79,7 +83,7 @@ function capabilityHighlight(
   const title = planCapabilityLabel(capability, release);
   const limits = getBillingPlanProductLimits(plan);
   if (capability === 'deep_research') {
-    const reports = count(limits?.monthlyDeepResearch);
+    const reports = positive(toEnforceableBillingPlanLimit(limits?.monthlyDeepResearch));
     return {
       id: capability,
       title,
@@ -88,7 +92,7 @@ function capabilityHighlight(
     };
   }
   if (capability === 'image_generation') {
-    const images = count(limits?.dailyImages);
+    const images = positive(toEnforceableBillingPlanLimit(limits?.dailyImages));
     return {
       id: capability,
       title,
@@ -117,7 +121,7 @@ export function planUpgradeHighlights(
     .map((capability) => capabilityHighlight(capability, plan, release));
 
   if (planIncludesAgiCode(plan) && !planIncludesAgiCode(baseline)) {
-    const sandboxes = count(limits?.maxSandboxes);
+    const sandboxes = positive(toEnforceableBillingPlanLimit(limits?.maxSandboxes));
     items.push({
       id: 'agi_code',
       title: PRODUCT_NAMES.code,
@@ -153,7 +157,7 @@ export function planUpgradeHighlights(
   }
 
   if (limits && baseLimits) {
-    const storage = count(limits.knowledgeStorageBytes);
+    const storage = positive(toEnforceableBillingPlanLimit(limits.knowledgeStorageBytes));
     if (storage !== null && grew(limits.knowledgeStorageBytes, baseLimits.knowledgeStorageBytes)) {
       const size = formatBytes(storage, 0);
       items.push({
@@ -163,7 +167,7 @@ export function planUpgradeHighlights(
         summary: `${size} of file storage`,
       });
     }
-    const chats = count(limits.maxConcurrentTurns);
+    const chats = positive(toEnforceableBillingPlanLimit(limits.maxConcurrentTurns));
     if (chats !== null && grew(limits.maxConcurrentTurns, baseLimits.maxConcurrentTurns)) {
       items.push({
         id: 'concurrent_chats',
@@ -172,7 +176,7 @@ export function planUpgradeHighlights(
         summary: `${formatCount(chats)} chats at once`,
       });
     }
-    const searches = count(limits.dailyWebSearches);
+    const searches = positive(toEnforceableBillingPlanLimit(limits.dailyWebSearches));
     if (searches !== null && grew(limits.dailyWebSearches, baseLimits.dailyWebSearches)) {
       items.push({
         id: 'web_searches',
@@ -181,7 +185,7 @@ export function planUpgradeHighlights(
         summary: `${formatCount(searches)} web searches a day`,
       });
     }
-    const uploads = count(limits.dailyAttachmentUploads);
+    const uploads = positive(toEnforceableBillingPlanLimit(limits.dailyAttachmentUploads));
     if (
       uploads !== null &&
       grew(limits.dailyAttachmentUploads, baseLimits.dailyAttachmentUploads)
