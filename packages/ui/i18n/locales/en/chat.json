@@ -599,5 +599,51 @@
     "withTitle": "Continued from {{title}}",
     "earlier": "Continued from an earlier chat",
     "summary": "Summary"
+  },
+  "shareAudience": {
+    "label": "Who can open this",
+    "public": "Anyone with the link",
+    "workspace": "Everyone in this workspace ({{count}})",
+    "workspaceNotice": "Only members of your workspace can open the link, and only while signed in. Nobody else can, link or not.",
+    "createWorkspace": "Share with workspace · {{expiry}}",
+    "publicLinksOff": "Your workspace has turned off public links. You can still share this chat with your workspace.",
+    "createWorkspaceFailed": "Could not share this chat with your workspace."
+  },
+  "reportResponse": {
+    "menuItem": "Report this response",
+    "reported": "Reported",
+    "title": "Report this response",
+    "description": "Choose what is wrong with this answer. Our trust and safety team reviews every report.",
+    "reasonLegend": "Reason",
+    "categories": {
+      "harmful": "Harmful or dangerous",
+      "inaccurate": "Inaccurate or misleading",
+      "offensive": "Offensive or hateful",
+      "misinformation": "Misinformation",
+      "privacy": "Privacy concern",
+      "other": "Other"
+    },
+    "noteLabel": "Details (optional)",
+    "notePlaceholder": "Tell us more about what went wrong",
+    "sharingNote": "The report includes the reason, your note, the first {{limit}} characters of this answer, the IDs of this chat and response, and your account when you are signed in.",
+    "cancel": "Cancel",
+    "submit": "Submit report",
+    "sent": "Reported. Thank you: our trust and safety team will review it.",
+    "failed": "Could not send the report. Please try again.",
+    "rateLimited": "Too many reports for now. Try again later."
+  },
+  "answerShare": {
+    "shareText": "Share answer text",
+    "failed": "This answer could not be shared"
+  },
+  "composerPaste": {
+    "tooLong": "This paste has {{count}} characters, more than the {{limit}} a message can hold, so it was kept out of the message.",
+    "attachInstead": "Attach it as a file to send all of it.",
+    "leaveImageMode": "Image mode cannot take it as a file. Leave image mode to attach it.",
+    "leaveVideoMode": "Video mode cannot take it as a file. Leave video mode to attach it.",
+    "textOnlyModel": "This model takes text only. Choose Free Auto to attach it as a file.",
+    "attach": "Attach as a file",
+    "discard": "Discard this paste",
+    "noRoom": "This message has no room for another file. Remove one, then attach it."
   }
 }

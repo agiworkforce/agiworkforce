@@ -599,5 +599,51 @@
     "withTitle": "Continuación de {{title}}",
     "earlier": "Continuación de un chat anterior",
     "summary": "Resumen"
+  },
+  "shareAudience": {
+    "label": "Quién puede abrirlo",
+    "public": "Cualquiera con el enlace",
+    "workspace": "Todos en este espacio de trabajo ({{count}})",
+    "workspaceNotice": "Solo los miembros de tu espacio de trabajo pueden abrir el enlace, y solo con la sesión iniciada. Nadie más puede, tenga o no el enlace.",
+    "createWorkspace": "Compartir con el espacio de trabajo · {{expiry}}",
+    "publicLinksOff": "Tu espacio de trabajo ha desactivado los enlaces públicos. Aun así puedes compartir este chat con tu espacio de trabajo.",
+    "createWorkspaceFailed": "No se pudo compartir este chat con tu espacio de trabajo."
+  },
+  "reportResponse": {
+    "menuItem": "Denunciar esta respuesta",
+    "reported": "Denunciada",
+    "title": "Denunciar esta respuesta",
+    "description": "Elige qué falla en esta respuesta. Nuestro equipo de confianza y seguridad revisa cada denuncia.",
+    "reasonLegend": "Motivo",
+    "categories": {
+      "harmful": "Dañina o peligrosa",
+      "inaccurate": "Inexacta o engañosa",
+      "offensive": "Ofensiva o de odio",
+      "misinformation": "Desinformación",
+      "privacy": "Problema de privacidad",
+      "other": "Otro"
+    },
+    "noteLabel": "Detalles (opcional)",
+    "notePlaceholder": "Cuéntanos más sobre lo que salió mal",
+    "sharingNote": "La denuncia incluye el motivo, tu nota, los primeros {{limit}} caracteres de esta respuesta, los ID de este chat y de esta respuesta y tu cuenta si has iniciado sesión.",
+    "cancel": "Cancelar",
+    "submit": "Enviar denuncia",
+    "sent": "Denuncia enviada. Gracias: nuestro equipo de confianza y seguridad la revisará.",
+    "failed": "No se pudo enviar la denuncia. Inténtalo de nuevo.",
+    "rateLimited": "Demasiadas denuncias por ahora. Inténtalo más tarde."
+  },
+  "answerShare": {
+    "shareText": "Compartir texto de la respuesta",
+    "failed": "No se pudo compartir esta respuesta"
+  },
+  "composerPaste": {
+    "tooLong": "Este texto pegado tiene {{count}} caracteres, más de los {{limit}} que admite un mensaje, así que se dejó fuera del mensaje.",
+    "attachInstead": "Adjúntalo como archivo para enviarlo completo.",
+    "leaveImageMode": "El modo imagen no lo admite como archivo. Sal del modo imagen para adjuntarlo.",
+    "leaveVideoMode": "El modo video no lo admite como archivo. Sal del modo video para adjuntarlo.",
+    "textOnlyModel": "Este modelo solo admite texto. Elige Free Auto para adjuntarlo como archivo.",
+    "attach": "Adjuntar como archivo",
+    "discard": "Descartar este texto pegado",
+    "noRoom": "Este mensaje no tiene espacio para otro archivo. Quita uno y luego adjúntalo."
   }
 }
