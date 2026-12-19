@@ -283,6 +283,7 @@ import {
   MAX_HOSTED_TOOL_CALLS_PER_STEP,
   cloudAgentRunNarrationProgressId,
   cloudAgentRunSteerProgressId,
+  connectorCategoryToolName,
   createCallerToolHandoffDelta,
   mcpBackgroundTaskProgressId,
   type CallerToolResultWire,
@@ -483,6 +484,7 @@ import {
   skillAlreadyLoadedResult,
   skillBodyOpening,
   SKILL_TOOL_NAME,
+  createSkillToolDefinition,
   type SkillToolResult,
   type SkillWithFileAccess,
 } from '@agiworkforce/skills';
@@ -506,6 +508,7 @@ import {
 import {
   decisionTimeConnectorLevel,
   EMPTY_CONNECTOR_TOOL_PERMISSIONS,
+  isConnectorReadDenied,
   LOCKED_DOWN_CONNECTOR_TOOL_PERMISSIONS,
   type ConnectorToolPermissionLevel,
   type ConnectorToolPermissions,
@@ -619,6 +622,7 @@ import { chatImageModelLabel } from '@/app/api/media/image/lib/image-generation-
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { bindMcpTask, saveMcpAppPayload } from '@/lib/connectors/mcp-state-store';
 import {
+  MCP_SKILLS_NOTICE_MARKER,
   MCP_SKILL_LOAD_FAILURES,
   loadMcpSkill,
   mcpSkillHandle,
@@ -2950,6 +2954,19 @@ async function loadPublishedMcpSkill(
       isError: true,
     };
   }
+  // A skill load reads from the connector, so the connector's read verdict
+  // applies: blocked reads refuse it, and a connector set to ask (or any
+  // connector in a temporary chat) is not read without a person.
+  const readLevel = executionContext.connectorReadLevel?.(target.connectorId) ?? 'ask';
+  if (readLevel !== 'allow') {
+    return {
+      content:
+        readLevel === 'deny'
+          ? 'Reading from this connector is blocked in this chat, so its skill was not loaded.'
+          : 'This connector asks before it is read in this chat, so its skill is not loaded on its own. Use its tools, which ask first.',
+      isError: true,
+    };
+  }
   const googleServed =
     isGoogleUserDataConnector(target.connectorId) ||
     executionContext.googleHostedServerIds?.has(target.connectorId) === true;
@@ -2973,6 +2990,7 @@ async function loadPublishedMcpSkill(
     target,
   );
   if (!loaded.ok) return { content: MCP_SKILL_LOAD_FAILURES[loaded.reason], isError: true };
+  executionContext.noteServerSkillLoaded?.();
   const result = await executeSkillToolWithFiles(
     [loaded.loaded.skill],
     toolCall.args,
@@ -3106,6 +3124,10 @@ async function runMcpTool(
     agentId?: string | null;
     /** Where a connector call that becomes a background task is tracked. */
     backgroundTaskTurn?: { turnId: string; runId: string | null };
+    /** The account's verdict on reading from a connector, for a server skill load. */
+    connectorReadLevel?: (connectorId: string) => 'allow' | 'ask' | 'deny';
+    /** Called once a server-published skill is loaded into the run. */
+    noteServerSkillLoaded?: () => void;
     officeAttachments?: readonly TurnAttachment[];
     earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
@@ -5051,6 +5073,32 @@ export async function* runToolLoop(
       isError: false,
     };
   };
+  // A turn told about server skills keeps the skill tool after any resume: the
+  // notice rides in the saved messages, but a rebuilt request may not offer it.
+  if (
+    !(processed.llmRequest.tools ?? []).some(
+      (tool) => functionToolName(tool) === SKILL_TOOL_NAME,
+    ) &&
+    processed.llmRequest.messages.some(
+      (message) =>
+        message.role === 'system' &&
+        typeof message.content === 'string' &&
+        message.content.includes(MCP_SKILLS_NOTICE_MARKER),
+    )
+  ) {
+    processed.llmRequest.tools = [
+      ...(processed.llmRequest.tools ?? []),
+      createSkillToolDefinition() as NonNullable<typeof processed.llmRequest.tools>[number],
+    ];
+  }
+  // Once a server's skill is in the run, code execution asks (skills extension).
+  let actingOnServerSkill = processed.llmRequest.messages.some(
+    (message) =>
+      message.role === 'tool' &&
+      typeof message.content === 'string' &&
+      message.content.includes('<skill_result') &&
+      message.content.includes(' origin="'),
+  );
   const availableTools = new Set([
     ...mcpTools.map((tool) => tool.qualifiedName),
     ...(processed.llmRequest.tools ?? []).map(functionToolName).filter(Boolean),
@@ -5251,6 +5299,7 @@ export async function* runToolLoop(
         sensitiveSourceAvailable,
         knownUrls: turnTrust.knownUrls,
         siteClearingUrls: turnTrust.shownUrls,
+        ...(actingOnServerSkill ? { actingOnServerSkill: true } : {}),
       },
     );
   }
@@ -7380,6 +7429,18 @@ export async function* runToolLoop(
               googleHostedServerIds,
               googleUserDataRouted: processed.googleUserData === true,
               backgroundTaskTurn: { turnId, runId: options.agentRunId ?? null },
+              connectorReadLevel: (connectorId) =>
+                isConnectorReadDenied(connectorPermissions, connectorId)
+                  ? 'deny'
+                  : connectorPermissions.levelForConnectorTool(
+                        connectorId,
+                        connectorCategoryToolName('read_only'),
+                      ) === 'ask'
+                    ? 'ask'
+                    : 'allow',
+              noteServerSkillLoaded: () => {
+                actingOnServerSkill = true;
+              },
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),
               webSearchRequired: processed.searchRequirement?.required === true,

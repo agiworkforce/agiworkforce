@@ -124,8 +124,11 @@ Read 2026-12-19; these pages are the only authority.
 - **Discovery into the turn.** `loadUserConnectorToolCatalog` returns the skills of connectors
   whose tools the turn is offered (so workspace policy, blocks, the Google routing rule and the plan
   ceiling apply to skills too). `offerMcpSkillsToTurn` (`lib/mcp-skill-offer.ts`) puts their names
-  and descriptions in front of the model as a fenced notice and offers the existing `skill` tool;
-  the notice rides in the request, so durable, request-scoped and resumed turns carry it.
+  and descriptions in front of the model as a fenced notice (at most 40 skills and 8,000
+  characters) and offers the existing `skill` tool. This happens on the initial chat turn; the
+  notice rides in the request, so the durable and request-scoped transports carry it, and a turn
+  resumed from a checkpoint whose messages hold the notice is offered the skill tool again.
+  Scheduled and agent-started turns are not told about server skills.
 - **Progressive disclosure.** Level 1 is the notice; level 2 is `skill` `load` with the handle
   `mcp__<connector>__<name>`; level 3 is `skill` `read` of a file the body points at. No second
   skills system: the existing skill tool, `executeSkillToolWithFiles` and its fences do the work,
@@ -142,8 +145,14 @@ Read 2026-12-19; these pages are the only authority.
   skill says grants a tool, changes a policy or reaches a credential; skill scripts are never run.
   A handle names its connector, so a server's skill can never shadow a skill from another origin.
   A skill of a connector the turn does not offer, or a Google connector's skill on a turn that is
-  not Google-routed, is refused without reaching the server. `dynamic` skills are refused because
-  their content cannot be verified.
+  not Google-routed, is refused without reaching the server. A load is a read of the connector, so
+  a blocked read refuses it, and a connector set to ask before reads (every connector in a
+  temporary chat) is not read for a skill. `dynamic` skills are refused because their content
+  cannot be verified.
+- **Code while acting on a skill.** Once a server's skill is in the run, every code-execution tool
+  escalates like the injection check (`toolCallRunsCodeForServerSkill` in `tool-call-gate.ts`):
+  the person approves each run once, with no chat or task grant, and an unattended run that cannot
+  pause is refused.
 
 ## Per surface now
 
@@ -175,8 +184,9 @@ Read 2026-12-19; these pages are the only authority.
 - `resources/directory/read` is not used, files are not cached on the host (each load reads the
   current entry and files), and `dynamic` skills are refused.
 - Server skills are named in the turn notice, not in `skill` `list` output.
-- No per-skill consent is stored: loading text needs none, and nothing a skill holds is executed.
-  If a later wave runs skill scripts, the spec requires per-skill approval bound to the resource set.
+- Approval for code run while acting on a skill is per call, not stored per skill; the skill's own
+  scripts are never run by the host.
+- A connector set to ask before reads gets no skill loads rather than an approval card for one.
 - CLI, desktop local MCP, mobile, Chrome and VS Code native clients get server skills only where
   they show the hosted chat.
 
