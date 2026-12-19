@@ -75,7 +75,7 @@ describe('a detached resume keeps its slot until the server finishes it', () => 
         },
       } as unknown as ManagedTurnSlotResult;
     });
-    const caller = { userId: 'user-1', planTier: 'pro' };
+    const caller = { userId: 'user-1', planTier: 'premium' };
     let finishDrain: () => void = () => undefined;
     const drain = new Promise<void>((resolve) => {
       finishDrain = resolve;

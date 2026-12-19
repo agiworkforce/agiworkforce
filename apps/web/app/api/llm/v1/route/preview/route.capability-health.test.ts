@@ -81,7 +81,7 @@ function authenticated(): void {
     ok: true,
     userId: 'user-capability-preview',
     token: 'token-preview',
-    subscription: { plan_tier: 'pro', status: 'active' },
+    subscription: { plan_tier: 'premium', status: 'active' },
   });
   scopedDbMocks.getUserScopedDb.mockResolvedValue({
     db: scopedDbMocks.db,

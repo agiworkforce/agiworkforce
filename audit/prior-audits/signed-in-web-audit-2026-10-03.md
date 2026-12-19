@@ -1,5 +1,7 @@
 # AGI Workforce Signed-In Web Audit, 2026-10-03
 
+> Checked 2026-12-12: still open work, owned by this file and the aggregate row `WEB-SIGNED-IN-AUDIT-2026-10-03` in `audit/registers/known-flaws.md` (18 rows, matching this file). The State column describes the branch at production commit `01bf81b433`; no row was re-verified against current code in this pass.
+
 Status: Current
 Owner: Founder + web lead
 Last updated: 2026-10-03

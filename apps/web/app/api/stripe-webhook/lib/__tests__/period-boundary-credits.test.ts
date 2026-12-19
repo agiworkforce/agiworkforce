@@ -12,9 +12,9 @@ vi.mock('@/lib/logger', () => ({ logger: loggerMocks }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
-  resolvePlanTier: () => 'pro',
-  isValidPlanTier: (tier: string | null | undefined) => tier === 'pro',
-  getTierMapping: () => ({ price_current: { tier: 'pro', interval: 'monthly' } }),
+  resolvePlanTier: () => 'premium',
+  isValidPlanTier: (tier: string | null | undefined) => tier === 'premium',
+  getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -72,7 +72,7 @@ function subscriptionEvent(periodStart: number): Stripe.Subscription {
  */
 function dbWithStoredPeriodStart(
   periodStartSeconds: number,
-  storedPlanTier = 'pro',
+  storedPlanTier = 'premium',
 ): DatabaseAdapter {
   const rowsFor = (sql: string): unknown[] => {
     if (sql.includes('select id, user_id, plan_tier')) {
@@ -123,7 +123,7 @@ describe('credit handling across the billing period boundary', () => {
   });
 
   // BILLING-UPGRADE-RULE-DIVERGES-01: the owner chose the higher plan rank on
-  // every payment path. Team and Pro hold the same monthly allowance, so the
+  // every payment path. Team and Premium hold the same monthly allowance, so the
   // old budget rule read a sideways change at renewal as an upgrade and carried
   // the spent usage into the new period instead of resetting it.
   it('resets usage when a new period starts on a plan of no higher rank with the same allowance', async () => {
@@ -148,7 +148,7 @@ describe('credit handling across the billing period boundary', () => {
       'user_123',
       'row_1',
       'basic',
-      'pro',
+      'premium',
       expect.any(Date),
       expect.any(Date),
       expect.anything(),

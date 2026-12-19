@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 How the Managed Cloud database is reached, scoped and changed, and what it holds. It covers the
 server Postgres that `apps/web` owns; the entity model below is the map of its main tables. The desktop's on-device store is described in `desktop-local-runtime.md`; which
@@ -58,8 +58,8 @@ workspace. The organization binding is a scope selector, never a grant.
 
 ## Entity model
 
-As of 2026-12-05 the chain in `apps/web/db/neon/` runs from 0001 to 0463 and creates roughly 290 tables
-(297 `CREATE TABLE` names counted from the text, less three later dropped). This
+As of 2026-12-12 the chain in `apps/web/db/neon/` runs from 0001 to 0473. The 2026-12-05 count, taken at 0463, was roughly 290 tables
+(297 `CREATE TABLE` names counted from the text, less three later dropped); it was not recounted for 0464 to 0473. This
 section names the families that stay stable as migrations are added; the table-level answer for any one
 store is `docs/architecture/RETENTION_MATRIX.md` (generated, one row per store with its data class, what
 erases it and its maximum age) and the creating migration, found with
@@ -115,14 +115,14 @@ erDiagram
 | Plans, credits and usage | `subscriptions` (0003), `token_credits`, `credit_transactions` (0004), `managed_usage_requests` (0056), Free budget ledger (0440, 0463)                                    | Owner, except the Free budget ledger: platform tables with all `app_rls` privileges revoked (0440:151-163), reached only through `security definer` functions such as `free_usage_admit`; three of its four tables have no owner column. The plan key is a billing catalog key (0442); the catalog is in code |
 | Workspace governance     | `organization_admin_policies` (0076), spend limits (0142, 0436), audit destinations (0143), permission grid (0200), SSO and SCIM (0076, 0083, 0084)                        | Workspace permission; 0144 revokes the scoped role's write on six tables, the others are written by the scoped role under a permission policy (0200)                                                                                                                                                          |
 | Evidence and compliance  | `security_audit_logs` (0014), `enterprise_audit_events` (0076), `consent_records` (0113), `data_rights_requests` (0114), `legal_holds` (0138), `erasure_tombstones` (0103) | Append-only or owner-written; `legal_holds` is write-protected as a governance table (0144); see below                                                                                                                                                                                                        |
-| Platform cost records    | `provider_cost_events`, `cogs_adjustments` (0127)                                                                                                                          | Cross-tenant by design (`CROSS_TENANT_TABLES`, `scripts/check-db-isolation.mjs:1259`); written and read by service code on the unscoped handle; kept with the person detached on erasure                                                                                                                      |
+| Platform cost records    | `provider_cost_events`, `cogs_adjustments` (0127)                                                                                                                          | Cross-tenant by design (`CROSS_TENANT_TABLES`, `scripts/check-db-isolation.mjs`); written and read by service code on the unscoped handle; kept with the person detached on erasure                                                                                                                           |
 | Migration state          | `schema_migrations`, `schema_migration_deployments`                                                                                                                        | Runner only                                                                                                                                                                                                                                                                                                   |
 
 ### Tenancy and the row level security boundary
 
 Every user-owned table is in `scripts/lib/db-isolation-tables.mjs`, which `check:db-isolation` reads; a
 table with a user column but no tenant is declared with its reason in `CROSS_TENANT_TABLES`
-(`scripts/check-db-isolation.mjs:1259`). A table sits in one of five classes.
+(`scripts/check-db-isolation.mjs`). A table sits in one of five classes.
 
 1. **Owner and workspace content** (conversations, projects, memories, artifacts, media, schedules, runs,
    connectors). The policy is `app_row_is_visible(user_id, organization_id)` for reads and

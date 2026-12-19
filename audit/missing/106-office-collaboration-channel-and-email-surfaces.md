@@ -102,24 +102,6 @@ nothing is left.
 - Wave: 5
 - Build on: web, desktop
 
-## S106.20: Channel-based approvals.
-
-- Done when: When an agent needs approval, the request appears in a channel (Slack, Teams or email) and can be approved there.
-- Wave: 5
-- Build on: web, desktop
-
-## S106.22: Channel-specific permissions.
-
-- Done when: Admins or users can set what the agent may do per channel (which channels it may read, post in or act on).
-- Wave: 5
-- Build on: web, desktop
-
-## S106.23: Conversation-to-session mapping.
-
-- Done when: Each channel conversation or thread maps to one persistent agent session, so follow-ups in the thread continue it.
-- Wave: 5
-- Build on: web, desktop
-
 ## S106.25: Native-host and standalone-app handoff.
 
 - Done when: A session started in a host add-in can be opened in the standalone app (and back) with its context.

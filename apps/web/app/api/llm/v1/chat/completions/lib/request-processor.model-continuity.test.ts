@@ -32,7 +32,7 @@ vi.mock('@/lib/services/free-lane/runtime-state-service', () => ({
 import { resolveWebCloudModelRoute } from '@/lib/server/managed-cloud-routing/routing-request';
 
 const AUTO_ALIAS = 'auto';
-const PAID_TIER = 'pro';
+const PAID_TIER = 'premium';
 const CODING_TASK = 'coding';
 const ZERO_COST_USAGE = { estimatedInputTokens: 0, estimatedOutputTokens: 0 };
 const NOW_MS = Date.now();

@@ -69,7 +69,9 @@ vi.mock('../compute-metering', async (importOriginal) => ({
 function entitledTo(planTier: string, entitled = true) {
   return { entitled, subscription: { plan_tier: planTier } } as unknown;
 }
-const resolveEntitlementBundle = vi.fn(async (_db: unknown, _userId: string) => entitledTo('pro'));
+const resolveEntitlementBundle = vi.fn(async (_db: unknown, _userId: string) =>
+  entitledTo('premium'),
+);
 vi.mock('@/lib/services/effective-subscription-service', async (importOriginal) => ({
   ...(await importOriginal<EffectiveSubscriptionServiceModule>()),
   resolveEntitlementBundle: (db: unknown, userId: string) => resolveEntitlementBundle(db, userId),
@@ -95,11 +97,11 @@ interface TestScope {
   releaseByMs?: number;
 }
 
-function scope(conversationId: string, userId = 'user-1', planTier = 'pro'): TestScope {
+function scope(conversationId: string, userId = 'user-1', planTier = 'premium'): TestScope {
   return { tenantId: 'managed-cloud', userId, conversationId, planTier };
 }
 
-function runScope(runId: string, userId = 'user-run', planTier = 'pro'): TestScope {
+function runScope(runId: string, userId = 'user-run', planTier = 'premium'): TestScope {
   return { tenantId: 'managed-cloud', userId, resource: { kind: 'chat_run', id: runId }, planTier };
 }
 
@@ -120,7 +122,7 @@ function codeScope(
     userId: 'user-code',
     resource: { kind: 'code_session', id: codeSessionId },
     networkAccess,
-    planTier: 'pro',
+    planTier: 'premium',
     ...extra,
   };
 }
@@ -369,7 +371,7 @@ describe('getE2BExecutor, run-scoped (no conversationId)', () => {
     expect(executor).not.toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
     expect(reserveSandboxComputeInterval).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user-run', planTier: 'pro' }),
+      expect.objectContaining({ userId: 'user-run', planTier: 'premium' }),
     );
     const opts = (create.mock.calls[0] as unknown[]).at(-1) as {
       metadata: Record<string, string>;
@@ -761,7 +763,7 @@ describe('getE2BExecutor, harness credentials', () => {
       userId: 'user-code',
       conversationId: 'convo-opencode',
       networkAccess: 'trusted',
-      planTier: 'pro',
+      planTier: 'premium',
       templateId: 'opencode',
     });
 
@@ -1170,7 +1172,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
   });
 
   it('creates a fresh sandbox when the user is under the quota', async () => {
-    listedSandboxes = liveSandboxesFor('user-under', getPlanMaxSandboxes('pro') - 1);
+    listedSandboxes = liveSandboxesFor('user-under', getPlanMaxSandboxes('premium') - 1);
     const { getE2BExecutor } = await import('../runtime');
     const executor = await getE2BExecutor(scope('conv-q2', 'user-under'));
     expect(executor).not.toBeNull();
@@ -1178,7 +1180,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
   });
 
   it('refuses a new sandbox (fail-closed) when the user is at the quota', async () => {
-    listedSandboxes = liveSandboxesFor('user-max', getPlanMaxSandboxes('pro'));
+    listedSandboxes = liveSandboxesFor('user-max', getPlanMaxSandboxes('premium'));
     const { getE2BExecutor } = await import('../runtime');
     const executor = await getE2BExecutor(scope('conv-q3', 'user-max'));
     expect(executor).toBeNull();
@@ -1187,7 +1189,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
 
   it('frees the coldest paused slot rather than refusing the turn', async () => {
     listedSandboxes = [
-      ...liveSandboxesFor('user-evict', getPlanMaxSandboxes('pro') - 2, 'running'),
+      ...liveSandboxesFor('user-evict', getPlanMaxSandboxes('premium') - 2, 'running'),
       {
         metadata: { userId: 'user-evict', conversationId: 'conv-cold' },
         sandboxId: 'sbx-cold',
@@ -1213,7 +1215,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
 
   it('never frees a slot by killing the paused agent home, even when it is the coldest', async () => {
     listedSandboxes = [
-      ...liveSandboxesFor('user-home', getPlanMaxSandboxes('pro') - 2, 'running'),
+      ...liveSandboxesFor('user-home', getPlanMaxSandboxes('premium') - 2, 'running'),
       {
         metadata: { userId: 'user-home', agentHome: 'agent-1' },
         sandboxId: 'sbx-home',
@@ -1237,7 +1239,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
   });
 
   it('still refuses when every slot is held by a running sandbox', async () => {
-    listedSandboxes = liveSandboxesFor('user-busy', getPlanMaxSandboxes('pro'), 'running');
+    listedSandboxes = liveSandboxesFor('user-busy', getPlanMaxSandboxes('premium'), 'running');
 
     const { getE2BExecutor } = await import('../runtime');
     const executor = await getE2BExecutor(scope('conv-busy', 'user-busy'));
@@ -1272,11 +1274,11 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(await getE2BExecutor(scope('conv-b', 'user-basic', 'basic'))).toBeNull();
 
     listedSandboxes = liveSandboxesFor('user-max15', getPlanMaxSandboxes('basic'));
-    expect(await getE2BExecutor(scope('conv-m', 'user-max15', 'max_15x'))).not.toBeNull();
+    expect(await getE2BExecutor(scope('conv-m', 'user-max15', 'ultra'))).not.toBeNull();
   });
 
   it('holds a lapsed paid plan to the Free sandbox ceiling and lifetime', async () => {
-    resolveEntitlementBundle.mockResolvedValue(entitledTo('max_15x', false));
+    resolveEntitlementBundle.mockResolvedValue(entitledTo('ultra', false));
     const lapsedScope = {
       tenantId: 'managed-cloud',
       userId: 'user-lapsed',
@@ -1291,7 +1293,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
 
     listedSandboxes = liveSandboxesFor('user-lapsed', getPlanMaxSandboxes('free'));
     expect(await getE2BExecutor({ ...lapsedScope, conversationId: 'conv-lapsed-2' })).toBeNull();
-    resolveEntitlementBundle.mockResolvedValue(entitledTo('pro'));
+    resolveEntitlementBundle.mockResolvedValue(entitledTo('premium'));
   });
 
   it('gives an organization seat member the team plan ceiling and lifetime, not the free plan', async () => {
@@ -1312,7 +1314,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     listedSandboxes = liveSandboxesFor('user-seat', getPlanMaxSandboxes('team'));
     expect(await getE2BExecutor({ ...seatScope, conversationId: 'conv-seat-2' })).toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
-    resolveEntitlementBundle.mockResolvedValue(entitledTo('pro'));
+    resolveEntitlementBundle.mockResolvedValue(entitledTo('premium'));
   });
 
   it('admits bounded Free sandboxes but refuses non-managed trust boundaries and unknown tiers', async () => {

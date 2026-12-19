@@ -91,7 +91,7 @@ describe('admitDeepResearchRun', () => {
   });
 
   it('gives a run back when the turn it admitted never started', async () => {
-    const run = await admitDeepResearchRun({ userId: 'user-1', plan: 'pro', now: NOW });
+    const run = await admitDeepResearchRun({ userId: 'user-1', plan: 'premium', now: NOW });
     await run.release();
 
     expect(store.values.get(WEEK_KEY)).toBe(0);

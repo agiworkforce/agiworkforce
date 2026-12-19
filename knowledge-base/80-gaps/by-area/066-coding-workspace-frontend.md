@@ -263,13 +263,13 @@ revision: "f51d16e747"
 
 ## GAP-F066-01-NOTBUILT
 
-**Start a session in a folder, branch or worktree: not built on Web, Desktop, Mobile, CLI, VS Code**
+**Start a session in a folder, branch or worktree: not built on Mobile, CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI, VS Code
+- Apps: Mobile, CLI, VS Code
 - Features: [F066-01](../../20-features/066-coding-workspace-frontend/F066-01-start-a-session-in-a-folder-branch-or-worktree.md)
 - Requirement items: S66.01, S66.02, S66.03, S66.04
-- Detail: Web: S66.03; Desktop: S66.03; Mobile: S66.01, S66.02, S66.03, S66.04; CLI: S66.02, S66.04; VS Code: S66.03, S66.04
+- Detail: Mobile: S66.01, S66.02, S66.03, S66.04; CLI: S66.02, S66.04; VS Code: S66.03, S66.04
 
 ## GAP-F066-01-PARTLY
 
@@ -521,13 +521,13 @@ revision: "f51d16e747"
 
 ## GAP-F066-05-NOTBUILT
 
-**Review the agent's changes: not built on Web, Desktop, Mobile, CLI, VS Code**
+**Review the agent's changes: not built on Desktop, Mobile, CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI, VS Code
+- Apps: Desktop, Mobile, CLI, VS Code
 - Features: [F066-05](../../20-features/066-coding-workspace-frontend/F066-05-review-the-agent-s-changes.md)
 - Requirement items: S66.20, S66.21
-- Detail: Web: S66.20, S66.21; Desktop: S66.20, S66.21; Mobile: S66.20, S66.21; CLI: S66.20; VS Code: S66.20
+- Detail: Desktop: S66.20, S66.21; Mobile: S66.20, S66.21; CLI: S66.20; VS Code: S66.20
 
 ## GAP-F066-05-PARTLY
 
@@ -536,8 +536,8 @@ revision: "f51d16e747"
 - Kind: partly built (read in the code; source: capability ledger)
 - Apps: Web
 - Features: [F066-05](../../20-features/066-coding-workspace-frontend/F066-05-review-the-agent-s-changes.md)
-- Requirement items: S66.18, S66.19
-- Detail: Web S66.18: switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code | Web S66.19: switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code
+- Requirement items: S66.18, S66.19, S66.20, S66.21
+- Detail: Web S66.18: switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code | Web S66.19: switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code | Web S66.20: Local sessions only; cloud session diffs take no line comments. | Web S66.21: Local sessions stage and revert hunks; cloud session diffs have no hunk accept or reject.
 
 ## GAP-F066-06-01
 
@@ -594,6 +594,16 @@ revision: "f51d16e747"
 - Requirement items: S66.22, S66.23
 - Detail: Mobile: S66.22, S66.23
 
+## GAP-F066-06-PARTLY
+
+**Checkpoints and rewind: partly built on Web**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web
+- Features: [F066-06](../../20-features/066-coding-workspace-frontend/F066-06-checkpoints-and-rewind.md)
+- Requirement items: S66.22, S66.23
+- Detail: Web S66.22: Local sessions only (needs the checkpoints host capability); the cloud code page has no rewind. | Web S66.23: Local sessions only (needs the checkpoints host capability); the cloud code page has no rewind.
+
 ## GAP-F066-07-01
 
 **Cloud Plan mode has no plan-approval step; edits stay refused until the person changes mode.**
@@ -638,16 +648,6 @@ revision: "f51d16e747"
 - Features: [F066-07](../../20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md)
 - Detail: Affects: surface:web. Work needed: Show an error like mobile's 'Not synced'.
 - Evidence: CodeComposer.tsx:1398-1412
-
-## GAP-F066-07-NOTBUILT
-
-**Plan mode, edit mode and permission control: not built on Web**
-
-- Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web
-- Features: [F066-07](../../20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md)
-- Requirement items: S66.24
-- Detail: Web: S66.24
 
 ## GAP-F066-07-PARTLY
 

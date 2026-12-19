@@ -51,14 +51,14 @@ const IDENTITY: AccountIdentity = {
   displayName: 'Ada Lovelace',
   email: 'ada@example.com',
   accountType: 'Personal account',
-  planName: 'Max 20x',
-  tier: 'max_15x',
+  planName: 'Ultra',
+  tier: 'ultra',
   subscriptionStatus: 'active',
   subscriptionSource: 'stripe',
 };
 
 const TIER_INFO: TierInfo = {
-  tier: 'max_15x',
+  tier: 'ultra',
   subscriptionStatus: 'active',
   creditBalanceCents: 1234,
   overageEnabled: true,
@@ -140,7 +140,7 @@ describe('account usage in the editor', () => {
 
     const items = lastQuickPickItems();
     const labels = items.map((item) => item.label);
-    expect(labels).toContain('Max 20x plan usage');
+    expect(labels).toContain('Ultra plan usage');
     expect(labels).toContain('$(pulse) Current session: 1% used');
     expect(labels).toContain('$(pulse) Proprietary models: 100% used');
     expect(labels.filter((label) => label.startsWith('$(pulse)'))).not.toContainEqual(
@@ -262,7 +262,7 @@ describe('compare plans command', () => {
     expect(items.find((item) => item.label === 'Enterprise')?.detail).toBe(
       `${BILLING_PLAN_CAPABILITY_LABELS.team_admin}, ${BILLING_PLAN_CAPABILITY_LABELS.enterprise_controls}`,
     );
-    for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x'] as const) {
+    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra'] as const) {
       expect(items.some((item) => item.label === BILLING_PLAN_PRICING[plan].label)).toBe(false);
     }
   });
@@ -270,17 +270,17 @@ describe('compare plans command', () => {
   it('falls back to the cached plan when the account cannot be read', async () => {
     vi.mocked(fetchAccountIdentity).mockResolvedValue(undefined);
     const context = new ExtensionContext();
-    await context.globalState.update('tierStatus.cachedTier', 'pro');
+    await context.globalState.update('tierStatus.cachedTier', 'premium');
     const handlers = registerHandlers(context);
 
     await handlers.get('agi-workforce.comparePlans')?.();
 
     const labels = lastQuickPickItems().map((item) => item.label);
     expect(labels).toContain(BILLING_PLAN_PRICING.max.label);
-    expect(labels).not.toContain(BILLING_PLAN_PRICING.pro.label);
+    expect(labels).not.toContain(BILLING_PLAN_PRICING.premium.label);
     expect(labels).not.toContain(BILLING_PLAN_PRICING.free.label);
     expect(vi.mocked(vscode.window.showQuickPick).mock.lastCall?.[1]).toMatchObject({
-      title: expect.stringContaining(BILLING_PLAN_PRICING.pro.label),
+      title: expect.stringContaining(BILLING_PLAN_PRICING.premium.label),
     });
   });
 

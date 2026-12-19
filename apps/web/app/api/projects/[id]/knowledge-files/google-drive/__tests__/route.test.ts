@@ -11,7 +11,7 @@ const connectorRelease = vi.hoisted(() => ({ released: true }));
 const mockAdmitAttachmentUpload = vi.hoisted(() => vi.fn(async (_input: unknown) => undefined));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 
 vi.mock('@/lib/server/attachment-allowance', async (importOriginal) => ({
@@ -334,8 +334,8 @@ describe('POST /api/projects/[id]/knowledge-files/google-drive', () => {
     expect(mocks.downloadGoogleDriveFile).toHaveBeenCalledWith(
       'ya29.token',
       DRIVE_A,
-      getPlanMaxAttachmentBytes('pro'),
-      `is too large. ${getBillingPlanPricing('pro').label} accounts can upload files up to ${Math.round(getPlanMaxAttachmentBytes('pro') / (1024 * 1024))} MB each.`,
+      getPlanMaxAttachmentBytes('premium'),
+      `is too large. ${getBillingPlanPricing('premium').label} accounts can upload files up to ${Math.round(getPlanMaxAttachmentBytes('premium') / (1024 * 1024))} MB each.`,
     );
     expect(mockAdmitAttachmentUpload).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'knowledge-file', byteCount: 3 }),

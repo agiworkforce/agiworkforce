@@ -6,14 +6,26 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S46.01: Text-to-video composer.
+## S46.02: Image-to-video input.
 
-- Done when: User writes a text prompt in a video mode and gets a generated video clip back.
+- Done when: User supplies an image as the first frame or source of a video (image-to-video).
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S46.04: Multiple reference slots.
+
+- Done when: User fills several reference slots (images, characters, styles) for one video.
+- Wave: 3
+- Already works on: web, desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S46.05: Video-model picker.
@@ -56,16 +68,6 @@ nothing is left.
 | --- | --- | --- | --- |
 | chrome | missing | Not built on this surface. |  |
 
-## S46.26: Progress display.
-
-- Done when: User sees progress while the video is generated.
-- Wave: 3
-- Already works on: web, desktop, mobile
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
-
 ## S46.27: Estimated or actual credit use.
 
 - Done when: User sees the estimated or actual credit cost of a video before or after generating.
@@ -86,39 +88,9 @@ nothing is left.
 | --- | --- | --- | --- |
 | chrome | missing | Not built on this surface. |  |
 
-## S46.29: Retry failed job.
-
-- Done when: User retries a failed video job with the same settings.
-- Wave: 3
-- Already works on: web, desktop, mobile
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
-
 ## S46.30: Completed clip gallery.
 
 - Done when: User browses all completed clips together in a gallery.
-- Wave: 3
-- Already works on: web, desktop, mobile
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
-
-## S46.31: Playback controls.
-
-- Done when: User plays, pauses and scrubs a finished clip in the product.
-- Wave: 3
-- Already works on: web, desktop, mobile
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
-
-## S46.32: Download.
-
-- Done when: User downloads a finished clip as a file.
 - Wave: 3
 - Already works on: web, desktop, mobile
 

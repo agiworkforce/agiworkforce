@@ -6,7 +6,7 @@ aliases: ["Public comments", "Block user", "Mute user", "Hide sharer (mobile, ne
 area: "107 Discovery, social, and public-content products"
 available_on: ["mobile"]
 implementation: {web: "missing", desktop: "missing", mobile: "partial", cli: "n/a", vscode: "n/a", chrome: "n/a"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S107.14", "S107.16"]
 depends_on: ["surface:mobile", "surface:web", "surface:desktop", "store:mmkv", "F107-07", "F107-09", "SYS-authorization-and-workspaces"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | not built | not built | n/a |
 | Desktop | not built | not built | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

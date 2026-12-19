@@ -43,7 +43,7 @@ describe('plan catalog versioning', () => {
   });
 
   it('sells the self-serve and free plans and not the contract-priced one', () => {
-    expect(isPlanOnSale('pro')).toBe(true);
+    expect(isPlanOnSale('premium')).toBe(true);
     expect(isPlanOnSale('free')).toBe(true);
     expect(isPlanOnSale('enterprise')).toBe(false);
   });
@@ -51,29 +51,29 @@ describe('plan catalog versioning', () => {
   it('records no withdrawal today, so nothing is grandfathered yet', () => {
     expect(Object.keys(WITHDRAWN_BILLING_PLANS)).toEqual([]);
     expect(listPlanCatalog().some((entry) => entry.sellability === 'withdrawn')).toBe(false);
-    expect(isGrandfatheredSubscriber('pro')).toBe(false);
+    expect(isGrandfatheredSubscriber('premium')).toBe(false);
   });
 
-  it('withdraws yearly Pro from sale and keeps Team yearly', () => {
-    expect(isGrandfatheredBillingInterval('pro', 'yearly')).toBe(true);
-    expect(isGrandfatheredBillingInterval('pro', 'monthly')).toBe(false);
+  it('withdraws yearly Premium from sale and keeps Team yearly', () => {
+    expect(isGrandfatheredBillingInterval('premium', 'yearly')).toBe(true);
+    expect(isGrandfatheredBillingInterval('premium', 'monthly')).toBe(false);
     expect(isGrandfatheredBillingInterval('team', 'yearly')).toBe(false);
   });
 
   it('tells a grandfathered yearly subscriber that nothing changes until they switch', () => {
-    expect(grandfatheredYearlyBillingNotice('pro')).toBe(
-      `If you already pay yearly for ${BILLING_PLAN_PRICING.pro.label}, nothing changes. Your subscription keeps its price and renews yearly until you switch to monthly or cancel. Once you switch to monthly, yearly billing is no longer available for that plan.`,
+    expect(grandfatheredYearlyBillingNotice('premium')).toBe(
+      `If you already pay yearly for ${BILLING_PLAN_PRICING.premium.label}, nothing changes. Your subscription keeps its price and renews yearly until you switch to monthly or cancel. Once you switch to monthly, yearly billing is no longer available for that plan.`,
     );
     expect(grandfatheredYearlyBillingNotice('team')).toBeNull();
   });
 
   it('sends a new buyer to the plan itself while it is on sale', () => {
-    expect(resolvePurchasablePlan('pro')).toBe('pro');
+    expect(resolvePurchasablePlan('premium')).toBe('premium');
     expect(resolvePurchasablePlan('enterprise')).toBeNull();
   });
 
   it('keeps an existing subscriber on the plan they bought', () => {
-    expect(resolveGrandfatheredPlan('max_15x')).toBe('max_15x');
+    expect(resolveGrandfatheredPlan('ultra')).toBe('ultra');
     expect(resolveGrandfatheredPlan('legacy-nonsense')).toBe('free');
   });
 });

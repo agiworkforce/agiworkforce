@@ -6,7 +6,7 @@ aliases: ["Quick Access", "Home screen widget", "AGI Mobile widget", "Open AGI M
 area: "71 Mobile application"
 available_on: ["mobile"]
 implementation: {web: "n/a", desktop: "n/a", mobile: "partial", cli: "n/a", vscode: "n/a", chrome: "n/a"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S71.20", "S71.21", "S71.22", "S71.23", "S71.24"]
 depends_on: ["surface:mobile", "mode:cloud", "mode:local", "SYS-voice-and-media", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-api-and-contracts", "SYS-execution-boundaries", "SYS-model-catalog-and-routing", "api:POST /api/mobile/intent/ask", "api:POST /api/mobile/intent-token", "store:ios-keychain-ask-intent-token", "table:web_conversations", "table:web_messages"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | does not apply | does not apply | n/a |
 | Desktop | does not apply | does not apply | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

@@ -20,7 +20,7 @@ import {
 describe('isFlagshipModel, the proprietary share', () => {
   const planModels = [
     ...getAllowedModelsForTier('economy'),
-    ...getAllowedModelsForTier('pro_additions'),
+    ...getAllowedModelsForTier('premium_additions'),
     ...getAllowedModelsForTier('flagship_additions'),
   ];
   const capped = planModels.filter((modelId) => isFlagshipModel(modelId));

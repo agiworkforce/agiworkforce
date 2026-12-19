@@ -23,7 +23,7 @@ const baseState: SettingsPanelState = {
     'agent.mode': 'auto',
     'agent.effort': 'medium',
     'agent.thinking': false,
-    currentTier: 'pro',
+    currentTier: 'premium',
   },
   workspaceOverrides: [],
   workspaceTrusted: true,
@@ -232,7 +232,7 @@ describe('settings usage for the Free plan', () => {
         displayName: 'Ada',
         email: null,
         accountType: 'Personal account',
-        planName: tier === 'free' ? 'Free' : 'Pro',
+        planName: tier === 'free' ? 'Free' : 'Premium',
         tier,
       },
       tierInfo: { tier, usagePercentage: 40 },
@@ -270,7 +270,7 @@ describe('settings usage for the Free plan', () => {
 
   it('keeps the meters for a paid plan', () => {
     boot();
-    snapshot(signedIn('pro'));
+    snapshot(signedIn('premium'));
 
     expect((document.getElementById('planUsageWindows') as HTMLElement).hidden).toBe(false);
     expect((document.getElementById('planCreditsRow') as HTMLElement).hidden).toBe(false);

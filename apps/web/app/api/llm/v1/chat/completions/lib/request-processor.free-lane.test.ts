@@ -53,10 +53,10 @@ const TIERS_DEFAULTED_TO_FREE = [undefined] as const;
 const PAID_TIERS = [
   'basic',
   'hobby',
-  'pro',
+  'premium',
   'team',
   'max',
-  'max_15x',
+  'ultra',
   'enterprise',
   'byok',
 ] as const;

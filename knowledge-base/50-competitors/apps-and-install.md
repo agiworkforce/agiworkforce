@@ -3,7 +3,8 @@ id: "COMP-apps-and-install"
 type: "competitor-trace"
 title: "Apps, install and updates"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,52 +14,57 @@ Claude and ChatGPT both ship desktop, phone, web and browser-extension apps plus
 
 **How the products divide this topic.** Claude (chat product) and Claude Code (coding tool) are documented on different sites. support.claude.com covers Claude Desktop, mobile apps, Claude in Chrome and the iOS and Android system hooks. code.claude.com covers the Claude Code CLI, its VS Code extension and JetBrains plugin, deep links and computer use from the terminal. They meet in the Claude Desktop app, which hosts Chat, Cowork and a Code tab, in claude:// links that open Code sessions, in the /mobile QR command, and in the Chrome extension that Claude Code and Desktop both use. ChatGPT and Codex are merged on desktop: learn.chatgpt.com says the new ChatGPT desktop app hosts Chat, Work and Codex (macOS and Windows, with a Linux preview), and the older Codex app moves into it. Codex CLI and the Codex IDE extension remain separate coding tools. Plan limits that matter: Claude Code and Cowork on Desktop need a paid plan; the Stable/Latest channel needs Desktop 4.29.0 or newer and is not on Linux, Store or IT-managed installs; Mac and Windows MSIX/PKG deployment pages are for Team and Enterprise; Windows ChatGPT app pages list Plus, Team, Edu, Enterprise; enterprise update controls are Enterprise and Edu; several iOS and Android items are All plans but Team and Enterprise lose location. Linux apps from both leaders are beta or preview. Review date for all competitor evidence: 2026-11-22. Catalogue rows are summaries; where a row is not shown, has is unknown. The project ledger (area briefs) and comparison CSVs disagree in places; code wins (AGENTS.md section 2) and each disagreement is flagged below.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-apps-and-install-01](#cap-apps-and-install-01) | Desktop app for macOS, Windows and Linux | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-02](#cap-apps-and-install-02) | Signed installer and public download page | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-03](#cap-apps-and-install-03) | Desktop automatic update and Check for Updates | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-04](#cap-apps-and-install-04) | Release channel choice (stable or latest) | yes | unknown | not built | not verified |
-| [CAP-apps-and-install-05](#cap-apps-and-install-05) | Managed deployment and admin update control | yes | yes | not built | not verified |
-| [CAP-apps-and-install-06](#cap-apps-and-install-06) | Desktop deployment: unified app migration and previous-version coexistence | partly | yes | unknown | not verified |
-| [CAP-apps-and-install-07](#cap-apps-and-install-07) | Phone apps from the app stores | yes | yes | partly built | not verified |
-| [CAP-apps-and-install-08](#cap-apps-and-install-08) | Phone app update and what is new | yes | unknown | built | code inspected only |
-| [CAP-apps-and-install-09](#cap-apps-and-install-09) | Managed enterprise phone app | yes | yes | not built | not verified |
-| [CAP-apps-and-install-10](#cap-apps-and-install-10) | Command-line install paths | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-11](#cap-apps-and-install-11) | Command-line update, pinning and disabling | yes | partly | partly built | code inspected only |
-| [CAP-apps-and-install-12](#cap-apps-and-install-12) | VS Code extension install and editor coverage | yes | yes | partly built | not verified |
-| [CAP-apps-and-install-13](#cap-apps-and-install-13) | Browser extension install and store updates | yes | yes | partly built | not verified |
-| [CAP-apps-and-install-14](#cap-apps-and-install-14) | Web app access and installable web app | unknown | yes | partly built | code inspected only |
-| [CAP-apps-and-install-15](#cap-apps-and-install-15) | Global shortcut quick chat | yes | yes | built | code inspected only |
-| [CAP-apps-and-install-16](#cap-apps-and-install-16) | Menu bar, tray and dock presence | unknown | yes | built | code inspected only |
-| [CAP-apps-and-install-17](#cap-apps-and-install-17) | Screenshot and window sharing to chat | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-18](#cap-apps-and-install-18) | Reading context from the app in front | unknown | yes | not built | not verified |
-| [CAP-apps-and-install-19](#cap-apps-and-install-19) | Computer use and its OS permissions | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-20](#cap-apps-and-install-20) | Deep links | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-21](#cap-apps-and-install-21) | iPhone widgets, Lock Screen control and Action button | yes | yes | built | code inspected only |
-| [CAP-apps-and-install-22](#cap-apps-and-install-22) | Android widget, icon shortcuts and default assistant | yes | unknown | partly built | code inspected only |
-| [CAP-apps-and-install-23](#cap-apps-and-install-23) | Siri, Shortcuts, Spotlight and Apple Intelligence | yes | yes | partly built | code inspected only |
-| [CAP-apps-and-install-24](#cap-apps-and-install-24) | Phone system apps: calendar, reminders, location, messages | yes | partly | partly built | code inspected only |
-| [CAP-apps-and-install-25](#cap-apps-and-install-25) | Share-sheet intake | partly | partly | built | code inspected only |
-| [CAP-apps-and-install-26](#cap-apps-and-install-26) | Car and in-car voice | unknown | yes | not built | not verified |
-| [CAP-apps-and-install-27](#cap-apps-and-install-27) | Office and workspace add-ins | yes | yes | not built | not verified |
-| [CAP-apps-and-install-28](#cap-apps-and-install-28) | Launch at login and background behaviour | unknown | partly | partly built | code inspected only |
-| [CAP-apps-and-install-29](#cap-apps-and-install-29) | Hardware controls and macropads | unknown | yes | partly built | not verified |
-| [CAP-apps-and-install-30](#cap-apps-and-install-30) | Local model install and storage on the device | unknown | unknown | partly built | code inspected only |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-apps-and-install-01](#cap-apps-and-install-01) | Desktop app for macOS, Windows and Linux | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-apps-and-install-02](#cap-apps-and-install-02) | Signed installer and public download page | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-apps-and-install-03](#cap-apps-and-install-03) | Desktop automatic update and Check for Updates | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-apps-and-install-04](#cap-apps-and-install-04) | Release channel choice (stable or latest) | yes | unknown | partly | not built | not verified |  |
+| [CAP-apps-and-install-05](#cap-apps-and-install-05) | Managed deployment and admin update control | yes | yes | partly | not built | not verified |  |
+| [CAP-apps-and-install-06](#cap-apps-and-install-06) | Desktop deployment: unified app migration and previous-version coexistence | partly | yes | unknown | partly built | not verified |  |
+| [CAP-apps-and-install-07](#cap-apps-and-install-07) | Phone apps from the app stores | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-apps-and-install-08](#cap-apps-and-install-08) | Phone app update and what is new | yes | unknown | unknown | built | code inspected only |  |
+| [CAP-apps-and-install-09](#cap-apps-and-install-09) | Managed enterprise phone app | yes | yes | partly | not built | not verified |  |
+| [CAP-apps-and-install-10](#cap-apps-and-install-10) | Command-line install paths | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-apps-and-install-11](#cap-apps-and-install-11) | Command-line update, pinning and disabling | yes | partly | partly | partly built | code inspected only |  |
+| [CAP-apps-and-install-12](#cap-apps-and-install-12) | VS Code extension install and editor coverage | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-apps-and-install-13](#cap-apps-and-install-13) | Browser extension install and store updates | yes | yes | partly | partly built | not verified |  |
+| [CAP-apps-and-install-14](#cap-apps-and-install-14) | Web app access and installable web app | unknown | yes | partly | partly built | code inspected only |  |
+| [CAP-apps-and-install-15](#cap-apps-and-install-15) | Global shortcut quick chat | yes | yes | yes | built | code inspected only |  |
+| [CAP-apps-and-install-16](#cap-apps-and-install-16) | Menu bar, tray and dock presence | unknown | yes | unknown | built | code inspected only |  |
+| [CAP-apps-and-install-17](#cap-apps-and-install-17) | Screenshot and window sharing to chat | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-apps-and-install-18](#cap-apps-and-install-18) | Reading context from the app in front | unknown | yes | partly | not built | not verified |  |
+| [CAP-apps-and-install-19](#cap-apps-and-install-19) | Computer use and its OS permissions | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-apps-and-install-20](#cap-apps-and-install-20) | Deep links | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-apps-and-install-21](#cap-apps-and-install-21) | iPhone widgets, Lock Screen control and Action button | yes | yes | partly | built | code inspected only |  |
+| [CAP-apps-and-install-22](#cap-apps-and-install-22) | Android widget, icon shortcuts and default assistant | yes | unknown | partly | partly built | code inspected only |  |
+| [CAP-apps-and-install-23](#cap-apps-and-install-23) | Siri, Shortcuts, Spotlight and Apple Intelligence | yes | yes | unknown | partly built | code inspected only |  |
+| [CAP-apps-and-install-24](#cap-apps-and-install-24) | Phone system apps: calendar, reminders, location, messages | yes | partly | partly | partly built | code inspected only |  |
+| [CAP-apps-and-install-25](#cap-apps-and-install-25) | Share-sheet intake | partly | partly | unknown | built | code inspected only |  |
+| [CAP-apps-and-install-26](#cap-apps-and-install-26) | Car and in-car voice | unknown | yes | yes | not built | not verified |  |
+| [CAP-apps-and-install-27](#cap-apps-and-install-27) | Office and workspace add-ins | yes | yes | partly | not built | not verified |  |
+| [CAP-apps-and-install-28](#cap-apps-and-install-28) | Launch at login and background behaviour | unknown | partly | unknown | partly built | code inspected only |  |
+| [CAP-apps-and-install-29](#cap-apps-and-install-29) | Hardware controls and macropads | unknown | yes | unknown | partly built | not verified |  |
+| [CAP-apps-and-install-30](#cap-apps-and-install-30) | Local model install and storage on the device | unknown | unknown | partly | partly built | code inspected only |  |
 
 ## CAP-apps-and-install-01 Desktop app for macOS, Windows and Linux
 
 A downloadable desktop app on each major operating system, with a stated minimum OS and CPU support.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Desktop app; Code tab and Cowork inside it are Claude Code and Cowork): yes**
   - [https://support.claude.com/en/articles/10065433-install-claude-desktop](https://support.claude.com/en/articles/10065433-install-claude-desktop): Desktop apps for macOS 13+, Windows 10+ and Linux (beta; Ubuntu 22.04+/Debian 12+, x64 or arm64). Chat is on every plan; Claude Code and Cowork need a paid plan. Linux has no computer use or dictation. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **ChatGPT (desktop app that also hosts Work and Codex): yes**
   - [https://learn.chatgpt.com/docs/linux/linux-app.md](https://learn.chatgpt.com/docs/linux/linux-app.md): Preview app for Ubuntu 24.04 and 26.04, Debian 13, Fedora 43 and 44 and current Arch, on x64 and ARM64, signed in with ChatGPT; no Computer Use yet. Apps: desktop.
   - [https://learn.chatgpt.com/docs/whats-new.md](https://learn.chatgpt.com/docs/whats-new.md): The macOS/Windows ChatGPT desktop app hosts Chat, Work and Codex; available on every plan including Free. Plans: all plans. Apps: desktop.
+- **Gemini desktop app (Mac, Windows); Antigravity App covers Linux: partly**
+  - [https://gemini.google/desktop/](https://gemini.google/desktop/) (checked 2026-12-07): The Gemini desktop app runs on Windows 10 or later (x64 and ARM64) and on Apple Silicon Macs with macOS Sequoia 15 or later; no Linux build is listed. Plans: Google Account.
+  - [https://antigravity.google/download](https://antigravity.google/download) (checked 2026-12-07): The separate Antigravity coding app ships for macOS 13+, Windows 10+ and Linux x64 and ARM64. Plans: free tier exists.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/requirements.md section 12 (Desktop role) for the app itself). Offer the desktop app on macOS and Windows with a stated minimum OS, and decide in writing whether Linux is in or out. Product requirements already name Desktop as one of six apps and the public Desktop as Electron.
 
@@ -84,13 +90,17 @@ A downloadable desktop app on each major operating system, with a stated minimum
 
 A signed, notarized installer reachable from an official page that shows what is available per platform.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://claude.com/product/overview](https://claude.com/product/overview): Download Claude for macOS offered from the product page. Apps: web,desktop.
   - [https://support.claude.com/en/articles/10065433-install-claude-desktop](https://support.claude.com/en/articles/10065433-install-claude-desktop): Install guide per operating system. Plans: all plans. Apps: desktop.
 - **ChatGPT: yes**
   - [https://openai.com/chatgpt/download/](https://openai.com/chatgpt/download/): ChatGPT desktop app with Work and Codex, mobile apps and a Chrome extension are offered from one download page. Apps: desktop,ios,android.
+- **Gemini desktop app: partly**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): The Mac app downloads as a .dmg from gemini.google/mac and is dragged into Applications; the page does not mention signing or notarization. Plans: Google Account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Desktop has no published installer yet; the release API and verified asset are the availability authority)). One public download page lists every app, its availability per platform and the verified installer. Availability authority is the release API and a verified asset, not a passing signing workflow.
 
@@ -116,7 +126,7 @@ A signed, notarized installer reachable from an official page that shows what is
 
 The desktop app finds, downloads and applies new versions itself and offers a manual check.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10065433-install-claude-desktop](https://support.claude.com/en/articles/10065433-install-claude-desktop): Mac has Claude > Check for Updates and Windows has Help > Check for Updates to apply a new channel immediately. Apps: desktop.
@@ -124,6 +134,10 @@ The desktop app finds, downloads and applies new versions itself and offers a ma
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/enterprise/windows-deployment.md](https://learn.chatgpt.com/docs/enterprise/windows-deployment.md): The app checks for updates by default; uninstall keeps local chats and settings unless uninstall_codex_home is set. Plans: Enterprise, Business. Apps: desktop.
   - [https://help.openai.com/en/articles/9982051-using-the-chatgpt-windows-app](https://help.openai.com/en/articles/9982051-using-the-chatgpt-windows-app): Windows app listed with a check for updates control in settings (release notes row). Plans: Plus, Team, Edu, Enterprise. Apps: desktop.
+- **Gemini desktop app (Mac): partly**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): The Gemini menu has Check for Updates and then Install update; the page does not say whether updates also apply automatically. Plans: Google Account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 15.2 (staged updater manifest, schema compatibility, rollback or previous-version support)). The desktop app updates itself in the background, tells the user when a restart applies it, offers Check for Updates in the menu, and keeps a previous version for rollback.
 
@@ -149,13 +163,17 @@ The desktop app finds, downloads and applies new versions itself and offers a ma
 
 A setting that lets users pick faster, less tested builds or the slower stable build.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Desktop); Claude Code CLI has its own latest/stable channel: yes**
   - [https://support.claude.com/en/articles/10065433-install-claude-desktop](https://support.claude.com/en/articles/10065433-install-claude-desktop): Settings > Desktop app: Stable (default) or Latest (about daily builds). Not on Linux, Microsoft Store installs or IT-managed machines. Choosing Stable does not downgrade. Plans: All plans. Apps: desktop.
   - [https://code.claude.com/docs/en/setup.md](https://code.claude.com/docs/en/setup.md): autoUpdatesChannel picks latest or a roughly one-week-old stable build. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini CLI (npm tags); Gemini desktop app unknown: partly**
+  - [https://github.com/google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli) (checked 2026-12-07): Gemini CLI publishes preview (weekly), latest (stable, weekly) and nightly (daily) release tags; no channel choice is described for the Gemini desktop app. Plans: Code Assist Standard and Enterprise or API key.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (proposed; source: competitor parity (Claude only)). Offer a stable default and an opt-in faster channel on desktop, CLI and VS Code where the build system allows it, with a clear note that switching back does not downgrade.
 
@@ -181,7 +199,7 @@ A setting that lets users pick faster, less tested builds or the slower stable b
 
 IT teams push the app by MDM or packages, turn off self-update, and set minimum or pinned versions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Desktop); Claude Code CLI for version floor and ceiling: yes**
   - [https://support.claude.com/en/articles/12611117-deploy-claude-desktop-for-macos](https://support.claude.com/en/articles/12611117-deploy-claude-desktop-for-macos): Admins deploy a universal PKG or DMG through MDM such as Jamf, Kandji or Intune; installs auto-update; shared machines should disable auto-update and use MDM. Plans: Team, Enterprise. Apps: desktop.
@@ -189,6 +207,11 @@ IT teams push the app by MDM or packages, turn off self-update, and set minimum 
 - **ChatGPT (desktop); Codex for requirements.toml: yes**
   - [https://learn.chatgpt.com/docs/enterprise/manage-app-updates.md](https://learn.chatgpt.com/docs/enterprise/manage-app-updates.md): Admins set in_app_updates=false in requirements.toml of a managed policy so the desktop app stops self-updating; deploy approved versions via MDM or Intune. Plans: Enterprise, Edu. Apps: desktop.
   - [https://learn.chatgpt.com/docs/enterprise/windows-deployment.md](https://learn.chatgpt.com/docs/enterprise/windows-deployment.md): Windows deploy via Intune and Microsoft Store, offline MSIX (x64 and Arm64) and SCCM. Plans: Enterprise, Business. Apps: desktop.
+- **Gemini in Chrome (Chrome Enterprise policy), Gemini Mac app and mobile apps: partly**
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-the-gemini-app-on-or-off) (checked 2026-12-07): Gemini in Chrome can be turned off by the GeminiSettings Chrome Enterprise policy and the mobile apps can only be blocked through device management. Plans: Google Workspace.
+  - [https://support.google.com/gemini/answer/17011627?hl=en](https://support.google.com/gemini/answer/17011627?hl=en) (checked 2026-12-07): The Mac app help mentions no MDM or managed deployment; updates are checked by hand with Gemini > Check for Updates and work accounts need an admin to enable Gemini. Plans: Not stated.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (inferred; source: competitor parity). Enterprise admins can deploy the desktop app by MDM, turn off in-app updates, set a minimum version and read a published list of hosts the app needs.
 
@@ -214,12 +237,16 @@ IT teams push the app by MDM or packages, turn off self-update, and set minimum 
 
 When the vendor merges products into one desktop app, existing users are moved without losing data and the old app can stay.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork and Claude chat merged into one app per a help page): partly**
   - [https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one) (this address is not in the saved catalogue; treat as unverified): Cowork and chat are one experience with folder access in Claude Desktop (title and catalogue row ch05:44 only; detail not opened). Apps: desktop.
 - **ChatGPT and Codex: yes**
   - [https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app): On macOS and Windows the Codex app updates into the new ChatGPT desktop app; existing chats and projects are kept. The previous app can stay as ChatGPT Classic with no forced migration and still gets fixes and security patches. Plans: Paid plans. Apps: desktop.
+- **Gemini desktop app: unknown**
+  - [https://gemini.google/desktop/](https://gemini.google/desktop/) (checked 2026-12-07): The desktop page describes one Gemini app per OS and a separate Antigravity app; it describes no migration of an older app or side-by-side coexistence. Plans: n/a.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT)). If AGI ever replaces the Tauri or older desktop build with the Electron one, existing users keep chats and projects and the old build keeps getting security fixes for a stated period.
 
@@ -244,7 +271,7 @@ When the vendor merges products into one desktop app, existing users are moved w
 
 Native iPhone and Android apps installed from the App Store and Google Play, with stated minimum OS and country availability.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9266462-install-claude-for-ios](https://support.claude.com/en/articles/9266462-install-claude-for-ios): Standard Claude app plus a managed Claude for Intune version; both need iOS or iPadOS 18.0 or newer; uninstalling does not cancel a subscription. Plans: Enterprise (Intune). Apps: ios.
@@ -252,6 +279,28 @@ Native iPhone and Android apps installed from the App Store and Google Play, wit
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience](https://help.openai.com/en/articles/8142208-using-the-chatgpt-mobile-app-classic-experience): Downloaded from the App Store or Google Play; also on Apple Vision Pro. One account and subscription work on all devices. Apps: ios,android.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): All individual plans can use ChatGPT on web, iPhone and Android. Plans: Free, Go, Plus, Pro. Apps: web,ios,android.
+- **Gemini app on iPhone and Android: yes**
+  - [https://support.google.com/gemini/answer/16179553](https://support.google.com/gemini/answer/16179553) (checked 2026-12-07): The Gemini iPhone app needs iOS 17 or later for its widgets and iOS 18 for Lock Screen and Control Center controls. Plans: Google Account.
+  - [https://blog.google/innovation-and-ai/products/gemini-app/gemini-on-apple-carplay/](https://blog.google/innovation-and-ai/products/gemini-app/gemini-on-apple-carplay/) (checked 2026-12-07): The latest Gemini iOS app is the entry point for CarPlay and the same release also references the Android Auto rollout. Plans: all Gemini users on iOS.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A person cannot install the phone app from the App Store or Google Play.
+
+Entry point: none (not published) Size of the work: medium.
+
+- web: /mobile page says 'coming soon'
+- mobile: app and store listing metadata exist; Google Play rejected build 13 (cannot open); not published
+- desktop: not applicable
+- cli: not applicable
+- chrome: not applicable
+- vscode: not applicable
+
+- Code (re-traced 2026-12-12): `docs/product/definition.md:636-645`; `apps/web/app/mobile/page.tsx:10-20`; `apps/mobile/app.config.js:348`; `apps/mobile/store-listing/LISTING-METADATA-IOS.json`; `audit/registers/known-flaws.md:634 (MOBILE-ANDROID-LAUNCH-REVIEW-REMOVAL-01)`; `PR 686`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 2.3 and 10.14 (public iOS release, fresh install reaches Local chat); docs/decisions founder decisions (mobile v1 free, no in-app purchase)). Mobile v1 is a public iOS app on the App Store (and an Android build) with free Local chat after install. One account and one entitlement work across devices. Stated minimum OS and supported countries are on the store page.
 
@@ -277,13 +326,17 @@ Native iPhone and Android apps installed from the App Store and Google Play, wit
 
 Users update through the store and see what changed; some apps also update code over the air.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11825384-how-to-update-claude-for-ios](https://support.claude.com/en/articles/11825384-how-to-update-claude-for-ios): Update manually from App Store pending updates; Intune-managed Enterprise installs are updated by IT. Plans: Enterprise (Intune). Apps: ios.
   - [https://support.claude.com/en/articles/11825394-how-to-update-claude-for-android](https://support.claude.com/en/articles/11825394-how-to-update-claude-for-android): Update manually from Play Store > Manage apps & device > Updates available. Apps: android.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini mobile app: unknown**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The release notes list app updates by date, but no page read today describes how the phone app updates or shows what is new in the store. Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 15.2 (store release plus Expo update only for changes permitted by platform policy)). Store updates for native changes, with over-the-air updates only where store policy permits, and a notice after update that opens release notes. Show the app version in About.
 
@@ -309,12 +362,17 @@ Users update through the store and see what changed; some apps also update code 
 
 A separate mobile build or configuration that IT can distribute and control through a device-management tool.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9266462-install-claude-for-ios](https://support.claude.com/en/articles/9266462-install-claude-for-ios): A managed Claude for Intune iOS app for Enterprise. Plans: Enterprise. Apps: ios.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): ChatGPT for Intune iOS app (release note row oh01:243). Plans: Enterprise. Apps: ios.
+- **Gemini Enterprise mobile app and the Gemini app under device management: partly**
+  - [https://docs.cloud.google.com/gemini/enterprise/docs/before-you-begin](https://docs.cloud.google.com/gemini/enterprise/docs/before-you-begin) (checked 2026-12-07): The Gemini Enterprise guide includes mobile app setup that uses single sign-on authentication. Plans: Gemini Enterprise.
+  - [https://knowledge.workspace.google.com/admin/generative-ai/gemini-app](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app) (checked 2026-12-07): For the Gemini mobile app there is no Gemini-specific control; admins can only block it through device management settings. Plans: Workspace editions.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (proposed; source: competitor parity). Decide whether a managed phone build is needed for enterprise customers; if so it follows the same entitlements and Local/Cloud boundaries.
 
@@ -338,13 +396,33 @@ A separate mobile build or configuration that IT can distribute and control thro
 
 Installing the terminal coding agent by script, native installer or package manager on each OS.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/setup.md](https://code.claude.com/docs/en/setup.md): Native installer (curl, PowerShell, CMD), Homebrew casks, WinGet, apt/dnf/apk repositories and npm (Node 22+). Apps: cli.
   - [https://code.claude.com/docs/en/troubleshoot-install.md](https://code.claude.com/docs/en/troubleshoot-install.md): System requirements macOS 13+, 64-bit Windows, 4 GB RAM; region restriction on installer; corporate proxy and CA support. Apps: cli.
 - **Codex (CLI): yes**
   - [https://learn.chatgpt.com/docs/codex/cli.md](https://learn.chatgpt.com/docs/codex/cli.md): Install via a curl script on macOS/Linux, a PowerShell script on Windows, npm global package, or Homebrew cask; updating reruns the same command. Apps: cli.
+- **Antigravity CLI; Gemini CLI: yes**
+  - [https://antigravity.google/download](https://antigravity.google/download) (checked 2026-12-07): Antigravity CLI installs by curl script on macOS and Linux, by PowerShell or CMD script on Windows. Plans: free tier exists.
+  - [https://github.com/google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli) (checked 2026-12-07): Gemini CLI installs with npx, npm, Homebrew, MacPorts or conda; individual access ended 2026-06-18 (paid API key and Code Assist licenses keep it). Plans: Code Assist Standard and Enterprise or paid API key.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No native Windows installer, no package-manager install (Homebrew, winget, npm), and no uninstall command for the CLI itself.
+
+Entry point: agiworkforce.com/cli Size of the work: medium.
+
+- web: built: public /cli page with the curl install command and a signed-release check
+- mobile: not applicable
+- desktop: not checked
+- cli: install.sh for macOS, Linux and Windows via Git Bash or WSL; no self-uninstall command found (installs.rs uninstalls plugins only)
+- chrome: not applicable
+- vscode: extension installs the CLI (cliInstaller.ts)
+
+- Code (re-traced 2026-12-12): `apps/web/public/install.sh:10,97`; `apps/web/app/cli/CliInstallCommand.tsx:17,90-105`; `apps/web/lib/surface-status.ts:9-11`; `apps/cli/src/installs.rs:339`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/experience-contract.md section 15.2 (signed binaries and package releases)). The CLI installs by one signed command on macOS, Linux and Windows, with the install command shown on the public page. Package-manager channels are a product choice.
 
@@ -370,12 +448,16 @@ Installing the terminal coding agent by script, native installer or package mana
 
 Background update checks, an on-demand update command, a way to install a given version and a way to switch updates off.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/setup.md](https://code.claude.com/docs/en/setup.md): Native installs check at startup, download in the background and apply on next start; claude update applies at once; DISABLE_AUTOUPDATER stops background checks while DISABLE_UPDATES blocks every path. Apps: cli.
 - **Codex (CLI): partly**
   - [https://learn.chatgpt.com/docs/codex/cli.md](https://learn.chatgpt.com/docs/codex/cli.md): Updating reruns the same install command (no background update described in this row). Apps: cli.
+- **Gemini CLI: partly**
+  - [https://github.com/google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli) (checked 2026-12-07): Release tags preview, latest and nightly let a user pick a build; the README does not describe background update checks or how to switch updates off. Plans: Code Assist Standard and Enterprise or paid API key.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 15.2 (CLI signed releases and self-update policy)). The CLI checks for updates, shows a notice, installs on request after signature check, and has a switch to turn the check off.
 
@@ -401,13 +483,33 @@ Background update checks, an on-demand update command, a way to install a given 
 
 Installing the coding agent as an editor extension from a marketplace, and which editors it supports.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/vs-code.md](https://code.claude.com/docs/en/vs-code.md): Native chat panel for VS Code 1.94+, also installable in Cursor, Devin Desktop and Kiro via Open VSX; extension version equals the bundled Claude Code version. Plans: Pro, Max, Ultra, Team, Enterprise, Console. Apps: ide.
   - [https://code.claude.com/docs/en/troubleshoot-install.md](https://code.claude.com/docs/en/troubleshoot-install.md): The extension ships its own CLI copy and does not put claude on PATH. Apps: ide.
 - **Codex (IDE extension): yes**
   - [https://learn.chatgpt.com/docs/codex/ide.md](https://learn.chatgpt.com/docs/codex/ide.md): VS Code and compatible editors use the Codex extension; Xcode and JetBrains provide their own Codex integrations. Apps: ide.
+- **Antigravity IDE extensions: yes**
+  - [https://antigravity.google/download](https://antigravity.google/download) (checked 2026-12-07): Extensions exist for VS Code, Visual Studio, JetBrains, Zed, Xcode and Eclipse, with a standalone Antigravity IDE as well; the Android Studio extension is in the docs. Plans: free tier exists.
+  - [https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/](https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) (checked 2026-12-07): The older Gemini Code Assist IDE extensions stopped serving individuals on 2026-06-18. Plans: Standard and Enterprise unchanged.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A live Marketplace listing is not proven from the repository, and there is no JetBrains or Xcode support.
+
+Entry point: VS Code Marketplace item agiworkforce.agi-workforce Size of the work: small.
+
+- web: web page links to the Marketplace item (surface-status.ts:65)
+- mobile: not applicable
+- desktop: not applicable
+- cli: installed by the extension
+- chrome: not applicable
+- vscode: built: installs the CLI first (cliInstaller.ts); preview flag true; release workflow publishes stable and pre-release channels
+
+- Code (re-traced 2026-12-12): `apps/extension-vscode/src/integrations/cliInstaller.ts:5-50`; `apps/extension-vscode/package.json:17-30 (preview: true)`; `.github/workflows/release-vscode-extension.yml:49,68,128,162-169`; `apps/web/lib/surface-status.ts:65`
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 15.2 (VS Code marketplace prerelease and stable channels, minimum CLI protocol version)). The VS Code extension installs from the Marketplace and Open VSX and states its minimum editor version and whether it needs a separate CLI.
 
@@ -433,7 +535,7 @@ Installing the coding agent as an editor extension from a marketplace, and which
 
 A browser extension installed from the browser store (or pushed by admins) that updates itself and works in named browsers.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude in Chrome); Claude Code connects to it: yes**
   - [https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome): A Chrome-only extension lets Claude read, click, type, navigate and fill forms; available on paid plans in the side panel, Cowork and Claude Code. Plans: Pro, Max, Ultra, Team, Enterprise (beta). Apps: web.
@@ -441,6 +543,10 @@ A browser extension installed from the browser store (or pushed by admins) that 
 - **ChatGPT (desktop app browser extension): yes**
   - [https://learn.chatgpt.com/docs/chrome-extension.md](https://learn.chatgpt.com/docs/chrome-extension.md): Extension for Chrome, Edge, Brave, Opera and Vivaldi lets ChatGPT read and act in regular browser tabs from the desktop app. Apps: desktop.
   - [https://openai.com/chatgpt/download/](https://openai.com/chatgpt/download/): A downloadable Chrome extension is offered alongside the desktop app. Apps: desktop.
+- **Gemini in Chrome: partly**
+  - [https://support.google.com/gemini/answer/16283624](https://support.google.com/gemini/answer/16283624) (checked 2026-12-07): Gemini in Chrome is opened from Chrome itself on Mac, Windows and Chromebook Plus after opting in, is released gradually, and admins need to allow it for work accounts; the page does not call it a store extension. Plans: no plan stated; select regions; 13+ (18+ for Live and auto browse).
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 15.2 (Chrome: Manifest V3 store release, storage migration, host compatibility)). The Chrome extension is listed in the Chrome Web Store, updates through it, states its minimum Chrome version, and says which other Chromium browsers work. It signs in on its own and pairs with Desktop optionally.
 
@@ -466,12 +572,19 @@ A browser extension installed from the browser store (or pushed by admins) that 
 
 Using the product in a browser on every plan, with a clear message for unsupported browsers and, where offered, installing the site as a standalone app.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): All individual plans can use ChatGPT on web, iPhone and Android. Plans: Free, Go, Plus, Pro. Apps: web,ios,android.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/13278668](https://support.google.com/gemini/answer/13278668) (checked 2026-12-07): The web app works in Chrome, Safari, Firefox, Opera and Edge, and some features work without signing in. Plans: Google Account for full use.
+  - [https://antigravity.google/docs/remote-control/](https://antigravity.google/docs/remote-control/) (checked 2026-12-07): Only the Antigravity web dashboard is described as installable to a phone home screen; no installable Gemini web app page was found. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (web access); installable web app is not stated by either leader in the catalogue). The web app works in current browsers on every plan, explains an unsupported browser, and can be installed as a standalone app if the owner chooses.
 
@@ -496,12 +609,16 @@ Using the product in a browser on every plan, with a clear message for unsupport
 
 A system-wide shortcut opens a small chat box over any app.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Desktop, macOS): yes**
   - [https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac](https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac): Global shortcut opens a text box from any app; macOS 12+, app must be running; needs Screen recording, Accessibility and optionally Speech recognition permissions. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **ChatGPT (desktop): yes**
   - [https://help.openai.com/en/articles/9295241-how-to-launch-the-chat-bar](https://help.openai.com/en/articles/9295241-how-to-launch-the-chat-bar): Global shortcut (default Option+Space, changeable) or menu bar icon opens a draggable Chat Bar to ask, attach files, take a screenshot or photo. Apps: desktop.
+- **Gemini desktop app (Mac and Windows): yes**
+  - [https://gemini.google/desktop/](https://gemini.google/desktop/) (checked 2026-12-07): Alt+Space on Windows and Option+Space (mini chat) or Option+Shift+Space (full chat) on Mac summon Gemini over other apps and can be changed in settings. Plans: Google Account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A configurable system-wide shortcut opens a quick composer over any app, reports shortcut conflicts, and works with the same model picker and limits as the main chat.
 
@@ -527,12 +644,18 @@ A system-wide shortcut opens a small chat box over any app.
 
 An icon in the menu bar or tray and a dock menu with quick actions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT (desktop): yes**
   - [https://help.openai.com/en/articles/9295241-how-to-launch-the-chat-bar](https://help.openai.com/en/articles/9295241-how-to-launch-the-chat-bar): The menu bar icon opens the Chat Bar. Apps: desktop.
+- **Gemini desktop app: unknown**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): The Mac page mentions the Gemini app menu (Check for Updates, Settings) but no menu-bar extra, tray icon or dock quick actions. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (desktop settings include menu bar and run on startup)). A menu-bar or tray icon offers open, new chat, quick ask, screenshot, voice and quit, and can be turned off. It lists running agents with a stop control.
 
@@ -558,12 +681,31 @@ An icon in the menu bar or tray and a dock menu with quick actions.
 
 A shortcut or menu action sends a screenshot or the front app window into a chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Desktop quick entry): yes**
   - [https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac](https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac): Quick entry screenshot capture and share application window (catalogue rows ch02:131, ch02:132). Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **ChatGPT (desktop, Appshots): yes**
   - [https://learn.chatgpt.com/docs/appshots.md](https://learn.chatgpt.com/docs/appshots.md): Appshots send the frontmost app window to chat; hotkey is both Command keys on Mac or both Alt on Windows (catalogue rows cl01:111, cl01:112). Apps: desktop.
+- **Gemini desktop app: yes**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): Add files and tools then Share window gives Gemini a chosen window; the desktop page adds pressing both Command keys to share the screen on Mac. Plans: Google Account.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Window capture works on macOS only, and there is no admin switch to turn capture off for a workspace.
+
+Entry point: Desktop shortcut or tray menu: Screenshot, Window shot Size of the work: medium.
+
+- web: not applicable
+- mobile: not checked
+- desktop: built: whole-screen capture to chat by shortcut and tray on every OS; window capture needs the macOS helper
+- cli: not applicable
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/desktop/electron/screenshot.ts:142,190-230`; `apps/desktop/electron/main.ts:1953-1954`; `apps/desktop/electron/tray.ts:189`; `apps/desktop/electron/runtime/computerUseService.ts:348-357,514`
 
 **AGI requirement** (inferred; source: competitor parity). The user can send a screenshot or one chosen window to a chat, sees it as an attachment before sending, and an admin can switch window sharing off.
 
@@ -589,12 +731,16 @@ A shortcut or menu action sends a screenshot or the front app window into a chat
 
 The assistant reads text from a supported coding, terminal or notes app and sends it with a message.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT (macOS app, Work with Apps): yes**
   - [https://help.openai.com/en/articles/10119604-work-with-apps-on-macos](https://help.openai.com/en/articles/10119604-work-with-apps-on-macos): Reads content from supported coding, terminal and note apps and includes it with a message, with a banner showing what is attached; sends last 200 terminal lines or the selection plus nearby text. Apps: desktop.
+- **Gemini desktop app (Mac): partly**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): Share window passes a window's content to Gemini and Speak to Window can refine highlighted text across windows; no named list of supported coding, terminal or notes apps is given. Plans: Google Account.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: n/a.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). If offered, the user sees which app and which text is attached, can remove it, and grants the OS accessibility permission knowingly.
 
@@ -618,13 +764,32 @@ The assistant reads text from a supported coding, terminal or notes app and send
 
 The assistant controls the screen with the user's approval, needing Screen Recording and Accessibility on Mac.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Desktop, Cowork) and Claude Code CLI (separate preview): yes**
   - [https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork-and-claude-code](https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork-and-claude-code) (this address is not in the saved catalogue; treat as unverified): Computer use in Cowork and Claude Code; background mode on macOS 15+ and a Full control option (catalogue rows ch03:112, ch03:113). Plans: Pro, Max, Ultra (beta Team). Apps: desktop.
   - [https://code.claude.com/docs/en/computer-use.md](https://code.claude.com/docs/en/computer-use.md): CLI computer use is a preview on Pro, Max, Ultra, not Team or Enterprise; per-session app approval; unavailable with third-party providers. Plans: Pro, Max, Ultra. Apps: cli.
 - **ChatGPT (desktop): yes**
   - [https://learn.chatgpt.com/docs/computer-use.md](https://learn.chatgpt.com/docs/computer-use.md): Computer Use in the desktop app; macOS needs Screen Recording and Accessibility; runs in background on macOS and foreground on Windows; locked use continues after the Mac locks. Apps: desktop.
+- **Gemini desktop app (Mac): yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note of 2026-11-19 adds computer use in the Mac app for multi-step clicking, typing and form-filling; OS permission prompts are documented only in secondary coverage that cites Google help. Plans: paid Google AI plan; exact tier not confirmed on an official page read today.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Mouse and keyboard control works on macOS only, has no background mode or locked-screen use, and no admin-managed app list.
+
+Entry point: Desktop Settings > Computer use Size of the work: large.
+
+- web: built: Computer use settings with an Allowed apps list and a control bar
+- mobile: not applicable
+- desktop: built on macOS only (computerUseSupport returns unsupported elsewhere)
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/desktop/electron/runtime/computerUseService.ts:348-357`; `apps/web/features/desktop-host/components/ComputerUseSettings.tsx:47`; `apps/web/features/desktop-host/components/ComputerUseControlBar.tsx:55`; `apps/desktop/electron/runtime/systemPermissions.ts:9`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (desktop settings include computer use, allowed apps, accessibility, screen recording)). Computer use asks for each OS permission with an explanation, lists allowed and refused apps, shows when it is acting, and always has Stop and Take over.
 
@@ -650,7 +815,7 @@ The assistant controls the screen with the user's approval, needing Screen Recor
 
 A custom link scheme opens the app on a chat, project, settings page or a new chat with a prefilled prompt.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (claude:// for Desktop and mobile); Claude Code (claude-cli://, vscode:// URI): yes**
   - [https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link): URL scheme launches the app if closed and opens a new chat (prefilled q up to about 14,000 characters), an existing chat or project. Apps: desktop.
@@ -658,6 +823,14 @@ A custom link scheme opens the app on a chat, project, settings page or a new ch
   - [https://support.claude.com/en/articles/14898120-open-the-claude-mobile-app-with-a-link](https://support.claude.com/en/articles/14898120-open-the-claude-mobile-app-with-a-link): claude://code opens Code sessions in mobile apps; https links work as universal links. Apps: ios,android.
 - **ChatGPT desktop with Codex (codex:// links): yes**
   - [https://learn.chatgpt.com/docs/reference/commands.md](https://learn.chatgpt.com/docs/reference/commands.md): codex:// deep links for chats, plugin-backed chats, Settings pages, Skills and Scheduled (catalogue rows cl06:223 to cl06:226). Apps: desktop.
+- **Gemini Mac app, Android and iPhone apps: unknown**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): No custom URL scheme for opening a chat or a prefilled prompt is documented on the pages read today. Plans: n/a.
+  - [https://support.google.com/gemini/answer/17011627?hl=en](https://support.google.com/gemini/answer/17011627?hl=en) (checked 2026-12-07): The Mac app help covers the Option+Space shortcut, Speak to Window and Share window and mentions no custom link scheme or prefilled-prompt link. Plans: Not stated.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release notes through November 2026 list no deep-link or URL-scheme feature; test a gemini.google.com link with a prompt parameter and a link opened on a phone with the app installed. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md and ledger S70.30 (links open the app on the right screen)). Links open the right screen from a cold start and from notifications; a link that carries a prompt shows it for review and never sends it by itself; admins can stop link registration.
 
@@ -683,13 +856,17 @@ A custom link scheme opens the app on a chat, project, settings page or a new ch
 
 Home Screen widgets, a Lock Screen or Control Center control and an Action-button shortcut that open the phone app or start a task.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (iOS): yes**
   - [https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios](https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios): iOS 18+ widget with buttons to start a new chat, open dictation or take a photo; usage counts toward limits. Apps: ios.
   - [https://support.claude.com/en/articles/10302511-access-claude-for-ios-on-your-lock-screen-control-center-and-action-button](https://support.claude.com/en/articles/10302511-access-claude-for-ios-on-your-lock-screen-control-center-and-action-button): Open Claude control for the Lock Screen and Control Center; the Action button can launch it. Apps: ios.
 - **ChatGPT (iOS): yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Feb 2025: ChatGPT as Safari default search and a home-screen widget (catalogue row oh08:369). Apps: ios.
+- **Gemini iPhone app: partly**
+  - [https://support.google.com/gemini/answer/16179553](https://support.google.com/gemini/answer/16179553) (checked 2026-12-07): Home Screen and Lock Screen widgets (iOS 17+) and Lock Screen and Control Center controls (iOS 18+) open Gemini, Live, voice prompt, camera or upload; the page does not mention an Action button. Plans: Google Account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Phone widgets and system controls open the app or start a new chat, camera or voice; a widget never shows chat content on a locked screen unless the user allowed it.
 
@@ -715,12 +892,18 @@ Home Screen widgets, a Lock Screen or Control Center control and an Action-butto
 
 An Android home widget, long-press app shortcuts, a selected-text menu entry and an optional default-assistant role.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Android): yes**
   - [https://support.claude.com/en/articles/10534883-use-the-claude-widget-on-android](https://support.claude.com/en/articles/10534883-use-the-claude-widget-on-android): Resizable widget on Android 8.0+ with buttons for new chat, camera capture and voice dictation; usage counts toward limits. Apps: android.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app on Android: partly**
+  - [https://blog.google/products-and-platforms/products/gemini/google-assistant-gemini-mobile/](https://blog.google/products-and-platforms/products/gemini/google-assistant-gemini-mobile/) (checked 2026-12-07): Google announced Gemini replacing Assistant on most mobile devices later in 2026 (no default-assistant setting, widget or text-selection detail on the page; dated 2025-03-14). Plans: all users; devices below Gemini's minimum keep Assistant.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (widget); default assistant not documented by either leader in the catalogue). Android has a widget and icon shortcuts; a default-assistant role is optional.
 
@@ -746,12 +929,20 @@ An Android home widget, long-press app shortcuts, a selected-text menu entry and
 
 Using the assistant through the iPhone system: Shortcuts actions, Siri phrases, Spotlight and Apple Intelligence hand-off.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (iOS): yes**
   - [https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios](https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios): On iOS 18+ users can ask Claude from Spotlight, Siri, the Share menu or any intent-aware app without opening the app; the Ask intent uses the default model and counts toward usage. Apps: ios.
 - **ChatGPT (iOS, macOS): yes**
   - [https://help.openai.com/en/articles/10269382-setting-up-chatgpt-with-apple-intelligence](https://help.openai.com/en/articles/10269382-setting-up-chatgpt-with-apple-intelligence): Ask Siri to use ChatGPT, use Compose in Writing Tools, or Visual Intelligence; works without an account or with a free or paid account. Plans: None, Free, paid. Apps: ios,desktop.
+- **Gemini app on iPhone (Siri, Shortcuts, Spotlight, Apple Intelligence): unknown**
+  - [https://support.google.com/gemini/answer/16179553](https://support.google.com/gemini/answer/16179553) (checked 2026-12-07): The official page covers widgets and controls only; Siri, Shortcuts and Spotlight are not mentioned. Plans: n/a.
+  - [https://apps.apple.com/us/app/google-gemini/id6477489729](https://apps.apple.com/us/app/google-gemini/id6477489729) (checked 2026-12-07): Google's App Store listing says Gemini does not support iOS device actions such as setting alarms or sending texts and does not mention Siri, Shortcuts, Spotlight or Apple Intelligence; third-party sites claim App Shortcuts exist, which is not accepted as evidence. Plans: All.
+  - [https://gemini.google/overview/](https://gemini.google/overview/) (checked 2026-12-07): The overview page does not mention Siri or Shortcuts; on an iPhone check Settings, Siri and Apps, Gemini and the Shortcuts app action list. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Shortcuts and Siri actions run a chat and count in usage. Apple Intelligence integration is a product choice.
 
@@ -777,13 +968,17 @@ Using the assistant through the iPhone system: Shortcuts actions, Siri phrases, 
 
 The assistant reads or creates calendar events and reminders, drafts messages, and uses location, with permission prompts.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (iOS and Android): yes**
   - [https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps): Drafts texts and emails, reads the calendar and creates events, creates reminders, finds nearby places on a map; Team and Enterprise lack location; cannot read messages or contacts. Plans: All plans. Apps: ios.
   - [https://support.claude.com/en/articles/11869629-use-claude-with-android-apps](https://support.claude.com/en/articles/11869629-use-claude-with-android-apps): Android drafts messages, reads the calendar, sets alarms and timers; reminders exist only on iOS. Plans: All plans. Apps: android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Device location sharing with a separate precise-location toggle (catalogue row oh08:284). Plans: Free, Go, Plus, Pro. Apps: web,ios,android.
+- **Gemini app on iPhone with CarPlay: partly**
+  - [https://blog.google/innovation-and-ai/products/gemini-app/gemini-on-apple-carplay/](https://blog.google/innovation-and-ai/products/gemini-app/gemini-on-apple-carplay/) (checked 2026-12-07): By voice in the car Gemini checks the calendar, gives a daily brief and catches up on email; calendar writes, reminders and messages are not described there. Plans: all iOS users; daily brief excludes under 18 and the EEA and Nigeria.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (Claude)). Each phone tool asks for the OS permission when first used, shows what will be written before it is written, and keeps data on the device unless the user sends it.
 
@@ -809,12 +1004,18 @@ The assistant reads or creates calendar events and reminders, drafts messages, a
 
 Sharing text, links, images or files from another app opens the assistant with that content.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (iOS): partly**
   - [https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios](https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios): The Ask intent can be used from the Share menu on iOS 18+. Apps: ios.
 - **ChatGPT (dot companion): partly**
   - [https://learn.chatgpt.com/docs/dots/channels.md](https://learn.chatgpt.com/docs/dots/channels.md): Share photos or content to your dot via the iOS share sheet (catalogue row cl02:125). Apps: ios.
+- **Gemini mobile app: unknown**
+  - [https://support.google.com/gemini/answer/16179553](https://support.google.com/gemini/answer/16179553) (checked 2026-12-07): No page read today describes share-sheet intake into the Gemini app. Plans: n/a.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Sharing from any app opens a preview that starts a chat with the shared item.
 
@@ -839,12 +1040,16 @@ Sharing text, links, images or files from another app opens the assistant with t
 
 Voice chat inside the car system (CarPlay or Android Auto).
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT (iOS): yes**
   - [https://help.openai.com/en/articles/20001153-using-chatgpt-in-carplay](https://help.openai.com/en/articles/20001153-using-chatgpt-in-carplay): Voice-first ChatGPT in CarPlay on supported iPhones with iOS 26.4 or later: start a new voice chat, start one inside a project, or resume a recent chat. Plans: All plans. Apps: ios.
+- **Gemini app on CarPlay and Android Auto: yes**
+  - [https://blog.google/innovation-and-ai/products/gemini-app/gemini-on-apple-carplay/](https://blog.google/innovation-and-ai/products/gemini-app/gemini-on-apple-carplay/) (checked 2026-12-07): Gemini Live reached Apple CarPlay on 2026-11-11 for all iOS users in every Gemini Live language, following an earlier rollout on Android Auto and cars with Google built-in. Plans: all Gemini users on iOS; needs mic permission and one earlier Gemini Live use.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). Not required today. If built, voice-only, minimal driver distraction, no screen content.
 
@@ -868,12 +1073,17 @@ Voice chat inside the car system (CarPlay or Android Auto).
 
 Installing the assistant inside another vendor's product such as Word or Google Docs.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16951679-use-claude-in-google-docs-sheets-and-slides](https://support.claude.com/en/articles/16951679-use-claude-in-google-docs-sheets-and-slides): Install from Workspace Marketplace yourself, or a super admin installs for everyone or allowlists the app; Chrome, Edge, Safari supported, not Firefox. Apps: other.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001526-chatgpt-for-word](https://help.openai.com/en/articles/20001526-chatgpt-for-word): Sidebar from Microsoft Marketplace to draft, summarize and revise; works on the open document only; separate from chat history, memory and skills. Plans: Free, Plus, Pro, Business, Enterprise, Edu. Apps: other.
+- **Gemini in Google Docs, Sheets, Slides and Drive (Google's own apps); no Microsoft Office add-in found: partly**
+  - [https://one.google.com/about/google-ai-plans/](https://one.google.com/about/google-ai-plans/) (checked 2026-12-07): Google AI Pro includes Gemini in Docs, Sheets, Drive and Slides and Plus includes Gemini in Gmail, so Gemini is built into Google's own workspace apps. Plans: Plus (Gmail), Pro and Ultra.
+  - [https://support.google.com/gemini/table/17434654?hl=en](https://support.google.com/gemini/table/17434654?hl=en) (checked 2026-12-07): The Connected Apps table (the fetch flagged truncation) has no Word, Excel or other Microsoft entry among the productivity apps visible from Airtable to Zoho. Plans: Personal accounts for most entries.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Not a stated requirement. Decide whether add-ins belong in the six-app scope.
 
@@ -897,12 +1107,18 @@ Installing the assistant inside another vendor's product such as Word or Google 
 
 The desktop app can start at login, keep running in the background, stay awake for long tasks and react to sleep and lock.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT (desktop): partly**
   - [https://learn.chatgpt.com/docs/computer-use.md](https://learn.chatgpt.com/docs/computer-use.md): Locked Use continues Computer Use after the Mac locks (a lock-state behaviour; no launch-at-login row in the catalogue). Apps: desktop.
+- **Gemini desktop app: unknown**
+  - [https://gemini.google/desktop/](https://gemini.google/desktop/) (checked 2026-12-07): The page lists background Tasks that run multi-step jobs with per-action approval but says nothing on launch at login, staying awake or sleep handling. Plans: some features need a Google AI subscription.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (desktop settings include run on startup and keep computer awake)). The user can start the app at login, see and control background activity, and long tasks survive sleep or pause with a clear message.
 
@@ -927,12 +1143,16 @@ The desktop app can start at login, keep running in the background, stay awake f
 
 A physical keyboard, button or macropad that triggers assistant actions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT desktop with Codex (Codex Micro keyboard): yes**
   - [https://learn.chatgpt.com/docs/features/codex-micro.md](https://learn.chatgpt.com/docs/features/codex-micro.md): Codex Micro keyboard with the ChatGPT desktop app: USB-C or Bluetooth, agent keys with status lights, push-to-talk microphone key (catalogue rows cl05:144 to cl05:153). Apps: desktop.
+- **none found: unknown**
+  - [https://gemini.google/desktop/](https://gemini.google/desktop/) (checked 2026-12-07): No hardware button or macropad integration is described on the desktop page. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only)). No requirement. Hardware keys are an owner choice.
 
@@ -956,12 +1176,16 @@ A physical keyboard, button or macropad that triggers assistant actions.
 
 Downloading, sizing, loading and deleting on-device models, with hardware readiness shown. AGI has this; the leaders' catalogue rows show no equivalent.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini in Android Studio: partly**
+  - [https://developer.android.com/studio/gemini/features](https://developer.android.com/studio/gemini/features) (checked 2026-12-07): Android Studio lets the user pick a locally installed LLM to power its AI features; no download, size or hardware-readiness manager is described, and the Gemini app lists no local model install. Plans: no-cost tier.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md (M-ONB-003, M-MODEL-002; fresh install with no local model shows setup guidance)). Free local inference on mobile and desktop: the app shows installed, downloadable, unavailable and runtime-offline states, lets the user download, pause, delete and load models, and shows device readiness. Fresh install with no model shows setup guidance.
 

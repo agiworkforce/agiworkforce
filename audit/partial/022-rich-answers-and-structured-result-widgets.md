@@ -15,7 +15,9 @@ nothing is left.
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | sources are a collapsible list of links, not inline citation chips | sources are a collapsible list of links, not inline citation chips |
+
+Code: `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4824-4831`
 
 ## S22.02: Source-preview cards.
 
@@ -32,23 +34,22 @@ nothing is left.
 
 - Done when: Web-search results are listed (title, site, link, optional snippet) and can be opened.
 - Wave: 3
-- Already works on: web, desktop, mobile, chrome
+- Already works on: web, desktop, mobile, vscode, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 
 ## S22.05: Image carousels.
 
 - Done when: Image results render in a swipeable/pageable carousel within the answer.
 - Wave: 3
+- Already works on: mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | web | partial | owner (lead ruling 2026-09-28): choose an image-search provider and key; the carousel code follows the choice | handler |
 | desktop | partial | owner (lead ruling 2026-09-28): choose an image-search provider and key; the carousel code follows the choice | handler |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
@@ -159,8 +160,26 @@ Code: `apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx:372-3
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
+| vscode | partial | renders the email with a copy action only; no send/open | renders the email with a copy action only; no send/open |
+| chrome | partial | renders the email with a copy action only; no send/open | renders the email with a copy action only; no send/open |
+
+Code: `packages/ui/unified-chat/src/components/markdown/assistantFence.ts:519-521`, `apps/extension-vscode/src/webview/render.ts:60-66`, `apps/extension/src/features/side-panel/markdown.ts:189-193`
+
+## S22.26: Message draft widgets.
+
+- Done when: A chat/SMS/Slack message draft renders as a message widget with copy/send.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
+| mobile | partial | generic writing draft, not a chat/SMS/Slack message widget | generic writing draft, not a chat/SMS/Slack message widget |
+| cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/chat/components/AssistantSurface.tsx:657-657`
 
 ## S22.29: Interactive questionnaires.
 
@@ -172,16 +191,6 @@ Code: `apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx:372-3
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
-## S22.30: Decision/comparison tables.
-
-- Done when: Decision/comparison answers render as a readable comparison table.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, vscode
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
 | chrome | missing | Not built on this surface. |  |
 
 ## S22.31: Mind maps.
@@ -212,6 +221,17 @@ Code: `apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx:372-3
 
 - Done when: Timeline answers render as a drawn timeline.
 - Wave: 3
+- Already works on: web, desktop, mobile, chrome
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+
+## S22.34: Flashcards.
+
+- Done when: Study answers can render as flip-style flashcards in the chat.
+- Wave: 3
 - Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
@@ -220,28 +240,14 @@ Code: `apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx:372-3
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
-## S22.34: Flashcards.
-
-- Done when: Study answers can render as flip-style flashcards in the chat.
-- Wave: 3
-- Already works on: web, mobile
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| desktop | missing | Not built on this surface. |  |
-| cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
-
 ## S22.35: Quizzes.
 
 - Done when: Quiz answers render as an interactive quiz with answer checking.
 - Wave: 3
-- Already works on: web, mobile
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| desktop | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

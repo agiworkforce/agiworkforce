@@ -14,7 +14,7 @@ import { withProprietaryShareSpent } from './request-processor';
 import { buildWebCloudAutoRoutingRequest } from '@/lib/server/managed-cloud-routing/routing-request';
 
 const TASKS = Object.keys(modelRegistry.policies.auto.tasks) as RoutingTaskType[];
-const PAID_TIERS = ['basic', 'pro', 'max', 'max_15x', 'team'] as const;
+const PAID_TIERS = ['basic', 'premium', 'max', 'ultra', 'team'] as const;
 
 /**
  * Owner rule of 2026-12-01: once a paid plan's proprietary share is spent, Auto
@@ -56,10 +56,10 @@ describe('Auto past the proprietary share', () => {
 
   it('leaves a model picked by name alone, so past the share it runs on credits or is refused', () => {
     const picked = Object.keys(modelRegistry.models).find(
-      (modelKey) => isFlagshipModel(modelKey) && getMinimumRequiredTier(modelKey) === 'pro',
+      (modelKey) => isFlagshipModel(modelKey) && getMinimumRequiredTier(modelKey) === 'premium',
     );
     expect(picked).toBeTruthy();
-    const request = buildWebCloudAutoRoutingRequest(picked as string, 'pro', 'general');
+    const request = buildWebCloudAutoRoutingRequest(picked as string, 'premium', 'general');
     expect(withProprietaryShareSpent(true, request)).toBe(request);
     expect(resolveAutoRoute(withProprietaryShareSpent(true, request))).toMatchObject({
       status: 'selected',
@@ -68,7 +68,7 @@ describe('Auto past the proprietary share', () => {
   });
 
   it('does not narrow Auto while the share is open', () => {
-    const request = buildWebCloudAutoRoutingRequest('auto', 'pro', 'coding');
+    const request = buildWebCloudAutoRoutingRequest('auto', 'premium', 'coding');
     expect(withProprietaryShareSpent(false, request)).toBe(request);
   });
 });

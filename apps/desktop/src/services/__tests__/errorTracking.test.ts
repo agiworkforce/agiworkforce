@@ -214,7 +214,7 @@ describe('ErrorTrackingService', () => {
     it('should set user context when enabled', () => {
       service.updateConfig({ enabled: true });
 
-      expect(() => service.setUser('user-123', { plan: 'pro' })).not.toThrow();
+      expect(() => service.setUser('user-123', { plan: 'premium' })).not.toThrow();
     });
 
     it('should not set user context when disabled', () => {

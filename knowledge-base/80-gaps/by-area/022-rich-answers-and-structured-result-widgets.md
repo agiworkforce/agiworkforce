@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 22. Rich answers and structured result widgets
 
-105 open gaps that touch this area. Area page: [20-features/022-rich-answers-and-structured-result-widgets](../../20-features/022-rich-answers-and-structured-result-widgets/README.md).
+107 open gaps that touch this area. Area page: [20-features/022-rich-answers-and-structured-result-widgets](../../20-features/022-rich-answers-and-structured-result-widgets/README.md).
 
 ## CMP-M33
 
@@ -371,13 +371,23 @@ revision: "f51d16e747"
 
 ## GAP-F022-01-NOTBUILT
 
-**Citations and source previews: not built on CLI**
+**Citations and source previews: not built on CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI
+- Apps: CLI, VS Code
 - Features: [F022-01](../../20-features/022-rich-answers-and-structured-result-widgets/F022-01-citations-and-source-previews.md)
 - Requirement items: S22.01, S22.02, S22.03
-- Detail: CLI: S22.01, S22.02, S22.03
+- Detail: CLI: S22.01, S22.02, S22.03; VS Code: S22.02
+
+## GAP-F022-01-PARTLY
+
+**Citations and source previews: partly built on VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F022-01](../../20-features/022-rich-answers-and-structured-result-widgets/F022-01-citations-and-source-previews.md)
+- Requirement items: S22.01
+- Detail: VS Code S22.01: sources are a collapsible list of links, not inline citation chips
 
 ## GAP-F022-02-01
 
@@ -435,13 +445,13 @@ revision: "f51d16e747"
 
 ## GAP-F022-02-NOTBUILT
 
-**Media results (news, images, video, audio): not built on Web, Desktop, CLI, VS Code, Chrome**
+**Media results (news, images, video, audio): not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F022-02](../../20-features/022-rich-answers-and-structured-result-widgets/F022-02-media-results-news-images-video-audio.md)
 - Requirement items: S22.04, S22.05, S22.06, S22.07
-- Detail: Web: S22.04, S22.06, S22.07; Desktop: S22.04, S22.06, S22.07; CLI: S22.04, S22.05, S22.06, S22.07; VS Code: S22.04, S22.05, S22.06, S22.07; Chrome: S22.04, S22.05, S22.06, S22.07
+- Detail: Web: S22.04, S22.06, S22.07; Desktop: S22.04, S22.06, S22.07; Mobile: S22.04, S22.06, S22.07; CLI: S22.04, S22.05, S22.06, S22.07; VS Code: S22.04, S22.05, S22.06, S22.07; Chrome: S22.04, S22.05, S22.06, S22.07
 
 ## GAP-F022-02-PARTLY
 
@@ -776,13 +786,23 @@ revision: "f51d16e747"
 
 ## GAP-F022-07-NOTBUILT
 
-**Drafts, contacts and tasks: not built on Web, Desktop, CLI**
+**Drafts, contacts and tasks: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F022-07](../../20-features/022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md)
 - Requirement items: S22.24, S22.25, S22.26, S22.27
-- Detail: Web: S22.24, S22.26, S22.27; Desktop: S22.24, S22.26, S22.27; CLI: S22.24, S22.25, S22.26, S22.27
+- Detail: Web: S22.24, S22.26, S22.27; Desktop: S22.24, S22.26, S22.27; Mobile: S22.24, S22.27; CLI: S22.24, S22.25, S22.26, S22.27; VS Code: S22.24, S22.26, S22.27; Chrome: S22.24, S22.26, S22.27
+
+## GAP-F022-07-PARTLY
+
+**Drafts, contacts and tasks: partly built on Mobile, VS Code, Chrome**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile, VS Code, Chrome
+- Features: [F022-07](../../20-features/022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md)
+- Requirement items: S22.25, S22.26
+- Detail: Mobile S22.26: generic writing draft, not a chat/SMS/Slack message widget | VS Code S22.25: renders the email with a copy action only; no send/open | Chrome S22.25: renders the email with a copy action only; no send/open
 
 ## GAP-F022-08-01
 
@@ -877,13 +897,13 @@ revision: "f51d16e747"
 
 ## GAP-F022-09-NOTBUILT
 
-**Tables, diagrams and mind maps: not built on CLI, VS Code**
+**Tables, diagrams and mind maps: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code
+- Apps: CLI, VS Code, Chrome
 - Features: [F022-09](../../20-features/022-rich-answers-and-structured-result-widgets/F022-09-tables-diagrams-and-mind-maps.md)
 - Requirement items: S22.31, S22.32, S22.33
-- Detail: CLI: S22.31, S22.32, S22.33; VS Code: S22.31, S22.32, S22.33
+- Detail: CLI: S22.31, S22.32, S22.33; VS Code: S22.31, S22.32, S22.33; Chrome: S22.31, S22.32
 
 ## GAP-F022-10-01
 

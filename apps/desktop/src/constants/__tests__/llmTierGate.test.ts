@@ -40,9 +40,9 @@ describe('isModelAllowedForTier, Free is not Basic', () => {
       'byok',
       'free',
       'basic',
-      'pro',
+      'premium',
       'max',
-      'max_15x',
+      'ultra',
       'team',
       'enterprise',
     ] as const;

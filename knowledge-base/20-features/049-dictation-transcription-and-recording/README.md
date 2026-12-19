@@ -26,7 +26,7 @@ A person speaks and the words land as text in the message box, so they can type 
 | [F049-07](F049-07-meeting-recording-notes-and-follow-ups.md) | Meeting recording, notes and follow-ups | no | no | no | no | no | no |
 | [F049-08](F049-08-transcript-export-audio-download-and-recording-ret.md) | Transcript export, audio download and recording retention | partly | partly | partly | partly | partly | no |
 | [F049-09](F049-09-recording-notice-and-consent.md) | Recording notice and consent | no | partly | built | built | partly | built |
-| [F049-10](F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | partly | no | n/a | n/a | no |
+| [F049-10](F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | built | no | n/a | n/a | no |
 | [F049-11](F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | no | no | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/049-dictation-transcription-and-recording.md](../../10-requirements/capabilities/049-dictation-transcription-and-recording.md).

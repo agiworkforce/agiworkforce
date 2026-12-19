@@ -16,7 +16,7 @@ vi.mock('@shared/stores/web-auth-store', async (importOriginal) => ({
   useBillingStore: (selector: (s: unknown) => unknown) =>
     selector({
       initialized: true,
-      subscription: { tier: 'pro' },
+      subscription: { tier: 'premium' },
       user: { email: 'demo@example.com', profile: {} },
     }),
 }));

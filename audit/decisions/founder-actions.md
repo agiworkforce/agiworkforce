@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-08
+Last updated: 2026-12-12
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -79,8 +79,9 @@ Its undecided calls were answered on 2026-11-28 in
 
 - Built in `5daa5cb754` and its review fixes: banked limit resets and time-boxed limit uplifts as runtime
   promotions with a cost ceiling and a fail-closed switch. No amount is in code.
-- Action: 0390 is applied in production; create the promotions with live values in the admin route, then turn on
-  the `billing_usage_promotions` flag. Rows: DEF-0029, DEF-0510, DEF-0512, DEF-1687, DEF-1802,
+- Action: 0390 is applied in production; create the promotions with live values in the staff console's usage
+  promotions panel, then turn on its master switch (the `billing_usage_promotions` flag; the switch was added to
+  the console in `ceaba47b49`, 2026-12-08). Rows: DEF-0029, DEF-0510, DEF-0512, DEF-1687, DEF-1802,
   DEF-2062, DEF-2314, DEF-3162, DEF-3272, DEF-3343.
 
 ## [AI artifacts] Switch on AI calls from inside artifacts (decision 23)
@@ -215,7 +216,10 @@ Each line is one approval; engineering edits the page and its claim test after i
   `apps/web/app/acceptable-use/page.tsx`, which still says files carry no mark, and scope
   `apps/mobile/app/legal/article-50.tsx` to AGI-managed generation; DEF-2425 rule on whether "AGI can
   make mistakes. Check important info." returns under the composer, and its wording.
-- Decision 7 (security reports acknowledged within 2 business days): DEF-0678, DEF-1964 that sentence on
+- Decision 7 (security reports acknowledged within 2 business days) is superseded: D-2026-12-02-22
+  (`docs/decisions/2026-12-02-founder-decisions.md`) says no page states a fixed acknowledgement time.
+  `SECURITY.md` still promises three business days (CX-010 in `audit/registers/contradictions.md`).
+  Only the rest of this line still waits on counsel: DEF-0678, DEF-1964 that sentence on
   `/security` and the service-level page; DEF-1962 a user-responsibilities section on `/security`;
   DEF-1963 the "we may update this policy" clause.
 - Decision 8: the subprocessor and privacy text say a video request carries only a text prompt; images
@@ -270,7 +274,7 @@ Every release workflow is correct but reads configuration that does not exist: e
 `cli-release`, `vscode-marketplace`, `open-vsx` and `chrome-web-store` are missing and no tag ruleset exists
 (`gh api` GETs, 2026-11-11; `mobile-store-release` and `production-fly` exist), the only repository variables are the mobile ones, and repository secrets cannot be listed with the
 agent token. This entry is the configuration half of
-"Cut signed releases", "Chrome Web Store public key", "Signed CLI release before the Marketplace listing" and the mobile store entry.
+"Cut signed releases" and the mobile store entry.
 **Exact action** In this order: protection before any credential, because a workflow that names a missing environment creates it unprotected, and a repository secret is readable by a workflow on any pushed branch.
 
 1. Run `gh secret list` with admin rights and share the names present.
@@ -289,6 +293,7 @@ agent token. This entry is the configuration half of
 **What remains after founder action** Pushing the tags and verifying each release (agent).
 **Impact** RELEASE-BLOCKING (CLI, both desktops, VS Code, Chrome, mobile)
 **Checked 2026-12-04** (read-only `gh api` GETs and the probe, lead). The actions of step 2 are done but its gate is red: `cli-release`, `vscode-marketplace`, `open-vsx` and `chrome-web-store` each have the owner as required reviewer, administrator bypass off and a tag-only policy, and the `release-tags` ruleset is active on `v-cli-*`, `v-vscode-*` and `v-ext-*`; yet `node scripts/release/check-release-environments.mjs` exits 1 with four failures: environment `public-repos` does not exist, and no active tag ruleset restricts `v-cloud-desktop-*`, `v-desktop-*` or `v-mobile-*`. All four come from the `public-repos` entry the probe contract (`scripts/config/workflow-hardening.json`) gained on 2026-12-01, not from steps 3 to 6, so finishing those steps does not turn the probe green. `public-repos` waits on the front repository name (next entry, step 7; `docs/runbooks/public-front-repo.md`). The desktop tag demand contradicts `docs/runbooks/cli-release.md` step 2, which leaves `v-desktop-*` out of the ruleset because a manual desktop release creates its tag with the Actions token; that conflict is `RELEASE-TAG-PROBE-RUNBOOK-CONFLICT-01` in `audit/registers/known-flaws.md`, and nothing is asked of you until it is settled. Step 7's repository variables `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set; step 9's `v-cli-0.0.1` was published by a green tag run on 2026-11-21. Step 8 is done: `mobile-store-release` holds `EXPO_TOKEN` and `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS`; it allows administrator bypass and admits `main` as well as `v-mobile-*` tags, as `.github/rulesets/environments.json` declares, and the probe does not cover it. Still open for you: `macos-release` does not exist (steps 3 and 4), Windows signing (step 5), the re-binds in the next entry (step 6, the Google side of step 7, and the front repository name that `public-repos` waits on).
+**Checked 2026-12-12** (read-only `gh api`). The four protected environments each show two protection rules; `macos-release` does not exist; repository secrets list only the two `TAURI_SIGNING_PRIVATE_KEY` names; the rulesets are `main-protection` and `release-tags`. The probe was not re-run.
 **Status** PARTLY DONE; FOUNDER ACTION REQUIRED (steps 3 to 6 and the next entry); the completion probe stays red until `public-repos` and the desktop tag conflict are settled
 
 ## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
@@ -405,6 +410,7 @@ credential step and reconciles production; after the audit-trail role exists, a 
 **What remains after founder action** The audit-trail role migration and steps (agent); deleting the two flaw rows
 once a run passes (agent).
 **Impact** NON-BLOCKING for every surface; both flaw rows count as release-blocking in `scripts/check-audit-progress.mjs`, and production drift has gone unreconciled since 2026-10-13.
+**Checked 2026-12-12** (read-only `gh api`). The environment `production-web-readonly` now exists with no branch policy and no reviewer, and `gh secret list --env` finds no secret in it, so a scheduled run created it unprotected, as the entry warned. `Environment Drift` failed on every scheduled run from 2026-12-10 to 2026-12-12 and `Rollback Drill` failed on 2026-12-07. Step 1 must still be done before any secret.
 **Status** OPEN, FOUNDER ACTION REQUIRED (steps 1 to 3)
 
 ## [QwenCloud] Verify provider-funded Free quota for launch
@@ -443,6 +449,7 @@ runs at `agiworkforce-signaling.fly.dev`. The Railway deploy job is skipped beca
 **What remains after founder action** Pairing verification on both desktops (agent).
 **Impact** RELEASE-BLOCKING (Remote Control)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-12** `curl https://signaling.agiworkforce.com/health` got no answer within 8 seconds (no HTTP code). Not read further here.
 
 ## [Production env] Error reporting, tracing, email, push and sign-in providers (F12)
 
@@ -501,20 +508,6 @@ sign-in page shows Apple and Microsoft.
 **Impact** RELEASE-BLOCKING for the Web support mailbox; FEATURE-BLOCKING for
 monitoring, notifications and enterprise sign-in
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
-
-## [GitHub] Branch protection on main (F13)
-
-**Why founder assistance is required**
-`main` has no branch protection and no active ruleset, so guards in `repo-operability.yml` block nothing. Enable it
-after engineering brings CI below 10% red (currently 44%) so it does not stall every lane.
-**Exact action** Apply `.github/rulesets/main.json` (or an equivalent protection) requiring `CI complete` and the operability job.
-**Where** GitHub repository settings, Rules.
-**Needed input** Five minutes, when engineering reports CI is stable.
-**How to verify completion** `gh api repos/{owner}/{repo}/rulesets` lists an active ruleset for main.
-**What remains after founder action** Nothing.
-**Impact** NON-BLOCKING now, required for enterprise readiness
-**Done 2026-12-04** On the founder's approval the lead applied `.github/rulesets/main.json` with the review count at zero (the one-maintainer form in `.github/rulesets/README.md`): ruleset `main-protection` (id 28736473) is active, requiring a pull request, a green and up-to-date `CI complete`, resolved threads, and no deletion or force-push; `main` reports `protected: true`. Secret scanning and push protection were turned on the same day. Emergency changes use the README's break-glass window. Risk accepted: `main` CI was red or cancelled in 18 of its last 24 runs, so flaky lanes now block merges until fixed.
-**Status** DONE
 
 ## [QA] Enterprise QA tenant usable by CI (F14)
 
@@ -810,33 +803,6 @@ client Origin headers. Missing it fails closed (pairing refused), not open.
 **Impact** RELEASE-BLOCKING if unset (pairing), fails safe
 **Status** BLOCKED, FOUNDER ACTION REQUIRED (confirm current state first)
 
-## [Chrome extension] Chrome Web Store public key
-
-**Why founder assistance is required**
-The published item's key is visible only in the Web Store dashboard.
-**Exact action** Copy the item's public key into `CHROME_EXTENSION_PUBLIC_KEY` in the deploy environment.
-**Where** Chrome Web Store Developer Dashboard.
-**Needed input** Two minutes.
-**How to verify completion** `pnpm --filter @agiworkforce/extension package` produces the item id in `CWS_EXTENSION_ID`.
-**What remains after founder action** Exact-package acceptance pass (agent).
-**Impact** FEATURE-BLOCKING (store-exact release only)
-**Checked 2026-12-04** The repository variable `CHROME_EXTENSION_PUBLIC_KEY` is set and the store item is public at 0.0.5. The exact-package acceptance pass has not run; see `audit/blockers/35-chrome-web-store-release-blockers.md`.
-**Status** FOUNDER PART DONE; agent acceptance pass open
-
-## [VS Code] Signed CLI release before the Marketplace listing
-
-**Why founder assistance is required**
-Publishing a signed multi-platform binary needs signing and distribution
-credentials that are not in the repository.
-**Exact action** Provide code-signing credentials and a release channel for the `agi` CLI, version `MINIMUM_SUPPORTED_RUNTIME_VERSION` or later speaking `DEVELOPER_SESSION_PROTOCOL_VERSION` (both in `packages/contracts/types/src/developer-session-versioning.ts`; 0.0.1 and protocol 8 on 2026-11-11), on every platform the Marketplace listing serves. The extension is published only after this (`docs/runbooks/vscode-marketplace-publish.md`, "Before the first submission").
-**Where** Signing accounts, release infrastructure.
-**Needed input** Credentials and a channel decision.
-**How to verify completion** In a clean VS Code profile, **Code: Install AGI CLI** installs the published CLI and the extension completes a developer-session turn against it.
-**What remains after founder action** The release pipeline (engineering).
-**Impact** FEATURE-BLOCKING (VS Code developer sessions)
-**Checked 2026-12-04** The signed CLI exists: `v-cli-0.0.1` (2026-11-21, six platforms, signed `SHA256SUMS` and Sigstore bundle). The VS Code extension is already public on the Marketplace as a 0.0.1 Preview. Open: the clean-profile install and developer-session check above has no evidence record, and the published 0.0.1 predates the never-run fix on branch `fix/cli-never-run-floor` (blocker 14).
-**Status** FOUNDER PART DONE; agent verification and the fixed CLI release open
-
 ## [Maps] Routing credential for map-card route lines
 
 **Why founder assistance is required**
@@ -862,6 +828,7 @@ The scheduled eval needs a budgeted key; none exists as a repo secret and the
 **What remains after founder action** Nothing.
 **Impact** NON-BLOCKING (offline harness still runs)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
+**Checked 2026-12-12** `gh secret list` shows no `ANTHROPIC_API_KEY` repository secret (only the two `TAURI_SIGNING_PRIVATE_KEY` names). The offline harness passes on pull requests (run of 2026-12-11) and the paid live job is skipped, so the state is unchanged. Open question 23 in `open-questions.md` sets how much spend is allowed.
 
 ## [Privacy] Legacy email digests before `EMAIL_HASH_PEPPER`
 
@@ -1055,28 +1022,6 @@ projects, account data) and record it in the release doc's matrix.
 **Impact** VERIFICATION-BLOCKING (mobile Cloud mode; Local mode is unaffected)
 **Status** NON-BLOCKING, FOUNDER ACTION REQUESTED
 
-## [Chrome QA] One click on Chrome's host-permission prompt
-
-**Why founder assistance is required**
-The side panel's Site Allowlist "Add" now asks Chrome for read access to the
-site (it used to write storage only, so page context never worked). Chrome
-answers with its own native prompt, which is browser chrome: Playwright cannot
-see or click it, and the computer-use tools are read-only over browsers. The
-happy path therefore has unit coverage and no live proof.
-**Exact action**
-Load the extension from `apps/extension/dist` (or the store build), open the side
-panel on any site, choose Settings, Site Allowlist, click Add, click Allow on
-Chrome's prompt, turn on "Add the browser page" and ask "What is this page
-about?". One minute.
-**Where** Chrome on the founder's machine.
-**Needed input** One click on Allow, then a yes or no.
-**How to verify completion** The reply describes the page and the outgoing
-message carries page context; a refusal still shows the panel's own sentence.
-**What remains after founder action** Record the result in the release doc's
-verification matrix and the Screen Studio gate.
-**Impact** VERIFICATION-BLOCKING (page context in the side panel only)
-**Status** NON-BLOCKING, FOUNDER ACTION REQUESTED
-
 ## [Security] A Moonshot account string reached a pushed commit
 
 **Why founder assistance is required**
@@ -1105,27 +1050,6 @@ than as a response to a known key disclosure. History was not rewritten, because
 force-updating a pushed branch is not a call to make unasked.
 **Impact** PRECAUTIONARY
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
-
-## [Release] First CLI version number: 0.0.1 or 1.0.0
-
-**Why founder assistance is required** Which version a product first ships
-under is a product call. `apps/cli/Cargo.toml` and
-`MINIMUM_SUPPORTED_RUNTIME_VERSION` say `0.0.1`, and `docs/runbooks/cli-release.md`
-step 8 tags `v-cli-0.0.1`, while the site's changelog announces "CLI v1.0"
-(2026-05-03, `apps/web/lib/changelog-entries.ts`) for archives on a release the
-repository no longer holds.
-**The consequence either way** Shipping `0.0.1` leaves a public page that
-names a higher version than the first installable one, and anyone still
-holding one of the old 1.x binaries is told by `agi update` that their build is
-newer than the published release, so it never updates them; they must
-reinstall with the install script. Shipping `1.0.0` instead means raising the
-version in `apps/cli/Cargo.toml` (Cargo updates `Cargo.lock`) and tagging
-`v-cli-1.0.0`; it presents
-the first signed build as a stable 1.0 rather than a preview.
-**Exact action** Choose `0.0.1` (no change) or `1.0.0`, before runbook step 8.
-**Impact** NON-BLOCKING (either choice can ship)
-**Checked 2026-12-04** Settled in practice: the first signed release was tagged `v-cli-0.0.1` on 2026-11-21. The changelog entry that names "CLI v1.0" was not re-checked.
-**Status** SETTLED (0.0.1 shipped); changelog wording to re-check
 
 ## [CLI] Copilot sign-in: stay removed, or add a real route
 
@@ -1418,6 +1342,7 @@ fixed now; each is a product or disclosure call the founder reserves.
    **What remains after founder action** Nothing in engineering unless a call is reversed.
    **Impact** NON-BLOCKING
    **Status** FOUNDER ACTION REQUIRED
+   **Checked 2026-12-12** The first submission has passed: the store item is public (founder part of the public-key entry, read 2026-12-04 at 0.0.5), so these calls are now answered after the fact. The all-sites permission change of 2026-12-09 (`docs/decisions/2026-12-09-extension-all-sites-at-install.md`) is separate and needs no answer here.
 
 ## [Remote Control] Set the relay's standing address, then deploy the relay
 

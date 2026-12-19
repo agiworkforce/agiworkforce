@@ -140,14 +140,14 @@ describe('readRetentionByPlan', () => {
     const { db } = adapter((_sql, params) =>
       // Only the D7 cohort (cohort start 8 days before `to`) has accounts.
       new Date(params[0] as string).getTime() === NOW.getTime() - 8 * 86_400_000
-        ? [{ plan: 'pro', cohort_size: '2', returned_users: '1' }]
+        ? [{ plan: 'premium', cohort_size: '2', returned_users: '1' }]
         : [],
     );
     const result = await readRetentionByPlan(NOW, db);
     if (result.state !== 'value') throw new Error('expected a value');
     expect(result.value).toEqual([
       {
-        plan: 'pro',
+        plan: 'premium',
         d1: { cohort: 0, returned: 0, rate: null },
         d7: { cohort: 2, returned: 1, rate: 0.5 },
         d30: { cohort: 0, returned: 0, rate: null },

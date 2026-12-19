@@ -153,7 +153,7 @@ describe('ImagesScreen', () => {
     mockViewportWidth = 402;
     mockImagesAvailable = true;
     mockCloudAccount = { ownerId: 'images-owner', epoch: 1 };
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] } as never);
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] } as never);
     useFreeQuotaCatalogueStore.setState({
       account: null,
       catalogue: null,

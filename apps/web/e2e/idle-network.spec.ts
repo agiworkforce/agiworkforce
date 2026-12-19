@@ -12,7 +12,7 @@ test('an unattended chat stops optional usage requests and refreshes on interact
     const now = Date.now();
     await route.fulfill({
       json: parseManagedUsageSummaryResponse({
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         usage_percentage: 85,
         usage_reset_at: new Date(now + 24 * 60 * 60_000).toISOString(),
         has_usage_remaining: true,

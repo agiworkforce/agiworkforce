@@ -45,7 +45,7 @@ const BASE_INPUT = {
 
 describe('buildMeCapabilityHandshake, document identity', () => {
   it('carries sessionId=userId, a schema-prefixed CONTENT version, and the injected computedAt', () => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     expect(document.sessionId).toBe('user_1');
     expect(document.version).not.toBe(ME_CAPABILITY_HANDSHAKE_VERSION);
     expect(document.version.startsWith(`${ME_CAPABILITY_HANDSHAKE_VERSION}#`)).toBe(true);
@@ -67,8 +67,8 @@ describe('buildMeCapabilityHandshake, document identity', () => {
   });
 
   it('records real per-layer provenance, not opaque booleans', () => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
-    expect(document.sources.tier).toBe('tier:pro');
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
+    expect(document.sources.tier).toBe('tier:premium');
     expect(document.sources.surface).toBe('surface:web');
     expect(document.sources.model).toMatch(/^models\.json@/);
     expect(document.sources.settings).toBe('settings:none-configured');
@@ -87,7 +87,7 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
     expect(document.deniedBy.canUseImages).toEqual(['tier']);
   });
 
-  it.each(['basic', 'pro', 'team', 'enterprise'])('%s tier: grants connectors', (tier) => {
+  it.each(['basic', 'premium', 'team', 'enterprise'])('%s tier: grants connectors', (tier) => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier });
     expect(document.granted).toContain('canUseConnectors');
   });
@@ -101,8 +101,8 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
     expect(document.granted).toContain('canUseCloudModels');
   });
 
-  it('pro tier: grants search, voice, connectors and deep research (D-2026-09-28-11)', () => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+  it('premium tier: grants search, voice, connectors and deep research (D-2026-09-28-11)', () => {
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     expect(document.granted).toContain('canUseWebSearch');
     expect(document.granted).toContain('canUseVoice');
     expect(document.granted).toContain('canUseConnectors');
@@ -196,7 +196,7 @@ describe('toWireCapabilityHandshake', () => {
   });
 
   it('preserves every value across the readonly -> mutable normalization', () => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     const wire = toWireCapabilityHandshake(document);
     expect(wire.granted.slice().sort()).toEqual([...document.granted].sort());
     expect(wire.deniedBy).toEqual(document.deniedBy);
@@ -207,36 +207,36 @@ describe('toWireCapabilityHandshake', () => {
 
 describe('capability-document versioning + staleness (W5 tail, replaces placeholder versions)', () => {
   it('is stable across identical inputs (idempotent recomputation, no counter storage)', () => {
-    const a = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
-    const b = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const a = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
+    const b = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     expect(a.version).toBe(b.version);
   });
 
   it('identifies POLICY content, not the user: same tier/surface/flags hash identically across users', () => {
-    const a = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
-    const b = buildMeCapabilityHandshake({ ...BASE_INPUT, userId: 'user_2', tier: 'pro' });
+    const a = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
+    const b = buildMeCapabilityHandshake({ ...BASE_INPUT, userId: 'user_2', tier: 'premium' });
     expect(a.version).toBe(b.version);
     expect(a.sessionId).not.toBe(b.sessionId);
   });
 
   it('bumps on a tier change, a surface change, and a deployment-flag flip', () => {
-    const base = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' }).version;
+    const base = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' }).version;
 
     expect(buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free' }).version).not.toBe(base);
     expect(
-      buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', surface: 'desktop' }).version,
+      buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium', surface: 'desktop' }).version,
     ).not.toBe(base);
     expect(
       buildMeCapabilityHandshake({
         ...BASE_INPUT,
-        tier: 'pro',
+        tier: 'premium',
         cloudExecutionDeploymentEnabled: false,
       }).version,
     ).not.toBe(base);
   });
 
   it('staleness: a snapshot taken at version N is fresh against N and stale against N+1', () => {
-    const atPro = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const atPro = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     const snapshotRef = { version: atPro.version };
 
     expect(isMeCapabilityHandshakeStale(snapshotRef, atPro)).toBe(false);
@@ -246,7 +246,7 @@ describe('capability-document versioning + staleness (W5 tail, replaces placehol
   });
 
   it('the unresolved session-label placeholder is ALWAYS stale (forces a re-handshake)', () => {
-    const current = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const current = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     expect(
       isMeCapabilityHandshakeStale({ version: CAPABILITY_DOCUMENT_VERSION_UNRESOLVED }, current),
     ).toBe(true);
@@ -261,7 +261,7 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
   };
 
   it('publishes no plan usage budget, in credits or cents (owner decision 2026-12-02)', () => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium', resets: RESETS });
 
     expect(document.limits.map((limit) => limit.id)).not.toEqual(
       expect.arrayContaining([expect.stringMatching(/^managed_usage_/)]),
@@ -279,7 +279,7 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
   });
 
   it('publishes no monthly token cap, which nothing enforces, on any tier', () => {
-    for (const tier of ['free', 'basic', 'pro', 'team', 'max', 'max_15x', 'enterprise']) {
+    for (const tier of ['free', 'basic', 'premium', 'team', 'max', 'ultra', 'enterprise']) {
       const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier, resets: RESETS });
       expect(
         document.limits.map((limit) => limit.id),
@@ -294,7 +294,7 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
         (limit) => limit.id === 'voice_minutes_per_month',
       );
     expect(voiceCap('free')?.limit).toBe(10);
-    for (const tier of ['basic', 'pro', 'team', 'max', 'max_15x']) {
+    for (const tier of ['basic', 'premium', 'team', 'max', 'ultra']) {
       expect(voiceCap(tier), tier).toBeUndefined();
     }
   });
@@ -317,7 +317,7 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
   });
 
   it('attaches no usage budget to the cloud-model capability', () => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium', resets: RESETS });
     const decision = resolveCapabilityDecision(document, 'canUseCloudModels');
     expect(decision.limits.map((limit) => limit.id)).not.toContain(
       'managed_usage_rolling_five_hour_cents',
@@ -325,17 +325,17 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
   });
 
   it('versions POLICY, not the clock: a changed resetsAt must not bump the version', () => {
-    const a = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
+    const a = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium', resets: RESETS });
     const b = buildMeCapabilityHandshake({
       ...BASE_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       resets: { ...RESETS, rollingFiveHourResetsAt: '2026-08-18T09:30:00.000Z' },
     });
     expect(a.version).toBe(b.version);
   });
 
   it('survives the wire schema with limits intact', () => {
-    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
+    const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium', resets: RESETS });
     const parsed = EffectiveCapabilityDocumentSchema.safeParse(toWireCapabilityHandshake(document));
     expect(parsed.success).toBe(true);
     if (parsed.success) {
@@ -400,10 +400,10 @@ describe('buildMeCapabilityHandshake, operator kill switches', () => {
   const DESKTOP_INPUT = { ...BASE_INPUT, surface: 'desktop' as const };
 
   it('removes a switched-off capability from the document', () => {
-    const open = buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'pro' });
+    const open = buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'premium' });
     const closed = buildMeCapabilityHandshake({
       ...DESKTOP_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       closedCapabilities: CLOSED,
     });
 
@@ -412,10 +412,10 @@ describe('buildMeCapabilityHandshake, operator kill switches', () => {
   });
 
   it('leaves every other capability exactly as it was', () => {
-    const open = buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'pro' });
+    const open = buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'premium' });
     const closed = buildMeCapabilityHandshake({
       ...DESKTOP_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       closedCapabilities: CLOSED,
     });
 
@@ -430,7 +430,7 @@ describe('buildMeCapabilityHandshake, operator kill switches', () => {
   it('names the switch as the reason rather than leaving it to be guessed', () => {
     const closed = buildMeCapabilityHandshake({
       ...DESKTOP_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       closedCapabilities: CLOSED,
     });
 
@@ -439,10 +439,10 @@ describe('buildMeCapabilityHandshake, operator kill switches', () => {
   });
 
   it('changes the document version, so every client refetches on a flip', () => {
-    const open = buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'pro' });
+    const open = buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'premium' });
     const closed = buildMeCapabilityHandshake({
       ...DESKTOP_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       closedCapabilities: CLOSED,
     });
 
@@ -453,13 +453,13 @@ describe('buildMeCapabilityHandshake, operator kill switches', () => {
   it('is identical to an untouched document when no switch is thrown', () => {
     const none = buildMeCapabilityHandshake({
       ...DESKTOP_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       closedCapabilities: [],
     });
 
     expect(none.sources.settings).toBe('settings:none-configured');
     expect(none.version).toBe(
-      buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'pro' }).version,
+      buildMeCapabilityHandshake({ ...DESKTOP_INPUT, tier: 'premium' }).version,
     );
   });
 });
@@ -472,7 +472,7 @@ describe('buildMeCapabilityHandshake, connectors before they launch', () => {
     connectorRelease.released = true;
   });
 
-  it.each(['free', 'basic', 'pro', 'max', 'enterprise'])(
+  it.each(['free', 'basic', 'premium', 'max', 'enterprise'])(
     'denies connectors on %s as coming soon, never as an upgrade',
     (tier) => {
       const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier });
@@ -488,7 +488,7 @@ describe('buildMeCapabilityHandshake, connectors before they launch', () => {
   it('outranks the kill switch, which means a launched feature is broken', () => {
     const document = buildMeCapabilityHandshake({
       ...BASE_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       closedCapabilities: ['canUseConnectors'],
     });
 
@@ -498,9 +498,9 @@ describe('buildMeCapabilityHandshake, connectors before they launch', () => {
   });
 
   it('carries the reason on the wire and leaves every other capability as it was', () => {
-    const locked = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const locked = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     connectorRelease.released = true;
-    const released = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const released = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
 
     const parsed = EffectiveCapabilityDocumentSchema.safeParse(toWireCapabilityHandshake(locked));
     expect(parsed.success).toBe(true);
@@ -548,11 +548,11 @@ describe('selective connector capability discovery', () => {
     connectorRelease.selective = false;
   });
   it('advertises subset discovery while preserving tier and operator decisions', () => {
-    const paid = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro' });
+    const paid = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'premium' });
     const free = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free' });
     const closed = buildMeCapabilityHandshake({
       ...BASE_INPUT,
-      tier: 'pro',
+      tier: 'premium',
       closedCapabilities: ['canUseConnectors'],
     });
     expect(resolveCapabilityDecision(paid, 'canUseConnectors').allowed).toBe(true);

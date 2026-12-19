@@ -39,7 +39,7 @@ vi.mock('@/lib/services/scheduled-agent-executor', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'pro', subscription: null })),
+  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'premium', subscription: null })),
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

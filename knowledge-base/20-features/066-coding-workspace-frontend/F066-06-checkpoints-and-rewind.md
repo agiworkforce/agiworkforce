@@ -6,7 +6,7 @@ aliases: ["Checkpoint list", "Restore checkpoint", "Rewind", "Rewind to before t
 area: "66 Coding-workspace frontend"
 available_on: ["web", "desktop", "cli", "vscode"]
 implementation: {web: "partial", desktop: "built", mobile: "missing", cli: "built", vscode: "built", chrome: "n/a"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "n/a", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S66.22", "S66.23"]
 depends_on: ["surface:web", "surface:desktop", "surface:cli", "surface:vscode", "mode:local", "SYS-agents-tools-and-automation", "SYS-chat-turn-pipeline", "SYS-security-and-privacy", "SYS-execution-boundaries", "F066-05", "F066-01", "file:apps/cli/src/agent/checkpoints.rs"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
 | Desktop | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | Mobile | not built | not built | n/a |
 | CLI | built | built | not seen by a person |

@@ -61,7 +61,7 @@ function runCode(conversationId: string | null) {
     conversationId,
     model: 'fixture-model',
     requestId: 'request-1',
-    planTier: 'pro',
+    planTier: 'premium',
     surface: 'web',
     killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   });

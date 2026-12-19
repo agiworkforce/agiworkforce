@@ -138,7 +138,7 @@ beforeEach(() => {
 });
 
 describe('SSO entitlement gate', () => {
-  const deniedPlans = ['local-only', 'byok', 'free', 'basic', 'pro', 'max', 'max_15x', 'team'];
+  const deniedPlans = ['local-only', 'byok', 'free', 'basic', 'premium', 'max', 'ultra', 'team'];
 
   it.each(deniedPlans)('refuses GET for an organization on %s', async (plan) => {
     ownOrganizationOn(plan);
@@ -204,7 +204,7 @@ describe('SSO entitlement gate', () => {
   });
 
   it('records the denial as a security event so repeated probing is visible', async () => {
-    ownOrganizationOn('pro');
+    ownOrganizationOn('premium');
 
     await GET(jsonRequest('http://localhost/api/admin/sso', 'GET'));
 
@@ -212,7 +212,7 @@ describe('SSO entitlement gate', () => {
       expect.objectContaining({
         userId: CALLER,
         eventType: 'authorization_failed',
-        details: expect.objectContaining({ action: 'sso-entitlement-denied', plan: 'pro' }),
+        details: expect.objectContaining({ action: 'sso-entitlement-denied', plan: 'premium' }),
       }),
     );
   });

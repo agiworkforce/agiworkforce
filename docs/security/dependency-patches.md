@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-02
+Last updated: 2026-12-12
 
 GitHub withdrew the http-cache-semantics advisory on 2026-10-28 and the braces
 advisory on 2026-10-23. Their audit ignores and policy exceptions are removed.
@@ -122,8 +122,8 @@ old-format compatibility tests when the binding moves to a newer SQLCipher
 source. No advisory ignore or plaintext fallback is added; the only license
 allowance is the `sqlcipher-src` exception in `deny.toml`.
 
-Calamine is pinned to 0.38.0 in the CLI and retained Tauri for
-RUSTSEC-2026-0436. CLI reader tests cover a short OLE directory, a cyclic
+Calamine is at 0.39.0 in the CLI (exact pin) and retained Tauri; the pin was first
+raised to 0.38.0 for RUSTSEC-2026-0436. CLI reader tests cover a short OLE directory, a cyclic
 DIFAT chain and valid spreadsheet values/formula caches. The same short-directory
 fixture was independently run against 0.37.0 and reproduced its bounds panic.
 The full maintenance scan remains tracked separately under

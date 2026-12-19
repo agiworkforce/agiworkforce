@@ -131,7 +131,7 @@ describe('ImagesScreen photo references', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockImageModels = null;
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] } as never);
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] } as never);
     useFreeQuotaCatalogueStore.setState({
       account: null,
       catalogue: null,

@@ -57,7 +57,7 @@ function createFile(textFilesOnly: boolean, args: Record<string, unknown>) {
       userId: 'user-1',
       workspaceId: null,
       role: null,
-      plan: 'pro',
+      plan: 'premium',
       region: null,
       country: null,
       surface: 'web',

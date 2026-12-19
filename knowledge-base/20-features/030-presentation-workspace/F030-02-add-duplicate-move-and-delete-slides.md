@@ -6,7 +6,7 @@ aliases: ["Slide menu", "Slide actions", "New slide after this", "Duplicate slid
 area: "30 Presentation workspace"
 available_on: ["web", "mobile"]
 implementation: {web: "built", desktop: "missing", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S30.03", "S30.04", "S30.05", "S30.06"]
 depends_on: ["surface:web", "surface:mobile", "file:packages/ui/unified-chat/src/lib/deck-model.ts", "store:artifacts-store", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design", "F030-01"]
 basis: "code inspection"
@@ -28,7 +28,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | Desktop | not built | not built | n/a |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |

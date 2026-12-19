@@ -1,5 +1,7 @@
 # DPDP Act (India) compliance, audit and remediation log
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical decision log as of 2026-08-22, not a list of open work. Open counsel and legal items live in `audit/decisions/founder-actions.md`; breach-process gaps in `audit/blockers/37-personal-data-breach-open-gaps.md`. Cited `file:line` references are stale.
+
 Status: Historical decision log of 2026-08-22, **no legal copy in it has been reviewed by counsel**; the open counsel work is in `audit/decisions/founder-actions.md`
 Branch: `compliance/dpdp`, committed and being merged to `main` (2026-08-22); the
 work described below is no longer uncommitted working-tree state. Migrations

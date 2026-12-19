@@ -1076,7 +1076,7 @@ describe('WebChatPage typed image request by plan', () => {
     expect(classifyTaskLocally(PROMPT, []).type).toBe('image_generation');
   });
 
-  it.each(['pro'] as const)(
+  it.each(['premium'] as const)(
     'takes the image path on the %s plan and never sends it to a free model as a chat turn',
     async (tier) => {
       useBillingStore.setState({ subscription: subscription(tier) });

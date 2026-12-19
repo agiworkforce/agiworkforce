@@ -109,7 +109,7 @@ revision: "f51d16e747"
 
 **Follow-up suggestions.** After an answer the product offers relevant follow-up prompts the user can pick.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile done, CLI missing, Chrome missing
 - Feature: [F017-04 Follow-up suggestions](../../20-features/017-assistant-message-components/F017-04-follow-up-suggestions.md)
 
 ## S17.15

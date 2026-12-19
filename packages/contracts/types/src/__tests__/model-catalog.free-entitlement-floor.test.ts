@@ -38,7 +38,7 @@ describe('free entitlement · absence never grants more than presence', () => {
 
   const NAMED_ANYWHERE = new Set([
     ...getAllowedModelsForTier('economy'),
-    ...getAllowedModelsForTier('pro_additions'),
+    ...getAllowedModelsForTier('premium_additions'),
     ...getAllowedModelsForTier('flagship_additions'),
   ]);
   const UNNAMED = listCanonicalModels()
@@ -71,7 +71,7 @@ describe('free entitlement · absence never grants more than presence', () => {
     const reachableOnBasic = UNNAMED.filter((id) => canAccessModelForSubscriptionTier(id, 'basic'));
 
     expect(reachableOnBasic.length).toBeGreaterThan(0);
-    for (const tier of ['basic', 'pro', 'max', 'max_15x']) {
+    for (const tier of ['basic', 'premium', 'max', 'ultra']) {
       for (const id of reachableOnBasic) {
         expect(canAccessModelForSubscriptionTier(id, tier)).toBe(true);
       }

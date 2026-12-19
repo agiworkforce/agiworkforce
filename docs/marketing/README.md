@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product marketing
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 The owner page for marketing content production: what may be shown, how a demo is set up, the
 video briefs, the content calendar and the asset inventory. It holds plans and rules, not
@@ -44,8 +44,8 @@ A capability may be shown or claimed only when all four hold. If one fails it is
 labelled "Coming soon".
 
 1. **Released surface.** The surface reads "Available now" in `apps/web/lib/surface-status.ts`
-   and nothing in `audit/blockers/` still bars announcing it. On the combined launch branch, read
-   2026-12-05, web, CLI, VS Code and Chrome read Available now; desktop and mobile read Coming
+   and nothing in `audit/blockers/` still bars announcing it. On `origin/main`, read
+   2026-12-12, web, CLI, VS Code and Chrome read Available now; desktop and mobile read Coming
    soon (`apps/web/lib/surface-status.ts:6-13`). The CLI label follows D-2026-12-01-11
    (`docs/decisions/2026-12-01-free-and-plan-limits.md:72`): the CLI is released and reads
    available once exercised in a real terminal against localhost, which S15.28, S78.19 and S72.10

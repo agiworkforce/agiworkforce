@@ -259,7 +259,7 @@ beforeEach(() => {
     }
     throw new Error(`no managed key for ${providerId}`);
   });
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockResolveSessionOrganizationId.mockResolvedValue(null);
   mockEvaluateManagedComputeAccess.mockResolvedValue({ ...ALLOWED_DECISION });
   mockReadCachedAccess.mockResolvedValue(null);

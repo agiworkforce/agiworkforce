@@ -21,9 +21,9 @@ import {
 const repoRoot = resolve(import.meta.dirname, '../../../..');
 
 const PLAN_LABEL = {
-  pro: getBillingPlanPricing('pro').label,
+  premium: getBillingPlanPricing('premium').label,
   max: getBillingPlanPricing('max').label,
-  max_15x: getBillingPlanPricing('max_15x').label,
+  ultra: getBillingPlanPricing('ultra').label,
   team: getBillingPlanPricing('team').label,
 } as const;
 
@@ -31,20 +31,20 @@ describe('marketing plan matrix', () => {
   it('uses the founder-approved shared catalog labels and prices', () => {
     expect(MARKETING_FEATURE_MATRIX.team).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ planId: 'pro', label: PLAN_LABEL.pro, price: '$20/mo' }),
+        expect.objectContaining({ planId: 'premium', label: PLAN_LABEL.premium, price: '$20/mo' }),
         expect.objectContaining({ planId: 'max', label: PLAN_LABEL.max, price: '$100/mo' }),
         expect.objectContaining({
-          planId: 'max_15x',
-          label: PLAN_LABEL.max_15x,
+          planId: 'ultra',
+          label: PLAN_LABEL.ultra,
           price: '$200/mo',
-          usageCapacity: managedUsageComparisonLabel('max_15x', 'pro', PLAN_LABEL.pro),
+          usageCapacity: managedUsageComparisonLabel('ultra', 'premium', PLAN_LABEL.premium),
         }),
         expect.objectContaining({
           planId: 'team',
           label: PLAN_LABEL.team,
           price: '$25/seat/mo',
           billingInterval: 'Self-serve monthly; annual only where checkout offers it',
-          usageCapacity: `${managedUsageComparisonLabel('team', 'pro', PLAN_LABEL.pro)} for every seat`,
+          usageCapacity: `${managedUsageComparisonLabel('team', 'premium', PLAN_LABEL.premium)} for every seat`,
         }),
       ]),
     );

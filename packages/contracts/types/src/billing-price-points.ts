@@ -10,6 +10,7 @@ import {
   type TeamSeatUpgradeTier,
 } from './billing-catalog';
 import { BILLING_PLAN_CATALOG_VERSION } from './billing-plan-catalog';
+import { currentPlanKey } from './renamed-plan-keys';
 
 export type CatalogPricePlan = SelfServePaidPlanTier | TeamSeatUpgradeTier;
 
@@ -29,9 +30,9 @@ export interface CatalogPricePoint {
 
 export const CATALOG_PRICE_POINTS = [
   { key: 'agi_basic_monthly', plan: 'basic', interval: 'monthly' },
-  { key: 'agi_premium_monthly', plan: 'pro', interval: 'monthly' },
+  { key: 'agi_premium_monthly', plan: 'premium', interval: 'monthly' },
   { key: 'agi_max_monthly', plan: 'max', interval: 'monthly' },
-  { key: 'agi_ultra_monthly', plan: 'max_15x', interval: 'monthly' },
+  { key: 'agi_ultra_monthly', plan: 'ultra', interval: 'monthly' },
   { key: 'agi_team_monthly', plan: 'team', interval: 'monthly' },
   { key: 'agi_team_yearly', plan: 'team', interval: 'yearly' },
   { key: 'agi_team_premium_monthly', plan: 'team_premium', interval: 'monthly' },
@@ -115,7 +116,8 @@ export interface PriceMetadataIdentity {
 export function priceMetadataIdentity(
   metadata: Readonly<Record<string, string | undefined>> | null | undefined,
 ): PriceMetadataIdentity | null {
-  const plan = metadata?.[CATALOG_PRICE_METADATA_KEYS.plan]?.trim().toLowerCase();
+  const stamped = metadata?.[CATALOG_PRICE_METADATA_KEYS.plan]?.trim().toLowerCase();
+  const plan = stamped ? currentPlanKey(stamped) : undefined;
   const interval = metadata?.[CATALOG_PRICE_METADATA_KEYS.interval]?.trim().toLowerCase();
   if (!plan || !PRICED_PLANS.has(plan) || !isBillingPlanTier(plan)) return null;
   if (interval !== 'monthly' && interval !== 'yearly') return null;

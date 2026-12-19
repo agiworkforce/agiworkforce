@@ -65,7 +65,7 @@ const db = { query: vi.fn() } as never;
  */
 const FIXTURE_BUDGETS: Record<string, { session: number; weekly: number; monthly: number }> = {
   free: { session: 300_000, weekly: 1_000_000, monthly: 2_000_000 },
-  pro: { session: 5_000_000, weekly: 25_000_000, monthly: 100_000_000 },
+  premium: { session: 5_000_000, weekly: 25_000_000, monthly: 100_000_000 },
 };
 
 function fixtureCaps(): void {
@@ -113,7 +113,7 @@ beforeEach(() => {
 describe('assessVoiceBudget', () => {
   it('lets a plan with a nonzero budget fund a block, Free included', async () => {
     expect((await assess('free')).planFundsBlock).toBe(true);
-    expect((await assess('pro')).planFundsBlock).toBe(true);
+    expect((await assess('premium')).planFundsBlock).toBe(true);
     expect((await assess('max')).planFundsBlock).toBe(true);
     expect(getPlanSessionUsageCapMicrousd).toBe(mocks.sessionCap);
     expect(getPlanWeeklyUsageCapMicrousd).toBe(mocks.weeklyCap);
@@ -131,7 +131,7 @@ describe('assessVoiceBudget', () => {
   });
 
   it('names when each window that could refuse the next block resets', async () => {
-    expect((await assess('pro')).resetsAt).toEqual({
+    expect((await assess('premium')).resetsAt).toEqual({
       rolling_five_hour_limit_reached: '2026-09-27T15:00:00.000Z',
       rolling_weekly_limit_reached: '2026-10-01T10:00:00.000Z',
       insufficient_credits: PERIOD_END,

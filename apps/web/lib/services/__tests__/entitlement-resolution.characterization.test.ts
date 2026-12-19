@@ -54,7 +54,7 @@ function ownRow(overrides: Record<string, unknown> = {}) {
   return {
     id: 'sub-own',
     user_id: 'member-1',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     current_period_start: new Date(PERIOD_START),
     current_period_end: new Date(PERIOD_END),
@@ -106,7 +106,7 @@ describe('entitlement resolution characterization', () => {
 
     expect(bundle).toMatchObject({
       userId: 'member-1',
-      plan: 'pro',
+      plan: 'premium',
       status: 'active',
       entitled: true,
       source: 'subscription',
@@ -116,7 +116,7 @@ describe('entitlement resolution characterization', () => {
     expect(mocks.privilegedQuery).not.toHaveBeenCalled();
     expect(await resolveEffectiveSubscription(scopedDb, 'member-1')).toMatchObject({
       id: 'sub-own',
-      plan_tier: 'pro',
+      plan_tier: 'premium',
     });
   });
 
@@ -168,9 +168,9 @@ describe('entitlement resolution characterization', () => {
 
   it('a seat on a plan that does not bear seats does not entitle', async () => {
     mocks.getSubscription.mockResolvedValue(null);
-    mocks.privilegedQuery.mockResolvedValue([seatCandidate({ billing_plan_tier: 'pro' })]);
+    mocks.privilegedQuery.mockResolvedValue([seatCandidate({ billing_plan_tier: 'premium' })]);
 
-    expect(isSeatBearingBillingPlan('pro')).toBe(false);
+    expect(isSeatBearingBillingPlan('premium')).toBe(false);
     expect(isSeatBearingBillingPlan('team')).toBe(true);
     await expect(resolveEntitlementBundle(scopedDb, 'member-1')).resolves.toMatchObject({
       plan: 'free',

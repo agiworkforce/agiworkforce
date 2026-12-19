@@ -5,8 +5,8 @@ title: "Try again after a failure"
 aliases: ["Try video again", "Retry video generation", "Retry failed job (S46.29)", "handleRetryVideo", "Try again (library job action)"]
 area: "46 Video-generation studio"
 available_on: ["web", "desktop", "mobile", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "built"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S46.29"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:cloud", "plan:max_15x", "plan:enterprise", "api:POST /api/media/video/generate", "table:video_generation_jobs", "file:apps/web/features/chat/lib/videoRetryInputs.ts", "file:apps/web/lib/server/video-generation-transcript.ts", "SYS-chat-turn-pipeline", "SYS-subscriptions-entitlements-and-usage", "SYS-sync-and-continuity", "F046-01", "F046-03", "F046-06"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
-| Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | partly built (this page lists unfinished parts) | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

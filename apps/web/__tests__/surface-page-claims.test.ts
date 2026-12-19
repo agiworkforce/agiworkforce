@@ -619,7 +619,7 @@ describe(`/cli and /agi-code, ${CLOUD} on the developer surfaces is a paid-plan 
       expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
       expect(canUseManagedCloudChatSurface('free', surface)).toBe(false);
       expect(canUseManagedCloudChatSurface('basic', surface)).toBe(false);
-      expect(canUseManagedCloudChatSurface('pro', surface)).toBe(true);
+      expect(canUseManagedCloudChatSurface('premium', surface)).toBe(true);
     }
   });
 

@@ -96,7 +96,7 @@ vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
 
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
-    getSubscription: vi.fn().mockResolvedValue({ plan_tier: 'pro', status: 'active' }),
+    getSubscription: vi.fn().mockResolvedValue({ plan_tier: 'premium', status: 'active' }),
   },
 }));
 

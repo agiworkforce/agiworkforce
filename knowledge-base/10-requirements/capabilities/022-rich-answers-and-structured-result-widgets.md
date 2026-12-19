@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Citation chips.** Answers grounded in sources show citation chips that identify and open the source.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code partial, Chrome done
 - Feature: [F022-01 Citations and source previews](../../20-features/022-rich-answers-and-structured-result-widgets/F022-01-citations-and-source-previews.md)
 - Competitor trace: CAP-rich-content-rendering-17
 
@@ -31,7 +31,7 @@ revision: "f51d16e747"
 
 **Search-result lists.** Web-search results are listed (title, site, link, optional snippet) and can be opened.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome done
 - Feature: [F022-01 Citations and source previews](../../20-features/022-rich-answers-and-structured-result-widgets/F022-01-citations-and-source-previews.md)
 - Competitor trace: CAP-rich-content-rendering-17
 
@@ -47,7 +47,7 @@ revision: "f51d16e747"
 
 **Image carousels.** Image results render in a swipeable/pageable carousel within the answer.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F022-02 Media results (news, images, video, audio)](../../20-features/022-rich-answers-and-structured-result-widgets/F022-02-media-results-news-images-video-audio.md)
 - Competitor trace: CAP-rich-content-rendering-18
 
@@ -205,7 +205,7 @@ revision: "f51d16e747"
 
 **Email draft widgets.** An email draft renders as an email widget (to, subject, body) with copy/send/open actions.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI missing, VS Code partial, Chrome partial
 - Feature: [F022-07 Drafts, contacts and tasks](../../20-features/022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md)
 - Competitor trace: CAP-rich-content-rendering-21
 
@@ -213,7 +213,7 @@ revision: "f51d16e747"
 
 **Message draft widgets.** A chat/SMS/Slack message draft renders as a message widget with copy/send.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F022-07 Drafts, contacts and tasks](../../20-features/022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md)
 - Competitor trace: CAP-rich-content-rendering-20, CAP-rich-content-rendering-21
 
@@ -245,7 +245,7 @@ revision: "f51d16e747"
 
 **Decision/comparison tables.** Decision/comparison answers render as a readable comparison table.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F022-09 Tables, diagrams and mind maps](../../20-features/022-rich-answers-and-structured-result-widgets/F022-09-tables-diagrams-and-mind-maps.md)
 - Competitor trace: CAP-rich-content-rendering-04
 
@@ -269,7 +269,7 @@ revision: "f51d16e747"
 
 **Timelines.** Timeline answers render as a drawn timeline.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Feature: [F022-09 Tables, diagrams and mind maps](../../20-features/022-rich-answers-and-structured-result-widgets/F022-09-tables-diagrams-and-mind-maps.md)
 - Competitor trace: CAP-rich-content-rendering-11
 
@@ -277,7 +277,7 @@ revision: "f51d16e747"
 
 **Flashcards.** Study answers can render as flip-style flashcards in the chat.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F022-10 Study cards and quizzes](../../20-features/022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md)
 - Competitor trace: CAP-rich-content-rendering-24
 
@@ -285,7 +285,7 @@ revision: "f51d16e747"
 
 **Quizzes.** Quiz answers render as an interactive quiz with answer checking.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F022-10 Study cards and quizzes](../../20-features/022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md)
 - Competitor trace: CAP-rich-content-rendering-24
 

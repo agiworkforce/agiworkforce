@@ -346,11 +346,11 @@ describe('the public chat window composer', () => {
     Reflect.deleteProperty(window, 'agiHost');
     useBillingStore.setState({
       subscription: {
-        tier: 'pro',
-        display_name: 'Pro',
+        tier: 'premium',
+        display_name: 'Premium',
         status: 'active',
         current_period_end: null,
-        plan_name: 'Pro',
+        plan_name: 'Premium',
       },
       initialized: true,
       isLoading: false,

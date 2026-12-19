@@ -32,10 +32,10 @@ vi.mock('@/lib/security-audit', () => ({
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_pro',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_pro' ? 'pro' : null,
+    priceId === 'price_pro' ? 'premium' : null,
   isValidPlanTier: (tier: string | null | undefined) =>
-    !!tier && ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'].includes(tier),
-  getTierMapping: () => ({ price_pro: { tier: 'pro', interval: 'monthly' } }),
+    !!tier && ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'].includes(tier),
+  getTierMapping: () => ({ price_pro: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -163,7 +163,7 @@ function checkoutCompleted(overrides: {
         id: 'cs_test',
         customer: 'cus_1',
         subscription: 'sub_stripe_1',
-        metadata: overrides.metadata ?? { user_id: 'user_new', plan_tier: 'pro' },
+        metadata: overrides.metadata ?? { user_id: 'user_new', plan_tier: 'premium' },
         line_items: {
           data: [{ price: { id: overrides.priceId ?? 'price_pro' }, quantity: 1 }],
         },
@@ -210,7 +210,7 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
     expect(upsert!.params.slice(0, 6)).toEqual([
       'user_new',
       'active',
-      'pro',
+      'premium',
       'cus_1',
       'sub_stripe_1',
       'price_pro',
@@ -218,7 +218,7 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
 
     expect(allocateCreditsForPeriod).toHaveBeenCalledTimes(1);
     const [userId, subscriptionId, planTier, start, end] = allocateCreditsForPeriod.mock.calls[0]!;
-    expect([userId, subscriptionId, planTier]).toEqual(['user_new', 'sub_row_1', 'pro']);
+    expect([userId, subscriptionId, planTier]).toEqual(['user_new', 'sub_row_1', 'premium']);
     expect((start as Date).getTime()).toBe(PERIOD_START * 1000);
     expect((end as Date).getTime()).toBe(PERIOD_END * 1000);
 
@@ -227,7 +227,7 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
 
   it('releases an ended store subscription before the web checkout claims the row', async () => {
     existingSubscriptionRow = {
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'expired',
       stripe_subscription_id: null,
       apple_original_transaction_id: 'apple-tx-legacy',
@@ -250,7 +250,7 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
 
   it('keeps a still-entitled store subscription instead of silently taking it over', async () => {
     existingSubscriptionRow = {
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       stripe_subscription_id: null,
       apple_original_transaction_id: 'apple-tx-live',
@@ -272,8 +272,8 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
   it('carries the resolved tier into both the row and the credits, never the session metadata', async () => {
     await deliver(checkoutCompleted({ metadata: { user_id: 'user_new', plan_tier: 'max' } }));
 
-    expect(subscriptionUpsert()!.params[2]).toBe('pro');
-    expect(allocateCreditsForPeriod.mock.calls[0]![2]).toBe('pro');
+    expect(subscriptionUpsert()!.params[2]).toBe('premium');
+    expect(allocateCreditsForPeriod.mock.calls[0]![2]).toBe('premium');
   });
 
   it('refuses to provision anything from a Price the deployment does not sell', async () => {

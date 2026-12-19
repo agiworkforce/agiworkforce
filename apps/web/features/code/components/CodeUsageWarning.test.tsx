@@ -54,14 +54,14 @@ describe('CodeUsageWarning', () => {
   afterEach(() => window.localStorage.clear());
 
   it('stays hidden while usage is comfortable', () => {
-    usage = summary(20, 'pro');
+    usage = summary(20, 'premium');
     render(<CodeUsageWarning />);
     expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
   });
 
   it('warns near the binding limit with its reset time, and Upgrade opens the plan flow', async () => {
     const user = userEvent.setup();
-    usage = summary(90, 'pro');
+    usage = summary(90, 'premium');
     render(<CodeUsageWarning />);
 
     const banner = screen.getByTestId('usage-warning-banner');
@@ -84,7 +84,7 @@ describe('CodeUsageWarning', () => {
 
   it('closes on dismiss', async () => {
     const user = userEvent.setup();
-    usage = summary(90, 'pro');
+    usage = summary(90, 'premium');
     render(<CodeUsageWarning />);
 
     await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
@@ -93,7 +93,7 @@ describe('CodeUsageWarning', () => {
 
   it('stays dismissed after a reload for the same account', async () => {
     const user = userEvent.setup();
-    usage = summary(90, 'pro');
+    usage = summary(90, 'premium');
     const first = render(<CodeUsageWarning />);
     await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
     first.unmount();
@@ -104,7 +104,7 @@ describe('CodeUsageWarning', () => {
 
   it('shows again for another account and when usage reaches the next threshold', async () => {
     const user = userEvent.setup();
-    usage = summary(80, 'pro');
+    usage = summary(80, 'premium');
     const first = render(<CodeUsageWarning />);
     await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
     first.unmount();
@@ -115,7 +115,7 @@ describe('CodeUsageWarning', () => {
     other.unmount();
 
     identity.userId = 'user_a';
-    usage = summary(95, 'pro');
+    usage = summary(95, 'premium');
     render(<CodeUsageWarning />);
     expect(screen.getByTestId('usage-warning-banner')).toHaveAttribute('data-severity', 'critical');
   });

@@ -28,7 +28,7 @@ vi.mock('@/lib/cors', () => ({
   handleCorsPreflightRequest: vi.fn(() => null),
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'pro' })) },
+  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'premium' })) },
 }));
 vi.mock('../../lib/generate-follow-ups', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();

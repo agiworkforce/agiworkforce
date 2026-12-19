@@ -3,7 +3,7 @@
 Status: Draft. Exercised in Stripe test mode on 2026-09-04 (section 10); the
 mailbox item and section 2.2 in live mode are still open.
 Owner: Founder / billing operator
-Last updated: 2026-11-28
+Last updated: 2026-12-12
 
 This runbook is the operator procedure for provisioning, collecting, and
 enforcing an AGI Enterprise contract in Stripe. It describes the target design
@@ -19,7 +19,7 @@ migration behind them, `apps/web/db/neon/0163_enterprise_billing_contracts.sql`,
 is applied, as are the later ones the collection sweep and the overage reporter
 below rely on: `0400_billing_collection_owner_notice_and_review_cursor.sql`,
 `0401_overage_pending_destination.sql` and `0402_overage_contract_closeout.sql`
-(production is at migration 0421). Before following any step below
+(production is at migration 0469, recorded 2026-12-09). Before following any step below
 against a real customer, read the referenced files as described and run their
 own tests. **Do not repeat any claim from this runbook to a customer or
 on a public page until the test-mode lifecycle checklist in the last section
@@ -406,7 +406,7 @@ to advance time rather than waiting real days for the 30/60/90 checkpoints.
 - [x] Repeat the payment-and-collection portion of this checklist with a
       test ACH Direct Debit payment and a test bank transfer, not only a
       test card, since those are the decided primary rails.
-      Verified 2026-09-04 in test mode on a fresh `send_invoice` subscription (`sub_1UBsOv0zEfO6BZMhTsYaXlTT`) for the existing test customer on the existing seat price. Invoice `in_1UBsOv0zEfO6BZMh1HwDZra4` ($144,000) paid with the ACH Direct Debit test account (`000123456789` / routing `110000000`), verified through a `SetupIntent` with the test microdeposit amounts (`32`, `45`) then `POST /v1/invoices/{id}/pay`. A second, subscription-linked invoice `in_1UBsXX0zEfO6BZMh28wvvFFC` ($1,000) was paid by bank transfer: `payment_settings.payment_method_types=[customer_balance]`, funded with `stripe test_helpers customers fund_cash_balance`, which Stripe auto-reconciled. Both invoices' resulting events were replayed through `stripe-replay.mjs`; `organization_billing_invoices` shows both rows `status = paid` with `amount_paid_cents` matching. An earlier, non-subscription-linked bank-transfer invoice was paid in Stripe but never appeared in the local ledger, because `recordEnterpriseInvoiceEvent` (`apps/web/lib/services/enterprise-billing-service.ts:443-444`) only records invoices resolvable to a `stripe_subscription_id`; that invoice was abandoned in favor of the subscription-linked one above and is not part of this evidence.
+      Verified 2026-09-04 in test mode on a fresh `send_invoice` subscription (`sub_1UBsOv0zEfO6BZMhTsYaXlTT`) for the existing test customer on the existing seat price. Invoice `in_1UBsOv0zEfO6BZMh1HwDZra4` ($144,000) paid with the ACH Direct Debit test account (`000123456789` / routing `110000000`), verified through a `SetupIntent` with the test microdeposit amounts (`32`, `45`) then `POST /v1/invoices/{id}/pay`. A second, subscription-linked invoice `in_1UBsXX0zEfO6BZMh28wvvFFC` ($1,000) was paid by bank transfer: `payment_settings.payment_method_types=[customer_balance]`, funded with `stripe test_helpers customers fund_cash_balance`, which Stripe auto-reconciled. Both invoices' resulting events were replayed through a one-off script that was never committed to this repository; `organization_billing_invoices` shows both rows `status = paid` with `amount_paid_cents` matching. An earlier, non-subscription-linked bank-transfer invoice was paid in Stripe but never appeared in the local ledger, because `recordEnterpriseInvoiceEvent` (`apps/web/lib/services/enterprise-billing-service.ts`) only records invoices resolvable to a `stripe_subscription_id`; that invoice was abandoned in favor of the subscription-linked one above and is not part of this evidence.
 
 - [x] The read-only hold binds a contract whose Stripe subscription status is
       still `active` (the permanent state of a `send_invoice` subscription

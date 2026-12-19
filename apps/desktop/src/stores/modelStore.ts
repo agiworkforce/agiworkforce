@@ -37,7 +37,7 @@ export interface ManagedCloudModel {
   displayName: string;
   provider: Provider;
   providerDisplayName: string;
-  tier: 'free' | 'basic' | 'pro' | 'max';
+  tier: 'free' | 'basic' | 'premium' | 'max';
   category: 'instant' | 'latest' | 'thinking';
   contextWindow: number;
   maxOutput: number;

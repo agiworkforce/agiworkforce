@@ -87,7 +87,7 @@ function limits(): Promise<Response> {
 
 beforeEach(() => {
   mocks.userScopedDb.mockResolvedValue({ db: DB, userId: USER, organizationId: null });
-  mocks.plan.mockResolvedValue('pro');
+  mocks.plan.mockResolvedValue('premium');
   mocks.units.mockResolvedValue(PERIOD);
   mocks.images.mockResolvedValue(IMAGES);
   mocks.slots.mockResolvedValue({ limit: 3, active: 1 });
@@ -121,7 +121,7 @@ describe('GET /api/usage/limits', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     await expect(response.json()).resolves.toEqual({
-      planTier: 'pro',
+      planTier: 'premium',
       periodStart: PERIOD.periodStart,
       resetAt: PERIOD.resetAt,
       units: PERIOD.units,
@@ -131,9 +131,9 @@ describe('GET /api/usage/limits', () => {
       voiceMinuteCredits: null,
     });
     expect(mocks.plan).toHaveBeenCalledWith(DB, USER);
-    expect(mocks.units).toHaveBeenCalledWith(DB, USER, 'pro');
+    expect(mocks.units).toHaveBeenCalledWith(DB, USER, 'premium');
     expect(mocks.images).toHaveBeenCalledWith(DB, USER);
-    expect(mocks.slots).toHaveBeenCalledWith({ userId: USER, planTier: 'pro' });
+    expect(mocks.slots).toHaveBeenCalledWith({ userId: USER, planTier: 'premium' });
     expect(mocks.storage).toHaveBeenCalledWith({ db: DB, userId: USER, organizationId: null });
     expect(mocks.userScopedDb).toHaveBeenCalledWith(expect.anything(), {
       apiKeyScope: 'usage:read',

@@ -24,12 +24,12 @@ import { TRIAL_REMINDER_DAYS } from '@/lib/services/trial-reminder-service';
 
 export const metadata = buildMetadata({
   title: 'Your invitation',
-  description: `A friend invited you to AGI, with a free ${getBillingPlanPricing('pro').label} trial and bonus credits.`,
+  description: `A friend invited you to AGI, with a free ${getBillingPlanPricing('premium').label} trial and bonus credits.`,
   path: REFERRAL_WELCOME_PATH,
   robots: { index: false, follow: false },
 });
 
-const PRO = getBillingPlanPricing('pro').label;
+const PRO = getBillingPlanPricing('premium').label;
 const REWARD = `${REFERRAL_PROGRAM.rewardCredits.toLocaleString('en-US')} bonus credits`;
 
 const OFFER: readonly LedgerRow[] = [

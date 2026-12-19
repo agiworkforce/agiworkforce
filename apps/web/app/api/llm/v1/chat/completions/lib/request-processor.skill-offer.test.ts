@@ -12,7 +12,7 @@ type ScanModule5 = typeof import('@/lib/services/skill-catalog-service');
 type ScanModule6 = typeof import('@/lib/services/plugin-installation-service');
 type ScanModule7 = typeof import('@/lib/services/free-trial-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const FREE_CHAT_MODEL = getDefaultModelFor('free', 'chat');
 
 const mocks = vi.hoisted(() => ({
@@ -116,7 +116,7 @@ const DISABLED_POLICY = {
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -156,7 +156,7 @@ function chatRequestFor(key: string, content: string, body: Record<string, unkno
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content }],
       stream: true,
       ...body,
@@ -298,7 +298,7 @@ describe('skill index on a turn that already runs the tool loop', () => {
           'x-agi-surface': 'web',
         },
         body: JSON.stringify({
-          model: PRO_CHAT_MODEL,
+          model: PREMIUM_CHAT_MODEL,
           stream: true,
           ...TOOL_TURN,
           messages: [
@@ -379,7 +379,7 @@ describe('skill index on a turn that already runs the tool loop', () => {
         'x-agi-surface': 'cli',
       },
       body: JSON.stringify({
-        model: PRO_CHAT_MODEL,
+        model: PREMIUM_CHAT_MODEL,
         messages: [{ role: 'user', content: 'Review the interface polish for this release.' }],
         stream: true,
       }),
@@ -557,7 +557,7 @@ describe('format skills load before the first call', () => {
 
   const officeTurn = (prompt: string, format?: string): ChatCompletionRequest =>
     ({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       stream: true,
       office_creation: true,
       ...(format ? { office_format: format } : {}),

@@ -19,7 +19,7 @@ describe('isBillingPolicyReady', () => {
         initialized: false,
         isLoading: true,
         error: null,
-        subscription: { tier: 'max_15x' },
+        subscription: { tier: 'ultra' },
       }),
     ).toBe(true);
   });

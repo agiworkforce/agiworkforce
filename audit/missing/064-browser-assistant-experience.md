@@ -36,18 +36,6 @@ nothing is left.
 - Wave: 4
 - Build on: desktop, cli, vscode
 
-## S64.23: Take over.
-
-- Done when: The user takes over the browser mid-task without ending the assistant's run.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S64.24: Return control to agent.
-
-- Done when: After taking over, the user hands control back and the assistant continues the same task.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S64.29: Browser-session persistence setting.
 
 - Done when: A setting decides whether the assistant's browser keeps cookies and sign-ins between tasks.
