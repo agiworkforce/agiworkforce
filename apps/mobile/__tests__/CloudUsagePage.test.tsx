@@ -510,7 +510,7 @@ describe('Cloud Usage screen, session (rolling 5h) + weekly limits', () => {
   });
 
   it('reloads the month, storage and history cards on Refresh, not only the meters', async () => {
-    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro' }));
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'premium' }));
     const { getByLabelText } = render(<CloudUsageScreen />);
     await waitFor(() => expect(mockFetchUsageHistory).toHaveBeenCalledTimes(1));
     expect(mockFetchUsageAllowances).toHaveBeenCalledTimes(1);

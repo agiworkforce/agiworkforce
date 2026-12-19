@@ -142,7 +142,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('waits while a sheet or the keyboard holds the prompt queue', async () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: PLAN_REFRESHED_AT });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: PLAN_REFRESHED_AT });
     const release = holdPrompts('sheet:test');
     render(<ContinuityOnboardingGate />);
     await act(async () => Promise.resolve());
@@ -154,7 +154,7 @@ describe('Mobile cross-device continuity onboarding', () => {
   });
 
   it('is not offered in the session in which the account was signed in', async () => {
-    useTierStore.setState({ tier: 'pro', lastRefreshedAt: PLAN_REFRESHED_AT });
+    useTierStore.setState({ tier: 'premium', lastRefreshedAt: PLAN_REFRESHED_AT });
     markAccountSetUpThisSession();
     render(<ContinuityOnboardingGate />);
     await act(async () => Promise.resolve());

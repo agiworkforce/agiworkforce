@@ -55,12 +55,12 @@ describe('the usage notice line (mobile/VQ-2)', () => {
   });
 
   it('calls a window reached only at 100, not when 99.9 rounds to it', () => {
-    const almost = { ...snapshot('pro'), sessionUsagePercentage: 99.9 };
+    const almost = { ...snapshot('premium'), sessionUsagePercentage: 99.9 };
     const warning = usageWarningFromSnapshot(almost);
     expect(warning?.headline).not.toMatch(/limit reached/);
     expect(warning?.headline).toMatch(/99%/);
     expect(warning?.percentRemaining).toBeGreaterThan(0);
 
-    expect(usageWarningFromSnapshot(snapshot('pro'))?.headline).toMatch(/limit reached$/);
+    expect(usageWarningFromSnapshot(snapshot('premium'))?.headline).toMatch(/limit reached$/);
   });
 });
