@@ -239,6 +239,25 @@ describe('PDF stream bodies', () => {
     );
   });
 
+  // SCANNER-PDF-TOKEN-SCAN-RESIDUALS-01: a URL carve-out after the first `<<`
+  // would have to tell a string literal from the names around it. These are
+  // the files it must still refuse: a key after a URL string, a string that a
+  // naive escape reading would think still open, and tokens that follow
+  // another name.
+  it('still counts a token after a URL string once a dictionary has opened', () => {
+    for (const body of [
+      '<< /MCID 0 >> BDC (see https://example.com/JS/app.js) Tj << /S /JavaScript /JS (app.alert(1)) >>',
+      '<< /MCID 0 >> BDC (https://example.com/\\\\)<</S/JavaScript/JS(app.alert(1))>>',
+      '<< /MCID 0 >> BDC (https://example.com/a) Tj <</S/Launch/F(cmd.exe)>>',
+      '<< /MCID 0 >> BDC (https://example.com/a) Tj <</Type/EmbeddedFile/Length 1>>',
+    ]) {
+      expect({ body, found: everyChunkSize(unfiltered(body)) }).toEqual({
+        body,
+        found: Array.from({ length: 16 }, () => true),
+      });
+    }
+  });
+
   it('leaves an unfiltered body that holds no token alone, whatever its chunking', () => {
     const file = unfiltered('BT /F1 12 Tf (/JSX /Launcher /EmbeddedFiles) Tj ET');
 

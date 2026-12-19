@@ -82,7 +82,7 @@ describe('/api/schedules/[id]', () => {
   // WEB-SCHEDULE-RESUME-PLAN-QUOTA-01: an edit that turns a schedule back on is
   // refused with the same answer the create route gives for the same limit.
   it.each([
-    ['pro', 10, 'schedule_limit_reached'],
+    ['premium', 10, 'schedule_limit_reached'],
     ['free', 0, 'schedules_not_in_plan'],
   ] as const)(
     'refuses a %s re-enable over the plan allowance as the create route does',

@@ -312,6 +312,10 @@ function durableTurnUnreachableResponse(
       },
     });
   }
+  // A resend starts the turn again (without a conversation id nothing ties it
+  // to this run), so OpenAI-compatible SDKs, which retry a 5xx unless told not
+  // to, are told not to.
+  headers['x-should-retry'] = 'false';
   return NextResponse.json(
     {
       error: {

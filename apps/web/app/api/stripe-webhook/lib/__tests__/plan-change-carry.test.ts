@@ -11,7 +11,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-const priceTier = vi.hoisted(() => ({ current: 'pro' }));
+const priceTier = vi.hoisted(() => ({ current: 'premium' }));
 
 vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal<PriceTierMappingModule>()),
@@ -57,7 +57,7 @@ function subscriptionEvent(periodStart: number): Stripe.Subscription {
 
 function dbWithStoredPeriodStart(
   periodStartSeconds: number,
-  storedPlanTier = 'pro',
+  storedPlanTier = 'premium',
 ): DatabaseAdapter {
   const rowsFor = (sql: string): unknown[] => {
     if (sql.includes('select id, user_id, plan_tier')) {
@@ -80,30 +80,48 @@ function dbWithStoredPeriodStart(
 }
 
 // BILLING-UPGRADE-RULE-DIVERGES-01: the carry decision and the carry agree.
-// Enterprise ranks above Max 15x but holds a smaller monthly allowance, which
+// Enterprise ranks above Ultra but holds a smaller monthly allowance, which
 // SubscriptionService.carryCreditsForUpgradePeriod refuses, so the event must
 // reset usage at the new period instead of asking for a carry that throws on
 // every redelivery.
 describe('plan change carry at a new Stripe period', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    priceTier.current = 'pro';
+    priceTier.current = 'premium';
   });
 
-  it('resets usage when a higher-ranked plan has a smaller allowance', async () => {
+  it('the carry itself refuses a higher-ranked plan with a smaller allowance', async () => {
+    const { SubscriptionService: actualSubscriptionService } =
+      await vi.importActual<SubscriptionServiceModule>('@/lib/services/subscription-service');
+    await expect(
+      actualSubscriptionService.carryCreditsForUpgradePeriod(
+        'user_123',
+        'row_1',
+        'ultra',
+        'enterprise',
+        new Date(PERIOD_START * 1000),
+        new Date(PERIOD_END * 1000),
+        {} as DatabaseAdapter,
+      ),
+    ).rejects.toThrow('Usage carry-forward requires a paid plan upgrade');
+  });
+
+  it('resets usage, without throwing, when a higher-ranked plan has a smaller allowance', async () => {
     priceTier.current = 'enterprise';
-    await updateSubscriptionFromStripeSubscription(
-      dbWithStoredPeriodStart(PERIOD_START, 'max_15x'),
-      {} as Stripe,
-      subscriptionEvent(PERIOD_END),
-    );
+    await expect(
+      updateSubscriptionFromStripeSubscription(
+        dbWithStoredPeriodStart(PERIOD_START, 'ultra'),
+        {} as Stripe,
+        subscriptionEvent(PERIOD_END),
+      ),
+    ).resolves.not.toThrow();
 
     expect(subscriptionServiceMocks.carryCreditsForUpgradePeriod).not.toHaveBeenCalled();
     expect(subscriptionServiceMocks.resetCreditsForNewPeriod).toHaveBeenCalled();
   });
 
   it('still carries usage onto a higher-ranked plan with a larger allowance', async () => {
-    priceTier.current = 'max_15x';
+    priceTier.current = 'ultra';
     await updateSubscriptionFromStripeSubscription(
       dbWithStoredPeriodStart(PERIOD_START, 'max'),
       {} as Stripe,
@@ -114,7 +132,7 @@ describe('plan change carry at a new Stripe period', () => {
       'user_123',
       'row_1',
       'max',
-      'max_15x',
+      'ultra',
       expect.any(Date),
       expect.any(Date),
       expect.anything(),

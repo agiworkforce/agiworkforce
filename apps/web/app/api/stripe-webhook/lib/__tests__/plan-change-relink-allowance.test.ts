@@ -35,7 +35,7 @@ vi.mock('@/lib/server/managed-usage-policy', async (importOriginal) => {
     ) =>
       typeof plan === 'object' &&
       plan !== null &&
-      plan.tier === 'max_15x' &&
+      plan.tier === 'ultra' &&
       plan.catalogVersion === SHRUNK_CATALOG_VERSION
         ? 1
         : actual.getPlanUsageBudgetCents(plan, interval),
@@ -44,10 +44,10 @@ vi.mock('@/lib/server/managed-usage-policy', async (importOriginal) => {
 
 vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
   ...(await importOriginal<PriceTierMappingModule>()),
-  resolvePlanTier: () => 'max_15x',
-  isValidPlanTier: (tier: unknown) => tier === 'max_15x',
-  isPriceIdRegistered: (priceId: unknown) => priceId === 'price_max_15x_monthly',
-  getTierMapping: () => ({ price_max_15x_monthly: { tier: 'max_15x', interval: 'monthly' } }),
+  resolvePlanTier: () => 'ultra',
+  isValidPlanTier: (tier: unknown) => tier === 'ultra',
+  isPriceIdRegistered: (priceId: unknown) => priceId === 'price_ultra_monthly',
+  getTierMapping: () => ({ price_ultra_monthly: { tier: 'ultra', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -72,7 +72,7 @@ const PERIOD_END = PERIOD_START + 30 * 24 * 60 * 60;
 function relinkMetadata(catalogVersion: number | null): Record<string, string> {
   return {
     user_id: 'user_1',
-    plan_tier: 'max_15x',
+    plan_tier: 'ultra',
     upgrade_from: 'max',
     replace_unlinked_entitlement: 'true',
     ...(catalogVersion === null ? {} : { plan_catalog_version: String(catalogVersion) }),
@@ -92,7 +92,7 @@ function liveSubscription(metadata: Record<string, string>): Stripe.Subscription
           quantity: 1,
           current_period_start: PERIOD_START,
           current_period_end: PERIOD_END,
-          price: { id: 'price_max_15x_monthly' },
+          price: { id: 'price_ultra_monthly' },
         },
       ],
     },
@@ -142,7 +142,7 @@ async function checkoutCompleted(catalogVersion: number | null): Promise<void> {
       subscription: 'sub_live_1',
       client_reference_id: 'user_1',
       metadata,
-      line_items: { data: [{ price: { id: 'price_max_15x_monthly' } }] },
+      line_items: { data: [{ price: { id: 'price_ultra_monthly' } }] },
     } as unknown as Stripe.Checkout.Session,
   );
 }
