@@ -365,6 +365,9 @@ function fenceSkillBody(skill: Skill, files: readonly SkillFileInventoryEntry[] 
   if (skill.treeHash !== undefined) {
     attributes.push(`tree_hash="${escapeXmlAttribute(skill.treeHash)}"`);
   }
+  if (skill.source === 'mcp') {
+    attributes.push(`origin="${escapeXmlAttribute(skill.filePath)}"`);
+  }
   const inventory = formatSkillFileInventory(files);
   return [
     `<skill_result ${attributes.join(' ')}>`,

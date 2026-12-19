@@ -72,6 +72,7 @@ import {
   GOOGLE_USER_DATA_TOOL_UNRECORDED_MESSAGE,
   GOOGLE_USER_DATA_UNROUTED_MESSAGE,
   isGoogleUserDataToolName,
+  isGoogleUserDataConnector,
   markConversationGoogleUserData,
   messagesCarryGoogleToolUse,
   readsGoogleUserData,
@@ -617,6 +618,12 @@ import { executeImageChatTool, latestTurnImage } from '@/app/api/media/image/lib
 import { chatImageModelLabel } from '@/app/api/media/image/lib/image-generation-provider';
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { bindMcpTask, saveMcpAppPayload } from '@/lib/connectors/mcp-state-store';
+import {
+  MCP_SKILL_LOAD_FAILURES,
+  loadMcpSkill,
+  mcpSkillHandle,
+  parseMcpSkillHandle,
+} from '@/lib/connectors/mcp-skills';
 import {
   MCP_BACKGROUND_TASK_LIMIT_NOTICE,
   mcpBackgroundTaskResultsMessage,
@@ -2920,6 +2927,61 @@ export async function switchedOffToolResult(
   }
 }
 
+/**
+ * A skill a connected MCP server publishes (Skills over MCP). It loads only
+ * from a connector this turn offers tools for, only on a Google-routed turn
+ * when the server is Google's, verified against the server's current entry,
+ * and always as untrusted content: it arms the injection check and grants
+ * nothing.
+ */
+async function loadPublishedMcpSkill(
+  toolCall: PendingToolCall,
+  target: { connectorId: string; skillName: string },
+  availableTools: ReadonlySet<string>,
+  executionContext: Parameters<typeof runMcpTool>[4],
+): Promise<ToolLoopToolResult> {
+  const userId = executionContext?.userId;
+  const offeredConnector = [...availableTools].some(
+    (name) => parseQualifiedToolName(name)?.serverId === target.connectorId,
+  );
+  if (!userId || !offeredConnector) {
+    return {
+      content: `No skill named ${mcpSkillHandle(target.connectorId, target.skillName)} is available in this chat.`,
+      isError: true,
+    };
+  }
+  const googleServed =
+    isGoogleUserDataConnector(target.connectorId) ||
+    executionContext.googleHostedServerIds?.has(target.connectorId) === true;
+  if (googleServed) {
+    if (executionContext.googleUserDataRouted !== true) {
+      return {
+        content:
+          'This skill comes from a Google connector, and this chat is not limited to models that keep Google data out of training, so it was not loaded.',
+        isError: true,
+      };
+    }
+    const unrecorded = await recordGoogleUserDataToolUse(executionContext);
+    if (unrecorded) return unrecorded;
+  }
+  const loaded = await loadMcpSkill(
+    {
+      userId,
+      organizationId: executionContext.organizationId ?? null,
+      ...(executionContext.signal ? { signal: executionContext.signal } : {}),
+    },
+    target,
+  );
+  if (!loaded.ok) return { content: MCP_SKILL_LOAD_FAILURES[loaded.reason], isError: true };
+  const result = await executeSkillToolWithFiles(
+    [loaded.loaded.skill],
+    toolCall.args,
+    { availableTools },
+    loaded.loaded.access,
+  );
+  return { content: result.content, isError: result.isError, untrustedContent: true };
+}
+
 function backgroundTaskSummary(
   qualifiedName: string,
   offeredTools: readonly WebMcpToolDef[],
@@ -3216,6 +3278,10 @@ async function runMcpTool(
           )),
           untrustedContent: true,
         };
+      }
+      const mcpSkill = parseMcpSkillHandle(requestedSkillName);
+      if (mcpSkill) {
+        return loadPublishedMcpSkill(toolCall, mcpSkill, availableTools, executionContext);
       }
     }
     return { content: result.content, isError: result.isError };

@@ -1,7 +1,7 @@
 # MCP and agent runtime upgrade
 
-Status: Wave 1 (MCP Tasks on the hosted runtime) implemented and tested on branch
-`feat/mcp-runtime-upgrade-1219`, not merged, not seen working in a running app; waves 2 and 3 open
+Status: Waves 1 (MCP Tasks) and 2 (Skills over MCP) implemented and tested on the hosted runtime on
+branch `feat/mcp-runtime-upgrade-1219`, not merged, not seen working in a running app; wave 3 open
 Owner: Agent runtime (hosted tool loop and gate)
 Last updated: 2026-12-19
 
@@ -55,7 +55,7 @@ Read 2026-12-19; these pages are the only authority.
 | Task in a chat    | none: the model was told `MCP task started: <id>` and nothing ever polled it                                                                                                                                         | dead end, fixed here                          |
 | Durable work      | Postgres queue `background_jobs` (0208) drained every five minutes, leases, retries, per-queue concurrency; durable agent turns on the Workflow transport                                                            | `apps/web/lib/jobs`, `apps/web/lib/workflows` |
 | Skills            | `.agents/skills` + `skills-lock.json` (platform), `user_skills` (personal), plugin packs; the `skill` tool loads one body on demand (`packages/tools/skills`)                                                        | skills packages and `user-skill-service.ts`   |
-| Skills over MCP   | none on web; the CLI app-server has an unrelated local `skills/list` method                                                                                                                                          | open, wave 2                                  |
+| Skills over MCP   | none on web before wave 2; the CLI app-server has an unrelated local `skills/list` method                                                                                                                            | open, wave 2                                  |
 | Code execution    | E2B sandbox (`execute_code`, files) behind the gate and metering                                                                                                                                                     | `apps/web/lib/e2b`                            |
 | Code Mode         | none                                                                                                                                                                                                                 | open, wave 3                                  |
 | Rust MCP client   | `crates/agiworkforce-mcp`: no Tasks support, so it never declares the extension and gets blocking results                                                                                                            | cli-engineer                                  |
@@ -113,6 +113,38 @@ Read 2026-12-19; these pages are the only authority.
 - **Status API.** `GET /api/llm/v1/mcp-tasks?conversationId=` lists a chat's tasks without results
   or server handles.
 
+## Wave 2: Skills over MCP on the hosted runtime (implemented)
+
+- **Negotiation and fallback.** `packages/tools/mcp/src/skills.ts`: during discovery a modern
+  server that declares `io.modelcontextprotocol/skills` together with `resources` is asked for
+  `skills/list` (up to 64 skills, 4 pages); any other server is never sent it and keeps its
+  catalog. Entries that break the extension or the Agent Skills name rules (SKILL.md URI ending in
+  the name, `sha256:` digests and sizes, or `dynamic`) are left out and reported as a discovery
+  error. The handle offers `skills/get`.
+- **Discovery into the turn.** `loadUserConnectorToolCatalog` returns the skills of connectors
+  whose tools the turn is offered (so workspace policy, blocks, the Google routing rule and the plan
+  ceiling apply to skills too). `offerMcpSkillsToTurn` (`lib/mcp-skill-offer.ts`) puts their names
+  and descriptions in front of the model as a fenced notice and offers the existing `skill` tool;
+  the notice rides in the request, so durable, request-scoped and resumed turns carry it.
+- **Progressive disclosure.** Level 1 is the notice; level 2 is `skill` `load` with the handle
+  `mcp__<connector>__<name>`; level 3 is `skill` `read` of a file the body points at. No second
+  skills system: the existing skill tool, `executeSkillToolWithFiles` and its fences do the work,
+  with a new `mcp` skill source below every other origin.
+- **Loading and versioning.** `lib/connectors/mcp-skills.ts` opens the publishing connector, takes
+  the server's current entry with `skills/get` (a listing may be stale or partial), reads SKILL.md
+  with `resources/read` and uses it only if its bytes match the entry's digest and size; a
+  supporting file is read only if the entry lists it, from the same server, verified the same way.
+  The skill's version is a hash of its digest set, so any change to any file is a new version, and
+  every load reads the current one: updating needs no cache invalidation.
+- **Untrusted instructions.** The body and files are fenced as untrusted, tagged with
+  `origin="<connector>:<skill URI>"`, and the result arms the injection check like any connector
+  read (a send or an unshown fetch they ask for asks first). `allowed-tools` is dropped; nothing a
+  skill says grants a tool, changes a policy or reaches a credential; skill scripts are never run.
+  A handle names its connector, so a server's skill can never shadow a skill from another origin.
+  A skill of a connector the turn does not offer, or a Google connector's skill on a turn that is
+  not Google-routed, is refused without reaching the server. `dynamic` skills are refused because
+  their content cannot be verified.
+
 ## Per surface now
 
 | Surface                 | Background Tasks today                                                                | Still needs                                                                                           |
@@ -136,15 +168,20 @@ Read 2026-12-19; these pages are the only authority.
 - The per-surface rows above are read from code, not seen working on any surface.
 - `mcp-background-tasks-migration.live.test.ts` needs a local `_test` Postgres and has not run.
 
-## Waves 2 and 3 (plan)
+## Limitations (wave 2)
 
-- **Wave 2, Skills over MCP.** Discover `io.modelcontextprotocol/skills` in the connector catalog
-  (`packages/tools/mcp` for `skills/list`, `skills/get`, `resources/read`), cache entries with
-  digests per owner, show metadata to the model, load a body through the existing `skill` tool
-  with an origin tag, verify digests, bind consent to the resource set, never let an MCP skill
-  shadow a platform or personal one, ignore `allowed-tools`. Files: `packages/tools/mcp/src/skills.ts`,
-  `packages/tools/skills/src/mcp-origin.ts`, `apps/web/lib/connectors/mcp-skills*.ts`, a new
-  migration for the cache, `tool-loop.ts` skill branch, a cloud-contracts file for the wire.
+- A server that publishes skills but offers no tool contributes no skill (skills ride on the dial
+  that offers its tools).
+- `resources/directory/read` is not used, files are not cached on the host (each load reads the
+  current entry and files), and `dynamic` skills are refused.
+- Server skills are named in the turn notice, not in `skill` `list` output.
+- No per-skill consent is stored: loading text needs none, and nothing a skill holds is executed.
+  If a later wave runs skill scripts, the spec requires per-skill approval bound to the resource set.
+- CLI, desktop local MCP, mobile, Chrome and VS Code native clients get server skills only where
+  they show the hosted chat.
+
+## Wave 3 (plan)
+
 - **Wave 3, Code Mode.** A `run_code_mode` tool whose JavaScript runs in the E2B sandbox with a
   host bridge: each tool call the script makes is sent back to the loop and passes the same gate,
   approvals, egress and injection rules as a direct call; the script returns one value; limits
