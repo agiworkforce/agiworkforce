@@ -719,6 +719,18 @@ mod tests {
         assert!(err.is_retryable());
     }
 
+    // WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01: the managed chat route answers a
+    // turn still held by its durable run with this body. A resend carries a new
+    // Idempotency-Key and would start the turn a second time.
+    #[test]
+    fn managed_turn_still_running_is_not_retried() {
+        let body = r#"{"error":{"message":"This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.","type":"server_error","code":"agent_turn_unreachable","run_id":"run-1"}}"#;
+        let err = classify_error_response("managed_cloud", "m", 409, None, body);
+        assert!(matches!(err, LlmError::Api { status: 409, .. }), "{err}");
+        assert!(!err.is_retryable());
+        assert!(err.to_string().contains("still being worked on"), "{err}");
+    }
+
     #[test]
     fn classify_400_api_error_is_not_retryable() {
         let err = classify_error_response("openai", "m", 400, None, "bad request");

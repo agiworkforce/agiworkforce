@@ -536,7 +536,8 @@ describe('falling back from a silent durable turn', () => {
 
     expect(durable.runToolLoop).not.toHaveBeenCalled();
     expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
-    expect(response.status).toBe(503);
+    // Not a 5xx: the CLI resends a 5xx with a new key, which would start the turn again.
+    expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'agent_turn_unreachable', run_id: 'run-durable-1' },
     });

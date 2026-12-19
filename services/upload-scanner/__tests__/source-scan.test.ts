@@ -258,6 +258,16 @@ describe('PDF stream bodies', () => {
     }
   });
 
+  // Known false refusal, SCANNER-PDF-TOKEN-SCAN-RESIDUALS-01: past the first
+  // `<<` a token inside a string literal still counts, so a marked-content body
+  // naming a URL is refused. It fails closed; flip this once the body lexes
+  // string literals and the test above still passes.
+  it('still refuses a URL token in a string literal after the first dictionary', () => {
+    const file = unfiltered('<< /MCID 0 >> BDC (see https://example.com/JS/app.js) Tj EMC');
+
+    expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => true));
+  });
+
   it('leaves an unfiltered body that holds no token alone, whatever its chunking', () => {
     const file = unfiltered('BT /F1 12 Tf (/JSX /Launcher /EmbeddedFiles) Tj ET');
 
