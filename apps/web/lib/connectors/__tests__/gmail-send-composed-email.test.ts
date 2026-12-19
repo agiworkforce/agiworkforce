@@ -89,14 +89,17 @@ describe('Gmail send_composed_email', () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
-  it('asks to reconnect with the send scope when Gmail refuses the grant', async () => {
+  // CONNECTOR-GOOGLE-GMAIL-SEND-SCOPE-UNUSED-01: messages.send accepts gmail.compose, which is
+  // what connect and Reconnect request; no flow requests gmail.send.
+  it('asks to reconnect with the compose scope when Gmail refuses the grant', async () => {
     mocks.fetch.mockResolvedValue({ ok: true, response: { ok: false, status: 403 } });
     const result = await executeGmailAction('user-1', GMAIL_SEND_COMPOSED_EMAIL_ACTION, ARGS);
     expect(result.isError).toBe(true);
-    expect(JSON.parse(result.content)).toMatchObject({
+    const payload = JSON.parse(result.content) as { scopes: string[] };
+    expect(payload).toMatchObject({
       agi_connector_authorization_required: true,
       reason: 'insufficient_scope',
-      scopes: expect.arrayContaining(['https://www.googleapis.com/auth/gmail.send']),
     });
+    expect(payload.scopes).toEqual(['https://www.googleapis.com/auth/gmail.compose']);
   });
 });

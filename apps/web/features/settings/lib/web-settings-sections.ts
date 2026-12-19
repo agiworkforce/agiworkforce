@@ -79,6 +79,67 @@ export const WEB_SETTINGS_BUILT_IN_SECTIONS = [
 ] as const satisfies readonly SettingsNavKey[];
 
 /**
+ * Web shows connectors, skills and plugin packs together on the Plugins pane,
+ * the way the leaders group them. `connectors` and `skills` stay real sections
+ * so every address that names them still works: each opens Plugins with that
+ * kind selected, and `plugins` opens it showing every kind.
+ */
+export const WEB_SETTINGS_PLUGINS_PANE = 'plugins';
+
+export type WebPluginsFilter = 'all' | 'connectors' | 'skills';
+
+const WEB_PLUGINS_KIND_SECTIONS: ReadonlySet<string> = new Set(['connectors', 'skills']);
+
+/**
+ * Sections web shows as headed blocks inside another pane, so the rail stays a
+ * short grouped list the way the leaders keep theirs. Each keeps its own
+ * address, which opens that pane scrolled to its block. Order within a pane
+ * follows this list.
+ */
+export const WEB_SETTINGS_MERGED_BLOCKS = {
+  voice: 'general',
+  keyboard: 'general',
+  security: 'account',
+  referrals: 'billing',
+  reflect: 'time-focus',
+} as const satisfies Partial<Record<WebSettingsPane, WebSettingsPane>>;
+
+type WebSettingsMergedBlock = keyof typeof WEB_SETTINGS_MERGED_BLOCKS;
+
+function mergedTarget(section: string): WebSettingsPane | undefined {
+  return Object.hasOwn(WEB_SETTINGS_MERGED_BLOCKS, section)
+    ? WEB_SETTINGS_MERGED_BLOCKS[section as WebSettingsMergedBlock]
+    : undefined;
+}
+
+/** The panes that hold merged blocks, each with its own section first. */
+export function webSettingsBlocksFor(pane: string): WebSettingsPane[] {
+  const merged = (Object.keys(WEB_SETTINGS_MERGED_BLOCKS) as WebSettingsMergedBlock[]).filter(
+    (block) => WEB_SETTINGS_MERGED_BLOCKS[block] === pane,
+  );
+  return merged.length > 0 ? [pane as WebSettingsPane, ...merged] : [];
+}
+
+/**
+ * The pane a section shows on web: Plugins for a kind it holds, the pane a
+ * merged block lives in, otherwise itself.
+ */
+export function webSettingsPaneFor(section: string): string {
+  if (WEB_PLUGINS_KIND_SECTIONS.has(section)) return WEB_SETTINGS_PLUGINS_PANE;
+  return mergedTarget(section) ?? section;
+}
+
+/** Which kind the Plugins pane shows for a section. */
+export function webPluginsFilterFor(section: string): WebPluginsFilter {
+  return section === 'connectors' || section === 'skills' ? section : 'all';
+}
+
+/** The section whose address names a Plugins kind filter. */
+export function webSectionForPluginsFilter(filter: WebPluginsFilter): string {
+  return filter === 'all' ? WEB_SETTINGS_PLUGINS_PANE : filter;
+}
+
+/**
  * Sections that exist only when the page is running inside the desktop shell.
  *
  * They are typed apart from `WEB_SETTINGS_CONTENT_SECTIONS` so the modal's

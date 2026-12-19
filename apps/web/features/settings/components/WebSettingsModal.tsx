@@ -1,17 +1,15 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
-import {
-  confirmNavigation,
-  SettingsModal,
-  SETTINGS_NAV_GROUP_CUSTOMIZE,
-  SETTINGS_NAV_GROUP_DESKTOP,
-  SETTINGS_NAV_GROUP_SETTINGS,
+import { confirmNavigation, SettingsModal, SETTINGS_NAV_GROUP_DESKTOP } from '@agiworkforce/ui';
+import type {
+  SettingsDataAdapter,
+  SettingsModalProps,
+  SettingsNavGroupResolved,
 } from '@agiworkforce/ui';
-import type { SettingsDataAdapter, SettingsNavGroupResolved } from '@agiworkforce/ui';
 import {
   buildSettingsCustomConnectorHash,
   buildSettingsHash,
@@ -19,11 +17,16 @@ import {
   replaceSettingsHash,
   settingsHashForSection,
 } from '@/features/directory';
-import { ToolPermissionsPanel } from '@/features/connectors/components/ToolPermissionsPanel';
 import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
   canonicalWebSettingsSection,
+  WEB_SETTINGS_MERGED_BLOCKS,
+  webSettingsBlocksFor,
+  webPluginsFilterFor,
+  webSectionForPluginsFilter,
+  webSettingsPaneFor,
+  WEB_SETTINGS_PLUGINS_PANE,
   type WebSettingsHostedSection,
   type WebSettingsPane,
 } from '../lib/web-settings-sections';
@@ -64,8 +67,12 @@ import { loadOnboardingSeed } from '@/features/onboarding/lib/onboarding-prefere
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
   WEB_SETTINGS_NAV_GROUPS,
+  foldNavBadges,
+  pluginPacksMaturityLabel,
   settingsSectionFromPath,
+  WEB_SETTINGS_SECTION_LABELS,
 } from './web-settings-navigation';
+import { MergedSettingsPane } from './MergedSettingsPane';
 import { SkillEditorDialog } from '@features/skills/components/SkillEditorDialog';
 
 export { SETTINGS_CONNECTORS } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
@@ -87,8 +94,6 @@ function SectionSkeleton() {
 const SETTINGS_SECTION_CONNECTORS = 'connectors';
 
 const NAV_GROUP_LABEL_KEYS: Record<string, string> = {
-  [SETTINGS_NAV_GROUP_SETTINGS]: 'nav.groupSettings',
-  [SETTINGS_NAV_GROUP_CUSTOMIZE]: 'nav.groupCustomize',
   [SETTINGS_NAV_GROUP_DESKTOP]: 'nav.groupDesktop',
 };
 
@@ -174,6 +179,11 @@ export function WebSettingsModal({
     }
   }, [open, initialSection, sectionFromPath]);
 
+  const paneSection = webSettingsPaneFor(activeSection);
+  const pluginsFilter = webPluginsFilterFor(activeSection);
+  const activeSectionRef = useRef(activeSection);
+  activeSectionRef.current = activeSection;
+
   const handleSectionChange = useCallback((requested: string) => {
     const key = canonicalWebSettingsSection(requested);
     setActiveSection(key);
@@ -202,7 +212,11 @@ export function WebSettingsModal({
     setCustomConnectorOpen(next);
     const hash = next
       ? buildSettingsCustomConnectorHash()
-      : buildSettingsHash(SETTINGS_SECTION_CONNECTORS);
+      : buildSettingsHash(
+          webSettingsPaneFor(activeSectionRef.current) === WEB_SETTINGS_PLUGINS_PANE
+            ? activeSectionRef.current
+            : SETTINGS_SECTION_CONNECTORS,
+        );
     if (hash && window.location.hash !== hash) replaceSettingsHash(hash);
   }, []);
 
@@ -219,7 +233,7 @@ export function WebSettingsModal({
     [getToken],
   );
 
-  const skills = useSkillsSettingsAdapter({ open, activeSection, authedHeaders });
+  const skills = useSkillsSettingsAdapter({ open, activeSection: paneSection, authedHeaders });
   const openCustomConnector = useCallback(
     () => handleCustomConnectorOpenChange(true),
     [handleCustomConnectorOpenChange],
@@ -240,6 +254,15 @@ export function WebSettingsModal({
   );
 
   const adapter: SettingsDataAdapter = connectors.adapter;
+  const navBadges = useMemo(() => foldNavBadges(connectors.navBadges), [connectors.navBadges]);
+  const directoryHub = useMemo<NonNullable<SettingsModalProps['directoryHub']>>(() => {
+    const packsMaturityLabel = pluginPacksMaturityLabel();
+    return {
+      filter: pluginsFilter,
+      onFilterChange: (filter) => handleSectionChange(webSectionForPluginsFilter(filter)),
+      ...(packsMaturityLabel ? { packsMaturityLabel } : {}),
+    };
+  }, [pluginsFilter, handleSectionChange]);
   const skillsDecision = useCapabilityDecision('canUseSkills');
   const pluginsDecision = useCapabilityDecision('canUsePlugins');
 
@@ -263,22 +286,22 @@ export function WebSettingsModal({
     appearance: <AppearanceSection />,
     account: (
       <AccountSection
-        emailEditorActive={open && activeSection === 'account'}
-        deletionActionsActive={open && activeSection === 'account'}
+        emailEditorActive={open && paneSection === 'account'}
+        deletionActionsActive={open && paneSection === 'account'}
       />
     ),
     team: (
       <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
         <WorkspaceConsolePointer />
-        <TeamSection active={open && activeSection === 'team'} />
+        <TeamSection active={open && paneSection === 'team'} />
       </div>
     ),
     security: (
       <SecuritySection
-        deviceSignInActive={open && activeSection === 'security'}
-        twoFactorActive={open && activeSection === 'security'}
+        deviceSignInActive={open && paneSection === 'account'}
+        twoFactorActive={open && paneSection === 'account'}
         passwordEditorActive={open}
-        signInMethodsActive={open && activeSection === 'security'}
+        signInMethodsActive={open && paneSection === 'account'}
       />
     ),
     safety: <SafetySection />,
@@ -295,12 +318,26 @@ export function WebSettingsModal({
     notifications: <NotificationsSection />,
     voice: <VoiceSection />,
     keyboard: <KeyboardShortcutsPane shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
-    reflect: <ReflectSection active={open && activeSection === 'reflect'} />,
+    reflect: <ReflectSection active={open && paneSection === 'time-focus'} />,
     'time-focus': <TimeFocusSection />,
-    slack: <SlackSection active={open && activeSection === 'slack'} />,
+    slack: <SlackSection active={open && paneSection === 'slack'} />,
     help: <HelpSection />,
     // connectors / skills / plugins fall through to adapter-driven built-in panels
   };
+
+  const paneContent: Partial<Record<string, React.ReactNode>> = { ...sectionContent };
+  for (const pane of new Set(Object.values(WEB_SETTINGS_MERGED_BLOCKS))) {
+    paneContent[pane] = (
+      <MergedSettingsPane
+        focusKey={activeSection}
+        blocks={webSettingsBlocksFor(pane).map((key) => ({
+          key,
+          label: t(`nav.${key}`, { defaultValue: WEB_SETTINGS_SECTION_LABELS[key] ?? key }),
+          content: sectionContent[key],
+        }))}
+      />
+    );
+  }
 
   const [workRole, setWorkRole] = useState<string | null>(null);
   useEffect(() => {
@@ -324,24 +361,18 @@ export function WebSettingsModal({
         <SettingsModal
           open={open}
           onClose={onClose}
-          activeSection={activeSection}
+          activeSection={paneSection}
           onSectionChange={handleSectionChange}
-          sectionContent={sectionContent}
+          sectionContent={paneContent}
           navGroups={navGroups}
           adapter={adapter}
           directoryAdapter={connectors.directoryAdapter}
           directoryHeaderActions={connectors.directoryHeaderActions}
-          navBadges={connectors.navBadges}
+          navBadges={navBadges}
           openCustomConnector={customConnectorOpen}
           onCustomConnectorOpenChange={changeCustomConnectorOpen}
+          directoryHub={directoryHub}
           workRole={workRole}
-        />
-        <ToolPermissionsPanel
-          connector={connectors.toolPermissionsConnector}
-          open={connectors.toolPermissionsConnector !== null}
-          onOpenChange={(next) => {
-            if (!next) connectors.setToolPermissionsConnectorId(null);
-          }}
         />
         <SkillEditorDialog {...skills.skillEditorProps} />
       </SettingsSectionNavigationProvider>

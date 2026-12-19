@@ -1072,7 +1072,7 @@ describe('connector runtime with a selectively released catalog', () => {
   });
 
   it('discovers only a released operator-mapped ID in a mixed connected catalog', async () => {
-    const ids = ['cloudflare', 'slack', 'huggingface', 'stripe', 'unknown'];
+    const ids = ['cloudflare', 'box', 'huggingface', 'paypal', 'unknown'];
     process.env['CONNECTOR_MCP_SERVERS_JSON'] = JSON.stringify({
       connectors: ids.map((connectorId) => ({
         connectorId,
@@ -1106,20 +1106,22 @@ describe('connector runtime with a selectively released catalog', () => {
       allowSelective: true,
     });
 
-    expect(catalog.tools.map((tool) => tool.serverId)).toEqual(['cloudflare']);
+    // GitHub is released too, and the account has an installation, so its declared tools join
+    // the one released operator-mapped server; the unreleased ones never reach discovery.
+    expect([...new Set(catalog.tools.map((tool) => tool.serverId))].sort()).toEqual([
+      'cloudflare',
+      'github',
+    ]);
     expect(mockBuildMcpToolCatalog).toHaveBeenCalledTimes(1);
     expect(Object.keys(mockBuildMcpToolCatalog.mock.calls[0]?.[0] as object)).toEqual([
       'cloudflare',
     ]);
-    expect(
-      mockNeonQuery.mock.calls.some(([sql]) => String(sql).includes('github_installations')),
-    ).toBe(false);
   });
 
   it.each([
-    'slack',
+    'box',
     'huggingface',
-    'stripe',
+    'paypal',
     'dir-notion',
     'custom-notion',
     'orgmcp-abc123def0',
@@ -1143,7 +1145,7 @@ describe('connector runtime with a selectively released catalog', () => {
     },
   );
 
-  it.each(['slack', 'huggingface', 'stripe', 'custom-notion', 'orgmcp-abc123def0', 'dir-notion'])(
+  it.each(['box', 'huggingface', 'paypal', 'custom-notion', 'orgmcp-abc123def0', 'dir-notion'])(
     'refuses %s execution before a remote call',
     async (connectorId) => {
       process.env['CONNECTOR_MCP_SERVERS_JSON'] = JSON.stringify({

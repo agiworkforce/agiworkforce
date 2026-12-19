@@ -1,4 +1,9 @@
-export { DirectoryPanel, type DirectoryPanelProps } from './DirectoryPanel';
+export {
+  DirectoryPanel,
+  type DirectoryPanelEmbedding,
+  type DirectoryPanelProps,
+} from './DirectoryPanel';
+export { DirectoryHub, type DirectoryHubProps } from './DirectoryHub';
 export { DirectoryToolbar } from './DirectoryToolbar';
 export { DirectoryGrid, DirectoryCard } from './DirectoryGrid';
 export { DirectoryManageView } from './DirectoryManageView';
@@ -31,6 +36,8 @@ export {
   type DirectoryTreeNode,
 } from './filtering';
 export {
+  DIRECTORY_HUB_FILTERS,
+  type DirectoryHubFilter,
   DIRECTORY_SECTION_LABELS,
   DIRECTORY_SOURCE_ALL_ID,
   DIRECTORY_SOURCE_ALL_LABEL,

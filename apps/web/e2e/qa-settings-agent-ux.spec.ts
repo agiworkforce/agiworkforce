@@ -842,7 +842,7 @@ for (const appearance of ['light', 'dark'] as const) {
     });
     await page.goto('/connectors', { waitUntil: 'domcontentloaded' });
     await settleConsent(page);
-    const search = page.getByPlaceholder('Search connectors', { exact: true });
+    const search = page.getByPlaceholder('Search plugins, connectors and skills', { exact: true });
     await expect(search).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', appearance);
 
@@ -864,7 +864,7 @@ for (const appearance of ['light', 'dark'] as const) {
         await expect(consent).toBeHidden();
         await expect(connect).toBeEnabled();
       }
-      for (const id of ['gmail', 'slack', 'stripe', 'huggingface']) {
+      for (const id of ['box', 'figma', 'paypal', 'huggingface']) {
         const name = CONNECTORS.find((entry) => entry.id === id)!.name;
         await search.fill(name);
         await expect(

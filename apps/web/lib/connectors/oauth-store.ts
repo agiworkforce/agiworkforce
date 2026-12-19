@@ -466,6 +466,7 @@ export interface LockedConnectorOAuthGrant {
   grant: ConnectorOAuthGrant | null;
   saveTokens(tokens: Omit<StoredGrantTokens, 'tokenEndpoint'>): Promise<void>;
   revoke(): Promise<boolean>;
+  markReauthorizationRequired(): Promise<boolean>;
 }
 
 export async function withLockedConnectorOAuthGrant<T>(
@@ -496,6 +497,8 @@ export async function withLockedConnectorOAuthGrant<T>(
       grant: row?.access_token_enc ? decodeGrantRow(row) : null,
       saveTokens: (tokens) => updateConnectorOAuthGrantTokens(userId, connectorId, tokens, key, tx),
       revoke: () => revokeConnectorOAuthGrant(userId, connectorId, key, tx),
+      markReauthorizationRequired: () =>
+        markConnectorOAuthGrantReauthorizationRequired(userId, connectorId, key, tx),
     });
   });
 }
@@ -753,6 +756,55 @@ export async function revokeConnectorOAuthGrant(
   if (rows.length === 0) return false;
   await promoteConnectorOAuthDefault(userId, connectorId, db);
   return true;
+}
+
+/**
+ * A grant the provider will no longer refresh stays listed, so the person sees it ask to be
+ * reconnected instead of watching it vanish. Its refresh token is dropped and its access token
+ * is dated expired, which is what `needsReauthorization` reads; disconnecting still removes it.
+ */
+export async function markConnectorOAuthGrantReauthorizationRequired(
+  userId: string,
+  connectorId: string,
+  accountKey: string,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<boolean> {
+  const rows = await db.query<{ connector_id: string }>(
+    `update public.connector_oauth_grants
+        set refresh_token_enc = null,
+            access_token_expires_at = least(coalesce(access_token_expires_at, now()), now()),
+            updated_at = now()
+      where user_id = $1 and connector_id = $2 and account_key = $3 and revoked_at is null
+        and (refresh_token_enc is not null
+             or access_token_expires_at is null
+             or access_token_expires_at > now())
+      returning connector_id`,
+    [userId, connectorId, normalizeConnectorAccountKey(accountKey)],
+  );
+  return rows.length > 0;
+}
+
+/**
+ * The other connectors this user still has connected that sign in through the same OAuth
+ * client: the configured ids sharing a registered client, or discovered grants minted by the
+ * same authorization server.
+ */
+export async function listOtherLiveConnectorOAuthGrants(
+  userId: string,
+  connectorId: string,
+  sharing: { connectorIds: readonly string[]; issuers: readonly string[] },
+): Promise<string[]> {
+  if (sharing.connectorIds.length === 0 && sharing.issuers.length === 0) return [];
+  const rows = await getNeonDb().query<{ connector_id: string }>(
+    `select distinct connector_id
+       from public.connector_oauth_grants
+      where user_id = $1 and connector_id <> $2 and revoked_at is null
+        and (connector_id = any($3::text[])
+             or (mcp_url is not null and issuer = any($4::text[])))
+      order by connector_id`,
+    [userId, connectorId, [...sharing.connectorIds], [...sharing.issuers]],
+  );
+  return rows.map((row) => row.connector_id);
 }
 
 async function promoteConnectorOAuthDefault(
