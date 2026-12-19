@@ -93,6 +93,13 @@ export const ListConnectorsResponseSchema = z.object({
   available: z.array(z.string()),
   setup: z.record(z.string(), ConnectorSetupEntrySchema).optional(),
   pending: z.array(z.string()).optional(),
+  /**
+   * Per connector id in `available`, the permissions its authorization request asks for, in
+   * the shape of `grantedPermissions`. Present only where the request's scopes are fixed by
+   * this deployment's configuration; a connector whose scopes are discovered from its server
+   * at connect time is absent, and its provider's consent screen names them.
+   */
+  requestedPermissions: z.record(z.string(), z.array(ConnectorGrantedPermissionSchema)).optional(),
 });
 export type ListConnectorsResponse = z.infer<typeof ListConnectorsResponseSchema>;
 

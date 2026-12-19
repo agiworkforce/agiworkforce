@@ -302,6 +302,14 @@ export function sanitizeConnectorReturnPath(candidate: string | null | undefined
   return RETURN_PATH_RE.test(resolved) ? resolved : fallback;
 }
 
+/**
+ * The scopes the authorization request for a pre-registered connector carries. The start
+ * route's request and the permissions the connector list says it will ask for both read this.
+ */
+export function authorizationRequestScopes(provider: ConnectorOAuthProvider): string[] {
+  return [...provider.scopes];
+}
+
 export function buildAuthorizationUrl(params: {
   provider: ConnectorOAuthProvider;
   redirectUri: string;
@@ -321,7 +329,8 @@ export function buildAuthorizationUrl(params: {
   url.searchParams.set('client_id', provider.clientId);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('state', state);
-  if (provider.scopes.length > 0) url.searchParams.set('scope', provider.scopes.join(' '));
+  const scopes = authorizationRequestScopes(provider);
+  if (scopes.length > 0) url.searchParams.set('scope', scopes.join(' '));
   url.searchParams.set('code_challenge', codeChallenge);
   url.searchParams.set('code_challenge_method', 'S256');
   if (provider.resourceIndicator !== false) url.searchParams.set('resource', resource);
