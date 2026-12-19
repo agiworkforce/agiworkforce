@@ -300,10 +300,13 @@ Main's red CI, and how this branch gets past it:
   2026-12-17; `apps/web/app/upgrade/UpgradeChooser.test.tsx` hard-coded a period end of
   2026-12-14. No pull request can pass "CI complete" until they are fixed.
 - The integration session fixed them in pull request 704 (branch `fix/main-ci-1219`, tip
-  69a708450c) and asked this session not to touch those files.
+  6da3fa0582) and asked this session not to touch those files. Its last commit splits
+  `knowledge-base/tools/03_render_pages.py` so a Semgrep taint rule stops timing out in "Security
+  scans"; a rebuild here after merging it changed nothing but the build stamp.
 - The pre-push hook runs the whole guard chain at HEAD, so this branch could not be pushed with
-  those checks red. Pull request 704's branch is therefore merged in here (063ec4253c); the queue
-  lands it with a merge commit, so its five commits keep their hashes. The one conflict was
+  those checks red. Pull request 704's branch is therefore merged in here (063ec4253c, then
+  11d6882588 for its last commit); the queue lands it with a merge commit, so its six commits keep
+  their hashes. The one conflict was
   `pnpm-lock.yaml`: its lockfile was taken and `pnpm install --lockfile-only` added this branch's
   `expo-device` (22 lines), with the new trust policy raising nothing.
 - Run the checks with `source ~/agi-qa/env.sh`. Without it `python3` is the system 3.9 and
@@ -363,7 +366,7 @@ agiWorkPlanReview?.awaitingApproval === true`, with `rendersResearchPlan: Boolea
 
 If main has to be merged again, besides the steps above:
 
-- `git merge-base --is-ancestor 69a708450c origin/main` must hold. If pull request 704 landed with
+- `git merge-base --is-ancestor 6da3fa0582 origin/main` must hold. If pull request 704 landed with
   other commits, take main's `pnpm-lock.yaml` and `pnpm-workspace.yaml` and add `expo-device`
   again with `pnpm install --lockfile-only`.
 - Two branches that take the same migration number do not conflict in git. Look for a duplicate
