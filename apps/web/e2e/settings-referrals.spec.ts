@@ -11,10 +11,12 @@ async function openReferrals(page: Page): Promise<{ dialog: Locator; inviteLink:
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/chat/);
-  await expect(dialog.getByRole('button', { name: 'Referrals', exact: true })).toHaveAttribute(
+  // Referrals is a block inside Billing; its address opens Billing on that block.
+  await expect(dialog.getByRole('button', { name: 'Billing', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
+  await expect(dialog.getByRole('region', { name: 'Referrals', exact: true })).toBeVisible();
 
   const inviteLink = dialog.getByRole('textbox', { name: 'Invite link' });
   await expect(inviteLink).toHaveValue(INVITE_LINK, { timeout: 20_000 });
