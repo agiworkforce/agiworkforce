@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { mockVerifyCronRequest, mockQuery, mockPurgeFiles, mockRunAdsRetention } = vi.hoisted(
-  () => ({
-    mockVerifyCronRequest: vi.fn(),
-    mockQuery: vi.fn(),
-    mockPurgeFiles: vi.fn(),
-    mockRunAdsRetention: vi.fn(),
-  }),
-);
+const {
+  mockVerifyCronRequest,
+  mockQuery,
+  mockPurgeFiles,
+  mockRunAdsRetention,
+  mockSweepExpiredShares,
+} = vi.hoisted(() => ({
+  mockVerifyCronRequest: vi.fn(),
+  mockQuery: vi.fn(),
+  mockPurgeFiles: vi.fn(),
+  mockRunAdsRetention: vi.fn(),
+  mockSweepExpiredShares: vi.fn(),
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -23,11 +28,16 @@ vi.mock('@/lib/ads/retention', async (importOriginal) => ({
   ...(await importOriginal<RetentionModule>()),
   runAdsRetention: mockRunAdsRetention,
 }));
+vi.mock('@/lib/services/shared-session-revocation', async (importOriginal) => ({
+  ...(await importOriginal<RevocationModule>()),
+  sweepExpiredSharedSessions: mockSweepExpiredShares,
+}));
 vi.mock('@/lib/server/temporary-files', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   purgeTemporaryChatFiles: mockPurgeFiles,
 }));
 
+import { logger } from '@/lib/logger';
 import { GET } from './route';
 
 function cronRequest(): NextRequest {
@@ -61,6 +71,7 @@ beforeEach(() => {
     purged: { ad_events: 0, ad_decisions: 0, ad_turn_facts: 0 },
     remaining: false,
   });
+  mockSweepExpiredShares.mockResolvedValue({ redacted: 0, removed: 0, remaining: false });
 });
 
 describe('GET /api/cron/purge-temporary-chats', () => {
@@ -71,6 +82,55 @@ describe('GET /api/cron/purge-temporary-chats', () => {
     expect(mockQuery).not.toHaveBeenCalled();
     expect(mockPurgeFiles).not.toHaveBeenCalled();
     expect(mockRunAdsRetention).not.toHaveBeenCalled();
+    expect(mockSweepExpiredShares).not.toHaveBeenCalled();
+  });
+
+  // WEB-EXPIRED-SHARE-RETAINS-TRANSCRIPT-01
+  it('empties expired share links in the same run, within its own budget, and reports it', async () => {
+    mockQuery.mockResolvedValue([{ count: 0 }]);
+    mockSweepExpiredShares.mockResolvedValue({ redacted: 4, removed: 2, remaining: false });
+
+    const response = await GET(cronRequest());
+
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { expiredShares: unknown }).expiredShares).toEqual({
+      redacted: 4,
+      removed: 2,
+      remaining: false,
+    });
+    const [, options] = mockSweepExpiredShares.mock.calls[0] as [
+      unknown,
+      { maxBatches: number; stepBudgetMs: number },
+    ];
+    expect(options.maxBatches).toBeGreaterThan(0);
+    expect(options.stepBudgetMs).toBeGreaterThan(0);
+    expect(options.stepBudgetMs * 2).toBeLessThanOrEqual(30_000);
+  });
+
+  it('still purges temporary chats when the expired share sweep throws, and answers as failed', async () => {
+    mockQuery.mockResolvedValue([{ count: 2 }]);
+    mockSweepExpiredShares.mockRejectedValue(
+      Object.assign(new Error('function public.legal_hold_preserves does not exist'), {
+        code: '42883',
+      }),
+    );
+
+    const response = await GET(cronRequest());
+    const body = (await response.json()) as {
+      purged: number;
+      expiredShares: unknown;
+      error?: string;
+    };
+
+    expect(response.status).toBe(500);
+    expect(body.purged).toBe(2);
+    expect(body.expiredShares).toBeNull();
+    expect(body.error).toBe('The expired share sweep failed');
+    expect(JSON.stringify(body)).not.toContain('legal_hold_preserves');
+    expect(vi.mocked(logger.error)).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'expired_share_sweep_failed', sqlState: '42883' }),
+      expect.any(String),
+    );
   });
 
   it('sweeps the 30-day ads rows in the same run, and reports it', async () => {
@@ -180,3 +240,4 @@ describe('GET /api/cron/purge-temporary-chats', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/server/temporary-files');
+type RevocationModule = typeof import('@/lib/services/shared-session-revocation');
