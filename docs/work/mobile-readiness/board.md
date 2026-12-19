@@ -335,5 +335,42 @@ Resume steps when main moves:
    Roll the old number down on `agiworkforce_test` and `agiworkforce_identity_test` first.
 3. Rebuild the knowledge base and the feature matrix; rerun type check, guard chain, mobile
    `pnpm test`, the web shards and the empty-database apply.
-4. Push, and message the integration session before queueing. The pull request is the one whose
-   head is `fix/mobile-production-readiness` (`gh pr list --head fix/mobile-production-readiness`).
+4. Push, and message the integration session before queueing.
+
+State on 2026-12-19 after the push: pull request 707 is open on head 63af23a0f7, not queued, CI
+running. It carries 0475 only so CI can run. Merge main once, after pull request 698 is on main,
+not each time something lands; every merge costs the register, ledger and knowledge-base
+conflicts, the full push hook and a CI run.
+
+What a trial merge against the open pull requests showed (2026-12-19, read-only):
+
+- Pull request 698 (e316234a4e) conflicts in `audit/ledger/verification-records.jsonl`,
+  `audit/registers/known-flaws.md` and `scripts/config/migration-dependency-allowlist.json`. It
+  also changes, without a textual conflict, files where this branch names the push table or a
+  count: `apps/web/lib/server/account-erasure.ts`, `apps/web/lib/services/deletion-manifest.ts`,
+  `docs/architecture/RETENTION_MATRIX.md`, `packages/contracts/types/src/domain-registry.json`,
+  `scripts/check-db-isolation.mjs`, `scripts/config/rls-boundary-allowlist.json`,
+  `scripts/check-cloud-contract-ownership.mjs`, `packages/contracts/cloud-contracts/src/index.ts`,
+  `apps/web/features/chat/pages/WebChatPage.tsx`, `apps/web/content/support/support-claims.json`
+  and `apps/web/app/__tests__/published-safety-claims.test.ts`. Rerun the deletion manifest,
+  erasure, isolation and claims tests after merging: lists and counts that both sides extend
+  merge cleanly and then fail.
+- Pull request 705 (`integrate/six-1219`, adba6de406, no migrations) conflicts in
+  `MessageBubble.tsx` and `MessageSkeleton.tsx` and in five generated knowledge-base files
+  (rebuild). It also changes `ChatInput.tsx`, `ModelPickerSheet.tsx`, `ModelRow.tsx`, three mobile
+  tests and `apps/cli/src/usage_summary.rs` without a textual conflict.
+- Pull request 700 (Chrome, owned by the session named "Agent teams capability") adds the same
+  `0475_stripe_event_utc_and_unprocessable.sql` as 698 and `0476_free_usage_admission_preview.sql`.
+
+At the final merge, besides the resume steps above:
+
+- `git merge-base --is-ancestor 69a708450c origin/main` must hold. If pull request 704 landed with
+  other commits, take main's `pnpm-lock.yaml` and `pnpm-workspace.yaml` and add `expo-device`
+  again with `pnpm install --lockfile-only`.
+- Two branches that take the same migration number do not conflict in git. Look for a duplicate
+  number, run the empty-database apply, and send the number to the integration session and the
+  Chrome session before pushing.
+- Queue only when the required checks are green on the final head and `origin/main` is still the
+  commit that was merged; `gh pr merge` before that turns on auto-merge instead. Never `--admin`.
+- Update the pull request body: the final number, no "Do not queue yet", and the checks at the
+  final head. Record the verification with `pnpm evidence:record` at that head, not before.
