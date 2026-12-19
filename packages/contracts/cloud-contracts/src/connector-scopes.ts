@@ -86,22 +86,30 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   ],
   azure: [...OIDC_SCOPES, OFFLINE_ACCESS_SCOPE, `${AZURE_ARM_SCOPE_PREFIX}user_impersonation`],
 
+  // User-token scopes the Slack MCP server lists for its read tools, plus sending a message.
   slack: [
-    'channels:read',
-    'channels:history',
-    'groups:read',
-    'chat:write',
-    'users:read',
-    'users:read.email',
-    'team:read',
-    'files:read',
     'search:read.public',
     'search:read.private',
     'search:read.im',
     'search:read.mpim',
+    'search:read.files',
+    'search:read.users',
+    'files:read',
+    'channels:history',
+    'groups:history',
+    'im:history',
+    'mpim:history',
+    'channels:read',
+    'groups:read',
+    'im:read',
+    'mpim:read',
+    'users:read',
+    'users:read.email',
+    'chat:write',
   ],
   notion: NO_SCOPE_PARAMETER,
-  intercom: NO_SCOPE_PARAMETER,
+  // Intercom requests both on every connection; Operator tools work only where Fin Operator is on.
+  intercom: ['mcp', 'operator'],
   mailchimp: NO_SCOPE_PARAMETER,
   basecamp: NO_SCOPE_PARAMETER,
   evernote: NO_SCOPE_PARAMETER,
@@ -158,13 +166,8 @@ export const CONNECTOR_OAUTH_SCOPE_CEILINGS: Readonly<Record<string, ConnectorSc
   gitlab: [...OIDC_SCOPES, 'read_user', 'read_api', 'read_repository'],
   bitbucket: ['account', 'repository', 'pullrequest', 'issue'],
   pipedrive: ['base', 'deals:read', 'contacts:read', 'activities:read', 'users:read', 'search'],
-  figma: [
-    'current_user:read',
-    'files:read',
-    'projects:read',
-    'file_comments:write',
-    'file_dev_resources:read',
-  ],
+  // The Figma MCP authorization server offers this one scope and no other.
+  figma: ['mcp:connect'],
   canva: [
     'profile:read',
     'design:meta:read',
@@ -389,6 +392,16 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
   },
   'search:read.im': { sentence: 'Searches your direct messages.', access: READ },
   'search:read.mpim': { sentence: 'Searches your group direct messages.', access: READ },
+  'search:read.files': { sentence: 'Searches files shared in your workspace.', access: READ },
+  'search:read.users': { sentence: 'Searches the people in your workspace.', access: READ },
+  'groups:history': {
+    sentence: 'Reads messages in private channels you belong to.',
+    access: READ,
+  },
+  'im:history': { sentence: 'Reads your direct messages.', access: READ },
+  'mpim:history': { sentence: 'Reads your group direct messages.', access: READ },
+  'im:read': { sentence: 'Lists your direct message conversations.', access: READ },
+  'mpim:read': { sentence: 'Lists your group direct message conversations.', access: READ },
 
   read: { sentence: 'Reads issues, projects, and comments in your workspace.', access: READ },
   write: { sentence: 'Creates and edits issues and projects in your workspace.', access: WRITE },
@@ -483,6 +496,10 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
 
   'current_user:read': { sentence: 'Reads your profile.', access: READ },
   'file_comments:write': { sentence: 'Posts comments on files.', access: WRITE },
+  'mcp:connect': {
+    sentence: 'Lets the assistant use every Figma MCP tool with your Figma account.',
+    access: WRITE,
+  },
   'file_dev_resources:read': {
     sentence: 'Reads developer resources attached to files.',
     access: READ,
@@ -515,6 +532,15 @@ const SCOPE_DESCRIPTIONS: Readonly<Record<string, ScopeDescription>> = {
   'files.metadata.read': { sentence: 'Reads file and folder names and metadata.', access: READ },
   'files.content.read': { sentence: 'Reads the content of your files.', access: READ },
   'files.content.write': { sentence: 'Creates and edits file content.', access: WRITE },
+
+  mcp: {
+    sentence: "Lets the assistant use this service's MCP tools with your account.",
+    access: WRITE,
+  },
+  operator: {
+    sentence: 'Sends messages to Fin Operator and applies the changes it proposes.',
+    access: WRITE,
+  },
 
   root_readonly: { sentence: 'Reads files and folders you can access.', access: READ },
   item_preview: { sentence: 'Generates previews of your files.', access: READ },
