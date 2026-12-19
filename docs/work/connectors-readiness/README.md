@@ -61,7 +61,8 @@ dev account, the in-app browser.
   `directory.readonly`), each with the sign-in scopes. One chat turn then completed
   `mcp__google-contacts__search_contacts`, `mcp__google-calendar__list_events` and
   `mcp__google-drive__search_files`. The Contacts read ran unasked; the Calendar and Drive reads
-  asked first (`WEB-CONNECTOR-READ-ASKS-HIGH-RISK-01`).
+  asked first on a checkout whose tool table was being edited. On the integration build later the
+  same day, with reasoning on, the same three reads in one step all ran unasked under Auto.
 - **Email card.** With To empty the card's Send is disabled, its tooltip reads "Add at least one
   recipient in To before sending." and the field shows "Add a recipient"; typing an address enables
   it and clearing it disables it again.
