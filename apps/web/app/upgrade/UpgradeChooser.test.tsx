@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_NAMES, managedUsageBucketLabel } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 
@@ -178,20 +178,19 @@ describe('UpgradeChooser offer', () => {
 });
 
 describe('UpgradeChooser plan period end', () => {
-  const PERIOD_END_UNIX = Math.floor(Date.UTC(2026, 11, 14, 12) / 1000);
-  // These cases describe a plan whose period end is still ahead. A plan given
-  // without a purchase reads as lapsed once that date passes, so the clock is held before it.
-  const BEFORE_PERIOD_END = Date.UTC(2026, 11, 9, 12);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const PERIOD_END_UNIX = Math.floor((Date.now() + 10 * DAY_MS) / 1000);
+
+  function periodEndLabel(): string {
+    const label = formatBillingDateFromSeconds(PERIOD_END_UNIX);
+    if (label === null) throw new Error('the plan period end did not format as a date');
+    return label;
+  }
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'], now: BEFORE_PERIOD_END });
     billingState.plan = 'premium';
     billingState.status = 'active';
-    billingState.usagePeriodEnd = new Date(Date.UTC(2026, 10, 14, 12)).toISOString();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
+    billingState.usagePeriodEnd = new Date(Date.now() - 20 * DAY_MS).toISOString();
   });
 
   it('says a card-billed plan renews on its plan period end, not the usage window end', () => {
@@ -203,9 +202,7 @@ describe('UpgradeChooser plan period end', () => {
     };
     render(<UpgradeChooser />);
 
-    expect(screen.getByTestId('upgrade-renewal').textContent).toBe(
-      `Renews ${formatBillingDateFromSeconds(PERIOD_END_UNIX)}`,
-    );
+    expect(screen.getByTestId('upgrade-renewal').textContent).toBe(`Renews ${periodEndLabel()}`);
   });
 
   it('prints no renewal wording and no date for a plan given without a purchase', () => {
@@ -219,7 +216,8 @@ describe('UpgradeChooser plan period end', () => {
     render(<UpgradeChooser />);
 
     expect(screen.queryByTestId('upgrade-renewal')).toBeNull();
-    expect(screen.queryByText(/Renews|Included until|2026/)).toBeNull();
+    expect(screen.queryByText(/Renews|Included until/)).toBeNull();
+    expect(screen.queryByText(periodEndLabel(), { exact: false })).toBeNull();
   });
 
   it('says when a plan given without a purchase is set to end', () => {
@@ -233,7 +231,7 @@ describe('UpgradeChooser plan period end', () => {
     render(<UpgradeChooser />);
 
     expect(screen.getByTestId('upgrade-renewal').textContent).toBe(
-      `Access ends ${formatBillingDateFromSeconds(PERIOD_END_UNIX)}`,
+      `Access ends ${periodEndLabel()}`,
     );
     expect(screen.queryByText(/Renews/)).toBeNull();
   });

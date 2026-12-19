@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-12
+Last updated: 2026-12-19
 
 GitHub withdrew the http-cache-semantics advisory on 2026-10-28 and the braces
 advisory on 2026-10-23. Their audit ignores and policy exceptions are removed.
@@ -53,12 +53,13 @@ an explicit expired-policy control still verifies the real UTC-date check.
 
 ## Glob matcher repeated extglobs
 
-[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) covers
-`picomatch` through 4.0.7, the newest release, and no fixed version is
-published. A repeated extglob such as `+(*a)` compiles to a group with an
-unbounded quantifier inside another one, and a string of about forty characters
-that does not match keeps the matcher backtracking for longer than any request
-or build would wait.
+[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) was
+filed against `picomatch` through 4.0.7, the newest release. GitHub withdrew it
+on 2026-11-18 as not a security issue, and the npm audit registry no longer
+reports it. The matcher behavior it described is unchanged upstream: a repeated
+extglob such as `+(*a)` compiles to a group with an unbounded quantifier inside
+another one, and a string of about forty characters that does not match keeps
+the matcher backtracking for longer than any request or build would wait.
 
 `patches/picomatch@4.0.7.patch` extends the check upstream already runs on
 repeated extglobs. A `+(...)` or `*(...)` whose body holds a wildcard, a
@@ -68,14 +69,12 @@ Upstream's own safe rewrites are kept, and so are its options:
 `maxExtglobRecursion: false` turns the analysis off and a number allows that many
 nested repeats. Every other glob compiles to the same expression as before.
 
-This is the one active audit exception. `.github/security-gate-policy.json`
-registers it as `picomatch-redos-no-upstream-fix`, bound to the exact patch
-bytes, the manifest and lockfile entries, the packages that depend on
-`picomatch` and the workspaces that reach it. It expires on 2026-12-17, the date
-the owner approved on 2026-11-17, and row DEPS-PICOMATCH-REDOS-ADVISORY-01 of
-`audit/registers/known-flaws.md` tracks it. Remove the patch, the audit ignore,
-the policy entry and the test together as soon as an upstream release fixes the
-advisory.
+No audit exception is active. The advisory's audit ignore and its entry in
+`.github/security-gate-policy.json` (`picomatch-redos-no-upstream-fix`, which
+expired on 2026-12-17) were removed on 2026-12-19 rather than extended, because
+the audit passes without them. The patch and its test remain as tested defensive
+behavior, like the patches above. Remove them together only after a `picomatch`
+release answers these patterns at once by itself.
 
 `scripts/picomatch-extglob-redos.test.cjs` runs in the blocking script-test
 chain against the installed package. It reverses the patch offline to show the
