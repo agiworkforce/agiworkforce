@@ -3824,7 +3824,7 @@
             "unverified": 6
           },
           "verification": {
-            "records": 1,
+            "records": 2,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-19",
