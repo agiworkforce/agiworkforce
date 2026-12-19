@@ -814,7 +814,7 @@
 }
 
 [data-design='agi'] .agi-scene-settings-dialog {
-  inline-size: calc(var(--u) * 860);
+  inline-size: calc(var(--u) * 1024);
   block-size: calc(var(--u) * 620);
   border-radius: calc(var(--u) * 12);
 }
@@ -823,7 +823,7 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  inline-size: calc(var(--u) * 220);
+  inline-size: calc(var(--u) * 224);
   min-block-size: 0;
   padding-block: calc(var(--u) * 28) calc(var(--u) * 20);
   border-inline-end: 1px solid var(--chat-border);
@@ -860,6 +860,11 @@
   flex: none;
   flex-direction: column;
   gap: calc(var(--u) * 2);
+}
+
+[data-design='agi'] .agi-scene-settings-group + .agi-scene-settings-group {
+  padding-block-start: calc(var(--u) * 12);
+  border-block-start: 1px solid var(--chat-border);
 }
 
 [data-design='agi'] .agi-scene-settings-group-label {
