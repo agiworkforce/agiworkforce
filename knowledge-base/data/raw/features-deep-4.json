@@ -3430,7 +3430,7 @@
               "S86.01",
               "S86.02"
             ],
-            "summary": "Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
+            "summary": "Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
             "purpose": {
               "what_it_does": "Shows the email address, the password state, passkeys, connected social accounts and other linked sign-in identities of the account. Lets the person connect or disconnect a social account, remove a linked identity, and set or change the password. A password change signs out every other session and device credential.",
               "why_it_exists": "A person must be able to see and control every door into the account, and to cut off a method they no longer trust. The brief states the requirement: see every way to sign in and add or remove methods; change the password with the current password or a recent re-check (doc: knowledge-base/data/area-briefs/086-security-and-connected-access-settings.md, S86.01 and S86.02).",
@@ -3466,7 +3466,7 @@
                 "Mobile: ChangePasswordModal with a minimum length check (ChangePasswordModal.tsx:41-48)."
               ],
               "journey": [
-                "Open Settings, Security.",
+                "Open Settings, Account, Security.",
                 "Read the list. Each linked identity shows when it was added and last used.",
                 "To remove one, press 'Remove', confirm in the dialog, and complete the re-check if asked.",
                 "To change the password, press 'Change' on the Password row (it focuses the password form), enter the current password and a new one, submit.",
@@ -4017,7 +4017,7 @@
                 "Mobile: list of keys (kind label 'Passkey' or 'Security key'), 'Remove' per Advanced Account Security key, row 'Add a passkey or security key' (value 'Web') (PasskeysSection.tsx:195-250)."
               ],
               "journey": [
-                "Open Settings, Security, Passkeys.",
+                "Open Settings, Account, Security, Passkeys.",
                 "Press 'Add a passkey'; the browser shows its own passkey prompt; confirm with fingerprint, face or PIN.",
                 "The list reloads with 'Added <date> · Not used yet'.",
                 "To rename, use the rename control, type a name, save.",
@@ -24091,12 +24091,6 @@
                 "affects": "All apps; provider independence",
                 "evidence": "packages/platform/identity/src/types.ts:1; factory.ts:47-52",
                 "work_needed": "Add a second adapter or restate the requirement as 'one adapter behind the port'."
-              },
-              {
-                "gap": "No record of how each app renders the denial notice.",
-                "affects": "Desktop, Mobile, CLI, VS Code, Chrome",
-                "evidence": "brief S89.01 lists status n/a for every app",
-                "work_needed": "Trace each client's handling of ACCOUNT_UNAVAILABLE and add tests."
               },
               {
                 "gap": "The status cache TTL and its invalidation on lock/suspend were not read.",
@@ -57978,7 +57972,7 @@
                 "Schedule sources checkboxes: 'Project instructions and files' (only when the schedule has a project), 'Saved memories' (helper 'Read only while memory is on in Settings.'), 'The web', 'Recent chats' (helper 'Your chats from the last 24 hours. Read only while Search past chats is on in Settings.') (ScheduleAccessFields.tsx:30-60)."
               ],
               "journey": [
-                "Reflect: open Settings > Reflect; the page builds the recap when opened (copy: 'Built only when you open this page.') (ReflectSection.tsx:88-90).",
+                "Reflect: open Settings > Wellbeing > Reflect and press 'Show Reflect' (or open /settings/reflect, which opens it); the recap is built then, not when Wellbeing opens (copy: 'Built only when you open this page.') (ReflectSection.tsx:88-90; WebSettingsModal.tsx DEFERRED_SECTIONS).",
                 "Choose a range or press 'Refresh'.",
                 "Read the summary, stats, topics and notes; open an ongoing chat from the list.",
                 "Schedules: open the schedule form, tick sources, save.",
@@ -58376,7 +58370,7 @@
                   "name": "Memory-off Reflect",
                   "steps": [
                     "Turn off 'Save memories from chats'.",
-                    "Open Settings > Reflect."
+                    "Open Settings > Wellbeing > Reflect."
                   ],
                   "expected": "'Memory is off' state; GET /api/reflect returns 409 memory_required."
                 },
@@ -70358,7 +70352,7 @@
             "purpose": {
               "what_it_does": "A server-side registry lists every connector with its sign-in scheme, risk class and release state. The person starts a sign-in, approves the outside service's consent screen, and returns to the app. The server checks the one-time state value, exchanges the code, and stores an encrypted grant. A database schema also exists to hold several accounts per service, each with a label, a scope (personal, work, service) and one default.",
               "why_it_exists": "The assistant can only act in a person's mail, files or tickets with that person's own consent. The server holds the grant so every app uses one sign-in instead of each app keeping its own token (S98.01, S98.02, S98.03).",
-              "who_uses_it": "A signed-in person on a plan that includes connectors, on the web app (Settings, Connectors). Mobile, CLI, Desktop and VS Code are clients of the same server routes (see user_experience).",
+              "who_uses_it": "A signed-in person on a plan that includes connectors, on the web app (Settings, Plugins, Connectors). Mobile, CLI, Desktop and VS Code are clients of the same server routes (see user_experience).",
               "problems_solved": [
                 "One sign-in per service instead of pasting keys into each app.",
                 "The consent scope is capped per service, so a connector cannot quietly ask for more than reviewed.",
@@ -70396,7 +70390,7 @@
                 "No control to choose a default account or to pick an account for a task was found in the web code (searched for setDefault/isDefault in features and app)."
               ],
               "journey": [
-                "1. Open Settings, Connectors and pick a service in the directory.",
+                "1. Open Settings, Plugins, Connectors and pick a service in the directory.",
                 "2. Choose Connect. The web calls GET /api/connectors/oauth/start with the connector id; the server checks release, workspace access and policy, then returns an authorize URL (oauth/start/route.ts:222-300).",
                 "3. The browser goes to the outside service and the person approves consent.",
                 "4. The service redirects to /api/connectors/oauth/callback with state and code.",
@@ -81535,7 +81529,7 @@
               "use_cases": [
                 "A new user opens a friend's /r/<code> link, signs up, starts the paid plan with a 7-day trial, pays, and both receive bonus credits.",
                 "An existing subscriber upgrades a plan, types a promotion code, sees the discounted preview and confirms.",
-                "A person opens Settings, Referrals, copies the invite link or shares it.",
+                "A person opens Settings, Billing, Referrals, copies the invite link or shares it.",
                 "A platform admin saves a time-boxed limit-reset promotion with a cost ceiling."
               ]
             },
@@ -81562,7 +81556,7 @@
                 "Platform admin: usage promotions API (apps/web/app/api/admin/usage-promotions/route.ts)."
               ],
               "journey": [
-                "Referrer opens Settings, Referrals. The page reads GET /api/referrals; if no code exists it creates one with POST /api/referrals/code and a CSRF header (apps/web/features/settings/sections/ReferralsSection.tsx:97-125).",
+                "Referrer opens Settings, Billing, presses 'Show Referrals' (or opens /settings/referrals, which opens it). The section reads GET /api/referrals; if no code exists it creates one with POST /api/referrals/code and a CSRF header (apps/web/features/settings/sections/ReferralsSection.tsx:97-125).",
                 "Referrer copies or shares the /r/<code> link.",
                 "Friend opens the link; the server stores an httpOnly cookie agi_referral for 30 days and redirects to /r/welcome (apps/web/app/r/[code]/route.ts:10-33).",
                 "Friend signs up; on /api/me or /api/terms/accept the cookie is read and the friend is attached to the code, then the cookie is cleared (apps/web/lib/services/referral-attribution.ts:13-50; apps/web/app/api/me/route.ts:142; apps/web/app/api/terms/accept/route.ts:185).",
@@ -81975,7 +81969,7 @@
                 {
                   "name": "Referral end to end",
                   "steps": [
-                    "Open Settings, Referrals on a signed-in account and copy the link.",
+                    "Open Settings, Billing, Referrals on a signed-in account and copy the link.",
                     "In a clean browser open the link, sign up with a new real email.",
                     "Start the Pro plan and pay the first invoice in the test Stripe account.",
                     "Run the reward cron after the hold date."
@@ -96496,7 +96490,7 @@
               ],
               "prerequisites": [
                 "Viewing a public link needs no sign-in (page.tsx:25-35). Using AI inside the app needs sign-in (usePublishedArtifactRuntime.ts, 'Sign in' action in PublishedArtifactView.tsx:285) and the server switch AGI_ARTIFACT_AI_ENABLED.",
-                "Connected apps: connectors released (currently not), a plan with artifact_connectors, workspace policy, and each connector connected in Settings, Connectors."
+                "Connected apps: connectors released (currently not), a plan with artifact_connectors, workspace policy, and each connector connected in Settings, Plugins, Connectors."
               ],
               "screens_and_controls": [
                 "Published page with the artifact in a frame and a report-content link (page.tsx).",
@@ -96512,7 +96506,7 @@
               ],
               "settings": [
                 "Server: NEXT_PUBLIC_SANDBOX_ORIGIN (empty in .env.example:676), AGI_ARTIFACT_AI_ENABLED (artifact-ai-switch.ts:5-8).",
-                "User: Settings, Connectors; tool approval choices decide which tools an app may use (artifact-completion.ts:259-270)."
+                "User: Settings, Plugins, Connectors; tool approval choices decide which tools an app may use (artifact-completion.ts:259-270)."
               ]
             },
             "current_implementation": {
@@ -130667,7 +130661,7 @@
               "problems_solved": [
                 "Prices and links cannot be invented: every price source, buy link and source must be a URL returned by a search or fetch in the same turn (product-comparison-tool-service.ts:85-100 description, :224-227).",
                 "Stops are looked up as real places so the map pins and route are real (itinerary-tool.ts:264-300, :536-560).",
-                "Booking is not faked: the model is told to use a booking connector or point the person to Settings > Connectors (itinerary-tool.ts:217-220)."
+                "Booking is not faked: the model is told to use a booking connector or point the person to their connector settings (itinerary-tool.ts:217-220)."
               ],
               "use_cases": [
                 "'Compare these three laptops under $1000.'",
@@ -130708,7 +130702,7 @@
                 "Prices stamped 'as of' a check date and the model is told to say they can change (:200)."
               ],
               "settings": [
-                "Connectors: a travel or booking connector in Settings, Connectors (itinerary-tool.ts:217-220).",
+                "Connectors: a travel or booking connector in Settings, Plugins, Connectors (itinerary-tool.ts:217-220).",
                 "No shopping or travel specific settings found."
               ]
             },
@@ -141640,7 +141634,7 @@
               ],
               "acceptance_criteria": [
                 "On web, with skill authoring on, an answer's menu shows 'Save as skill'; choosing it makes a draft card with a 'Save plugin' button and, for one skill, a 'Save as a skill' button.",
-                "Pressing 'Save as a skill' creates the skill, shows 'Saved as a skill. It is on in your chats.', and the skill is listed in Settings > Skills.",
+                "Pressing 'Save as a skill' creates the skill, shows 'Saved as a skill. It is on in your chats.', and the skill is listed in Settings > Plugins > Skills.",
                 "Before any button is pressed, no skill or plugin exists for that draft.",
                 "With AGI_USER_SKILL_AUTHORING=0 the menu item and the card are not offered and POST /api/skills is refused with 'Skill authoring is not available.'.",
                 "In a temporary chat the 'Save as skill' menu item is absent.",
@@ -141653,7 +141647,7 @@
                 "Plugin conversion should carry instructions, knowledge and tools, per the brief; no field model for an old custom assistant was found, so its source data is unknown."
               ],
               "proposed": [
-                "[proposed] Show the saved skill's name in the card and link to it in Settings > Skills (the card already links by name for skills).",
+                "[proposed] Show the saved skill's name in the card and link to it in Settings > Plugins > Skills (the card already links by name for skills).",
                 "[proposed] Let the draft card also save a routine, so web matches the CLI's one-step routine creation.",
                 "[proposed] Add a draft-card equivalent on mobile, VS Code and Chrome, or record a decision that they stay out, as the VS Code and Chrome decisions record other omissions (doc: docs/decisions/2026-09-27-founder-decisions.md:362, 391)."
               ]
@@ -141959,7 +141953,7 @@
                     "Finish a short task.",
                     "Menu > Save as skill.",
                     "Press Save as a skill on the card.",
-                    "Open Settings > Skills."
+                    "Open Settings > Plugins > Skills."
                   ],
                   "expected": "The skill is listed and the card says it is on in your chats."
                 },
@@ -141968,7 +141962,7 @@
                   "steps": [
                     "Request a draft.",
                     "Leave the card unsaved.",
-                    "Check Settings > Skills."
+                    "Check Settings > Plugins > Skills."
                   ],
                   "expected": "No new skill exists and the card says 'Not saved yet.'"
                 },
@@ -145225,7 +145219,7 @@
       "tokens": 187214,
       "toolCalls": 61,
       "durationMs": 460719,
-      "resultPreview": "{\"features\":[{\"id\":\"F086-01\",\"aliases\":[\"Sign-in methods panel\",\"Authentication methods\",\"Password management\",\"Change password\",\"Set a password\",\"Add or remove a sign-in method\",\"S86.01\",\"S86.02\"],\"summary\":\"Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password chan…"
+      "resultPreview": "{\"features\":[{\"id\":\"F086-01\",\"aliases\":[\"Sign-in methods panel\",\"Authentication methods\",\"Password management\",\"Change password\",\"Set a password\",\"Add or remove a sign-in method\",\"S86.01\",\"S86.02\"],\"summary\":\"Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password chan…"
     },
     {
       "type": "workflow_agent",

@@ -263,7 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Reconnect expired grant on Web**
   1. Use an OAuth connector whose access token expired with no refresh token.
-  2. Open Settings, Connectors.
+  2. Open Settings, Plugins, Connectors.
   3. Press Reconnect, Allow, sign in.
   - Expected: Row shows Needs reconnecting first; after return it shows Connected; check that per-tool permissions still exist.
 - **Dropped grant**

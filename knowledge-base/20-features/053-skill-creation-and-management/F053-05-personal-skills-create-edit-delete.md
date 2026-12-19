@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Creating 'weekly-report' on web shows it in Settings > Skills as 'Created by you' and in the slash menu under 'Your skills'.
+1. Creating 'weekly-report' on web shows it in Settings > Plugins > Skills as 'Created by you' and in the slash menu under 'Your skills'.
 2. Creating a name that a built-in skill uses returns 409.
 3. Creating the same name twice returns 409 'You already have a skill named'.
 4. Saving a name with capital letters is refused with the name message.

@@ -1281,7 +1281,7 @@
                 "Web: click the bell; read the list; click one to open its page; 'Mark all as read'.",
                 "Press Ctrl+K or Cmd+K on any web page, type, press Enter to run.",
                 "Settings, Account: read recent activity.",
-                "Settings, Connectors: open a connector to connect or disconnect."
+                "Settings, Plugins, Connectors: open a connector to connect or disconnect."
               ],
               "how_it_should_work": [
                 "The bell shows a count badge (capped) and a spoken unread label.",

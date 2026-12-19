@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Disconnect Notion from Settings, Connectors on the web because the work account changed.
+- Disconnect Notion from Settings, Plugins, Connectors on the web because the work account changed.
 - Disconnect a connector from the Mobile detail screen after losing a phone.
 - Run agi connectors disconnect <id> in a terminal to remove a connector from the account.
 - Run agi mcp logout <name> to forget and revoke a local MCP server token on the device.

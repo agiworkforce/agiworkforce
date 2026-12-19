@@ -217,7 +217,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Web High**
-  1. Settings, Appearance, Contrast, High.
+  1. Settings, General, Appearance, Contrast, High.
   2. Tab through controls.
   - Expected: data-contrast=more is set and focus outline is thicker.
 - **Web OS setting**

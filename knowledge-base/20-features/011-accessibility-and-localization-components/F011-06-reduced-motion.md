@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - Turn on OS Reduce Motion and open web chat.
-- Set Settings, Appearance, Motion to Reduced without changing the OS.
+- Set Settings, General, Appearance, Motion to Reduced without changing the OS.
 - On the phone, toggle Reduce Motion and see toasts stop animating.
 - Run the CLI with plain mode to remove spinners.
 
@@ -240,7 +240,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open web chat, send a message.
   - Expected: Typing and thinking animation is near-static; spinner slow.
 - **In-app Reduced**
-  1. Settings, Appearance, Motion: Reduced.
+  1. Settings, General, Appearance, Motion: Reduced.
   2. Inspect html.
   - Expected: data-motion='reduced' present; transitions 0.01ms.
 - **No full-motion override**

@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. Ask a question whose answer has code.
 2. While the reply streams, the last open block shows plain uncoloured text on web.
 3. When the closing fence arrives, the block is coloured (web).
-4. Optional: open Settings, Appearance, and pick another code theme; blocks recolour.
+4. Optional: open Settings, General, Appearance, and pick another code theme; blocks recolour.
 
 **What the person sees and gets**
 
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Ask for a block with no language word, on web, mobile and CLI.
   - Expected: 'text', 'Plain text' and 'code' labels respectively; no colours.
 - **Theme switch**
-  1. Open web Settings, Appearance.
+  1. Open web Settings, General, Appearance.
   2. Choose Catppuccin.
   3. Return to a chat with code.
   - Expected: Block colours change without reload; reload keeps the choice.

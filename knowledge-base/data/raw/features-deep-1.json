@@ -2516,7 +2516,7 @@
               "where_to_find_it": [
                 "Web: /skills and /gallery (listed in the sitemap; /gallery on the site map page apps/web/app/sitemap-page/page.tsx:35)",
                 "Web: /gallery/<template id> (ten ids, apps/web/app/gallery/inspiration.ts)",
-                "Signed in: /skills opens Settings, Skills; the gallery is also used inside the app shell",
+                "Signed in: /skills opens Settings, Plugins, Skills; the gallery is also used inside the app shell",
                 "Other apps: not applicable; custom assistants have no page anywhere in the web code"
               ],
               "prerequisites": [
@@ -8385,7 +8385,7 @@
                 "If the provider account has no AGI account yet, the callback turns it into a sign-up that finishes on /signup/complete (IdentityAuthAdapter.tsx:650-652).",
                 "Enterprise: type the work email, Continue; the page asks the identity service which first factors exist, finds enterprise sign-on and redirects to the organization login (IdentityAuthAdapter.tsx:286-306, 393-395).",
                 "Desktop: provider or enterprise choice opens the system browser and waits for the handoff (IdentityAuthAdapter.tsx:286-295, 640-647).",
-                "Settings link: open Settings, Security, press Connect beside a provider, finish the provider page, return (SignInMethodsPanel.tsx:427-448).",
+                "Settings link: open Settings, Account, Security, press Connect beside a provider, finish the provider page, return (SignInMethodsPanel.tsx:427-448).",
                 "Settings unlink: press Remove, read the consequence, confirm, pass the step-up check; the row disappears (SignInMethodsPanel.tsx:480-513; apps/web/app/api/settings/identities/route.ts:64-114).",
                 "Mobile: tap a provider, finish in the in-app browser; Apple uses the native sheet (MobileSignIn.tsx:325-362)."
               ],
@@ -8762,14 +8762,14 @@
                 {
                   "name": "Remove last method",
                   "steps": [
-                    "With one sign-in method, open Settings, Security, press Remove on it."
+                    "With one sign-in method, open Settings, Account, Security, press Remove on it."
                   ],
                   "expected": "Confirmation, then a refusal that it is the only way left to sign in."
                 },
                 {
                   "name": "Link a provider",
                   "steps": [
-                    "Settings, Security, press Connect beside GitHub, finish."
+                    "Settings, Account, Security, press Connect beside GitHub, finish."
                   ],
                   "expected": "Row shows Connected as <email> and the identity appears in the list."
                 },
@@ -8926,7 +8926,7 @@
               "S3.11",
               "S3.12"
             ],
-            "summary": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
+            "summary": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Account, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
             "purpose": {
               "what_it_does": "Registers passkeys and security keys on an account, lists them, renames and removes them, and lets a person sign in with a stored passkey instead of a password or code (apps/web/lib/identity/client.ts:149-176, 253-270; apps/web/features/auth/IdentityAuthAdapter.tsx:620-626).",
               "why_it_exists": "Passkeys resist phishing better than passwords, and the Mobile settings footnote says so (apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:23-24).",
@@ -8937,7 +8937,7 @@
                 "Sign-in on a device that holds the passkey without the inbox."
               ],
               "use_cases": [
-                "A user adds a passkey in Settings, Security, Passkeys.",
+                "A user adds a passkey in Settings, Account, Security, Passkeys.",
                 "A user presses Sign in with a passkey or security key on the first screen.",
                 "A user removes a lost-device passkey after confirming the warning.",
                 "A Mobile user views passkeys and removes one after a step-up check."
@@ -8963,7 +8963,7 @@
                 "Mobile list: Passkeys and security keys, rows with Remove or Web, text No passkeys or security keys yet, dialog Remove <name>? It can no longer sign in to your account. (PasskeysSection.tsx:160-166, 225-232)."
               ],
               "journey": [
-                "Web enrol: Settings, Security, Passkeys, Add a passkey; the browser or device asks to create a passkey; the new row appears (apps/web/lib/identity/client.ts:263; PasskeysPanel.tsx:385).",
+                "Web enrol: Settings, Account, Security, Passkeys, Add a passkey; the browser or device asks to create a passkey; the new row appears (apps/web/lib/identity/client.ts:263; PasskeysPanel.tsx:385).",
                 "Web sign-in: press Sign in with a passkey or security key; the device asks for the passkey; the session is finalized; the browser goes to /login/complete (IdentityAuthAdapter.tsx:620-626).",
                 "Web remove: press Remove, read the warning, press Remove passkey (PasskeysPanel.tsx:302-316).",
                 "Mobile remove: tap Remove, confirm the dialog, pass the step-up check, the list refreshes (PasskeysSection.tsx:114-170).",
@@ -9262,7 +9262,7 @@
                 {
                   "name": "Add and remove on Web",
                   "steps": [
-                    "Settings, Security, Passkeys, Add a passkey and finish the device prompt.",
+                    "Settings, Account, Security, Passkeys, Add a passkey and finish the device prompt.",
                     "Rename it.",
                     "Press Remove and confirm."
                   ],
@@ -9455,7 +9455,7 @@
             "purpose": {
               "what_it_does": "Lets a signed-in person enrol an authenticator app (QR code or typed setup key, confirmed with a six-digit code), receive one-time backup codes, regenerate them, and turn the factor off. At sign-in the identity provider asks for a second factor and the web sign-in screen offers the factors the account has. People who lost a password, an email address or their second factor can file an account-recovery request that a support person completes. [inferred from the files cited below]",
               "why_it_exists": "A password or email code alone can be stolen. A second factor protects the account, and organizations can require it (workspace MFA policy). Recovery exists so a person who loses the factor is not locked out forever, without letting an attacker talk their way in: a human checks the account is theirs (apps/web/app/recover/page.tsx:25-33).",
-              "who_uses_it": "Any signed-in account holder (Settings > Security); workspace members whose organization requires MFA; support staff who complete recovery tickets.",
+              "who_uses_it": "Any signed-in account holder (Settings > Account > Security); workspace members whose organization requires MFA; support staff who complete recovery tickets.",
               "problems_solved": [
                 "Stolen or guessed passwords alone cannot open the account.",
                 "Losing a phone does not permanently lock the account (backup codes, then human recovery).",
@@ -9463,7 +9463,7 @@
                 "Enrolment never half-applies: if the identity provider refuses, nothing changes (apps/web/app/api/settings/2fa/verify/route.ts:21-37)."
               ],
               "use_cases": [
-                "A user opens Settings > Security, presses Set up authenticator app, scans the QR code, types the six-digit code, then copies or downloads the backup codes.",
+                "A user opens Settings > Account > Security, presses Set up authenticator app, scans the QR code, types the six-digit code, then copies or downloads the backup codes.",
                 "A user with 2FA signs in with email and password, is asked 'Confirm it is you', and enters the authenticator code; if the phone is gone they pick 'Use a backup code'.",
                 "A user lost both device and backup codes, opens /recover?lost=factor, fills the form, and a support person later removes the second factor.",
                 "A member of a workspace that requires MFA is refused until they enrol."
@@ -9491,7 +9491,7 @@
                 "Recovery form: three choices 'My password, and the reset email did not help', 'Access to the email address on the account', 'My two-factor device and backup codes', plus account email, reply email and details fields (AccountRecoveryForm.tsx:18-24)."
               ],
               "journey": [
-                "Enrol: open Settings > Security and press 'Set up authenticator app'; the app may ask you to confirm it is you (step-up).",
+                "Enrol: open Settings > Account > Security and press 'Set up authenticator app'; the app may ask you to confirm it is you (step-up).",
                 "Scan the QR code or copy the setup key into the authenticator app.",
                 "Type the six-digit code and press 'Verify and enable'.",
                 "Read and save the backup codes (copy, download or print), tick the acknowledgement box and dismiss. The codes are not shown again.",
@@ -9506,7 +9506,7 @@
                 "Recovery submit: always the same quiet confirmation 'If that address belongs to an account, your request is recorded and a receipt is on its way...' (AccountRecoveryForm.tsx:44-51); a receipt email and a security notice to the account owner follow when a ticket is opened."
               ],
               "settings": [
-                "Settings > Security > Authenticator app on/off and backup codes.",
+                "Settings > Account > Security > Authenticator app on/off and backup codes.",
                 "Workspace policy 'require MFA' (organization policy; read by GET /api/settings/2fa/requirement).",
                 "Server environment: AGI_AUTHENTICATOR_ENROLLMENT, AGI_AUTH_MFA_EMAIL_FALLBACK, AGI_AUTH_PROVIDERS (names only; values not read)."
               ]
@@ -9587,7 +9587,7 @@
                 "kind": "screen",
                 "name": "SecuritySection",
                 "path": "apps/web/features/settings/sections/SecuritySection.tsx",
-                "role": "Settings > Security page hosting the authenticator card (web and desktop)."
+                "role": "Settings > Account > Security page hosting the authenticator card (web and desktop)."
               },
               {
                 "kind": "component",
@@ -9944,7 +9944,7 @@
                   "name": "Enrol and save codes (web)",
                   "steps": [
                     "Set AGI_AUTHENTICATOR_ENROLLMENT to 1 on a test server.",
-                    "Sign in, open Settings > Security, press 'Set up authenticator app'.",
+                    "Sign in, open Settings > Account > Security, press 'Set up authenticator app'.",
                     "Scan the QR, enter the code, press 'Verify and enable'.",
                     "Copy, download and print the codes; tick the box and dismiss."
                   ],
@@ -10093,7 +10093,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:web",
-                "evidence": "Settings > Security panel and sign-in step."
+                "evidence": "Settings > Account > Security panel and sign-in step."
               },
               {
                 "rel": "available_on",
@@ -27953,7 +27953,7 @@
                 "A theme choice that dies when the app restarts"
               ],
               "use_cases": [
-                "A person on web switches Theme from System to Dark in Settings > Appearance and the page repaints at once.",
+                "A person on web switches Theme from System to Dark in Settings > General > Appearance and the page repaints at once.",
                 "A person on mobile picks Violet in Settings > Accent Color.",
                 "A CLI user runs /theme high-contrast-dark on a dim terminal.",
                 "A Chrome extension user forces Light in Options > Appearance while the OS is dark."
@@ -28231,7 +28231,7 @@
             "execution_and_data_flow": {
               "steps": [
                 {
-                  "what_happens": "Person picks a theme in web Settings > Appearance; next-themes sets the class on the page and stores the key 'theme'.",
+                  "what_happens": "Person picks a theme in web Settings > General > Appearance; next-themes sets the class on the page and stores the key 'theme'.",
                   "runs_on": "device",
                   "evidence": "apps/web/features/settings/sections/AppearanceSection.tsx:53; apps/web/shared/components/ThemeProvider.tsx; ThemeConstants.ts:3"
                 },
@@ -28394,7 +28394,7 @@
                 {
                   "name": "Web theme persists",
                   "steps": [
-                    "Open web Settings > Appearance",
+                    "Open web Settings > General > Appearance",
                     "Choose Light",
                     "Reload the page"
                   ],
@@ -28641,7 +28641,7 @@
                 "Web hint copy and options come straight from AppearanceSection.tsx."
               ],
               "journey": [
-                "Open Settings > Appearance on web.",
+                "Open Settings > General > Appearance on web.",
                 "Pick a Chat font and/or Chat text size.",
                 "Message text in chats changes at once; code blocks keep the monospace font but follow the size step.",
                 "Reload; the choice is kept."
@@ -28959,7 +28959,7 @@
                 {
                   "name": "Serif chat font",
                   "steps": [
-                    "Settings > Appearance > Chat font > Serif",
+                    "Settings > General > Appearance > Chat font > Serif",
                     "Open a chat with a code block"
                   ],
                   "expected": "Prose is serif, code stays monospace"
@@ -32355,7 +32355,7 @@
                 {
                   "name": "Web persist",
                   "steps": [
-                    "Open Settings, Appearance, press Dark.",
+                    "Open Settings, General, Appearance, press Dark.",
                     "Reload."
                   ],
                   "expected": "Page stays dark; localStorage theme is dark."
@@ -32820,7 +32820,7 @@
                 {
                   "name": "Web High",
                   "steps": [
-                    "Settings, Appearance, Contrast, High.",
+                    "Settings, General, Appearance, Contrast, High.",
                     "Tab through controls."
                   ],
                   "expected": "data-contrast=more is set and focus outline is thicker."
@@ -50875,7 +50875,7 @@
                 "Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10).",
                 "Web palette: Ctrl+K or Cmd+K on any page (CommandPaletteProvider.tsx:16), mounted in apps/web/app/AppRuntimeMounts.tsx:19.",
                 "Activity: Settings, Account, panel 'Recent activity' under sessions (apps/web/features/settings/sections/AccountSection.tsx:883).",
-                "Connectors: Settings, Connectors, or the connector directory detail view (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1967 per brief; ConnectorDetailView.tsx).",
+                "Connectors: Settings, Plugins, Connectors, or the connector directory detail view (packages/ui/ui/src/settings-modal/SettingsModal.tsx:1967 per brief; ConnectorDetailView.tsx).",
                 "Mobile: Notifications screen (apps/mobile/app/(app)/notifications/index.tsx); Account security activity list (apps/mobile/src/features/settings/account-security/index.tsx:790-830); Cloud connectors screen (apps/mobile/src/features/settings/cloud-connectors/index.tsx).",
                 "CLI: palette opened by the OpenPalette key (apps/cli/src/tui/tui_app.rs:2449); connectors list command (apps/cli/src/lib.rs:7387).",
                 "Chrome: side panel palette with sections Go and Chats (apps/extension/src/features/side-panel/commandPalette.ts:9-17)."
@@ -60285,7 +60285,7 @@
                 "Compact shell: 'Open navigation' control opens a drawer under 768 px width (app-shell-layout.ts:6-7,24-26; WebAppShell.tsx:685-695)."
               ],
               "journey": [
-                "Open Settings, Appearance.",
+                "Open Settings, General, Appearance.",
                 "Choose Large.",
                 "The root element gets data-chat-text-size='large' and prose grows to 17px (AppearancePreferences.tsx:19-22; globals.css:935-937).",
                 "For zoom: press the browser zoom shortcut up to 400 percent; viewport width in CSS pixels falls below 768 and the drawer layout appears [inferred from the breakpoints]."
@@ -60565,7 +60565,7 @@
                 {
                   "name": "In-app size",
                   "steps": [
-                    "Open Settings, Appearance, set Chat text size to Large.",
+                    "Open Settings, General, Appearance, set Chat text size to Large.",
                     "Open a conversation with prose and code."
                   ],
                   "expected": "Prose is 17px and code scales; Small gives 13.5px."
@@ -60732,7 +60732,7 @@
               ],
               "use_cases": [
                 "Turn on OS Reduce Motion and open web chat.",
-                "Set Settings, Appearance, Motion to Reduced without changing the OS.",
+                "Set Settings, General, Appearance, Motion to Reduced without changing the OS.",
                 "On the phone, toggle Reduce Motion and see toasts stop animating.",
                 "Run the CLI with plain mode to remove spinners."
               ]
@@ -61091,7 +61091,7 @@
                 {
                   "name": "In-app Reduced",
                   "steps": [
-                    "Settings, Appearance, Motion: Reduced.",
+                    "Settings, General, Appearance, Motion: Reduced.",
                     "Inspect html."
                   ],
                   "expected": "data-motion='reduced' present; transitions 0.01ms."
@@ -65103,7 +65103,7 @@
               ],
               "use_cases": [
                 "Finish web onboarding, pick a starter prompt and land in /chat with the composer prefilled.",
-                "See 'Connect your apps (optional)' under the web composer and open Settings, Connectors.",
+                "Choose the 'Connect your apps' starter on the empty web chat home and land in Settings, Plugins, Connectors.",
                 "On mobile Cloud, tap a connector chip to open its page, or the close control to hide the card for good.",
                 "In VS Code tap a skill row to prefill 'Use the <skill> skill to '."
               ]
@@ -65130,7 +65130,7 @@
                 "Open a new chat.",
                 "Suggestions load in the background.",
                 "Tap a row or chip.",
-                "Web link opens Settings > Connectors; mobile chip opens the connector page; VS Code project opens the project, skill or connector rows prefill the composer.",
+                "Web starter opens Settings > Plugins > Connectors; mobile chip opens the connector page; VS Code project opens the project, skill or connector rows prefill the composer.",
                 "Dismiss to hide the card (Web and Mobile remember it)."
               ],
               "feedback_and_outputs": [
@@ -107714,7 +107714,7 @@
                 "Ask a question whose answer has code.",
                 "While the reply streams, the last open block shows plain uncoloured text on web.",
                 "When the closing fence arrives, the block is coloured (web).",
-                "Optional: open Settings, Appearance, and pick another code theme; blocks recolour."
+                "Optional: open Settings, General, Appearance, and pick another code theme; blocks recolour."
               ],
               "feedback_and_outputs": [
                 "Language word in the header (lower-cased by CSS on web: codeBlock.css .code-block-lang-label text-transform lowercase).",
@@ -108055,7 +108055,7 @@
                 {
                   "name": "Theme switch",
                   "steps": [
-                    "Open web Settings, Appearance.",
+                    "Open web Settings, General, Appearance.",
                     "Choose Catppuccin.",
                     "Return to a chat with code."
                   ],
@@ -139504,7 +139504,7 @@
               "where_to_find_it": [
                 "Web viewer: when an artifact is live, a strip under the toolbar shows a 'Live' pill (link to the Live artifacts page), text 'Updated <relative time>' or 'Not refreshed yet' or 'Connect <apps> to refresh', a 'Refresh data' button and a 'Live options' menu with 'Refresh when opened' or 'Refresh only when I ask' and 'Stop live updates' (apps/web/app/chat/live-artifacts/LiveArtifactControls.tsx:27-125; ArtifactPreview.tsx:3105).",
                 "Web page 'Live artifacts' (sidebar item 'Live artifacts', route /chat/live-artifacts) lists live artifacts with 'Artifacts that refresh with data from your connected apps.' and 'New live artifact' (apps/web/shared/components/layout/app-nav-items.ts:162-169; apps/web/app/chat/live-artifacts/LiveArtifactsView.tsx:205-264).",
-                "Consent card 'AI permission' (on a published app and on a live artifact): per connected app, checkboxes for each tool, notes 'Not connected. Connect it in Settings, Connectors, to use this part of the app.', 'Blocked in your settings.', buttons 'Allow' and \"Don't allow\" (apps/web/app/shared-artifact/[token]/ArtifactConnectorConsent.tsx).",
+                "Consent card 'AI permission' (on a published app and on a live artifact): per connected app, checkboxes for each tool, notes 'Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.', 'Blocked in your settings.', buttons 'Allow' and \"Don't allow\" (apps/web/app/shared-artifact/[token]/ArtifactConnectorConsent.tsx).",
                 "Usage: no per-artifact usage screen on any app [searched apps/web, apps/mobile, apps/cli for artifact_subject and artifact usage display; only the server migration, a policy function and tests matched].",
                 "Desktop (Electron) follows web [inferred]. Matrix doc says desktop, mobile, CLI, VS Code and Chrome do not render published apps (doc: docs/product/surface-feature-matrix.md:402-410)."
               ],
@@ -139534,7 +139534,7 @@
               "settings": [
                 "Refresh policy per artifact: 'on_open' or 'manual' (live-artifact-contract.ts:14-15).",
                 "Connector tool allow list per artifact.",
-                "Settings, Connectors (to connect apps)."
+                "Settings, Plugins, Connectors (to connect apps)."
               ]
             },
             "current_implementation": {
@@ -139929,7 +139929,7 @@
                 {
                   "name": "Disconnected app",
                   "steps": [
-                    "Disconnect the app in Settings, Connectors.",
+                    "Disconnect the app in Settings, Plugins, Connectors.",
                     "Open the live artifact."
                   ],
                   "expected": "Strip says 'Connect <app> to refresh'."

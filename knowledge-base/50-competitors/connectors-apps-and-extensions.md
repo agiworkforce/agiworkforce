@@ -77,7 +77,7 @@ A browsable list of outside apps a user can connect, with details, state and too
 
 Missing: Only the 13 released connectors can be connected; the rest show Coming soon.
 
-Entry point: Settings > Connectors, or composer + menu > Connectors Size of the work: medium.
+Entry point: Settings > Plugins > Connectors, or composer + menu > Connectors Size of the work: medium.
 
 - web: Directory, search, categories, details, connected list and disconnect exist (requirements table 'met'); non-released connectors are locked by lockConnectorDirectory; 'still being indexed' notice text exists; Add menu shows Open and Browse rows and custom row only when released
 - mobile: Connectors card in Customize
@@ -167,7 +167,7 @@ A user authorizes a service with OAuth or a key and the assistant only reaches w
 
 Missing: A person can sign in to only 13 apps (Notion, Linear, Jira and similar); Google, Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action.
 
-Entry point: Settings > Connectors > Connect on a released app Size of the work: large.
+Entry point: Settings > Plugins > Connectors > Connect on a released app Size of the work: large.
 
 - web: OAuth start and callback routes work for the 13 released connectors; Gmail, Drive, Calendar, Microsoft 365 and GitHub are not released
 - mobile: services/connectors.ts
@@ -305,7 +305,7 @@ Repository, issue and ticket tools connected to chat or coding sessions.
 
 Missing: GitHub as a chat connector is Coming soon; GitHub Enterprise hosts and repo sync into projects are missing.
 
-Entry point: Code surface > Connect GitHub; Jira, Linear and similar in Settings > Connectors Size of the work: large.
+Entry point: Code surface > Connect GitHub; Jira, Linear and similar in Settings > Plugins > Connectors Size of the work: large.
 
 - web: GitHub connector tools exist (user-connector-tools.ts) but GitHub is not in the released list; AGI Code uses the GitHub App install route and opens public repositories by URL (commits 162427d405, 9b1b1692b4); SW-01 Contents permission is an owner action; Jira, Linear, Sentry, Datadog released
 - mobile: not checked
@@ -640,14 +640,14 @@ Missing: Suggestion cards for plugins are missing and unprompted suggestions (CA
 
 Entry point: Type @ in the web composer; new chat screen Size of the work: medium.
 
-- web: @ mention lists connected connectors (limit 6) in the composer; new-chat connector suggestions card
+- web: @ mention lists connected connectors (limit 6) in the composer; a Connectors starter on the new chat opens the connector directory
 - mobile: not checked
 - desktop: shows hosted web
 - cli: not checked
 - chrome: not checked
 - vscode: not checked
 
-- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3073-3077`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3260`; `apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36`; `audit/registers/capability-gaps.csv:27`
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3073-3077`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3260`; `apps/web/features/chat/components/HomeStarters/HomeStarters.tsx:68`; `audit/registers/capability-gaps.csv:27`
 
 **AGI requirement** (inferred; source: competitor parity). @ lists apps, skills and connectors; the assistant may propose a connected app but never uses it without the user's connection and approvals.
 
@@ -780,7 +780,7 @@ Reusable instruction folders (SKILL.md with scripts and files) a user manages an
 
 Missing: Edit with the assistant, bundled script run, live reload, skill tests and versions are not built.
 
-Entry point: Settings > Skills (web, mobile), Customize screen on mobile Size of the work: medium.
+Entry point: Settings > Plugins > Skills (web), Settings > Skills and the Customize screen on mobile Size of the work: medium.
 
 - web: Skills API, SkillEditorDialog, upload rules and directory management
 - mobile: SkillsScreen imports a skill file (importSkillFile at SkillsScreen.tsx:727)

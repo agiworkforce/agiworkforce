@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F086-01 Sign-in methods and password
 
-Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.
+Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.
 
 Area: [86. Security and connected-access settings](README.md). Requirement items: [S86.01](../../10-requirements/capabilities/086-security-and-connected-access-settings.md#s8601), [S86.02](../../10-requirements/capabilities/086-security-and-connected-access-settings.md#s8602).
 
@@ -80,7 +80,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Security.
+1. Open Settings, Account, Security.
 2. Read the list. Each linked identity shows when it was added and last used.
 3. To remove one, press 'Remove', confirm in the dialog, and complete the re-check if asked.
 4. To change the password, press 'Change' on the Password row (it focuses the password form), enter the current password and a new one, submit.

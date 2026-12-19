@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 79. Routing and model-neutral orchestration
 
-96 open gaps that touch this area. Area page: [20-features/079-routing-and-model-neutral-orchestration](../../20-features/079-routing-and-model-neutral-orchestration/README.md).
+97 open gaps that touch this area. Area page: [20-features/079-routing-and-model-neutral-orchestration](../../20-features/079-routing-and-model-neutral-orchestration/README.md).
 
 ## CMP-C117
 

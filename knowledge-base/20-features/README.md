@@ -1931,5 +1931,5 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F110-08](110-cross-product-experiences-to-include-in-the-product-map/F110-08-email-and-github-mentions-start-tracked-work.md) | Email and GitHub mentions start tracked work | partly | partly | no | partly | no | no |
 | [F110-09](110-cross-product-experiences-to-include-in-the-product-map/F110-09-cloud-coding-sessions.md) | Cloud coding sessions | partly | partly | partly | partly | partly | no |
 | [F110-10](110-cross-product-experiences-to-include-in-the-product-map/F110-10-moving-work-between-devices.md) | Moving work between devices | built | built | built | partly | built | n/a |
-| [F110-11](110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md) | Usage limit recovery and reconnecting a connected account | built | built | built | built | built | built |
+| [F110-11](110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md) | Usage limit recovery and reconnecting a connected account | partly | partly | partly | partly | built | built |
 | [F110-12](110-cross-product-experiences-to-include-in-the-product-map/F110-12-sharing-forking-and-publishing.md) | Sharing, forking and publishing | partly | partly | partly | no | no | no |

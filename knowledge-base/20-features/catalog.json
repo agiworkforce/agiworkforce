@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-19",
- "built_at_commit": "fe3adda210",
+ "built_at_commit": "c4c62844aa",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -77910,27 +77910,25 @@
    "area": "110",
    "area_title": "Cross-product experiences to include in the product map",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
-    "cli": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "built",
     "chrome": "built"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
-    "cli": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "built",
     "chrome": "built"
    },
    "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "desktop",
-    "mobile",
-    "cli",
+    "web",
     "vscode",
     "chrome"
    ],

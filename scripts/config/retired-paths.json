@@ -17,8 +17,7 @@
   ],
   "pendingDeletion": [
     "audit/ledger/2026-09-29-source-manifest-exclusions.jsonl",
-    "docs/work/public-readiness-audit-2026-11-22.md",
-    "knowledge-base/90-meta/outdated-documents.md"
+    "docs/work/public-readiness-audit-2026-11-22.md"
   ],
   "retired": [
     {

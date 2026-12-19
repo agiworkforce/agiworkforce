@@ -20096,12 +20096,6 @@
                 "work_needed": "Add a second adapter or restate the requirement as 'one adapter behind the port'."
               },
               {
-                "gap": "No record of how each app renders the denial notice.",
-                "affects": "Desktop, Mobile, CLI, VS Code, Chrome",
-                "evidence": "brief S89.01 lists status n/a for every app",
-                "work_needed": "Trace each client's handling of ACCOUNT_UNAVAILABLE and add tests."
-              },
-              {
                 "gap": "The status cache lives 5 minutes (apps/web/lib/server/request-context-cache.ts:10,64-86) and is cleared only by invalidateAccountStatusCache(userId); a lock or suspension written without that call takes up to 5 minutes to take effect. Which lock and suspend write paths call the invalidation was not traced.",
                 "affects": "Time between a lock and its effect",
                 "evidence": "apps/web/lib/api-auth.ts:245 uses getCachedAccountStatus; apps/web/lib/server/request-context-cache.ts:10,64-86",

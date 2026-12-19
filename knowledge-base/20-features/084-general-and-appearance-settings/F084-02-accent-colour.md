@@ -228,7 +228,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Web swatch**
-  1. Open Settings, Appearance.
+  1. Open Settings, General, Appearance.
   2. Press Violet.
   - Expected: Highlights turn violet and <html> has data-accent=violet; reload keeps it.
 - **Return to default**

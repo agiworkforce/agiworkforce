@@ -53,7 +53,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Use cases**
 
 - Finish web onboarding, pick a starter prompt and land in /chat with the composer prefilled.
-- See 'Connect your apps (optional)' under the web composer and open Settings, Connectors.
+- Choose the 'Connect your apps' starter on the empty web chat home and land in Settings, Plugins, Connectors.
 - On mobile Cloud, tap a connector chip to open its page, or the close control to hide the card for good.
 - In VS Code tap a skill row to prefill 'Use the <skill> skill to '.
 
@@ -84,7 +84,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 1. Open a new chat.
 2. Suggestions load in the background.
 3. Tap a row or chip.
-4. Web link opens Settings > Connectors; mobile chip opens the connector page; VS Code project opens the project, skill or connector rows prefill the composer.
+4. Web starter opens Settings > Plugins > Connectors; mobile chip opens the connector page; VS Code project opens the project, skill or connector rows prefill the composer.
 5. Dismiss to hide the card (Web and Mobile remember it).
 
 **What the person sees and gets**

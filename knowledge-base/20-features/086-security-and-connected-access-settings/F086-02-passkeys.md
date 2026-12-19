@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Security, Passkeys.
+1. Open Settings, Account, Security, Passkeys.
 2. Press 'Add a passkey'; the browser shows its own passkey prompt; confirm with fingerprint, face or PIN.
 3. The list reloads with 'Added <date> · Not used yet'.
 4. To rename, use the rename control, type a name, save.

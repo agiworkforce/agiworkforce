@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-12",
- "built_at_commit": "273af610cf",
+ "built_on": "2026-12-19",
+ "built_at_commit": "c4c62844aa",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -1173,7 +1173,7 @@
    "how_people_use_it": [
     "Click a provider button on the sign-in or sign-up page (AuthProviderButtons.tsx).",
     "Type a work email; the page checks the domain and, if the organization uses single sign-on, the user is sent to its sign-in.",
-    "In Settings > Security, use Sign-in methods to link another provider or unlink one."
+    "In Settings > Account > Security, use Sign-in methods to link another provider or unlink one."
    ],
    "how_it_should_work": [
     "Provider sign-in completes and returns to the surface. Enterprise connections outrank personal sign-in on the same address (IdentityAuthAdapter.tsx comment near ENTERPRISE_SSO_STRATEGY).",
@@ -1245,7 +1245,7 @@
    ],
    "use": "Lets a person register a passkey (a device-bound login key) and sign in with it instead of a password or code.",
    "how_people_use_it": [
-    "Settings > Security > Passkeys: add a passkey, see it in the list, rename or remove it.",
+    "Settings > Account > Security > Passkeys: add a passkey, see it in the list, rename or remove it.",
     "On the sign-in method picker, choose passkey (AuthMethodPicker.tsx:15)."
    ],
    "how_it_should_work": [
@@ -1318,7 +1318,7 @@
    ],
    "use": "Lets a person turn on an authenticator app as a second factor, be challenged for it at sign-in, get one-time recovery codes, and recover an account that lost its password, email or second factor.",
    "how_people_use_it": [
-    "Settings > Security > Two-factor: scan the QR code or type the setup key, enter the six-digit code to confirm, then save the backup codes (copy, print or download).",
+    "Settings > Account > Security > Two-factor: scan the QR code or type the setup key, enter the six-digit code to confirm, then save the backup codes (copy, print or download).",
     "At sign-in, after the password or code, enter the authenticator code or pick an alternative such as a backup code.",
     "Lost access: open the recovery page (apps/web/app/recover/page.tsx) and follow the recovery steps; a support ticket may be opened."
    ],
@@ -3843,8 +3843,8 @@
    ],
    "use": "Paints the page, panels, raised surfaces, text, borders, accent (selection and focus colour) and status messages (success, warning, error, info) from named role tokens, separately for light and dark.",
    "how_people_use_it": [
-    "Pick Light, Dark or System under Theme (web Settings > Appearance, mobile Settings > Appearance, Chrome Options > Appearance, CLI /theme). Colours change at once.",
-    "Pick an accent colour on web (Settings > Appearance > Accent colour: default, green, blue, violet, rose) or on mobile (Settings > accent colour row).",
+    "Pick Light, Dark or System under Theme (web Settings > General > Appearance, mobile Settings > Appearance, Chrome Options > Appearance, CLI /theme). Colours change at once.",
+    "Pick an accent colour on web (Settings > General > Appearance > Accent colour: default, green, blue, violet, rose) or on mobile (Settings > accent colour row).",
     "VS Code: no AGI colour control; the sidebar follows the editor's own colours."
    ],
    "how_it_should_work": [
@@ -7363,7 +7363,7 @@
     "Web: click the bell; read the list; click one to open its page; 'Mark all as read'.",
     "Press Ctrl+K or Cmd+K on any web page, type, press Enter to run.",
     "Settings, Account: read recent activity.",
-    "Settings, Connectors: open a connector to connect or disconnect."
+    "Settings, Plugins, Connectors: open a connector to connect or disconnect."
    ],
    "how_it_should_work": [
     "The bell shows a count badge (capped) and a spoken unread label.",
@@ -86031,10 +86031,10 @@
    ],
    "on_each_app": "Web: usage recovery done. Desktop: done (brief). Mobile: done (brief; PaywallBottomSheet.tsx not opened). CLI: done (brief; errors.rs not opened). VS Code: reconnect done (brief), but the cited lines are MCP reconnect code. API: done (brief, openapi). Chrome: usage done (brief).",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
-    "cli": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "built",
     "chrome": "built"
    },
@@ -86059,10 +86059,10 @@
     "chrome"
    ],
    "implementation_ledger": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
-    "cli": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "built",
     "chrome": "built"
    },
@@ -86076,9 +86076,7 @@
    },
    "status_differs": [],
    "status_unfinished_noted": [
-    "desktop",
-    "mobile",
-    "cli",
+    "web",
     "vscode",
     "chrome"
    ],

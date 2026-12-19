@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: /skills and /gallery (listed in the sitemap; /gallery on the site map page apps/web/app/sitemap-page/page.tsx:35)
 - Web: /gallery/<template id> (ten ids, apps/web/app/gallery/inspiration.ts)
-- Signed in: /skills opens Settings, Skills; the gallery is also used inside the app shell
+- Signed in: /skills opens Settings, Plugins, Skills; the gallery is also used inside the app shell
 - Other apps: not applicable; custom assistants have no page anywhere in the web code
 
 **Before you start**
