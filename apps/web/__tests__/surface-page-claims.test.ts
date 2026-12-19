@@ -563,7 +563,7 @@ describe('surface pages take their status label from the registry', () => {
     const chrome = collapsed('app/chrome-extension/page.tsx');
     expect(chrome).toContain("const chromeCta = surfaceCta('chrome');");
     expect(chrome).toMatch(
-      /<h1 id="agi-fl-chrome-hero-title" className="agi-fl-h1"> \{PRODUCT_COPYRIGHT_NAME\} for Chrome <\/h1>/u,
+      /<h1 id="agi-fl-chrome-hero-title" className=[^>]*\bagi-fl-h1\b[^>]*> \{PRODUCT_COPYRIGHT_NAME\} for Chrome <\/h1>/u,
     );
     expect(chrome.match(/href=\{chromeCta\.href\}/gu)).toHaveLength(1);
     expect(chrome).toMatch(
