@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-05
+Last updated: 2026-12-19
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -81,6 +81,17 @@ minutes), and Dependabot waits the same seven days before it opens a
 version-update pull request (`cooldown` in `.github/dependabot.yml`). Wait out
 the week. A release that must go in early is listed in
 `minimumReleaseAgeExclude` by exact version, with a reason in the commit.
+
+**An install fails with `ERR_PNPM_TRUST_DOWNGRADE` on a package nobody changed.**
+`trustPolicy: no-downgrade` in `pnpm-workspace.yaml` refuses a version published
+with weaker evidence than an earlier release of the same package, for example
+from a maintainer account after a trusted publisher. A frozen install does not
+run the check; any change that makes pnpm resolve again does, across the whole
+lockfile, so the package named is often unrelated to your change. Compare the
+publisher of the named version with its recent releases on the registry. Only
+when they match, list that exact version in `trustPolicyExclude` with the reason
+beside it; never turn the policy off. `blockExoticSubdeps` likewise refuses a
+transitive dependency that resolves from a git or tarball URL.
 
 **A lockfile-only install passes and the build then breaks.** Installing from the
 lock alone resolves what the lock says, not what the manifests now ask for. When

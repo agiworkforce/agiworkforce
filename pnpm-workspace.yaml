@@ -7,6 +7,18 @@ packages:
 
 minimumReleaseAge: 10080
 
+trustPolicy: no-downgrade
+
+# Locked before the trust policy was turned on. pnpm rejects it because an
+# earlier @expo/log-box release came from a trusted publisher while this one,
+# like 57.0.3 and 57.0.4, was published from the maintainer account that also
+# publishes expo itself. The exact version is listed, so any other version is
+# held to the policy.
+trustPolicyExclude:
+  - '@expo/log-box@57.0.5'
+
+blockExoticSubdeps: true
+
 minimumReleaseAgeExclude:
   # Security fix for 18 tar advisories (GHSA set in Dependabot alerts 188-198 and others):
   # security updates are not held by the release-age cooldown, as with Dependabot's cooldown.
