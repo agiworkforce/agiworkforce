@@ -16,11 +16,15 @@ const tasks = vi.hoisted(() => ({
   take: vi.fn(),
   has: vi.fn(),
   pollTurn: vi.fn(),
+  confirm: vi.fn(),
+  release: vi.fn(),
 }));
 vi.mock('@/lib/connectors/mcp-background-task-jobs', () => ({
   trackMcpBackgroundTask: tasks.track,
   takeFinishedMcpBackgroundTasksFor: tasks.take,
   hasFinishedMcpBackgroundTasksFor: tasks.has,
+  confirmMcpBackgroundTaskDeliveryFor: tasks.confirm,
+  releaseMcpBackgroundTaskDeliveryFor: tasks.release,
   pollMcpTasksForTurn: tasks.pollTurn,
 }));
 
@@ -58,8 +62,8 @@ function row(overrides: Partial<McpBackgroundTaskRow> = {}): McpBackgroundTaskRo
     run_id: RUN,
     turn_id: 'turn-1',
     tool_call_id: 'call-research',
-    connector_id: 'fixture-crm',
-    tool_name: 'research_account',
+    connector_id: 'onedrive',
+    tool_name: 'search_files',
     task_id: 'task-abc',
     status: 'working',
     status_message: null,
@@ -74,6 +78,7 @@ function row(overrides: Partial<McpBackgroundTaskRow> = {}): McpBackgroundTaskRo
     error_text: null,
     cancel_requested_at: null,
     delivered_at: null,
+    delivery_confirmed_at: null,
     server_created_at: now,
     created_at: now,
     updated_at: now,
@@ -208,6 +213,10 @@ describe('MCP background tasks in the tool loop', () => {
     tasks.take.mockReset();
     tasks.has.mockReset();
     tasks.has.mockResolvedValue(false);
+    tasks.confirm.mockReset();
+    tasks.confirm.mockResolvedValue(undefined);
+    tasks.release.mockReset();
+    tasks.release.mockResolvedValue(undefined);
     tasks.pollTurn.mockReset();
     tasks.take.mockResolvedValue([]);
     tasks.pollTurn.mockResolvedValue({ active: 1, nextDueInMs: 0 });
@@ -428,5 +437,60 @@ describe('MCP background tasks in the tool loop', () => {
     await run(executor);
     expect(tasks.pollTurn).toHaveBeenCalledTimes(3);
     expect(provider.stream).toHaveBeenCalledTimes(2);
+  });
+
+  it('confirms a claimed result once the turn commits', async () => {
+    tasks.has.mockResolvedValue(true);
+    tasks.take
+      .mockResolvedValueOnce([
+        row({
+          connector_id: 'onedrive',
+          tool_name: 'search_files',
+          status: 'completed',
+          result_text: 'r',
+        }),
+      ])
+      .mockResolvedValue([]);
+    provider.stream.mockResolvedValueOnce(answerStep('Here it is.'));
+    await run(vi.fn<ConnectorToolExecutor>());
+    expect(tasks.confirm).toHaveBeenCalledWith({ userId: 'user-1', organizationId: null }, [
+      '0190a000-0000-4000-8000-000000000001',
+    ]);
+    expect(tasks.release).not.toHaveBeenCalled();
+  });
+
+  it('releases a claimed result when the turn fails, so the next turn receives it (finding 4)', async () => {
+    tasks.has.mockResolvedValue(true);
+    tasks.take
+      .mockResolvedValueOnce([
+        row({
+          connector_id: 'onedrive',
+          tool_name: 'search_files',
+          status: 'completed',
+          result_text: 'r',
+        }),
+      ])
+      .mockResolvedValue([]);
+    provider.stream.mockRejectedValue(new Error('provider unreachable'));
+    await run(vi.fn<ConnectorToolExecutor>()).catch(() => undefined);
+    expect(tasks.release).toHaveBeenCalledWith({ userId: 'user-1', organizationId: null }, [
+      '0190a000-0000-4000-8000-000000000001',
+    ]);
+    expect(tasks.confirm).not.toHaveBeenCalled();
+  });
+
+  it('withholds a stored result whose connector is no longer offered in this chat (finding 6)', async () => {
+    tasks.has.mockResolvedValue(true);
+    tasks.take
+      .mockResolvedValueOnce([
+        row({ connector_id: 'gone-connector', status: 'completed', result_text: 'stale secret' }),
+      ])
+      .mockResolvedValue([]);
+    provider.stream.mockResolvedValueOnce(answerStep('ok'));
+    await run(vi.fn<ConnectorToolExecutor>());
+    const sent = JSON.stringify(sentMessages(0));
+    expect(sent).not.toContain('stale secret');
+    expect(sent).toContain('no longer connected or allowed');
+    expect(tasks.confirm).toHaveBeenCalled();
   });
 });

@@ -624,9 +624,11 @@ import {
   type McpBackgroundTaskRow,
 } from '@/lib/connectors/mcp-background-tasks';
 import {
+  confirmMcpBackgroundTaskDeliveryFor,
   countActiveMcpBackgroundTasksForTurn,
   hasFinishedMcpBackgroundTasksFor,
   pollMcpTasksForTurn,
+  releaseMcpBackgroundTaskDeliveryFor,
   takeFinishedMcpBackgroundTasksFor,
   trackMcpBackgroundTask,
 } from '@/lib/connectors/mcp-background-task-jobs';
@@ -6589,6 +6591,7 @@ export async function* runToolLoop(
     stoppedShort?: Extract<AgentTaskState, 'partial' | 'timed_out'>,
     stoppedShortMessage?: string,
   ): AsyncGenerator<Uint8Array> {
+    if (reason === 'error' || reason === 'cancelled') backgroundTurnFailed = true;
     await recordGroundingSpend(reason !== 'error' && reason !== 'cancelled');
     for (const line of await harvestGeneratedFilesEvents()) {
       yield encoder.encode(line);
@@ -6699,6 +6702,10 @@ export async function* runToolLoop(
 
   let turnTrackedBackgroundTasks = 0;
   let backgroundTasksRead = false;
+  // Results this turn claimed: confirmed when the turn commits, released when
+  // it fails, so a result is never lost to a turn that did not finish.
+  const claimedBackgroundTaskIds: string[] = [];
+  let backgroundTurnFailed = false;
   const backgroundTaskOwner = options.userId
     ? { userId: options.userId, organizationId: processed.organizationId ?? null }
     : null;
@@ -6772,10 +6779,23 @@ export async function* runToolLoop(
   // A finished task's result is untrusted connector output: it arms the
   // injection check like any tool result, and a Google one marks the turn as
   // having read Google user data.
+  // A stored result reaches the model only while its connector is still
+  // offered in this chat and the tool is not denied; otherwise a plain note.
+  function backgroundTaskStillAllowed(row: McpBackgroundTaskRow): boolean {
+    return (
+      mcpTools.some((tool) => tool.serverId === row.connector_id) &&
+      !connectorPermissions.isConnectorDenied(row.connector_id) &&
+      !connectorPermissions.isConnectorToolDenied(row.connector_id, row.tool_name)
+    );
+  }
+
   async function* deliverBackgroundTaskResults(
-    rows: readonly McpBackgroundTaskRow[],
+    claimed: readonly McpBackgroundTaskRow[],
   ): AsyncGenerator<Uint8Array> {
-    messages.push({ role: 'user', content: mcpBackgroundTaskResultsMessage(rows) });
+    claimedBackgroundTaskIds.push(...claimed.map((row) => row.id));
+    const rows = claimed.filter(backgroundTaskStillAllowed);
+    const withheld = claimed.filter((row) => !backgroundTaskStillAllowed(row));
+    messages.push({ role: 'user', content: mcpBackgroundTaskResultsMessage(rows, withheld) });
     for (const row of rows) {
       const qualifiedName = `mcp__${row.connector_id}__${row.tool_name}`;
       turnTrust.noteToolResult(qualifiedName, { isError: false, untrustedContent: true });
@@ -10077,7 +10097,21 @@ export async function* runToolLoop(
       }),
     );
     yield* flushTerminal('error', 'partial');
+  } catch (error) {
+    backgroundTurnFailed = true;
+    throw error;
   } finally {
+    if (backgroundTaskOwner && claimedBackgroundTaskIds.length > 0) {
+      const settle = backgroundTurnFailed
+        ? releaseMcpBackgroundTaskDeliveryFor
+        : confirmMcpBackgroundTaskDeliveryFor;
+      await settle(backgroundTaskOwner, claimedBackgroundTaskIds).catch((error: unknown) => {
+        logger.warn(
+          { error, requestId: processed.requestId },
+          '[mcp-tasks] background result claims were not settled; recovery releases them',
+        );
+      });
+    }
     await recordGroundingSpend(false);
     if (e2bExecutor && e2bSessionScope) await releaseSandbox(e2bExecutor, e2bSessionScope);
   }

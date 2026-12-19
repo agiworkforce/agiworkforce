@@ -13,15 +13,14 @@ import { mcpResultToText, withUserConnectorMcpHandle } from '@/lib/user-connecto
 import { loadConnectorToolPermissions } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
 
 import {
-  MCP_TASK_DELIVERED_RETENTION_DAYS,
-  MCP_TASK_MAXIMUM_AGE_DAYS,
-} from './mcp-background-task-retention';
-import {
   MCP_TASK_RESULT_MAX_CHARS,
   activeMcpBackgroundTasksForTurn,
+  clearMcpBackgroundTaskContent,
+  confirmMcpBackgroundTaskDelivery,
   pollMcpBackgroundTask,
   recordMcpBackgroundTask,
   hasFinishedMcpBackgroundTasks,
+  releaseMcpBackgroundTaskDelivery,
   requestMcpBackgroundTaskCancellation,
   takeFinishedMcpBackgroundTasks,
   type McpBackgroundTaskCancelScope,
@@ -31,15 +30,11 @@ import {
 } from './mcp-background-tasks';
 
 // The side of the background-task runtime that reaches outside one account's
-// rows: the job queue (privileged, cross-tenant by design), the connector
-// handle, and the recovery sweep. Each per-task statement still runs under the
-// owner's claimed scope.
+// rows through the job queue and the connector handle. Every task statement
+// here runs under the owner's claimed scope; the cross-tenant recovery sweep
+// lives in mcp-background-task-recovery.ts.
 
 const POLL_JOB_KIND = 'mcp-tasks.poll' as const;
-/** How late a due poll may be before the sweep files it again. */
-const RECOVERY_GRACE_MS = 2 * 60_000;
-const RECOVERY_BATCH = 200;
-const PRUNE_BATCH = 500;
 /** The longest a stop, disconnect or chat deletion waits on a remote cancel. */
 const IMMEDIATE_CANCEL_TIMEOUT_MS = 5_000;
 
@@ -77,6 +72,9 @@ export async function enqueueMcpTaskPoll(
     return false;
   }
 }
+
+/** The most of one server-written status or error message the host keeps. */
+const SERVER_TEXT_MAX_CHARS = 2_000;
 
 export function mcpTaskPollDeps(owner: McpTaskOwner, signal?: AbortSignal): McpTaskPollDeps {
   return {
@@ -119,6 +117,15 @@ export function mcpTaskPollDeps(owner: McpTaskOwner, signal?: AbortSignal): McpT
         owner.userId,
         `mcp__${row.connector_id}__${row.tool_name}`,
         text.slice(0, MCP_TASK_RESULT_MAX_CHARS),
+      );
+      return policed.content;
+    },
+    serverText: async (row, text) => {
+      if (text === null || text.trim().length === 0) return null;
+      const policed = await evaluateToolResultSecretPolicy(
+        owner.userId,
+        `mcp__${row.connector_id}__${row.tool_name}`,
+        text.slice(0, SERVER_TEXT_MAX_CHARS),
       );
       return policed.content;
     },
@@ -172,7 +179,14 @@ export async function trackMcpBackgroundTask(
       .catch(() => undefined);
   let recorded: Awaited<ReturnType<typeof recordMcpBackgroundTask>>;
   try {
-    recorded = await recordMcpBackgroundTask(ownerDb(owner), input);
+    const policedStatusMessage = await mcpTaskPollDeps(owner).serverText(
+      { connector_id: input.connectorId, tool_name: input.toolName } as McpBackgroundTaskRow,
+      typeof input.task.statusMessage === 'string' ? input.task.statusMessage : null,
+    );
+    recorded = await recordMcpBackgroundTask(ownerDb(owner), {
+      ...input,
+      policedStatusMessage,
+    });
   } catch (error) {
     await cancelUntracked();
     throw error;
@@ -247,6 +261,40 @@ export async function takeFinishedMcpBackgroundTasksFor(
   });
 }
 
+/** The turn that claimed these results committed, so their stored text goes. */
+export async function confirmMcpBackgroundTaskDeliveryFor(
+  owner: McpTaskOwner,
+  taskRowIds: readonly string[],
+): Promise<void> {
+  await confirmMcpBackgroundTaskDelivery(ownerDb(owner), owner.userId, taskRowIds);
+}
+
+/** The turn that claimed these results failed, so the next turn receives them. */
+export async function releaseMcpBackgroundTaskDeliveryFor(
+  owner: McpTaskOwner,
+  taskRowIds: readonly string[],
+): Promise<void> {
+  await releaseMcpBackgroundTaskDelivery(ownerDb(owner), owner.userId, taskRowIds);
+}
+
+/**
+ * A chat was deleted: its running tasks are cancelled and every task's stored
+ * server content is dropped, so nothing of it outlives the chat or reaches a
+ * later turn.
+ */
+export async function endMcpBackgroundTasksForConversation(
+  owner: McpTaskOwner,
+  conversationId: string,
+  options: { immediate?: boolean } = {},
+): Promise<void> {
+  await cancelMcpBackgroundTasksQuietly(owner, { conversationId }, options);
+  try {
+    await clearMcpBackgroundTaskContent(ownerDb(owner), owner.userId, { conversationId });
+  } catch (error) {
+    logger.warn({ error }, '[mcp-tasks] a deleted chat kept its background task content');
+  }
+}
+
 /**
  * Cancels the scope's running tasks: marks them, then sends tasks/cancel now
  * when asked to (bounded), else on the next poll. A task the remote cancel
@@ -290,29 +338,24 @@ export async function cancelMcpBackgroundTasksQuietly(
 }
 
 /**
- * A disconnect cancels the connector's tasks in every workspace the person
- * started them from, while its credentials still work. The workspaces are read
- * across scopes by owner and connector only; each cancel runs in its scope.
+ * A disconnect cancels the connector's tasks in each workspace the person
+ * started them from (listed by the recovery module, which may read across
+ * workspaces), while its credentials still work, and drops every stored
+ * result of that connector.
  */
 export async function cancelMcpBackgroundTasksForConnector(
   userId: string,
   connectorId: string,
 ): Promise<void> {
   try {
-    const scopes = await getNeonDb().query<{ organization_id: string | null }>(
-      `select distinct organization_id from public.mcp_background_tasks
-        where user_id = $1 and connector_id = $2 and status in ('working', 'input_required')`,
-      [userId, connectorId],
-    );
-    for (const scope of scopes) {
-      await cancelMcpBackgroundTasksQuietly(
-        { userId, organizationId: scope.organization_id },
-        { connectorId },
-        { immediate: true },
-      );
+    const { workspacesHoldingMcpTasks } = await import('./mcp-background-task-recovery');
+    for (const organizationId of await workspacesHoldingMcpTasks(userId, connectorId)) {
+      const owner = { userId, organizationId };
+      await cancelMcpBackgroundTasksQuietly(owner, { connectorId }, { immediate: true });
+      await clearMcpBackgroundTaskContent(ownerDb(owner), userId, { connectorId });
     }
   } catch (error) {
-    logger.warn({ error, connectorId }, '[mcp-tasks] disconnect could not cancel background tasks');
+    logger.warn({ error, connectorId }, '[mcp-tasks] disconnect could not end background tasks');
   }
 }
 
@@ -339,53 +382,3 @@ export const runMcpTaskPollJob: JobHandler = async (context) => {
     ...(outcome.kind !== 'skipped' ? { status: outcome.row.status } : {}),
   };
 };
-
-interface DueTaskRow {
-  id: string;
-  user_id: string;
-  organization_id: string | null;
-  poll_seq: number;
-  next_poll_at: string | Date;
-}
-
-/**
- * Files a poll for every running task whose poll is overdue (its job was lost,
- * dead-lettered or never filed), and deletes finished tasks past retention.
- * Cross-tenant on purpose: it reads ids and schedule columns only, and every
- * poll it files runs under the owner's scope. Run by the queue drain.
- */
-export async function recoverMcpBackgroundTasks(db: DatabaseAdapter): Promise<{
-  refiled: number;
-  pruned: number;
-}> {
-  const due = await db.query<DueTaskRow>(
-    `select id, user_id, organization_id, poll_seq, next_poll_at
-       from public.mcp_background_tasks
-      where status in ('working', 'input_required')
-        and next_poll_at < now() - ($1 * interval '1 millisecond')
-      order by next_poll_at
-      limit $2`,
-    [RECOVERY_GRACE_MS, RECOVERY_BATCH],
-  );
-  const window = String(Math.floor(Date.now() / RECOVERY_GRACE_MS));
-  let refiled = 0;
-  for (const row of due) {
-    if (await enqueueMcpTaskPoll(row as McpBackgroundTaskRow, { delayMs: 0, recovery: window })) {
-      refiled += 1;
-    }
-  }
-  const pruned = await db.execute(
-    `delete from public.mcp_background_tasks
-      where id in (
-        select id from public.mcp_background_tasks
-         where status in ('completed', 'failed', 'cancelled', 'expired', 'lost')
-           and (
-             delivered_at < now() - ($1 * interval '1 day')
-             or created_at < now() - ($2 * interval '1 day')
-           )
-         limit $3
-      )`,
-    [MCP_TASK_DELIVERED_RETENTION_DAYS, MCP_TASK_MAXIMUM_AGE_DAYS, PRUNE_BATCH],
-  );
-  return { refiled, pruned };
-}
