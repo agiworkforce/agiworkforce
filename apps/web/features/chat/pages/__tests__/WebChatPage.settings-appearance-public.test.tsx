@@ -478,8 +478,7 @@ describe('public settings window appearance', () => {
     expect(screen.getByText('No email address on this account.')).toBeVisible();
   });
 
-  it('shows the shortcut list when Keyboard is opened from the public settings window', async () => {
-    const user = userEvent.setup();
+  it('shows the shortcut list in General on the public settings window', async () => {
     render(<SettingsIndexPage />);
 
     await waitFor(() => {
@@ -496,14 +495,14 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Keyboard' }));
+    const keyboard = await screen.findByRole('region', { name: 'Keyboard' });
 
-    expect(await screen.findByRole('heading', { name: 'Keyboard' })).toBeVisible();
-    expect(screen.getByText('Copy last message')).toBeVisible();
-    expect(screen.getByText('Send message')).toBeVisible();
+    expect(within(keyboard).getByRole('heading', { name: 'Keyboard' })).toBeVisible();
+    expect(within(keyboard).getByText('Copy last message')).toBeVisible();
+    expect(within(keyboard).getByText('Send message')).toBeVisible();
   });
 
-  it('turns Dictation off from the Voice page of the public settings window', async () => {
+  it('turns Dictation off from the Voice block of General on the public settings window', async () => {
     const user = userEvent.setup();
     useSettingsStore.setState({ dictationEnabled: true });
     render(<SettingsIndexPage />);
@@ -522,8 +521,8 @@ describe('public settings window appearance', () => {
       </PublicChatWindow>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Voice' }));
-    const dictation = await screen.findByRole('switch', { name: 'Dictation' });
+    const voice = await screen.findByRole('region', { name: 'Voice' });
+    const dictation = within(voice).getByRole('switch', { name: 'Dictation' });
     expect(dictation).toHaveAttribute('aria-checked', 'true');
 
     await user.click(dictation);

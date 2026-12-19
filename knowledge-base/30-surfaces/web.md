@@ -191,6 +191,7 @@ The intended unified product is one experience across six apps over one contract
 | Developer work | Host-owned runtime for Desktop Code, CLI and VS Code | Web has its own cloud code sessions (`api/code`, `lib/services/cloud-code-session-service.ts`); terminal use and git are absent on web per the matrix [code]; [requirement] (docs/product/surface-feature-matrix.md) |
 | Screen and device tools | Present on desktop | Web cannot capture the screen [requirement] (surface-feature-matrix.md) |
 | Copy about other apps | One truth | Web marketing and settings copy states availability of other apps from `surface-status.ts`; edit labels there [code] |
+| Settings navigation | One settings model | Web's settings rail (2026-12-19) is three unlabelled groups: Account, Billing, Usage, Workspace; General, Appearance, Personalization, Capabilities, Notifications, Privacy, Safety, Time and focus; Plugins, Slack app, Help. General holds Voice and Keyboard, Account holds Security, Billing holds Referrals, Time and focus holds Reflect, and Plugins holds Connectors and Skills. Every old address opens the holding pane at that block. The desktop cloud modal and mobile keep their own lists [code] (apps/web/features/settings/components/web-settings-navigation.ts; apps/web/features/settings/lib/web-settings-sections.ts) |
 
 Web is also the policy owner for entitlements, usage and moderation for all apps. [code] (apps/web/app/api/me/route.ts; apps/web/lib/services)
 

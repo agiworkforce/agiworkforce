@@ -1627,3 +1627,22 @@ describe('the combined Plugins pane', () => {
     expect(dialog.className).toContain('h-[100dvh] w-screen');
   });
 });
+
+describe('the grouped navigation', () => {
+  it('divides unlabelled groups with a rule and leaves a labelled group to its heading', () => {
+    const groups: SettingsNavGroupResolved[] = [
+      { items: [{ key: 'account', label: 'Account', icon: Settings2 }] },
+      { items: [{ key: 'general', label: 'General', icon: Settings2 }] },
+      { label: 'Desktop app', items: [{ key: 'desktop', label: 'Desktop', icon: Settings2 }] },
+    ];
+    renderModal({ navGroups: groups, activeSection: 'general' });
+    const rendered = screen.getAllByTestId('settings-nav-group');
+    expect(rendered).toHaveLength(3);
+    expect(rendered[0]!.className).not.toContain('roomy:border-t');
+    expect(rendered[1]!.className).toContain('roomy:border-t');
+    expect(rendered[2]!.className).not.toContain('roomy:border-t');
+    expect(screen.getAllByTestId(NAV_GROUP_LABEL_TESTID).map((node) => node.textContent)).toEqual([
+      'Desktop app',
+    ]);
+  });
+});

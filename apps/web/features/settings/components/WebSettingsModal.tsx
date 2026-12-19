@@ -4,13 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useTranslation } from 'react-i18next';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
-import {
-  confirmNavigation,
-  SettingsModal,
-  SETTINGS_NAV_GROUP_CUSTOMIZE,
-  SETTINGS_NAV_GROUP_DESKTOP,
-  SETTINGS_NAV_GROUP_SETTINGS,
-} from '@agiworkforce/ui';
+import { confirmNavigation, SettingsModal, SETTINGS_NAV_GROUP_DESKTOP } from '@agiworkforce/ui';
 import type {
   SettingsDataAdapter,
   SettingsModalProps,
@@ -27,6 +21,8 @@ import { useConnectorsSettingsAdapter } from '@/features/connectors/hooks/useCon
 import { useSkillsSettingsAdapter } from '@/features/skills/hooks/useSkillsSettingsAdapter';
 import {
   canonicalWebSettingsSection,
+  WEB_SETTINGS_MERGED_BLOCKS,
+  webSettingsBlocksFor,
   webPluginsFilterFor,
   webSectionForPluginsFilter,
   webSettingsPaneFor,
@@ -74,7 +70,9 @@ import {
   foldNavBadges,
   pluginPacksMaturityLabel,
   settingsSectionFromPath,
+  WEB_SETTINGS_SECTION_LABELS,
 } from './web-settings-navigation';
+import { MergedSettingsPane } from './MergedSettingsPane';
 import { SkillEditorDialog } from '@features/skills/components/SkillEditorDialog';
 
 export { SETTINGS_CONNECTORS } from '@/features/connectors/hooks/useConnectorsSettingsAdapter';
@@ -96,8 +94,6 @@ function SectionSkeleton() {
 const SETTINGS_SECTION_CONNECTORS = 'connectors';
 
 const NAV_GROUP_LABEL_KEYS: Record<string, string> = {
-  [SETTINGS_NAV_GROUP_SETTINGS]: 'nav.groupSettings',
-  [SETTINGS_NAV_GROUP_CUSTOMIZE]: 'nav.groupCustomize',
   [SETTINGS_NAV_GROUP_DESKTOP]: 'nav.groupDesktop',
 };
 
@@ -290,22 +286,22 @@ export function WebSettingsModal({
     appearance: <AppearanceSection />,
     account: (
       <AccountSection
-        emailEditorActive={open && activeSection === 'account'}
-        deletionActionsActive={open && activeSection === 'account'}
+        emailEditorActive={open && paneSection === 'account'}
+        deletionActionsActive={open && paneSection === 'account'}
       />
     ),
     team: (
       <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
         <WorkspaceConsolePointer />
-        <TeamSection active={open && activeSection === 'team'} />
+        <TeamSection active={open && paneSection === 'team'} />
       </div>
     ),
     security: (
       <SecuritySection
-        deviceSignInActive={open && activeSection === 'security'}
-        twoFactorActive={open && activeSection === 'security'}
+        deviceSignInActive={open && paneSection === 'account'}
+        twoFactorActive={open && paneSection === 'account'}
         passwordEditorActive={open}
-        signInMethodsActive={open && activeSection === 'security'}
+        signInMethodsActive={open && paneSection === 'account'}
       />
     ),
     safety: <SafetySection />,
@@ -322,12 +318,26 @@ export function WebSettingsModal({
     notifications: <NotificationsSection />,
     voice: <VoiceSection />,
     keyboard: <KeyboardShortcutsPane shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
-    reflect: <ReflectSection active={open && activeSection === 'reflect'} />,
+    reflect: <ReflectSection active={open && paneSection === 'time-focus'} />,
     'time-focus': <TimeFocusSection />,
-    slack: <SlackSection active={open && activeSection === 'slack'} />,
+    slack: <SlackSection active={open && paneSection === 'slack'} />,
     help: <HelpSection />,
     // connectors / skills / plugins fall through to adapter-driven built-in panels
   };
+
+  const paneContent: Partial<Record<string, React.ReactNode>> = { ...sectionContent };
+  for (const pane of new Set(Object.values(WEB_SETTINGS_MERGED_BLOCKS))) {
+    paneContent[pane] = (
+      <MergedSettingsPane
+        focusKey={activeSection}
+        blocks={webSettingsBlocksFor(pane).map((key) => ({
+          key,
+          label: t(`nav.${key}`, { defaultValue: WEB_SETTINGS_SECTION_LABELS[key] ?? key }),
+          content: sectionContent[key],
+        }))}
+      />
+    );
+  }
 
   const [workRole, setWorkRole] = useState<string | null>(null);
   useEffect(() => {
@@ -353,7 +363,7 @@ export function WebSettingsModal({
           onClose={onClose}
           activeSection={paneSection}
           onSectionChange={handleSectionChange}
-          sectionContent={sectionContent}
+          sectionContent={paneContent}
           navGroups={navGroups}
           adapter={adapter}
           directoryAdapter={connectors.directoryAdapter}

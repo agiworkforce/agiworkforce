@@ -5,12 +5,14 @@ import {
   WEB_SETTINGS_BUILT_IN_SECTIONS,
   WEB_SETTINGS_CONTENT_SECTIONS,
   WEB_SETTINGS_HOSTED_SECTIONS,
+  WEB_SETTINGS_MERGED_BLOCKS,
   WEB_SETTINGS_PLUGINS_PANE,
   WEB_SETTINGS_SECTION_ALIASES,
   canonicalWebSettingsSection,
   isWebSettingsSection,
   webPluginsFilterFor,
   webSectionForPluginsFilter,
+  webSettingsBlocksFor,
   webSettingsPaneFor,
 } from '../../lib/web-settings-sections';
 import {
@@ -18,7 +20,8 @@ import {
   WEB_SETTINGS_FOLDED_INTO_PLUGINS,
   WEB_SETTINGS_NAV_GROUPS,
   SETTINGS_NAV_FEATURES,
-  WEB_SETTINGS_NAV_PLACEMENTS,
+  WEB_SETTINGS_EXTRA_NAV_ITEMS,
+  WEB_SETTINGS_SECTION_LABELS,
   foldNavBadges,
   pluginPacksMaturityLabel,
   settingsSectionFromPath,
@@ -103,10 +106,14 @@ describe('web settings answer every address from one section list', () => {
     );
   });
 
-  it('reaches every rendered section from the rail, from Privacy, or from a Plugins kind', () => {
+  it('reaches every rendered section from the rail, from Privacy, a Plugins kind or a merged pane', () => {
     const rail = new Set(railKeys(WEB_SETTINGS_NAV_GROUPS));
     expect(RENDERED.filter((key) => !rail.has(key)).sort()).toEqual(
-      [...REACHED_FROM_PRIVACY, ...WEB_SETTINGS_FOLDED_INTO_PLUGINS].sort(),
+      [
+        ...REACHED_FROM_PRIVACY,
+        ...WEB_SETTINGS_FOLDED_INTO_PLUGINS,
+        ...Object.keys(WEB_SETTINGS_MERGED_BLOCKS),
+      ].sort(),
     );
     expect(rail.has(WEB_SETTINGS_PLUGINS_PANE)).toBe(true);
   });
@@ -122,6 +129,36 @@ describe('web settings answer every address from one section list', () => {
     expect(webPluginsFilterFor('plugins')).toBe('all');
     expect(webSectionForPluginsFilter('all')).toBe('plugins');
     expect(webSettingsPaneFor('general')).toBe('general');
+  });
+
+  it('opens the pane a merged section lives in, from its old address, with its block listed', () => {
+    for (const [block, pane] of Object.entries(WEB_SETTINGS_MERGED_BLOCKS)) {
+      expect(settingsSectionFromPath(`/settings/${block}`)).toBe(block);
+      expect(isWebSettingsSection(block)).toBe(true);
+      expect(webSettingsPaneFor(block)).toBe(pane);
+      expect(webSettingsBlocksFor(pane)[0]).toBe(pane);
+      expect(webSettingsBlocksFor(pane)).toContain(block);
+      expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).toContain(pane);
+      expect(
+        WEB_SETTINGS_SECTION_LABELS[block as keyof typeof WEB_SETTINGS_SECTION_LABELS],
+      ).toBeTruthy();
+    }
+    expect(webSettingsBlocksFor('general')).toEqual(['general', 'voice', 'keyboard']);
+    expect(webSettingsBlocksFor('appearance')).toEqual([]);
+  });
+
+  it('finds a merged pane by the names and controls of the sections it holds', () => {
+    const general = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
+      (item) => item.key === 'general',
+    );
+    expect(general?.keywords).toEqual(expect.arrayContaining(['voice', 'keyboard', 'shortcuts']));
+    expect(general?.fields?.map((field) => field.label)).toEqual(
+      expect.arrayContaining(['Reasoning effort', 'Dictation']),
+    );
+    const billing = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
+      (item) => item.key === 'billing',
+    );
+    expect(billing?.keywords).toEqual(expect.arrayContaining(['invoice', 'referrals']));
   });
 
   it('moves a folded entry badge onto Plugins, keeping its count and sentence', () => {
@@ -140,36 +177,36 @@ describe('web settings answer every address from one section list', () => {
 });
 
 describe('web settings rail order', () => {
-  const groupKeys = (groups: typeof WEB_SETTINGS_NAV_GROUPS, label: string) =>
-    groups.find((group) => group.label === label)?.items.map((item) => item.key);
-
-  it('lists the Settings group in the reference order', () => {
-    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Settings')).toEqual([
-      'general',
-      'appearance',
-      'notifications',
-      'personalization',
-      'voice',
-      'keyboard',
-      'capabilities',
-      'reflect',
-      'privacy',
-      'safety',
-      'security',
-      'account',
-      'billing',
-      'usage',
-      'referrals',
-      'team',
-      'time-focus',
-      'help',
+  it('lists three unlabelled groups: account, how the assistant behaves, what plugs in', () => {
+    expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
+      undefined,
+      undefined,
+      undefined,
     ]);
+    expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.items.map((item) => item.key))).toEqual([
+      ['account', 'billing', 'usage', 'team'],
+      [
+        'general',
+        'appearance',
+        'personalization',
+        'capabilities',
+        'notifications',
+        'privacy',
+        'safety',
+        'time-focus',
+      ],
+      ['plugins', 'slack', 'help'],
+    ]);
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('memory');
   });
 
-  it('keeps Customize after Settings, with Memory moved into Personalization', () => {
-    expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual(['Settings', 'Customize']);
-    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Customize')).toEqual(['plugins', 'slack']);
-    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('memory');
+  it('puts the desktop shell group, labelled, before the last group', () => {
+    expect(HOSTED_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
+      undefined,
+      undefined,
+      'Desktop app',
+      undefined,
+    ]);
   });
 
   it('labels the Personalization row and keeps memory findable in settings search', () => {
@@ -180,13 +217,15 @@ describe('web settings rail order', () => {
     expect(item?.keywords).toEqual(expect.arrayContaining(['memory', 'custom instructions']));
   });
 
-  it('keeps Account, Keyboard, Voice, and Plugins on the public settings rail', () => {
+  it('keeps Account and Plugins on the public settings rail, and Keyboard and Voice inside General', () => {
     const labels = Object.fromEntries(
       WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) => [item.key, item.label]),
     );
     expect(labels['account']).toBe('Account');
-    expect(labels['keyboard']).toBe('Keyboard');
-    expect(labels['voice']).toBe('Voice');
+    expect(labels['keyboard']).toBeUndefined();
+    expect(labels['voice']).toBeUndefined();
+    expect(WEB_SETTINGS_SECTION_LABELS.keyboard).toBe('Keyboard');
+    expect(WEB_SETTINGS_SECTION_LABELS.voice).toBe('Voice');
     expect(labels['plugins']).toBe('Plugins');
     expect(labels['connectors']).toBeUndefined();
     expect(labels['skills']).toBeUndefined();
@@ -196,26 +235,28 @@ describe('web settings rail order', () => {
     expect(settingsSectionFromPath('/settings/connectors')).toBe('connectors');
   });
 
-  it('labels the Keyboard row and keeps shortcuts findable in settings search', () => {
+  it('keeps keyboard shortcuts findable in settings search, on General', () => {
     const item = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
-      (entry) => entry.key === 'keyboard',
+      (entry) => entry.key === 'general',
     );
-    expect(item?.label).toBe('Keyboard');
+    expect(WEB_SETTINGS_SECTION_LABELS.keyboard).toBe('Keyboard');
     expect(item?.keywords).toEqual(expect.arrayContaining(['shortcuts', 'keybindings']));
     expect(settingsSectionFromPath('/settings/keyboard')).toBe('keyboard');
   });
 
-  it('places every web-only item exactly once, right after its anchor', () => {
+  it('reaches every web-only item exactly once, from the rail or a merged pane', () => {
     const keys = railKeys(WEB_SETTINGS_NAV_GROUPS);
-    for (const { item, after } of WEB_SETTINGS_NAV_PLACEMENTS) {
-      expect(keys.filter((key) => key === item.key)).toEqual([item.key]);
-      expect(keys[keys.indexOf(item.key) - 1]).toBe(after);
+    for (const item of WEB_SETTINGS_EXTRA_NAV_ITEMS) {
+      const pane = webSettingsPaneFor(item.key);
+      expect(keys.filter((key) => key === pane)).toEqual([pane]);
     }
   });
 
-  it('keeps the same Settings order when the desktop shell hosts the page', () => {
-    expect(groupKeys(HOSTED_SETTINGS_NAV_GROUPS, 'Settings')).toEqual(
-      groupKeys(WEB_SETTINGS_NAV_GROUPS, 'Settings'),
+  it('keeps the same order when the desktop shell hosts the page', () => {
+    const keysOf = (groups: typeof WEB_SETTINGS_NAV_GROUPS) =>
+      groups.map((group) => group.items.map((item) => item.key));
+    expect(keysOf(HOSTED_SETTINGS_NAV_GROUPS.filter((group) => !group.label))).toEqual(
+      keysOf(WEB_SETTINGS_NAV_GROUPS),
     );
   });
 });
