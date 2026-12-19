@@ -1398,9 +1398,9 @@ describe('selective connector offerings', () => {
     connectorRelease.selective = false;
   });
   it('offers only released ready IDs and preserves legacy rows for disconnection', async () => {
-    mocks.operatorIds = new Set(['notion', 'slack', 'huggingface', 'unknown']);
+    mocks.operatorIds = new Set(['notion', 'box', 'huggingface', 'unknown']);
     mocks.query.mockResolvedValue(
-      ['notion', 'slack'].map((connectorId) => ({
+      ['notion', 'box'].map((connectorId) => ({
         id: `row-${connectorId}`,
         connector_id: connectorId,
         auth_type: 'oauth',
@@ -1416,20 +1416,32 @@ describe('selective connector offerings', () => {
     };
 
     expect(response.status).toBe(200);
-    // The Google connectors are released but sign in through a registered
-    // provider app, and none is configured here, so they are not offered.
+    // These are released but sign in through an app the founder registers,
+    // and none is configured here, so they are not offered.
     const needsProviderApp = new Set([
+      'asana',
+      'docusign',
+      'dropbox',
+      'github',
+      'github-mcp',
       'gmail',
       'google-calendar',
       'google-contacts',
       'google-drive',
+      'hubspot',
+      'microsoft-365',
+      'onedrive',
+      'outlook',
+      'sharepoint',
+      'slack',
+      'teams',
     ]);
     expect(body.available.sort()).toEqual(
       SELECTIVELY_RELEASED_CONNECTOR_IDS.filter((id) => !needsProviderApp.has(id)).sort(),
     );
     expect(body.connectors.map((connector) => connector.connectorId).sort()).toEqual([
+      'box',
       'notion',
-      'slack',
     ]);
     expect(mocks.probe).not.toHaveBeenCalled();
   });
