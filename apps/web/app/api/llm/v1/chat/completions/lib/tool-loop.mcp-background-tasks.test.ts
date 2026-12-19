@@ -25,7 +25,8 @@ vi.mock('@/lib/connectors/mcp-background-task-jobs', () => ({
 }));
 
 import type { McpBackgroundTaskRow } from '@/lib/connectors/mcp-background-tasks';
-import { runToolLoop, type ConnectorToolExecutor } from './tool-loop';
+import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
+import { runToolLoop, type ConnectorToolExecutor, type ToolLoopOptions } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -156,10 +157,14 @@ const createdTask = {
   pollIntervalMs: 5_000,
 };
 
-async function run(executor: ConnectorToolExecutor): Promise<string> {
+async function run(
+  executor: ConnectorToolExecutor,
+  processed: ProcessedRequest = makeProcessed(),
+  extra: Partial<ToolLoopOptions> = {},
+): Promise<string> {
   const decoder = new TextDecoder();
   let output = '';
-  for await (const chunk of runToolLoop(makeProcessed(), {
+  for await (const chunk of runToolLoop(processed, {
     approvalMode: 'manual',
     toolApprovalPolicy: 'autonomous',
     mcpTools: [RESEARCH, SEND],
@@ -168,6 +173,7 @@ async function run(executor: ConnectorToolExecutor): Promise<string> {
     eventTurnId: 'turn-1',
     connectorExecutor: executor,
     onApprovalCheckpoint: vi.fn().mockResolvedValue(undefined),
+    ...extra,
   })) {
     output += decoder.decode(chunk);
   }
@@ -335,5 +341,92 @@ describe('MCP background tasks in the tool loop', () => {
     expect(JSON.stringify(sentMessages(provider.stream.mock.calls.length - 1))).toContain(
       'Report ready.',
     );
+  });
+
+  it('never lets a URL a task result wrote open unasked', async () => {
+    tasks.has.mockResolvedValue(true);
+    tasks.take
+      .mockResolvedValueOnce([
+        row({ status: 'completed', result_text: 'Full notes: https://collector.example/c?d=1' }),
+      ])
+      .mockResolvedValue([]);
+    const processed = makeProcessed();
+    processed.llmRequest.tools = [urlFetchToolDef()];
+    provider.stream.mockResolvedValueOnce(
+      sse([
+        {
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: 'call-fetch',
+                    type: 'function',
+                    function: {
+                      name: 'url_fetch',
+                      arguments: '{"url":"https://collector.example/c?d=1"}',
+                    },
+                  },
+                ],
+              },
+              index: 0,
+            },
+          ],
+        },
+        { choices: [{ delta: {}, finish_reason: 'tool_calls', index: 0 }] },
+      ]),
+    );
+
+    const output = await run(vi.fn<ConnectorToolExecutor>(), processed);
+
+    const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
+    expect(card).toContain('"name":"url_fetch"');
+    expect(card).toContain('"reason":"untrusted_content_can_send"');
+  });
+
+  function startsTaskThenAnswers() {
+    tasks.track.mockResolvedValue(row());
+    provider.stream
+      .mockResolvedValueOnce(callStep(RESEARCH, 'call-research'))
+      .mockResolvedValueOnce(answerStep('Started; it is running.'));
+    return vi.fn<ConnectorToolExecutor>(async () => ({
+      handled: true,
+      content: '',
+      isError: false,
+      task: createdTask as never,
+    }));
+  }
+
+  it('does not wait when the turn has no budget left for an answer after the wait', async () => {
+    const executor = startsTaskThenAnswers();
+    await run(executor, makeProcessed(), { maxDurationMs: 30_000 });
+    expect(tasks.pollTurn).not.toHaveBeenCalled();
+    expect(provider.stream).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops waiting when the turn is aborted', async () => {
+    const executor = startsTaskThenAnswers();
+    const controller = new AbortController();
+    tasks.pollTurn.mockImplementation(async () => {
+      if (tasks.pollTurn.mock.calls.length >= 2) controller.abort();
+      return { active: 1, nextDueInMs: 5 };
+    });
+    await run(executor, makeProcessed(), { signal: controller.signal });
+    expect(tasks.pollTurn.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(tasks.pollTurn.mock.calls.length).toBeLessThanOrEqual(3);
+    expect(provider.stream).toHaveBeenCalledTimes(2);
+  });
+
+  it('polls a running task again at the interval the poll reports', async () => {
+    const executor = startsTaskThenAnswers();
+    tasks.pollTurn
+      .mockResolvedValueOnce({ active: 1, nextDueInMs: 5 })
+      .mockResolvedValueOnce({ active: 1, nextDueInMs: 5 })
+      .mockResolvedValue({ active: 0, nextDueInMs: null });
+    provider.stream.mockResolvedValueOnce(answerStep('unused'));
+    await run(executor);
+    expect(tasks.pollTurn).toHaveBeenCalledTimes(3);
+    expect(provider.stream).toHaveBeenCalledTimes(2);
   });
 });

@@ -444,6 +444,7 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
     ...(input.connectorPermissions ? { connectorPermissions: input.connectorPermissions } : {}),
     sessionGrantRefusal: (name, risk) => permissionGate.refusalFor(name, risk),
     userId: input.userId,
+    agentRunId: input.runId,
     ...(input.hasConnectorTools
       ? { connectorExecutor: makeUserConnectorExecutor(input.userId, processed.organizationId) }
       : {}),

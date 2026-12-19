@@ -158,8 +158,10 @@ function memoryDb(initial: McpBackgroundTaskRow[] = []) {
             (googleRouted === true || !row.google_user_data),
         )
         .map((row) => {
-          row.delivered_at = new Date().toISOString();
-          return { ...row };
+          const claimed = { ...row, delivered_at: new Date().toISOString() };
+          row.delivered_at = claimed.delivered_at;
+          if (text.includes('result_text = null')) row.result_text = null;
+          return claimed;
         });
     }
     throw new Error(`unexpected statement: ${text.slice(0, 80)}`);
@@ -438,7 +440,7 @@ describe('cancellation', () => {
 
 describe('delivery', () => {
   it('hands each finished result to one turn, and holds a Google result for a Google-routed turn', async () => {
-    const { db } = memoryDb([
+    const { db, rows } = memoryDb([
       baseRow({ status: 'completed', result_text: 'answer' }),
       baseRow({
         id: '0190a000-0000-4000-8000-000000000003',
@@ -456,6 +458,8 @@ describe('delivery', () => {
     };
     const first = await takeFinishedMcpBackgroundTasks(db, input);
     expect(first.map((row) => row.task_id)).toEqual(['task-abc']);
+    expect(first[0]!.result_text).toBe('answer');
+    expect(rows.find((row) => row.task_id === 'task-abc')!.result_text).toBeNull();
     expect(await takeFinishedMcpBackgroundTasks(db, input)).toEqual([]);
     const google = await takeFinishedMcpBackgroundTasks(db, {
       ...input,

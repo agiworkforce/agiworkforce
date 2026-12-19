@@ -27,8 +27,12 @@ export const MCP_TASK_MAX_POLL_FAILURES = 5;
 export const MCP_TASK_MAX_ACTIVE_PER_USER = 25;
 /** The longest the host follows one task, whatever TTL its server sets (or none). */
 export const MCP_TASK_HOST_MAX_LIFETIME_MS = MCP_TASK_HOST_MAX_LIFETIME_DAYS * 24 * 60 * 60_000;
-/** The most of one task result the host keeps for the model. */
-export const MCP_TASK_RESULT_MAX_CHARS = 200_000;
+/**
+ * The most of one task result the host keeps for the model: the inline ceiling
+ * a blocking tool result has (MAX_EXECUTION_OUTPUT_BYTES), since a task result
+ * enters the turn inline and has no stored-result reference to page through.
+ */
+export const MCP_TASK_RESULT_MAX_CHARS = 100_000;
 const STATUS_MESSAGE_MAX_CHARS = 2_000;
 const ERROR_TEXT_MAX_CHARS = 2_000;
 /** JSON-RPC "Invalid params": the spec's answer for an unknown, expired or purged task. */
@@ -73,6 +77,13 @@ const ROW_COLUMNS = `id, user_id, organization_id, conversation_id, run_id, turn
   connector_id, tool_name, task_id, status, status_message, google_user_data, poll_interval_ms,
   ttl_ms, poll_seq, poll_failures, next_poll_at, result_text, result_is_error, error_text,
   cancel_requested_at, delivered_at, server_created_at, created_at, updated_at`;
+
+// Every column but result_text, for a statement that returns the claimed text.
+const PREFIXED_ROW_COLUMNS = ROW_COLUMNS.split(',')
+  .map((column) => column.trim())
+  .filter((column) => column !== 'result_text')
+  .map((column) => `task.${column}`)
+  .join(', ');
 
 function iso(value: string | Date | null): string | null {
   if (value === null) return null;
@@ -534,15 +545,22 @@ export async function takeFinishedMcpBackgroundTasks(
     googleUserDataRouted: boolean;
   },
 ): Promise<McpBackgroundTaskRow[]> {
+  // The result text is cleared as it is handed over: nothing reads it again,
+  // and it can carry Google user data or a temporary chat's content.
   return db.query<McpBackgroundTaskRow>(
-    `update public.mcp_background_tasks
-        set delivered_at = now(), updated_at = now()
-      where user_id = $1
-        and delivered_at is null
-        and status <> all($2::text[])
-        and (case when $3::uuid is null then turn_id = $4 else conversation_id = $3::uuid end)
-        and ($5::boolean or not google_user_data)
-      returning ${ROW_COLUMNS}`,
+    `update public.mcp_background_tasks task
+        set delivered_at = now(), updated_at = now(), result_text = null
+       from (
+         select id, result_text from public.mcp_background_tasks
+          where user_id = $1
+            and delivered_at is null
+            and status <> all($2::text[])
+            and (case when $3::uuid is null then turn_id = $4 else conversation_id = $3::uuid end)
+            and ($5::boolean or not google_user_data)
+          for update
+       ) claimed
+      where task.id = claimed.id and task.user_id = $1
+      returning ${PREFIXED_ROW_COLUMNS}, claimed.result_text as result_text`,
     [input.userId, ACTIVE_STATUSES, input.conversationId, input.turnId, input.googleUserDataRouted],
   );
 }

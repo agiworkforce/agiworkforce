@@ -624,6 +624,7 @@ import {
   type McpBackgroundTaskRow,
 } from '@/lib/connectors/mcp-background-tasks';
 import {
+  countActiveMcpBackgroundTasksForTurn,
   hasFinishedMcpBackgroundTasksFor,
   pollMcpTasksForTurn,
   takeFinishedMcpBackgroundTasksFor,
@@ -6721,6 +6722,25 @@ export async function* runToolLoop(
         logger.warn(
           { error, requestId: processed.requestId },
           '[mcp-tasks] waiting background results were not looked up',
+        );
+      });
+  }
+  // A turn resumed after an approval, a pause or an invocation limit carries
+  // no memory of the tasks it started; their rows do.
+  if (
+    backgroundTaskOwner &&
+    (options.resume !== undefined ||
+      options.resumedFromPause !== undefined ||
+      options.invocationContinuation === true)
+  ) {
+    void countActiveMcpBackgroundTasksForTurn(backgroundTaskOwner, turnId, options.signal)
+      .then((active) => {
+        turnTrackedBackgroundTasks = Math.max(turnTrackedBackgroundTasks, active);
+      })
+      .catch((error: unknown) => {
+        logger.warn(
+          { error, requestId: processed.requestId },
+          '[mcp-tasks] a resumed turn could not read its running tasks',
         );
       });
   }
