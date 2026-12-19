@@ -65,18 +65,13 @@ async function cheapestReliableAgentModel(request: APIRequestContext): Promise<C
 
 async function selectComposerModel(page: Page, modelName: string): Promise<void> {
   await page.getByRole('button', { name: /change model|saving model selection/i }).click();
-  const target = page.getByRole('button', { name: modelName, exact: true });
-  if (!(await target.isVisible({ timeout: 1500 }).catch(() => false))) {
-    const searchBox = page.getByRole('textbox', { name: 'Search models' });
-    if (await searchBox.count()) {
-      await searchBox.fill(modelName);
-    } else {
-      const allModels = page.getByRole('button', { name: /All models/ });
-      if (await allModels.count()) await allModels.first().click();
-    }
-  }
-  await expect(target).toBeVisible({ timeout: 10_000 });
-  await target.click();
+  await page.getByRole('button', { name: /^More models/ }).click();
+  await page.getByRole('textbox', { name: 'Search models' }).fill(modelName);
+  const target = page.getByRole('option', {
+    name: new RegExp(`^${modelName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+  });
+  await expect(target.first()).toBeVisible({ timeout: 10_000 });
+  await target.first().click();
 }
 
 async function fetchCloudAgentRun(

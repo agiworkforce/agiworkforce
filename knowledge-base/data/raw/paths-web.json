@@ -9139,18 +9139,18 @@
           {
             "id": "S15.05",
             "reachable": "yes",
-            "where": "New chat > composer footer model button > model list > star button (accessible name \"Add <model name> to favourites\"). Favourites appear under the \"Favourites\" heading.",
+            "where": "New chat > composer footer model button > More models > star button (accessible name \"Add <model name> to favourites\"). Favourites appear in the \"Favourites\" rail.",
             "steps": [
-              "Open the model list from the composer footer model button.",
+              "Open the model list from the composer footer model button and choose More models.",
               "Click the star button on a model row (accessible name \"Add <model name> to favourites\").",
-              "Close the list and open it again.",
-              "Compare: the starred model appears in the \"Favourites\" section at the top."
+              "Close the list and open it again, then choose More models.",
+              "Compare: the starred model appears in the \"Favourites\" rail."
             ],
             "needs": "none",
             "labels": [
               {
                 "text": "Favourites",
-                "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
+                "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx"
               }
             ],
             "note": ""
@@ -9172,25 +9172,16 @@
                 "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx"
               }
             ],
-            "note": "The Recent rail is in the model list; its exact position relative to the short list was not traced."
+            "note": "The Recent rail is in More models; the first level has no short list."
           },
           {
             "id": "S15.07",
-            "reachable": "yes",
-            "where": "New chat > composer footer model button > \"Recommended\" section at the top of the list.",
-            "steps": [
-              "Open the model list from the composer footer model button.",
-              "Look at the section titled \"Recommended\".",
-              "Compare: it shows a short list of recommended models for your plan."
-            ],
+            "reachable": "unsure",
+            "where": "",
+            "steps": [],
             "needs": "none",
-            "labels": [
-              {
-                "text": "Recommended",
-                "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
-              }
-            ],
-            "note": ""
+            "labels": [],
+            "note": "The web picker has no Recommended section: its first level is Auto, Fast and More models (D-2026-12-02-25). Chrome still lists Recommended."
           },
           {
             "id": "S15.08",
@@ -29892,18 +29883,18 @@
           {
             "id": "S76.01",
             "reachable": "yes",
-            "where": "Model name button in the composer footer > All models > info button on a model row > Capabilities",
+            "where": "Model name button in the composer footer > More models > info button on a model row > Capabilities",
             "steps": [
               "Sign in and look at the composer at the bottom of a chat.",
               "Click the model name button in the composer footer.",
-              "Click All models.",
+              "Click More models.",
               "Open the info button of a model row (its name is \"About\" followed by the model name).",
               "Read the Capabilities section. A model with no other capability shows \"Text only\". Compare with Expected: text input is recorded per model, and chat models accept text."
             ],
             "needs": "none",
             "labels": [
               {
-                "text": "All models",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               },
               {
@@ -29932,9 +29923,9 @@
           {
             "id": "S76.03",
             "reachable": "yes",
-            "where": "Model name button in the composer footer > All models > Vision chip under Filter by capability",
+            "where": "Model name button in the composer footer > More models > Vision chip under Filter by capability",
             "steps": [
-              "Click the model name button in the composer footer, then click All models.",
+              "Click the model name button in the composer footer, then click More models.",
               "Click the Vision chip under Filter by capability. Each listed model should show Vision under Capabilities.",
               "Pick a model that does not show Vision, click the round + button at the left of the composer, and click Add photos & files.",
               "Choose a photo, type a question about it, and send.",
@@ -30003,9 +29994,9 @@
           {
             "id": "S76.07",
             "reachable": "yes",
-            "where": "Model name button in the composer footer > All models > Audio in chip",
+            "where": "Model name button in the composer footer > More models > Audio in chip",
             "steps": [
-              "Click the model name button in the composer footer, then click All models.",
+              "Click the model name button in the composer footer, then click More models.",
               "Click the Audio in chip under Filter by capability.",
               "Open the info button of a listed model and read Capabilities. It should show Audio in.",
               "Compare with Expected: the list shows only models that accept audio input."
@@ -30017,7 +30008,7 @@
                 "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx"
               },
               {
-                "text": "All models",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               }
             ],
@@ -30117,7 +30108,7 @@
               "Click Create image.",
               "Type a picture prompt and send.",
               "Check that an image appears in the reply.",
-              "Open All models and click the Image out chip to see which models make images, then compare with Expected."
+              "Open More models and click the Image out chip to see which models make images, then compare with Expected."
             ],
             "needs": "none (plan limits, if any, were not checked)",
             "labels": [
@@ -30213,9 +30204,9 @@
           {
             "id": "S76.21",
             "reachable": "yes",
-            "where": "Model name button in the composer footer > All models > Tools chip under Filter by capability",
+            "where": "Model name button in the composer footer > More models > Tools chip under Filter by capability",
             "steps": [
-              "Click the model name button in the composer footer, then click All models.",
+              "Click the model name button in the composer footer, then click More models.",
               "Click the Tools chip under Filter by capability.",
               "Open the info button of a listed model and read Capabilities. It should show Tools.",
               "Compare with Expected: tool-dependent turns go only to tool-capable models. A model without tools shows the refusal \"The selected model cannot load skills. Choose a tool-capable model.\" when a skill is used."
@@ -30287,9 +30278,9 @@
           {
             "id": "S76.28",
             "reachable": "yes",
-            "where": "Model name button in the composer footer > All models > info button on a model row > Context ceiling",
+            "where": "Model name button in the composer footer > More models > info button on a model row > Context ceiling",
             "steps": [
-              "Click the model name button in the composer footer, then click All models.",
+              "Click the model name button in the composer footer, then click More models.",
               "Open the info button of a model row.",
               "Read the Context ceiling value (for example in K or M).",
               "Compare with Expected: the value shows the model's context window."
@@ -30306,9 +30297,9 @@
           {
             "id": "S76.29",
             "reachable": "yes",
-            "where": "Model name button in the composer footer > All models > info button on a model row > Output ceiling",
+            "where": "Model name button in the composer footer > More models > info button on a model row > Output ceiling",
             "steps": [
-              "Click the model name button in the composer footer, then click All models.",
+              "Click the model name button in the composer footer, then click More models.",
               "Open the info button of a model row.",
               "Read the Output ceiling value.",
               "Compare with Expected: the value shows the model's output-token limit."
@@ -30374,9 +30365,9 @@
           {
             "id": "S76.37",
             "reachable": "yes",
-            "where": "Model name button in the composer footer > All models, then look at row tags and the \"Leaving\" note",
+            "where": "Model name button in the composer footer > More models, then look at row tags and the \"Leaving\" note",
             "steps": [
-              "Click the model name button in the composer footer, then click All models.",
+              "Click the model name button in the composer footer, then click More models.",
               "Look at each row's tags for Preview, Experimental, Beta or Alpha, and for Coming soon.",
               "Look for grey text \"Leaving <date>\" under a row name. It appears only within 30 days before retirement.",
               "Try to pick a \"Coming soon\" model and check it does not start, as Expected says pickers exclude or label such models."
@@ -30791,9 +30782,9 @@
           {
             "id": "S78.16",
             "reachable": "yes",
-            "where": "Composer bottom bar: model name button > Models > All models",
+            "where": "Composer bottom bar: model name button > Models > More models",
             "steps": [
-              "Open the model picker and click All models.",
+              "Open the model picker and click More models.",
               "Look for rows marked Temporarily unavailable.",
               "Look for rows marked Not available in this app.",
               "Compare with Expected: the two states read differently; a row can only show one."
@@ -30801,7 +30792,7 @@
             "needs": "none (to see the unavailable state, a model that is temporarily down is needed)",
             "labels": [
               {
-                "text": "All models",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               },
               {
@@ -31079,21 +31070,21 @@
           {
             "id": "S79.02",
             "reachable": "yes",
-            "where": "Composer model button > model rows below \"Auto\" (under \"Recommended\" or the model list)",
+            "where": "Composer model button > More models > a model row",
             "steps": [
               "Sign in with a paid account.",
               "Click the model name button at the bottom of the message box.",
-              "Click any model row other than \"Auto\", for example one listed under \"Recommended\".",
+              "Click More models, then click any model row, for example by typing its name in 'Search models'.",
               "Send a message and check that the model name shown in the composer button is the one you picked."
             ],
             "needs": "a paid account",
             "labels": [
               {
-                "text": "Recommended",
+                "text": "More models",
                 "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               }
             ],
-            "note": "Model names are read from the catalogue at runtime, so no fixed model name is written in the code."
+            "note": "Model names are read from the catalogue at runtime, so no fixed model name is written in the code. The picker's first level has no Recommended section (D-2026-12-02-25)."
           },
           {
             "id": "S79.03",
@@ -31121,98 +31112,66 @@
           {
             "id": "S79.04",
             "reachable": "yes",
-            "where": "Composer model button > \"Auto\" row, then the profile rows \"Instant\", \"Best\", \"Economy\" below it",
+            "where": "Composer model button > the \"Auto\" and \"Fast\" rows",
             "steps": [
               "Sign in with a paid account.",
               "Click the model name button at the bottom of the message box.",
-              "Click \"Instant\", \"Best\" or \"Economy\" under the \"Auto\" row.",
+              "Click \"Fast\" under the \"Auto\" row, or stay on \"Auto\".",
               "Send a question about coding or reasoning and compare the answer's model with what the row said."
             ],
             "needs": "a paid account",
             "labels": [
               {
-                "text": "Instant",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
+                "text": "Auto",
+                "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx"
               },
               {
-                "text": "Best",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
-              },
-              {
-                "text": "Economy",
+                "text": "Fast",
                 "file": "packages/contracts/types/src/routing-profile-choice.ts"
               }
             ],
-            "note": "No visible row mentions coding or reasoning; the Expected example (premium for coding) is not stated on screen."
+            "note": "The picker no longer lists Best or Economy (D-2026-12-02-25); a stored Best or Economy choice still routes and is named on the More models row. No visible row mentions coding or reasoning."
           },
           {
             "id": "S79.05",
             "reachable": "yes",
-            "where": "Composer model button > \"Instant\" row (under \"Auto\")",
+            "where": "Composer model button > \"Fast\" row (under \"Auto\")",
             "steps": [
               "Sign in with a paid account.",
               "Click the model name button at the bottom of the message box.",
-              "Click the row \"Instant\" with the text \"Answers fastest, on the quickest models your plan includes.\"",
+              "Click the row \"Fast\" with the text \"Quickest model on your plan\".",
               "Send a short question and check the answer arrives quickly and the composer shows a fast model."
             ],
             "needs": "a paid account",
             "labels": [
               {
-                "text": "Instant",
+                "text": "Fast",
                 "file": "packages/contracts/types/src/routing-profile-choice.ts"
               },
               {
-                "text": "Answers fastest, on the quickest models your plan includes.",
+                "text": "Quickest model on your plan",
                 "file": "packages/contracts/types/src/routing-profile-choice.ts"
               }
             ],
-            "note": ""
+            "note": "On the Free plan the picker shows Auto and More models only, with no Fast row."
           },
           {
             "id": "S79.06",
-            "reachable": "yes",
-            "where": "Composer model button > \"Best\" row (under \"Auto\")",
-            "steps": [
-              "Sign in with a paid account.",
-              "Click the model name button at the bottom of the message box.",
-              "Click the row \"Best\" with the text \"The most capable model your plan includes, for harder work.\"",
-              "Send a hard question and check the composer shows the most capable model for your plan."
-            ],
+            "reachable": "unsure",
+            "where": "",
+            "steps": [],
             "needs": "a paid account",
-            "labels": [
-              {
-                "text": "Best",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
-              },
-              {
-                "text": "The most capable model your plan includes, for harder work.",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
-              }
-            ],
-            "note": ""
+            "labels": [],
+            "note": "Best is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the premium band and shows as Best on the model button; to test it, set it through the API routing_profile 'quality' or open a chat saved on the Best alias."
           },
           {
             "id": "S79.07",
-            "reachable": "yes",
-            "where": "Composer model button > \"Economy\" row (under \"Auto\")",
-            "steps": [
-              "Sign in with a paid account.",
-              "Click the model name button at the bottom of the message box.",
-              "Click the row \"Economy\" with the text \"The lowest-cost model that can handle the task.\"",
-              "Send a simple question and check the composer shows a low-cost model."
-            ],
+            "reachable": "unsure",
+            "where": "",
+            "steps": [],
             "needs": "a paid account",
-            "labels": [
-              {
-                "text": "Economy",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
-              },
-              {
-                "text": "The lowest-cost model that can handle the task.",
-                "file": "packages/contracts/types/src/routing-profile-choice.ts"
-              }
-            ],
-            "note": ""
+            "labels": [],
+            "note": "Economy is no longer a row of the web picker (D-2026-12-02-25). A choice stored before still routes on the economy band and shows as Economy on the model button; to test it, set it through the API routing_profile 'cost' or open a chat saved on the Economy alias."
           },
           {
             "id": "S79.08",
@@ -39670,7 +39629,7 @@
       "tokens": 103131,
       "toolCalls": 36,
       "durationMs": 182831,
-      "resultPreview": "{\"items\":[{\"id\":\"S76.01\",\"reachable\":\"yes\",\"where\":\"Model name button in the composer footer > All models > info button on a model row > Capabilities\",\"steps\":[\"Sign in and look at the composer at the bottom of a chat.\",\"Click the model name button in the composer footer.\",\"Click All models.\",\"Open the info button of a model row (its name is \\\"About\\\" followed by the model name).\",\"Read the Capabi…"
+      "resultPreview": "{\"items\":[{\"id\":\"S76.01\",\"reachable\":\"yes\",\"where\":\"Model name button in the composer footer > More models > info button on a model row > Capabilities\",\"steps\":[\"Sign in and look at the composer at the bottom of a chat.\",\"Click the model name button in the composer footer.\",\"Click More models.\",\"Open the info button of a model row (its name is \\\"About\\\" followed by the model name).\",\"Read the Capabi…"
     },
     {
       "type": "workflow_agent",

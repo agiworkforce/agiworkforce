@@ -17,8 +17,8 @@ What has been documented, read in the code, tested by a person, and what is stil
 | Area pages written from the code | 106 |
 | Feature pages with all ten sections | 1148 |
 | Hands-on test items (item x app) | 7200 |
-| ...with a path whose labels are confirmed in the code | 5818 |
-| Built in the code (item x app) | 7624 |
+| ...with a path whose labels are confirmed in the code | 5657 |
+| Built in the code (item x app) | 7620 |
 | ...seen working by a person | 149 |
 | Open gaps linked to an area | 8606 |
 
@@ -39,12 +39,12 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 12 | [New-chat experience](../20-features/012-new-chat-experience/README.md) | 24 | 12 | yes | 12 | 104 | 72 | 106 | 3 | 72 |
 | 13 | [Composer text interaction](../20-features/013-composer-text-interaction/README.md) | 41 | 13 | yes | 13 | 167 | 145 | 174 | 4 | 88 |
 | 14 | [Attachment intake components](../20-features/014-attachment-intake-components/README.md) | 36 | 12 | yes | 12 | 118 | 87 | 119 | 7 | 104 |
-| 15 | [Model-selector interface](../20-features/015-model-selector-interface/README.md) | 35 | 12 | yes | 12 | 136 | 129 | 137 | 6 | 119 |
-| 16 | [User-message components](../20-features/016-user-message-components/README.md) | 22 | 11 | yes | 11 | 73 | 56 | 80 | 1 | 72 |
-| 17 | [Assistant-message components](../20-features/017-assistant-message-components/README.md) | 40 | 9 | yes | 9 | 144 | 127 | 145 | 4 | 59 |
-| 18 | [Conversation-level controls](../20-features/018-conversation-level-controls/README.md) | 28 | 2 | yes | 2 | 89 | 79 | 89 | 6 | 26 |
-| 19 | [Streaming and response-presentation states](../20-features/019-streaming-and-response-presentation-states/README.md) | 29 | 8 | yes | 8 | 158 | 136 | 158 | 4 | 87 |
-| 20 | [Markdown and text rendering](../20-features/020-markdown-and-text-rendering/README.md) | 30 | 9 | yes | 9 | 154 | 103 | 156 | 16 | 67 |
+| 15 | [Model-selector interface](../20-features/015-model-selector-interface/README.md) | 35 | 12 | yes | 12 | 136 | 123 | 135 | 6 | 118 |
+| 16 | [User-message components](../20-features/016-user-message-components/README.md) | 22 | 11 | yes | 11 | 73 | 53 | 80 | 1 | 72 |
+| 17 | [Assistant-message components](../20-features/017-assistant-message-components/README.md) | 40 | 9 | yes | 9 | 144 | 122 | 145 | 4 | 59 |
+| 18 | [Conversation-level controls](../20-features/018-conversation-level-controls/README.md) | 28 | 2 | yes | 2 | 89 | 72 | 89 | 6 | 26 |
+| 19 | [Streaming and response-presentation states](../20-features/019-streaming-and-response-presentation-states/README.md) | 29 | 8 | yes | 8 | 158 | 126 | 158 | 4 | 87 |
+| 20 | [Markdown and text rendering](../20-features/020-markdown-and-text-rendering/README.md) | 30 | 9 | yes | 9 | 154 | 100 | 156 | 16 | 67 |
 | 21 | [Code blocks and executable code presentation](../20-features/021-code-blocks-and-executable-code-presentation/README.md) | 30 | 11 | yes | 11 | 81 | 64 | 94 | 2 | 94 |
 | 22 | [Rich answers and structured result widgets](../20-features/022-rich-answers-and-structured-result-widgets/README.md) | 38 | 11 | yes | 11 | 61 | 51 | 81 | 0 | 107 |
 | 23 | [Project workspace](../20-features/023-project-workspace/README.md) | 38 | 9 | yes | 9 | 84 | 77 | 89 | 5 | 109 |
@@ -99,11 +99,11 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 72 | [CLI and terminal application](../20-features/072-cli-and-terminal-application/README.md) | 39 | 13 | yes | 12 | 37 | 35 | 37 | 0 | 85 |
 | 73 | [VS Code and IDE extension](../20-features/073-vs-code-and-ide-extension/README.md) | 30 | 12 | yes | 12 | 30 | 27 | 30 | 0 | 41 |
 | 74 | [Browser extension](../20-features/074-browser-extension/README.md) | 28 | 11 | yes | 11 | 22 | 19 | 22 | 0 | 50 |
-| 76 | [Model-capability registry](../20-features/076-model-capability-registry/README.md) | 38 | 13 | yes | 13 | 127 | 75 | 130 | 0 | 96 |
-| 78 | [UI gating and adaptation components](../20-features/078-ui-gating-and-adaptation-components/README.md) | 30 | 9 | yes | 9 | 127 | 88 | 127 | 0 | 43 |
-| 79 | [Routing and model-neutral orchestration](../20-features/079-routing-and-model-neutral-orchestration/README.md) | 31 | 11 | yes | 11 | 130 | 56 | 131 | 0 | 96 |
-| 81 | [Free / Basic / Pro / Max 5x / Max 20x planning structure](../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md) | 28 | 7 | yes | 7 | 88 | 77 | 88 | 0 | 89 |
-| 82 | [Usage dashboard and limit UI](../20-features/082-usage-dashboard-and-limit-ui/README.md) | 33 | 12 | yes | 12 | 125 | 114 | 128 | 1 | 108 |
+| 76 | [Model-capability registry](../20-features/076-model-capability-registry/README.md) | 38 | 13 | yes | 13 | 127 | 74 | 130 | 0 | 96 |
+| 78 | [UI gating and adaptation components](../20-features/078-ui-gating-and-adaptation-components/README.md) | 30 | 9 | yes | 9 | 127 | 84 | 127 | 0 | 43 |
+| 79 | [Routing and model-neutral orchestration](../20-features/079-routing-and-model-neutral-orchestration/README.md) | 31 | 11 | yes | 11 | 130 | 51 | 127 | 0 | 97 |
+| 81 | [Free / Basic / Pro / Max 5x / Max 20x planning structure](../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md) | 28 | 7 | yes | 7 | 88 | 73 | 88 | 0 | 89 |
+| 82 | [Usage dashboard and limit UI](../20-features/082-usage-dashboard-and-limit-ui/README.md) | 33 | 12 | yes | 12 | 125 | 107 | 128 | 1 | 108 |
 | 83 | [Billing and subscription screens](../20-features/083-billing-and-subscription-screens/README.md) | 33 | 11 | yes | 11 | 77 | 68 | 77 | 0 | 86 |
 | 84 | [General and appearance settings](../20-features/084-general-and-appearance-settings/README.md) | 27 | 13 | yes | 12 | 57 | 55 | 59 | 0 | 95 |
 | 85 | [Personalization and data settings](../20-features/085-personalization-and-data-settings/README.md) | 28 | 13 | yes | 12 | 73 | 66 | 77 | 1 | 109 |

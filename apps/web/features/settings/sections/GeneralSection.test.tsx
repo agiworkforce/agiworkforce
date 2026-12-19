@@ -7,7 +7,8 @@ import { saveDisplayName, savePreferenceNamespace } from '@/app/settings/_lib/pr
 import { GeneralSection } from './GeneralSection';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
-import { getEffortLadder, getModels } from '@agiworkforce/types';
+import { getDefaultModelFor, getEffortLadder, getModels } from '@agiworkforce/types';
+import { getLastPick, resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
 
 type SettingsStoreModule = typeof import('@shared/stores/web-settings-store');
 
@@ -18,6 +19,8 @@ const mocks = vi.hoisted(() => ({
     followUpBehavior: 'queue' as 'queue' | 'steer',
   },
   selectedModelId: 'auto',
+  availableModels: [] as Array<Record<string, unknown>>,
+  saveDefault: vi.fn(async () => undefined),
   tts: {
     isSupported: false,
     voices: [] as Array<{ voiceURI: string; name: string; lang: string }>,
@@ -53,8 +56,21 @@ vi.mock('@shared/stores/model-store', () => ({
     selector({
       selectedModelId: mocks.selectedModelId,
       setSelectedModel: vi.fn(),
-      availableModels: [],
+      availableModels: mocks.availableModels,
     }),
+}));
+
+vi.mock('@features/chat/lib/default-model-preference', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@features/chat/lib/default-model-preference')>()),
+  useKnownPlanTier: () => 'max',
+  useDefaultModelPreference: () => ({
+    modelId: null,
+    status: 'ready',
+    error: null,
+    saving: false,
+    save: mocks.saveDefault,
+    retry: () => undefined,
+  }),
 }));
 
 vi.mock('@shared/stores/thinking-store', () => ({
@@ -370,5 +386,33 @@ describe('GeneralSection reasoning effort', () => {
 
     const levels = getEffortLadder(model.id, null).levels;
     expect(effortOptions()).toEqual(levels.includes('none') ? [...levels] : ['none', ...levels]);
+  });
+});
+
+describe('the Default model row', () => {
+  it('writes the same default a new chat starts from, so a later picker choice is the only thing that outranks it', async () => {
+    const modelId = getDefaultModelFor('free', 'chat');
+    mocks.availableModels = [
+      {
+        id: modelId,
+        name: 'Fixture default',
+        provider: 'OpenAI',
+        providerKey: 'openai',
+        description: '',
+      },
+    ];
+    mocks.fetchPreferences.mockResolvedValue({});
+    resetLastPickedModelForTest();
+    render(<GeneralSection />);
+
+    await userEvent.selectOptions(
+      await screen.findByRole('combobox', { name: 'Default model' }),
+      modelId,
+    );
+
+    await waitFor(() => expect(mocks.saveDefault).toHaveBeenCalledWith(modelId));
+    await waitFor(() => expect(getLastPick()?.modelId).toBe(modelId));
+    mocks.availableModels = [];
+    resetLastPickedModelForTest();
   });
 });

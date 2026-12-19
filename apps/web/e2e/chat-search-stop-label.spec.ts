@@ -17,8 +17,12 @@ test.describe('activity pill after a stopped search', () => {
 
     await page.getByRole('button', { name: 'Change model' }).click();
     const modelsDialog = page.getByRole('dialog', { name: 'Models' });
+    await modelsDialog.getByRole('button', { name: /^More models/ }).click();
     await modelsDialog.getByRole('textbox', { name: 'Search models' }).fill(QA_MODEL_LABEL!);
-    await modelsDialog.getByRole('button', { name: QA_MODEL_LABEL! }).first().click();
+    await modelsDialog
+      .getByRole('option', { name: new RegExp(`^${QA_MODEL_LABEL!}`) })
+      .first()
+      .click();
 
     await composer.fill(
       `Search the web for today's top technology headline and summarize it in one sentence. (ref ${Date.now()})`,
