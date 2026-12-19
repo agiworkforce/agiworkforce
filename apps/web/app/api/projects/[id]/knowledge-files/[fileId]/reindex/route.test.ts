@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   requestReindex: vi.fn(),
   readStates: vi.fn(),
   dispatch: vi.fn(),
+  writableProject: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
@@ -30,6 +31,12 @@ vi.mock('@/lib/workflows/start-retrieval-index-workflow', () => ({
   startRetrievalIndexWorkflow: vi.fn(),
 }));
 
+// Each role against the real access check: ../__tests__/shared-editor-access.test.ts.
+vi.mock('@/lib/server/project-write-access', () => ({
+  ARCHIVED_PROJECT_SOURCES_MESSAGE: 'archived',
+  selectWritableProject: mocks.writableProject,
+}));
+
 import { POST } from './route';
 
 const PROJECT_ID = '33333333-3333-4333-8333-333333333333';
@@ -47,6 +54,12 @@ function reindex(): Promise<Response> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.writableProject.mockResolvedValue({
+    id: PROJECT_ID,
+    ownerUserId: 'user-1',
+    isArchived: false,
+    access: 'owner',
+  });
   mocks.dispatch.mockResolvedValue({ started: 1, failed: 0 });
   mocks.readStates.mockResolvedValue(
     new Map([

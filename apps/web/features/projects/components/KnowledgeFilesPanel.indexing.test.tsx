@@ -92,4 +92,18 @@ describe('KnowledgeFilesPanel indexing state', () => {
       ),
     );
   });
+
+  it('tells a Can edit member of a shared project that only the owner can retry indexing', async () => {
+    const fetchMock = stubFetch(file(FAILED));
+    render(<KnowledgeFilesPanel projectId="project-1" access="editor" />);
+
+    expect((await screen.findByTestId('knowledge-files-retry-index-unavailable')).textContent).toBe(
+      'Only the project owner can retry indexing.',
+    );
+    expect(screen.queryByTestId('knowledge-files-retry-index')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringMatching(/\/reindex$/),
+      expect.anything(),
+    );
+  });
 });

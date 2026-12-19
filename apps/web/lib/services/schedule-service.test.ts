@@ -355,6 +355,15 @@ describe('schedule service persistence', () => {
     );
   });
 
+  it('leaves completed and expired schedules out of the plan count', async () => {
+    const query = vi.fn().mockResolvedValue([{ count: '0' }]);
+
+    await countSchedules(database(query), 'user-1');
+
+    const [sql] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/status not in \('completed', 'expired'\)/);
+  });
+
   it('lists only the owner schedules with bounded pagination', async () => {
     const query = vi.fn().mockResolvedValue([taskRow]);
 
@@ -1536,7 +1545,7 @@ describe('due-schedule batch isolation', () => {
     vi.spyOn(db, 'transaction').mockImplementation(async () => {
       finalizeCalls += 1;
       if (finalizeCalls <= 2) throw new Error('stored timing is unparseable');
-      return { id: 'run-2', status: 'success' } as never;
+      return { run: { id: 'run-2', status: 'success' }, retryQueued: false } as never;
     });
 
     const executor = vi.fn().mockResolvedValue({ text: 'ok', model: 'model-1' });

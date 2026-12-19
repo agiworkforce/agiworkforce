@@ -112,3 +112,44 @@ describe('per-document crash copies', () => {
     expect(current.read('conv-1')).toBe('');
   });
 });
+
+describe('the names of files a draft held', () => {
+  it('are not read by another tab, which cannot clear them', () => {
+    const sharedLocalStorage = memoryStorage();
+    const holder = createComposerDraftStorage(sharedLocalStorage, 'holder', []);
+    expect(holder.writeAttachments(null, ['photo.png'])).toBe(true);
+
+    const otherTab = createComposerDraftStorage(sharedLocalStorage, 'other-tab', []);
+    expect(otherTab.readAttachments(null)).toEqual([]);
+    expect(otherTab.writeAttachments(null, [])).toBe(true);
+
+    expect(holder.readAttachments(null)).toEqual(['photo.png']);
+  });
+
+  it('are named once to a duplicated tab without clearing the tab it was copied from', () => {
+    const sharedLocalStorage = memoryStorage();
+    const original = createComposerDraftStorage(sharedLocalStorage, 'original', []);
+    expect(original.writeAttachments(null, ['photo.png'])).toBe(true);
+
+    const duplicate = createComposerDraftStorage(sharedLocalStorage, 'duplicate', ['original']);
+    expect(duplicate.readAttachments(null)).toEqual(['photo.png']);
+    expect(duplicate.writeAttachments(null, [])).toBe(true);
+
+    expect(duplicate.readAttachments(null)).toEqual([]);
+    expect(duplicate.read(null)).toBe('');
+    expect(original.readAttachments(null)).toEqual(['photo.png']);
+  });
+
+  it('are gone after a reload once the reloaded page has named them', () => {
+    const sharedLocalStorage = memoryStorage();
+    const beforeReload = createComposerDraftStorage(sharedLocalStorage, 'before', []);
+    expect(beforeReload.writeAttachments('conv-1', ['photo.png'])).toBe(true);
+
+    const afterReload = createComposerDraftStorage(sharedLocalStorage, 'after', ['before'], true);
+    expect(afterReload.readAttachments('conv-1')).toEqual(['photo.png']);
+    expect(afterReload.writeAttachments('conv-1', [])).toBe(true);
+
+    const nextReload = createComposerDraftStorage(sharedLocalStorage, 'next', ['after'], true);
+    expect(nextReload.readAttachments('conv-1')).toEqual([]);
+  });
+});

@@ -139,7 +139,7 @@ describe('SourcesPanel processing visibility', () => {
 
   it('shows a failed index to a read-only member without the retry action', async () => {
     service.list.mockResolvedValueOnce([source({ indexing: failedIndexing })]);
-    render(<SourcesPanel projectId="project-1" readOnly />);
+    render(<SourcesPanel projectId="project-1" access="viewer" />);
 
     expect((await screen.findByTestId('knowledge-files-index-status')).textContent).toContain(
       'Not indexed',

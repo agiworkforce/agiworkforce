@@ -68,6 +68,7 @@ import {
   ACTION_ICON_SIZE_DESCENDANT,
   ACTION_ROW_MIN_HEIGHT,
 } from './messageActionRow';
+import { sentAtLabel } from './sent-at-label';
 import { variantDeleteConfirm } from './variantDeleteConfirm';
 import {
   RESPONSE_RATING_REMOVE_FAILED,
@@ -379,6 +380,8 @@ export interface MessageInlineEditController {
    */
   requestedEditMessageId?: string | null;
   onEditRequestHandled?: () => void;
+  /** True while the surface refuses every edit because a reply is streaming. */
+  editPaused?: boolean;
 }
 
 const MessageInlineEditContext = React.createContext<MessageInlineEditController | null>(null);
@@ -727,6 +730,7 @@ interface Message {
       title?: string;
       url?: string;
     }>;
+    citationOffsets?: StoreMessageMetadata['citationOffsets'];
     sendReplay?: StoreMessageMetadata['sendReplay'];
     mcpContext?: StoreMessageMetadata['mcpContext'];
     /** Persisted thumbs-up/down reaction from the user (stored in cloud messages.metadata). */
@@ -806,6 +810,8 @@ interface MessageBubbleProps {
    */
   countVariantFollowers?: (messageId: string) => number;
   onPin?: (messageId: string) => void;
+  /** Hides the rating buttons, for a turn the server keeps no row for (a temporary chat). */
+  ratingUnavailable?: boolean;
   onReact?: (messageId: string, reactionType: 'up' | 'down' | null) => void;
   onBranch?: (messageId: string) => void;
   isBranching?: boolean;
@@ -877,6 +883,7 @@ const MessageBubbleComponent = function MessageBubble({
   onDeleteVariant,
   countVariantFollowers,
   onPin,
+  ratingUnavailable = false,
   onBranch,
   isBranching = false,
   branchNavigation,
@@ -1017,6 +1024,7 @@ const MessageBubbleComponent = function MessageBubble({
   // open; `submitEdit` performs the replacing resend. Absent provider => the
   // legacy `onEdit` (composer prefill) still runs, so no surface loses Edit.
   const inlineEdit = useMessageInlineEdit();
+  const editPaused = inlineEdit?.editPaused === true;
   const [isEditing, setIsEditing] = useState(false);
 
   useLayoutEffect(() => {
@@ -2211,6 +2219,7 @@ const MessageBubbleComponent = function MessageBubble({
 
   const metadataSearchResults = message.metadata?.searchResults;
   const metadataCitations = message.metadata?.citations;
+  const metadataCitationOffsets = message.metadata?.citationOffsets;
   const { searchSources, searchQuery, citationsByMarker } = useMemo(
     () =>
       isUser
@@ -2219,11 +2228,15 @@ const MessageBubbleComponent = function MessageBubble({
             searchQuery: undefined,
             citationsByMarker: [] as ResearchSource[],
           }
-        : collectMessageResearchSources({
-            searchResults: metadataSearchResults,
-            citations: metadataCitations,
-          }),
-    [isUser, metadataSearchResults, metadataCitations],
+        : collectMessageResearchSources(
+            {
+              searchResults: metadataSearchResults,
+              citations: metadataCitations,
+              citationOffsets: metadataCitationOffsets,
+            },
+            message.content,
+          ),
+    [isUser, metadataSearchResults, metadataCitations, metadataCitationOffsets, message.content],
   );
   const trustedImageUrls = useMemo(
     () => [...searchSources, ...citationsByMarker].map((source) => source.url),
@@ -2259,7 +2272,10 @@ const MessageBubbleComponent = function MessageBubble({
       ? mediaFrameStyle(media.frame, media.aspectRatio)
       : undefined;
 
-  const finishedAnswer = finishedAnswerFor(message.metadata?.finishReason);
+  // A failure cuts an answer where a Stop would, so its open last block is closed the same way.
+  const finishedAnswer = hasStreamError({ metadata: message.metadata })
+    ? 'stopped'
+    : finishedAnswerFor(message.metadata?.finishReason);
   const { cleanedContent, leadProse, trailingProse, canLinkNumericCitations } = useMemo(() => {
     // While an artifact block streams, the growing raw fence stays out of the
     // chat body (the "Creating" row stands in for it), mirroring how completed
@@ -4183,11 +4199,15 @@ const MessageBubbleComponent = function MessageBubble({
                             className={cn(ACTION_BUTTON_SIZE, ACTION_BUTTON_TONE)}
                             onClick={handleBeginEdit}
                             aria-label="Edit message"
+                            aria-disabled={editPaused || undefined}
+                            disabled={editPaused}
                           >
                             <Pencil className={ACTION_ICON_SIZE} aria-hidden="true" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Edit</TooltipContent>
+                        <TooltipContent>
+                          {editPaused ? 'Edit when the reply finishes' : 'Edit'}
+                        </TooltipContent>
                       </Tooltip>
                     )}
 
@@ -4212,7 +4232,7 @@ const MessageBubbleComponent = function MessageBubble({
                       </Tooltip>
                     )}
 
-                    {!isUser && hasReadableTurn && (
+                    {!isUser && hasReadableTurn && !ratingUnavailable && (
                       <>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -4415,10 +4435,7 @@ const MessageBubbleComponent = function MessageBubble({
                               title={message.timestamp.toLocaleString()}
                               className="tabular-nums"
                             >
-                              {message.timestamp.toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
+                              {sentAtLabel(message.timestamp)}
                             </time>
                           </span>
                           {answeredByLabel && (
@@ -4814,6 +4831,7 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   if (prev.onDeleteVariant !== next.onDeleteVariant) return false;
   if (prev.countVariantFollowers !== next.countVariantFollowers) return false;
   if (prev.onPin !== next.onPin) return false;
+  if (prev.ratingUnavailable !== next.ratingUnavailable) return false;
   if (prev.onReact !== next.onReact) return false;
   if (prev.onBranch !== next.onBranch) return false;
   if (prev.onReadAloud !== next.onReadAloud) return false;

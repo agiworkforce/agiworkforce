@@ -226,6 +226,7 @@ async function searchMemory(
   const agent = context.conversationId
     ? await conversationAgentMemory(context.db, {
         userId: context.userId,
+        organizationId: context.organizationId,
         conversationId: context.conversationId,
         projectId: context.projectId ?? null,
       })
@@ -242,6 +243,7 @@ async function searchMemory(
       ? agent.scope
       : loadProjectMemoryScope(context.db, {
           userId: context.userId,
+          organizationId: context.organizationId,
           projectId: context.projectId ?? null,
         }),
     parsed.data.query,

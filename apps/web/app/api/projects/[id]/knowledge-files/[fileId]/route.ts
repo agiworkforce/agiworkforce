@@ -9,6 +9,7 @@ import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { objectKeyFromStorageUri } from '@/lib/server/object-storage';
 import { getProjectKnowledgeObject } from '@/lib/server/project-knowledge-object-storage';
 import { retireProjectKnowledgeFile, ProjectContentHeldError } from '@/lib/server/project-deletion';
+import { selectWritableProject } from '@/lib/server/project-write-access';
 import { refuseHeldDeletion } from '@/lib/services/legal-hold-gate';
 import { serializeDestructionWithHolds } from '@/lib/services/legal-hold-placement';
 import { servedByteHeaders } from '@/lib/security/served-bytes';
@@ -70,11 +71,19 @@ async function handleDeleteKnowledgeFile(request: NextRequest, context: RouteCon
   if (rateLimitResponse) return rateLimitResponse;
 
   const { id: projectId, fileId } = await context.params;
+  const project = await selectWritableProject(db, { userId, organizationId }, projectId);
+  if (!project) throw createError.notFound('Knowledge file not found');
   let removed: boolean;
   try {
     removed = await db.transaction(async (tx) => {
       await serializeDestructionWithHolds(tx, organizationId);
-      return retireProjectKnowledgeFile(tx, { projectId, fileId, userId, organizationId });
+      return retireProjectKnowledgeFile(tx, {
+        projectId,
+        fileId,
+        userId,
+        organizationId,
+        access: project.access,
+      });
     });
   } catch (error) {
     if (error instanceof ProjectContentHeldError) {
