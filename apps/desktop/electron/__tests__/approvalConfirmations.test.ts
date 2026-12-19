@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  answerApprovalOnce,
+  approvalAnswer,
+  approvalConfirmationSignal,
   approvalWasDeclined,
   beginApprovalConfirmation,
   endApprovalConfirmation,
@@ -24,6 +27,93 @@ describe('the one dialog an approval may have open', () => {
     endApprovalConfirmation(approval);
 
     expect(beginApprovalConfirmation(approval)).toBe(true);
+  });
+});
+
+describe('the same answer sent twice', () => {
+  it('joins the answer already on its way, and is done once it arrived', async () => {
+    let arrive: (sent: boolean) => void = () => undefined;
+    const send = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          arrive = resolve;
+        }),
+    );
+    const joined = vi.fn();
+
+    const first = answerApprovalOnce(approval, 'approve_once', send, joined);
+    const second = answerApprovalOnce({ ...approval }, 'approve_once', send, joined);
+    arrive(true);
+
+    await expect(first).resolves.toBe(true);
+    await expect(second).resolves.toBe(true);
+    await expect(answerApprovalOnce(approval, 'approve_once', send)).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(joined).toHaveBeenCalledTimes(1);
+    expect(approvalAnswer(approval)).toBe('approve_once');
+  });
+
+  it('sends a different answer on its own, and retries one that failed', async () => {
+    const send = vi.fn().mockRejectedValueOnce(new Error('gone')).mockResolvedValue(true);
+
+    await expect(answerApprovalOnce(approval, 'approve_once', send)).rejects.toThrow('gone');
+    await expect(answerApprovalOnce(approval, 'approve_once', send)).resolves.toBe(true);
+    await expect(answerApprovalOnce(approval, 'deny', send)).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it('counts an answer seen from the runtime as sent', async () => {
+    noteApprovalSessionEvent('root-1', {
+      type: 'approval-answered',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'ask-1',
+      approved: false,
+      decision: 'deny',
+    });
+    const send = vi.fn().mockResolvedValue(true);
+
+    await expect(answerApprovalOnce(approval, 'deny', send)).resolves.toBe(true);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('an open dialog whose request stopped waiting', () => {
+  it('is closed when the request is answered elsewhere', () => {
+    beginApprovalConfirmation(approval);
+    const signal = approvalConfirmationSignal(approval);
+
+    noteApprovalSessionEvent('root-1', {
+      type: 'approval-answered',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'ask-1',
+      approved: true,
+      decision: 'approve_once',
+    });
+
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("is closed when its turn ends or its runtime stops, and no other folder's is", () => {
+    beginApprovalConfirmation(approval);
+    beginApprovalConfirmation({ ...approval, rootId: 'root-2' });
+    const mine = approvalConfirmationSignal(approval);
+    const theirs = approvalConfirmationSignal({ ...approval, rootId: 'root-2' });
+
+    noteApprovalSessionEvent('root-1', {
+      type: 'turn-finished',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      outcome: 'interrupted',
+      response: '',
+      failure: null,
+    });
+
+    expect(mine?.aborted).toBe(true);
+    expect(theirs?.aborted).toBe(false);
+    noteApprovalSessionEvent('root-2', { type: 'runtime-stopped', message: 'gone' });
+    expect(theirs?.aborted).toBe(true);
   });
 });
 
