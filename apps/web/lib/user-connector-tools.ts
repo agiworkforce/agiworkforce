@@ -15,6 +15,7 @@ import {
   connectMcpServer,
   type McpCallToolOptions,
   type McpCallToolResult,
+  type McpCreateTaskResult,
   type McpInputRequiredState,
   type McpServerConfig,
   type McpServerHandle,
@@ -192,6 +193,12 @@ export interface ConnectorExecResult {
    * completed; it suspends and collects the bounded, UNTRUSTED input requests.
    */
   inputRequired?: McpInputRequiredState;
+  /**
+   * Present when the remote server answered with a task instead of a result
+   * (MCP Tasks extension). The call has not finished; its caller tracks the
+   * task until the result can reach the conversation.
+   */
+  task?: McpCreateTaskResult;
 }
 
 export interface ConnectorExecOptions {
@@ -690,7 +697,7 @@ async function buildRemoteConnectorCatalog(
   }
 }
 
-function mcpResultToText(result: { content: McpCallToolResult['content'] }): string {
+export function mcpResultToText(result: { content: McpCallToolResult['content'] }): string {
   return result.content
     .map((block) => {
       if (block.type === 'text') return block.text;
@@ -778,6 +785,7 @@ async function mcpResultToConnectorExec(params: {
       (params.result.task ? `MCP task started: ${params.result.task.taskId}` : '(no output)'),
     isError: params.result.isError === true,
     ...(interactiveCard ? { interactiveCard } : {}),
+    ...(params.result.task ? { task: params.result.task } : {}),
   };
 }
 
