@@ -436,7 +436,9 @@ describe('memory settings', () => {
     expect(text(container, '.agi-scene-settings-nav > .agi-scene-dialog-title')).toBe('Settings');
     expect(text(container, '.agi-scene-settings-search')).toBe('Search');
     expect(texts(container, '.agi-scene-settings-group-label')).toEqual(
-      WEB_SETTINGS_NAV_GROUPS.map((group) => group.label),
+      WEB_SETTINGS_NAV_GROUPS.flatMap((group) =>
+        group.label && !group.labelHidden ? [group.label] : [],
+      ),
     );
     expect(texts(container, '.agi-scene-settings-item')).toEqual(
       WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.label)),
@@ -532,9 +534,9 @@ describe('memory settings', () => {
     expectSource('packages/ui/ui/src/settings-modal/SettingsModal.tsx', [
       "{title ?? t('modal.title', 'Settings')}",
       "placeholder={t('modal.searchPlaceholder', 'Search')}",
-      'roomy:h-[min(90vh,800px)] roomy:w-[min(96vw,860px)]',
+      'roomy:h-[min(90vh,800px)]',
+      "wide: { dialog: 'roomy:w-[min(96vw,1024px)]', pane: 'max-w-[736px]' }",
       'roomy:w-[220px]',
-      '<div ref={paneRef} className="mx-auto w-full max-w-[672px]">',
       "item.scrollIntoView({ block: 'nearest' });",
     ]);
     expectSource('apps/web/features/settings/sections/PersonalizationSection.tsx', [
@@ -542,7 +544,7 @@ describe('memory settings', () => {
     ]);
     expectSource('apps/web/features/settings/components/web-settings-navigation.ts', [
       "label: 'Personalization',",
-      "{ item: PERSONALIZATION_NAV_ITEM, after: 'notifications' }",
+      "['general', 'personalization', 'capabilities', 'notifications', 'privacy', 'wellbeing'],",
     ]);
   });
 });

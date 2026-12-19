@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (hosted web): Settings, Connectors, open a connected connector, button 'Tool permissions' ('Choose when the assistant may use each of this connector's tools.') (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:96, 1242-1250). Opens a dialog titled '<name> - Tool Permissions'.
+- Web and Desktop (hosted web): Settings, Plugins, Connectors, open a connected connector, button 'Tool permissions' ('Choose when the assistant may use each of this connector's tools.') (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:96, 1242-1250). Opens a dialog titled '<name> - Tool Permissions'.
 - Mobile: connector detail screen, section 'Tool permissions' ('Unset tools follow your Action approvals setting.') (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1024).
 - CLI: 'agi mcp allow|ask|block|unset <server> [tool]' for local MCP servers (apps/cli/src/lib.rs:5320-5357).
 - Account default: Settings, 'Tool approvals' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104).

@@ -77,7 +77,7 @@
     "runtimeAllow": "允许",
     "runtimeDecline": "不允许",
     "runtimeConnectorsLoading": "正在检查你已连接的应用",
-    "runtimeConnectorNotConnected": "未连接。请在“设置”的“连接器”中连接它，才能使用此应用的这一部分。",
+    "runtimeConnectorNotConnected": "未连接。请在“设置”的“插件”“连接器”中连接它，才能使用此应用的这一部分。",
     "runtimeToolNeedsApproval": "每次使用前都会询问，因此此应用无法使用它。",
     "runtimeToolBlocked": "已在你的设置中屏蔽。",
     "runtimeManageConnectors": "已连接的应用",

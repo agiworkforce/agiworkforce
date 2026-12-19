@@ -59,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Connectors section (apps/web/app/connectors/page.tsx:25-27 opens settings section connectors); signed-out page headline 'Connectors bring your own tools into a thread' (page.tsx:30-33). Connector detail shows 'Coming soon' for unreleased connectors (apps/web/features/connectors/lib/connector-release-lock.ts:22-47).
+- Web and Desktop: Settings, Plugins, Connectors section (apps/web/app/connectors/page.tsx:25-27 opens settings section connectors); signed-out page headline 'Connectors bring your own tools into a thread' (page.tsx:30-33). Connector detail shows 'Coming soon' for unreleased connectors (apps/web/features/connectors/lib/connector-release-lock.ts:22-47).
 - Per-connector tool permissions dialog titled '<connector> - ...' with levels, plus a 'Recent calls' list (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:262-290; apps/web/features/connectors/components/ConnectorCallLog.tsx:36).
 - Mobile and Chrome: connector tools arrive through the same hosted route; mobile card file apps/mobile/src/features/chat/components/ToolCallTimeline.tsx.
 - CLI and VS Code: hosted connector approvals are relayed to the terminal or editor in Cloud mode (apps/cli/src/models/managed_approvals.rs:126-143).

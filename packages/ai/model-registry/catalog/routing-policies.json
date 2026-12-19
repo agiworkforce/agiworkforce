@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 74,
+    "policyVersion": 75,
     "records": [
       {
         "version": 1,
@@ -679,6 +679,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-19",
         "reason": "chat.system@36 with the mermaid line tightened, first written as an unmerged chat.system@34: a mind map keeps to a centre, four to six branches and at most three leaves on each unless the user asks for more detail, with labels of one to three words, since a 32-node mind map scaled to the label floor still overflowed its column where claude.ai drew 13 nodes; and the decision-node example is D{Solved at tier 1?}, which obeys the four-word label rule it sits in. Every other section renders as chat.system@36, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 75,
+        "artifact": "prompt",
+        "id": "chat.system@38",
+        "channel": "internal",
+        "effectiveOn": "2026-12-19",
+        "reason": "chat.system@37 with settings_help_web and settings_help_account naming the entries web Settings has since skills, connectors and plugins became one Plugins entry (D-2026-12-09-05): connected apps, skills and plugins are sent to Plugins, and Connectors and Skills, which are no longer Settings entries, are not named. settings_help_mobile is unchanged because the phone keeps its own Connectors screen. The pinned chat.system@26 and chat.system@27 to @37 still name the removed entries (WEB-SETTINGS-PROMPT-NAMES-01), so promote this version or a later one rather than any of them. Every other section renders as chat.system@37, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

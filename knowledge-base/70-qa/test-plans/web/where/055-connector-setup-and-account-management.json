@@ -19,11 +19,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in and open Settings (the account menu entry that opens Settings was not traced in code).",
-   "Click Connectors in the Settings list.",
+   "Click Plugins in the Settings list, then the Connectors filter.",
    "Click Add, then Browse connectors.",
    "Look for a catalogue of connectors, each showing its name, publisher and connection state, and compare with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors"
  },
  "S55.02": {
   "labels": [
@@ -45,7 +45,7 @@
    "Watch the list narrow.",
    "Compare the shown entries with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors"
  },
  "S55.03": {
   "labels": [
@@ -63,7 +63,7 @@
    "Check that only connectors in that category remain.",
    "Compare with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors"
  },
  "S55.04": {
   "labels": [
@@ -81,7 +81,7 @@
    "Read the detail page: description, publisher, sign-in requirement, tools and links.",
    "Compare with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub)"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub)"
  },
  "S55.05": {
   "labels": [
@@ -98,7 +98,7 @@
    "Scroll to the list of operations or tools.",
    "Compare the list with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub)"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub)"
  },
  "S55.06": {
   "labels": [
@@ -115,7 +115,7 @@
    "Read the permissions text, in plain words, on the page.",
    "Compare what can be read and what can be changed with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub)"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > click a connector card (e.g. GitHub)"
  },
  "S55.07": {
   "labels": [
@@ -133,7 +133,7 @@
    "Watch whether the real sign-in or authorization flow starts.",
    "Compare with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > GitHub > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > GitHub > Connect"
  },
  "S55.08": {
   "labels": [
@@ -151,7 +151,7 @@
    "Check that the provider's consent page opens.",
    "After approving, check that the connector shows as connected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > an OAuth connector > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > an OAuth connector > Connect"
  },
  "S55.09": {
   "labels": [
@@ -169,7 +169,7 @@
    "Click Test and save.",
    "Check that the connector shows as connected, and compare with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > an API-key connector > Connect"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > an API-key connector > Connect"
  },
  "S55.11": {
   "labels": [
@@ -221,7 +221,7 @@
    "Read the Permissions granted list.",
    "Compare the listed permissions with Expected."
   ],
-  "where": "Settings > Connectors > (connected connector, e.g. Google Drive) > click the connector card"
+  "where": "Settings > Plugins > Connectors > (connected connector, e.g. Google Drive) > click the connector card"
  },
  "S55.18": {
   "labels": [
@@ -234,12 +234,12 @@
   "note": "Visible words for healthy and not-responding states were not found; only the reauthorization state was confirmed.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Connectors.",
+   "Open Settings > Plugins > Connectors.",
    "Look at each connector's status label.",
    "Check that a connector needing reauthorization shows Reconnect.",
    "Compare with Expected."
   ],
-  "where": "Settings > Connectors (connector row status)"
+  "where": "Settings > Plugins > Connectors (connector row status)"
  },
  "S55.20": {
   "labels": [
@@ -253,11 +253,11 @@
   "reachable": "yes",
   "steps": [
    "Use a connector whose OAuth grant was revoked or expired.",
-   "Open Settings > Connectors and find the Reconnect button beside Disconnect.",
+   "Open Settings > Plugins > Connectors and find the Reconnect button beside Disconnect.",
    "Click Reconnect and check that the authorization flow runs again.",
    "Check that connector settings and tool permissions remain, and that a chat shows the reconnect card."
   ],
-  "where": "Settings > Connectors > (connector needing reauthorization, e.g. Google Drive) > Reconnect"
+  "where": "Settings > Plugins > Connectors > (connector needing reauthorization, e.g. Google Drive) > Reconnect"
  },
  "S55.21": {
   "labels": [],
@@ -278,12 +278,12 @@
   "note": "The confirmation title is built in packages/ui/ui/src/settings-modal/SettingsModal.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open a connected connector's detail page in Settings > Connectors.",
+   "Open a connected connector's detail page in Settings > Plugins > Connectors.",
    "Click Disconnect.",
    "Read the confirmation dialog titled Disconnect <name>? and confirm.",
    "Ask the assistant to use the connector and check it is no longer available."
   ],
-  "where": "Settings > Connectors > (connected connector) > Disconnect"
+  "where": "Settings > Plugins > Connectors > (connected connector) > Disconnect"
  },
  "S55.23": {
   "labels": [
@@ -300,7 +300,7 @@
    "Check the connector no longer shows as connected.",
    "Check in the provider's own account security page that the app's access is gone."
   ],
-  "where": "Behind Settings > Connectors > (connected connector) > Disconnect"
+  "where": "Behind Settings > Plugins > Connectors > (connected connector) > Disconnect"
  },
  "S55.25": {
   "labels": [],
@@ -343,7 +343,7 @@
    "For a tool, pick Allow, Needs approval each time, or Never run this tool.",
    "Check that a destructive tool shows Always asks: destructive, and compare with Expected."
   ],
-  "where": "Settings > Connectors > (connected connector) > Tool permissions"
+  "where": "Settings > Plugins > Connectors > (connected connector) > Tool permissions"
  },
  "S55.28": {
   "labels": [
@@ -361,7 +361,7 @@
    "Check the data retention point in the summary.",
    "Compare with Expected."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors > a connector > Connect (consent step)"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors > a connector > Connect (consent step)"
  },
  "S55.29": {
   "labels": [],

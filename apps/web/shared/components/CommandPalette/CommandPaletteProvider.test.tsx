@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { CommandPaletteProvider } from './CommandPaletteProvider';
+import {
+  COMMAND_PALETTE_SHORTCUT,
+  matchesCommandPaletteShortcut,
+} from './command-palette-shortcut';
 
 const paletteModule = vi.hoisted(() => ({ loads: 0 }));
 
@@ -48,6 +52,35 @@ describe('CommandPaletteProvider global Cmd/Ctrl+K', () => {
     expect(isOpen(await findByTestId('palette'))).toBe(true);
   });
 
+  // The Keyboard pane lists COMMAND_PALETTE_SHORTCUT. The events below are built
+  // from every modifier the constant names, so a modifier added to it that the
+  // provider does not require would fail here.
+  const chordEvent = (primary: 'metaKey' | 'ctrlKey') => ({
+    key: COMMAND_PALETTE_SHORTCUT.key.toLowerCase(),
+    [primary]: true,
+    ...(COMMAND_PALETTE_SHORTCUT.control ? { ctrlKey: true } : {}),
+    shiftKey: Boolean(COMMAND_PALETTE_SHORTCUT.shift),
+    altKey: Boolean(COMMAND_PALETTE_SHORTCUT.alt),
+  });
+
+  it.each([
+    ['Command on a Mac', 'metaKey' as const],
+    ['Control elsewhere', 'ctrlKey' as const],
+  ])('opens on exactly the chord the Keyboard pane lists, %s', async (_label, primary) => {
+    const { findByTestId } = render(<CommandPaletteProvider />);
+    fireEvent.keyDown(document, chordEvent(primary));
+    expect(isOpen(await findByTestId('palette'))).toBe(true);
+  });
+
+  it.each([
+    ['Shift', { shiftKey: !COMMAND_PALETTE_SHORTCUT.shift }],
+    ['Alt', { altKey: !COMMAND_PALETTE_SHORTCUT.alt }],
+  ])('does not open when %s is held and the listed chord does not name it', (_name, extra) => {
+    const { queryByTestId } = render(<CommandPaletteProvider />);
+    fireEvent.keyDown(document, { ...chordEvent('metaKey'), ...extra });
+    expect(queryByTestId('palette')).toBeNull();
+  });
+
   it('opens on the chat route, where a bubble-phase listener used to own the shortcut', async () => {
     const { findByTestId } = render(<CommandPaletteProvider />);
     pressCmdK();
@@ -76,5 +109,34 @@ describe('CommandPaletteProvider global Cmd/Ctrl+K', () => {
     const { queryByTestId } = render(<CommandPaletteProvider />);
     fireEvent.keyDown(document, { key: 'j', metaKey: true });
     expect(queryByTestId('palette')).toBeNull();
+  });
+});
+
+describe('matchesCommandPaletteShortcut', () => {
+  const key = (event: Partial<KeyboardEvent>) => event;
+
+  it('does not throw on a keydown that carries no key, as an autofill choice does', () => {
+    expect(matchesCommandPaletteShortcut(key({ metaKey: true }))).toBe(false);
+    expect(matchesCommandPaletteShortcut(key({}))).toBe(false);
+    expect(matchesCommandPaletteShortcut(key({ key: undefined, ctrlKey: true }))).toBe(false);
+  });
+
+  it('requires the Control key itself when the chord names `control`', () => {
+    const chord = { key: 'K', control: true };
+    expect(matchesCommandPaletteShortcut(key({ key: 'k', ctrlKey: true }), chord)).toBe(true);
+    expect(matchesCommandPaletteShortcut(key({ key: 'k', metaKey: true }), chord)).toBe(false);
+    expect(matchesCommandPaletteShortcut(key({ key: 'k' }), chord)).toBe(false);
+  });
+
+  it('does not match a bare letter for a chord that has no primary modifier of its own', () => {
+    expect(
+      matchesCommandPaletteShortcut(key({ key: 'k' }), { key: 'K', ctrl: true, meta: true }),
+    ).toBe(false);
+  });
+
+  it('does not let a modifier the chord leaves out through', () => {
+    expect(
+      matchesCommandPaletteShortcut(key({ key: 'k', metaKey: true }), { key: 'K', shift: true }),
+    ).toBe(false);
   });
 });

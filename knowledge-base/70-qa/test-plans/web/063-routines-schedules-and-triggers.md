@@ -30,7 +30,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user writes a prompt (instructions or a plain-language request) and a saved routine is created from it.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/SchedulesPage.tsx:1016; apps/web/features/schedules/components/ScheduleForm.tsx:208; apps/web/features/schedules/components/SchedulesPage.tsx:511; apps/web/app/api/schedules/route.ts:128
 - **Earlier check in the running app:** BLOCKED: E054 [BLOCKED; Basic plan required]: Schedules loaded no schedules yet; creation requires Basic or higher. No automation created.
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch, then fill Task Instructions and click Create Schedule (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch, then fill Task Instructions and click Create Schedule (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan; a Free account sees Scheduled tasks are available on Basic and higher plans.
 - **Steps:**
   1. Click Scheduled in the sidebar.
@@ -54,7 +54,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine has a user-set name and an optional description, both editable.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:173; apps/web/features/schedules/components/ScheduleForm.tsx:189; apps/web/features/schedules/components/SchedulesPage.tsx:511; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch (Schedule Name and Description fields); to edit later, Scheduled > Edit <routine name> (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch (Schedule Name and Description fields); to edit later, Scheduled > Edit <routine name> (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan
 - **Steps:**
   1. Click Scheduled, then New task, then Create from scratch.
@@ -66,7 +66,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A multi-line editor to write and later edit the routine's instructions.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:210; apps/web/features/schedules/components/ScheduleForm.tsx:215; apps/web/features/schedules/components/SchedulesPage.tsx:510; apps/web/app/api/schedules/[id]/route.ts:75
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch (Task Instructions box); edit later with Scheduled > Edit <routine name> (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch (Task Instructions box); edit later with Scheduled > Edit <routine name> (path not confirmed in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan
 - **Steps:**
   1. Click Scheduled, then New task, then Create from scratch.
@@ -115,7 +115,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A routine can be set to run once at a chosen future date and time.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:306; apps/web/features/schedules/components/ScheduleForm.tsx:325; apps/web/lib/services/schedule-service.ts:798; apps/web/app/api/schedules/route.ts:128
 - **Earlier check in the running app:** BLOCKED: E054 [BLOCKED; Basic plan required]: Schedules loaded no schedules yet; creation requires Basic or higher. No automation created.
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > One Time, then Run At (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > One Time, then Run At (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan
 - **Steps:**
   1. Click Scheduled, then New task, then Create from scratch.
@@ -128,7 +128,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A routine can repeat on a cadence (daily/weekly/monthly or similar) and fires on each occurrence.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:308; apps/web/lib/services/schedule-service.ts:807; apps/web/app/api/cron/run-schedules/route.ts:47
 - **Earlier check in the running app:** BLOCKED: E054 [BLOCKED; Basic plan required]: Schedules loaded no schedules yet; creation requires Basic or higher. No automation created.
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > Daily (or Weekly, Monthly, Interval) (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > Daily (or Weekly, Monthly, Interval) (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan; a long wait is needed to see a scheduled fire
 - **Steps:**
   1. Click Scheduled, then New task, then Create from scratch.
@@ -140,7 +140,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user sets the time zone a routine's times are interpreted in.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleForm.tsx:428 (quoted code not found in the file now); apps/web/lib/services/schedule-service.ts:716; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Time Zone (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Time Zone (path not confirmed in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan
 - **Steps:**
   1. Click Scheduled, then New task, then Create from scratch.
@@ -152,7 +152,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Beyond simple daily/weekly, a routine accepts advanced recurrence (cron, intervals, iCalendar rules, run windows).
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:311; apps/web/features/schedules/components/ScheduleForm.tsx:312; apps/web/lib/services/schedule-service.ts:786; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When It May Run, And What Happens If It Fails (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Frequency > Custom Cron, Recurrence Rule or Interval; Only Run During is under When It May Run, And What Happens If It Fails (path not confirmed in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan
 - **Steps:**
   1. Click Scheduled, then New task, then Create from scratch.
@@ -164,7 +164,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine can be set to run when an external event happens (GitHub, Slack, Gmail, Calendar, webhook) and it runs when the event arrives.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleForm.tsx:313; apps/web/features/schedules/components/ScheduleTriggersPanel.tsx:397; apps/web/lib/triggers/trigger-fire.ts:135 (quoted code not found in the file now); apps/web/lib/services/scheduled-agent-executor.ts:593 (quoted code not found in the file now)
-- **Where to find it:** Sidebar > Scheduled > routine card > History button (title Run History) > Triggers for <routine name> > Add trigger (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > routine card > History button (title Run History) > Triggers for <routine name> > Add trigger (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan, the matching connector account for the source, and an outside account for the event source
 - **Steps:**
   1. Click Scheduled and open a routine with the History button (title Run History).
@@ -212,7 +212,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each routine shows when it will next run.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleCard.tsx:209 (quoted code not found in the file now); apps/web/features/schedules/components/ScheduleCard.tsx:235 (quoted code not found in the file now); apps/web/app/api/schedules/route.ts:92
-- **Where to find it:** Sidebar > Scheduled > each routine card (Next Run row) (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > each routine card (Next Run row) (path not confirmed in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan and a routine that has a future run
 - **Steps:**
   1. Click Scheduled and find a routine card.
@@ -224,7 +224,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each routine shows when it last ran and whether that run failed.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleCard.tsx:243 (quoted code not found in the file now); apps/web/features/schedules/components/ScheduleCard.tsx:367; apps/web/app/api/schedules/route.ts:92
-- **Where to find it:** Sidebar > Scheduled > each routine card (Last Run row) (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > each routine card (Last Run row) (path not confirmed in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan and a routine that has run at least once, ideally one that failed
 - **Steps:**
   1. Click Scheduled and find a routine that has run.
@@ -248,7 +248,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Opening a run shows what that run produced (its output text), not just its status.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleRunHistory.tsx:73; apps/web/features/schedules/components/SchedulesPage.tsx:1497; apps/web/app/api/schedules/[id]/runs/route.ts:58; apps/web/lib/services/scheduled-agent-executor.ts:593 (quoted code not found in the file now)
-- **Where to find it:** Sidebar > Scheduled > History button > a run row > View Output (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > History button > a run row > View Output (path not confirmed in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan and a run that produced output
 - **Steps:**
   1. Open a routine's History (title Run History).
@@ -272,7 +272,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An existing routine's timing and settings can be edited and saved.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleCard.tsx:404; apps/web/features/schedules/components/SchedulesPage.tsx:510; apps/web/app/api/schedules/[id]/route.ts:75
-- **Where to find it:** Sidebar > Scheduled > Edit <routine name> (pencil button, title Edit Schedule) (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > Edit <routine name> (pencil button, title Edit Schedule) (path not confirmed in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan and an existing routine
 - **Steps:**
   1. Click Scheduled and click the Edit button on a routine card.
@@ -284,7 +284,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine can be deleted, after a confirmation, and stops running.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleCard.tsx:500; apps/web/features/schedules/components/SchedulesPage.tsx:1402; apps/web/features/schedules/components/SchedulesPage.tsx:726; apps/web/app/api/schedules/[id]/route.ts:91
-- **Where to find it:** Sidebar > Scheduled > More actions for <routine name> > Delete (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > More actions for <routine name> > Delete (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan and an existing routine
 - **Steps:**
   1. Click Scheduled and open the More actions menu on a routine card.
@@ -308,7 +308,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Per routine, the user caps what it may spend (cost, credits, or number of runs).
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:763; apps/web/lib/services/schedule-service.ts:1585
-- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Execution Limits > Credit Cap (or Maximum Runs) (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > New task > Create from scratch > Execution Limits > Credit Cap (or Maximum Runs) (some labels not found in the code; trust the screen)
 - **Needs:** a Basic or higher paid plan and enough credits to reach the cap
 - **Steps:**
   1. Click Scheduled, then New task, then Create from scratch.

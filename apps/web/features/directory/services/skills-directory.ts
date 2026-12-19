@@ -55,6 +55,7 @@ import {
   skillUploadedPluginOrigin,
   skillWorkspacePluginOrigin,
 } from '../constants';
+import { skillCard } from '@/features/skills/lib/public-skill-summary';
 import { DirectoryRequestError } from './request-error';
 
 const OWNED_SOURCES = new Set(['personal', 'project', 'workspace']);
@@ -144,12 +145,15 @@ export function toSkillEntry(
 ): DirectoryEntry {
   const draft = isDraftSkill(skill);
   const isInstalled = !draft && (isAuthoredSkill(skill) || installed.has(skill.name));
+  const card = skillCard(skill);
   return {
     id: skill.name,
-    name: skill.name,
-    slashName: true,
+    name: card.title,
+    slashName: false,
     publisher: skillPublisherFor(skill),
-    description: skill.description,
+    description: card.summary,
+    // The card shows one sentence; search reads the whole description the model sees.
+    searchText: skill.description,
     sourceId: skillSourceId(skill.source),
     ...(skill.installs ? { installs: skill.installs } : {}),
     installed: isInstalled,
@@ -383,13 +387,14 @@ export async function fetchSkillDetail(
   const licenseFile = files.find((file) => file.path.toLowerCase().startsWith(LICENSE_PREFIX));
 
   const requiredConnectors = requiredConnectorSettings(summary, connectors);
+  const card = skillCard(summary);
 
   return {
     kind: 'skill',
     id: summary.name,
-    name: summary.name,
+    name: card.title,
     publisher: skillPublisherFor(summary),
-    description: summary.description,
+    description: card.summary,
     provenance: skillProvenance(summary),
     ...(summary.origin?.addedAt ? { addedAt: summary.origin.addedAt } : {}),
     ...(summary.version ? { version: summary.version } : {}),

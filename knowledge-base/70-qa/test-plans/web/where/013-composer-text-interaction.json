@@ -331,7 +331,7 @@
   "labels": [
    {
     "file": "apps/web/features/settings/sections/GeneralSection.tsx",
-    "text": "Show follow-up suggestions in chats"
+    "text": "Suggest follow-ups after web searches"
    }
   ],
   "needs": "a signed-in account",
@@ -340,11 +340,11 @@
   "steps": [
    "Open Settings from the command palette entry 'Settings' (the account menu route was not verified).",
    "Open the General section.",
-   "Switch on 'Show follow-up suggestions in chats'.",
-   "Go back to a chat, send a message, and wait for the reply.",
+   "Switch on 'Suggest follow-ups after web searches'.",
+   "Go back to a chat, ask a question that needs a web search (for example today's headlines), and wait for the reply.",
    "Check whether follow-up suggestions appear that you can tap to fill or send."
   ],
-  "where": "Settings > General > 'Show follow-up suggestions in chats'"
+  "where": "Settings > General > 'Suggest follow-ups after web searches'"
  },
  "S13.21": {
   "labels": [

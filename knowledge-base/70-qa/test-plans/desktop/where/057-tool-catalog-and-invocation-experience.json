@@ -387,11 +387,11 @@
   "note": "The call log says \"Arguments and results are never recorded\", so the input the tool was called with is not shown, only the outcome; the way into Settings was not confirmed in code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click \"Connectors\".",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Open a connector that is already connected and has been used in a chat.",
    "Click \"Tool permissions\" in its details.",
    "Scroll to \"Recent calls\" and look at each entry's status (\"Worked\", \"Failed\" or \"Blocked here\") and its time; compare with Expected."
   ],
-  "where": "Settings > Connectors > [a connected connector] > \"Tool permissions\" > \"Recent calls\""
+  "where": "Settings > Plugins > Connectors > [a connected connector] > \"Tool permissions\" > \"Recent calls\""
  }
 }

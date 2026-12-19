@@ -123,6 +123,8 @@ import {
   PLUGIN_VERSIONS_LEAF,
   PLUGIN_USER_GROUP_HEADING,
   PLUGIN_USER_GROUP_ID,
+  PLUGIN_BUNDLED_CONNECTORS_FACET,
+  PLUGIN_BUNDLED_SKILLS_FACET,
   PLUGIN_WORKS_WITH_GROUP_ID,
   PLUGIN_WORKS_WITH_GROUP_LABEL,
   PLUGIN_WORKS_WITH_LABELS,
@@ -453,6 +455,23 @@ export async function updateWorkspacePlugin(
   return body.plugin;
 }
 
+/**
+ * What a plugin bundles, as facets no filter group names. The Plugins pane
+ * reads them to list a plugin under each kind it holds and to say what is
+ * inside; a source that does not say what its connectors are leaves them out.
+ */
+function bundledFacets(
+  skills: readonly string[] | undefined,
+  connectors: readonly string[] | undefined,
+): Record<string, readonly string[]> {
+  return {
+    ...(skills && skills.length > 0 ? { [PLUGIN_BUNDLED_SKILLS_FACET]: skills } : {}),
+    ...(connectors && connectors.length > 0
+      ? { [PLUGIN_BUNDLED_CONNECTORS_FACET]: connectors }
+      : {}),
+  };
+}
+
 function workspacePublisher(workspace: MemberOrganizationPluginsResponse): string {
   return workspace.organizationName ?? PLUGIN_WORKSPACE_PUBLISHER;
 }
@@ -477,7 +496,7 @@ export function toWorkspacePluginEntry(
     installable: true,
     statusLabel: workspaceStatusLabel(plugin),
     updatedAt: plugin.updatedAt,
-    facets: {},
+    facets: bundledFacets(plugin.skills, []),
   };
 }
 
@@ -623,7 +642,10 @@ export function toCommunityPluginEntry(plugin: CommunityPlugin): DirectoryEntry 
     statusLabel: communityStatusLabel(plugin),
     ...(plugin.installed ? {} : { installNotice: PLUGIN_COMMUNITY_INSTALL_NOTICE }),
     ...(plugin.approvedAt ? { updatedAt: plugin.approvedAt } : {}),
-    facets: plugin.category ? { [DIRECTORY_CATEGORY_FILTER_ID]: [plugin.category] } : {},
+    facets: {
+      ...(plugin.category ? { [DIRECTORY_CATEGORY_FILTER_ID]: [plugin.category] } : {}),
+      ...bundledFacets(plugin.skills, []),
+    },
   };
 }
 
@@ -740,6 +762,7 @@ export function toPluginEntry(
       [PLUGIN_WORKS_WITH_GROUP_ID]: entry.worksWith,
       [DIRECTORY_CATEGORY_FILTER_ID]: category ? [category] : EMPTY_STRINGS,
       [DIRECTORY_PUBLISHER_FILTER_ID]: [entry.publisher.id],
+      ...bundledFacets(entry.declaredSkills, entry.requiredConnectors),
     },
   };
 }
@@ -778,7 +801,7 @@ export function toUserMarketplaceEntry(
     statusLabel: installed ? PLUGIN_STATE_INSTALLED : PLUGIN_STATE_INSTALL,
     ...(notice ? { installNotice: notice } : {}),
     updatedAt: entry.updatedAt,
-    facets: {},
+    facets: bundledFacets(entry.declaredSkills, []),
   };
 }
 

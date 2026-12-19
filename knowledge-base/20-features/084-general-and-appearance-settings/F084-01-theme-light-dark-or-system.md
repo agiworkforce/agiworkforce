@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Appearance, row 'Theme' with three buttons System, Light, Dark (apps/web/features/settings/sections/AppearanceSection.tsx:23-27, 44-73). Desktop shows the same hosted page (doc: AGENTS.md section 5).
+- Web and Desktop: Settings, General, Appearance, row 'Theme' with three buttons System, Light, Dark (apps/web/features/settings/sections/AppearanceSection.tsx:23-27, 44-73). Desktop shows the same hosted page (doc: AGENTS.md section 5).
 - Mobile: Settings, group 'Device', row 'Appearance', screen 'Appearance' with System, Light, Dark (apps/mobile/src/features/settings/index.tsx:670-676; apps/mobile/src/features/settings/appearance/index.tsx:13-17).
 - CLI: type /theme with no argument to open the picker, or /theme <name> (apps/cli/src/repl/slash_commands.rs:575-598, 793-799). Names: auto, dark, light, ansi, high-contrast-dark, high-contrast-light, colorblind (apps/cli/src/tui/widgets/theme_picker.rs:51-59). Also 'theme' as a config key (apps/cli/src/config.rs:1562-1570).
 - Chrome: extension Options page, section 'Appearance', row 'Theme' with System, Light, Dark (apps/extension/src/features/options/appearance-section.ts:36-70; apps/extension/src/features/appearance/themePreference.ts:5-9).

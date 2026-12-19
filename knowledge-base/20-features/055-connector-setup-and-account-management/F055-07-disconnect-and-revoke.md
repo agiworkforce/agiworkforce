@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (Electron, hosted web): Settings, Connectors, open a connected connector, button 'Disconnect' (packages/ui/ui/src/directory/ConnectorDetailView.tsx:323, packages/ui/ui/src/directory/constants.ts:288).
+- Web and Desktop (Electron, hosted web): Settings, Plugins, Connectors, open a connected connector, button 'Disconnect' (packages/ui/ui/src/directory/ConnectorDetailView.tsx:323, packages/ui/ui/src/directory/constants.ts:288).
 - Mobile: Connectors, open a connected connector, bottom button 'Disconnect' (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1177-1203).
 - CLI: 'agi connectors disconnect <connector>' (apps/cli/src/lib.rs:7392) for account connectors, and 'agi mcp logout <name>' / 'agi mcp remove <name>' for local MCP servers (apps/cli/src/lib.rs:5368, 5384).
 - VS Code and Chrome: not available. The brief marks them n/a.
@@ -271,7 +271,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Disconnect a connector whose provider publishes no revocation endpoint.
   - Expected: Disconnect succeeds and a persistent warning names the provider or manage link.
 - **Confirmation on web**
-  1. Press Disconnect in Settings, Connectors on web and Desktop (Electron).
+  1. Press Disconnect in Settings, Plugins, Connectors on web and Desktop (Electron).
   - Expected: Required: a dialog naming what stops working. Current code sends the request at once, so this scenario is expected to fail until fixed.
 - **Tool use after disconnect**
   1. Disconnect a connector.

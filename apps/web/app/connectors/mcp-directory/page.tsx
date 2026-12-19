@@ -24,19 +24,21 @@ import { isConnectableNow, isFeatured } from '@/lib/connectors/directory/snapsho
 import { helpEntryPoint, helpHref } from '@/lib/support/help-entry-points';
 import { CLI_AVAILABILITY_NOTE } from '@/lib/surface-status';
 import { DirectoryRecordCard } from './DirectoryRecordCard';
+import { buildSettingsCustomConnectorHash } from '@/features/directory/routing';
+import { isDirectoryVisitorSignedIn } from './directory-visitor';
 import {
   BADGE_NOTE,
   BASE_PATH,
   COMMUNITY_VIEW,
   COMMUNITY_VIEW_NOTICE,
-  CONNECT_LABEL,
   CONNECTORS_RELEASE_NOTE,
   CONNECTORS_RELEASED,
   DEFAULT_VIEW_LINK_LABEL,
+  INDEX_BUILDING_COUNT_COPY,
   SHORT_LIST_COMMUNITY_LINK_LABEL,
   SHORT_LIST_NOTICE,
-  SIGN_IN_HREF,
   VIEW_PARAM,
+  connectCta,
 } from './directory-public';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
 import '@/features/marketing/components/pages/company/company.css';
@@ -69,6 +71,9 @@ const FEATURED_LABEL_ID = 'agi-mcp-directory-featured';
 const ALL_CONNECTORS_LABEL_ID = 'agi-mcp-directory-all';
 const CUSTOM_ROW_TITLE = 'Custom connector';
 const CUSTOM_ROW_SUBTITLE = 'Add any remote MCP server by its URL.';
+// A signed-in visitor goes straight to the custom connector form, inside Plugins.
+const CUSTOM_ROW_SUBTITLE_SIGNED_IN = 'Add any remote MCP server by its URL. Opens in Plugins.';
+const CUSTOM_CONNECTOR_FORM_HREF = `/chat${buildSettingsCustomConnectorHash()}`;
 const GROUP_LABEL_CLASS = 'text-sm font-medium text-muted-foreground';
 const GRID_CLASS = 'grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-3';
 const SEARCH_INPUT_ID = 'agi-mcp-directory-search';
@@ -110,6 +115,8 @@ function activeFilterSummary(search: string, category: string): string {
 
 export default async function McpDirectoryPage({ searchParams }: PageProps) {
   const params = await searchParams;
+  const signedIn = await isDirectoryVisitorSignedIn(BASE_PATH);
+  const cta = connectCta(signedIn);
   const searchText = firstValue(params[SEARCH_PARAM]);
   const search = searchText.toLowerCase();
   const category = firstValue(params[CATEGORY_PARAM]);
@@ -147,8 +154,16 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
           title="Find a connector for your work."
           lede={HERO_LEDE}
           ctas={[
-            { href: SIGN_IN_HREF, label: CONNECT_LABEL },
-            { href: SIGN_UP_HREF, label: CREATE_ACCOUNT_LABEL, variant: 'secondary' },
+            { href: cta.href, label: cta.label },
+            ...(signedIn
+              ? []
+              : [
+                  {
+                    href: SIGN_UP_HREF,
+                    label: CREATE_ACCOUNT_LABEL,
+                    variant: 'secondary' as const,
+                  },
+                ]),
             {
               href: 'https://modelcontextprotocol.io/registry/about',
               label: 'About the MCP registry',
@@ -164,9 +179,15 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
             </h2>
             <div role="status" aria-atomic="true">
               <Prose>
-                {total} {selected.length === 1 ? 'connector' : 'connectors'}
-                {view.bootstrapComplete ? '' : ' indexed so far'}
-                {truncated ? `, showing the first ${page.length.toLocaleString()}` : ''}
+                {view.records.length === 0 && !view.bootstrapComplete ? (
+                  INDEX_BUILDING_COUNT_COPY
+                ) : (
+                  <>
+                    {total} {selected.length === 1 ? 'connector' : 'connectors'}
+                    {view.bootstrapComplete ? '' : ' indexed so far'}
+                    {truncated ? `, showing the first ${page.length.toLocaleString()}` : ''}
+                  </>
+                )}
               </Prose>
             </div>
 
@@ -272,7 +293,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
 
             {CONNECTORS_RELEASED ? (
               <Link
-                href={SIGN_IN_HREF}
+                href={signedIn ? CUSTOM_CONNECTOR_FORM_HREF : cta.href}
                 className="agi-ds-card flex w-full items-center gap-3"
                 data-testid="mcp-directory-custom-row"
               >
@@ -286,7 +307,9 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
                   <span className="block text-sm font-medium text-foreground">
                     {CUSTOM_ROW_TITLE}
                   </span>
-                  <span className="block text-sm text-muted-foreground">{CUSTOM_ROW_SUBTITLE}</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {signedIn ? CUSTOM_ROW_SUBTITLE_SIGNED_IN : CUSTOM_ROW_SUBTITLE}
+                  </span>
                 </span>
               </Link>
             ) : null}
@@ -331,11 +354,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
             {truncated ? (
               <Prose>
                 Showing the first {page.length.toLocaleString()} of {total}. Search or choose a
-                category to narrow the list, or{' '}
-                <Link href={SIGN_IN_HREF} className="agi-ds-link">
-                  sign in
-                </Link>{' '}
-                to browse all of them.
+                category to narrow the list.
               </Prose>
             ) : null}
           </Stack>
@@ -351,10 +370,12 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
                 {BADGE_NOTE} {CUSTOM_CONNECTOR_NOTE}
               </Prose>
               <ButtonRow>
-                <Button href={SIGN_IN_HREF}>{CONNECT_LABEL}</Button>
-                <Button href={SIGN_UP_HREF} variant="secondary">
-                  {CREATE_ACCOUNT_LABEL}
-                </Button>
+                <Button href={cta.href}>{cta.label}</Button>
+                {signedIn ? null : (
+                  <Button href={SIGN_UP_HREF} variant="secondary">
+                    {CREATE_ACCOUNT_LABEL}
+                  </Button>
+                )}
                 <Button href={helpHref('connectors')} variant="secondary">
                   {helpEntryPoint('connectors').label}
                 </Button>

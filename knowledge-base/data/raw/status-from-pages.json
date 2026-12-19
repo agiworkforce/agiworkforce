@@ -1122,7 +1122,7 @@
             "app": "Desktop",
             "table_says": "built",
             "page_says": "partly built (Desktop is the same as Web)",
-            "quote": "Desktop: the same hosted web Settings > Appearance"
+            "quote": "Desktop: the same hosted web Settings > General > Appearance"
           },
           {
             "app": "Mobile",
@@ -1407,7 +1407,7 @@
             "app": "Desktop",
             "table_says": "built",
             "page_says": "partly built (Desktop is the same as Web)",
-            "quote": "Web (and Desktop): Settings > Appearance > Theme"
+            "quote": "Web (and Desktop): Settings > General > Appearance > Theme"
           },
           {
             "app": "CLI",
@@ -12035,7 +12035,7 @@
             "app": "Desktop",
             "table_says": "not built",
             "page_says": "partly built",
-            "quote": "Web and Desktop: Settings, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins"
+            "quote": "Web and Desktop: Settings, Plugins, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins"
           }
         ]
       },
@@ -23414,7 +23414,7 @@
             "app": "Web",
             "table_says": "does not apply",
             "page_says": "built",
-            "quote": "Web: Settings > Reflect; heading 'Reflect'"
+            "quote": "Web: Settings > Wellbeing > Reflect; heading 'Reflect'"
           },
           {
             "app": "Desktop",

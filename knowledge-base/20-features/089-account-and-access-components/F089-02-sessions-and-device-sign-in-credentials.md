@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings, Security section has the rows 'Active sessions' (links to Account) and 'Log out of all devices' (apps/web/features/settings/sections/SecuritySection.tsx).
+- Web: Settings, Account, Security section has the rows 'Active sessions' (links to Account) and 'Log out of all devices' (apps/web/features/settings/sections/SecuritySection.tsx).
 - Web: Settings, Account shows the session list; the Linked devices panel has buttons 'Rename' and 'Unlink' (apps/web/features/settings/components/LinkedDevicesPanel.tsx:321-356).
 - Desktop: Settings, Account tab, 'Active sessions' with 'Log out of all devices' (apps/desktop/src/features/settings/tabs/Account/CloudAccountControls.tsx:164-178).
 - Mobile: Account security screen, section 'Sessions' with 'Session timeout' and 'Log out of all devices' (apps/mobile/src/features/settings/account-security/index.tsx:679-754).

@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).
+- Web and Desktop: Settings, Account, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).
 - Mobile (Cloud mode): Settings, Account security. Rows 'Sign-in methods', 'Add or remove a sign-in method' (value 'Web') and 'Change password' or 'Set a password' (apps/mobile/src/features/settings/account-security/index.tsx:629-650 region).
 - CLI, VS Code, Chrome: no settings screen for this was found in the code opened.
 
