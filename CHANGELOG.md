@@ -17,6 +17,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 ### Fixed
 
 - A connector's permission summary no longer counts one permission twice when the provider lists it under two names.
+- An email draft card's Send stays disabled until To has a recipient, and says so on hover.
+- The "Send this email?" question no longer names the connector twice when the sending address is not known.
 
 ## [Unreleased, plan names and pricing page], 2026-12-12
 
