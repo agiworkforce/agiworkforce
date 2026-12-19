@@ -69,8 +69,9 @@ and need no demonstration.
 - **`gmail.send` left the submission.** The Gmail connect flow asks for `gmail.compose`, which
   already covers sending, and no flow in the app asks for `gmail.send`: the connect dialog and the
   reconnect link both send `gmail.readonly` and `gmail.compose` (authorize URLs read on
-  2026-12-19). The send-only consent flow shot 7 describes does not exist, and trying it found
-  `WEB-MAIL-CARD-RECONNECT-NO-ACTION-01` and `WEB-CONNECTOR-STEPUP-SCOPE-LIST-WRONG-01`. Google
+  2026-12-19). The send-only consent flow shot 7 describes does not exist, and trying it found an
+  email card with no way to reconnect (fixed in `35b20d4cd8`) and
+  `WEB-CONNECTOR-STEPUP-SCOPE-LIST-WRONG-01`. Google
   rejects a scope the video does not show, so `gmail.send` was removed from Data Access on
   2026-12-19 and its sentence taken out of the sensitive-scope justification. The submission now
   lists eleven scopes. The code no longer admits `gmail.send` either: the Gmail ceiling is
