@@ -93,6 +93,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   transitionCloudAgentRun: vi.fn(),
 }));
 vi.mock('@/lib/user-connector-tools', () => ({
+  getOperatorMappedConnectorIds: vi.fn(() => []),
   makeUserConnectorExecutor: vi.fn(),
   withUserConnectorMcpHandle: vi.fn(),
 }));

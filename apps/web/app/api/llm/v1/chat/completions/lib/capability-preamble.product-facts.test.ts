@@ -132,3 +132,38 @@ describe('the app a turn comes from', () => {
     }
   });
 });
+
+// WEB-CHAT-PRODUCT-FACTS-CONNECTOR-POLICY-01: the turn passes the apps this account may
+// connect, so the facts name none that its workspace blocks.
+describe('the apps an account may connect', () => {
+  const connectLine = (preamble: string) =>
+    preamble.split('\n').find((line) => line.startsWith('- Apps the user can connect now')) ?? '';
+  const turn = (connectableConnectorIds?: ReadonlySet<string>) =>
+    String(
+      buildCapabilityPreamble({
+        tools: [],
+        surface: 'web',
+        now: NOW,
+        promptSelection: select(34),
+        productCapabilities: ['canUseConnectors'],
+        conversation: ask('Which apps can I connect?'),
+        ...(connectableConnectorIds ? { connectableConnectorIds } : {}),
+      }),
+    );
+
+  it('names only the apps the account may connect when the turn passes them', () => {
+    const offered = connectLine(turn());
+    expect(offered).toMatch(/\bLinear\b/u);
+    expect(offered).toMatch(/\bNotion\b/u);
+
+    const allowed = connectLine(turn(new Set(['linear'])));
+    expect(allowed).toMatch(/\bLinear\b/u);
+    expect(allowed).not.toMatch(/\bNotion\b/u);
+  });
+
+  it('says connecting is not available when the account may connect none', () => {
+    const preamble = turn(new Set());
+    expect(connectLine(preamble)).toBe('');
+    expect(preamble).toContain('Connecting apps is not available here');
+  });
+});

@@ -298,6 +298,7 @@ import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
 import { readRouteAccessPolicy } from '@/lib/services/route-access-policy-service';
+import { connectableConnectorIdsForUser } from '@/lib/services/connector-policy-gate';
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
 import { modelPolicyRefusalInit } from '@/lib/services/model-policy-gate';
 import { resolveZeroDataRetentionPolicy } from '@/lib/services/organization-policy-gate';
@@ -619,6 +620,7 @@ import {
   buildCapabilityPreamble,
   chatSystemPromptDescribesPlanLimits,
   chatSystemPromptDescribesProductCapabilities,
+  chatSystemPromptCarriesProductFacts,
   chatSystemPromptDescribesSetup,
   extractToolNames,
   resolveChatSystemPrompt,
@@ -708,6 +710,7 @@ import {
   planIncludesConnectors,
 } from '@/lib/connectors/connector-capability';
 import { loadSelectedMcpContext, McpContextError } from '@/lib/connectors/mcp-context-service';
+import { offeredConnectorIds } from '@/lib/connectors/offered-connectors';
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
@@ -8235,6 +8238,26 @@ async function processAdmittedRequest(
       new Set(extractToolNames(callerToolFields.tools)),
     );
     managedToolInventoryVersion = toolInventory.__managedToolInventoryVersion;
+    const capabilityPromptSelection = {
+      variants: {
+        ...promptSelection.variants,
+        [CHAT_SYSTEM_PROMPT_ID]: managedToolInventoryVersion,
+      },
+    };
+    const connectableConnectorIds =
+      productCapabilities?.includes('canUseConnectors') === true &&
+      chatSystemPromptCarriesProductFacts(capabilityPromptSelection)
+        ? await scopedDbPromise.then(({ db, organizationId }) =>
+            connectableConnectorIdsForUser({
+              db,
+              userId,
+              organizationId,
+              request,
+              surface: chatSurface,
+              connectorIds: offeredConnectorIds(),
+            }),
+          )
+        : undefined;
     const timedCapabilityPreamble = buildCapabilityPreamble({
       tools: resolvedTools,
       includeToolInventory: false,
@@ -8249,6 +8272,7 @@ async function processAdmittedRequest(
         productCapabilities !== undefined &&
         productArtifactConnectors(subscription.plan_tier, productCapabilities),
       ...(productCapabilities ? { productCapabilities } : {}),
+      ...(connectableConnectorIds ? { connectableConnectorIds } : {}),
       ...(planLockedFeatures ? { planLockedFeatures } : {}),
       fileFormats: offeredFileFormats(textFilesOnlyTurn),
       conversation: {
@@ -8272,12 +8296,7 @@ async function processAdmittedRequest(
       sourceLinks: chatRequest[PAST_CHAT_LINKS_REQUEST_KEY] === true,
       writingCards: surfaceRendersWritingCards(chatSurface),
       artifactApps: surfacePublishesArtifactApps(chatSurface),
-      promptSelection: {
-        variants: {
-          ...promptSelection.variants,
-          [CHAT_SYSTEM_PROMPT_ID]: managedToolInventoryVersion,
-        },
-      },
+      promptSelection: capabilityPromptSelection,
       servingModel: servingModelFor(chatRequest.model, modelSelection),
       chatSetup: chatSetupFor({
         chatRequest,
