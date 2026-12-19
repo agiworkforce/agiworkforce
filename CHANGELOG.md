@@ -2,9 +2,21 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-19
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, Google connectors and plugin connector status], 2026-12-19
+
+### Changed
+
+- Gmail, Google Calendar, Google Drive and Google Contacts can be connected wherever the deployment has its Google app set up. Elsewhere they read "Needs setup", and the assistant says they are coming soon.
+- A plugin's page shows each connector it uses with its own state: Connect, "Needs setup" or "Coming soon". One connector that is not open no longer locks the whole list.
+- Gmail's own send, reply and forward, and Calendar event changes, ask for approval every time. Gmail, Drive and Calendar reads run without asking when reads are set to run on their own.
+
+### Fixed
+
+- A connector's permission summary no longer counts one permission twice when the provider lists it under two names.
 
 ## [Unreleased, plan names and pricing page], 2026-12-12
 

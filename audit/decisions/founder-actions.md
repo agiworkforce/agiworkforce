@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-12
+Last updated: 2026-12-19
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -97,6 +97,18 @@ Its undecided calls were answered on 2026-11-28 in
 - You decided on 2026-10-22 to keep every connector Coming soon for now. To release one: register its
   OAuth app (the three connector entries below), write the Gmail data rule (`founder-decisions.md`
   item 42), then approve flipping `CONNECTOR_RELEASE_STATE`.
+- 2026-12-19: you asked for the Google connectors to work first, through Google's own MCP servers,
+  then Slack and Microsoft. That answers item 42's transport question; Google now lists those
+  servers as generally available, and the data rule exists (`apps/web/lib/connectors/google-user-data.ts`
+  and the privacy policy's Google user data section). The selective release list now
+  includes `gmail`, `google-calendar`, `google-contacts` and `google-drive`. A released
+  connector is offered only where its provider app is configured, so production shows the four only
+  where the Google client is in the Production environment; setting it there is yours to ask for.
+- Action now: sign in to Google in the in-app browser so the local Gmail consent can finish, and to
+  the Google Cloud console so the project's MCP services, OAuth client and test users can be checked
+  (`docs/work/connectors-readiness/README.md`). Until Google verifies the app for the restricted
+  Gmail and Drive scopes it stays in Testing, limited to the test users you list
+  (`docs/development/connectors-setup.md`, step 5).
 - Rows waiting on it: DEF-0723, DEF-0743, DEF-0767, DEF-1240, DEF-1920, DEF-2027, DEF-2054, DEF-2074,
   DEF-2083, DEF-2137, DEF-2141, DEF-2166, DEF-3236, DEF-3240, DEF-3262, DEF-3342.
 

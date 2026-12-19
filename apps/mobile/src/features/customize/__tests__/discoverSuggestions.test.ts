@@ -74,7 +74,7 @@ describe('discover groups', () => {
   it('keeps a connector that is not released out of both groups', () => {
     const groups = buildDiscoverGroups(
       sources({
-        listings: [listing('gmail', { featured: true }), listing('mystery-server')],
+        listings: [listing('slack', { featured: true }), listing('mystery-server')],
       }),
     );
     expect(groups).toEqual({ everyday: [], business: [] });
