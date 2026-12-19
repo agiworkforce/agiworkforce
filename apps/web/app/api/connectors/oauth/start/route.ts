@@ -18,6 +18,7 @@ import { logger } from '@/lib/logger';
 import { withPrivateNoStore } from '@/lib/private-cache-policy';
 import { withRateLimit } from '@/lib/rate-limit';
 import {
+  authorizationRequestScopes,
   buildAuthorizationUrl,
   getConnectorOAuthProvider,
   getConnectorOAuthRedirectUri,
@@ -317,8 +318,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   // carried over silently, so the widening is named and consent is asked again.
   const accounts = await listConnectorAccounts(userId, connectorId);
   const grantedScopes = accounts.flatMap((account) => account.grantedScopes);
-  const escalation = scopeEscalation(connectorId, grantedScopes, provider.scopes);
-  const requestedScopes = provider.scopes.filter((scope) => !escalation.refused.includes(scope));
+  const requestScopes = authorizationRequestScopes(provider);
+  const escalation = scopeEscalation(connectorId, grantedScopes, requestScopes);
+  const requestedScopes = requestScopes.filter((scope) => !escalation.refused.includes(scope));
   const needsReconsent = accounts.length > 0 && escalation.escalated;
   if (escalation.refused.length > 0) {
     logger.warn(
