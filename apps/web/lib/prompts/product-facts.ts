@@ -51,6 +51,13 @@ export interface ProductFactInput {
    * reply), so no line claims what the account can or cannot connect.
    */
   readonly connectorAccess: ProductConnectorAccess;
+  /**
+   * The connectors this account could connect on this turn, from
+   * `connectableConnectorIdsForUser`: the workspace allow and block list, an unconfirmed
+   * email and the kill switch. A connector the deployment offers but the account may not
+   * connect is then neither connectable nor coming soon. Absent, the deployment's offer is used.
+   */
+  readonly connectableConnectorIds?: ReadonlySet<string>;
 }
 
 /** Each app is the product name of one surface the release registry tracks. */
@@ -133,13 +140,20 @@ export function productFactValues(
 
   const nameOf = (id: string): string =>
     targets.find((target) => target.connectorId === id)?.name ?? caseTokens(id);
-  const connectable = allReleased
-    ? []
-    : uniqueSorted(
-        [...targets.map((target) => target.connectorId), ...releasedIds]
-          .filter((id) => isConnectorReleased(id))
-          .map(nameOf),
-      );
+  const accountAllows = (id: string): boolean =>
+    input.connectableConnectorIds === undefined || input.connectableConnectorIds.has(id);
+  const connectable =
+    allReleased && input.connectableConnectorIds === undefined
+      ? []
+      : uniqueSorted(
+          [
+            ...targets.map((target) => target.connectorId),
+            ...releasedIds,
+            ...(allReleased ? [...(input.connectableConnectorIds ?? [])] : []),
+          ]
+            .filter((id) => (allReleased || isConnectorReleased(id)) && accountAllows(id))
+            .map(nameOf),
+        );
   const comingSoon = uniqueSorted(
     targets
       .filter((target) => !isConnectorReleased(target.connectorId))
@@ -158,11 +172,12 @@ export function productFactValues(
       ['free', ...SELF_SERVE_PAID_PLAN_TIERS].map((tier) => getBillingPlanPricing(tier).label),
     ),
   ];
-  const connectableLine = allReleased
-    ? `every app listed in ${connectorsPaneOf(groups)}`
-    : connectable.length > 0
-      ? listed(connectable)
-      : undefined;
+  const connectableLine =
+    allReleased && input.connectableConnectorIds === undefined
+      ? `every app listed in ${connectorsPaneOf(groups)}`
+      : connectable.length > 0
+        ? listed(connectable)
+        : undefined;
 
   return {
     productNames: listed(appsNow),

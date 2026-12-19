@@ -216,6 +216,53 @@ export async function evaluateConnectorPolicyForUser(
   );
 }
 
+/**
+ * Which of these connectors the member could connect right now, by the same rules as
+ * `evaluateConnectorPolicyForUser` but with one email check, one plan read, one kill-switch read
+ * and one workspace policy read for the whole list, so a chat turn can say which apps connect now
+ * without a refusal waiting at the connect step. Any read that fails answers none, the safe side.
+ */
+export async function connectableConnectorIdsForUser(
+  params: WorkspacePolicyAsk & { surface?: string | null; connectorIds: readonly string[] },
+): Promise<Set<string>> {
+  const none = new Set<string>();
+  const candidates = params.connectorIds.filter(
+    (connectorId) => connectorsReleased() || connectorReleased(connectorId),
+  );
+  if (candidates.length === 0 || !params.userId) return none;
+  try {
+    if (await unconfirmedEmailRefusal(params.userId)) return none;
+    const organizationId =
+      params.organizationId === undefined
+        ? await resolveActiveOrganizationId(params.db, params.userId, params.request)
+        : params.organizationId;
+    const planTier = await resolveEntitledPlanTier(params.db, params.userId);
+    if (!planIncludesConnectors(planTier)) return none;
+    const switchOpen = await connectorsAllowedWithoutRequest({
+      userId: params.userId,
+      organizationId,
+      planTier,
+      surface: params.surface ?? null,
+      connectorId: candidates[0] ?? null,
+    });
+    if (!switchOpen) return none;
+    const policy = organizationId ? await readConnectorPolicy(params.db, organizationId) : null;
+    return new Set(
+      policy
+        ? candidates.filter(
+            (connectorId) => evaluateConnectorAccess(policy, { connectorId }).allowed,
+          )
+        : candidates,
+    );
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : String(error), userId: params.userId },
+      '[connector-policy] connectable connectors unreadable; none reported',
+    );
+    return none;
+  }
+}
+
 /** `pluginKey` may list every alias of one plugin, such as its directory id and slug. */
 export async function evaluatePluginPolicyForUser(
   params: WorkspacePolicyAsk & { pluginKey: string | readonly string[] },

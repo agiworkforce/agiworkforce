@@ -5,11 +5,11 @@ import { connectorReleased } from '@agiworkforce/types';
 import type { OAuthServerInfo } from '@modelcontextprotocol/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type McpClientModule = typeof import('@modelcontextprotocol/client');
+
 const discovery = vi.hoisted(() => ({
   byMcpUrl: new Map<string, unknown>(),
 }));
-
-type McpClientModule = typeof import('@modelcontextprotocol/client');
 
 type LoggerModule = typeof import('@/lib/logger');
 

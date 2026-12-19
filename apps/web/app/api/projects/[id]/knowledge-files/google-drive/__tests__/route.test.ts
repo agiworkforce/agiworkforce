@@ -9,6 +9,10 @@ import { getBillingPlanPricing, getPlanMaxAttachmentBytes } from '@agiworkforce/
 
 const connectorRelease = vi.hoisted(() => ({ released: true }));
 const mockAdmitAttachmentUpload = vi.hoisted(() => vi.fn(async (_input: unknown) => undefined));
+const memberPolicy = vi.hoisted(() => ({ assert: vi.fn(async (): Promise<void> => undefined) }));
+vi.mock('@/lib/connectors/member-connector-policy', () => ({
+  assertMemberConnectorAllowed: memberPolicy.assert,
+}));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   resolveEntitledPlanTier: vi.fn(async () => 'premium'),

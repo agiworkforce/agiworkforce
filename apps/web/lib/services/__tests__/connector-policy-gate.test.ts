@@ -55,6 +55,7 @@ vi.mock('@/lib/services/entitlement-resolution', () => ({
 import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
 
 import {
+  connectableConnectorIdsForUser,
   evaluateConnectorPolicyForUser,
   evaluatePluginPolicyForUser,
 } from '../connector-policy-gate';
@@ -394,5 +395,43 @@ describe('evaluateConnectorPolicyForUser while connectors are coming soon', () =
     });
 
     expect(decision.allowed).toBe(true);
+  });
+});
+
+// WEB-CHAT-PRODUCT-FACTS-CONNECTOR-POLICY-01
+describe('connectableConnectorIdsForUser', () => {
+  beforeEach(() => {
+    readPrimaryEmailState.mockResolvedValue({ confirmed: true });
+    resolveEntitledPlanTier.mockResolvedValue('premium');
+    connectorsAllowed.mockResolvedValue(true);
+    readConnectorPolicy.mockResolvedValue(null);
+  });
+
+  it('keeps only the connectors the workspace policy allows, reading it once', async () => {
+    readConnectorPolicy.mockResolvedValue(policy({ blockedConnectors: ['linear'] }));
+
+    const allowed = await connectableConnectorIdsForUser({
+      db,
+      userId: USER,
+      organizationId: ORG,
+      connectorIds: ['linear', 'notion'],
+    });
+
+    expect([...allowed]).toEqual(['notion']);
+    expect(readConnectorPolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers none for an unconfirmed email, a closed kill switch or an unreadable policy', async () => {
+    readPrimaryEmailState.mockResolvedValueOnce({ confirmed: false });
+    const ask = { db, userId: USER, organizationId: ORG, connectorIds: ['notion'] };
+    expect((await connectableConnectorIdsForUser(ask)).size).toBe(0);
+
+    connectorsAllowed.mockResolvedValueOnce(false);
+    expect((await connectableConnectorIdsForUser(ask)).size).toBe(0);
+
+    readConnectorPolicy.mockRejectedValueOnce(new Error('database down'));
+    expect((await connectableConnectorIdsForUser(ask)).size).toBe(0);
+
+    expect([...(await connectableConnectorIdsForUser(ask))]).toEqual(['notion']);
   });
 });

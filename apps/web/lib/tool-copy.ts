@@ -332,7 +332,7 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
   agi_reconnect: {
     label: 'Offer to reconnect an app',
     description:
-      'Shows you a button to reconnect a connected app whose sign-in expired or was revoked. None of its tools run until you reconnect it.',
+      'Shows you a button to reconnect a connected app whose sign-in expired, was revoked or lacks a permission an action needs, or explains that this app does not ask for that permission.',
   },
   browser_list_tabs: {
     label: 'List your Chrome tabs',
