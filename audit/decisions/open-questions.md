@@ -306,3 +306,17 @@ Founder business decisions:
     (B) start a turn when a result arrives, within the person's plan and with a
     notification, at the cost of model spend the person did not ask for in that
     moment.
+
+42. **Google data that arrives through another vendor's connector.** Notion's
+    hosted MCP server documents that `notion-fetch` opens results from a
+    workspace's connected sources, Gmail and Google Drive among them, by id or
+    address, through that person's own Notion connection
+    (developers.notion.com, tools reference, read 2026-12-20). Such content
+    reaches a turn under the `notion` connector id, so the rules keyed on
+    Google connector ids (Code Mode's exclusion, the Google-routed turn hold in
+    `docs/security/security.md`) do not see it. The data is fetched under
+    Notion's integration and Notion's Google verification, not this product's
+    Google OAuth client. Options: (A) treat it as the vendor's data, today's
+    behaviour, with `notion-fetch` already asking once outside content and a
+    private source are in reach; (B) apply the Google user data handling to any
+    connector result whose source the vendor labels as Gmail or Drive.
