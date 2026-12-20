@@ -27708,8 +27708,8 @@
               "where": "apps/web/features/chat/components/messages/MessageBubble.tsx:2273-2282 (compare the share fallback at 2284-2304)"
             },
             {
-              "what": "An expired shared conversation returns the global not-found page. The published-artifact page avoids the global not-found page for the same reason, because it misdescribes the cause to the recipient.",
-              "where": "apps/web/app/share/[token]/page.tsx:107-111 versus apps/web/app/shared-artifact/[token]/page.tsx:64-70 (comment and UnavailableArtifact)"
+              "what": "An expired, revoked or missing shared conversation shows the share route's own not-found page ('Shared conversation unavailable'), not the global one, as the published-artifact page does with its own unavailable page.",
+              "where": "apps/web/app/share/[token]/not-found.tsx and apps/web/features/chat/components/share/ExpiredShareBanner.tsx; compare apps/web/app/shared-artifact/[token]/page.tsx (UnavailableArtifact)"
             },
             {
               "what": "Brief citations drifted from the code. Examples: request-processor.ts:4439 is image URL validation, not code execution (the execution gate is at 2292-2312, 5196-5236 and 6417-6421); WebChatPage.tsx:888 is message delete; ArtifactsPanel.tsx:383 is the popstate listener's neighbour (the listener is at 638); layout.tsx:154/163/164 are the banner, script and noscript at 144-157.",
@@ -43738,7 +43738,7 @@
               ],
               "how_it_should_work": [
                 "An invalid token, a missing or non-public share, or a share that is not found returns not-found.",
-                "An expired share shows an expired notice, and the copy step is refused with a 410 response.",
+                "An expired or revoked share shows the not-found page and the copy step is refused with a 404 response, the same as a missing link, so a link a legal hold keeps cannot be told from a deleted one.",
                 "Copy step: a new conversation is created with the shared title and model. If the model is rejected, it retries without the model. Messages are copied in batches of 200. Messages longer than 100,000 characters are refused.",
                 "If copying fails part way, the new conversation is deleted; if the delete fails, the user is told a partial copy may remain.",
                 "Organisation-visible shares are read through the signed-in, row-security path, and show Shared by <name>.",
@@ -43865,7 +43865,7 @@
             },
             {
               "step": "Fetch the share as JSON for the copy step",
-              "detail": "The API returns the share with a 410 response when the link has expired, a 404 when it is missing, and a rate limit on the share-view bucket.",
+              "detail": "The API returns the share, answers 404 for an expired or revoked link exactly as for a missing one, and applies a rate limit on the share-view bucket.",
               "code": [
                 "apps/web/app/api/share/[token]/route.ts:60-80"
               ]
@@ -43928,7 +43928,7 @@
             },
             {
               "path": "apps/web/app/api/share/[token]/route.ts",
-              "role": "JSON API for a share; returns 410 when expired and a rate limit on share-view."
+              "role": "JSON API for a share; answers 404 for an expired or revoked link, the same as a missing one, and applies a rate limit on share-view."
             },
             {
               "path": "apps/web/app/gallery/GalleryClient.tsx",
@@ -43997,7 +43997,7 @@
             },
             {
               "name": "Share expiry",
-              "effect": "Expired shares show an expired notice and return 410.",
+              "effect": "An expired or revoked share shows the not-found page and answers 404, the same as a missing link; no reader shows an expired notice.",
               "where": "apps/web/app/api/share/[token]/route.ts:70-80; apps/web/app/share/[token]/page.tsx:78-80"
             },
             {

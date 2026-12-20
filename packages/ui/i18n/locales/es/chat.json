@@ -703,6 +703,10 @@
     "textOnlyModel": "Este modelo solo admite texto. Elige Free Auto para adjuntarlo como archivo.",
     "attach": "Adjuntar como archivo",
     "discard": "Descartar este texto pegado",
-    "noRoom": "Este mensaje no tiene espacio para otro archivo. Quita uno y luego adjúntalo."
+    "noRoom": "Este mensaje no tiene espacio para otro archivo. Quita uno y luego adjúntalo.",
+    "keptAsTextWithReason": "{{reason}} Lo que pegaste se quedó en tu mensaje como texto."
+  },
+  "library": {
+    "unsafeFileAddress": "Este archivo está guardado en una dirección que la biblioteca no puede abrir."
   }
 }

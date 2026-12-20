@@ -21674,7 +21674,7 @@
 {"id": "GAP-F090-06-04", "type": "gap", "title": "Export of message body text does not strip expiring links.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F090-07-01", "type": "gap", "title": "Tauri desktop share client omits conversation_id and the server requires it", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F090-07-02", "type": "gap", "title": "Mobile and Chrome cannot choose expiry or audience, cannot update a link", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F090-07-03", "type": "gap", "title": "No purge of expired shared_sessions rows found", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F090-07-03", "type": "gap", "title": "An operator takedown, the deletion of a custom agent and the workspace retention sweep delete shared copies without asking whether a legal hold covers the owner", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F090-07-04", "type": "gap", "title": "Brief says 'expiry is set in days'; code limits the choice to 1/7/30", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F090-07-05", "type": "gap", "title": "CLI and VS Code have no create or visibility control", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F090-08-01", "type": "gap", "title": "Cloud resume replay exists on Web, Desktop, Mobile and CLI only; VS Code and Chrome parse envelopes but no replay found", "path": "80-gaps/gaps.jsonl"}
@@ -22421,7 +22421,7 @@
 {"id": "GAP-F107-07-PARTLY", "type": "gap", "title": "Shared chats: read, copy into my account, and attribution: partly built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F107-07-01", "type": "gap", "title": "Brief says mobile remix is missing; code has Continue in a new chat but only text and title.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F107-07-02", "type": "gap", "title": "Public shares show no sharer name and no lineage.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F107-07-03", "type": "gap", "title": "No expired notice on /share itself.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F107-07-03", "type": "gap", "title": "/share shows one not-found page for an expired, revoked or missing link.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F107-07-04", "type": "gap", "title": "CLI has no way to view or copy a share.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F107-07-05", "type": "gap", "title": "No offline, cancel or timeout handling on web copy.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F107-08-NOTBUILT", "type": "gap", "title": "Comments, blocking and muting: not built on Web, Desktop, Mobile", "path": "80-gaps/gaps.jsonl"}
@@ -22798,7 +22798,7 @@
 {"id": "GAP-AREA067-LW04", "type": "gap", "title": "The GitHub webhook answers 'queued' before the cloud switch and beta are checked; a user gets a queued reply even when the task will not run in a deployment without the switch.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA068-LW04", "type": "gap", "title": "Approval listing (GET) has no cloud-switch check, while approval decisions (POST) do. A listed approval can be shown and then refused.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA069-LW05", "type": "gap", "title": "Copy of a message has no failure handling. If the clipboard write is refused, the promise rejects and the person sees no message. The share fallback in the same file does handle failure.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA069-LW06", "type": "gap", "title": "An expired shared conversation returns the global not-found page. The published-artifact page avoids the global not-found page for the same reason, because it misdescribes the cause to the recipient.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA069-LW06", "type": "gap", "title": "An expired, revoked or missing shared conversation shows the share route's own not-found page ('Shared conversation unavailable'), not the global one, as the published-artifact page does with its own unavailable page.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA070-LW05", "type": "gap", "title": "Update channel: the feed URL is built from the architecture and version only, with no channel choice.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA071-LW07", "type": "gap", "title": "On older Android, the voice button returns silently when on-device speech is not available and the local mode check fails. The person gets no message.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA071-LW08", "type": "gap", "title": "Clear cache has no error handling. A failed delete is an unhandled promise error, and the total is then reset to zero anyway.", "path": "80-gaps/gaps.jsonl"}
@@ -23489,7 +23489,7 @@
 {"id": "GAP-CAP-notifications-30", "type": "gap", "title": "Mobile notification settings and OS permission: Code and research switches appear only when the server announces them.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-01", "type": "gap", "title": "Share a chat as a public snapshot link: Links always expire within 30 days, while both leaders' links last until unshared. CLI cannot create a link. Behaviour for Local chats not established.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-02", "type": "gap", "title": "Update a shared snapshot: None known on web. Whether workspace links can stay live like ChatGPT's is not established.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-sharing-and-collaboration-03", "type": "gap", "title": "Revoke a link and manage all shared links: Code audit web-D P2: expired links keep a full stored copy and Revoke all leaves copies behind (apps/web/app/api/share/route.ts:818). Revoke dialog is translucent (seen defect).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-sharing-and-collaboration-03", "type": "gap", "title": "Revoke a link and manage all shared links: Code audit web-D P2 (expired links kept a full stored copy and Revoke all left copies behind) is fixed in code: a nightly sweep empties expired copies and removes them 30 days after expiry, and Revoke all deletes expired rows too, apart from copies a legal", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-04", "type": "gap", "title": "Share a chat with specific people by email: No named-person chat share on any app.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-05", "type": "gap", "title": "Share a chat with the whole workspace: Code audit web-D P2: a workspace with Public sharing off cannot share a chat even to its own members. Needs a workspace.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-sharing-and-collaboration-06", "type": "gap", "title": "What a shared chat hides: Shared page renders markdown as literal text (seen defect).", "path": "80-gaps/gaps.jsonl"}
@@ -24672,7 +24672,7 @@
 {"id": "DEF-023", "type": "gap", "title": "The no-sales-before-2027 decision is enforced only by a runtime flag and access codes, so any code holder can buy a subscription today.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-024", "type": "gap", "title": "Plan-scaled rate limits never receive the caller's plan, so every paid plan is held to the base (Free) per-minute ceiling.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-025", "type": "gap", "title": "The default 4 MiB API body ceiling refuses image edits and dictations that the routes and contracts say they accept, so larger photos and longer recordings fail with 413.", "path": "80-gaps/gaps.jsonl"}
-{"id": "DEF-026", "type": "gap", "title": "Expired share links keep a full copy of the conversation forever, and Revoke all leaves those copies behind.", "path": "80-gaps/gaps.jsonl"}
+{"id": "DEF-026", "type": "gap", "title": "Expired share links stay in the owner's Shared links list until they are removed 30 days after expiry. Fixed in code on 2026-12-19: they no longer keep a full copy forever, and Revoke all no longer leaves copies behind.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-027", "type": "gap", "title": "A workspace with Public sharing off cannot share a chat even with its own members, because every link must first be created as a public link.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-028", "type": "gap", "title": "A suspended or pending-deletion owner's content goes dark on public links but stays readable and runnable through invited and workspace links.", "path": "80-gaps/gaps.jsonl"}
 {"id": "DEF-029", "type": "gap", "title": "Scheduled tasks and Code sessions keep working after the account loses the plan that includes them.", "path": "80-gaps/gaps.jsonl"}

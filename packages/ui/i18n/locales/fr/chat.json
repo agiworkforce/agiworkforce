@@ -703,6 +703,10 @@
     "textOnlyModel": "Ce modèle n’accepte que du texte. Choisissez Free Auto pour le joindre en tant que fichier.",
     "attach": "Joindre en tant que fichier",
     "discard": "Supprimer ce texte collé",
-    "noRoom": "Ce message n’a plus de place pour un autre fichier. Retirez-en un, puis joignez-le."
+    "noRoom": "Ce message n’a plus de place pour un autre fichier. Retirez-en un, puis joignez-le.",
+    "keptAsTextWithReason": "{{reason}} Le contenu collé est resté dans votre message sous forme de texte."
+  },
+  "library": {
+    "unsafeFileAddress": "Ce fichier est enregistré à une adresse que la bibliothèque ne peut pas ouvrir."
   }
 }

@@ -61284,7 +61284,7 @@
     "Revoke link",
     "S85.19"
    ],
-   "description": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record so the link stops working.",
+   "description": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record, or expires it when a legal hold covers the copy, so the link stops working.",
    "area": "85",
    "area_title": "Personalization and data settings",
    "implementation": {

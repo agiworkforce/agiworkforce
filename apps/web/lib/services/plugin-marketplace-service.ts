@@ -592,9 +592,8 @@ export async function fetchMarketplaceManifest(
         error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
       );
     }
-    throw new PluginMarketplaceValidationError([
-      error instanceof Error ? error.message : 'The marketplace manifest is not valid.',
-    ]);
+    if (error instanceof PluginMarketplaceValidationError) throw error;
+    throw new PluginMarketplaceValidationError(['The marketplace manifest is not valid.']);
   }
   for (const plugin of manifest.plugins) manifestPluginDependencies(plugin);
 
@@ -914,6 +913,21 @@ export async function registerMarketplaceSource(
   return summary;
 }
 
+const MARKETPLACE_REFRESH_FAILED = 'Marketplace refresh failed. Try again later.';
+const MAX_STORED_REFRESH_FAILURE_LENGTH = 1_000;
+
+/**
+ * `last_error` reaches the source owner on every surface, so it holds only a
+ * sentence this service wrote about the repository or its manifest. Network,
+ * database and driver text stays in the log.
+ */
+function storedRefreshFailure(error: unknown): string {
+  return error instanceof PluginMarketplaceValidationError ||
+    error instanceof PluginMarketplaceFetchError
+    ? error.message.slice(0, MAX_STORED_REFRESH_FAILURE_LENGTH)
+    : MARKETPLACE_REFRESH_FAILED;
+}
+
 export async function refreshMarketplaceSource(
   db: DatabaseAdapter,
   userId: string,
@@ -969,7 +983,6 @@ export async function refreshMarketplaceSource(
       });
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Marketplace refresh failed.';
     logger.warn(
       { userId, sourceId, error },
       'Plugin marketplace refresh failed; keeping last-known-good cache',
@@ -978,7 +991,7 @@ export async function refreshMarketplaceSource(
       `update public.plugin_marketplace_sources
           set status = 'error', last_error = $2, updated_at = now()
         where id = $1`,
-      [sourceId, message.slice(0, 1_000)],
+      [sourceId, storedRefreshFailure(error)],
     );
   }
 

@@ -703,6 +703,10 @@
     "textOnlyModel": "Este modelo aceita apenas texto. Escolha Free Auto para anexá-lo como arquivo.",
     "attach": "Anexar como arquivo",
     "discard": "Descartar este texto colado",
-    "noRoom": "Esta mensagem não tem espaço para outro arquivo. Remova um e depois anexe-o."
+    "noRoom": "Esta mensagem não tem espaço para outro arquivo. Remova um e depois anexe-o.",
+    "keptAsTextWithReason": "{{reason}} O conteúdo colado ficou na sua mensagem como texto."
+  },
+  "library": {
+    "unsafeFileAddress": "Este arquivo está salvo em um endereço que a biblioteca não consegue abrir."
   }
 }

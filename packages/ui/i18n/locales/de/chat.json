@@ -703,6 +703,10 @@
     "textOnlyModel": "Dieses Modell verarbeitet nur Text. Wählen Sie Free Auto, um ihn als Datei anzuhängen.",
     "attach": "Als Datei anhängen",
     "discard": "Eingefügten Text verwerfen",
-    "noRoom": "Diese Nachricht hat keinen Platz für eine weitere Datei. Entfernen Sie eine und hängen Sie den Text dann an."
+    "noRoom": "Diese Nachricht hat keinen Platz für eine weitere Datei. Entfernen Sie eine und hängen Sie den Text dann an.",
+    "keptAsTextWithReason": "{{reason}} Der eingefügte Inhalt bleibt als Text in Ihrer Nachricht."
+  },
+  "library": {
+    "unsafeFileAddress": "Diese Datei ist unter einer Adresse gespeichert, die die Bibliothek nicht öffnen kann."
   }
 }

@@ -192,7 +192,11 @@ describe('the sandbox executor streams a file into the workspace', () => {
 
     expect(filesRemove).toHaveBeenNthCalledWith(1, '/home/user/big.bin');
     expect(removed).toEqual({ ok: true, output: 'Removed /home/user/big.bin' });
-    expect(missing).toEqual({ ok: false, output: '', error: 'not found' });
+    expect(missing).toEqual({
+      ok: false,
+      output: '',
+      error: 'The sandbox could not complete this step.',
+    });
   });
 
   it('bounds a removal by the caller deadline', async () => {
@@ -232,7 +236,11 @@ describe('the sandbox executor streams a file into the workspace', () => {
       signal: new AbortController().signal,
     });
 
-    expect(result).toEqual({ ok: false, output: '', error: 'connection reset' });
+    expect(result).toEqual({
+      ok: false,
+      output: '',
+      error: 'The sandbox could not complete this step.',
+    });
   });
 
   it('remembers staged files for the conversation sandbox and loads them on the next turn', async () => {

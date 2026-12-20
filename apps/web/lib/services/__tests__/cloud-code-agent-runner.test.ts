@@ -1,5 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+type LoggerModule = typeof import('@/lib/logger');
+
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+
 import type { E2BExecutor } from '@/lib/e2b/types';
+import { logger } from '@/lib/logger';
 import { createCloudCodeToolRunner } from '../cloud-code-agent-runner';
 import { CLOUD_CODE_COMMAND_DEADLINE_MS } from '@/lib/deadline-policy';
 
@@ -20,6 +29,54 @@ function executorStub(overrides: Partial<E2BExecutor> = {}): E2BExecutor {
     ...overrides,
   } as unknown as E2BExecutor;
 }
+
+// An SDK or transport failure, not command output: it names the sandbox, the
+// API host and a credential, none of which belong in the Code transcript.
+// Built at run time so no credential-shaped literal sits in the source.
+const INSTALLATION_TOKEN = `ghs_${'a'.repeat(36)}`;
+const SDK_FAILURE = `SandboxError: 502 from https://user:${INSTALLATION_TOKEN}@api.e2b.dev/sandboxes/sbx-123`;
+const SANDBOX_TOOL_FAILURE = 'The sandbox could not run this tool. Try again in a moment.';
+
+function expectLoggedWithoutSecret(tool: string): void {
+  expect(logger.warn).toHaveBeenCalledWith(
+    expect.objectContaining({ sessionId: 'session-1', tool }),
+    expect.any(String),
+  );
+  const logged = JSON.stringify(vi.mocked(logger.warn).mock.calls.at(-1)?.[0]);
+  expect(logged).toContain('api.e2b.dev');
+  expect(logged).not.toContain(INSTALLATION_TOKEN);
+}
+
+describe('a sandbox that throws instead of answering', () => {
+  beforeEach(() => {
+    vi.mocked(logger.warn).mockClear();
+  });
+
+  it('shows a fixed line, not the SDK text, when reading a file throws', async () => {
+    const executor = executorStub({
+      readFileBytes: vi.fn(async () => {
+        throw new Error(SDK_FAILURE);
+      }),
+    });
+    const runner = createCloudCodeToolRunner(executor, '/workspace', { sessionId: 'session-1' });
+    expect(await runner.readFile('src/index.ts')).toEqual({
+      output: SANDBOX_TOOL_FAILURE,
+      isError: true,
+    });
+    expectLoggedWithoutSecret('readFile');
+  });
+
+  it('shows a fixed line, not the SDK text, when listing files throws', async () => {
+    const executor = executorStub({
+      listFiles: vi.fn(async () => {
+        throw new Error(SDK_FAILURE);
+      }),
+    });
+    const runner = createCloudCodeToolRunner(executor, '/workspace', { sessionId: 'session-1' });
+    expect(await runner.listFiles('src')).toEqual({ output: SANDBOX_TOOL_FAILURE, isError: true });
+    expectLoggedWithoutSecret('listFiles');
+  });
+});
 
 describe('createCloudCodeToolRunner path safety', () => {
   it.each([
@@ -148,16 +205,16 @@ describe('createCloudCodeToolRunner command execution', () => {
     expect(call?.cwd).toBe('/workspace/repo');
   });
 
-  it('turns a thrown sandbox error into a tool error instead of failing the turn', async () => {
+  it('turns a thrown sandbox error into a fixed tool error, with the raw text only in the log', async () => {
     const executor = executorStub({
       runCommand: vi.fn(async () => {
-        throw new Error('sandbox died');
+        throw new Error(SDK_FAILURE);
       }),
     });
-    const runner = createCloudCodeToolRunner(executor, '/workspace');
+    const runner = createCloudCodeToolRunner(executor, '/workspace', { sessionId: 'session-1' });
     const result = await runner.runCommand('ls', CLOUD_CODE_COMMAND_DEADLINE_MS);
-    expect(result.isError).toBe(true);
-    expect(result.output).toContain('sandbox died');
+    expect(result).toEqual({ output: SANDBOX_TOOL_FAILURE, isError: true });
+    expectLoggedWithoutSecret('runCommand');
   });
 
   it('reports honestly when the sandbox cannot run commands at all', async () => {

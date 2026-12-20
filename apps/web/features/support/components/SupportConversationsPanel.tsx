@@ -6,7 +6,7 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { useSupportConversations } from '../hooks/useSupportConversations';
 import { describeSupportFailure } from '../lib/conversation-client';
 import { hasUnseenActivity } from '../lib/last-seen';
-import { openSupportMessenger } from '../lib/messenger-store';
+import { openSupportMessenger, useMessengerAccountEpoch } from '../lib/messenger-store';
 import { ACCESSIBILITY_CATEGORY } from '../lib/categories';
 
 const ROW_CLASS =
@@ -16,12 +16,7 @@ const PRIMARY_BUTTON_CLASS =
 const GHOST_BUTTON_CLASS =
   'inline-flex min-h-9 items-center justify-center rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted';
 
-/**
- * Settings, Help: the customer's support conversations and a way to start one.
- * Each opens in the support messenger; settings closes first, so the messenger
- * is not behind the settings dialog's backdrop.
- */
-export function SupportConversationsPanel() {
+function SupportConversations() {
   const { closeSettings } = useSettingsModal();
   const list = useSupportConversations(true);
 
@@ -143,4 +138,15 @@ export function SupportConversationsPanel() {
       </div>
     </section>
   );
+}
+
+/**
+ * Settings, Help: the customer's support conversations and a way to start one.
+ * Each opens in the support messenger; settings closes first, so the messenger
+ * is not behind the settings dialog's backdrop. The list starts again when the
+ * signed-in account changes: the rows it holds belong to the account that left.
+ */
+export function SupportConversationsPanel() {
+  const account = useMessengerAccountEpoch();
+  return <SupportConversations key={account} />;
 }

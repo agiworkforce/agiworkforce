@@ -64,11 +64,9 @@ import {
   restoreUnsentComposerHandover,
 } from '@/features/chat/components/Composer/composer-scope-handover';
 import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-chat-defaults';
+import { projectComposerScope } from '@/features/projects/lib/project-chat-defaults';
 
 type Tab = 'chats' | 'artifacts' | 'work' | 'sources' | 'scheduled';
-
-/** The project page composer keeps its own mode and tools, apart from the home composer's. */
-const projectComposerScope = (projectId: string): string => `project-new-chat:${projectId}`;
 
 const TAB_ORDER: readonly Tab[] = ['chats', 'artifacts', 'work', 'sources', 'scheduled'];
 

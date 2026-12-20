@@ -3,10 +3,12 @@ import 'server-only';
 import {
   GitHubPullRequestError,
   createGitHubPullRequest,
+  describeGitHubTokenFailure,
   findOpenGitHubPullRequest,
   getGitHubPullRequestStatus,
   getInstallationAccessToken,
   type GitHubChecksState,
+  type GitHubTokenScope,
 } from '@/lib/github-app';
 import { GitHubWriteAccessError, assertRepositoryIsWritable } from '@/lib/github-write-access';
 import { logger } from '@/lib/logger';
@@ -67,6 +69,28 @@ function requireBranch(value: unknown, label: string): string {
   return value;
 }
 
+/**
+ * The installation token, with a refused or broken link raised as the reader's
+ * reconnect or review message. A temporary failure stays typed, so the route
+ * answers it with retry advice rather than as a refusal.
+ */
+async function installationToken(
+  installationId: number,
+  repo: string,
+  access: 'read' | 'write',
+  scope?: GitHubTokenScope,
+): Promise<string> {
+  try {
+    return await getInstallationAccessToken(installationId, scope);
+  } catch (error) {
+    const failure = describeGitHubTokenFailure(error, repo, access);
+    if (failure?.kind === 'refused') {
+      throw new LocalPullRequestError(failure.refusal.message, failure.refusal.reason);
+    }
+    throw error;
+  }
+}
+
 async function repositoryAccess(
   userId: string,
   remoteUrl: unknown,
@@ -92,10 +116,15 @@ async function repositoryAccess(
       throw error;
     }
   }
-  const token = await getInstallationAccessToken(installation.installationId, {
-    repositories: [repo],
-    permissions: intent === 'open' ? PULL_REQUEST_PERMISSIONS : PULL_REQUEST_LOOKUP_PERMISSIONS,
-  });
+  const token = await installationToken(
+    installation.installationId,
+    repo,
+    intent === 'open' ? 'write' : 'read',
+    {
+      repositories: [repo],
+      permissions: intent === 'open' ? PULL_REQUEST_PERMISSIONS : PULL_REQUEST_LOOKUP_PERMISSIONS,
+    },
+  );
   return { owner, repo, installationId: installation.installationId, token };
 }
 
@@ -113,7 +142,7 @@ async function describe(
   pullRequest: { number: number; url: string },
 ): Promise<LocalPullRequestState> {
   const status = await getGitHubPullRequestStatus(
-    await getInstallationAccessToken(installationId),
+    await installationToken(installationId, repo, 'read'),
     owner,
     repo,
     pullRequest.number,

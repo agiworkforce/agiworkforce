@@ -7,16 +7,20 @@ import { logger } from '@shared/lib/logger';
 import { useMediaStore } from './media-store';
 import {
   clerkSessionCookieValue,
+  clerkSessionSubject,
   hasClerkSessionCookie,
   subscribeToClerkSessionChange,
 } from '@/lib/clerk-session';
 
+interface PersistHandle {
+  getOptions: () => { name?: string };
+  clearStorage: () => void;
+  rehydrate?: () => unknown;
+}
+
 interface ZustandStoreHandle {
   getState: () => unknown;
-  persist?: {
-    getOptions: () => { name?: string };
-    clearStorage: () => void;
-  };
+  persist?: PersistHandle;
 }
 
 function asZustandStore(value: unknown): ZustandStoreHandle | null {
@@ -36,6 +40,11 @@ function hasPersistApi(handle: ZustandStoreHandle): boolean {
   );
 }
 
+function rehydratablePersist(handle: ZustandStoreHandle): PersistHandle | null {
+  const api = handle.persist;
+  return api && hasPersistApi(handle) && typeof api.rehydrate === 'function' ? api : null;
+}
+
 function invokeStateMethod(state: unknown, method: string): boolean {
   if (!state || typeof state !== 'object') return false;
   const fn = (state as Record<string, unknown>)[method];
@@ -45,11 +54,16 @@ function invokeStateMethod(state: unknown, method: string): boolean {
 }
 
 const STORE_RESET_METHODS = ['resetOnLogout', 'reset', 'clearAll', 'clear'] as const;
+/** Called after an in-memory reset when the shared storage already holds the next account's state. */
+const STORE_RELOAD_METHODS = ['reloadFromStorage'] as const;
 const MODULE_ACCOUNT_CLEANUP_METHODS = new Set([
   'invalidateModelFavouritesCache',
   'invalidateConnectorsCache',
   'invalidateConnectorCapabilityCatalog',
   'invalidatePreferencesSnapshot',
+  'forgetPreferencesAccount',
+  'resetMemoryCapabilityCache',
+  'forgetSupportMessengerAccount',
 ]);
 
 const MODULE_WORKSPACE_CLEANUP_METHODS = new Set([
@@ -102,6 +116,20 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     label: 'preferences-snapshot',
     load: () => import('@/app/settings/_lib/preferences-client'),
   },
+  { label: 'memory-capability-cache', load: () => import('@/lib/runtime/memory-capability') },
+  {
+    label: 'unread-conversations-store',
+    load: () => import('./unread-conversations-store'),
+  },
+  { label: 'cowork-folder-store', load: () => import('./cowork-folder-store') },
+  {
+    label: 'image-transcript-recovery-store',
+    load: () => import('@/features/chat/stores/image-transcript-recovery-store'),
+  },
+  {
+    label: 'support-messenger-store',
+    load: () => import('@/features/support/lib/messenger-store'),
+  },
 ];
 
 const WORKSPACE_SCOPED_STORE_LABELS = new Set([
@@ -110,6 +138,7 @@ const WORKSPACE_SCOPED_STORE_LABELS = new Set([
   'artifacts-store',
   'connectors-cache',
   'connector-capabilities-cache',
+  'unread-conversations-store',
 ]);
 
 const WORKSPACE_SCOPED_STORE_MODULES = USER_SCOPED_STORE_MODULES.filter(({ label }) =>
@@ -264,6 +293,88 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
   }
 }
 
+type SavedEntries = ReadonlyMap<string, string>;
+
+function readSavedEntries(): SavedEntries {
+  const entries = new Map<string, string>();
+  try {
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      const value = key === null ? null : window.localStorage.getItem(key);
+      if (key !== null && value !== null) entries.set(key, value);
+    }
+  } catch {
+    logger.debug('Could not read the saved entries before an account change');
+  }
+  return entries;
+}
+
+/**
+ * Persist writes on every set, so the entry saved before this tab acted is put
+ * back after the reset and read in again. Every account store persists to
+ * localStorage under its own name; one that persists elsewhere breaks this.
+ */
+async function resetKeepingStoredState(
+  handle: ZustandStoreHandle,
+  api: PersistHandle,
+  saved: SavedEntries,
+): Promise<void> {
+  const { name } = api.getOptions();
+  resetStoreState(handle);
+  if (!name) return;
+  const entry = saved.get(name);
+  try {
+    if (entry === undefined) window.localStorage.removeItem(name);
+    else window.localStorage.setItem(name, entry);
+  } catch {
+    logger.debug(`Could not put back the saved entry of ${name}`);
+  }
+  await api.rehydrate?.();
+}
+
+/**
+ * The account change when another tab has already moved the shared storage on:
+ * this tab's memory goes, and what the next account saved from that tab stays.
+ */
+async function resetAccountStoresInMemory(saved: SavedEntries): Promise<void> {
+  const finishPublicationCleanup = beginPublicationCleanup();
+  try {
+    await resetAccountStoreModulesInMemory(saved);
+  } finally {
+    finishPublicationCleanup();
+  }
+}
+
+async function resetAccountStoreModulesInMemory(saved: SavedEntries): Promise<void> {
+  if (typeof window !== 'undefined') purgeAppOwnedStorage(window.sessionStorage);
+  await Promise.allSettled(
+    USER_SCOPED_STORE_MODULES.map(async ({ label, load }) => {
+      try {
+        const mod = await load();
+        if (!mod || typeof mod !== 'object') return;
+        for (const exported of Object.values(mod as Record<string, unknown>)) {
+          const handle = asZustandStore(exported);
+          if (!handle) continue;
+          const api = rehydratablePersist(handle);
+          if (api) {
+            await resetKeepingStoredState(handle, api, saved);
+          } else {
+            resetStoreState(handle);
+            resetStoreState(handle, STORE_RELOAD_METHODS);
+          }
+        }
+        for (const [exportName, exported] of Object.entries(mod as Record<string, unknown>)) {
+          if (MODULE_ACCOUNT_CLEANUP_METHODS.has(exportName) && typeof exported === 'function') {
+            (exported as () => void)();
+          }
+        }
+      } catch (error) {
+        logger.error(`Error resetting ${label} on account change:`, error);
+      }
+    }),
+  );
+}
+
 const CACHE_SCOPE_STORAGE_KEY = 'agi.cache-scope';
 const ANONYMOUS_ACCOUNT_SEGMENT = 'anonymous';
 const PERSONAL_WORKSPACE_SEGMENT = 'personal';
@@ -306,6 +417,38 @@ function recordCacheScope(id: string): void {
     window.localStorage.setItem(CACHE_SCOPE_STORAGE_KEY, id);
   } catch {
     logger.debug('Could not record the active cache scope');
+  }
+}
+
+function forgetCacheScope(): void {
+  try {
+    window.localStorage.removeItem(CACHE_SCOPE_STORAGE_KEY);
+  } catch {
+    logger.debug('Could not forget the active cache scope');
+  }
+}
+
+/**
+ * First on an account change: a mutation of the previous account sends no new
+ * attempt, and its option callbacks are skipped.
+ */
+async function retireAccountMutationsNow(): Promise<void> {
+  try {
+    const { retireAccountMutations } = await import('./query-client');
+    retireAccountMutations();
+  } catch (error) {
+    logger.error('Error retiring mutations on account change:', error);
+  }
+}
+
+/** Server data fetched for one account is not shown to the next: active queries go back to loading. */
+async function resetQueryCache(): Promise<void> {
+  try {
+    const { queryClient } = await import('./query-client');
+    await queryClient.cancelQueries();
+    void queryClient.resetQueries().catch(() => undefined);
+  } catch (error) {
+    logger.error('Error resetting the query cache on account change:', error);
   }
 }
 
@@ -393,10 +536,15 @@ export async function applyCacheScope(
   if (ownerIsCurrent && previous.account !== next.account) {
     throw new Error('Account cache scope is still resolving. Reload the page.');
   }
+  if (previous.account !== next.account) await retireAccountMutationsNow();
   await cancelWorkspaceBoundOperations(isCurrent);
   if (!isCurrent()) return false;
-  if (previous.account === next.account) await cleanupWorkspaceStores(isCurrent);
-  else await cleanupAllStores();
+  if (previous.account === next.account) {
+    await cleanupWorkspaceStores(isCurrent);
+  } else {
+    await cleanupAllStores();
+    await resetQueryCache();
+  }
   if (!isCurrent()) return false;
   recordCacheScope(nextId);
   logger.auth(`Cache scope changed from ${recorded} to ${nextId}; local caches dropped`);
@@ -446,6 +594,91 @@ function takeUnfinishedCleanup(resolvedAccountId: string | null): boolean {
   if (!pending) return false;
   return pending.accountId === null || pending.accountId !== resolvedAccountId;
 }
+
+/**
+ * Moves on whenever the account changes (a sign-out, a reset, or the session
+ * naming another account). A resolution keeps the epoch it started under and
+ * writes nothing once the epoch has moved, so a late answer for one account
+ * never lands on the next.
+ */
+let _accountEpoch = 0;
+let _seenSubject: string | null = null;
+/** The previous account's caches being dropped; the next resolution reads nothing before they are. */
+let _leavingPreviousAccount: { epoch: number; done: Promise<void> } | null = null;
+
+/**
+ * The shared storage is wiped only by the first tab to see the change, the one
+ * that still finds the leaving account recorded. A tab that sees it later would
+ * otherwise delete what the next account has saved from the first one since.
+ */
+async function dropPreviousAccountCaches(leavingAccountId: string | null): Promise<void> {
+  const recorded = readRecordedCacheScope();
+  const storageHoldsLeavingAccount =
+    leavingAccountId !== null &&
+    recorded !== null &&
+    cacheScopeSegments(recorded).account === leavingAccountId;
+  // Read before the first await: the cancel step below writes this tab's state.
+  const saved = readSavedEntries();
+  await retireAccountMutationsNow();
+  await cancelWorkspaceBoundOperations(() => true);
+  if (storageHoldsLeavingAccount) {
+    await cleanupAllStores();
+    // The next resolution adopts its account as a first observation instead of
+    // treating it as a change and dropping what that account has loaded since.
+    forgetCacheScope();
+  } else {
+    // Whose the shared storage is, when this tab cannot tell, is settled by
+    // `applyCacheScope` once the next account resolves.
+    await resetAccountStoresInMemory(saved);
+  }
+  _unfinishedCleanup = null;
+  await resetQueryCache();
+}
+
+/**
+ * True when the session now names a different account than the one last seen.
+ * The previous account's resolution state goes at once, and its caches are
+ * dropped before the next resolution may read anything.
+ */
+function adoptSessionSubject(): boolean {
+  const subject = clerkSessionSubject();
+  if (subject === null || subject === _seenSubject) return false;
+  const previous = _seenSubject;
+  _seenSubject = subject;
+  if (previous === null) return false;
+  const leavingAccountId = useAuthStore.getState().user?.id ?? null;
+  _accountEpoch += 1;
+  _initializingPromise = null;
+  clearSessionResolution();
+  const done = dropPreviousAccountCaches(leavingAccountId).catch((error: unknown) => {
+    logger.error('Error dropping the previous account caches:', error);
+  });
+  _leavingPreviousAccount = { epoch: _accountEpoch, done };
+  return true;
+}
+
+/** Resolves the session for `epoch`, or null when the account changed before it could. */
+async function resolveSessionForEpoch(epoch: number): Promise<SessionResolution | null> {
+  const leaving = _leavingPreviousAccount;
+  if (leaving?.epoch === epoch) await leaving.done;
+  if (epoch !== _accountEpoch) return null;
+  const resolution = await resolveSession();
+  return epoch === _accountEpoch ? resolution : null;
+}
+
+function retireAccountEpoch(): void {
+  _accountEpoch += 1;
+  _initializingPromise = null;
+  _leavingPreviousAccount = null;
+}
+
+/** The boot state, which every consumer already treats as loading rather than signed out. */
+const SWITCHING_ACCOUNT_STATE = {
+  user: null,
+  isAuthenticated: false,
+  isLoading: true,
+  initialized: false,
+} as const;
 
 function clearSessionResolution(): void {
   _resolvedFromSessionToken = null;
@@ -513,9 +746,25 @@ export const useAuthStore = create<AuthState>()(
       resyncSession: async () => {
         if (typeof window === 'undefined') return;
 
+        if (adoptSessionSubject()) set(SWITCHING_ACCOUNT_STATE);
         const token = clerkSessionCookieValue();
 
         if (get().initialized && _sessionSettled && _resolvedFromSessionToken === token) return;
+
+        if (!hasClerkSessionCookie()) {
+          // The session ended outside this store (another tab, expiry): a
+          // lookup still in flight for it must not sign it back in.
+          clearSessionResolution();
+          retireAccountEpoch();
+          if (get().user) void retireAccountMutationsNow();
+          _lastResolveAttemptAt = Date.now();
+          _resolvedFromSessionToken = token;
+          _sessionSettled = true;
+          if (takeUnfinishedCleanup(null)) await cleanupAllStores();
+          useMediaStore.getState().reset();
+          set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
+          return;
+        }
 
         if (
           !_sessionSettled &&
@@ -529,20 +778,19 @@ export const useAuthStore = create<AuthState>()(
 
         _lastResolveAttemptAt = Date.now();
 
-        if (!hasClerkSessionCookie()) {
-          _resolvedFromSessionToken = token;
-          _sessionSettled = true;
-          if (takeUnfinishedCleanup(null)) await cleanupAllStores();
-          useMediaStore.getState().reset();
-          set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
-          return;
-        }
-
-        _initializingPromise = (async () => {
+        const epoch = _accountEpoch;
+        const resolution: Promise<void> = (async () => {
           logger.auth('Resolving auth state...');
           set({ isLoading: true });
 
-          const { user, error, settled } = await resolveSession();
+          const resolved = await resolveSessionForEpoch(epoch);
+          if (!resolved) return;
+          if (adoptSessionSubject()) {
+            set(SWITCHING_ACCOUNT_STATE);
+            void get().resyncSession();
+            return;
+          }
+          const { user, error, settled } = resolved;
 
           if (error) {
             logger.debug('No existing session:', error);
@@ -550,6 +798,7 @@ export const useAuthStore = create<AuthState>()(
             // and its user go even when this attempt could not settle.
             const droppedLeftovers = takeUnfinishedCleanup(null);
             if (droppedLeftovers) await cleanupAllStores();
+            if (epoch !== _accountEpoch) return;
             if (settled) {
               clearStaleAuthStorage();
               set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
@@ -560,17 +809,24 @@ export const useAuthStore = create<AuthState>()(
             }
           } else {
             logger.auth('Restored user session:', user?.email);
+            const shownUserId = get().user?.id;
+            if (shownUserId !== undefined && shownUserId !== user?.id) {
+              set(SWITCHING_ACCOUNT_STATE);
+            }
             if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
+            if (epoch !== _accountEpoch) return;
             await applyCacheScope({ accountId: user?.id ?? null });
+            if (epoch !== _accountEpoch) return;
             set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
           }
 
           _sessionSettled = settled;
           _resolvedFromSessionToken = settled ? token : null;
         })().finally(() => {
-          _initializingPromise = null;
+          if (_initializingPromise === resolution) _initializingPromise = null;
         });
-        return _initializingPromise;
+        _initializingPromise = resolution;
+        return resolution;
       },
 
       logout: async (scope) => {
@@ -621,6 +877,7 @@ export const useAuthStore = create<AuthState>()(
           return;
         }
 
+        await retireAccountMutationsNow();
         await cleanupAllStores(scope ? { isCurrent: () => !superseded() } : {});
 
         if (superseded()) {
@@ -630,6 +887,7 @@ export const useAuthStore = create<AuthState>()(
 
         _unfinishedCleanup = null;
         clearSessionResolution();
+        retireAccountEpoch();
 
         set({
           user: null,
@@ -642,10 +900,19 @@ export const useAuthStore = create<AuthState>()(
       },
 
       fetchUser: async () => {
+        if (adoptSessionSubject()) set(SWITCHING_ACCOUNT_STATE);
+        const epoch = _accountEpoch;
         set({ isLoading: true });
         const token = clerkSessionCookieValue();
         _lastResolveAttemptAt = Date.now();
-        const { user, error, settled } = await resolveSession();
+        const resolved = await resolveSessionForEpoch(epoch);
+        if (!resolved) return;
+        if (adoptSessionSubject()) {
+          set(SWITCHING_ACCOUNT_STATE);
+          void get().resyncSession();
+          return;
+        }
+        const { user, error, settled } = resolved;
         if (error) {
           // A failed refetch (a rate limit, a dropped connection) is not proof
           // the session ended: only replace a previously resolved user with
@@ -653,6 +920,7 @@ export const useAuthStore = create<AuthState>()(
           // when that user belongs to a sign-out a replacement session cut short.
           const droppedLeftovers = takeUnfinishedCleanup(null);
           if (droppedLeftovers) await cleanupAllStores();
+          if (epoch !== _accountEpoch) return;
           set((state) => ({
             user: settled || droppedLeftovers ? null : state.user,
             isAuthenticated: settled || droppedLeftovers ? false : state.isAuthenticated,
@@ -660,8 +928,14 @@ export const useAuthStore = create<AuthState>()(
             initialized: true,
           }));
         } else {
+          const shownUserId = get().user?.id;
+          if (shownUserId !== undefined && shownUserId !== user?.id) {
+            set(SWITCHING_ACCOUNT_STATE);
+          }
           if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
+          if (epoch !== _accountEpoch) return;
           await applyCacheScope({ accountId: user?.id ?? null });
+          if (epoch !== _accountEpoch) return;
           set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
         }
         _sessionSettled = settled;
@@ -674,6 +948,7 @@ export const useAuthStore = create<AuthState>()(
 
       reset: () => {
         clearSessionResolution();
+        retireAccountEpoch();
         set({
           user: null,
           isAuthenticated: false,
@@ -687,6 +962,7 @@ export const useAuthStore = create<AuthState>()(
 );
 
 if (typeof window !== 'undefined') {
+  _seenSubject = clerkSessionSubject();
   void useAuthStore.getState().initialize();
   subscribeToClerkSessionChange(() => {
     void useAuthStore.getState().resyncSession();
