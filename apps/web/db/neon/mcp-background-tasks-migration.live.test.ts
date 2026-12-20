@@ -45,6 +45,23 @@ afterAll(async () => {
   await db?.dispose();
 });
 
+/**
+ * The service opens its own transaction (the advisory lock and the counted
+ * insert), and the Postgres adapter refuses one opened inside another. Inside
+ * the fixture's rolled-back transaction it joins that one instead, as
+ * app/api/projects/sync/__tests__/route.live.test.ts does.
+ */
+function joined(tx: DatabaseAdapter): DatabaseAdapter {
+  return {
+    query: (sql, params) => tx.query(sql, params),
+    execute: (sql, params) => tx.execute(sql, params),
+    transaction: (run) => run(joined(tx)),
+    withUser: (token) => tx.withUser(token),
+    withOrg: (organizationId) => tx.withOrg(organizationId),
+    dispose: () => tx.dispose(),
+  };
+}
+
 async function rolledBack(check: (tx: DatabaseAdapter) => Promise<void>): Promise<void> {
   await expect(
     db.transaction(async (tx) => {
@@ -52,7 +69,7 @@ async function rolledBack(check: (tx: DatabaseAdapter) => Promise<void>): Promis
         `insert into public.profiles (id) values ($1), ($2) on conflict do nothing`,
         [ALICE, BOB],
       );
-      await check(tx);
+      await check(joined(tx));
       throw new RolledBack();
     }),
   ).rejects.toBeInstanceOf(RolledBack);
@@ -184,9 +201,16 @@ describe.skipIf(!connectionString)('MCP background tasks under row-level securit
     await rolledBack(async (tx) => {
       const bobsConversation = await insertConversation(tx, BOB);
       await asPerson(tx, ALICE);
+      // The insert policy's own refusal, not any error: a harness fault that
+      // threw first would satisfy a bare toThrow().
       await expect(
         recordMcpBackgroundTask(tx, recordInput(ALICE, bobsConversation)),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({
+        code: '42501',
+        message: expect.stringMatching(
+          /new row violates row-level security policy for table "mcp_background_tasks"/,
+        ),
+      });
     });
   });
 
