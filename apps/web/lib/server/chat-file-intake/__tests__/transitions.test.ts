@@ -568,7 +568,13 @@ describe('ending an intake', () => {
 
   it('keeps an ended upload unpurged while its abort fails, and purges it once the upload is gone', async () => {
     const store = memoryObjectStore();
-    const base = intakeRow({ state: 'awaiting_parts', createdAt: START_MS });
+    // The part stores 5 MiB of a larger declared file, so the ending has bytes to give back.
+    const base = intakeRow({
+      state: 'awaiting_parts',
+      createdAt: START_MS,
+      byteCount: 40 * MIB,
+      dailyBytesCharged: 40 * MIB,
+    });
     const upload = await store.createMultipartUpload({
       bucket: PRIVATE_BUCKET,
       key: base.stagingKey,
@@ -608,7 +614,13 @@ describe('ending an intake', () => {
   });
 
   it('gives back the declared bytes the parts never stored when an awaiting_parts row ends', async () => {
-    const row = intakeRow({ state: 'awaiting_parts', createdAt: START_MS, byteCount: 40 * MIB });
+    // A refund is capped by the bytes charged, so the charge is the declared 40 MiB too.
+    const row = intakeRow({
+      state: 'awaiting_parts',
+      createdAt: START_MS,
+      byteCount: 40 * MIB,
+      dailyBytesCharged: 40 * MIB,
+    });
     await kv.increment(dailyBytesKey(row.userId, START_MS), 40 * MIB);
     const harness = createIntakeHarness({ scanner: createFakeScanner({}), rows: [row] });
 
@@ -798,7 +810,13 @@ describe('cancelIntakeByStagingKey', () => {
   }
 
   it('refunds the bytes the parts never stored, once', async () => {
-    const row = intakeRow({ state: 'awaiting_parts', createdAt: START_MS });
+    // The parts store 10 MiB, so the declared file is larger and leaves bytes to refund.
+    const row = intakeRow({
+      state: 'awaiting_parts',
+      createdAt: START_MS,
+      byteCount: 40 * MIB,
+      dailyBytesCharged: 40 * MIB,
+    });
     const key = dailyBytesKey(row.userId, START_MS);
     await kv.increment(key, row.byteCount);
     let refunded = false;

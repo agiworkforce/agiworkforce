@@ -7,6 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as vscode from 'vscode';
 import { getWebviewContent } from '../features/sidebar-webview/webviewContent';
 import { vscodeApiStub } from './vscodeApiStub';
 
@@ -285,5 +286,34 @@ describe('the refused-account notice in the sidebar', () => {
     host('accountNotice', SUSPENDED);
 
     expect(checklistDone('account')).toBe('true');
+  });
+});
+
+describe('the refused-account notice in another display language', () => {
+  const editor = vscode.env as unknown as { language: string };
+
+  beforeEach(() => {
+    document.head.innerHTML = '';
+    document.body.innerHTML = '';
+    editor.language = 'de';
+    executeWebviewScript();
+  });
+
+  afterEach(() => {
+    editor.language = 'en';
+    Reflect.deleteProperty(globalThis, 'acquireVsCodeApi');
+    vi.restoreAllMocks();
+  });
+
+  it('labels the default action, the sign-out and the dismiss in that language', () => {
+    expect(byId('accountNoticePrimary').textContent).toBe('Hilfe erhalten');
+
+    host('accountStatus', { status: 'signed-in' });
+    host('accountNotice', SUSPENDED);
+    expect(byId('accountNoticeSecondary').textContent).toBe('Abmelden');
+
+    host('accountStatus', { status: 'signed-out' });
+    host('accountNotice', SUSPENDED);
+    expect(byId('accountNoticeSecondary').textContent).toBe('Schließen');
   });
 });

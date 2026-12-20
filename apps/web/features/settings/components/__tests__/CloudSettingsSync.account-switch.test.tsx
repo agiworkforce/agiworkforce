@@ -2,6 +2,7 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSettingsStore, type CustomCommand } from '@shared/stores/web-settings-store';
+import { languageRequests } from './i18n-language-requests';
 
 type PreferencesClientModule = typeof import('@/app/settings/_lib/preferences-client');
 type LanguagesModule = typeof import('@agiworkforce/i18n/languages');
@@ -11,11 +12,15 @@ type IdentityClientModule = typeof import('@/lib/identity/client');
 
 const session = { isLoaded: true, isSignedIn: true, userId: 'user_a' };
 const themeState = { theme: 'system', setTheme: vi.fn() };
+const languageRequested = languageRequests();
 const i18nInstance = {
   language: 'en',
   changeLanguage: vi.fn(async (code: string) => {
+    languageRequested.announce(code);
     i18nInstance.language = code;
   }),
+  on: languageRequested.on,
+  off: languageRequested.off,
 };
 
 const saved = vi.hoisted(() => ({

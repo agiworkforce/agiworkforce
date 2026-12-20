@@ -10,9 +10,12 @@ import {
   GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
   GITHUB_RECONNECT_REQUIRED_REASON,
 } from '@/lib/github-installation-access';
+import { handleError } from '@/lib/error-handler';
+import { SERVICE_UNAVAILABLE_RETRY_AFTER_SECONDS } from '@/lib/service-unavailable-retry';
 import { rethrowCloudCodeError } from '../cloud-code-session-errors';
 import {
   CloudCodeGithubAccessError,
+  CloudCodeGithubUnavailableError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
 } from '../cloud-code-session-service';
@@ -62,5 +65,29 @@ describe('rethrowCloudCodeError', () => {
     expect(written.statusCode).toBe(503);
     expect(written.userSafe).toBe(true);
     expect(unwritten.userSafe).toBe(false);
+  });
+
+  // WEB-RETRY-AFTER-CONSTANT-01: the wait GitHub stated never reached the header.
+  it('answers a GitHub outage with the wait GitHub stated', () => {
+    const answered = thrownBy(
+      new CloudCodeGithubUnavailableError(
+        'GitHub is not answering right now. Try again in about 3 minutes.',
+        180,
+      ),
+    );
+
+    expect(answered.statusCode).toBe(503);
+    expect(answered.userSafe).toBe(true);
+    expect(handleError(answered).headers.get('retry-after')).toBe('180');
+  });
+
+  it('keeps the bounded default for an outage that stated no wait', () => {
+    const answered = thrownBy(
+      new CloudCodeGithubUnavailableError('GitHub is not answering right now.', null),
+    );
+
+    expect(handleError(answered).headers.get('retry-after')).toBe(
+      String(SERVICE_UNAVAILABLE_RETRY_AFTER_SECONDS),
+    );
   });
 });

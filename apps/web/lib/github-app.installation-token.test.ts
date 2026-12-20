@@ -170,7 +170,6 @@ describe('getInstallationAccessToken refusals', () => {
   });
 
   it.each([
-    [401, 'credential_refused'],
     [403, 'credential_refused'],
     [404, 'installation_gone'],
   ])('classifies a %i as %s', async (status, kind) => {
@@ -183,6 +182,34 @@ describe('getInstallationAccessToken refusals', () => {
 
     expect(refusal).toBeInstanceOf(GitHubInstallationAccessError);
     expect((refusal as InstanceType<typeof GitHubInstallationAccessError>).kind).toBe(kind);
+  });
+});
+
+describe('getInstallationAccessToken answered 401', () => {
+  // WEB-GITHUB-MINT-401-RECONNECT-01: the mint is signed with the App's own JWT,
+  // so a 401 says nothing about the reader's connection and reconnecting cannot fix it.
+  it('is not a refusal of the connection, and the reader is told to try again', async () => {
+    const {
+      describeGitHubTokenFailure,
+      getInstallationAccessToken,
+      GitHubInstallationAccessError,
+      GitHubTemporarilyUnavailableError,
+    } = await loadGitHubApp();
+    githubAnswers(401, { message: 'A JSON web token could not be decoded' });
+
+    const failure = await getInstallationAccessToken(INSTALLATION_ID, SCOPE).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).not.toBeInstanceOf(GitHubInstallationAccessError);
+    expect(failure).toBeInstanceOf(GitHubTemporarilyUnavailableError);
+    expect((failure as InstanceType<typeof GitHubTemporarilyUnavailableError>).status).toBe(401);
+    expect((failure as Error).message).not.toContain('must-not-leak');
+    expect(describeGitHubTokenFailure(failure, 'widgets', 'read')).toMatchObject({
+      kind: 'temporary',
+      message: 'GitHub is not answering right now. Try again shortly.',
+    });
+    expect(mocks.execute).not.toHaveBeenCalled();
   });
 });
 
@@ -541,6 +568,89 @@ describe('readPublicRepositoryToken', () => {
     githubRoutes({ [TOKEN_PATH]: issued, '/repos/acme/HxF': { status: 502, body: {} } });
     await expect(readPublicRepositoryToken(INSTALLATION_ID, 'acme', 'HxF')).rejects.toBeInstanceOf(
       GitHubTemporarilyUnavailableError,
+    );
+  });
+});
+
+// WEB-RETRY-AFTER-CONSTANT-01: listing an installation's repositories turned an
+// outage or a rate limit into a plain error, so no wait reached the reader.
+describe('listInstallationRepositories when GitHub cannot answer', () => {
+  function listingAnswers(status: number, headers: Record<string, string> = {}): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const path = new URL(String(input)).pathname;
+        if (path === TOKEN_PATH) {
+          return new Response(
+            JSON.stringify({ token: 'ghs_listing', expires_at: '2026-12-20T13:00:00Z' }),
+            { status: 201, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(JSON.stringify({ message: 'GitHub said no' }), {
+          status,
+          headers: { 'Content-Type': 'application/json', ...headers },
+        });
+      }),
+    );
+  }
+
+  function listing(github: Awaited<ReturnType<typeof loadGitHubApp>>): Promise<unknown> {
+    return github
+      .listInstallationRepositories(INSTALLATION_ID, { perPage: 100, maxPages: 1, maxItems: 100 }, [
+        'acme/widgets',
+      ])
+      .catch((error: unknown) => error);
+  }
+
+  it('types a rate-limited page as temporary, with the wait GitHub gave', async () => {
+    const github = await loadGitHubApp();
+    listingAnswers(429, { 'retry-after': '240' });
+
+    const failure = await listing(github);
+
+    expect(failure).toBeInstanceOf(github.GitHubTemporarilyUnavailableError);
+    expect(
+      (failure as InstanceType<typeof github.GitHubTemporarilyUnavailableError>).retryAfterSeconds,
+    ).toBe(240);
+  });
+
+  it('reads a rate-limited 403 as temporary, not as a refused installation', async () => {
+    const github = await loadGitHubApp();
+    listingAnswers(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '0' });
+
+    const failure = await listing(github);
+
+    expect(failure).toBeInstanceOf(github.GitHubTemporarilyUnavailableError);
+    expect(failure).not.toBeInstanceOf(github.GitHubInstallationAccessError);
+  });
+
+  it('types a 5xx page as temporary', async () => {
+    const github = await loadGitHubApp();
+    listingAnswers(502);
+    expect(await listing(github)).toBeInstanceOf(github.GitHubTemporarilyUnavailableError);
+  });
+
+  it('keeps a plain 403 a refused installation', async () => {
+    const github = await loadGitHubApp();
+    listingAnswers(403);
+
+    expect(await listing(github)).toBeInstanceOf(github.GitHubInstallationAccessError);
+  });
+});
+
+describe('gitHubTemporaryFailureError', () => {
+  it('is a 503 the boundary delivers as written, carrying the wait GitHub gave', async () => {
+    const { GitHubTemporarilyUnavailableError, gitHubTemporaryFailureError } =
+      await loadGitHubApp();
+    const { handleError } = await import('@/lib/error-handler');
+
+    const answered = gitHubTemporaryFailureError(new GitHubTemporarilyUnavailableError(429, 240));
+    const response = handleError(answered);
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('240');
+    expect(((await response.json()) as { error: { message: string } }).error.message).toBe(
+      'GitHub is not answering right now. Try again in about 4 minutes.',
     );
   });
 });

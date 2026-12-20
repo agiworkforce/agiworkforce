@@ -57,8 +57,25 @@ export function freeVoiceAllowanceSeconds(planTier: string | null | undefined): 
 export const FREE_VOICE_SESSION_ALLOWANCE_SECONDS =
   freeVoiceAllowanceSeconds(normalizeBillingPlanTier(null)) ?? 0;
 
-function periodOf(instant: Date): string {
-  return `${instant.getUTCFullYear()}-${String(instant.getUTCMonth() + 1).padStart(2, '0')}`;
+/**
+ * The UTC calendar month of the transaction's `now()`, which is also the
+ * `created_at` every row inserted in that transaction is stamped with. A month
+ * total counts a row only when its label and its stamp agree, so the label must
+ * come from this instant: the application clock and `clock_timestamp()` both
+ * move past midnight while a grant waits for the account lock, and the row
+ * would then be counted in neither month.
+ */
+const TRANSACTION_MONTH_SQL = `to_char(now() at time zone 'UTC', 'YYYY-MM')`;
+const MONTH_LABEL = /^\d{4}-\d{2}$/;
+
+async function readTransactionMonth(tx: DatabaseAdapter): Promise<string> {
+  const [row] = await tx.query<{ period: string | null }>(
+    `select ${TRANSACTION_MONTH_SQL} as period`,
+  );
+  if (typeof row?.period !== 'string' || !MONTH_LABEL.test(row.period)) {
+    throw new Error('The database did not name the month of the voice allowance');
+  }
+  return row.period;
 }
 
 function periodStart(period: string): Date {
@@ -111,16 +128,20 @@ async function readSession(
   };
 }
 
+/** Reads the month a session label names, or the database's own month when null. */
 async function readConsumedSeconds(
   db: DatabaseAdapter,
   userId: string,
-  period: string,
+  period: string | null,
 ): Promise<number> {
   const [row] = await db.query<{ consumed: number | string | null }>(
-    `select coalesce(sum(
+    `with month as (
+       select coalesce($2::text, ${TRANSACTION_MONTH_SQL}) as period
+     )
+     select coalesce(sum(
               case
                 when sessions.settled is not null then sessions.settled
-                when sessions.last_granted_at >= now() - make_interval(secs => $6)
+                when sessions.last_granted_at >= now() - make_interval(secs => $5)
                   then sessions.granted
                 else 0
               end
@@ -130,32 +151,24 @@ async function readConsumedSeconds(
                 coalesce(sum(quantity) filter (where event_type = $3), 0) as granted,
                 max(quantity) filter (where event_type = $4) as settled,
                 max(created_at) filter (where event_type = $3) as last_granted_at
-           from public.usage_events
+           from public.usage_events, month
           where user_id = $1
             and event_type in ($3, $4)
-            and metadata->>'period' = $2
-            and created_at >= $5::timestamptz
+            and metadata->>'period' = month.period
+            and created_at >= (month.period || '-01')::timestamp at time zone 'UTC'
           group by 1
        ) sessions`,
-    [
-      userId,
-      period,
-      GRANT_EVENT,
-      SETTLED_EVENT,
-      periodStart(period).toISOString(),
-      UNSETTLED_GRANT_SECONDS,
-    ],
+    [userId, period, GRANT_EVENT, SETTLED_EVENT, UNSETTLED_GRANT_SECONDS],
   );
   return wholeSeconds(row?.consumed);
 }
 
-/** The seconds of this calendar month's allowance an account has used. */
+/** The seconds of the database's current UTC calendar month an account has used. */
 export async function readFreeVoiceConsumedSeconds(
   db: DatabaseAdapter,
   userId: string,
-  now: Date = new Date(),
 ): Promise<number> {
-  return readConsumedSeconds(db, userId, periodOf(now));
+  return readConsumedSeconds(db, userId, null);
 }
 
 export async function readFreeVoiceSession(
@@ -173,7 +186,8 @@ export async function readFreeVoiceSession(
  * Gives a session its next stretch of the month's allowance, or refuses when
  * the month cannot hold it. A running session counts for everything it has
  * been granted, so two sessions cannot both be admitted on the same remainder.
- * Asking again for a stretch already given changes nothing.
+ * Asking again for a stretch already given changes nothing. A session counts
+ * in the month its first grant was stamped in, through every later row.
  */
 export async function grantFreeVoiceSeconds(input: {
   db: DatabaseAdapter;
@@ -183,13 +197,12 @@ export async function grantFreeVoiceSeconds(input: {
   grantKey: string;
   seconds: number;
   limitSeconds: number;
-  now?: Date;
 }): Promise<FreeVoiceGrant> {
   const seconds = Math.max(1, Math.ceil(input.seconds));
   return input.db.transaction(async (tx) => {
     await lockUser(tx, input.userId);
     const session = await readSession(tx, input.userId, input.sessionId);
-    const period = session?.period ?? periodOf(input.now ?? new Date());
+    const period = session?.period ?? (await readTransactionMonth(tx));
     if (session && session.settledSeconds !== null) {
       return { granted: false, reason: 'session_settled', resetsAt: periodReset(period) };
     }

@@ -200,7 +200,7 @@ describe('a GitHub token the local pull request could not get', () => {
     });
     mocks.getInstallationAccessToken
       .mockResolvedValueOnce('token')
-      .mockRejectedValueOnce(new GitHubInstallationAccessError(401, 'token'));
+      .mockRejectedValueOnce(new GitHubInstallationAccessError(403, 'token'));
 
     const failure = await readLocalPullRequest('user-1', input.remoteUrl, 'fix', 'main').catch(
       (error: unknown) => error,
