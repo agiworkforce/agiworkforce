@@ -20,12 +20,22 @@ vi.mock('@/lib/identity/client', () => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    i18n: { language: 'en', changeLanguage: async (_code: string) => undefined },
+    i18n: {
+      language: 'en',
+      changeLanguage: async (_code: string) => undefined,
+      on: () => undefined,
+      off: () => undefined,
+    },
   }),
 }));
 
-vi.mock('@/app/i18n/index', () => ({
+vi.mock('@/app/i18n/index', async () => ({
   SUPPORTED_LANGUAGES: [{ code: 'en' }],
+  selectableLanguageOrDefault: (
+    await vi.importActual<typeof import('@agiworkforce/i18n/languages')>(
+      '@agiworkforce/i18n/languages',
+    )
+  ).selectableLanguageOrDefault,
   startupLanguageSettled: Promise.resolve(),
 }));
 
