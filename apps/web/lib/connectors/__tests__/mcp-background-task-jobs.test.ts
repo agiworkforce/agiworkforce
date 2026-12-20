@@ -79,6 +79,28 @@ describe('live polls during a turn', () => {
   });
 });
 
+describe('the live wait of a turn', () => {
+  it('stops polling when the wait runs out, leaving the rest to the queue', async () => {
+    vi.useFakeTimers();
+    tasks.active.mockResolvedValue(Array.from({ length: 16 }, (_, index) => taskRow(`t${index}`)));
+    tasks.poll.mockImplementation(
+      (_db: unknown, _input: unknown, deps: { signal?: AbortSignal }) =>
+        new Promise((resolve) =>
+          deps.signal?.addEventListener('abort', () => resolve({ kind: 'skipped' })),
+        ),
+    );
+    let settled = false;
+    const polled = pollMcpTasksForTurn(owner, 'turn-1', undefined, 30_000).then((state) => {
+      settled = true;
+      return state;
+    });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(settled).toBe(true);
+    expect(tasks.poll.mock.calls.length).toBeLessThanOrEqual(2 * MCP_TASK_POLLS_PER_OWNER);
+    expect((await polled).active).toBe(16);
+  });
+});
+
 describe('queued polls', () => {
   function context(running: number) {
     return {

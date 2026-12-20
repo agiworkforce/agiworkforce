@@ -7306,7 +7306,12 @@ export async function* runToolLoop(
       if (await shouldStopForCancellation()) return [];
       let state: { active: number; nextDueInMs: number | null };
       try {
-        state = await pollMcpTasksForTurn(backgroundTaskOwner, turnId, options.signal);
+        state = await pollMcpTasksForTurn(
+          backgroundTaskOwner,
+          turnId,
+          options.signal,
+          deadline - now(),
+        );
       } catch (error) {
         logger.warn({ error, requestId: processed.requestId }, '[mcp-tasks] live poll failed');
         return [];
