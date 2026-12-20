@@ -57,6 +57,15 @@ export function memoryDb(
     if (text.startsWith('select pg_advisory_xact_lock')) return [{}];
     // createClaimedUserScopedDb binds the claimed scope before each statement.
     if (text.startsWith("select set_config('request.jwt.claim.sub'")) return [{}];
+    if (
+      text.startsWith('select ') &&
+      text.includes('from public.mcp_background_tasks where user_id = $1 and turn_id = $2')
+    ) {
+      const [userId, turnId] = params;
+      return rows
+        .filter((row) => row.user_id === userId && row.turn_id === turnId && active(row))
+        .map((row) => ({ ...row }));
+    }
     if (text.startsWith('select distinct organization_id from public.mcp_background_tasks')) {
       const [userId, connectorId] = params;
       return [

@@ -99,7 +99,9 @@ Read 2026-12-19; these pages are the only authority.
   and every server number is clamped to its column before it is stored. One poll round (20 s)
   bounds the whole server leg, opening the connector (connect and discovery) included; the
   failure count, the next poll and the end of tracking are written outside that bound, so a
-  server slower than the round still runs into the five-failure limit. A compare-and-set on
+  server slower than the round still runs into the five-failure limit, while a round its caller
+  ends (a stopped turn, the end of a live wait, a job deadline) is rescheduled without counting.
+  A compare-and-set on
   `poll_seq` makes a job, a live turn and the recovery sweep poll a task once.
 - **Limits as enforced.** 25 running tasks per account in each workspace (counted under the
   workspace's row-level security, under a lock, so concurrent calls cannot both pass); past it the

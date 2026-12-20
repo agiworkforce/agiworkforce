@@ -67,6 +67,7 @@ import {
   MCP_TASK_IMMEDIATE_CANCEL_MS,
   MCP_TASK_POLL_ROUND_MS,
   cancelMcpBackgroundTasks,
+  pollMcpTasksForTurn,
   runMcpTaskPollJob,
 } from '../mcp-background-task-jobs';
 import { disconnectConnectorOAuthGrant } from '../oauth-access';
@@ -151,6 +152,39 @@ describe('a server slower than the poll round', () => {
     await vi.advanceTimersByTimeAsync(LATE_OPEN_MS);
     expect(get).not.toHaveBeenCalled();
     expect(state.enqueue).toHaveBeenCalledTimes(MCP_TASK_MAX_POLL_FAILURES - 1);
+  });
+});
+
+describe('a round the caller ends before the server is slow', () => {
+  it('does not count a poll the end of a live wait cut short against the task', async () => {
+    const { db, rows } = memoryDb([baseRow()]);
+    state.db = db;
+    const get = vi.fn(async () => ({ status: 'working' }));
+    // A healthy server: it answers in two seconds, well inside its round.
+    openHandleAfter(2_000, { get });
+    const polled = settledFlag(
+      pollMcpTasksForTurn({ userId: USER, organizationId: null }, 'turn-1', undefined, 1_000),
+    );
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(polled.settled).toBe(true);
+    expect((await polled.promise).active).toBe(1);
+    expect(rows[0]).toMatchObject({ status: 'working', poll_failures: 0 });
+    expect(state.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count a poll a stopped turn abandoned against the task', async () => {
+    const { db, rows } = memoryDb([baseRow()]);
+    state.db = db;
+    openHandleAfter(LATE_OPEN_MS, { get: vi.fn(async () => ({ status: 'working' })) });
+    const stop = new AbortController();
+    const polled = settledFlag(
+      pollMcpTasksForTurn({ userId: USER, organizationId: null }, 'turn-1', stop.signal),
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    stop.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(polled.settled).toBe(true);
+    expect(rows[0]).toMatchObject({ status: 'working', poll_failures: 0 });
   });
 });
 

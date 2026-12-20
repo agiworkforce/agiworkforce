@@ -281,6 +281,19 @@ function errorCode(error: unknown): number | null {
   return typeof code === 'number' ? code : null;
 }
 
+/**
+ * Why a poll's server leg was cut off when the server took longer than the host
+ * allows it. Any other abort is the caller leaving (a stopped turn, the end of a
+ * live wait, a job deadline), which says nothing about the server and so does
+ * not count against the task.
+ */
+export class McpTaskServerTooSlowError extends Error {
+  constructor() {
+    super('The connector did not answer in time.');
+    this.name = 'McpTaskServerTooSlowError';
+  }
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'The connector did not answer.';
 }
@@ -416,6 +429,11 @@ export async function pollMcpBackgroundTask(
           errorText: 'The connector no longer has this task; it expired or was removed.',
         }),
       };
+    }
+    if (deps.signal?.aborted && !(deps.signal.reason instanceof McpTaskServerTooSlowError)) {
+      // The caller left, not the server: the next poll comes at its usual time.
+      const next = await reschedule(db, row, { status: row.status, failures: row.poll_failures });
+      return { kind: 'pending', row: next.row, nextPollInMs: next.delayMs };
     }
     const failures = row.poll_failures + 1;
     const errorText = await deps.serverText(row, errorMessage(error)).catch(() => null);
