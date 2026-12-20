@@ -15,9 +15,9 @@ function refusedWith(href: string) {
     vi.fn(async () =>
       Response.json(
         {
-          code: 'SUPPORT_ACTION_EXCLUDED',
-          message: 'That change is permanent.',
-          control: { label: 'Open settings', href },
+          code: 'SUPPORT_ACTION_UNAVAILABLE',
+          message: 'This plan is not managed here.',
+          control: { label: 'Billing', href },
         },
         { status: 409 },
       ),
@@ -42,19 +42,19 @@ describe('issueSupportAction · the control a refusal links to', () => {
 
     expect(result).toEqual({
       ok: false,
-      failure: { kind: 'conflict', reason: null, message: 'That change is permanent.' },
+      failure: { kind: 'conflict', reason: null, message: 'This plan is not managed here.' },
     });
   });
 
   it('links a path of this app', async () => {
-    refusedWith('/settings/account');
+    refusedWith('/settings/billing');
     const result = await issueSupportAction('conversation-1', 'proposal-1');
 
     expect(result).toMatchObject({
       ok: false,
       failure: {
         kind: 'conflict',
-        control: { label: 'Open settings', href: '/settings/account' },
+        control: { label: 'Billing', href: '/settings/billing' },
       },
     });
   });
