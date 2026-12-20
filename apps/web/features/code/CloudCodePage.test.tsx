@@ -1080,7 +1080,13 @@ describe('CloudCodePage', () => {
     window.localStorage.clear();
 
     render(<CloudCodePage api={createApi()} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Start voice input' }));
+    // The microphone renders disabled with the rest of the composer until the
+    // session list answers; a press then is correctly ignored. Press once the
+    // composer is ready, and require the microphone to be ready with it.
+    await enabledComposer();
+    const microphone = screen.getByRole('button', { name: 'Start voice input' });
+    expect(microphone).toBeEnabled();
+    fireEvent.click(microphone);
 
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
