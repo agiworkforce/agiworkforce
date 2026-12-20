@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   getDefaultAutoRoutingProfile,
   isFreeBillingPlanTier,
@@ -12,7 +12,12 @@ import {
   useKnownPlanTier,
 } from '@features/chat/lib/default-model-preference';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
-import { getLastPick, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
+import {
+  getLastPick,
+  getLastPickAccount,
+  selectWithoutPicking,
+  subscribeToLastPickAccount,
+} from '@features/chat/lib/last-picked-model';
 import { findSelectableModel, useModelStore } from '@shared/stores/model-store';
 
 export interface NewChatModelInputs {
@@ -64,7 +69,13 @@ export function useNewChatDefaultModel(
   const { promotion } = useFreeModelPromotion(tier !== null && isFreeBillingPlanTier(tier));
   const setSelectedModelId = useModelStore((state) => state.setSelectedModelId);
   const setRoutingProfile = useModelStore((state) => state.setRoutingProfile);
-  const choiceWhenApplied = useRef<string | undefined>(undefined);
+  // The account cleanup forgets the pick after its storage step; the model is applied again then.
+  const pickAccount = useSyncExternalStore(
+    subscribeToLastPickAccount,
+    getLastPickAccount,
+    getLastPickAccount,
+  );
+  const choiceWhenApplied = useRef<{ account: number; key: string } | undefined>(undefined);
   const promotionModelId = promotion?.modelId ?? null;
 
   useEffect(() => {
@@ -83,9 +94,10 @@ export function useNewChatDefaultModel(
     }
     const lastPick = getLastPick();
     const choiceKey = lastPick ? `${lastPick.modelId}|${lastPick.routingProfile}` : '';
-    // The person chose something in this chat since the model was set here.
-    if (choiceWhenApplied.current !== undefined && choiceWhenApplied.current !== choiceKey) return;
-    choiceWhenApplied.current = choiceKey;
+    // The person chose something in this chat since the model was set here, under this account.
+    const applied = choiceWhenApplied.current;
+    if (applied?.account === pickAccount && applied.key !== choiceKey) return;
+    choiceWhenApplied.current = { account: pickAccount, key: choiceKey };
     const target = resolveNewChatModelId({
       lastPickedModelId: lastPick?.modelId ?? null,
       promotionModelId,
@@ -102,6 +114,7 @@ export function useNewChatDefaultModel(
     }
   }, [
     conversationId,
+    pickAccount,
     projectOwnsModel,
     promotionModelId,
     savedDefaultModelId,

@@ -11,9 +11,24 @@ import { hasClerkSessionCookie } from '@/lib/clerk-session';
 /** Moves on when the account is forgotten: an offer is shown only under the one it was read in. */
 let accountEpoch = 0;
 const accountListeners = new Set<() => void>();
+
+/**
+ * A read that failed (offline, dropped, rate limited, a server error) answers
+ * nothing about the offer: its readers show none and the next reader asks again.
+ */
+const UNANSWERED = Symbol('unanswered');
+type PromotionAnswer = FreeModelPromotionOffer | null;
+type PromotionRead = PromotionAnswer | typeof UNANSWERED;
+
+/**
+ * Readers that got a failed read hear the next read of their epoch that
+ * answers, so every mounted reader holds the same answer.
+ */
+const answerListeners = new Set<(epoch: number, offer: PromotionAnswer) => void>();
+
 interface PendingRead {
   epoch: number;
-  offer: Promise<FreeModelPromotionOffer | null>;
+  offer: Promise<PromotionRead>;
   /** Whether a session cookie went with the request; one sent without is never an account's answer. */
   withSession: boolean;
   /**
@@ -40,22 +55,40 @@ async function readPromotion(): Promise<FreeModelPromotionOffer | null> {
   return parsed.success ? parsed.data.promotion : null;
 }
 
-function sharedPromotion(): Promise<FreeModelPromotionOffer | null> {
+function publishAnswer(epoch: number, offer: PromotionAnswer): PromotionAnswer {
+  for (const listener of answerListeners) listener(epoch, offer);
+  return offer;
+}
+
+function sharedPromotion(): Promise<PromotionRead> {
   if (pending?.epoch === accountEpoch) return pending.offer;
+  const epoch = accountEpoch;
   const entry: PendingRead = {
-    epoch: accountEpoch,
+    epoch,
     withSession: hasClerkSessionCookie(),
     refused: false,
-    offer: readPromotion().catch((error: unknown) => {
-      if (error instanceof PromotionReadRefused) entry.refused = true;
-      // A failed request (offline, dropped, rate limited, a server error) is asked again by the
-      // next reader.
-      else if (pending === entry) pending = null;
-      return null;
-    }),
+    offer: readPromotion().then(
+      (offer) => publishAnswer(epoch, offer),
+      (error: unknown): PromotionRead => {
+        if (error instanceof PromotionReadRefused) {
+          entry.refused = true;
+          return publishAnswer(epoch, null);
+        }
+        // The next reader, or the next account resolution, asks again.
+        if (pending === entry) pending = null;
+        return UNANSWERED;
+      },
+    ),
   };
   pending = entry;
   return entry.offer;
+}
+
+function subscribeToAnswer(listener: (epoch: number, offer: PromotionAnswer) => void): () => void {
+  answerListeners.add(listener);
+  return () => {
+    answerListeners.delete(listener);
+  };
 }
 
 /** Forgets the offer read for the account that left, in every mounted reader at once. */
@@ -106,7 +139,9 @@ const NOT_READ: FreeModelPromotionState = { ready: false, promotion: null };
 /**
  * The free model promotion this account is offered, read once per account and
  * shared by every caller. Null on any plan it does not cover, once it ends,
- * and whenever it cannot be read: the server decides every turn regardless.
+ * and whenever it cannot be read. A failed read is asked again by the next
+ * reader, and when that read answers every mounted reader takes the answer.
+ * The server decides every turn regardless.
  */
 export function useFreeModelPromotion(enabled: boolean): FreeModelPromotionState {
   const epoch = useSyncExternalStore(subscribeToAccount, currentAccountEpoch, serverAccountEpoch);
@@ -118,11 +153,25 @@ export function useFreeModelPromotion(enabled: boolean): FreeModelPromotionState
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    void sharedPromotion().then((offer) => {
-      if (active && epoch === accountEpoch) setState({ epoch, offer });
+    const take = (answeredEpoch: number, offer: PromotionAnswer) => {
+      if (!active || answeredEpoch !== epoch || epoch !== accountEpoch) return;
+      setState((current) =>
+        current?.epoch === epoch && current.offer === offer ? current : { epoch, offer },
+      );
+    };
+    const stopListening = subscribeToAnswer(take);
+    void sharedPromotion().then((read) => {
+      if (read !== UNANSWERED) {
+        take(epoch, read);
+        return;
+      }
+      if (!active || epoch !== accountEpoch) return;
+      // No offer shown until a read answers; never over an answer this epoch already gave.
+      setState((current) => (current?.epoch === epoch ? current : { epoch, offer: null }));
     });
     return () => {
       active = false;
+      stopListening();
     };
   }, [enabled, epoch]);
 
