@@ -333,7 +333,9 @@ jobs:
         # package never got checked. That made any commit touching apps/web
         # unable to pass CI, and therefore unable to deploy.
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          # The whole web program, tests included, keeps about 8.3 GB live, above the
+          # build's 8192 cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
+          NODE_OPTIONS: --max-old-space-size=10240
           CI_LANE_BASE: ${{ needs.scope.outputs.js_typecheck_base }}
         shell: bash
         run: |
