@@ -393,9 +393,9 @@
         },
         {
           "date": "2026-12-13",
-          "digest": "b524b9f088adcb69",
-          "summary": "Support conversations: what you write to the support assistant is now stored so you can return to it (with your account, or 90 days after your last message when signed out); a case opened while signed out is deleted 365 days after it closes; support emails no longer carry the conversation; support staff read support conversations to answer you, to step in when the assistant cannot resolve something, and to improve support answers.",
-          "note": "Written in our own words from the leaders' published practice (decision D-2026-12-13-08 and D-2026-12-13-11). Must ship with migration 0476 (support conversation spine) and the support conversation service that stores assistant turns, never before; 0476 is unapplied outside a local clone and may be renumbered at merge. Not legal advice; no counsel is retained (D-2026-12-02-24). Dated 2026-12-13, the day it was written; re-date it to the ship day if it ships later."
+          "digest": "cc067c487a37172c",
+          "summary": "Support conversations: what you write to the support assistant is now stored so you can return to it (with your account, or 90 days after your last message when signed out); a case opened while signed out is deleted 365 days after it closes; support emails no longer carry the conversation; support staff read support conversations to answer you, to step in when the assistant cannot resolve something, and to improve support answers. A refund request now outlives a deleted account as a financial record, with your user id, what you wrote and the reviewer's note removed, kept for the statutory record-keeping period and then deleted; a request still pending when you delete is closed as declined.",
+          "note": "Written in our own words from the leaders' published practice (decision D-2026-12-13-08 and D-2026-12-13-11). Must ship with migration 0476 (support conversation spine) and the support conversation service that stores assistant turns, never before; 0476 is unapplied outside a local clone and may be renumbered at merge. The refund decision that outlives the account follows decision D-2026-12-13-12 and must ship with migration 0481 (refund requests survive erasure), never before: erasure sets the request's user id to null, which that migration allows. Not legal advice; no counsel is retained (D-2026-12-02-24). Dated 2026-12-13, the day it was written; re-date it to the ship day if it ships later."
         }
       ]
     },

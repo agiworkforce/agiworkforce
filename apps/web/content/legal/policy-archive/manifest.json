@@ -83,7 +83,7 @@
       "versions": [
         {
           "date": "2026-12-13",
-          "summary": "Support conversations: what you write to the support assistant is now stored so you can return to it (with your account, or 90 days after your last message when signed out); a case opened while signed out is deleted 365 days after it closes; support emails no longer carry the conversation; support staff read support conversations to answer you, to step in when the assistant cannot resolve something, and to improve support answers.",
+          "summary": "Support conversations: what you write to the support assistant is now stored so you can return to it (with your account, or 90 days after your last message when signed out); a case opened while signed out is deleted 365 days after it closes; support emails no longer carry the conversation; support staff read support conversations to answer you, to step in when the assistant cannot resolve something, and to improve support answers. A refund request now outlives a deleted account as a financial record, with your user id, what you wrote and the reviewer's note removed, kept for the statutory record-keeping period and then deleted; a request still pending when you delete is closed as declined.",
           "status": "current",
           "published": null
         },
