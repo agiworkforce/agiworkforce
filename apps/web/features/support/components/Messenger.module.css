@@ -1,0 +1,1595 @@
+/*
+ * The support messenger and its launcher.
+ *
+ * THEMING. Fixed chrome mounted outside every themed page subtree, so the root
+ * carries `data-design="agi"` and reads the public page tokens; the
+ * `[data-theme='light'] [data-design='agi']` rule in globals.css supplies the
+ * light values. Every colour is a token, so the `prefers-contrast: more` and
+ * `forced-colors: active` blocks in globals.css keep applying.
+ *
+ * CSP. No @import, no remote url(), no web font.
+ */
+
+.root {
+  --msg-ground: var(--agi-bg-2);
+  --msg-card: var(--agi-card);
+  --msg-raised: var(--agi-bg-3);
+  --msg-ink: var(--agi-ink);
+  --msg-ink-2: var(--agi-ink-2);
+  --msg-ink-quiet: var(--agi-ink-quiet);
+  --msg-rule: var(--agi-rule);
+  --msg-rule-strong: var(--agi-rule-strong);
+  --msg-fill: var(--agi-button-bg);
+  --msg-fill-hover: var(--agi-button-bg-hover);
+  --msg-on-fill: var(--agi-button-ink);
+  --msg-soft: color-mix(in srgb, var(--agi-ink) 9%, transparent);
+  --msg-error: var(--agi-error);
+  --msg-success: var(--agi-success);
+  --msg-shadow: var(--agi-shadow);
+  --msg-focus: var(--agi-ink);
+  --msg-dur: var(--duration-quick);
+  --msg-ease: var(--curve-standard);
+  --msg-edge: 20px;
+  --msg-launcher: 52px;
+  --msg-consent: var(--agi-consent-inset, 0px);
+
+  position: fixed;
+  right: var(--msg-edge);
+  bottom: calc(var(--msg-edge) + env(safe-area-inset-bottom, 0px) + var(--msg-consent));
+  z-index: var(--z-panel);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+  font-family: var(--agi-font, ui-sans-serif, system-ui, sans-serif);
+  color: var(--msg-ink);
+}
+
+/* The open messenger sits above product chrome and below modal dialogs, so a
+   step-up check it starts still opens on top of it. */
+.root[data-open='true'] {
+  z-index: var(--z-overlay-panel);
+}
+
+/* `[data-design='agi']` paints a ground on whatever carries it; this box must
+   neither paint nor take the clicks of the page line behind it. */
+.root[data-support-widget] {
+  background: transparent;
+  pointer-events: none;
+}
+
+/* ── Launcher ─────────────────────────────────────────────────────── */
+
+.launcher {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--msg-launcher);
+  min-height: var(--msg-launcher);
+  padding: 0 20px 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--corner-pill);
+  background: var(--msg-fill);
+  color: var(--msg-on-fill);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 30px var(--msg-shadow);
+  transition:
+    background-color var(--msg-dur) var(--msg-ease),
+    transform var(--msg-dur) var(--msg-ease);
+}
+
+.launcher:hover {
+  background: var(--msg-fill-hover);
+}
+
+.launcher:active {
+  transform: scale(0.97);
+}
+
+.launcher:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 3px;
+}
+
+.launcherMark {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+}
+
+.launcherLabel {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Under 80rem the launcher is a round button with its name kept for assistive
+   technology. */
+@media (max-width: 80rem) {
+  .launcherLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .launcher {
+    padding: 0;
+  }
+}
+
+/* Beside a help article the launcher docks into the gutter that
+   features/docs/docs.css keeps for it, so it never lies over the article
+   column. The last half pixel against the screen edge does not hit-test, so
+   each docked width is 2px over its floor: 24px, or 44px on a coarse pointer.
+   e2e/help-support-launcher-clearance.spec.ts measures it. */
+@media (max-width: 72.25rem) {
+  :global(body:has(#help-article-title)) .launcher {
+    min-width: 26px;
+    min-height: 48px;
+    margin-right: calc(-1 * var(--msg-edge));
+    border-radius: var(--corner-pill) 0 0 var(--corner-pill);
+  }
+
+  :global(body:has(#help-article-title)) .launcher:focus-visible {
+    outline-offset: -3px;
+    outline-color: var(--msg-on-fill);
+  }
+
+  :global(body:has(#help-article-title)) .launcherMark {
+    width: 16px;
+    height: 16px;
+  }
+
+  :global(body:has(#help-article-title)) .root {
+    --msg-edge: 1rem;
+  }
+}
+
+@media (max-width: 72.25rem) and (pointer: coarse) {
+  :global(body:has(#help-article-title)) .launcher {
+    min-width: 46px;
+  }
+}
+
+@media (max-width: 639px) {
+  .root {
+    --msg-edge: 16px;
+  }
+}
+
+/* ── Panel ────────────────────────────────────────────────────────── */
+
+.panel {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  height: min(
+    720px,
+    calc(
+      100dvh - var(--msg-launcher) - var(--msg-edge) * 2 - 14px - var(--msg-consent) -
+        env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)
+    )
+  );
+  min-height: 0;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-panel);
+  background: var(--msg-ground);
+  box-shadow: 0 24px 80px var(--msg-shadow);
+  overflow: hidden;
+  transform-origin: bottom right;
+  animation: panelIn var(--duration-moved) var(--curve-reveal);
+}
+
+/* No launcher on this route: the panel takes the launcher's corner. */
+.root[data-launcher='false'] .panel {
+  height: min(
+    720px,
+    calc(
+      100dvh - var(--msg-edge) * 2 - var(--msg-consent) - env(safe-area-inset-bottom, 0px) -
+        env(safe-area-inset-top, 0px)
+    )
+  );
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A phone gets the whole screen, as a messenger does: the page behind is not
+   usable at this width anyway, and the composer stays above the keyboard. */
+@media (max-width: 639px) {
+  .root[data-open='true'] {
+    inset: 0;
+    align-items: stretch;
+  }
+
+  .root[data-open='true'] .launcher {
+    display: none;
+  }
+
+  .panel,
+  .root[data-launcher='false'] .panel {
+    flex: 1 1 auto;
+    width: 100%;
+    height: var(--msg-viewport-height, 100dvh);
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: none;
+    animation-name: sheetIn;
+  }
+}
+
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Header ───────────────────────────────────────────────────────── */
+
+.header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--msg-rule);
+  background: var(--msg-card);
+}
+
+.header[data-back='true'] {
+  padding-left: 6px;
+}
+
+.identity {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.identityMark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--msg-rule);
+  border-radius: var(--corner-pill);
+  background: var(--msg-ground);
+}
+
+.identityText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--msg-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iconButton {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--msg-ink-2);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--msg-soft);
+  color: var(--msg-ink);
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: -2px;
+}
+
+.iconButton svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ── Body ─────────────────────────────────────────────────────────── */
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 18px 18px;
+}
+
+.welcome h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.welcome p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--msg-ink-2);
+}
+
+.sectionLabel {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--msg-ink-2);
+}
+
+.card {
+  border: 1px solid var(--msg-rule);
+  border-radius: var(--corner-surface);
+  background: var(--msg-card);
+  overflow: hidden;
+}
+
+.startButton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--msg-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.startButton:hover {
+  background: var(--msg-soft);
+}
+
+.startButton:focus-visible,
+.row:focus-visible,
+.suggestion:focus-visible,
+.articleLink:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: -2px;
+}
+
+.startText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.startTitle {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.startDetail {
+  font-size: 13px;
+  color: var(--msg-ink-2);
+}
+
+.startIcon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--corner-pill);
+  background: var(--msg-fill);
+  color: var(--msg-on-fill);
+}
+
+.startIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-pill);
+  background: transparent;
+  color: var(--msg-ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  background: var(--msg-soft);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--msg-rule);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--msg-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--msg-soft);
+}
+
+.rowMain {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rowTitle {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowPreview {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--msg-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--msg-ink-quiet);
+  white-space: nowrap;
+}
+
+.unread {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--corner-pill);
+  background: var(--msg-ink);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--msg-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status[data-tone='attention'] {
+  border-color: var(--msg-ink);
+  color: var(--msg-ink);
+}
+
+.status[data-tone='done'] {
+  color: var(--msg-ink-quiet);
+}
+
+.listFooter {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  border-top: 1px solid var(--msg-rule);
+}
+
+.textButton {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--msg-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--msg-rule-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.textButton:hover {
+  text-decoration-color: currentColor;
+}
+
+.textButton:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 2px;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--msg-ink-2);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.centered {
+  align-items: center;
+  text-align: center;
+}
+
+.loadingRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  font-size: 13.5px;
+  color: var(--msg-ink-2);
+}
+
+/* ── Search ───────────────────────────────────────────────────────── */
+
+.searchField {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  color: var(--msg-ink-quiet);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px 10px 42px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-field);
+  background: var(--msg-card);
+  color: var(--msg-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.searchInput::placeholder {
+  color: var(--msg-ink-quiet);
+}
+
+.searchInput:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: -1px;
+}
+
+.articleLink {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 16px;
+  color: var(--msg-ink);
+  text-decoration: none;
+}
+
+.articleLink:hover {
+  background: var(--msg-soft);
+}
+
+.articleTitle {
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--msg-rule-strong);
+  text-underline-offset: 3px;
+}
+
+.articleMeta {
+  font-size: 12px;
+  color: var(--msg-ink-quiet);
+}
+
+.articleSnippet {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--msg-ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* ── Conversation ─────────────────────────────────────────────────── */
+
+.caseBanner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--msg-rule);
+  background: var(--msg-raised);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.caseBanner p {
+  margin: 0;
+}
+
+.caseLabel {
+  font-weight: 600;
+}
+
+.caseDetail {
+  color: var(--msg-ink-2);
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+  margin: 0;
+  padding: 18px 16px 12px;
+  list-style: none;
+}
+
+.threadStart {
+  margin-top: auto;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.turn[data-author='user'] {
+  align-items: flex-end;
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--msg-ink-2);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--msg-rule);
+  border-radius: var(--corner-pill);
+  background: var(--msg-card);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--msg-ink);
+}
+
+.personBadge {
+  padding: 1px 6px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--msg-ink-2);
+}
+
+.bubble {
+  max-width: 85%;
+  min-width: 0;
+  padding: 9px 13px;
+  border-radius: var(--corner-bubble);
+  background: var(--msg-fill);
+  color: var(--msg-on-fill);
+  font-size: 14.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bubble[data-state='failed'] {
+  border: 1px solid var(--msg-error);
+  background: transparent;
+  color: var(--msg-ink);
+}
+
+.bubble[data-state='sending'] {
+  opacity: 0.72;
+}
+
+.prose {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--msg-ink);
+  overflow-wrap: anywhere;
+}
+
+.turn[data-author='agent'] .prose {
+  padding: 9px 13px;
+  border: 1px solid var(--msg-rule);
+  border-radius: var(--corner-bubble);
+  background: var(--msg-card);
+}
+
+.prose p {
+  margin: 0 0 8px;
+}
+
+.prose p:last-child {
+  margin-bottom: 0;
+}
+
+.delivery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 4px;
+  max-width: 85%;
+  text-align: end;
+  font-size: 12px;
+  color: var(--msg-ink-quiet);
+}
+
+.delivery[data-state='failed'] {
+  color: var(--msg-error);
+}
+
+.event {
+  align-self: center;
+  max-width: 88%;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--msg-ink-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The commitment a case opens with is the one event the customer must read. */
+.event[data-event='case_opened'],
+.event[data-event='case_reopened'] {
+  align-self: stretch;
+  max-width: none;
+  padding: 10px 14px;
+  border: 1px solid var(--msg-rule);
+  border-radius: var(--corner-menu);
+  background: var(--msg-raised);
+  text-align: start;
+}
+
+.eventText {
+  overflow-wrap: anywhere;
+}
+
+.systemNote {
+  align-self: center;
+  max-width: 90%;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--msg-ink-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-pill);
+  color: var(--msg-ink);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-decoration-color: var(--msg-rule-strong);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.source:hover {
+  background: var(--msg-soft);
+}
+
+.source:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 1px;
+}
+
+.source svg {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--msg-rule);
+  border-radius: var(--corner-menu);
+  font-size: 13px;
+}
+
+.facts dt {
+  color: var(--msg-ink-quiet);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.feedbackButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--msg-ink-quiet);
+  cursor: pointer;
+}
+
+.feedbackButton:hover,
+.feedbackButton[aria-pressed='true'] {
+  background: var(--msg-soft);
+  color: var(--msg-ink);
+}
+
+.feedbackButton:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: -2px;
+}
+
+.feedbackButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.feedbackNote {
+  font-size: 12px;
+  color: var(--msg-ink-quiet);
+}
+
+.typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+}
+
+.typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--corner-pill);
+  background: var(--msg-ink-quiet);
+  animation: typing 1.2s var(--curve-standard) infinite;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* ── Action card ──────────────────────────────────────────────────── */
+
+.actionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-surface);
+  background: var(--msg-card);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.actionCard h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.actionCard p {
+  margin: 0;
+  color: var(--msg-ink-2);
+}
+
+.effects {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--msg-ink-2);
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--corner-pill);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primaryButton {
+  border: 1px solid transparent;
+  background: var(--msg-fill);
+  color: var(--msg-on-fill);
+}
+
+.primaryButton:hover {
+  background: var(--msg-fill-hover);
+}
+
+.secondaryButton {
+  border: 1px solid var(--msg-rule-strong);
+  background: transparent;
+  color: var(--msg-ink);
+}
+
+.secondaryButton:hover {
+  background: var(--msg-soft);
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 2px;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.textButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── Human request ────────────────────────────────────────────────── */
+
+.requestForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--msg-rule);
+  background: var(--msg-card);
+}
+
+.requestForm h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.requestForm p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--msg-ink-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fieldHint {
+  font-size: 12px;
+  color: var(--msg-ink-quiet);
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-field);
+  background: var(--msg-ground);
+  color: var(--msg-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: -1px;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--msg-error);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 13px;
+  color: var(--msg-error);
+  overflow-wrap: anywhere;
+}
+
+/* ── Composer ─────────────────────────────────────────────────────── */
+
+.composer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  border-top: 1px solid var(--msg-rule);
+  background: var(--msg-ground);
+}
+
+.composerBox {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-overlay);
+  background: var(--msg-card);
+}
+
+.composerBox:focus-within {
+  border-color: var(--msg-ink-2);
+}
+
+.composerInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 32px;
+  max-height: 144px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--msg-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+  outline: none;
+}
+
+.composerInput::placeholder {
+  color: var(--msg-ink-quiet);
+}
+
+.send {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--corner-pill);
+  background: var(--msg-fill);
+  color: var(--msg-on-fill);
+  cursor: pointer;
+}
+
+.send:disabled {
+  background: var(--msg-soft);
+  color: var(--msg-ink-quiet);
+  cursor: not-allowed;
+}
+
+.send:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 2px;
+}
+
+.send svg {
+  width: 18px;
+  height: 18px;
+}
+
+.composerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 12px;
+  color: var(--msg-ink-quiet);
+}
+
+.humanButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px 4px 8px;
+  border: 0;
+  border-radius: var(--corner-pill);
+  background: transparent;
+  color: var(--msg-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.humanButton:hover {
+  background: var(--msg-soft);
+}
+
+.humanButton:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: -2px;
+}
+
+.humanButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.handledBy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--msg-ink-2);
+}
+
+/* ── Footer disclosure ────────────────────────────────────────────── */
+
+.disclosure {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 7px 16px 9px;
+  border-top: 1px solid var(--msg-rule);
+  background: var(--msg-ground);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--msg-ink-quiet);
+  text-align: center;
+}
+
+.composer + .disclosure {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.disclosure a {
+  color: var(--msg-ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.disclosure a:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 2px;
+}
+
+/* ── Motion ───────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .launcher {
+    animation: none;
+    transition: none;
+  }
+
+  .typing span {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+.root[data-reduced-motion='true'] .panel,
+.root[data-reduced-motion='true'] .typing span {
+  animation: none;
+}
+
+@media print {
+  .root {
+    display: none !important;
+  }
+}
+
+.factRow {
+  display: contents;
+}
+
+.centerRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pollNotice {
+  margin: 0;
+  padding: 6px 16px;
+  font-size: 12.5px;
+  color: var(--msg-ink-2);
+  text-align: center;
+}
+
+.secret {
+  display: block;
+  padding: 10px;
+  border: 1px dashed var(--msg-rule-strong);
+  border-radius: var(--corner-field);
+  font-family: var(--agi-font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  word-break: break-all;
+  user-select: all;
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--msg-ink-2);
+  cursor: pointer;
+}
+
+.checkRow input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--msg-fill);
+}
+
+.diagnosticsPreview {
+  max-height: 160px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--msg-rule);
+  border-radius: var(--corner-field);
+  background: var(--msg-ground);
+  font-family: var(--agi-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* At the end of a page the footer's last line would sit under the launcher, so
+   the footer keeps room for it while a launcher is shown. The launcher class
+   keeps this rule local to the module (CSS Modules refuse a purely global
+   selector). e2e/support-messenger-placement.spec.ts measures it. */
+:global(body):has(.launcher) :global(.agi-ds-footer)::after {
+  content: '';
+  display: block;
+  block-size: calc(52px + 2 * 20px);
+}
+
+@media print {
+  :global(body):has(.launcher) :global(.agi-ds-footer)::after {
+    display: none;
+  }
+}
+
+.claimRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.threadLog {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* The box draws the focus ring; the global public focus outline would draw a
+   second rectangle inside it. */
+.composerBox .composerInput:focus-visible,
+.composerBox .composerInput:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Fields that draw their own ring drop the base layer's inset field shadow. */
+.searchInput:focus-visible,
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  box-shadow: none;
+}
+
+.composerBox:focus-within {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 1px;
+}
+
+.sourceText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sourceTitle {
+  overflow-wrap: anywhere;
+}
+
+.sourceSection {
+  font-size: 12px;
+  color: var(--msg-ink-2);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.source:has(.sourceSection) {
+  border-radius: var(--corner-menu);
+  padding-block: 6px;
+}
+
+.deliveryText {
+  flex: 1 1 100%;
+}
+
+.deliveryActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 2px;
+}
+
+.settled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--msg-ink);
+}
+
+.deliveryEmail {
+  flex: 1 1 100%;
+  color: var(--msg-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.deliveryEmail:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 2px;
+}
+
+.deliveryEmail {
+  flex: 1 1 100%;
+  color: var(--msg-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.deliveryEmail:focus-visible {
+  outline: 2px solid var(--msg-focus);
+  outline-offset: 2px;
+}
+
+/* `.requestForm p` sets the quiet body colour; an error keeps its own. */
+.requestForm .errorText {
+  color: var(--msg-error);
+}
+
+/* Help categories arrive as lowercase slugs; show them in sentence case. */
+.articleMeta::first-letter {
+  text-transform: uppercase;
+}
+
+/* The public pages' `[data-design='agi'] .agi-mark` wordmark rule (a 34px
+   minimum height, inline-flex) also matches the shared spinner's mark, which
+   then overflows its masked box and shows blank. A spinner here is never the
+   wordmark. */
+.root :global(.agi-mark-motion > .agi-mark-spin) {
+  display: block;
+  min-height: 0;
+}
+
+.startButton[data-secondary] {
+  border-top: 1px solid var(--msg-rule);
+}
+
+.startIconQuiet {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--msg-rule-strong);
+  border-radius: var(--corner-pill);
+  color: var(--msg-ink);
+}
+
+.startIconQuiet svg {
+  width: 16px;
+  height: 16px;
+}

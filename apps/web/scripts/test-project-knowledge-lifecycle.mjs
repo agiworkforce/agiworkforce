@@ -46,6 +46,10 @@ import { JobCancelledError, acknowledgeJobCancellation } from '../lib/jobs/cance
 import { DEFAULT_DATA_REGION, DATA_REGION_IDS } from '@agiworkforce/compliance';
 import { topLevelStatements } from '../../../scripts/lib/sql-statements.mjs';
 import * as projectReadAccess from '../lib/server/project-read-access.ts';
+import {
+  revokeConversationShares,
+  sweepExpiredSharedSessions,
+} from '../lib/services/shared-session-revocation.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const lifecycleMigrationFile = '0419_project_knowledge_object_lifecycle.sql';
@@ -1797,6 +1801,132 @@ try {
     assert.equal(await object(db, 'knowledge/retention-late.pdf'), undefined);
     assert.equal((await object(db, overlapSource.key)).state, 'queued');
     assert(fs.existsSync(overlapSource.bytes));
+
+    // WEB-EXPIRED-SHARE-RETAINS-TRANSCRIPT-01: the expired-share sweep the purge cron runs and
+    // the Revoke all delete, on the owner connection with no app user, as getNeonDb() runs them.
+    await db.query(
+      fs.readFileSync(path.join(root, 'apps/web/db/neon/0051_shared_sessions.sql'), 'utf8'),
+    );
+    const shareConversationColumn = fs
+      .readFileSync(
+        path.join(root, 'apps/web/db/neon/0341_push_preferences_and_share_conversation.sql'),
+        'utf8',
+      )
+      .match(
+        /alter table public\.shared_sessions\s+add column if not exists conversation_id[^;]*;/i,
+      );
+    assert(shareConversationColumn);
+    await db.query(shareConversationColumn[0]);
+    await db.query(
+      tableDefinition('0186_organization_shared_sessions.sql', 'organization_shared_sessions'),
+    );
+    await db.query(`alter table shared_sessions enable row level security; alter table shared_sessions force row level security;
+      alter table organization_shared_sessions enable row level security; alter table organization_shared_sessions force row level security;
+      create policy fixture_share_service on shared_sessions to lifecycle_owner using(true) with check(true);
+      create policy fixture_share_grant_service on organization_shared_sessions to lifecycle_owner using(true) with check(true)`);
+    const shareOrg = randomUUID();
+    await db.query('insert into organizations(id,name,slug) values($1::uuid,$2,$2)', [
+      shareOrg,
+      `share-${shareOrg}`,
+    ]);
+    async function shareChat(owner, org, deleted = false) {
+      return (
+        await db.query(
+          `insert into web_conversations(user_id,organization_id,deleted_at)
+           values($1,$2,case when $3::boolean then now() end) returning id`,
+          [owner, org, deleted],
+        )
+      ).rows[0].id;
+    }
+    const sharedTranscript = [{ role: 'user', content: 'Shared fixture turn' }];
+    async function shareLink(owner, conversationId, expiresIn) {
+      return (
+        await db.query(
+          `insert into shared_sessions(token,owner_id,conversation_id,messages,total_messages,expires_at)
+           values($1,$2,$3,$4::jsonb,1,now()+$5::interval) returning id`,
+          [randomUUID(), owner, conversationId, JSON.stringify(sharedTranscript), expiresIn],
+        )
+      ).rows[0].id;
+    }
+    async function shareRow(id) {
+      return (await db.query('select messages from shared_sessions where id=$1', [id])).rows[0];
+    }
+    const sweepShares = () =>
+      sweepExpiredSharedSessions(queue, { maxBatches: 5, stepBudgetMs: 60_000 });
+    const personalChat = await shareChat('user-a', null);
+    const heldChat = await shareChat('user-a', shareOrg);
+    const otherOwnerChat = await shareChat('user-b', shareOrg);
+    const deletedHeldChat = await shareChat('user-a', shareOrg, true);
+    const heldRecent = await shareLink('user-a', heldChat, '-1 day');
+    const heldOld = await shareLink('user-a', heldChat, '-40 days');
+    const heldLive = await shareLink('user-a', heldChat, '1 day');
+    const grantOnlyOld = await shareLink('user-a', deletedHeldChat, '-40 days');
+    await db.query(
+      "insert into organization_shared_sessions(organization_id,shared_session_id,shared_by_user_id) values($1,$2,'user-a')",
+      [shareOrg, grantOnlyOld],
+    );
+    const otherOwnerOld = await shareLink('user-b', otherOwnerChat, '-40 days');
+    // A member hold narrowed to project files still keeps the share copies: the share predicate
+    // names no store, so any hold over the person preserves them.
+    const shareHold = await placeHold('member', ['project_file'], shareOrg);
+    const personalRecent = await shareLink('user-a', personalChat, '-1 day');
+    const personalOld = await shareLink('user-a', personalChat, '-40 days');
+    const personalLive = await shareLink('user-a', personalChat, '1 day');
+    assert.deepEqual(await sweepShares(), { redacted: 1, removed: 2, remaining: false });
+    assert.deepEqual((await shareRow(personalRecent)).messages, []);
+    assert.equal(await shareRow(personalOld), undefined);
+    assert.equal(await shareRow(otherOwnerOld), undefined);
+    for (const kept of [personalLive, heldRecent, heldOld, heldLive, grantOnlyOld]) {
+      assert.deepEqual((await shareRow(kept)).messages, sharedTranscript);
+    }
+    await releaseHold(shareHold);
+    assert.deepEqual(await sweepShares(), { redacted: 1, removed: 2, remaining: false });
+    assert.deepEqual((await shareRow(heldRecent)).messages, []);
+    assert.equal(await shareRow(heldOld), undefined);
+    assert.equal(await shareRow(grantOnlyOld), undefined);
+    for (const live of [personalLive, heldLive]) {
+      assert.deepEqual((await shareRow(live)).messages, sharedTranscript);
+    }
+    assert.deepEqual(await sweepShares(), { redacted: 0, removed: 0, remaining: false });
+
+    const revokeChat = await shareChat('user-a', shareOrg);
+    const revokeLive = await shareLink('user-a', revokeChat, '1 day');
+    const revokeExpired = await shareLink('user-a', revokeChat, '-1 day');
+    const revokePersonalChat = await shareChat('user-a', null);
+    const revokePersonalLive = await shareLink('user-a', revokePersonalChat, '1 day');
+    const revokePersonalExpired = await shareLink('user-a', revokePersonalChat, '-40 days');
+    const keptChatLive = await shareLink('user-a', heldChat, '2 days');
+    const byRow = (rows) => [...rows].sort((left, right) => left.id.localeCompare(right.id));
+    const revokeHold = await placeHold('custodian', ['project_file'], shareOrg);
+    assert.deepEqual(
+      await revokeConversationShares(queue, { userId: 'user-a', conversationId: revokeChat }),
+      [{ id: revokeLive, was_live: true }],
+    );
+    assert.deepEqual((await shareRow(revokeExpired)).messages, sharedTranscript);
+    assert.deepEqual(
+      byRow(
+        await revokeConversationShares(queue, {
+          userId: 'user-a',
+          conversationId: revokePersonalChat,
+        }),
+      ),
+      byRow([
+        { id: revokePersonalLive, was_live: true },
+        { id: revokePersonalExpired, was_live: false },
+      ]),
+    );
+    assert.deepEqual(
+      await revokeConversationShares(queue, { userId: 'user-b', conversationId: revokeChat }),
+      [],
+    );
+    await releaseHold(revokeHold);
+    assert.deepEqual(
+      await revokeConversationShares(queue, { userId: 'user-a', conversationId: revokeChat }),
+      [{ id: revokeExpired, was_live: false }],
+    );
+    for (const kept of [keptChatLive, heldLive, personalLive]) {
+      assert.deepEqual((await shareRow(kept)).messages, sharedTranscript);
+    }
   } finally {
     process.chdir(previousDirectory);
     clearStorageEnvironment();
@@ -2128,7 +2258,7 @@ try {
     '0',
   );
   process.stdout.write(
-    'Real PostgreSQL lifecycle checks passed: non-bypass RLS, both duplicate/delete orderings, repeatable-read serialization, scope fences, partial receipts, pinned targets, stale leases, non-resurrection, real driver partial-target recovery, real local-file partial failure and namespace refusal, lost storage acknowledgements, project retention with shared files, multi-project rollback, hold preservation, overlapping sweeps and post-parent cleanup, legacy-URL preflight and review-bound normalization with scope/RLS/limit refusal, rollback, blocked writers and lost commit acknowledgement.\n',
+    'Real PostgreSQL lifecycle checks passed: non-bypass RLS, both duplicate/delete orderings, repeatable-read serialization, scope fences, partial receipts, pinned targets, stale leases, non-resurrection, real driver partial-target recovery, real local-file partial failure and namespace refusal, lost storage acknowledgements, project retention with shared files, multi-project rollback, hold preservation, expired-share sweep and Revoke all under holds, overlapping sweeps and post-parent cleanup, legacy-URL preflight and review-bound normalization with scope/RLS/limit refusal, rollback, blocked writers and lost commit acknowledgement.\n',
   );
 } finally {
   for (const connected of clients) await connected.end().catch(() => {});

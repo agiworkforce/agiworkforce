@@ -36,6 +36,8 @@ import {
   modelsById,
   getMinimumRequiredTier,
   getModelMetadataById,
+  getImageAspectOptionsForModel,
+  getImageAspectRatiosForModel,
   isAutoModeModelId,
   isExecutableImageModel,
   getModelVariantPartner,
@@ -217,6 +219,42 @@ describe('isExecutableImageModel', () => {
     expect(isExecutableImageModel({ ...liveGeminiImage!, imageOutputMimeType: undefined })).toBe(
       false,
     );
+  });
+});
+
+describe('image aspect ratios per model (WEB-IMAGE-ASPECT-RATIO-CATALOG-01)', () => {
+  const EXTREME_RATIOS = ['1:4', '4:1', '1:8', '8:1'];
+  const liveGeminiImageModels = listCanonicalModels().filter(
+    (model) => model.modelType === 'image' && model.imageApi === 'gemini' && isModelLive(model),
+  );
+
+  it('records the ratios its provider documents for every live Gemini image model', () => {
+    expect(liveGeminiImageModels.length).toBeGreaterThan(0);
+    for (const model of liveGeminiImageModels) {
+      expect(model.imageAspectRatios, model.id).toBeDefined();
+      expect(getImageAspectRatiosForModel(model)).toEqual(model.imageAspectRatios);
+    }
+  });
+
+  it('keeps a Gemini model documented without the extreme shapes from offering them', () => {
+    // Google's tables give 3 Pro Image ten ratios and Flash-Lite Image's page names ten.
+    const narrow = liveGeminiImageModels.filter(
+      (model) => !getImageAspectRatiosForModel(model).includes('1:4'),
+    );
+    expect(narrow.length).toBeGreaterThanOrEqual(2);
+    for (const model of narrow) {
+      const offered = getImageAspectOptionsForModel(model.id).map((option) => option.id);
+      expect(offered.length, model.id).toBeGreaterThan(0);
+      for (const ratio of EXTREME_RATIOS) expect(offered, model.id).not.toContain(ratio);
+    }
+  });
+
+  it('falls back to the common image API list only for a model that records none', () => {
+    expect(getImageAspectRatiosForModel({ imageApi: 'gemini' })).not.toContain('1:4');
+    expect(
+      getImageAspectRatiosForModel({ imageApi: 'gemini', imageAspectRatios: ['1:1'] }),
+    ).toEqual(['1:1']);
+    expect(getImageAspectRatiosForModel({ imageApi: undefined })).toEqual([]);
   });
 });
 

@@ -81,10 +81,12 @@ jest.mock('../src/features/chat/store/appModeStore', () => ({
 }));
 
 jest.mock('../src/features/auth/services/signOutPushTokenCleanup', () => ({
-  unregisterPushTokenForSignOut: jest.fn(),
+  releasePushDeviceRegistration: jest.fn(),
 }));
 
 jest.mock('../src/features/siri/askIntentToken', () => ({
+  captureAskIntentForSignOut: jest.fn(() => ({ hadToken: false })),
+  restoreAskIntentAfterCapture: jest.fn(),
   revokeAskIntentForSignOut: jest.fn(),
 }));
 
@@ -237,7 +239,7 @@ const _appModeMock = require('../src/features/chat/store/appModeStore') as {
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const _pushTokenCleanupMock = require('../src/features/auth/services/signOutPushTokenCleanup') as {
-  unregisterPushTokenForSignOut: jest.Mock;
+  releasePushDeviceRegistration: jest.Mock;
 };
 
 jest.mock('../lib/mmkv', () => ({
@@ -278,7 +280,7 @@ describe('authStore, secure storage persistence', () => {
 
     mockEndDeviceSession.mockResolvedValue(undefined);
     mockGetAuthToken.mockResolvedValue('captured-clerk-jwt');
-    _pushTokenCleanupMock.unregisterPushTokenForSignOut.mockResolvedValue(undefined);
+    _pushTokenCleanupMock.releasePushDeviceRegistration.mockResolvedValue(undefined);
 
     mockSetItemAsync.mockResolvedValue(undefined);
     mockGetItemAsync.mockResolvedValue(null);
@@ -395,8 +397,9 @@ describe('authStore, secure storage persistence', () => {
       await getState().signOut();
     });
 
-    expect(_pushTokenCleanupMock.unregisterPushTokenForSignOut).toHaveBeenCalledWith(
+    expect(_pushTokenCleanupMock.releasePushDeviceRegistration).toHaveBeenCalledWith(
       'captured-clerk-jwt',
+      'session',
     );
   });
 
@@ -408,7 +411,7 @@ describe('authStore, secure storage persistence', () => {
     });
 
     const cleanupOrder =
-      _pushTokenCleanupMock.unregisterPushTokenForSignOut.mock.invocationCallOrder[0];
+      _pushTokenCleanupMock.releasePushDeviceRegistration.mock.invocationCallOrder[0];
     const clerkClearOrder = mockEndDeviceSession.mock.invocationCallOrder[0];
     expect(cleanupOrder).toBeLessThan(clerkClearOrder);
   });
@@ -421,7 +424,7 @@ describe('authStore, secure storage persistence', () => {
     });
 
     const revoke = jest.mocked(revokeAskIntentForSignOut);
-    expect(revoke).toHaveBeenCalledWith('captured-clerk-jwt', expect.any(Function));
+    expect(revoke).toHaveBeenCalledWith('captured-clerk-jwt', { hadToken: false });
     expect(revoke.mock.invocationCallOrder[0]).toBeLessThan(
       mockEndDeviceSession.mock.invocationCallOrder[0],
     );

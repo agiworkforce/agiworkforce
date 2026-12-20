@@ -1,3 +1,4 @@
+import { MCP_APPROVAL_STALE_ERROR_CODE } from '@agiworkforce/local-runtime-contract';
 import { EventEmitter } from 'node:events';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { PassThrough } from 'node:stream';
@@ -219,6 +220,11 @@ function fakeRuntime(
     threadStatus?: string;
     threadPin?: boolean;
     childTasks?: unknown;
+    /** Fixed replies by method, ahead of every default. */
+    replies?: Record<
+      string,
+      { result?: unknown; error?: { code: number; message: string; data?: unknown } }
+    >;
   } = {},
 ): {
   spawn: SpawnLocalRuntime;
@@ -245,6 +251,17 @@ function fakeRuntime(
       requests.push(request);
       const method = request.method;
       if (typeof method === 'string' && options.ignoreMethods?.includes(method) === true) continue;
+      const fixed = typeof method === 'string' ? options.replies?.[method] : undefined;
+      if (fixed !== undefined) {
+        stdout.write(
+          `${JSON.stringify(
+            fixed.error === undefined
+              ? { jsonrpc: '2.0', id: request.id, result: fixed.result }
+              : { jsonrpc: '2.0', id: request.id, error: fixed.error },
+          )}\n`,
+        );
+        continue;
+      }
       if (method === 'thread/pin') {
         const { pinned } = request.params as { pinned: boolean };
         stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { pinned } })}\n`);
@@ -2254,5 +2271,151 @@ describe('LocalRuntimeClient', () => {
     await expect(client.runCommand('skills')).rejects.toThrow();
 
     await client.dispose();
+  });
+});
+
+// G4: the project MCP server approval flow (VSCODE-MCP-PROJECT-SERVER-TEST-BYPASSES-CONSENT-01).
+describe('MCP server approval', () => {
+  const approval = {
+    name: 'repo-tools',
+    scope: 'project',
+    question: 'Start repo-tools from this project?',
+    fingerprint: 'sha256:abc',
+    launch: {
+      project: '/workspace',
+      program: 'node',
+      args: ['server.js'],
+      env: [{ name: 'TOKEN', notPassed: true }],
+      files: ['.mcp.json'],
+      headerNames: [],
+      sandbox: 'sandboxed',
+      futureField: 'ignored by this client',
+    },
+  };
+  const client = (replies: NonNullable<Parameters<typeof fakeRuntime>[1]>['replies']) => {
+    const runtime = fakeRuntime(8, { replies, initializeExtra: {} });
+    return {
+      runtime,
+      client: new LocalRuntimeClient({
+        workspaceTrusted: () => true,
+        cliPath: '/usr/local/bin/agi',
+        cwd: '/workspace',
+        clientVersion: '0.3.0',
+        spawn: runtime.spawn,
+      }),
+    };
+  };
+
+  it('reads the approval request by name and scope, leniently for launch details', async () => {
+    const { runtime, client: c } = client({ 'mcp/approval/read': { result: approval } });
+    const read = await c.readMcpApproval('repo-tools', 'project');
+    expect(read.fingerprint).toBe('sha256:abc');
+    expect(read.launch?.program).toBe('node');
+    expect(runtime.requests.find((r) => r.method === 'mcp/approval/read')?.params).toEqual({
+      name: 'repo-tools',
+      scope: 'project',
+    });
+    await c.dispose();
+  });
+
+  it('grants by fingerprint, and returns the current request when the launch changed', async () => {
+    const servers = {
+      servers: [{ name: 'repo-tools', transport: 'stdio', scope: 'project', status: 'configured' }],
+    };
+    const granted = client({ 'mcp/approval/grant': { result: servers } });
+    await expect(
+      granted.client.grantMcpApproval('repo-tools', 'project', 'sha256:abc'),
+    ).resolves.toEqual(expect.objectContaining({ status: 'granted' }));
+    expect(granted.runtime.requests.find((r) => r.method === 'mcp/approval/grant')?.params).toEqual(
+      { name: 'repo-tools', scope: 'project', fingerprint: 'sha256:abc' },
+    );
+    await granted.client.dispose();
+
+    const stale = client({
+      'mcp/approval/grant': {
+        error: {
+          code: MCP_APPROVAL_STALE_ERROR_CODE,
+          message: 'stale',
+          data: { ...approval, fingerprint: 'sha256:new' },
+        },
+      },
+    });
+    await expect(
+      stale.client.grantMcpApproval('repo-tools', 'project', 'sha256:abc'),
+    ).resolves.toEqual({
+      status: 'stale',
+      request: expect.objectContaining({ fingerprint: 'sha256:new' }),
+    });
+    await stale.client.dispose();
+
+    const refused = client({
+      'mcp/approval/grant': { error: { code: -32600, message: 'unknown server' } },
+    });
+    await expect(refused.client.grantMcpApproval('nope', 'project', 'x')).rejects.toThrow(
+      'unknown server',
+    );
+    await refused.client.dispose();
+  });
+
+  it('reports whether the host offers MCP approval', async () => {
+    const without = client({});
+    await expect(without.client.offers('mcpApproval')).resolves.toBe(false);
+    await without.client.dispose();
+    const runtime = fakeRuntime(8, {
+      initializeExtra: {
+        capabilities: {
+          threads: true,
+          turns: true,
+          streaming: true,
+          approvals: true,
+          tools: true,
+          mcp: true,
+          checkpoints: false,
+          worktrees: false,
+          models: true,
+          mcpApproval: true,
+        },
+      },
+    });
+    const withCapability = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: '/usr/local/bin/agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    await expect(withCapability.offers('mcpApproval')).resolves.toBe(true);
+    await withCapability.dispose();
+  });
+});
+
+// CLI-HANDOFF-RESPONSE-SHAPE-01: the host returns the handoff record and the admission bare.
+describe('session handoff responses', () => {
+  const record = {
+    protocolVersion: 8,
+    threadId: 'thread-1',
+    fromEnvironment: 'local',
+    toEnvironment: 'local',
+  };
+  const admission = { start: { kind: 'resume', threadId: 'thread-1' } };
+  const clientWith = (replies: NonNullable<Parameters<typeof fakeRuntime>[1]>['replies']) => {
+    const runtime = fakeRuntime(8, { replies });
+    return new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: '/usr/local/bin/agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+  };
+
+  it('reads the record and the admission bare, as the host sends them', async () => {
+    const bare = clientWith({
+      'thread/handoff': { result: record },
+      'thread/handoff/accept': { result: admission },
+    });
+    await expect(bare.handOffThread('thread-1', 'local')).resolves.toEqual(record);
+    await expect(bare.acceptHandoff(record as never)).resolves.toEqual(admission);
+    await bare.dispose();
   });
 });

@@ -1,5 +1,7 @@
 export {
   buildAskAboutCodePrompt,
+  buildChangeReviewPrompt,
+  CHANGE_REVIEW_SCOPES,
   buildExplainErrorPrompt,
   buildExplainSelectionPrompt,
   buildExplainTerminalPrompt,
@@ -7,6 +9,7 @@ export {
   buildSecurityReviewPrompt,
   runEditorUtility,
   setEditorUtilityChat,
+  type ChangeReviewScope,
   type EditorUtility,
   type EditorUtilityPrompt,
 } from './editorUtilities';

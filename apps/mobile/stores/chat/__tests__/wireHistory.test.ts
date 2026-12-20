@@ -252,3 +252,161 @@ describe('the history mobile resends after a provider refused a picture', () => 
     expect(sentAssetIds(history)).toEqual([picture.assetId]);
   });
 });
+
+describe('the history mobile resends after Work turns', () => {
+  const harvest = {
+    url: 'https://www.example-tea.org/green-tea/harvest',
+    title: 'Green tea harvest calendar',
+    snippet: 'The first flush is picked in early spring.',
+    position: 1,
+  };
+  const steeping = {
+    url: 'https://www.example-tea.org/green-tea/steeping',
+    title: 'How to steep green tea',
+    snippet: 'Steep at 70 to 80 degrees for two minutes.',
+    position: 1,
+  };
+  const searchOutput = `<untrusted_web_results>\n${'1. Green tea\n   https://www.example-tea.org/green-tea/harvest\n   '.repeat(12)}`;
+
+  function workChat(): ChatMessage[] {
+    return [
+      message({
+        id: 'u1',
+        role: 'user',
+        content: 'Do this as a task: write a two line poem about green tea.',
+      }),
+      message({
+        id: 'a1',
+        role: 'assistant',
+        content: 'Spring leaves unfold in steam [1].',
+        toolCalls: [
+          {
+            id: 'tc1',
+            toolCallId: 'toolu_01Harvest',
+            name: 'web_search',
+            status: 'succeeded',
+            input: '{"query":"green tea harvest"}',
+            output: searchOutput,
+          },
+        ],
+        citations: [harvest],
+      }),
+      message({ id: 'u2', role: 'user', content: 'Write another one.' }),
+      message({
+        id: 'a2',
+        role: 'assistant',
+        content: 'Two minutes in the water [1].',
+        metadata: { serverPersisted: true, searchResults: [steeping] },
+      }),
+    ];
+  }
+
+  it('replays the search a live Work turn ran, with its result and the pages it cited', () => {
+    const history = wireHistory(workChat(), 'cloud');
+
+    expect(history.map((entry) => entry.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+      'user',
+      'assistant',
+    ]);
+    expect(history[1]?.tool_calls).toEqual([
+      {
+        id: 'toolu_01Harvest',
+        type: 'function',
+        function: { name: 'web_search', arguments: '{"query":"green tea harvest"}' },
+      },
+    ]);
+    expect(history[2]).toMatchObject({ role: 'tool', tool_call_id: 'toolu_01Harvest' });
+    expect(history[2]?.content).toContain(harvest.url);
+    expect(history[3]?.content).toBe('Spring leaves unfold in steam [1].');
+  });
+
+  it('carries the pages of a reply the server saved without its steps', () => {
+    const reply = wireHistory(workChat(), 'cloud').at(-1);
+
+    expect(typeof reply?.content).toBe('string');
+    expect(reply?.content).toContain('Two minutes in the water [1].');
+    expect(reply?.content).toContain(`[1] ${steeping.title}`);
+    expect(reply?.content).toContain(steeping.url);
+  });
+
+  it('replays the same calls once the reply is read back with its saved steps', () => {
+    const live = workChat();
+    const saved = live.map((entry) =>
+      entry.id === 'a1'
+        ? {
+            ...entry,
+            metadata: {
+              tools: [
+                {
+                  id: 'phone-tool:toolu_01Harvest',
+                  name: 'web_search',
+                  status: 'completed',
+                  toolCallId: 'toolu_01Harvest',
+                  args: '{"query":"green tea harvest"}',
+                  result: searchOutput,
+                },
+              ],
+              searchResults: [harvest],
+            },
+          }
+        : entry,
+    );
+
+    expect(wireHistory(saved, 'cloud')).toEqual(wireHistory(live, 'cloud'));
+  });
+
+  it('adds nothing after a reply being continued, so it carries on from its last word', () => {
+    const reply = wireHistory(workChat(), 'cloud', new Map(), { continuing: true }).at(-1);
+
+    expect(reply).toEqual({ role: 'assistant', content: 'Two minutes in the water [1].' });
+  });
+
+  it('replays the steps the run reported for a reply saved without tool entries', () => {
+    const chat = workChat().map((entry) =>
+      entry.id === 'a2'
+        ? {
+            ...entry,
+            metadata: {
+              ...entry.metadata,
+              agentActivity: {
+                entries: [
+                  {
+                    kind: 'tool',
+                    id: 'tool:toolu_02Steep',
+                    toolCallId: 'toolu_02Steep',
+                    name: 'web_search',
+                    status: 'completed',
+                    input: { query: 'steeping green tea' },
+                  },
+                ],
+              },
+            },
+          }
+        : entry,
+    );
+    const history = wireHistory(chat, 'cloud');
+
+    expect(history.slice(-3).map((entry) => entry.role)).toEqual([
+      'assistant',
+      'tool',
+      'assistant',
+    ]);
+    expect(history.at(-2)).toMatchObject({ role: 'tool', tool_call_id: 'toolu_02Steep' });
+    expect(history.at(-2)?.content).toContain(steeping.url);
+    expect(history.at(-1)?.content).toBe('Two minutes in the water [1].');
+  });
+
+  it('sends an on-device chat as text only', () => {
+    const history = wireHistory(workChat(), 'local');
+
+    expect(history.some((entry) => entry.role === 'tool' || entry.tool_calls)).toBe(false);
+    expect(history[1]).toEqual({
+      role: 'assistant',
+      content: 'Spring leaves unfold in steam [1].',
+    });
+  });
+});

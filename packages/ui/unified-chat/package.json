@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./capabilities": "./src/lib/Capabilities.tsx",
     "./model-picker": "./src/lib/modelPicker.ts",
+    "./provider-marks": "./src/lib/providerMarks.ts",
     "./network-error": "./src/lib/network-error.ts",
     "./tabular": "./src/lib/tabular.ts",
     "./chart-domain": "./src/components/artifact-components/chart-domain.ts",
@@ -50,6 +51,7 @@
     "./streaming-table-hold": "./src/components/markdown/streamingTableHold.ts",
     "./place-facts": "./src/lib/place-facts.ts",
     "./message-sources": "./src/lib/message-sources.ts",
+    "./tool-history-replay": "./src/lib/tool-history-replay.ts",
     "./turn-evidence": "./src/lib/turn-evidence.ts",
     "./text-direction": "./src/components/markdown/textDirection.ts",
     "./answer-document": "./src/lib/answer-document.ts",
@@ -97,6 +99,7 @@
   "dependencies": {
     "@agiworkforce/artifacts": "workspace:*",
     "@agiworkforce/client-runtime": "workspace:*",
+    "@agiworkforce/cloud-contracts": "workspace:*",
     "@agiworkforce/design-tokens": "workspace:*",
     "@agiworkforce/routing": "workspace:*",
     "@agiworkforce/search": "workspace:*",

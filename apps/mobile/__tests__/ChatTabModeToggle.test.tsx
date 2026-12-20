@@ -3,18 +3,22 @@ jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
 
+import {
+  NEW_CHAT_VOICE_TARGET,
+  stageVoiceStart,
+  takeVoiceStart,
+} from '@/src/features/voice/voiceStartHandoff';
 import React from 'react';
 import { act, fireEvent, render, renderHook, waitFor, within } from '@testing-library/react-native';
 import { requireAutoMode, requireMobileCloudModel } from '../test-utils/modelFixtures';
 import { isAutoModeModelId } from '@agiworkforce/types';
 
 const mockPush = jest.fn();
+let mockSearchParams: Record<string, string | undefined> = {};
 const AUTO_MODEL_ID = requireAutoMode().id;
 const mockLoadConversations = jest.fn();
 const mockCreateConversation = jest.fn(async () => 'conv-1');
 const mockSendMessage = jest.fn();
-const mockSetWorkMode = jest.fn();
-let mockWorkMode: 'chat' | 'agiwork' = 'chat';
 const mockBeginImageGeneration = jest.fn(() => 'assistant-msg-1');
 const mockCompleteImageGeneration = jest.fn();
 const mockFailImageGeneration = jest.fn();
@@ -47,6 +51,7 @@ jest.mock('expo-router', () => ({
     React.useEffect(() => cb(), []);
   },
   useRouter: () => ({ push: mockPush }),
+  useLocalSearchParams: () => mockSearchParams,
   useNavigation: () => ({}),
 }));
 
@@ -68,8 +73,6 @@ jest.mock('@/stores/chatStore', () => ({
       loadConversations: mockLoadConversations,
       createConversation: mockCreateConversation,
       sendMessage: mockSendMessage,
-      workMode: mockWorkMode,
-      setWorkMode: mockSetWorkMode,
       beginImageGeneration: mockBeginImageGeneration,
       completeImageGeneration: mockCompleteImageGeneration,
       failImageGeneration: mockFailImageGeneration,
@@ -216,12 +219,14 @@ jest.mock('@/lib/mmkv', () => ({
 
 import { Alert, NativeModules, Platform, StyleSheet } from 'react-native';
 import ChatTabScreen from '../app/(app)/(tabs)/chat';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useModelStore } from '../src/features/model-picker/store';
 import { useTierStore } from '../src/features/billing/store';
 import { useAuthStore } from '../src/features/auth/store';
+import { useTermsAcceptanceStore } from '../src/features/auth/store/termsAcceptanceStore';
+import { useAdultEligibilityStore } from '../src/features/auth/store/adultEligibilityStore';
 import {
   DEFAULT_LOCAL_MODEL_ID,
   canAccessCloudModelForTier,
@@ -252,7 +257,7 @@ import {
 } from '../src/features/chat/store/cloudModeFallback';
 import { useAppModeSwitch } from '../src/features/chat/hooks/useAppModeSwitch';
 import { getDraft, setDraft } from '../src/features/chat/draftStore';
-import { useChatViewStore } from '../stores/chat/chatViewStore';
+import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '../stores/chat/chatViewStore';
 import { useProjectStore } from '../src/features/projects/store';
 import { useCloudProjectStore } from '../stores/projects/cloudProjectStore';
 import { recordCloudProviderConsent } from '../services/providerConsent';
@@ -287,7 +292,7 @@ describe('Chat tab new chat', () => {
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
     useCloudUsageStore.getState().clear();
     mockChatFeatures = { imageGen: true };
-    mockWorkMode = 'chat';
+    useChatViewStore.setState({ runAsTaskByConversation: {} });
     useChatAppModeStore.setState({ appMode: 'local' });
     useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
     useAuthStore.setState({
@@ -343,8 +348,7 @@ describe('Chat tab new chat', () => {
     expect(mockSendMessage).not.toHaveBeenCalled();
   });
 
-  it('follows a switch back to Local made in the sidebar and leaves Work', async () => {
-    mockWorkMode = 'agiwork';
+  it('follows a switch back to Local made in the sidebar', async () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
     render(<ChatTabScreen />);
@@ -354,7 +358,6 @@ describe('Chat tab new chat', () => {
     await waitFor(() => {
       expect(mockChatInputDraftProvenance).toEqual({ scope: 'local' });
     });
-    expect(mockSetWorkMode).toHaveBeenCalledWith('chat');
     await waitFor(() => {
       expect(useModelStore.getState().selectedModel).toBe(DEFAULT_LOCAL_MODEL_ID);
     });
@@ -381,10 +384,10 @@ describe('Chat tab new chat', () => {
     expectOnlyGreeting(chat);
     chat.unmount();
 
-    mockWorkMode = 'agiwork';
+    useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
     const work = render(<ChatTabScreen />);
     expectOnlyGreeting(work);
-    expect(work.getByTestId('chat.work-mode.agiwork').props.accessibilityState.selected).toBe(true);
+    expect(work.queryByTestId('chat.work-mode.agiwork')).toBeNull();
   });
 
   it('opens voice with an exit when Start with Voice is on, once per launch', async () => {
@@ -525,7 +528,8 @@ describe('Chat tab new chat', () => {
         });
       });
 
-      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1?voice=live'));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1'));
+      expect(takeVoiceStart('conv-1')).toBe(true);
       expect(mockCreateConversation).toHaveBeenCalledTimes(1);
       expect(mockStartCapture).not.toHaveBeenCalled();
     });
@@ -549,6 +553,46 @@ describe('Chat tab new chat', () => {
       expect(mockStartCapture).not.toHaveBeenCalled();
       alert.mockRestore();
     });
+
+    describe('when an in-app shortcut asks the chat tab to open voice', () => {
+      it('opens voice once', () => {
+        runOn('android', 32);
+        liveVoiceReady();
+        useSettingsStore.setState({ voiceOnboardingSeen: false });
+        act(() => stageVoiceStart(NEW_CHAT_VOICE_TARGET));
+
+        const screen = render(<ChatTabScreen />);
+
+        expect(screen.getByText(VOICE_DISCLOSURE.live)).toBeTruthy();
+        expect(takeVoiceStart(NEW_CHAT_VOICE_TARGET)).toBe(false);
+      });
+
+      it('says why voice is unavailable in Local Mode on Android API 32', () => {
+        runOn('android', 32);
+        const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+        act(() => stageVoiceStart(NEW_CHAT_VOICE_TARGET));
+
+        render(<ChatTabScreen />);
+
+        expect(alert).toHaveBeenCalledWith('Voice is unavailable', expect.any(String));
+        expect(alert.mock.calls[0]?.[1]).toBeTruthy();
+        expect(mockStartCapture).not.toHaveBeenCalled();
+        alert.mockRestore();
+      });
+
+      it('opens nothing from a voice link parameter', () => {
+        runOn('android', 32);
+        liveVoiceReady();
+        useSettingsStore.setState({ voiceOnboardingSeen: false });
+        mockSearchParams = { voice: 'open' };
+        try {
+          const screen = render(<ChatTabScreen />);
+          expect(screen.queryByText(VOICE_DISCLOSURE.live)).toBeNull();
+        } finally {
+          mockSearchParams = {};
+        }
+      });
+    });
   });
 
   it('hides the greeting while the composer text wraps', () => {
@@ -567,11 +611,6 @@ describe('Chat tab new chat', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
     const screen = render(<ChatTabScreen />);
 
-    for (const label of ['Chat', 'Work']) {
-      const text = screen.getByText(label);
-      expect(text.props.maxFontSizeMultiplier).toBe(HEADER_TEXT_SCALE_LIMIT);
-      expect(text.props.allowFontScaling).not.toBe(false);
-    }
     const greeting = screen.getByTestId('chat.new-chat.greeting');
     expect(greeting.props.maxFontSizeMultiplier).toBe(HEADER_TEXT_SCALE_LIMIT);
     expect(greeting.props.numberOfLines).toBe(1);
@@ -590,56 +629,83 @@ describe('Chat tab new chat', () => {
     expect(screen.queryByText('Search the web')).toBeNull();
   });
 
-  it('shows Chat and Work in the header and selects Work only for a Cloud Premium session', () => {
+  it('has no separate Chat or Work switch in the header for any plan', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
 
-    const screen = render(<ChatTabScreen />);
-    expect(screen.getByTestId('chat.work-mode.chat').props.accessibilityState.selected).toBe(true);
-    fireEvent.press(screen.getByTestId('chat.work-mode.agiwork'));
-    expect(mockSetWorkMode).toHaveBeenCalledWith('agiwork');
-  });
+    const pro = render(<ChatTabScreen />);
+    expect(pro.queryByTestId('chat.work-mode.chat')).toBeNull();
+    expect(pro.queryByTestId('chat.work-mode.agiwork')).toBeNull();
+    pro.unmount();
 
-  it('hides Chat and Work in Cloud for a plan without Work', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useWaitlistStore.setState({ cloudUnlocked: true });
     useTierStore.setState({ tier: 'free' });
-
-    const screen = render(<ChatTabScreen />);
-    expect(screen.queryByTestId('chat.work-mode.chat')).toBeNull();
-    expect(screen.queryByTestId('chat.work-mode.agiwork')).toBeNull();
+    const free = render(<ChatTabScreen />);
+    expect(free.queryByTestId('chat.work-mode.agiwork')).toBeNull();
   });
 
-  it('clears a persisted Work selection when the Cloud account no longer has Work access', () => {
-    mockWorkMode = 'agiwork';
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'free' });
+  describe('a Cloud send', () => {
+    beforeEach(() => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useWaitlistStore.setState({ cloudUnlocked: true });
+      mockCreateConversation.mockImplementation(async () => {
+        useChatViewStore.getState().adoptStyleSelection(NEW_CHAT_STYLE_KEY, 'conv-1');
+        return 'conv-1';
+      });
+      mockSendMessage.mockImplementation(
+        async (
+          _conversationId: string,
+          _text: string,
+          _model: string,
+          _attachments: unknown,
+          options?: { onAccepted?: () => void },
+        ) => {
+          options?.onAccepted?.();
+          return true;
+        },
+      );
+    });
 
-    const screen = render(<ChatTabScreen />);
-    expect(screen.queryByTestId('chat.work-mode.agiwork')).toBeNull();
-    expect(mockSetWorkMode).toHaveBeenCalledWith('chat');
-  });
+    afterEach(() => {
+      mockCreateConversation.mockImplementation(async () => 'conv-1');
+    });
 
-  it('hides Chat and Work in Local Mode even for a plan with Work', () => {
-    useWaitlistStore.setState({ cloudUnlocked: true });
+    it('lets the server decide between chat and Work when Run as task is off', async () => {
+      render(<ChatTabScreen />);
+      await act(async () => {
+        await mockChatInputOnSend?.('Plan a launch');
+      });
 
-    const screen = render(<ChatTabScreen />);
-    expect(useChatAppModeStore.getState().appMode).toBe('local');
-    expect(screen.queryByTestId('chat.work-mode.chat')).toBeNull();
-    expect(screen.queryByTestId('chat.work-mode.agiwork')).toBeNull();
-  });
+      const options = mockSendMessage.mock.calls[0]?.[4] as { workMode?: string } | undefined;
+      expect(options).toBeDefined();
+      expect(options?.workMode).toBeUndefined();
+    });
 
-  it('keeps Work behind the signed-in Cloud gate even for an eligible plan', () => {
-    useChatAppModeStore.setState({ appMode: 'cloud' });
-    useWaitlistStore.setState({ cloudUnlocked: false });
-    const screen = render(<ChatTabScreen />);
-    fireEvent.press(screen.getByTestId('chat.work-mode.agiwork'));
+    it('runs one send as a task when Run as task is on, then turns it off', async () => {
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
+      render(<ChatTabScreen />);
+      await act(async () => {
+        await mockChatInputOnSend?.('Plan a launch');
+      });
 
-    expect(mockSetWorkMode).not.toHaveBeenCalledWith('agiwork');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/(auth)/login',
-      params: { [POST_AUTH_INTENT_PARAM]: CLOUD_CHAT_POST_AUTH_INTENT },
+      expect(mockSendMessage).toHaveBeenCalledWith(
+        'conv-1',
+        'Plan a launch',
+        expect.any(String),
+        undefined,
+        expect.objectContaining({ workMode: 'agiwork' }),
+      );
+      expect(useChatViewStore.getState().runAsTaskByConversation).toEqual({});
+    });
+
+    it('keeps Run as task when the send is not accepted', async () => {
+      mockSendMessage.mockImplementation(async () => false);
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
+      render(<ChatTabScreen />);
+      await act(async () => {
+        await mockChatInputOnSend?.('Plan a launch');
+      });
+
+      expect(useChatViewStore.getState().runAsTaskByConversation['conv-1']).toBe(true);
     });
   });
 
@@ -664,57 +730,28 @@ describe('Chat tab new chat', () => {
     });
   });
 
-  describe('a Work selection while Clerk has not answered', () => {
-    beforeEach(() => {
-      mockWorkMode = 'agiwork';
-      useChatAppModeStore.setState({ appMode: 'cloud' });
-      useWaitlistStore.setState({ cloudUnlocked: false });
-      useAuthStore.setState({ isClerkLoaded: false, isClerkSignedIn: false, clerkUserId: null });
+  it('keeps Cloud while a first sign-in waits for its Terms answer', async () => {
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    useWaitlistStore.setState({ cloudUnlocked: false });
+    useTermsAcceptanceStore.setState({ userId: 'first-sign-in-user', status: 'checking' });
+    useAdultEligibilityStore.setState({ userId: 'first-sign-in-user', status: 'confirmed' });
+    useAuthStore.setState({
+      isClerkLoaded: true,
+      isClerkSignedIn: false,
+      clerkUserId: 'first-sign-in-user',
     });
 
-    it('keeps Work through the wait and after Clerk confirms the same signed-in account', () => {
-      render(<ChatTabScreen />);
-      expect(mockSetWorkMode).not.toHaveBeenCalledWith('chat');
+    render(<ChatTabScreen />);
+    expect(useChatAppModeStore.getState().appMode).toBe('cloud');
 
-      act(() => {
-        useWaitlistStore.setState({ cloudUnlocked: true });
-        useAuthStore.setState({
-          isClerkLoaded: true,
-          isClerkSignedIn: true,
-          clerkUserId: 'mobile-image-test-user',
-        });
-      });
-
-      expect(mockSetWorkMode).not.toHaveBeenCalledWith('chat');
-      expect(useChatAppModeStore.getState().appMode).toBe('cloud');
+    act(() => {
+      useTermsAcceptanceStore.setState({ status: 'error' });
     });
-
-    it('returns to Chat once Clerk answers signed out', () => {
-      render(<ChatTabScreen />);
-      expect(mockSetWorkMode).not.toHaveBeenCalledWith('chat');
-
-      act(() => {
-        useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: false });
-      });
-
-      expect(mockSetWorkMode).toHaveBeenCalledWith('chat');
+    await waitFor(() => {
+      expect(useChatAppModeStore.getState().appMode).toBe('local');
     });
-
-    it('returns to Chat at once in Local Mode', () => {
-      useChatAppModeStore.setState({ appMode: 'local' });
-
-      render(<ChatTabScreen />);
-
-      expect(mockSetWorkMode).toHaveBeenCalledWith('chat');
-    });
-
-    it('returns to Chat at once for a plan without Work', () => {
-      useTierStore.setState({ tier: 'free' });
-
-      render(<ChatTabScreen />);
-
-      expect(mockSetWorkMode).toHaveBeenCalledWith('chat');
-    });
+    useTermsAcceptanceStore.setState({ userId: null, status: 'idle' });
+    useAdultEligibilityStore.setState({ userId: null, status: 'idle' });
   });
 
   it('binds the new-chat draft to Local or the signed-in Cloud owner', () => {
@@ -1112,7 +1149,7 @@ describe('Chat tab new chat', () => {
     });
 
     it('hands the exhausted Work state to the composer instead of a second banner', async () => {
-      mockWorkMode = 'agiwork';
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockUsageSnapshot = exhaustedSnapshot('premium');
@@ -1126,7 +1163,7 @@ describe('Chat tab new chat', () => {
     });
 
     it('asks to turn on usage credits when bought credits are switched off', async () => {
-      mockWorkMode = 'agiwork';
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockUsageSnapshot = exhaustedSnapshot('premium', 25);
@@ -1140,7 +1177,7 @@ describe('Chat tab new chat', () => {
     });
 
     it('does not treat usage as exhausted while usage credits are on and funded', async () => {
-      mockWorkMode = 'agiwork';
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useWaitlistStore.setState({ cloudUnlocked: true });
       mockUsageSnapshot = exhaustedSnapshot('premium', 25, true);

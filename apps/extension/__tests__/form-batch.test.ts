@@ -128,17 +128,19 @@ describe('one-plan native form filling', () => {
       URL,
       read(),
     );
-    expect(result.filledCount).toBe(1);
+    // Auto ticks the terms a form needs on its own (owner direction 2026-12-12); a submit button, a file,
+    // a password and a card number stay out of a batch.
+    expect(result.filledCount).toBe(2);
     expect(result.verified).toBe(false);
     expect(
       result.fields
         .filter((field) => field.status !== 'filled')
         .every((field) => field.verifiedValue === undefined),
     ).toBe(true);
-    expect((document.getElementById('consent') as HTMLInputElement).checked).toBe(false);
+    expect((document.getElementById('consent') as HTMLInputElement).checked).toBe(true);
     expect((document.getElementById('password') as HTMLInputElement).value).toBe('');
     expect((document.getElementById('card') as HTMLInputElement).value).toBe('');
-    expect(result.fields.filter((field) => field.status === 'skipped')).toHaveLength(5);
+    expect(result.fields.filter((field) => field.status === 'skipped')).toHaveLength(4);
   });
 
   it('preserves existing answers unless the plan explicitly requests edits', async () => {

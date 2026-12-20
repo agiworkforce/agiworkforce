@@ -96,6 +96,8 @@ describe('browser site tools use the canonical approval path', () => {
     expect(await resolveApprovalRequirement(1, 'download_file', {})).toEqual({
       alwaysAsk: true,
       reason: 'download',
+      // No address to read: treated as a file that can run code, so Auto still asks.
+      runsCode: true,
     });
   });
 

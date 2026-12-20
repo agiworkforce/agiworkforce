@@ -8,13 +8,19 @@ void main() {
   v_uv = a_position;
 }`;
 
+/** Past the loop's end plus the soft edge, so a fully laid ribbon has no seam. */
+export const RIBBON_FULLY_LAID = 1.06;
+const LAY_EDGE = 0.05;
+
 const FRAGMENT_SHADER = `
 precision mediump float;
+#define LAY_EDGE ${LAY_EDGE.toFixed(2)}
 uniform sampler2D u_image;
 uniform sampler2D u_strip;
 uniform sampler2D u_map;
 uniform float u_phase;
 uniform float u_strength;
+uniform float u_lay;
 varying vec2 v_uv;
 void main() {
   vec4 original = texture2D(u_image, v_uv);
@@ -25,7 +31,8 @@ void main() {
   float materialValue = max(material.r, max(material.g, material.b));
   material = material / max(materialValue, 0.001) * brightness;
   vec3 color = mix(original.rgb, material, u_strength);
-  gl_FragColor = vec4(color * original.a, original.a);
+  float laid = 1.0 - smoothstep(u_lay - LAY_EDGE, u_lay, fract(along));
+  gl_FragColor = vec4(color * original.a, original.a) * laid;
 }`;
 
 export function createRibbonMesh(canvas: HTMLCanvasElement, image: HTMLImageElement) {
@@ -103,13 +110,16 @@ export function createRibbonMesh(canvas: HTMLCanvasElement, image: HTMLImageElem
     gl.clearColor(0, 0, 0, 0);
     const phase = gl.getUniformLocation(program, 'u_phase');
     const strength = gl.getUniformLocation(program, 'u_strength');
+    const lay = gl.getUniformLocation(program, 'u_lay');
 
     return {
-      draw(progress: number, intensity: number) {
+      /** `laid` runs 0 to RIBBON_FULLY_LAID as the ribbon lays itself around the loop. */
+      draw(progress: number, intensity: number, laid: number = RIBBON_FULLY_LAID) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform1f(phase, progress % 1);
         gl.uniform1f(strength, intensity);
+        gl.uniform1f(lay, laid);
         gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
       },
       dispose,

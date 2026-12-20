@@ -68,6 +68,23 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
     });
   });
 
+  it('keeps a scoped new-chat composer effort on its own scope (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)', async () => {
+    render(<ComposerFooter conversationId={null} thinkingScope="project-new-chat:proj-1" />);
+    act(() => useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID));
+    const slider = screen.getByRole('slider', { name: 'Reasoning effort' });
+    slider.focus();
+    await userEvent.keyboard('{End}');
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(useThinkingStore.getState().byConversation['project-new-chat:proj-1']).toEqual({
+        enabled: true,
+        effort: 'max',
+      }),
+    );
+    expect(useThinkingStore.getState().byConversation['__new_conversation__']).toBeUndefined();
+  });
+
   it('opens the next new chat on the level last picked', async () => {
     render(<ComposerFooter conversationId={null} />);
     act(() => useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID));

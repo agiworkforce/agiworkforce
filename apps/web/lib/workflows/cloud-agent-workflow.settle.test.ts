@@ -86,7 +86,15 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   transitionCloudAgentRun: mocks.transition,
 }));
 
-import { settleWorkflowInvocation } from './steps/settle-workflow-invocation';
+import {
+  PARTIAL_COMPLETION_HEADING,
+  settleWorkflowInvocation,
+} from './steps/settle-workflow-invocation';
+import {
+  UNCONFIRMED_STEP_MESSAGE,
+  UNFINISHED_MODEL_STEP_MESSAGE,
+  UNFINISHED_TOOL_STEP_MESSAGE,
+} from '@/app/api/llm/v1/chat/completions/lib/upstream-error-copy';
 import { readPersistedAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
 import {
@@ -156,6 +164,7 @@ describe('durable cloud agent workflow settlement', () => {
       outcomes: [],
       failures: [],
       unresolved: [],
+      superseded: [],
     });
     mocks.usage.mockResolvedValue({
       providerCalls: 2,
@@ -959,7 +968,7 @@ describe('durable cloud agent workflow settlement', () => {
     });
   });
 
-  it('ends a turn whose steps did not all land as partial, with the per-step reasons', async () => {
+  it('ends a turn whose steps did not all land as partial, in product copy', async () => {
     mocks.summarize.mockResolvedValue({
       status: 'completed_partial',
       outcomes: [],
@@ -991,8 +1000,65 @@ describe('durable cloud agent workflow settlement', () => {
     );
     const turn = persistedTurn();
     expect(turn?.metadata['cloudAgentRun']).toMatchObject({ state: 'partial' });
-    expect(turn?.content).toContain('The search provider refused the query.');
-    expect(turn?.content).toContain('its outcome was never confirmed');
+    expect(turn?.content).toContain(UNFINISHED_TOOL_STEP_MESSAGE);
+    expect(turn?.content).toContain(UNCONFIRMED_STEP_MESSAGE);
+    expect(turn?.content).not.toContain('The search provider refused the query.');
+  });
+
+  // CHAT-WORKFLOW-RAW-FAILURE-REASON-01: the two reasons the final acceptance
+  // run found appended to Android replies, from the server log with the model
+  // ids replaced.
+  it('never appends a provider or gateway reason to the reply', async () => {
+    const gatewayReasons = [
+      'OpenRouter not found (404): 404 No endpoints found for vendor-a/model-a. Every candidate endpoint was removed during routing: Filter by Regional Surcharge removed google-vertex/europe, google-vertex/us, azure/us, amazon-bedrock/us-east-1',
+      'OpenRouter not found (404): 404 No endpoints found for vendor-b/model-b. Every candidate endpoint was removed during routing: Filter by Guardrails removed google-ai-studio (ZDR violation (account settings)); Filter by Fallback removed google-vertex/global.',
+    ];
+    mocks.summarize.mockResolvedValue({
+      status: 'completed_partial',
+      outcomes: [],
+      failures: gatewayReasons.map((reason, index) => ({
+        operationKey: `provider:${index + 1}`,
+        operationKind: 'provider',
+        status: 'failed',
+        retrySafety: 'unsafe',
+        reason,
+      })),
+      unresolved: [],
+      superseded: [],
+    });
+
+    await settleWorkflowInvocation(makeInput(), 'completed');
+
+    const content = String(persistedTurn()?.content ?? '');
+    expect(content).toContain(UNFINISHED_MODEL_STEP_MESSAGE);
+    expect(content.split(UNFINISHED_MODEL_STEP_MESSAGE)).toHaveLength(2);
+    for (const raw of ['OpenRouter', '404', 'ZDR', 'endpoint', 'Guardrails']) {
+      expect(content).not.toContain(raw);
+    }
+  });
+
+  it('settles a turn whose only failures were superseded provider attempts as complete', async () => {
+    mocks.summarize.mockResolvedValue({
+      status: 'completed',
+      outcomes: [],
+      failures: [],
+      unresolved: [],
+      superseded: [
+        {
+          operationKey: 'provider:1',
+          operationKind: 'provider',
+          status: 'failed',
+          retrySafety: 'unsafe',
+          reason: 'OpenRouter not found (404): 404 No endpoints found',
+        },
+      ],
+    });
+
+    await settleWorkflowInvocation(makeInput(), 'completed');
+
+    const turn = persistedTurn();
+    expect(turn?.metadata['cloudAgentRun']).toMatchObject({ state: 'ready_for_review' });
+    expect(turn?.content).not.toContain(PARTIAL_COMPLETION_HEADING);
   });
 
   it('marks a cancelled turn truncated but still saves what was generated', async () => {

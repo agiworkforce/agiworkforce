@@ -84,6 +84,7 @@ import { OutputsList, useTaskDockSummary } from './OutputsList';
 import {
   connectorDisplayName,
   type TaskDockContextItem,
+  type TaskDockSource,
   type TaskDockStep,
   type TaskDockStepStatus,
   type TaskDockSummary,
@@ -772,6 +773,23 @@ function SourceFavicon({ faviconUrl, host }: { faviconUrl?: string; host: string
   );
 }
 
+function TaskDockSourceRow({ source }: { source: TaskDockSource }) {
+  return (
+    <>
+      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
+        <SourceFavicon
+          {...(source.faviconUrl ? { faviconUrl: source.faviconUrl } : {})}
+          host={source.host}
+        />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 block text-sm leading-5 text-foreground">{source.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">{source.host}</span>
+      </span>
+    </>
+  );
+}
+
 export function WorkSessionToggleButton({
   messages,
   open,
@@ -1029,27 +1047,20 @@ export function WorkSessionPanel({
               <ul className="space-y-0.5">
                 {group.sources.map((source) => (
                   <li key={source.id}>
-                    <a
-                      href={source.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 no-underline transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-                    >
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
-                        <SourceFavicon
-                          {...(source.faviconUrl ? { faviconUrl: source.faviconUrl } : {})}
-                          host={source.host}
-                        />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 block text-sm leading-5 text-foreground">
-                          {source.title}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {source.host}
-                        </span>
-                      </span>
-                    </a>
+                    {source.href ? (
+                      <a
+                        href={source.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 no-underline transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                      >
+                        <TaskDockSourceRow source={source} />
+                      </a>
+                    ) : (
+                      <div className="flex items-start gap-2.5 px-2 py-1.5">
+                        <TaskDockSourceRow source={source} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -135,10 +135,12 @@ describe('useGeneratedFollowUps idle delay', () => {
 
   it('a refresh that returns the same answer neither restarts nor repeats the wait', async () => {
     const { result, rerender } = setup(base);
-    await advance(20_000);
-    for (let tick = 0; tick < 5; tick += 1) {
+    const refreshes = 5;
+    const refreshGapMs = 2_000;
+    await advance(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS - refreshes * refreshGapMs);
+    for (let tick = 0; tick < refreshes; tick += 1) {
       rerender({ ...base, cached: undefined });
-      await advance(2_000);
+      await advance(refreshGapMs);
     }
     expect(result.current.revealed).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);

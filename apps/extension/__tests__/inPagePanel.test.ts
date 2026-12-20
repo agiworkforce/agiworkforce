@@ -192,12 +192,15 @@ describe('setupInPagePanel', () => {
 
   const launcher = (): Element | null => document.querySelector('[data-agi-launcher]');
 
-  it('adds the launcher only when the worker says the site is approved and the panel is on', async () => {
-    await setupInPagePanel({ approved: false, inPagePanel: true });
-    expect(launcher()).toBeNull();
+  // The worker decides where the launcher may appear (inPagePanel: the allowlist, or the one
+  // all-sites approval on an ordinary public page); `approved` stays allowlist-only and gates
+  // autofill and page tools, not the launcher.
+  it('adds the launcher only when the worker allows the in-page panel', async () => {
     await setupInPagePanel(Promise.resolve({ approved: true, inPagePanel: false }));
     expect(launcher()).toBeNull();
-    await setupInPagePanel({ approved: true, inPagePanel: true });
+    await setupInPagePanel({ approved: false, inPagePanel: false });
+    expect(launcher()).toBeNull();
+    await setupInPagePanel({ approved: false, inPagePanel: true });
     expect(launcher()).not.toBeNull();
   });
 

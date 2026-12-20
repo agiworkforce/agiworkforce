@@ -881,7 +881,15 @@ for (const forbiddenCredential of [
 ]) {
   requireNotIncludes('.github/workflows/release-chrome-extension.yml', forbiddenCredential);
 }
-requireIncludes('apps/extension/scripts/publish-chrome-web-store.mjs', 'blockOnWarnings: true');
+requireIncludes(
+  'apps/extension/scripts/publish-chrome-web-store.mjs',
+  'publication = await publish(true);',
+);
+// D-2026-12-12-03: only the broad host warning is accepted; widening this set is a reviewed decision.
+requireIncludes(
+  'apps/extension/scripts/publish-chrome-web-store.mjs',
+  "ACCEPTED_STORE_WARNINGS = new Set(['BROAD_HOST_USAGE']);",
+);
 requireIncludes('apps/extension/scripts/publish-chrome-web-store.mjs', 'skipReview: false');
 requireIncludes(
   'apps/extension/scripts/publish-chrome-web-store.mjs',

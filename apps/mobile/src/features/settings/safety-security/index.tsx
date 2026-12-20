@@ -7,7 +7,7 @@ import { isMinorMode } from '@/src/features/auth/services/ageGate';
 import { appLockWording } from '@/src/features/auth/services/appLockWording';
 import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
-import { useSettingsStore } from '@/stores/settingsStore';
+import { useSensitiveContentPreference } from './useSensitiveContentPreference';
 import {
   SettingsGroup,
   SettingsInfo,
@@ -24,14 +24,20 @@ export default function SafetySecurityScreen() {
   const router = useRouter();
   const biometricEnabled = useBiometricFlag((s) => s.enabled);
   const setBiometricEnabled = useBiometricFlag((s) => s.setEnabled);
-  const reduceSensitiveContent = useSettingsStore((s) => s.reduceSensitiveContent);
-  const setReduceSensitiveContent = useSettingsStore((s) => s.setReduceSensitiveContent);
+  const sensitiveContent = useSensitiveContentPreference();
   const isCloud = useChatAppModeStore((s) => s.appMode === 'cloud');
   const isClerkLoaded = useAuthStore((s) => s.isClerkLoaded);
   const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
   const openCloudRoute = useOpenCloudRoute();
   const minorMode = isMinorMode();
-  const strictContentFilterEnabled = minorMode || reduceSensitiveContent;
+  const strictContentFilterEnabled = minorMode || sensitiveContent.enabled;
+  const sensitiveContentDescription = minorMode
+    ? 'Required by age settings while minor-safe mode is on.'
+    : sensitiveContent.status === 'loading'
+      ? 'Checking your account setting…'
+      : sensitiveContent.status === 'unavailable'
+        ? 'Could not load your account setting. Check your connection and open this page again.'
+        : 'Filters clearly explicit and harmful requests in Local and Cloud chats.';
   const [saving, setSaving] = useState(false);
 
   const confirmDeviceLock = async (): Promise<boolean> => {
@@ -72,7 +78,7 @@ export default function SafetySecurityScreen() {
   };
 
   return (
-    <SettingsScreenShell title="Safety & Security">
+    <SettingsScreenShell title="Safety & security">
       <SettingsInfo
         title="Content safeguards"
         body="Stricter filtering, separate from device lock and permissions."
@@ -81,15 +87,15 @@ export default function SafetySecurityScreen() {
       <SettingsGroup>
         <SettingsSwitchRow
           label="Reduce sensitive content"
-          description={
-            minorMode
-              ? 'Required by age settings while minor-safe mode is on.'
-              : 'Filters clearly explicit and harmful requests in Local and Cloud chats.'
-          }
+          description={sensitiveContentDescription}
           icon={EyeOff}
           value={strictContentFilterEnabled}
-          onValueChange={setReduceSensitiveContent}
-          disabled={minorMode}
+          onValueChange={sensitiveContent.setEnabled}
+          disabled={
+            minorMode ||
+            sensitiveContent.status === 'loading' ||
+            sensitiveContent.status === 'unavailable'
+          }
           isLast
         />
       </SettingsGroup>

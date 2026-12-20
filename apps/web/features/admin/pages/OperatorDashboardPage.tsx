@@ -44,7 +44,6 @@ import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
-import { SupportHandoffQueuePanel } from '@/features/support/components/SupportHandoffQueuePanel';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
 import {
   BULK_RESET_CONFIRMATION,
@@ -470,7 +469,6 @@ export function OperatorDashboardPage() {
 
       {tab === 'feedback' ? <FeedbackInboxPanel /> : null}
 
-      {tab === 'support' ? <SupportHandoffQueuePanel /> : null}
       {tab === 'support' ? <SupportTicketQueuePanel /> : null}
 
       {tab === 'accounts' ? <AccountLookupPanel /> : null}

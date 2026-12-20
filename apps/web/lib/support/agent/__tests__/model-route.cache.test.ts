@@ -2,15 +2,22 @@ import { SELECTED_ROUTE } from './fixtures/model-mocks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@agiworkforce/routing');
 
+type LoggerModule = typeof import('@/lib/logger');
+type HostingModule = typeof import('@/lib/server/hosting');
+type ProviderAdapterServiceModule = typeof import('@/lib/services/provider-adapter-service');
+type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
+type KeyValueModule = typeof import('@/lib/server/key-value');
 vi.mock('@/lib/server/managed-cloud-routing/policy-source', async () => {
   const { supportPolicySource } = await import('./fixtures/model-mocks');
   return { productionPolicySource: supportPolicySource };
 });
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/hosting', () => ({
+vi.mock('@/lib/server/hosting', async (importOriginal) => ({
+  ...(await importOriginal<HostingModule>()),
   deployEnvironment: vi.fn(() => undefined),
   deployRegion: vi.fn(() => undefined),
   releaseSha: () => 'release-sha',
@@ -27,7 +34,8 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-response', () => ({
   drainToLlmResponse: (...args: unknown[]) => drainToLlmResponseMock(...args),
 }));
 
-vi.mock('@/lib/services/provider-adapter-service', () => ({
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<ProviderAdapterServiceModule>()),
   listAvailableManagedProviderIds: vi.fn(() => new Set<string>()),
   buildServerProviderAdapter: () => ({
     stream: (request: unknown) => {
@@ -41,13 +49,15 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 
 const recordSettledProviderCostMock = vi.fn(async (..._args: unknown[]) => {});
 const recordCacheHitCostEventMock = vi.fn(async (..._args: unknown[]) => {});
-vi.mock('@/lib/services/cogs-ledger-service', () => ({
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
+  ...(await importOriginal<CogsLedgerServiceModule>()),
   recordSettledProviderCost: (...args: unknown[]) => recordSettledProviderCostMock(...args),
   recordCacheHitCostEvent: (...args: unknown[]) => recordCacheHitCostEventMock(...args),
 }));
 
 const store = new Map<string, unknown>();
-vi.mock('@/lib/server/key-value', () => ({
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
   getKeyValueStore: () => ({
     get: async (key: string) => store.get(key) ?? null,
     set: async (key: string, value: unknown) => {
@@ -57,7 +67,7 @@ vi.mock('@/lib/server/key-value', () => ({
 }));
 
 import { callSupportModel } from '../answer/model-route';
-import { MAX_ANSWER_CHARS } from '../answer/schema';
+import { MAX_TURN_ANSWER_CHARS } from '../turn/schema';
 
 const originalEnabled = process.env['SUPPORT_AGENT_ENABLED'];
 
@@ -83,6 +93,9 @@ afterEach(() => {
 
 const ASK = {
   userMessage: 'how do I reset my password',
+  personal: false,
+  promptId: 'support.turn',
+  maxOutputTokens: 1000,
   admitModelCall: async () => true,
   userId: 'user_42',
   surface: 'app',
@@ -92,7 +105,7 @@ describe('support answers and the semantic cache', () => {
   it('stamps the prompt manifest version on the cost row for the answer', async () => {
     await callSupportModel({ ...ASK });
     expect(recordSettledProviderCostMock).toHaveBeenCalledWith(
-      expect.objectContaining({ promptIds: ['support.system@1'] }),
+      expect.objectContaining({ promptIds: ['support.turn@1'] }),
     );
   });
 
@@ -114,7 +127,7 @@ describe('support answers and the semantic cache', () => {
     expect(recordCacheHitCostEventMock).toHaveBeenCalledWith(
       expect.objectContaining({
         mechanism: 'agi_semantic_response_cache',
-        promptIds: ['support.system@1'],
+        promptIds: ['support.turn@1'],
         sourceRef: expect.stringContaining('support-cache:'),
       }),
     );
@@ -124,6 +137,42 @@ describe('support answers and the semantic cache', () => {
     await callSupportModel({ ...ASK });
     await callSupportModel({ ...ASK, userId: 'user_43' });
     expect(drainToLlmResponseMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('never stores or serves an answer built from account context or tool output', async () => {
+    const personal = {
+      ...ASK,
+      personal: true,
+      userMessage: 'ACCOUNT CHECKS: plan_tier: pro\nCUSTOMER: why was I charged',
+    } as const;
+    await callSupportModel(personal);
+    await callSupportModel(personal);
+    await callSupportModel({ ...personal, userId: 'user_43' });
+    await callSupportModel({ ...personal, userId: null });
+
+    expect(drainToLlmResponseMock).toHaveBeenCalledTimes(4);
+    expect(store.size).toBe(0);
+    expect(recordCacheHitCostEventMock).not.toHaveBeenCalled();
+  });
+
+  it('never serves a signed-out asker a personal answer stored under the shared bucket', async () => {
+    await callSupportModel({ ...ASK, userId: null, personal: true });
+    await callSupportModel({ ...ASK, userId: null, personal: false });
+    expect(drainToLlmResponseMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs a support turn on its own prompt with a larger bounded budget', async () => {
+    await callSupportModel({
+      ...ASK,
+      personal: true,
+      promptId: 'support.turn',
+      maxOutputTokens: 700,
+    });
+    const request = streamedRequests[0] as { maxOutputTokens?: number };
+    expect(request.maxOutputTokens).toBe(700);
+    expect(recordSettledProviderCostMock).toHaveBeenCalledWith(
+      expect.objectContaining({ promptIds: ['support.turn@1'] }),
+    );
   });
 
   it('goes back to the provider when the deployment disables the cache', async () => {
@@ -164,8 +213,8 @@ describe('support answers and the semantic cache', () => {
 
     expect(streamedRequests).toHaveLength(1);
     const request = streamedRequests[0] as { maxOutputTokens?: number; temperature?: number };
-    expect(request.maxOutputTokens).toBeGreaterThanOrEqual(MAX_ANSWER_CHARS / 4);
-    expect(request.maxOutputTokens).toBeLessThanOrEqual(400);
+    expect(request.maxOutputTokens).toBeGreaterThanOrEqual(MAX_TURN_ANSWER_CHARS / 4);
+    expect(request.maxOutputTokens).toBeLessThanOrEqual(1000);
     expect(request.temperature).toBe(0);
   });
 });

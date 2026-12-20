@@ -204,20 +204,33 @@ describe('subscription webhook usage rollover', () => {
     expect(serviceMocks.reset).not.toHaveBeenCalled();
   });
 
-  it('does not provision a plan while Stripe is still waiting for upgrade payment', async () => {
+  it('keeps the billed plan in step and grants nothing while an upgrade waits for payment', async () => {
+    // Until the upgrade invoice is paid, Stripe leaves the subscription on the plan being billed
+    // and holds the new one in pending_update (docs.stripe.com/billing/subscriptions/pending-updates).
+    // The update that arrives meanwhile still has to reach the account: here, a cancellation.
     const db = database('premium', '2026-07-01T00:00:00.000Z');
-    const nextPeriodStart = Date.parse('2026-07-18T18:00:00.000Z') / 1000;
+    const periodStart = Date.parse('2026-07-01T00:00:00.000Z') / 1000;
 
     await updateSubscriptionFromStripeSubscription(
       db as never,
       {} as Stripe,
-      subscription('max', nextPeriodStart, {
-        pending_update: { expires_at: nextPeriodStart + 86_400 },
+      subscription('premium', periodStart, {
+        cancel_at_period_end: true,
+        pending_update: {
+          expires_at: periodStart + 86_400,
+          subscription_items: [{ id: 'si_1', price: { id: 'price_max' } }],
+        },
       }),
     );
 
-    expect(db.query).not.toHaveBeenCalled();
+    const writes = db.query.mock.calls.filter(([sql]) => sql.includes('update subscriptions set'));
+    expect(writes).toHaveLength(1);
+    const written = JSON.stringify(writes[0]);
+    expect(written).toContain('premium');
+    expect(written).not.toContain('max');
     expect(serviceMocks.carryUpgrade).not.toHaveBeenCalled();
     expect(serviceMocks.reset).not.toHaveBeenCalled();
+    // The current period's allowance is confirmed for the plan being billed, never the unpaid one.
+    expect(serviceMocks.allocate.mock.calls.map(([, , planTier]) => planTier)).toEqual(['premium']);
   });
 });

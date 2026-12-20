@@ -140,6 +140,7 @@ function baseInput() {
     processed: {
       requestId: 'agi.chat.web.send.turn-1',
       chatRequest: { model: 'claude-test', messages: [] },
+      llmRequest: { model: 'claude-test', messages: [], max_tokens: 1024 },
       organizationId: null,
     } as never,
     mcpTools: [],

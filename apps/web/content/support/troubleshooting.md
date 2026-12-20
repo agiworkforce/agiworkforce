@@ -3,8 +3,8 @@ id: troubleshooting
 title: Troubleshooting: when something does not work
 path: /support
 category: troubleshooting
-tags: troubleshooting, not working, error, failed, broken, stuck, unsupported browser, supported browsers, javascript, cannot send, no response, offline, retry, unavailable, contact support, search failed, search unavailable, cli login, agi login, device code, extension
-updated: 2026-12-05
+tags: troubleshooting, not working, error, failed, broken, stuck, unsupported browser, supported browsers, javascript, cannot send, no response, offline, retry, unavailable, contact support, search failed, search unavailable, cli login, agi login, device code, extension, stuck response, response never finishes, conversation disappeared, missing chat, lost conversation, app crashes, crash, not responding, freezes
+updated: 2026-12-13
 description: What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.
 scope: public
 ---
@@ -123,6 +123,34 @@ release has no installer to download, so open
 [AGI Chat](https://agiworkforce.com/chat) in your browser instead.
 [Installing the desktop and mobile apps](https://agiworkforce.com/help/install-desktop-and-mobile)
 shows where to look for the release.
+
+## A response is stuck or never finishes
+
+While a reply is being written, the send button becomes a stop button labelled
+"Stop the current response". Stop the reply, then regenerate it from the
+message's actions or send your message again. A reply that failed shows its
+error under the message, so read it before trying again. If replies stall in
+every chat, check the status page, then try another model.
+
+## A conversation disappeared
+
+- An archived chat leaves the sidebar. Settings holds an **Archived chats** list
+  that restores it.
+- A deleted chat stays in **Recently deleted** for 30 days, and you can restore
+  it from there.
+- A temporary chat is never written to your conversation history.
+- Saved conversations belong to the account and workspace you used, so check
+  that you are signed in with the same ones.
+
+Searching your conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) also
+looks inside messages, which helps when you have forgotten a chat's title.
+
+## The desktop or mobile app crashes or stops responding
+
+Desktop is {{STATUS.desktop}} and mobile is {{STATUS.mobile}}, so a crash in a
+build you were given is a pre-release problem. Send a report from the app as
+[Report a problem](https://agiworkforce.com/help/report-a-problem) describes,
+and use [AGI Chat](https://agiworkforce.com/chat) in your browser meanwhile.
 
 ## The CLI will not sign in
 

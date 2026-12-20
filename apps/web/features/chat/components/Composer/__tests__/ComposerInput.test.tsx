@@ -38,6 +38,7 @@ function props(overrides: Partial<ComposerInputProps> = {}): ComposerInputProps 
     onPaste: vi.fn(),
     onPasteDecision: vi.fn(),
     onPasteCode: vi.fn(),
+    onPasteOverflow: vi.fn(),
     onDropFiles: vi.fn(),
     onSubmit: vi.fn(),
     onAlternateSubmit: vi.fn(),

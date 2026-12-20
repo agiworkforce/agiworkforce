@@ -599,5 +599,51 @@
     "withTitle": "Suite de {{title}}",
     "earlier": "Suite d'une discussion précédente",
     "summary": "Résumé"
+  },
+  "shareAudience": {
+    "label": "Qui peut l’ouvrir",
+    "public": "Toute personne disposant du lien",
+    "workspace": "Tout le monde dans cet espace de travail ({{count}})",
+    "workspaceNotice": "Seuls les membres de votre espace de travail peuvent ouvrir le lien, et uniquement une fois connectés. Personne d’autre ne le peut, avec ou sans le lien.",
+    "createWorkspace": "Partager avec l’espace de travail · {{expiry}}",
+    "publicLinksOff": "Votre espace de travail a désactivé les liens publics. Vous pouvez quand même partager ce chat avec votre espace de travail.",
+    "createWorkspaceFailed": "Impossible de partager ce chat avec votre espace de travail."
+  },
+  "reportResponse": {
+    "menuItem": "Signaler cette réponse",
+    "reported": "Signalée",
+    "title": "Signaler cette réponse",
+    "description": "Choisissez ce qui ne va pas dans cette réponse. Notre équipe confiance et sécurité examine chaque signalement.",
+    "reasonLegend": "Motif",
+    "categories": {
+      "harmful": "Nuisible ou dangereuse",
+      "inaccurate": "Inexacte ou trompeuse",
+      "offensive": "Offensante ou haineuse",
+      "misinformation": "Désinformation",
+      "privacy": "Problème de confidentialité",
+      "other": "Autre"
+    },
+    "noteLabel": "Détails (facultatif)",
+    "notePlaceholder": "Dites-nous ce qui n'a pas fonctionné",
+    "sharingNote": "Le signalement comprend le motif, votre note, les {{limit}} premiers caractères de cette réponse, les identifiants de ce chat et de cette réponse, ainsi que votre compte si vous êtes connecté.",
+    "cancel": "Annuler",
+    "submit": "Envoyer le signalement",
+    "sent": "Signalement envoyé. Merci : notre équipe confiance et sécurité va l'examiner.",
+    "failed": "Impossible d'envoyer le signalement. Réessayez.",
+    "rateLimited": "Trop de signalements pour le moment. Réessayez plus tard."
+  },
+  "answerShare": {
+    "shareText": "Partager le texte de la réponse",
+    "failed": "Impossible de partager cette réponse"
+  },
+  "composerPaste": {
+    "tooLong": "Ce texte collé compte {{count}} caractères, plus que les {{limit}} qu’un message peut contenir. Il a donc été laissé hors du message.",
+    "attachInstead": "Joignez-le en tant que fichier pour l’envoyer en entier.",
+    "leaveImageMode": "Le mode image ne peut pas le prendre en tant que fichier. Quittez le mode image pour le joindre.",
+    "leaveVideoMode": "Le mode vidéo ne peut pas le prendre en tant que fichier. Quittez le mode vidéo pour le joindre.",
+    "textOnlyModel": "Ce modèle n’accepte que du texte. Choisissez Free Auto pour le joindre en tant que fichier.",
+    "attach": "Joindre en tant que fichier",
+    "discard": "Supprimer ce texte collé",
+    "noRoom": "Ce message n’a plus de place pour un autre fichier. Retirez-en un, puis joignez-le."
   }
 }

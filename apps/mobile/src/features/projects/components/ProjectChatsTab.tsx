@@ -10,7 +10,9 @@ import { useProjectStore } from '@/src/features/projects/store';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { formatRelativeTime } from '@agiworkforce/utils/format';
+import { answerPlainText } from '@/src/features/chat/utils/markdownPlainText';
 import { PROJECT_ORIGIN } from './ProjectChatBackButton';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 interface ProjectChatsTabProps {
   projectId: string;
@@ -19,7 +21,7 @@ interface ProjectChatsTabProps {
 function EmptyState({ onNewChat }: { onNewChat: () => void }) {
   const colors = useThemeColors();
   return (
-    <View className="items-center justify-center py-16 px-6">
+    <View className="items-center justify-center py-16 px-6" style={contentColumn('reading')}>
       <View
         className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
         style={{ backgroundColor: `${colors.textMuted}14` }}
@@ -72,6 +74,18 @@ export function ProjectChatsTab({ projectId }: ProjectChatsTabProps) {
       ),
     [isCloud, cloudConversations, localConversations, projectId],
   );
+  const previews = useMemo(
+    () =>
+      new Map(
+        conversations.map((conversation) => [
+          conversation.id,
+          conversation.lastMessage
+            ? answerPlainText(conversation.lastMessage).replace(/\s+/g, ' ').trim()
+            : '',
+        ]),
+      ),
+    [conversations],
+  );
 
   const setLocalActive = useProjectStore((s) => s.setActiveProject);
   const setCloudActive = useCloudProjectStore((s) => s.setActiveCloudProject);
@@ -97,7 +111,7 @@ export function ProjectChatsTab({ projectId }: ProjectChatsTabProps) {
 
   return (
     <View className="flex-1">
-      <View className="px-4 pt-4 pb-2">
+      <View className="px-4 pt-4 pb-2" style={contentColumn('reading')}>
         <PressableBox
           onPress={handleNewChat}
           className="flex-row items-center justify-center gap-2 py-3 rounded-xl"
@@ -121,7 +135,12 @@ export function ProjectChatsTab({ projectId }: ProjectChatsTabProps) {
       ) : (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 }}
+          contentContainerStyle={{
+            ...contentColumn('reading'),
+            paddingHorizontal: 16,
+            paddingTop: 8,
+            paddingBottom: 40,
+          }}
           showsVerticalScrollIndicator={false}
         >
           {conversations.map((convo) => (
@@ -152,13 +171,13 @@ export function ProjectChatsTab({ projectId }: ProjectChatsTabProps) {
                 >
                   {convo.title}
                 </Text>
-                {convo.lastMessage ? (
+                {previews.get(convo.id) ? (
                   <Text
                     className="text-sm mt-0.5 leading-[18px]"
                     style={{ color: colors.textSecondary }}
                     numberOfLines={2}
                   >
-                    {convo.lastMessage}
+                    {previews.get(convo.id)}
                   </Text>
                 ) : null}
                 <View className="flex-row items-center gap-1 mt-1">

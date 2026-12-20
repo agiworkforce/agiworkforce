@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { IDEMPOTENCY_KEY_HEADER } from '@agiworkforce/cloud-contracts';
+import {
+  BILLING_DISPUTE_PATH,
+  IDEMPOTENCY_KEY_HEADER,
+  OpenDisputeResponseSchema,
+} from '@agiworkforce/cloud-contracts';
 import {
   isValidAutoReloadSettingsUpdate,
   type AutoReloadSettings,
@@ -14,6 +18,7 @@ import {
   PlanChangeStateSchema,
   TopUpReceiptSchema,
   type BillingRefund,
+  type OpenDispute,
   type PlanChangeState,
   type TopUpReceipt,
 } from '../lib/billing-account-types';
@@ -66,6 +71,14 @@ export async function fetchPlanChangeState(): Promise<PlanChangeState> {
     PlanChangeStateSchema,
     await requestJson(PLAN_CHANGE_PATH, {}, 'Your plan details could not be loaded.'),
   );
+}
+
+export async function fetchOpenDispute(): Promise<OpenDispute | null> {
+  const body = parseWith(
+    OpenDisputeResponseSchema,
+    await requestJson(BILLING_DISPUTE_PATH, {}, 'Your dispute status could not be loaded.'),
+  );
+  return body.dispute;
 }
 
 export async function scheduleDowngrade(
