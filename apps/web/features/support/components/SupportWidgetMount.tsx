@@ -8,6 +8,7 @@ import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import {
   closeSupportMessenger,
   openSupportMessenger,
+  useMessengerAccountEpoch,
   useMessengerState,
 } from '../lib/messenger-store';
 import { SupportLauncher } from './SupportLauncher';
@@ -57,7 +58,7 @@ function useVisualViewportHeight(enabled: boolean): number | null {
   return height;
 }
 
-export function SupportWidgetMount({ launcher }: { launcher: boolean }) {
+function SupportWidget({ launcher }: { launcher: boolean }) {
   const pathname = usePathname();
   const { open, view, request } = useMessengerState();
   const launcherRef = useRef<HTMLButtonElement | null>(null);
@@ -168,4 +169,13 @@ export function SupportWidgetMount({ launcher }: { launcher: boolean }) {
       ) : null}
     </div>
   );
+}
+
+/**
+ * The widget starts again when the signed-in account changes: whether the visitor is signed
+ * in and an email link's token are held in it, and both belong to the account that left.
+ */
+export function SupportWidgetMount({ launcher }: { launcher: boolean }) {
+  const account = useMessengerAccountEpoch();
+  return <SupportWidget key={account} launcher={launcher} />;
 }

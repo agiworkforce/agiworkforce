@@ -63,6 +63,7 @@ const MODULE_ACCOUNT_CLEANUP_METHODS = new Set([
   'invalidatePreferencesSnapshot',
   'forgetPreferencesAccount',
   'resetMemoryCapabilityCache',
+  'forgetSupportMessengerAccount',
 ]);
 
 const MODULE_WORKSPACE_CLEANUP_METHODS = new Set([
@@ -124,6 +125,10 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
   {
     label: 'image-transcript-recovery-store',
     load: () => import('@/features/chat/stores/image-transcript-recovery-store'),
+  },
+  {
+    label: 'support-messenger-store',
+    load: () => import('@/features/support/lib/messenger-store'),
   },
 ];
 

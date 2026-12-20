@@ -30,6 +30,7 @@ let state: MessengerState = INITIAL;
 /** False on a page that mounts no messenger (the phone app's embedded help). */
 let available = true;
 let hydrated = false;
+let accountEpoch = 0;
 const listeners = new Set<() => void>();
 
 function isView(value: unknown): value is MessengerView {
@@ -148,10 +149,39 @@ export function isMessengerAvailable(): boolean {
   return available;
 }
 
+/**
+ * Closes the messenger and forgets the conversation it showed. The account cleanup calls
+ * this when the signed-in account changes, so the next account starts from the first view.
+ */
+export function forgetSupportMessengerAccount(): void {
+  accountEpoch += 1;
+  state = INITIAL;
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage can be blocked; the state in memory is already forgotten.
+  }
+  for (const listener of listeners) listener();
+}
+
+function getAccountEpoch(): number {
+  return accountEpoch;
+}
+
+function getServerAccountEpoch(): number {
+  return 0;
+}
+
+/** Changes each time the account is forgotten; a widget keyed on it starts again. */
+export function useMessengerAccountEpoch(): number {
+  return useSyncExternalStore(subscribe, getAccountEpoch, getServerAccountEpoch);
+}
+
 /** Test seam: forget the module state between cases. */
 export function resetMessengerStateForTests(): void {
   hydrated = false;
   available = true;
+  accountEpoch = 0;
   state = INITIAL;
   listeners.clear();
   try {
