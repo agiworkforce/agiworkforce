@@ -22,7 +22,11 @@ import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
 import { buildCustomInstructionInput } from '../instructions';
 import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
-import { resolveTurnAccountContext, turnMemoryFacts } from '../surfaces/turnAccountContext';
+import {
+  pausedProjectReason,
+  resolveTurnAccountContext,
+  turnMemoryFacts,
+} from '../surfaces/turnAccountContext';
 import { buildPromptReferenceInputs } from './promptReferences';
 import { rateParticipantAnswer } from '../feedback/answerRating';
 import { recordCompletedTurnUsage } from '../../data/turnUsage';
@@ -399,6 +403,13 @@ export function createChatHandler(
             new CliCapabilityAdapter(localRuntimes, cwd),
           );
     const activeProject = turnAccount?.project;
+    const pausedProject =
+      turnAccount?.appliedProject === undefined
+        ? undefined
+        : pausedProjectReason(turnAccount.appliedProject.name, turnAccount.withheldFor);
+    if (pausedProject !== undefined) {
+      stream.markdown(`> **${PRODUCT_NAMES.code}**: ${pausedProject}\n\n`);
+    }
     const memoryInput =
       turnAccount === undefined
         ? undefined

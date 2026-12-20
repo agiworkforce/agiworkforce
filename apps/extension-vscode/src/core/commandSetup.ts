@@ -169,9 +169,12 @@ import {
   presentAccountChoice,
   resolveAccountPresence,
   signIn as signInPreferringCli,
-  standingAccountMismatch,
 } from '../features/surfaces/accountAccess';
 import { rememberForRepository } from '../features/surfaces/repositoryMemory';
+import {
+  pausedProjectReason,
+  resolveTurnAccountContext,
+} from '../features/surfaces/turnAccountContext';
 import { browseAccountMarketplace } from '../features/surfaces/accountMarketplace';
 import {
   manageSessionWorktrees,
@@ -946,18 +949,17 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     // A project applied while chats run as another account is kept but paused: say so, with the
     // two ways out, instead of claiming turns use it (VSCODE-MISMATCH-PROJECT-RIDES-01).
     explainIfPaused: async (applied: ActiveCloudProject) => {
-      const accounts = await standingAccountMismatch(context.secrets, cliCapabilities);
-      if (accounts === undefined) return false;
-      presentAccountChoice(
+      const turn = await resolveTurnAccountContext(
+        context.workspaceState,
         context.secrets,
         cliCapabilities,
-        accounts,
-        `${PRODUCT_NAMES.code}: ${t('project.pausedForAccounts', {
-          project: applied.name,
-          editor: accounts.editor,
-          cli: accounts.cli,
-        })}`,
       );
+      const reason = pausedProjectReason(applied.name, turn.withheldFor);
+      if (reason === undefined) return false;
+      const message = `${PRODUCT_NAMES.code}: ${reason}`;
+      const accounts = turn.withheldFor?.accounts;
+      if (accounts === undefined) void vscode.window.showWarningMessage(message);
+      else presentAccountChoice(context.secrets, cliCapabilities, accounts, message);
       return true;
     },
   };

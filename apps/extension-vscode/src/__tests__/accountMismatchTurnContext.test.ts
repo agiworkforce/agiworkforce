@@ -5,8 +5,10 @@ import * as path from 'node:path';
 import type { ManagedCloudProject } from '@agiworkforce/cloud-contracts';
 import type { LocalRuntimePool } from '../integrations/localRuntimePool';
 import {
+  accountStandingForTurns,
+  keepAccountComparisonsIn,
   resolveAccountPresence,
-  standingAccountMismatch,
+  TURN_COMPARISON_BUDGET_MS,
   useCliAccountEverywhere,
 } from '../features/surfaces/accountAccess';
 import { CliCapabilityAdapter } from '../features/surfaces/cliCapabilities';
@@ -33,7 +35,7 @@ vi.mock('../features/account-auth/deviceAuth', async (importOriginal) => ({
   revokeDeviceAuthorization: vi.fn(async () => undefined),
 }));
 
-type CliStatus = { signedIn: boolean; email?: string; tier?: string } | Error;
+type CliStatus = { signedIn: boolean; email?: string; tier?: string } | Error | 'never answers';
 
 /** A CLI whose account can be changed between calls, as `agi login` in a terminal changes it. */
 function cli(initial: CliStatus) {
@@ -43,6 +45,7 @@ function cli(initial: CliStatus) {
       accountStatus: async () => {
         state.asked += 1;
         if (state.status instanceof Error) throw state.status;
+        if (state.status === 'never answers') return new Promise(() => undefined);
         return state.status;
       },
     }),
@@ -89,8 +92,20 @@ function editorIs(email: string | undefined): void {
 const PROJECT = { id: 'project-a', name: 'Roadmap', instructions: 'Confidential roadmap.' };
 const ACCOUNTS = { editor: 'a@example.com', cli: 'b@example.com' };
 
+/** The two accounts while they differ, 'unconfirmed' until that is ruled out, otherwise nothing. */
+async function standingAccountMismatch(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<typeof ACCOUNTS | 'unconfirmed' | undefined> {
+  const standing = await accountStandingForTurns(secrets, adapter);
+  if (standing.kind === 'mismatch') return standing.accounts;
+  return standing.kind === 'unconfirmed' ? 'unconfirmed' : undefined;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useRealTimers();
+  keepAccountComparisonsIn(new ExtensionContext().globalState);
   vscode.workspace.workspaceFolders = [
     { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
   ];
@@ -188,11 +203,49 @@ describe('the account mismatch a turn has to respect', () => {
     expect(await standingAccountMismatch(locked, adapter)).toEqual(ACCOUNTS);
   });
 
-  it('does not stand when no comparison could ever be made for this session', async () => {
+  it('is unconfirmed until the first comparison for a session can be made', async () => {
+    const secrets = editorSession();
     editorIs(undefined);
-    const { adapter } = cli({ signedIn: true, email: 'b@example.com' });
+    const { adapter, state } = cli({ signedIn: true, email: 'b@example.com' });
+    expect(await standingAccountMismatch(secrets, adapter)).toBe('unconfirmed');
+
+    state.status = new Error('app-server closed');
+    expect(await standingAccountMismatch(secrets, adapter)).toBe('unconfirmed');
+
+    editorIs('a@example.com');
+    state.status = { signedIn: true, email: 'a@example.com' };
+    expect(await standingAccountMismatch(secrets, adapter)).toBeUndefined();
+  });
+
+  it('keeps a session that was found to match when a later comparison fails', async () => {
+    const secrets = editorSession();
+    const { adapter, state } = cli({ signedIn: true, email: 'a@example.com' });
+    expect(await standingAccountMismatch(secrets, adapter)).toBeUndefined();
+
+    state.status = new Error('app-server closed');
+
+    expect(await standingAccountMismatch(secrets, adapter)).toBeUndefined();
+  });
+
+  it('does not wait for an agent that is signed in with its cloud off and names no account', async () => {
+    const { adapter } = cli({ signedIn: true });
 
     expect(await standingAccountMismatch(editorSession(), adapter)).toBeUndefined();
+  });
+
+  it('does not wait for an agent too old to report its account', async () => {
+    const adapter = new CliCapabilityAdapter({
+      forWorkspace: () => ({}),
+    } as unknown as LocalRuntimePool);
+
+    expect(await standingAccountMismatch(editorSession(), adapter)).toBeUndefined();
+  });
+
+  it('is unconfirmed while there is no agent to ask', async () => {
+    vscode.workspace.workspaceFolders = undefined;
+    const { adapter } = cli({ signedIn: true, email: 'a@example.com' });
+
+    expect(await standingAccountMismatch(editorSession(), adapter)).toBe('unconfirmed');
   });
 
   it('ends when chats sign in as the editor account', async () => {
@@ -221,7 +274,136 @@ describe('the account mismatch a turn has to respect', () => {
 
     state.status = new Error('app-server closed');
 
-    expect(await standingAccountMismatch(editorSession(), adapter)).toBeUndefined();
+    expect(await standingAccountMismatch(editorSession(), adapter)).toBe('unconfirmed');
+  });
+});
+
+describe('a comparison the agent does not answer in time', () => {
+  it('does not hold a turn, and the last comparison stands', async () => {
+    const secrets = editorSession();
+    const { adapter, state } = cli({ signedIn: true, email: 'b@example.com' });
+    expect(await standingAccountMismatch(secrets, adapter)).toEqual(ACCOUNTS);
+    state.status = 'never answers';
+    vi.useFakeTimers();
+
+    const turn = standingAccountMismatch(secrets, adapter);
+    let settled = false;
+    void turn.then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(TURN_COMPARISON_BUDGET_MS - 1);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(await turn).toEqual(ACCOUNTS);
+  });
+
+  it('leaves a session never compared unconfirmed, so its turn carries nothing', async () => {
+    const context = new ExtensionContext();
+    await setActiveCloudProject(context.workspaceState, PROJECT);
+    const { adapter } = cli('never answers');
+    const store = { turnFacts: vi.fn(async () => [{ id: 'memory-1', text: 'Prefers tabs' }]) };
+    vi.useFakeTimers();
+
+    const pending = resolveTurnAccountContext(context.workspaceState, editorSession(), adapter);
+    await vi.advanceTimersByTimeAsync(TURN_COMPARISON_BUDGET_MS);
+    const turn = await pending;
+
+    expect(turn).toEqual({ appliedProject: PROJECT, project: undefined, withheldFor: {} });
+    expect(await turnMemoryFacts(turn, store as never)).toEqual([]);
+    expect(store.turnFacts).not.toHaveBeenCalled();
+  });
+
+  it('asks a slow agent once, however many turns are waiting on it', async () => {
+    const secrets = editorSession();
+    const { adapter, state } = cli('never answers');
+    vi.useFakeTimers();
+
+    const turns = [
+      standingAccountMismatch(secrets, adapter),
+      standingAccountMismatch(secrets, adapter),
+      standingAccountMismatch(secrets, adapter),
+    ];
+    await vi.advanceTimersByTimeAsync(TURN_COMPARISON_BUDGET_MS);
+    await Promise.all(turns);
+
+    expect(state.asked).toBe(1);
+  });
+});
+
+describe('a comparison made before the window was reloaded', () => {
+  type AccessModule = typeof import('../features/surfaces/accountAccess');
+
+  /** The module as a newly opened window loads it: nothing in memory, the same stored state. */
+  async function reloadedWindow(store: vscode.Memento): Promise<AccessModule> {
+    vi.resetModules();
+    const access = await import('../features/surfaces/accountAccess');
+    access.keepAccountComparisonsIn(store);
+    return access;
+  }
+
+  it('still withholds for a known mismatch while the agent cannot be asked yet', async () => {
+    const store = new ExtensionContext().globalState as unknown as vscode.Memento;
+    keepAccountComparisonsIn(store);
+    const secrets = editorSession();
+    expect(
+      await standingAccountMismatch(
+        secrets,
+        cli({ signedIn: true, email: 'b@example.com' }).adapter,
+      ),
+    ).toEqual(ACCOUNTS);
+
+    const reloaded = await reloadedWindow(store);
+    const starting = cli(new Error('app-server is starting')).adapter;
+
+    expect(await reloaded.accountStandingForTurns(secrets, starting)).toEqual({
+      kind: 'mismatch',
+      accounts: ACCOUNTS,
+    });
+  });
+
+  it('still carries for a session found to match while the agent cannot be asked yet', async () => {
+    const store = new ExtensionContext().globalState as unknown as vscode.Memento;
+    keepAccountComparisonsIn(store);
+    const secrets = editorSession();
+    await standingAccountMismatch(secrets, cli({ signedIn: true, email: 'a@example.com' }).adapter);
+
+    const reloaded = await reloadedWindow(store);
+    const starting = cli(new Error('app-server is starting')).adapter;
+
+    expect(await reloaded.accountStandingForTurns(secrets, starting)).toEqual({ kind: 'clear' });
+  });
+
+  it('does not apply to another editor session', async () => {
+    const store = new ExtensionContext().globalState as unknown as vscode.Memento;
+    keepAccountComparisonsIn(store);
+    await standingAccountMismatch(
+      editorSession(),
+      cli({ signedIn: true, email: 'b@example.com' }).adapter,
+    );
+
+    const reloaded = await reloadedWindow(store);
+    const starting = cli(new Error('app-server is starting')).adapter;
+
+    expect(await reloaded.accountStandingForTurns(editorSession(), starting)).toEqual({
+      kind: 'unconfirmed',
+    });
+  });
+
+  it('keeps the two emails only while they differ, and nothing once the editor signs out', async () => {
+    const store = new ExtensionContext().globalState as unknown as vscode.Memento;
+    keepAccountComparisonsIn(store);
+    const secrets = editorSession();
+    const { adapter, state } = cli({ signedIn: true, email: 'b@example.com' });
+    await standingAccountMismatch(secrets, adapter);
+    expect(JSON.stringify(store.get('agiWorkforce.accountComparison'))).toContain('b@example.com');
+
+    state.status = { signedIn: true, email: 'a@example.com' };
+    await standingAccountMismatch(secrets, adapter);
+    expect(JSON.stringify(store.get('agiWorkforce.accountComparison'))).not.toContain('@');
+
+    await standingAccountMismatch(secretsHolding({}), adapter);
+    expect(store.get('agiWorkforce.accountComparison')).toBeUndefined();
   });
 });
 
@@ -248,7 +430,11 @@ describe('what a turn takes from the editor account', () => {
 
     const turn = await resolveTurnAccountContext(context.workspaceState, editorSession(), adapter);
 
-    expect(turn).toEqual({ appliedProject: PROJECT, project: undefined, withheldFor: ACCOUNTS });
+    expect(turn).toEqual({
+      appliedProject: PROJECT,
+      project: undefined,
+      withheldFor: { accounts: ACCOUNTS },
+    });
     expect(await turnMemoryFacts(turn, store)).toEqual([]);
     expect(store.turnFacts).not.toHaveBeenCalled();
     expect(getActiveCloudProject(context.workspaceState)).toEqual(PROJECT);
@@ -273,12 +459,23 @@ describe('what a turn takes from the editor account', () => {
   it('does not run a typed memory command, and says nothing was saved or deleted', () => {
     const ui = { confirmForget: vi.fn(), notify: vi.fn() };
 
-    declineTurnMemoryCommand('remember that I prefer tabs', ACCOUNTS, ui);
-    declineTurnMemoryCommand('How do tabs work in Go?', ACCOUNTS, ui);
+    declineTurnMemoryCommand('remember that I prefer tabs', { accounts: ACCOUNTS }, ui);
+    declineTurnMemoryCommand('How do tabs work in Go?', { accounts: ACCOUNTS }, ui);
 
     expect(ui.notify).toHaveBeenCalledTimes(1);
     expect(ui.notify).toHaveBeenCalledWith(
       'memory is paused, so nothing was saved or deleted: the editor is signed in as a@example.com, and chats run as b@example.com.',
+      'warning',
+    );
+  });
+
+  it('does not run a typed memory command before the account that runs chats is confirmed', () => {
+    const ui = { confirmForget: vi.fn(), notify: vi.fn() };
+
+    declineTurnMemoryCommand('forget that I prefer tabs', {}, ui);
+
+    expect(ui.notify).toHaveBeenCalledWith(
+      'memory is paused, so nothing was saved or deleted: the account that runs chats is not confirmed yet. Try again in a moment.',
       'warning',
     );
   });

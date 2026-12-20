@@ -221,6 +221,7 @@ import {
   resolveAccountPresence,
 } from '../surfaces/accountAccess';
 import {
+  pausedProjectReason,
   resolveTurnAccountContext,
   turnMemoryFacts,
   type TurnAccountContext,
@@ -2541,8 +2542,15 @@ export class ChatStateManager {
    */
   private _postActiveProject(turn: TurnAccountContext): boolean {
     const applied = turn.appliedProject;
-    const accounts = turn.withheldFor;
-    const pausedFor = accounts === undefined ? '' : `${accounts.editor}\n${accounts.cli}`;
+    const withheld = turn.withheldFor;
+    const accounts = withheld?.accounts;
+    const pausedFor =
+      withheld === undefined
+        ? ''
+        : accounts === undefined
+          ? 'unconfirmed'
+          : `${accounts.editor}\n${accounts.cli}`;
+    const reason = applied === undefined ? undefined : pausedProjectReason(applied.name, withheld);
     const changed = pausedFor !== this._projectPausedFor;
     this._projectPausedFor = pausedFor;
     this._post({
@@ -2550,16 +2558,9 @@ export class ChatStateManager {
       payload: {
         name: applied?.name ?? null,
         paused:
-          applied === undefined || accounts === undefined
+          applied === undefined || reason === undefined
             ? null
-            : {
-                label: t('project.paused'),
-                reason: t('project.pausedForAccounts', {
-                  project: applied.name,
-                  editor: accounts.editor,
-                  cli: accounts.cli,
-                }),
-              },
+            : { label: t('project.paused'), reason },
       },
     });
     return changed;
