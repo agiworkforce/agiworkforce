@@ -152,7 +152,7 @@ describe('browser activity never keeps what a run typed', () => {
       },
     );
 
-    it('keeps the output of a named key the resumed translator starts after a closed press', () => {
+    it('drops the output of a named key the resumed translator starts, keeping what its start says', () => {
       const translator = BrowserRunActivityTranslator.resuming('run-4', [
         pressStart('run-4:1', 'Typing'),
         {
@@ -173,7 +173,79 @@ describe('browser activity never keeps what a run typed', () => {
       const end = translator.step(pressResult(2, 'Pressed Enter'));
 
       expect(start[0]).toMatchObject({ toolCallId: 'run-4:2', summary: 'Pressing Enter' });
-      expect(end[0]).toMatchObject({ toolCallId: 'run-4:2', output: 'Pressed Enter' });
+      expect(end[0]).toMatchObject({ toolCallId: 'run-4:2', output: null, isError: false });
+    });
+
+    it('never saves a typed character when a press it took over as open had already ended', () => {
+      const translator = BrowserRunActivityTranslator.resuming('run-9', [
+        pressStart('run-9:1', 'Pressing Enter'),
+      ]);
+
+      const saved = [
+        ...translator.step({
+          kind: 'tool_call',
+          stepNumber: 2,
+          toolName: 'press_key',
+          toolArgs: { key: 'Enter' },
+        }),
+        ...translator.step(pressResult(2, 'Pressed Enter')),
+        ...translator.step({
+          kind: 'tool_call',
+          stepNumber: 3,
+          toolName: 'press_key',
+          toolArgs: { key: 'x' },
+        }),
+        ...translator.step(pressResult(3, 'Pressed x')),
+      ];
+
+      expect(JSON.stringify(saved)).not.toContain('Pressed');
+      expect(saved.filter((event) => event.type === 'tool-execution-end')).toEqual([
+        expect.objectContaining({ toolCallId: 'run-9:1', output: null }),
+        expect.objectContaining({ toolCallId: 'run-9:2', output: null }),
+      ]);
+    });
+
+    it('never saves a typed character when it took over the same open press twice', () => {
+      const translator = BrowserRunActivityTranslator.resuming('run-10', [
+        pressStart('run-10:1', 'Pressing Enter'),
+        pressStart('run-10:1', 'Pressing Enter'),
+      ]);
+
+      const saved = [
+        ...translator.step(pressResult(1, 'Pressed a')),
+        ...translator.step({
+          kind: 'tool_call',
+          stepNumber: 2,
+          toolName: 'press_key',
+          toolArgs: { key: 'x' },
+        }),
+        ...translator.step(pressResult(2, 'Pressed x')),
+      ];
+
+      expect(JSON.stringify(saved)).not.toContain('Pressed');
+      expect(saved.filter((event) => event.type === 'tool-execution-end')).toEqual([
+        expect.objectContaining({ toolCallId: 'run-10:1', output: null }),
+        expect.objectContaining({ toolCallId: 'run-10:2', output: null }),
+      ]);
+    });
+
+    it('still marks a key press that failed after a takeover, without its error text', () => {
+      const translator = BrowserRunActivityTranslator.resuming('run-11', []);
+      translator.step({
+        kind: 'tool_call',
+        stepNumber: 1,
+        toolName: 'press_key',
+        toolArgs: { key: 'Enter' },
+      });
+
+      const end = translator.step({
+        kind: 'error',
+        stepNumber: 1,
+        toolName: 'press_key',
+        errorMessage: 'No element accepts x',
+      });
+
+      expect(end[0]).toMatchObject({ toolCallId: 'run-11:1', output: null, isError: true });
     });
 
     it('ends a second open key press under its own id, also without output', () => {

@@ -187,9 +187,11 @@ export class BrowserRunActivityTranslator {
       const open = translator.pending.get(event.name) ?? [];
       translator.pending.set(
         event.name,
-        event.type === 'tool-execution-start'
-          ? [...open, event.toolCallId]
-          : open.filter((id) => id !== event.toolCallId),
+        event.type === 'tool-execution-end'
+          ? open.filter((id) => id !== event.toolCallId)
+          : open.includes(event.toolCallId)
+            ? open
+            : [...open, event.toolCallId],
       );
     }
     // A start event does not say which key it pressed, so an open press may be a typed character.
@@ -218,8 +220,7 @@ export class BrowserRunActivityTranslator {
     if (step.kind !== 'tool_result' && step.kind !== 'error' && step.kind !== 'injection_blocked')
       return [];
     const queue = this.pending.get(name) ?? [];
-    const started = queue.shift();
-    const toolCallId = started ?? `${this.runId}:${(this.callCount += 1)}`;
+    const toolCallId = queue.shift() ?? `${this.runId}:${(this.callCount += 1)}`;
     this.pending.set(name, queue);
     if (name === 'screenshot' && step.kind === 'tool_result')
       this.lastScreenshotCallId = toolCallId;
@@ -230,10 +231,8 @@ export class BrowserRunActivityTranslator {
       step.kind !== 'tool_result' ||
       (outcome === 'refused' && step.leftToPerson !== true) ||
       outcome === 'failed';
-    // After a takeover, a key press whose start was never seen may have typed a character.
-    const typedKey =
-      this.typedCalls.has(toolCallId) ||
-      (this.tookOverRun && name === 'press_key' && started === undefined);
+    // After a takeover a result can pair with another press's start, so no key press keeps its output.
+    const typedKey = this.typedCalls.has(toolCallId) || (this.tookOverRun && name === 'press_key');
     this.typedCalls.delete(toolCallId);
     const output =
       name === 'type' || typedKey
