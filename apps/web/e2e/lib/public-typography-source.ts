@@ -1,3 +1,4 @@
+import path from 'node:path';
 import postcss from 'postcss';
 import ts from 'typescript';
 
@@ -11,7 +12,8 @@ export type PublicTypographySourceFinding = {
     | 'unresolved-font-size'
     | 'unresolved-font-shorthand'
     | 'unresolved-font-class'
-    | 'unresolved-inline-typography';
+    | 'unresolved-inline-typography'
+    | 'unresolved-stylesheet-source';
 };
 
 const INHERITED_SIZE = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
@@ -21,6 +23,7 @@ const SIZE_KEYWORD =
 const LENGTH_UNIT =
   '(?:px|r?em|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|pt|pc|cm|mm|q|in|r?ch|r?ex|r?cap|r?ic|r?lh)';
 const LENGTH = new RegExp(`(?:^|[\\s(,])[-+]?(?:\\d*\\.)?\\d+(?:%|${LENGTH_UNIT}\\b)`, 'i');
+const COMPOSES_ELSEWHERE = /\sfrom\s+(?:global\b|["'])/i;
 const RAW_FONT_CLASS = new RegExp(
   `(?:^|\\s)(?:[^\\s]*:)?!?text-\\[(?:length:)?[^\\]]*\\d(?:${LENGTH_UNIT}|%)[^\\]]*\\]!?`,
   'gi',
@@ -70,15 +73,28 @@ export function scanPublicStylesheetTypography(
   filename: string,
 ): PublicTypographySourceFinding[] {
   const findings: PublicTypographySourceFinding[] = [];
-  postcss.parse(source, { from: filename }).walkDecls((declaration) => {
-    const property = declaration.prop.toLowerCase();
-    const value = declaration.value.trim();
+  postcss.parse(source, { from: filename }).walk((node) => {
+    const line = node.source?.start?.line ?? 1;
+    if (node.type === 'atrule' && node.name.toLowerCase() === 'import') {
+      findings.push({
+        line,
+        value: `@import ${node.params}`,
+        kind: 'unresolved-stylesheet-source',
+      });
+      return;
+    }
+    if (node.type !== 'decl') return;
+    const property = node.prop.toLowerCase();
+    const value = node.value.trim();
     if (property === 'font-size' && !INHERITED_SIZE.test(value) && !TOKEN_SIZE.test(value)) {
-      findings.push({ line: declaration.source?.start?.line ?? 1, value, kind: 'raw-font-size' });
+      findings.push({ line, value, kind: 'raw-font-size' });
     }
     if (property === 'font') {
       const kind = shorthandKind(value);
-      if (kind) findings.push({ line: declaration.source?.start?.line ?? 1, value, kind });
+      if (kind) findings.push({ line, value, kind });
+    }
+    if (property === 'composes' && COMPOSES_ELSEWHERE.test(value)) {
+      findings.push({ line, value, kind: 'unresolved-stylesheet-source' });
     }
   });
   return findings;
@@ -104,7 +120,9 @@ function bindingContains(name: ts.BindingName, identifier: string): boolean {
       );
 }
 
-function localInitializer(node: ts.Identifier): ts.Expression | null | undefined {
+function localBinding(
+  node: ts.Identifier,
+): ts.Expression | ts.ImportDeclaration | null | undefined {
   for (let scope: ts.Node | undefined = node.parent; scope; scope = scope.parent) {
     if (
       ts.isFunctionLike(scope) &&
@@ -139,7 +157,7 @@ function localInitializer(node: ts.Identifier): ts.Expression | null | undefined
       }
       if (ts.isFunctionDeclaration(statement) && statement.name?.text === node.text) return null;
       if (ts.isImportDeclaration(statement) && statement.importClause) {
-        if (statement.importClause.name?.text === node.text) return null;
+        if (statement.importClause.name?.text === node.text) return statement;
         const bindings = statement.importClause.namedBindings;
         if (
           bindings &&
@@ -147,11 +165,62 @@ function localInitializer(node: ts.Identifier): ts.Expression | null | undefined
             ? bindings.name.text === node.text
             : bindings.elements.some((element) => element.name.text === node.text))
         )
-          return null;
+          return statement;
       }
     }
   }
   return undefined;
+}
+
+function localInitializer(node: ts.Identifier): ts.Expression | null | undefined {
+  const binding = localBinding(node);
+  return binding && ts.isImportDeclaration(binding) ? null : binding;
+}
+
+const CSS_MODULE_SPECIFIER = /^\.{1,2}\/.*\.module\.css$/;
+
+function cssModuleSpecifier(statement: ts.ImportDeclaration): string | null {
+  const specifier = statement.moduleSpecifier;
+  return statement.importClause?.name &&
+    ts.isStringLiteralLike(specifier) &&
+    CSS_MODULE_SPECIFIER.test(specifier.text)
+    ? specifier.text
+    : null;
+}
+
+// A class read by a fixed name from a default-imported CSS module is not an unknown here, because
+// publicCssModuleImports names the stylesheet the caller must scan, and that scan reports every
+// rule the stylesheet takes from another file (an @import, or composes ... from).
+function readsCssModuleClass(input: ts.Expression): boolean {
+  const node = unwrap(input);
+  const named =
+    ts.isPropertyAccessExpression(node) ||
+    (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression));
+  if (!named) return false;
+  const owner = unwrap(node.expression);
+  if (!ts.isIdentifier(owner)) return false;
+  const binding = localBinding(owner);
+  return (
+    !!binding &&
+    ts.isImportDeclaration(binding) &&
+    binding.importClause?.name?.text === owner.text &&
+    cssModuleSpecifier(binding) !== null
+  );
+}
+
+export function publicCssModuleImports(source: string, filename: string): string[] {
+  const file = ts.createSourceFile(
+    filename,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const modules = file.statements.flatMap((statement) => {
+    const specifier = ts.isImportDeclaration(statement) ? cssModuleSpecifier(statement) : null;
+    return specifier ? [path.resolve(path.dirname(filename), specifier)] : [];
+  });
+  return [...new Set(modules)];
 }
 
 function staticExpression(node: ts.Expression, seen = new Set<ts.Node>()): ts.Expression | null {
@@ -277,7 +346,7 @@ export function scanPublicComponentTypography(
     ) {
       const resolved = staticExpression(node);
       if (resolved) classText(resolved, variants);
-      else add(node, 'unresolved-font-class');
+      else if (!readsCssModuleClass(node)) add(node, 'unresolved-font-class');
       return;
     }
     if (ts.isTemplateExpression(node)) {

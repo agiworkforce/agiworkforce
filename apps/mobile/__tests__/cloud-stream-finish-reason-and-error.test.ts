@@ -83,6 +83,7 @@ import { useCloudSyncStateStore } from '../stores/chat/cloudSyncStateStore';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useChatMessageStore } from '../stores/chat/chatMessageStore';
 import { useChatViewStore } from '../stores/chat/chatViewStore';
+import { useTierStore } from '../src/features/billing/store';
 import { requireFreeMobileCloudModel } from '../test-utils/modelFixtures';
 import { AGENT_EVENT_SCHEMA_VERSION, getProviderOfferings } from '@agiworkforce/types';
 import { useFreeQuotaCatalogueStore } from '../src/features/model-picker/freeQuotaCatalogue';
@@ -777,6 +778,36 @@ describe('cloud send: canonical agent activity', () => {
 
     state.clearError();
     expect(useChatExecutionStore.getState().failureCode).toBeNull();
+  });
+
+  it.each([
+    ['asked for as a task', { workMode: 'agiwork' as const }, null],
+    ['promoted to Work by the server', undefined, 'agiwork' as const],
+  ])('marks a refused turn %s as a Work failure', async (_label, options, promoted) => {
+    const { tier, grantedCapabilities, capabilityHandshakeReceived } = useTierStore.getState();
+    useTierStore.setState({
+      tier: 'max',
+      grantedCapabilities: ['canUseAgiWork'],
+      capabilityHandshakeReceived: true,
+    } as never);
+    mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
+      if (promoted) callbacks.onTurnNotices?.({ workMode: promoted });
+      callbacks.onError(new ApiHttpError('Out of usage.', 402, 'insufficient_credits'));
+    });
+
+    try {
+      await useChatExecutionStore
+        .getState()
+        .sendMessage(CONV_ID, 'plan and build it', CLOUD_MODEL, undefined, options);
+
+      expect(useChatExecutionStore.getState().failureCode).toEqual({
+        message: 'Out of usage.',
+        code: 'insufficient_credits',
+        work: true,
+      });
+    } finally {
+      useTierStore.setState({ tier, grantedCapabilities, capabilityHandshakeReceived });
+    }
   });
 
   describe('when the Free allowance is spent before the stream opens', () => {

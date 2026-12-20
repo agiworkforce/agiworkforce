@@ -5,8 +5,7 @@ import { ChevronDown, ChevronUp, Cloud, HardDrive } from 'lucide-react-native';
 import { isAutoModeModelId, type SendPreviewPresentation } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
-import { HEADER_TEXT_SCALE_LIMIT } from './WorkModeSwitch';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 export interface SendPreviewProps {
   presentation: SendPreviewPresentation;

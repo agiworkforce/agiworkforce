@@ -6,7 +6,6 @@ import {
   continueInBrowser,
   type BrowserHandoffOutcome,
 } from '@/features/desktop-host/lib/browser-handoff';
-import { loadStripe } from '@stripe/stripe-js/pure';
 import {
   getBillingPlanPricing,
   isPerSeatBillingPlan,
@@ -54,6 +53,8 @@ const HOSTED_BILLING_DETAIL = {
     'The billing portal opened in your browser. Make your changes there, then come back: this window reads your plan again when you return.',
   topUp:
     'Top-up checkout opened in your browser. Pay there, then come back: this window reads your balance again when you return.',
+  invoice:
+    'This payment needs your confirmation, so Stripe’s payment page opened in your browser. Your plan changes only after the payment goes through; this window reads your plan again when you return.',
 } as const;
 
 async function rereadPlan(): Promise<void> {
@@ -522,13 +523,30 @@ export async function previewUpgrade(data: {
   };
 }
 
+/**
+ * `webhook_pending`: Stripe took the payment and the webhook applies the plan. `payment_handed_off`:
+ * the payment still needs the person on Stripe's page; nothing changed yet.
+ */
+export type MidCycleUpgradeOutcome =
+  | { activation: 'webhook_pending' }
+  | { activation: 'payment_handed_off'; handoff: BrowserHandoffOutcome };
+
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    return new URL(value).protocol === 'https:' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function upgradePlanMidCycle(data: {
   plan: SelfServePaidPlanTier;
   billingInterval?: 'monthly' | 'yearly';
   seats?: number;
   previewToken: string;
   promotionCode?: string;
-}): Promise<{ activation: 'webhook_pending' }> {
+}): Promise<MidCycleUpgradeOutcome> {
   const authToken = await getAuthToken();
   if (!authToken) throw new Error('User not authenticated. Please log in to upgrade.');
 
@@ -554,40 +572,21 @@ export async function upgradePlanMidCycle(data: {
   const result = (await response.json().catch(() => ({}))) as {
     activation?: unknown;
     paymentActionRequired?: unknown;
-    clientSecret?: unknown;
+    paymentUrl?: unknown;
     error?: unknown;
   };
 
+  // A charge the bank wants confirmed (3-D Secure) or a declined card leaves the upgrade pending in
+  // Stripe, with the current plan unchanged. Stripe's hosted invoice page settles it:
+  // Stripe.js cannot run in this document, whose Cross-Origin-Embedder-Policy blocks its frames.
   if (response.status === 402 && result.paymentActionRequired === true) {
-    if (typeof result.clientSecret !== 'string' || !result.clientSecret) {
-      throw new Error('Payment authentication is required. Open billing and try again.');
+    const paymentUrl = httpsUrl(result.paymentUrl);
+    if (!paymentUrl) {
+      throw new Error(
+        'Your bank needs to confirm this payment, but the payment page is unavailable. Your current plan is unchanged; open Billing to try again.',
+      );
     }
-    const publishableKey = process.env['NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY'];
-    if (!publishableKey?.startsWith('pk_')) {
-      throw new Error('Payment authentication is unavailable. Please contact support.');
-    }
-    const stripe = await loadStripe(publishableKey);
-    if (!stripe) throw new Error('Payment authentication could not be loaded. Please try again.');
-
-    // `redirect: 'if_required'` still hands off to the issuer's page when the
-    // card demands a full redirect rather than an inline challenge, and Stripe
-    // refuses to confirm at all without somewhere to come back to. Returning to
-    // /pricing puts the user where they started, on a page that re-reads the
-    // plan when it regains focus.
-    const { error, paymentIntent } = await stripe.confirmPayment({
-      clientSecret: result.clientSecret,
-      confirmParams: { return_url: `${window.location.origin}/pricing` },
-      redirect: 'if_required',
-    });
-    if (error) throw new Error(error.message || 'Payment authentication failed.');
-    const paymentStatus =
-      paymentIntent && typeof paymentIntent === 'object' && 'status' in paymentIntent
-        ? paymentIntent.status
-        : null;
-    if (typeof paymentStatus !== 'string' || !['processing', 'succeeded'].includes(paymentStatus)) {
-      throw new Error('Payment was not completed. Your current plan is unchanged.');
-    }
-    return { activation: 'webhook_pending' };
+    return { activation: 'payment_handed_off', handoff: goToHostedBilling(paymentUrl, 'invoice') };
   }
 
   if (!response.ok) {

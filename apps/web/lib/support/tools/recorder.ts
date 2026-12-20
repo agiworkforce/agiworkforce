@@ -10,7 +10,7 @@ import type {
 } from './types';
 
 /**
- * support_tool_runs (0475): what the assistant or a specialist checked or did,
+ * support_tool_runs (0477): what the assistant or a specialist checked or did,
  * with its verified, redacted finding. The table is service-context only (no
  * app_rls grant), so the recorder writes through the service connection and
  * names the conversation on every statement. Staff read it as the

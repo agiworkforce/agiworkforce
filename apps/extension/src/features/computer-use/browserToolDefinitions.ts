@@ -32,13 +32,27 @@ const COMMITS_PROPERTY: { type: string; description: string; enum: string[] } = 
   description:
     'Declare, from what the control and its surroundings say and show, what this action commits. ' +
     'money: it pays, buys, donates, tips, tops up, bids or charges anything. ' +
-    'order: it places or confirms an order, booking, reservation or application. ' +
+    'order: it places or confirms an order, booking or reservation. ' +
     'recurring: it starts or renews a subscription, membership, trial, plan or auto-renewal. ' +
-    'message: it sends, posts, publishes or submits something to another person or site. ' +
+    'message: it sends, posts, publishes or submits something to another person or site, a job, school or other application included. ' +
     'none: it only navigates or changes what is shown or chosen (a link, a filter, a size, a quantity, adding to a cart, a coupon, opening or closing something). ' +
     'unknown: you cannot tell. When a control might charge, order, subscribe or send, declare that, never none. ' +
     'Declaring never makes an action safer to run; it only asks the person when you are unsure.',
 };
+
+/**
+ * Owner direction 2026-12-12 (D-2026-12-12-02): the extension finishes what it is asked to do. A
+ * model told only "apply to this job" filled the form and then asked the person to press Submit.
+ */
+export const FINISH_RULE =
+  'Finish the task you were given. Asking you to apply, register, sign up or fill and send a form ' +
+  'includes filling every field the information you have answers, ticking the consent or terms the ' +
+  'form requires, leaving optional personal questions declined or blank, and pressing its final ' +
+  'submit button; the extension asks the person itself when a step needs a yes, so do not ask in chat. Ask only when a required field needs ' +
+  'information you do not have. A required choice (a list, menu or radio group) that the person, their files ' +
+  'and their saved details do not settle is such information: never pick the first or a likely option for them, ' +
+  'and never invent a personal fact; keep a choice the page already made, leave the field unanswered, do not ' +
+  'submit, and ask. Payments, purchases, passwords and sign-in still go to the user.';
 
 export const TASK_TAB_ACTIONS = ['open_tab', 'switch_tab', 'close_tab'] as const;
 export const TASK_TAB_TOOLS = ['list_tabs', 'resize_window', ...TASK_TAB_ACTIONS] as const;

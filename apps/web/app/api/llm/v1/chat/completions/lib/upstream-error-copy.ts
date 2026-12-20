@@ -500,6 +500,17 @@ function upstreamCopy(
       };
 
     case 'invalid_model':
+      // The provider route refused this account the model (a gateway plan, an entitlement): the model
+      // is current, so the copy never calls it retired.
+      if (classified.code === 'model_tier_restricted')
+        return {
+          status: 404,
+          type: 'not_found',
+          code: 'model_not_found',
+          message: onAuto
+            ? `The model Auto selected can\u2019t be reached on its provider route right now. Try again, or ${PICK_A_MODEL}.`
+            : 'The selected model can\u2019t be reached on its provider route right now. Try again, choose another model, or switch to Auto.',
+        };
       return {
         status: 404,
         type: 'not_found',
@@ -647,4 +658,30 @@ function upstreamCopy(
             : 'The model failed to produce a response. Try again, or choose Auto to use another available model.',
       };
   }
+}
+
+/** A step of a run that ended without landing while the answer itself completed. */
+export interface UnfinishedRunStep {
+  kind: 'provider' | 'tool';
+  /** `false` when the step reached an outside system and its outcome was never confirmed. */
+  confirmed: boolean;
+}
+
+export const UNFINISHED_MODEL_STEP_MESSAGE =
+  'Part of the answer could not be generated, so it may be incomplete.';
+export const UNFINISHED_TOOL_STEP_MESSAGE =
+  'A tool used for this answer did not finish, so the answer may be missing what it would have added.';
+export const UNCONFIRMED_STEP_MESSAGE =
+  'An action reached an outside service, but whether it took effect was never confirmed. Check there before you try it again.';
+
+/**
+ * The sentence a reader gets for one unfinished step. A step's recorded reason
+ * is a provider's or a tool's own words (a gateway's endpoint filters, an HTTP
+ * status, an account setting) and stays on the durable receipt for staff; it
+ * never reaches the transcript. Pure: settling a run must not mark a provider
+ * degraded or log a rejection a second time.
+ */
+export function unfinishedStepCopy(step: UnfinishedRunStep): string {
+  if (!step.confirmed) return UNCONFIRMED_STEP_MESSAGE;
+  return step.kind === 'provider' ? UNFINISHED_MODEL_STEP_MESSAGE : UNFINISHED_TOOL_STEP_MESSAGE;
 }

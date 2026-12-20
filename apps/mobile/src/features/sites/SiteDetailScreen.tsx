@@ -48,6 +48,7 @@ import {
   unpublishSite,
   updatePublishedSite,
 } from './service';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 interface SiteState {
   site: ManagedCloudPublishedArtifact;
@@ -239,7 +240,9 @@ function SiteDetailBody({
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
         <ScreenHeader title="Site" onBack={goBack} />
-        <LoadingRows count={3} />
+        <View style={contentColumn('reading')}>
+          <LoadingRows count={3} />
+        </View>
       </SafeAreaView>
     );
   }
@@ -268,8 +271,14 @@ function SiteDetailBody({
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
       <ScreenHeader title={siteName(site)} onBack={goBack} />
       <ScrollView
+        testID="site-detail-scroll"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 12 }}
+        contentContainerStyle={{
+          ...contentColumn('reading'),
+          paddingHorizontal: 16,
+          paddingBottom: 48,
+          gap: 12,
+        }}
       >
         {error ? <ErrorBanner message={error} /> : null}
         <SectionCard title="Link">

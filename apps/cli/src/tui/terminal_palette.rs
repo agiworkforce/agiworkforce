@@ -257,6 +257,95 @@ pub fn ui_agent(color: &str) -> Option<Color> {
     Some(best_color(rgb))
 }
 
+/// The contrast WCAG 2.2 asks of text (1.4.3, AA): 4.5 to 1.
+pub const MIN_TEXT_CONTRAST: f64 = 4.5;
+
+fn linear_channel(channel: u8) -> f64 {
+    let c = f64::from(channel) / 255.0;
+    if c <= 0.039_28 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn relative_luminance((r, g, b): (u8, u8, u8)) -> f64 {
+    0.2126 * linear_channel(r) + 0.7152 * linear_channel(g) + 0.0722 * linear_channel(b)
+}
+
+/// The WCAG contrast ratio between two colours, from 1 to 21.
+pub fn contrast_ratio(a: (u8, u8, u8), b: (u8, u8, u8)) -> f64 {
+    let (la, lb) = (relative_luminance(a), relative_luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// `fg`, moved toward white or black (whichever the ground contrasts with
+/// more) only as far as it takes to read at `min` contrast on `bg`. A colour
+/// that already reads is returned unchanged, so a theme keeps its hues.
+pub fn readable_rgb(fg: (u8, u8, u8), bg: (u8, u8, u8), min: f64) -> (u8, u8, u8) {
+    if contrast_ratio(fg, bg) >= min {
+        return fg;
+    }
+    let target = if contrast_ratio((255, 255, 255), bg) >= contrast_ratio((0, 0, 0), bg) {
+        255.0
+    } else {
+        0.0
+    };
+    let mix = |channel: u8, share: f64| -> u8 {
+        (f64::from(channel) + (target - f64::from(channel)) * share).round() as u8
+    };
+    for step in 1..=20 {
+        let share = f64::from(step) / 20.0;
+        let moved = (mix(fg.0, share), mix(fg.1, share), mix(fg.2, share));
+        if contrast_ratio(moved, bg) >= min {
+            return moved;
+        }
+    }
+    let end = target as u8;
+    (end, end, end)
+}
+
+/// The RGB a terminal colour stands for, where it names one.
+fn color_rgb(color: Color) -> Option<(u8, u8, u8)> {
+    match color {
+        Color::Rgb(r, g, b) => Some((r, g, b)),
+        Color::Indexed(index) => XTERM_COLORS.get(usize::from(index)).copied(),
+        _ => None,
+    }
+}
+
+/// `color` as text on `bg`, made readable when it is not. A colour the
+/// terminal chooses itself (the default, or one of the 16 named ones) is left
+/// to the terminal.
+pub fn readable_on(color: Color, bg: (u8, u8, u8)) -> Color {
+    match color_rgb(color) {
+        Some(rgb) => {
+            let readable = readable_rgb(rgb, bg, MIN_TEXT_CONTRAST);
+            if readable == rgb {
+                color
+            } else {
+                best_color(readable)
+            }
+        }
+        None => color,
+    }
+}
+
+/// The status bar's fill as RGB, for text drawn on it.
+pub fn status_bar_bg_rgb() -> (u8, u8, u8) {
+    active_palette().status_bar_bg
+}
+
+/// The terminal's own background: what OSC 11 reported, else the ground the
+/// active theme is made for.
+pub fn terminal_ground() -> (u8, u8, u8) {
+    default_bg().unwrap_or(if matches!(ACTIVE_THEME.load(Ordering::Relaxed), 1 | 4) {
+        (255, 255, 255)
+    } else {
+        (30, 30, 30)
+    })
+}
+
 /// Badge background for the default chat mode.
 pub fn ui_mode_default() -> Color {
     ui_status_bar_bg()
@@ -950,5 +1039,74 @@ mod theme_tests {
             lightness(palette_for(1).status_bar_bg) > lightness(palette_for(0).status_bar_bg),
             "light theme status bar should be brighter than dark"
         );
+    }
+}
+
+#[cfg(test)]
+mod contrast_tests {
+    use super::*;
+
+    const DARK_TERMINAL: (u8, u8, u8) = (30, 30, 30);
+    const BLACK_TERMINAL: (u8, u8, u8) = (0, 0, 0);
+    const LIGHT_TERMINAL: (u8, u8, u8) = (255, 255, 255);
+
+    #[test]
+    fn the_contrast_ratio_matches_the_wcag_reference_points() {
+        assert!((contrast_ratio((0, 0, 0), (255, 255, 255)) - 21.0).abs() < 0.01);
+        assert!((contrast_ratio((48, 48, 48), (48, 48, 48)) - 1.0).abs() < 0.001);
+        // The reported defect: the old prompt glyph colour on a dark terminal.
+        assert!(contrast_ratio((48, 48, 48), DARK_TERMINAL) < 1.5);
+    }
+
+    #[test]
+    fn a_colour_that_already_reads_keeps_its_value() {
+        assert_eq!(
+            readable_rgb((235, 235, 235), DARK_TERMINAL, MIN_TEXT_CONTRAST),
+            (235, 235, 235)
+        );
+    }
+
+    #[test]
+    fn every_status_bar_colour_reads_on_the_status_bar_in_every_theme() {
+        for idx in 0..=5u8 {
+            let palette = palette_for(idx);
+            for fg in [
+                palette.accent,
+                palette.muted,
+                palette.success,
+                palette.warning,
+                palette.danger,
+                palette.cloud,
+            ] {
+                let shown = readable_rgb(fg, palette.status_bar_bg, MIN_TEXT_CONTRAST);
+                assert!(
+                    contrast_ratio(shown, palette.status_bar_bg) >= MIN_TEXT_CONTRAST,
+                    "theme {idx}: {fg:?} became {shown:?} on {:?}",
+                    palette.status_bar_bg
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_mode_colour_reads_as_text_on_dark_and_light_terminals() {
+        for idx in 0..=5u8 {
+            let palette = palette_for(idx);
+            for ground in [DARK_TERMINAL, BLACK_TERMINAL, LIGHT_TERMINAL] {
+                for fg in [palette.status_bar_bg, palette.accent, palette.danger] {
+                    let shown = readable_rgb(fg, ground, MIN_TEXT_CONTRAST);
+                    assert!(
+                        contrast_ratio(shown, ground) >= MIN_TEXT_CONTRAST,
+                        "theme {idx}: {fg:?} on {ground:?} became {shown:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_terminal_chosen_colour_is_left_to_the_terminal() {
+        assert_eq!(readable_on(Color::Reset, DARK_TERMINAL), Color::Reset);
+        assert_eq!(readable_on(Color::Gray, DARK_TERMINAL), Color::Gray);
     }
 }

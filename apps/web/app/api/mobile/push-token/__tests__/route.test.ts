@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { mockRequireCurrentUserId, mockNeonQuery } = vi.hoisted(() => ({
-  mockRequireCurrentUserId: vi.fn(),
-  mockNeonQuery: vi.fn(),
+const { mockRegister, mockRelease, mockSessionLink, scopedDb, ownerDb } = vi.hoisted(() => ({
+  mockRegister: vi.fn(),
+  mockRelease: vi.fn(),
+  mockSessionLink: vi.fn(),
+  scopedDb: { name: 'scoped' },
+  ownerDb: { name: 'owner' },
 }));
 
 vi.mock('@/lib/rate-limit', () => ({
@@ -17,27 +20,25 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
-vi.mock('@/lib/server/neon-chat', () => ({
-  requireCurrentUserId: mockRequireCurrentUserId,
-}));
-
 vi.mock('@/lib/server/neon-db', () => ({
-  getNeonDb: vi.fn(() => ({
-    query: (...args: unknown[]) => mockNeonQuery(...args),
-  })),
+  getNeonDb: vi.fn(() => ownerDb),
 }));
 
 vi.mock('@/lib/server/rls-db', () => ({
-  getUserScopedDb: vi.fn(async () => ({
-    db: { query: (...args: unknown[]) => mockNeonQuery(...args) },
-    userId: await mockRequireCurrentUserId(),
-    organizationId: null,
-  })),
+  getUserScopedDb: vi.fn(async () => ({ db: scopedDb, userId: 'user-1', organizationId: null })),
+}));
+
+vi.mock('@/lib/server/device-credential-link', () => ({
+  resolveDeviceCredentialLink: mockSessionLink,
+}));
+
+vi.mock('@/lib/server/mobile-push-registration', () => ({
+  registerMobilePushDevice: mockRegister,
+  releaseMobilePushDevice: mockRelease,
 }));
 
 import { POST, DELETE } from '../route';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { getNeonDb } from '@/lib/server/neon-db';
 
 const DEVICE_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -56,15 +57,15 @@ function makeDeleteRequest(deviceId?: string, release?: string) {
   return new Request(url, { method: 'DELETE' }) as never;
 }
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockSessionLink.mockResolvedValue({ credentialFamilyId: null, identitySessionId: 'sess_1' });
+  mockRegister.mockResolvedValue('registered');
+  mockRelease.mockResolvedValue(undefined);
+});
+
 describe('POST /api/mobile/push-token', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockRequireCurrentUserId.mockResolvedValue('user-1');
-  });
-
-  it('upserts the device row for the current user', async () => {
-    mockNeonQuery.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
-
+  it('registers the token over the owner connection under the request session', async () => {
     const res = await POST(
       makePostRequest({
         deviceId: DEVICE_ID,
@@ -74,15 +75,22 @@ describe('POST /api/mobile/push-token', () => {
     );
 
     expect(res.status).toBe(200);
+    expect(((await res.json()) as Record<string, unknown>)['success']).toBe(true);
     expect(getUserScopedDb).toHaveBeenCalledWith(expect.any(Request), {
       resolveOrganization: false,
     });
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body['success']).toBe(true);
+    expect(mockRegister).toHaveBeenCalledWith(ownerDb, {
+      deviceId: DEVICE_ID,
+      userId: 'user-1',
+      identitySessionId: 'sess_1',
+      pushToken: 'ExponentPushToken[abc]',
+      platform: 'ios',
+      name: null,
+      preferencesJson: null,
+    });
   });
 
   it('stores the delivery preferences the phone sends with its token', async () => {
-    mockNeonQuery.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     const preferences = {
       version: 1,
       timezone: 'UTC',
@@ -102,13 +110,22 @@ describe('POST /api/mobile/push-token', () => {
     );
 
     expect(res.status).toBe(200);
-    const [sql, params] = mockNeonQuery.mock.calls[1]!;
-    expect(String(sql)).toContain('push_preferences');
-    expect(JSON.parse(String((params as unknown[])[5]))).toEqual(preferences);
+    const [, registration] = mockRegister.mock.calls[0]!;
+    expect(JSON.parse(String(registration.preferencesJson))).toEqual(preferences);
   });
 
-  it('rejects a device already owned by a different user', async () => {
-    mockNeonQuery.mockResolvedValueOnce([{ user_id: 'someone-else' }]);
+  it('refuses with 409 a registration whose session already signed out on this phone', async () => {
+    mockRegister.mockResolvedValueOnce('ended');
+
+    const res = await POST(
+      makePostRequest({ deviceId: DEVICE_ID, pushToken: 'ExponentPushToken[abc]' }),
+    );
+
+    expect(res.status).toBe(409);
+  });
+
+  it('rejects a device another account holds with a different push token', async () => {
+    mockRegister.mockResolvedValueOnce('foreign');
 
     const res = await POST(
       makePostRequest({ deviceId: DEVICE_ID, pushToken: 'ExponentPushToken[abc]' }),
@@ -117,56 +134,86 @@ describe('POST /api/mobile/push-token', () => {
     expect(res.status).toBe(403);
   });
 
+  it('registers nothing for a caller without a sign-in session', async () => {
+    mockSessionLink.mockResolvedValueOnce({ credentialFamilyId: null, identitySessionId: null });
+
+    const res = await POST(
+      makePostRequest({ deviceId: DEVICE_ID, pushToken: 'ExponentPushToken[abc]' }),
+    );
+
+    expect(res.status).toBe(403);
+    expect(mockRegister).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 without detail when the registration fails', async () => {
+    mockRegister.mockRejectedValueOnce(new Error('connection reset'));
+
+    const res = await POST(
+      makePostRequest({ deviceId: DEVICE_ID, pushToken: 'ExponentPushToken[abc]' }),
+    );
+
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain('connection reset');
+  });
+
   it('returns 400 on an invalid payload', async () => {
     const res = await POST(makePostRequest({ deviceId: 'not-a-uuid', pushToken: 'x' }));
     expect(res.status).toBe(400);
+    expect(mockRegister).not.toHaveBeenCalled();
   });
 });
 
 describe('DELETE /api/mobile/push-token', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockRequireCurrentUserId.mockResolvedValue('user-1');
-  });
-
-  it('clears the push token for the current user’s device', async () => {
-    mockNeonQuery.mockResolvedValueOnce([]);
-
+  it('clears the push token on the caller’s own scoped connection', async () => {
     const res = await DELETE(makeDeleteRequest(DEVICE_ID));
 
     expect(res.status).toBe(200);
-    expect(getUserScopedDb).toHaveBeenCalledWith(expect.any(Request), {
-      resolveOrganization: false,
+    expect(((await res.json()) as Record<string, unknown>)['success']).toBe(true);
+    expect(mockRelease).toHaveBeenCalledWith(scopedDb, {
+      kind: 'token',
+      deviceId: DEVICE_ID,
+      userId: 'user-1',
     });
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body['success']).toBe(true);
-
-    expect(mockNeonQuery).toHaveBeenCalledWith(expect.stringContaining('set push_token = null'), [
-      DEVICE_ID,
-      'user-1',
-    ]);
+    expect(mockSessionLink).not.toHaveBeenCalled();
   });
 
-  it('releases the caller’s own device row on its own scoped connection', async () => {
-    mockNeonQuery.mockResolvedValueOnce([]);
-
+  it('gives the phone back without ending the session when an account switches away', async () => {
     const res = await DELETE(makeDeleteRequest(DEVICE_ID, 'device'));
 
     expect(res.status).toBe(200);
-    expect(getNeonDb).not.toHaveBeenCalled();
-    expect(mockNeonQuery).toHaveBeenCalledTimes(1);
-    const [sql, params] = mockNeonQuery.mock.calls[0]!;
-    expect(String(sql)).toMatch(
-      /delete from public\.mobile_devices\s+where id = \$1 and user_id = \$2/,
-    );
-    expect(params).toEqual([DEVICE_ID, 'user-1']);
+    expect(mockRelease).toHaveBeenCalledWith(scopedDb, {
+      kind: 'device',
+      deviceId: DEVICE_ID,
+      userId: 'user-1',
+    });
+  });
+
+  it('ends the request session’s registration on a sign-out release', async () => {
+    const res = await DELETE(makeDeleteRequest(DEVICE_ID, 'session'));
+
+    expect(res.status).toBe(200);
+    expect(mockRelease).toHaveBeenCalledWith(scopedDb, {
+      kind: 'session',
+      deviceId: DEVICE_ID,
+      userId: 'user-1',
+      identitySessionId: 'sess_1',
+    });
+  });
+
+  it('refuses a sign-out release that carries no sign-in session', async () => {
+    mockSessionLink.mockResolvedValueOnce({ credentialFamilyId: null, identitySessionId: null });
+
+    const res = await DELETE(makeDeleteRequest(DEVICE_ID, 'session'));
+
+    expect(res.status).toBe(403);
+    expect(mockRelease).not.toHaveBeenCalled();
   });
 
   it('rejects a release value it does not know', async () => {
     const res = await DELETE(makeDeleteRequest(DEVICE_ID, 'everything'));
 
     expect(res.status).toBe(400);
-    expect(mockNeonQuery).not.toHaveBeenCalled();
+    expect(mockRelease).not.toHaveBeenCalled();
   });
 
   it('returns 400 when deviceId is missing', async () => {
@@ -177,13 +224,5 @@ describe('DELETE /api/mobile/push-token', () => {
   it('returns 400 when deviceId is not a valid UUID', async () => {
     const res = await DELETE(makeDeleteRequest('not-a-uuid'));
     expect(res.status).toBe(400);
-  });
-
-  it('does not throw for a device owned by a different user (fire-and-forget contract)', async () => {
-    mockNeonQuery.mockResolvedValueOnce([]);
-
-    const res = await DELETE(makeDeleteRequest(DEVICE_ID));
-
-    expect(res.status).toBe(200);
   });
 });

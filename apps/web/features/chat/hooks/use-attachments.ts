@@ -69,6 +69,13 @@ export interface UseAttachmentsReturn {
   addFiles: (files: File[]) => void;
   /** Resolves with the incoming files the draft took, so a caller can keep the rest. */
   admitFiles: (files: File[]) => Promise<File[]>;
+  /**
+   * Offers one file the caller can still take back as something else (a long
+   * paste that can go back into the message as text). A refusal leaves no
+   * record and no notice, since nothing is missing from the message, and
+   * `withdrawn` means the draft was sent or cleared before the file settled.
+   */
+  admitRecoverableFile: (file: File) => Promise<RecoverableAdmission>;
   removeFile: (index: number) => void;
   clearAll: () => void;
 }
@@ -255,6 +262,13 @@ function refusalOf(issue: IntakeIssue): ChatDraftRefusal | null {
   }
 }
 
+export type RecoverableAdmission = 'taken' | 'refused' | 'withdrawn';
+
+interface AdmissionResult {
+  taken: File[];
+  withdrawn: boolean;
+}
+
 export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachmentsReturn {
   const {
     maxFiles = MAX_FILE_COUNT,
@@ -305,33 +319,36 @@ export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachme
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const admit = useCallback((accepted: readonly HeldFile[], unreadable: readonly HeldFile[]) => {
-    heldCountRef.current -= unreadable.length;
-    for (const entry of unreadable) heldBytesRef.current.delete(entry.key);
-    for (const entry of accepted) heldBytesRef.current.set(entry.key, entry.file.size);
-    if (unreadable.length > 0) {
-      setRefused((prev) => [
-        ...prev,
-        ...unreadable.map((entry): ChatDraftRefusal => ({
-          filename: entry.file.name,
-          reason: PICTURE_METADATA_REFUSAL,
-        })),
-      ]);
-    }
-    if (accepted.length === 0) return;
-    const newPreviews = accepted.map(({ file }) => {
-      const url = URL.createObjectURL(file);
-      previewUrlsRef.current.push(url);
-      return { file, url, type: classifyFile(file) };
-    });
-    previewKeysRef.current.push(...accepted.map((entry) => entry.key));
-    setAttachments((prev) => [...prev, ...accepted.map((entry) => entry.file)]);
-    setPreviews((prev) => [...prev, ...newPreviews]);
-  }, []);
+  const admit = useCallback(
+    (accepted: readonly HeldFile[], unreadable: readonly HeldFile[], recordRefusals = true) => {
+      heldCountRef.current -= unreadable.length;
+      for (const entry of unreadable) heldBytesRef.current.delete(entry.key);
+      for (const entry of accepted) heldBytesRef.current.set(entry.key, entry.file.size);
+      if (recordRefusals && unreadable.length > 0) {
+        setRefused((prev) => [
+          ...prev,
+          ...unreadable.map((entry): ChatDraftRefusal => ({
+            filename: entry.file.name,
+            reason: PICTURE_METADATA_REFUSAL,
+          })),
+        ]);
+      }
+      if (accepted.length === 0) return;
+      const newPreviews = accepted.map(({ file }) => {
+        const url = URL.createObjectURL(file);
+        previewUrlsRef.current.push(url);
+        return { file, url, type: classifyFile(file) };
+      });
+      previewKeysRef.current.push(...accepted.map((entry) => entry.key));
+      setAttachments((prev) => [...prev, ...accepted.map((entry) => entry.file)]);
+      setPreviews((prev) => [...prev, ...newPreviews]);
+    },
+    [],
+  );
 
-  const admitFiles = useCallback(
-    (incoming: File[]): Promise<File[]> => {
-      if (incoming.length === 0) return Promise.resolve([]);
+  const runAdmission = useCallback(
+    (incoming: File[], recoverable: boolean): Promise<AdmissionResult> => {
+      if (incoming.length === 0) return Promise.resolve({ taken: [], withdrawn: false });
 
       const offer: LargeFileOffer | null =
         offeredInlineMessageBytes === undefined || offeredStorageRemainingBytes === undefined
@@ -359,6 +376,7 @@ export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachme
       };
       const storageLeft = offer?.storageRemainingBytes ?? null;
       const report = (attached: number, issues: readonly IntakeIssue[]) => {
+        if (recoverable) return;
         const notice = intakeNotice(incoming.length, attached, issues, limits);
         if (notice) onError?.(notice);
       };
@@ -444,11 +462,11 @@ export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachme
         batch.push({ file, key });
       }
 
-      const refusals = issues.map(refusalOf).filter((entry) => entry !== null);
+      const refusals = recoverable ? [] : issues.map(refusalOf).filter((entry) => entry !== null);
       if (refusals.length > 0) setRefused((prev) => [...prev, ...refusals]);
       if (batch.length === 0) {
         report(0, issues);
-        return Promise.resolve([]);
+        return Promise.resolve({ taken: [], withdrawn: false });
       }
 
       heldCountRef.current += batch.length;
@@ -460,12 +478,15 @@ export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachme
       ) {
         admit(batch, []);
         report(batch.length, issues);
-        return Promise.resolve(batch.map(({ file }) => file));
+        return Promise.resolve({ taken: batch.map(({ file }) => file), withdrawn: false });
       }
 
-      const settle = (accepted: readonly HeldFile[], unreadable: readonly HeldFile[]): File[] => {
-        if (generation !== draftGenerationRef.current) return [];
-        admit(accepted, unreadable);
+      const settle = (
+        accepted: readonly HeldFile[],
+        unreadable: readonly HeldFile[],
+      ): AdmissionResult => {
+        if (generation !== draftGenerationRef.current) return { taken: [], withdrawn: true };
+        admit(accepted, unreadable, !recoverable);
         report(accepted.length, [
           ...issues,
           ...unreadable.map((entry): IntakeIssue => ({
@@ -473,9 +494,12 @@ export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachme
             reason: PICTURE_METADATA_REFUSAL,
           })),
         ]);
-        return batch
-          .filter((entry) => accepted.some((held) => held.key === entry.key))
-          .map(({ file }) => file);
+        return {
+          taken: batch
+            .filter((entry) => accepted.some((held) => held.key === entry.key))
+            .map(({ file }) => file),
+          withdrawn: false,
+        };
       };
 
       pendingBatchesRef.current += 1;
@@ -519,6 +543,20 @@ export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachme
       offeredStorageRemainingBytes,
       onError,
     ],
+  );
+
+  const admitFiles = useCallback(
+    (incoming: File[]): Promise<File[]> =>
+      runAdmission(incoming, false).then((result) => result.taken),
+    [runAdmission],
+  );
+
+  const admitRecoverableFile = useCallback(
+    (file: File): Promise<RecoverableAdmission> =>
+      runAdmission([file], true).then((result) =>
+        result.withdrawn ? 'withdrawn' : result.taken.includes(file) ? 'taken' : 'refused',
+      ),
+    [runAdmission],
   );
 
   const addFiles = useCallback(
@@ -568,6 +606,7 @@ export function useAttachments(options: UseAttachmentsOptions = {}): UseAttachme
     preparing,
     addFiles,
     admitFiles,
+    admitRecoverableFile,
     removeFile,
     clearAll,
   };

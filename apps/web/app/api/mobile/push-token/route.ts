@@ -7,6 +7,13 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { resolveDeviceCredentialLink } from '@/lib/server/device-credential-link';
+import {
+  registerMobilePushDevice,
+  releaseMobilePushDevice,
+  type MobilePushRegistrationOutcome,
+  type MobilePushReleaseTarget,
+} from '@/lib/server/mobile-push-registration';
 import { MobilePushPreferencesSchema } from '@agiworkforce/cloud-contracts';
 
 const PUSH_TOKEN_SCOPE = { resolveOrganization: false } as const;
@@ -19,11 +26,24 @@ const PushTokenSchema = z.object({
   preferences: MobilePushPreferencesSchema.optional(),
 });
 
+/**
+ * A registration and a sign-out release are tied to the sign-in session the
+ * request carries. Without one there is no lifetime a sign-out could end, so
+ * nothing is registered or released under it.
+ */
+async function registeringSessionId(request: NextRequest, userId: string): Promise<string> {
+  const { identitySessionId } = await resolveDeviceCredentialLink(request, userId);
+  if (!identitySessionId) {
+    throw createError.forbidden('Push notifications need a signed-in session on this phone');
+  }
+  return identitySessionId;
+}
+
 async function handlePushToken(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'mobile-push-token');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId } = await getUserScopedDb(request, PUSH_TOKEN_SCOPE);
+  const { userId } = await getUserScopedDb(request, PUSH_TOKEN_SCOPE);
 
   const csrfResponse = await requireCsrfToken(request, userId);
   if (csrfResponse) return csrfResponse;
@@ -34,64 +54,39 @@ async function handlePushToken(request: NextRequest) {
     throw createError.badRequest('Invalid push-token payload', parsed.error.flatten());
   }
   const { deviceId, pushToken, platform, name, preferences } = parsed.data;
+  const identitySessionId = await registeringSessionId(request, userId);
 
-  // The device id comes from the client and the row that holds it may belong to
-  // another account, which the caller's own scope cannot see. Reading it over
-  // the schema owner is what turns a takeover into a 403 instead of a
-  // unique-violation 500 on the upsert below.
-  const existing = await getNeonDb().query<{ user_id: string }>(
-    `select user_id from public.mobile_devices where id = $1 limit 1`,
-    [deviceId],
-  );
-  if (existing[0] && existing[0].user_id !== userId) {
-    throw createError.forbidden('Device registered to another user');
-  }
-
+  let outcome: MobilePushRegistrationOutcome;
   try {
-    await db.query(
-      `
-        insert into public.mobile_devices
-          (id, user_id, platform, name, push_token, push_preferences, updated_at)
-        values ($1, $2, $3, $4, $5, $6::jsonb, now())
-        on conflict (id) do update set
-          push_token       = excluded.push_token,
-          platform         = coalesce(excluded.platform, public.mobile_devices.platform),
-          name             = coalesce(excluded.name, public.mobile_devices.name),
-          push_preferences = coalesce(
-            excluded.push_preferences,
-            public.mobile_devices.push_preferences
-          ),
-          updated_at       = now()
-        where public.mobile_devices.user_id = excluded.user_id
-      `,
-      [
-        deviceId,
-        userId,
-        platform ?? null,
-        name ?? null,
-        pushToken,
-        preferences ? JSON.stringify(preferences) : null,
-      ],
-    );
+    outcome = await registerMobilePushDevice(getNeonDb(), {
+      deviceId,
+      userId,
+      identitySessionId,
+      pushToken,
+      platform: platform ?? null,
+      name: name ?? null,
+      preferencesJson: preferences ? JSON.stringify(preferences) : null,
+    });
   } catch (error) {
     logger.error({ error, userId, deviceId }, 'Failed to upsert mobile push token');
     throw createError.internal('Failed to register push token');
   }
 
+  if (outcome === 'foreign') throw createError.forbidden('Device registered to another user');
+  if (outcome === 'ended') {
+    throw createError.conflict(
+      'This sign-in has ended on this phone. Sign in again to get notifications.',
+    );
+  }
   return NextResponse.json({ success: true });
 }
 
 const DeleteTokenSchema = z.object({
   deviceId: z.string().uuid(),
-  release: z.literal('device').optional(),
+  // device: an account leaves the phone but its session stays (a switch).
+  // session: the session signs out, and no registration it made may land later.
+  release: z.enum(['device', 'session']).optional(),
 });
-
-const CLEAR_PUSH_TOKEN_SQL = `update public.mobile_devices
-     set push_token = null, updated_at = now()
-   where id = $1 and user_id = $2`;
-
-const RELEASE_DEVICE_SQL = `delete from public.mobile_devices
-   where id = $1 and user_id = $2`;
 
 async function handleDeletePushToken(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'mobile-push-token');
@@ -110,14 +105,21 @@ async function handleDeletePushToken(request: NextRequest) {
   if (!parsed.success) {
     throw createError.badRequest('Invalid deviceId', parsed.error.flatten());
   }
+  const { deviceId, release } = parsed.data;
+  const target: MobilePushReleaseTarget =
+    release === 'session'
+      ? {
+          kind: 'session',
+          deviceId,
+          userId,
+          identitySessionId: await registeringSessionId(request, userId),
+        }
+      : { kind: release ?? 'token', deviceId, userId };
 
   try {
-    await db.query(parsed.data.release ? RELEASE_DEVICE_SQL : CLEAR_PUSH_TOKEN_SQL, [
-      parsed.data.deviceId,
-      userId,
-    ]);
+    await releaseMobilePushDevice(db, target);
   } catch (error) {
-    logger.error({ error, userId, deviceId: parsed.data.deviceId }, 'Failed to clear push token');
+    logger.error({ error, userId, deviceId }, 'Failed to clear push token');
     throw createError.internal('Failed to clear push token');
   }
 

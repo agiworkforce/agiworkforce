@@ -83,6 +83,8 @@ vi.mock('stripe', () => {
     };
     customers = {
       list: vi.fn(() => ({ data: [] })),
+      // Checkout reads the stored customer before trusting it; these cases hold a live one.
+      retrieve: vi.fn(async (id: string) => ({ id })),
     };
     subscriptions = {
       list: vi.fn(() => ({ data: [] })),

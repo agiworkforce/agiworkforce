@@ -5,7 +5,7 @@ Owner: Web support lead
 Last updated: 2026-12-19
 
 Decisions: `docs/decisions/2026-12-13-support-conversation-spine.md`. Schema:
-`apps/web/db/neon/0476_support_conversation_spine.sql`. Task board:
+`apps/web/db/neon/0477_support_conversation_spine.sql`. Task board:
 `docs/specs/support-ecosystem/tasks.md`.
 
 ## Goal
@@ -140,7 +140,7 @@ Staff (capability from `staff-capabilities.ts`, server-filtered fields, step-up 
   port 3200. Clerk development instance; test accounts from `apps/web/scripts/dev-accounts`.
 - Email: no provider key locally, so delivery is recorded as `blocked` in `support_notifications`
   and reported as not verified.
-- Release order (founder action): migrations 0474 to 0483 must be applied in production before this
+- Release order (founder action): migrations 0474 to 0484 must be applied in production before this
   code deploys: every support route reads columns they add. Until then each code reference to them
   is an entry in `scripts/config/migration-dependency-allowlist.json`.
 
@@ -154,9 +154,9 @@ real messenger and the real desk in two browser contexts (customer, specialist),
 
 Nothing in this branch deploys or changes a production system. Before or at release:
 
-- Apply migrations 0474 to 0483 to production before the code that reads them deploys: 0474 is
+- Apply migrations 0474 to 0484 to production before the code that reads them deploys: 0474 is
   the premium and ultra plan keys (pull request 695; follow `docs/runbooks/billing-catalog-migration.md`),
-  0475 the Stripe event idempotency change (pull request 696) and 0476 to 0483 the support
+  0476 the Stripe event idempotency change (pull request 696) and 0477 to 0484 the support
   conversation. Production reported migration 473 as its latest on 2026-12-19. Each code reference
   to an unapplied migration is recorded in `scripts/config/migration-dependency-allowlist.json`;
   remove those entries once the migrations are applied.

@@ -23,7 +23,7 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 const read = (file: string) => readFileSync(resolve(import.meta.dirname, file), 'utf8');
-const MIGRATION = '0476_support_conversation_spine.sql';
+const MIGRATION = '0477_support_conversation_spine.sql';
 const migration = read(MIGRATION);
 const reversal = read(`down/${MIGRATION.replace(/\.sql$/, '.down.sql')}`);
 const code = (sql: string) => sql.replace(/--[^\n]*/g, '');
@@ -121,7 +121,7 @@ describe('support conversation spine migration (D-2026-12-13-01 to -03)', () => 
     expect(down.trim().startsWith('begin;')).toBe(true);
     expect(down.trim().endsWith('commit;')).toBe(true);
     expect(down).toContain(
-      "delete from public.schema_migrations where filename = '0476_support_conversation_spine.sql';",
+      "delete from public.schema_migrations where filename = '0477_support_conversation_spine.sql';",
     );
     for (const table of [
       'support_notifications',
@@ -138,7 +138,7 @@ describe('support conversation spine migration (D-2026-12-13-01 to -03)', () => 
     expect(down).toContain('create index if not exists idx_support_tickets_handoff');
   });
 
-  it('undoes the legacy backfill by the reference id 0476 derived, not by guesswork', () => {
+  it('undoes the legacy backfill by the reference id 0477 derived, not by guesswork', () => {
     const derived = "'AGI-' || to_char(t.created_at at time zone 'UTC', 'YYYYMMDD') || '-'";
     expect(up).toContain(derived);
     expect(down.replace(/\s+/g, ' ')).toContain(derived.replace(/\s+/g, ' '));
@@ -151,10 +151,10 @@ describe('support conversation spine migration (D-2026-12-13-01 to -03)', () => 
   });
 });
 
-describe('support conversation follow-up migrations (0477 to 0479)', () => {
-  const turns = code(read('0477_support_conversation_turns.sql'));
-  const retention = code(read('0478_support_notification_preference_and_retention.sql'));
-  const epoch = code(read('0479_support_conversation_access_epoch.sql'));
+describe('support conversation follow-up migrations (0478 to 0480)', () => {
+  const turns = code(read('0478_support_conversation_turns.sql'));
+  const retention = code(read('0479_support_notification_preference_and_retention.sql'));
+  const epoch = code(read('0480_support_conversation_access_epoch.sql'));
 
   it('makes a conversation start idempotent per owner', () => {
     expect(turns).toMatch(
@@ -181,17 +181,17 @@ describe('support conversation follow-up migrations (0477 to 0479)', () => {
     expect(epoch).toContain('add column if not exists access_epoch integer not null default 0');
     expect(epoch).toContain('check (access_epoch >= 0)');
     for (const file of [
-      '0477_support_conversation_turns',
-      '0478_support_notification_preference_and_retention',
-      '0479_support_conversation_access_epoch',
+      '0478_support_conversation_turns',
+      '0479_support_notification_preference_and_retention',
+      '0480_support_conversation_access_epoch',
     ]) {
       expect(read(`down/${file}.down.sql`)).toContain(`delete from public.schema_migrations`);
     }
   });
 });
 
-describe('support review queue migration (0480)', () => {
-  const review = code(read('0480_support_review_items.sql'));
+describe('support review queue migration (0481)', () => {
+  const review = code(read('0481_support_review_items.sql'));
 
   it('keeps the queue staff-only and its kinds equal to the contract', () => {
     expect(review).toContain('revoke all on public.support_review_items from public, app_rls;');
@@ -206,14 +206,14 @@ describe('support review queue migration (0480)', () => {
       /support_review_items_one_per_signal\s+on public\.support_review_items \(session_id, kind, coalesce\(message_seq, -1\), reason\)/,
     );
     expect(review).toMatch(/references public\.support_handoff_sessions\(id\) on delete cascade/);
-    expect(read('down/0480_support_review_items.down.sql')).toContain(
+    expect(read('down/0481_support_review_items.down.sql')).toContain(
       'drop table if exists public.support_review_items;',
     );
   });
 });
 
-describe('accessibility case category migration (0482)', () => {
-  const file = '0482_support_accessibility_category.sql';
+describe('accessibility case category migration (0483)', () => {
+  const file = '0483_support_accessibility_category.sql';
   const widened = code(read(file));
   const reverted = code(read(`down/${file.replace(/\.sql$/, '.down.sql')}`));
 
@@ -228,7 +228,7 @@ describe('accessibility case category migration (0482)', () => {
     expect(SUPPORT_CASE_CATEGORIES).toContain('accessibility');
   });
 
-  it('reverses to the 0476 list and moves accessibility cases to other first', () => {
+  it('reverses to the 0477 list and moves accessibility cases to other first', () => {
     const updateAt = reverted.indexOf(
       "update public.support_tickets set category = 'other' where category = 'accessibility';",
     );
@@ -242,8 +242,8 @@ describe('accessibility case category migration (0482)', () => {
   });
 });
 
-describe('support notifications update time migration (0483)', () => {
-  const file = '0483_support_notifications_updated_at.sql';
+describe('support notifications update time migration (0484)', () => {
+  const file = '0484_support_notifications_updated_at.sql';
   const added = code(read(file));
   const removed = code(read(`down/${file.replace(/\.sql$/, '.down.sql')}`));
 

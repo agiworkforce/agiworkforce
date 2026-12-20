@@ -105,7 +105,11 @@ async function measureComposerContrast(page, signedOut = false) {
   }, targets);
 }
 
-async function openCloudComposerFixture(context, extensionId, unavailable = false) {
+async function openCloudComposerFixture(
+  context,
+  extensionId,
+  { unavailable = false, signedOut = false, allowedAutoModes = [] } = {},
+) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.setViewportSize({ width: 400, height: 800 });
@@ -136,7 +140,7 @@ async function openCloudComposerFixture(context, extensionId, unavailable = fals
         : route.fulfill({
             json: {
               data: [{ id: 'auto' }],
-              x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: [] },
+              x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: allowedAutoModes },
             },
           });
     }
@@ -162,13 +166,15 @@ async function openCloudComposerFixture(context, extensionId, unavailable = fals
     return route.fulfill({ status: 404, json: {} });
   });
   await page.addInitScript(
-    ({ origin, token, owner }) => {
+    ({ origin, token, owner, signedOut }) => {
       if (location.origin !== origin || location.pathname !== '/src/side_panel.html') return;
       const runtime = chrome.runtime;
       const original = runtime.sendMessage.bind(runtime);
       runtime.sendMessage = (message, ...rest) => {
+        // The worker answers success with no token when nobody is signed in, and success false
+        // when the sign-in could not be read at all.
         if (message?.type === 'GET_CLOUD_AUTH_TOKEN')
-          return Promise.resolve({ success: true, token, owner });
+          return Promise.resolve(signedOut ? { success: true } : { success: true, token, owner });
         if (message?.type === 'CHAT_MESSAGE') {
           globalThis.__agiSmokeUnexpectedChat = true;
           const callback = rest.find((argument) => typeof argument === 'function');
@@ -179,7 +185,7 @@ async function openCloudComposerFixture(context, extensionId, unavailable = fals
         return original(message, ...rest);
       };
     },
-    { origin, token, owner },
+    { origin, token, owner, signedOut },
   );
   await page.goto(`${origin}/src/side_panel.html`, { waitUntil: 'domcontentloaded' });
   return page;
@@ -267,6 +273,42 @@ const usesNonRoutableAuthFixture = (extensionManifest.host_permissions ?? []).so
     return false;
   }
 });
+
+// Quick is Auto's economy routing profile. Read its id from the registry the bundle was built from,
+// the way getAutoRoutingProfileTiers resolves it, so the fixture can admit or withhold it.
+const autoRoutingPolicy = JSON.parse(
+  fs.readFileSync(
+    resolve(extensionRoot, '../../packages/ai/model-registry/generated/registry.json'),
+    'utf8',
+  ),
+).policies.auto;
+const quickRoutingProfileId = Object.entries(autoRoutingPolicy.aliases).find(
+  ([id, alias]) => alias.profile === 'economy' && id !== autoRoutingPolicy.defaultAlias,
+)?.[0];
+if (!quickRoutingProfileId) throw new Error('The model registry names no Quick routing profile');
+
+// The model sheet keeps Quick under its collapsed Filters row. Open that row (a DOM click, so it also
+// works while the signed-out panel hides the sheet) and report what the Filters choices offer.
+async function readQuickPickerState(page) {
+  return page.evaluate(async () => {
+    const dropdown = document.getElementById('sp-model-dropdown');
+    const filtersRow = () =>
+      dropdown?.querySelector('.sp-picker-option-row[data-option="filters"]') ?? null;
+    if (filtersRow()?.getAttribute('aria-expanded') === 'false') filtersRow().click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const choices = document.getElementById('sp-picker-filters-choices');
+    const quick = choices?.querySelector('.sp-picker-chip[data-quick]');
+    return {
+      legacyToggle: Boolean(document.getElementById('sp-quick-mode-toggle')),
+      filtersExpanded: filtersRow()?.getAttribute('aria-expanded') === 'true',
+      filtersValue: filtersRow()?.querySelector('.sp-picker-option-value')?.textContent ?? null,
+      filterChips: choices?.querySelectorAll('.sp-picker-chip:not([data-quick])').length ?? 0,
+      quickChips: document.querySelectorAll('[data-quick]').length,
+      quickPressed: quick?.getAttribute('aria-pressed') ?? null,
+      quickLabel: quick?.textContent?.trim() ?? null,
+    };
+  });
+}
 
 function fail(msg) {
   console.error('SMOKE FAIL:', msg);
@@ -807,13 +849,29 @@ try {
       });
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
-    const quickState = await page.evaluate(async () => ({
-      preference: (await chrome.storage.local.get('agi_quick_mode')).agi_quick_mode,
-      active: document.getElementById('sp-quick-mode-toggle')?.getAttribute('data-active'),
-      disabled: document.getElementById('sp-quick-mode-toggle')?.disabled,
-    }));
-    if (quickState.preference !== true || quickState.active !== 'false' || !quickState.disabled) {
+    await page.waitForFunction(
+      () =>
+        document.getElementById('sp-cloud-gate-message')?.textContent !==
+        'Checking your AGI Cloud account…',
+      undefined,
+      { timeout: 15000 },
+    );
+    // Signed out there is no admitted routing, so the stored preference must not surface a Quick
+    // control anywhere: not in the composer and not among the model sheet's Filters choices.
+    const quickState = {
+      preference: await page.evaluate(
+        async () => (await chrome.storage.local.get('agi_quick_mode')).agi_quick_mode,
+      ),
+      ...(await readQuickPickerState(page)),
+    };
+    if (
+      quickState.preference !== true ||
+      quickState.legacyToggle ||
+      !quickState.filtersExpanded ||
+      quickState.filterChips === 0 ||
+      quickState.quickChips !== 0 ||
+      quickState.filtersValue?.includes('Quick') !== false
+    ) {
       fail(`Quick must remain unavailable without admitted routing: ${JSON.stringify(quickState)}`);
     }
 
@@ -837,9 +895,8 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 200));
       return {
         captured: globalThis.__agiQuickChatMessage,
-        quickEnabled:
-          document.getElementById('sp-quick-mode-toggle')?.getAttribute('data-active') === 'true',
-        quickDisabled: document.getElementById('sp-quick-mode-toggle')?.disabled,
+        preference: (await chrome.storage.local.get('agi_quick_mode')).agi_quick_mode,
+        quickControls: document.querySelectorAll('#sp-quick-mode-toggle, [data-quick]').length,
         messageCountBefore,
         messageCountAfter: document.querySelectorAll('#sp-messages > *').length,
         thinkingCount: document.querySelectorAll('.sp-thinking-wrap').length,
@@ -847,8 +904,8 @@ try {
     });
     if (
       signedOutQuick.captured !== null ||
-      signedOutQuick.quickEnabled !== false ||
-      signedOutQuick.quickDisabled !== true ||
+      signedOutQuick.preference !== true ||
+      signedOutQuick.quickControls !== 0 ||
       signedOutQuick.messageCountAfter !== signedOutQuick.messageCountBefore ||
       signedOutQuick.thinkingCount !== 0
     ) {
@@ -913,6 +970,7 @@ try {
         kind: element?.dataset['kind'],
         label: element?.getAttribute('aria-label'),
         actions: buttons.map((b) => b.textContent?.trim()),
+        disclosures: element?.querySelectorAll('.sp-onboarding-disclosures li').length ?? 0,
         legacyOverlay: Boolean(document.getElementById('sp-onboarding-overlay')),
       };
     });
@@ -920,81 +978,27 @@ try {
       prompt.role !== 'note' ||
       prompt.kind !== 'review' ||
       !prompt.label ||
-      prompt.actions.length !== 1 ||
+      prompt.actions.join() !== 'Got it,Read the details' ||
+      prompt.disclosures === 0 ||
       prompt.legacyOverlay
     ) {
       fail(`onboarding: review prompt contract failed ${JSON.stringify(prompt)}`);
     }
-    const welcome = context.waitForEvent('page', { timeout: 8000 });
-    await page.locator('#sp-onboarding-prompt button:not([hidden])').click();
-    const welcomePage = await welcome;
-    await welcomePage.waitForLoadState('domcontentloaded');
-    if (!welcomePage.url().endsWith('/src/welcome.html')) {
-      fail(`onboarding: Review opened ${welcomePage.url()} instead of the welcome page`);
-    }
-    const closed = await page.evaluate(
-      () => document.getElementById('sp-onboarding-prompt')?.classList.contains('visible') ?? false,
+    await page.getByRole('button', { name: 'Got it', exact: true }).click();
+    await page.waitForFunction(
+      async () =>
+        document.getElementById('sp-onboarding-prompt')?.classList.contains('visible') === false &&
+        Boolean(
+          (await chrome.storage.local.get('agi_onboarding_disclosures'))[
+            'agi_onboarding_disclosures'
+          ],
+        ),
     );
-    if (closed) fail('onboarding: review prompt stayed visible after Review');
-    const start = welcomePage.getByRole('button', { name: 'Open side panel', exact: true });
-    await welcomePage.getByRole('heading', { name: 'AGI is ready in Chrome', level: 1 }).waitFor();
-    const capture = welcomePage.getByRole('img', { name: /pinned AGI extension/i });
-    await capture.waitFor();
-    const naturalSize = await capture.evaluate(async (image) => {
-      await image.decode();
-      return [image.naturalWidth, image.naturalHeight];
-    });
-    if (naturalSize[0] !== 2560 || naturalSize[1] !== 1600) {
-      fail(`onboarding: the native Chrome capture was replaced (${naturalSize.join(' × ')})`);
+    const tabs = await context.pages();
+    if (tabs.some((tab) => tab.url().includes('/src/welcome.html'))) {
+      fail('onboarding: a welcome page opened');
     }
-    await welcomePage.bringToFront();
-    for (const colorScheme of ['light', 'dark']) {
-      await welcomePage.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      for (const width of [1440, 1024, 390, 320]) {
-        await welcomePage.setViewportSize({ width, height: 900 });
-        const layout = await welcomePage.evaluate(async () => {
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-          const browser = document.querySelector('.wl-preview > img')?.getBoundingClientRect();
-          return {
-            overflow: document.documentElement.scrollWidth - window.innerWidth,
-            mainWidth: document.querySelector('main')?.getBoundingClientRect().width ?? 0,
-            mainCount: document.querySelectorAll('main').length,
-            ratio: browser ? (browser.width - 2) / (browser.height - 2) : 0,
-          };
-        });
-        if (
-          layout.mainCount !== 1 ||
-          layout.overflow > 0 ||
-          Math.abs(layout.ratio - 1.6) > 0.01 ||
-          (width === 1440 && layout.mainWidth < width * 0.85)
-        ) {
-          fail(`onboarding: welcome layout at ${width}px: ${JSON.stringify(layout)}`);
-        }
-        await captureScreenshot(
-          welcomePage,
-          `agi-chrome-exact-welcome-${width}-${colorScheme}.png`,
-          {
-            fullPage: true,
-          },
-        );
-      }
-    }
-    const dataDisclosure = welcomePage
-      .locator('summary')
-      .filter({ hasText: 'How AGI handles your data' })
-      .first();
-    await dataDisclosure.press('Enter');
-    await welcomePage.getByRole('link', { name: 'Security guidance' }).waitFor();
-    await start.click();
-    await welcomePage
-      .getByText('The side panel is open. Switch to a webpage to get started.')
-      .waitFor();
-    console.log(
-      '\n[onboarding] reviewPrompt=note welcomePage=opened layout=ok disclosure=keyboard sidePanel=opened',
-    );
-    await welcomePage.close();
+    console.log('\n[onboarding] reviewPrompt=note disclosures=inline acknowledged=panel');
     await page.close();
   }
 
@@ -1044,12 +1048,34 @@ try {
         `chat surface: secondary controls should stay behind menus, but these are visible: ${visibleSecondaryChrome.join(', ')}`,
       );
     }
-    const composerPlaceholder = await page.getAttribute('#sp-input', 'placeholder');
+    // What the unstubbed package shows before anyone signs in depends on whether its sign-in host
+    // answers. CI builds against a host that never resolves, so the worker cannot read the sign-in
+    // and the panel must say so and offer Retry: a failed read is never shown as signed out. The
+    // signed-out screen is then checked on a panel whose worker answers that nobody is signed in.
+    let signedOutPage = page;
+    if (usesNonRoutableAuthFixture) {
+      await checkCompactCloudGate(page, 'Retry');
+      const unreadPlaceholder = await page.getAttribute('#sp-input', 'placeholder');
+      if (unreadPlaceholder === 'Sign in to chat') {
+        fail('chat surface: a sign-in that could not be read was shown as signed out');
+      }
+      signedOutPage = await openCloudComposerFixture(context, extId, { signedOut: true });
+      signedOutPage.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+      await signedOutPage
+        .waitForFunction(
+          () =>
+            document.getElementById('sp-cloud-gate-message')?.textContent !==
+            'Checking your AGI Cloud account…',
+          { timeout: 15000 },
+        )
+        .catch(() => fail('chat surface: signed-out account gate never left the checking state'));
+    }
+    const composerPlaceholder = await signedOutPage.getAttribute('#sp-input', 'placeholder');
     if (composerPlaceholder !== 'Sign in to chat') {
       fail(`chat surface: signed-out composer placeholder was "${composerPlaceholder}"`);
     }
 
-    const signedOutGate = await page.evaluate(() => {
+    const signedOutGate = await signedOutPage.evaluate(() => {
       const gate = document.getElementById('sp-cloud-gate');
       const input = document.getElementById('sp-input');
       return {
@@ -1076,8 +1102,8 @@ try {
     }
 
     for (const colorScheme of ['dark', 'light']) {
-      await page.emulateMedia({ colorScheme });
-      const contrast = await measureComposerContrast(page, true);
+      await signedOutPage.emulateMedia({ colorScheme });
+      const contrast = await measureComposerContrast(signedOutPage, true);
       for (const item of contrast) {
         if (item.contrast < item.minimum) {
           fail(
@@ -1087,18 +1113,18 @@ try {
       }
       console.log(`[contrast ${colorScheme}] ${JSON.stringify(contrast)}`);
       for (const width of [320, 360, 390, 500]) {
-        await page.setViewportSize({ width, height: 800 });
-        await checkCompactCloudGate(page, 'Sign in');
+        await signedOutPage.setViewportSize({ width, height: 800 });
+        await checkCompactCloudGate(signedOutPage, 'Sign in');
         await captureScreenshot(
-          page,
+          signedOutPage,
           `agi-chrome-side-panel-${colorScheme}-${width}-signed-out.png`,
         );
       }
     }
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.setViewportSize({ width: 400, height: 800 });
+    await signedOutPage.emulateMedia({ colorScheme: 'dark' });
+    await signedOutPage.setViewportSize({ width: 400, height: 800 });
     if (screenshotDirectory) {
-      await page.waitForFunction(
+      await signedOutPage.waitForFunction(
         () => {
           const heading = document.getElementById('sp-cloud-gate-title')?.textContent ?? '';
           const action = document.getElementById('sp-cloud-gate-action');
@@ -1137,8 +1163,8 @@ try {
       fail(`auth bridge: extension-owned side panel was rejected by policy`);
     }
 
-    await captureScreenshot(page, 'agi-chrome-exact-side-panel-signed-out-local.png');
-    const unavailablePage = await openCloudComposerFixture(context, extId, true);
+    await captureScreenshot(signedOutPage, 'agi-chrome-exact-side-panel-signed-out-local.png');
+    const unavailablePage = await openCloudComposerFixture(context, extId, { unavailable: true });
     for (const width of [320, 360, 500]) {
       await unavailablePage.setViewportSize({ width, height: 800 });
       await checkCompactCloudGate(unavailablePage, 'Retry');
@@ -1146,6 +1172,8 @@ try {
     await captureScreenshot(unavailablePage, 'agi-chrome-exact-side-panel-cloud-retry.png');
     await unavailablePage.close();
 
+    // A stored Quick preference rides into both signed-in fixtures: this one withholds Quick routing.
+    await sw.evaluate(() => chrome.storage.local.set({ agi_quick_mode: true }));
     const composerPage = await openCloudComposerFixture(context, extId);
     composerPage.on('pageerror', (error) => errors.push('pageerror: ' + error.message));
     await composerPage.waitForSelector('#sp-input:enabled');
@@ -1291,10 +1319,13 @@ try {
     if (typed !== 'hello from the smoke')
       fail(`composer: input did not accept text (got "${typed}")`);
 
-    // The CI fixture can never sign in, so by now the panel has settled as signed out. Signed out,
-    // the header offers only the way in: Recent chats, New chat and the model choice need an account.
-    await page.waitForSelector('#sp-history-btn[hidden]', { state: 'attached', timeout: 8000 });
-    const signedOutHeader = await page.evaluate(() => ({
+    // Signed out, the header offers only the way in: Recent chats, New chat and the model choice
+    // need an account.
+    await signedOutPage.waitForSelector('#sp-history-btn[hidden]', {
+      state: 'attached',
+      timeout: 8000,
+    });
+    const signedOutHeader = await signedOutPage.evaluate(() => ({
       historyHidden: document.getElementById('sp-history-btn')?.hidden === true,
       newChatHidden: document.getElementById('sp-new-chat-btn')?.hidden === true,
       modelHidden: [...document.querySelectorAll('.sp-model-selector-wrap')].every(
@@ -1318,8 +1349,8 @@ try {
       console.log('[signed-out header] recent chats, new chat and model choice hidden');
     }
 
-    await page.click('#sp-menu-btn');
-    const moreState = await page.evaluate(() => {
+    await signedOutPage.click('#sp-menu-btn');
+    const moreState = await signedOutPage.evaluate(() => {
       const menu = document.getElementById('sp-more-menu');
       return {
         open: menu?.hidden === false,
@@ -1344,23 +1375,25 @@ try {
     ) {
       fail(`more menu: unexpected popover ${JSON.stringify(moreState)}`);
     }
-    await page.keyboard.press('ArrowDown');
-    const movedFocus = await page.evaluate(
+    await signedOutPage.keyboard.press('ArrowDown');
+    const movedFocus = await signedOutPage.evaluate(
       () =>
         document.activeElement === document.querySelectorAll('#sp-more-menu [role="menuitem"]')[1],
     );
     if (!movedFocus) fail('more menu: ArrowDown did not move focus to the second row');
-    await page.keyboard.press('Escape');
-    const moreDismissed = await page.evaluate(() => ({
+    await signedOutPage.keyboard.press('Escape');
+    const moreDismissed = await signedOutPage.evaluate(() => ({
       hidden: document.getElementById('sp-more-menu')?.hidden,
       focusReturned: document.activeElement?.id === 'sp-menu-btn',
     }));
     if (!moreDismissed.hidden || !moreDismissed.focusReturned) {
       fail(`more menu: escape did not dismiss and restore focus ${JSON.stringify(moreDismissed)}`);
     }
-    await page.click('#sp-menu-btn');
-    await page.mouse.click(8, 300);
-    const moreOutside = await page.evaluate(() => document.getElementById('sp-more-menu')?.hidden);
+    await signedOutPage.click('#sp-menu-btn');
+    await signedOutPage.mouse.click(8, 300);
+    const moreOutside = await signedOutPage.evaluate(
+      () => document.getElementById('sp-more-menu')?.hidden,
+    );
     if (!moreOutside) fail('more menu: an outside click did not dismiss it');
 
     await composerPage.click('#sp-model-selector-btn');
@@ -1377,7 +1410,27 @@ try {
     ) {
       fail('model picker: the admitted fixture still asks its owner to sign in');
     }
-    await composerPage.click('#sp-model-selector-btn');
+    const unadmittedQuick = await readQuickPickerState(composerPage);
+    if (
+      unadmittedQuick.legacyToggle ||
+      !unadmittedQuick.filtersExpanded ||
+      unadmittedQuick.filterChips === 0 ||
+      unadmittedQuick.quickChips !== 0 ||
+      unadmittedQuick.filtersValue?.includes('Quick') !== false
+    ) {
+      fail(
+        `model picker: Quick surfaced without admitted routing ${JSON.stringify(unadmittedQuick)}`,
+      );
+    }
+    // The sheet covers the selector while open; its own close button dismisses it.
+    await composerPage.getByRole('button', { name: 'Close model picker', exact: true }).click();
+    const modelClosed = await composerPage.evaluate(() => ({
+      closed: !document.getElementById('sp-model-dropdown')?.classList.contains('open'),
+      focusReturned: document.activeElement?.id === 'sp-model-selector-btn',
+    }));
+    if (!modelClosed.closed || !modelClosed.focusReturned) {
+      fail(`model picker: close did not dismiss and restore focus ${JSON.stringify(modelClosed)}`);
+    }
 
     const composerModes = await composerPage.evaluate(() => {
       const input = document.getElementById('sp-input');
@@ -1385,14 +1438,19 @@ try {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       return {
         inertAutonomyControlPresent: Boolean(document.getElementById('sp-action-mode-toggle')),
-        quickModePresent: Boolean(document.getElementById('sp-quick-mode-toggle')),
+        // Quick moved from the composer into the model sheet's Filters, shown only when admitted.
+        composerQuickPresent: Boolean(
+          document.querySelector(
+            '#sp-composer-shell #sp-quick-mode-toggle, #sp-composer-shell [data-quick]',
+          ),
+        ),
         sendHiddenWhenEmpty: document.getElementById('sp-send-btn')?.hidden === true,
       };
     });
     if (!composerModes.sendHiddenWhenEmpty) {
       fail('composer modes: the send button should stay hidden until there is something to send');
     }
-    if (composerModes.inertAutonomyControlPresent || !composerModes.quickModePresent) {
+    if (composerModes.inertAutonomyControlPresent || composerModes.composerQuickPresent) {
       fail(`composer modes: unexpected controls ${JSON.stringify(composerModes)}`);
     }
 
@@ -1491,6 +1549,32 @@ try {
     }
     await composerPage.close();
 
+    // The positive control: with Quick routing admitted, the stored preference shows as a pressed
+    // Quick chip under Filters, so the absences above are not passing over a renamed control.
+    const admittedQuickPage = await openCloudComposerFixture(context, extId, {
+      allowedAutoModes: [quickRoutingProfileId],
+    });
+    admittedQuickPage.on('pageerror', (error) => errors.push('pageerror: ' + error.message));
+    await admittedQuickPage.waitForSelector('#sp-input:enabled');
+    await admittedQuickPage.click('#sp-model-selector-btn');
+    await admittedQuickPage.waitForSelector('#sp-model-dropdown.open');
+    const admittedQuick = await readQuickPickerState(admittedQuickPage);
+    if (
+      admittedQuick.legacyToggle ||
+      !admittedQuick.filtersExpanded ||
+      admittedQuick.quickChips !== 1 ||
+      admittedQuick.quickPressed !== 'true' ||
+      admittedQuick.quickLabel !== 'Quick' ||
+      admittedQuick.filtersValue?.includes('Quick') !== true
+    ) {
+      fail(`model picker: admitted Quick routing did not surface ${JSON.stringify(admittedQuick)}`);
+    }
+    if (await admittedQuickPage.evaluate(() => globalThis.__agiSmokeUnexpectedChat === true)) {
+      fail('model picker: the Quick fixture emitted a cloud chat request');
+    }
+    await admittedQuickPage.close();
+    await sw.evaluate(() => chrome.storage.local.remove('agi_quick_mode'));
+
     const pageExceptions = errors.filter((e) => e.startsWith('pageerror:'));
     if (pageExceptions.length)
       fail(`interactions: uncaught page exception(s): ${pageExceptions.join(' | ')}`);
@@ -1501,8 +1585,9 @@ try {
       );
     }
     console.log(
-      `\n[interactions] composer=ok moreMenu=${moreState.open} modelPicker=${modelOpen} quickMode=${composerModes.quickModePresent} authBridge=${usesNonRoutableAuthFixture ? 'fixture-failed-closed' : authBridge.success === true}`,
+      `\n[interactions] composer=ok moreMenu=${moreState.open} modelPicker=${modelOpen} quickChip=${admittedQuick.quickPressed === 'true' ? 'admitted-only' : 'wrong'} authBridge=${usesNonRoutableAuthFixture ? 'fixture-failed-closed' : authBridge.success === true}`,
     );
+    if (signedOutPage !== page) await signedOutPage.close();
     await page.close();
   }
 

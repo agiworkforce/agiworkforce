@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const read = (file: string) => readFileSync(resolve(import.meta.dirname, file), 'utf8');
-const migration = read('0475_stripe_event_utc_and_unprocessable.sql');
-const reversal = read('down/0475_stripe_event_utc_and_unprocessable.down.sql');
+const migration = read('0476_stripe_event_utc_and_unprocessable.sql');
+const reversal = read('down/0476_stripe_event_utc_and_unprocessable.down.sql');
 const code = (sql: string) => sql.replace(/--[^\n]*/g, '');
 
 describe('stripe event idempotency migration (D-16, D-18)', () => {
@@ -36,7 +36,7 @@ describe('stripe event idempotency migration (D-16, D-18)', () => {
       'drop function if exists public.mark_stripe_event_unprocessable',
     );
     expect(reversal).toContain(
-      "delete from public.schema_migrations where filename = '0475_stripe_event_utc_and_unprocessable.sql'",
+      "delete from public.schema_migrations where filename = '0476_stripe_event_utc_and_unprocessable.sql'",
     );
   });
 });

@@ -128,7 +128,10 @@ describe('asking the worker about the page', () => {
   it('asks again when the page is restored from the back-forward cache', async () => {
     await loadContent();
     await vi.waitFor(() => expect(harness.setupInPagePanel).toHaveBeenCalledTimes(1));
+    // The worker answers the site's own approval and the in-page assistant separately; here the
+    // site lost both while the page sat in the cache, and the restored page must ask again.
     harness.pageAccess.approved = false;
+    harness.pageAccess.inPagePanel = false;
 
     const restored = new Event('pageshow');
     Object.defineProperty(restored, 'persisted', { value: true });

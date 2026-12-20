@@ -20,7 +20,8 @@
     "notifications",
     "tabGroups",
     "debugger",
-    "downloads"
+    "downloads",
+    "webRequest"
   ],
   "host_permissions": [
     "http://localhost/*",
@@ -79,6 +80,12 @@
         "mac": "Command+Shift+Y"
       },
       "description": "__MSG_commandCapturePage__"
+    },
+    "stop_agent": {
+      "description": "__MSG_commandStopAgent__"
+    },
+    "focus_side_panel": {
+      "description": "__MSG_commandFocusSidePanel__"
     }
   },
   "side_panel": {

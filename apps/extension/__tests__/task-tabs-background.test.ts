@@ -65,7 +65,7 @@ function taskTabs(
   });
 }
 
-describe('task tabs activate only after their approved destination is verified', () => {
+describe('task tabs work in the background after their approved destination is verified', () => {
   beforeEach(() => {
     tabs.clear();
     documents.clear();
@@ -224,7 +224,7 @@ describe('task tabs activate only after their approved destination is verified',
         ),
       ).resolves.toMatchObject({ tabId: 2 });
       expect(tabs.get(2)?.status).toBe('complete');
-      expect(updated).toHaveBeenCalledExactlyOnceWith(2, { active: true });
+      expect(updated).not.toHaveBeenCalled();
     } finally {
       clearTimeout(timer);
     }
@@ -240,10 +240,11 @@ describe('task tabs activate only after their approved destination is verified',
       windowId: 7,
       active: false,
     });
-    expect(updated).toHaveBeenCalledExactlyOnceWith(2, { active: true });
+    // The task now works in tab 2; the tab in front stays in front.
+    expect(updated).not.toHaveBeenCalled();
     expect(receipt.tabId).toBe(2);
-    expect(tabs.get(1)?.active).toBe(false);
-    expect(tabs.get(2)?.active).toBe(true);
+    expect(tabs.get(1)?.active).toBe(true);
+    expect(tabs.get(2)?.active).toBe(false);
   });
 
   async function returnedToOriginal() {
@@ -281,13 +282,13 @@ describe('task tabs activate only after their approved destination is verified',
     },
   );
 
-  it('rejects an explicit retained tab that is no longer active', async () => {
+  it('closes a created tab while the person has another tab in front, without switching to it', async () => {
     const tasks = await returnedToOriginal();
     tabs.get(1)!.active = false;
-    await expect(tasks.prepare('close_tab', { tabId: 2, returnToTabId: 1 })).rejects.toThrow(
-      'active current task tab',
-    );
-    expect(chrome.tabs.remove).not.toHaveBeenCalled();
+    await tasks.execute(await tasks.prepare('close_tab', { tabId: 2, returnToTabId: 1 }));
+    expect(chrome.tabs.remove).toHaveBeenCalledExactlyOnceWith(2);
+    expect(updated).not.toHaveBeenCalled();
+    expect(tabs.get(1)?.active).toBe(false);
   });
 
   it('does not close when the retained current tab changes after approval', async () => {
@@ -320,12 +321,41 @@ describe('task tabs activate only after their approved destination is verified',
     expect(tabs.get(2)?.active).toBe(false);
   });
 
-  it('does not claim a switch when Chrome did not activate the target', async () => {
-    updated.mockImplementationOnce(async () => tabs.get(2));
-    const tasks = taskTabs();
-    const plan = await tasks.prepare('open_tab', { url: 'http://127.0.0.1:8765/opened.html' });
-    await expect(tasks.execute(plan)).rejects.toThrow('did not activate the approved task tab');
+  it('never brings a tab forward or focuses a window while opening, switching and closing', async () => {
+    const windowsUpdate = vi.fn();
+    (chrome as unknown as { windows: unknown }).windows = { update: windowsUpdate };
+    const grouped: number[] = [];
+    let current = 1;
+    const pending = new Map<symbol, number>();
+    const tasks = new TaskTabs({
+      initialTabId: 1,
+      windowId: 7,
+      currentTabId: () => current,
+      assertCurrent: async () => undefined,
+      beginTransition: (tabId) => {
+        const token = Symbol('transition');
+        pending.set(token, tabId);
+        return token;
+      },
+      commitTransition: (token) => {
+        current = pending.get(token)!;
+      },
+      abortTransition: () => undefined,
+      transitionFailed: () => undefined,
+      groupCreatedTab: async (tabId) => {
+        grouped.push(tabId);
+      },
+    });
+    await tasks.execute(
+      await tasks.prepare('open_tab', { url: 'http://127.0.0.1:8765/opened.html' }),
+    );
+    await tasks.execute(await tasks.prepare('switch_tab', { tabId: 1 }));
+    await tasks.execute(await tasks.prepare('switch_tab', { tabId: 2 }));
+    await tasks.execute(await tasks.prepare('close_tab', { tabId: 2, returnToTabId: 1 }));
+    expect(updated).not.toHaveBeenCalled();
+    expect(windowsUpdate).not.toHaveBeenCalled();
+    expect(grouped).toEqual([2]);
+    expect(current).toBe(1);
     expect(tabs.get(1)?.active).toBe(true);
-    expect(tabs.get(2)?.active).toBe(false);
   });
 });

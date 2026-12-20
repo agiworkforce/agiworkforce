@@ -8,7 +8,13 @@ vi.mock('../utils/api', async (importOriginal) => ({
   getAccountToken: async () => 'token',
   getCloudWebOrigin: () => 'https://agiworkforce.test',
 }));
-vi.mock('../platform/platformHeaders', () => ({ platformRequestHeaders: () => ({}) }));
+type PlatformHeadersModule = typeof import('../platform/platformHeaders');
+
+vi.mock('../platform/platformHeaders', async (importOriginal) => ({
+  ...(await importOriginal<PlatformHeadersModule>()),
+  platformRequestHeaders: () => ({}),
+  accountRequestSignal: () => new AbortController().signal,
+}));
 
 import { applyAnswerRating } from '../features/feedback/answerRating';
 

@@ -5,6 +5,7 @@ type ScanModule0 = typeof import('@/lib/server/billing-waitlist-access');
 const stripeMocks = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
   createCustomer: vi.fn(),
+  retrieveCustomer: vi.fn(),
   listSubscriptions: vi.fn(),
 }));
 
@@ -104,7 +105,7 @@ vi.mock('@/lib/server/billing-waitlist-access', async (importOriginal) => ({
 vi.mock('stripe', () => {
   class StripeMock {
     static errors = stripeErrors;
-    customers = { create: stripeMocks.createCustomer };
+    customers = { create: stripeMocks.createCustomer, retrieve: stripeMocks.retrieveCustomer };
     subscriptions = { list: stripeMocks.listSubscriptions };
     checkout = {
       sessions: {
@@ -139,6 +140,7 @@ describe('POST /api/checkout when Stripe rejects the tax configuration', () => {
     process.env['NEXT_PUBLIC_APP_URL'] = 'https://agiworkforce.com';
     dbMocks.query.mockImplementation(async () => []);
     dbMocks.execute.mockResolvedValue(1);
+    stripeMocks.retrieveCustomer.mockImplementation(async (id: string) => ({ id }));
     stripeMocks.createCustomer.mockResolvedValue({ id: 'cus_123' });
     stripeMocks.listSubscriptions.mockResolvedValue({ data: [] });
     waitlistAccessMocks.hasAccess.mockResolvedValue(true);

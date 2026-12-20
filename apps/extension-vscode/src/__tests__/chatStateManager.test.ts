@@ -53,6 +53,11 @@ import { modelDisplayNameById, PRODUCT_NAMES } from '@agiworkforce/types';
 import * as api from '../utils/api';
 import { Config } from '../platform/config';
 import * as accountAccess from '../features/surfaces/accountAccess';
+import * as memoryCommands from '../memory/memoryCommands';
+import {
+  presentDeviceCode,
+  resetDeviceCodePromptForTests,
+} from '../features/account-auth/deviceCodeActions';
 import * as proposedChangeReview from '../features/permissions/proposedChangeReview';
 import * as tierResolver from '../integrations/tierResolver';
 import * as dictationCapture from '../features/sidebar-webview/dictationCapturePage';
@@ -830,6 +835,10 @@ describe('ChatStateManager local turn lifecycle', () => {
         type: 'proposeDiff',
         payload: { code: 'const a = 1;', language: 'typescript' },
       });
+      await manager.handleMessage({
+        type: 'proposeDiff',
+        payload: { code: 'const b = 2;', language: 'typescript', replyKey: 'answer-7' },
+      });
     } finally {
       tracking.dispose();
       vscode.window.visibleTextEditors = [];
@@ -837,6 +846,11 @@ describe('ChatStateManager local turn lifecycle', () => {
 
     expect(showDiff).toHaveBeenCalledWith(editor, '', 'const a = 1;', expect.anything(), {
       filePath: expect.any(String),
+    });
+    // VSCODE-BATCH-DIFF-CODELENS-UNREACHABLE-01: blocks from one reply form one batch.
+    expect(showDiff).toHaveBeenLastCalledWith(editor, '', 'const b = 2;', expect.anything(), {
+      filePath: expect.any(String),
+      batchId: 'reply:answer-7',
     });
     expect(posted).toContainEqual(expect.objectContaining({ type: 'diffProposed' }));
   });
@@ -1771,6 +1785,47 @@ describe('ChatStateManager local turn lifecycle', () => {
     await retry;
   });
 
+  it('does not send a queued follow-up after Stop and gives it back (VSCODE-STOP-SENDS-QUEUED-FOLLOWUP-01)', async () => {
+    const harness = makeHarness();
+    harness.runtime.startTurn.mockResolvedValueOnce({ id: 'turn-1' });
+    const first = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'First', clientMessageId: 'msg-stop-first' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: {
+        text: 'Also list the files in src/',
+        followUpBehavior: 'queue',
+        clientMessageId: 'msg-stop-queued',
+      },
+    });
+
+    await harness.manager.handleMessage({ type: 'cancel' } as never);
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'interrupted',
+      response: '',
+      inputTokens: 1,
+      outputTokens: 1,
+    } as never);
+    await first;
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(harness.runtime.startTurn).toHaveBeenCalledOnce();
+    expect(harness.posted).toContainEqual({
+      type: 'composerDraft',
+      payload: { text: 'Also list the files in src/', references: [] },
+    });
+    expect(harness.posted).toContainEqual({
+      type: 'sessionNotice',
+      payload: { message: 'Stopped. 1 queued message was not sent. It is back in the composer.' },
+    });
+  });
+
   it('ignores a stale prior terminal while the next queued turn is still starting', async () => {
     let resolveSecondTurn!: (turn: { id: string }) => void;
     const delayedSecondTurn = new Promise<{ id: string }>((resolve) => {
@@ -2504,6 +2559,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       payload: expect.objectContaining({
         groups: expect.arrayContaining([
           {
+            kind: 'local',
             label: 'On this device',
             description: 'Ollama and LM Studio stay inside the local runtime',
             boundary: 'local',
@@ -2557,6 +2613,40 @@ describe('ChatStateManager local turn lifecycle', () => {
       type: 'runtimeStatus',
       payload: { status: 'ready' },
     });
+  });
+
+  it('opens the model sheet before a slow runtime lists local models (VSCODE-PICKER-WAITS-FOR-RUNTIME-01)', async () => {
+    vi.useFakeTimers();
+    try {
+      const harness = makeHarness();
+      let answer: (value: { models: Array<{ id: string; provider: string }> }) => void = () => {};
+      harness.runtime.listLocalModels.mockImplementation(
+        () => new Promise((resolve) => (answer = resolve)) as never,
+      );
+      const open = harness.manager.handleMessage({ type: 'openModelPopover' });
+      await vi.advanceTimersByTimeAsync(1_600);
+
+      const sheets = () =>
+        harness.posted.filter((message) => message.type === 'modelPickerData') as Array<{
+          type: 'modelPickerData';
+          payload: {
+            groups: Array<{ kind: string; models: Array<{ id: string; label: string }> }>;
+          };
+        }>;
+      expect(sheets()).toHaveLength(1);
+      const local = sheets()[0]!.payload.groups.find((group) => group.kind === 'local');
+      expect(local?.models.map((model) => model.label)).toEqual(['Starting the local runtime…']);
+      expect(sheets()[0]!.payload.groups.some((group) => group.kind !== 'local')).toBe(true);
+
+      answer({ models: [{ id: SYNTHETIC_LOCAL_MODEL_ID, provider: 'ollama' }] });
+      await vi.advanceTimersByTimeAsync(10);
+      await open;
+      expect(sheets()).toHaveLength(2);
+      const refreshed = sheets()[1]!.payload.groups.find((group) => group.kind === 'local');
+      expect(refreshed?.models.map((model) => model.id)).toContain(SYNTHETIC_LOCAL_MODEL_ID);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('re-probes on a retry and reports the new failure rather than the stale one', async () => {
@@ -2691,6 +2781,171 @@ describe('ChatStateManager local turn lifecycle', () => {
     } finally {
       authState.mockRestore();
       presence.mockRestore();
+    }
+  });
+
+  it('shows the account chats run as when the editor and the agent disagree (VSCODE-EDITOR-CLI-ACCOUNT-MISMATCH-01)', async () => {
+    const authState = vi
+      .spyOn(api, 'getAccountAuthState')
+      .mockResolvedValue({ status: 'signed-in' });
+    const presence = vi.spyOn(accountAccess, 'resolveAccountPresence').mockResolvedValue({
+      signedIn: true,
+      source: 'cli',
+      cli: { signedIn: true, email: 'b@example.test', tier: 'max' },
+      mismatch: { editor: 'a@example.test', cli: 'b@example.test' },
+    } as never);
+    const identity = vi.spyOn(api, 'fetchAccountIdentity');
+    const harness = makeHarness();
+    try {
+      await harness.manager.pushAccountStatus();
+
+      expect(identity).not.toHaveBeenCalled();
+      expect(harness.posted).toContainEqual(
+        expect.objectContaining({
+          type: 'accountStatus',
+          payload: expect.objectContaining({
+            status: 'signed-in',
+            identity: expect.objectContaining({ email: 'b@example.test', tier: 'max' }),
+          }),
+        }),
+      );
+    } finally {
+      authState.mockRestore();
+      presence.mockRestore();
+      identity.mockRestore();
+    }
+  });
+
+  it('redraws the account once the person settles an account mismatch', async () => {
+    let settled: (() => void) | undefined;
+    const subscribe = vi.spyOn(accountAccess, 'onDidSettleAccountChoice').mockImplementation(((
+      listener: () => void,
+    ) => {
+      settled = listener;
+      return { dispose: () => (settled = undefined) };
+    }) as never);
+    const presence = vi
+      .spyOn(accountAccess, 'resolveAccountPresence')
+      .mockResolvedValue({ signedIn: false, source: 'none' });
+    const authState = vi
+      .spyOn(api, 'getAccountAuthState')
+      .mockResolvedValue({ status: 'signed-out' });
+    const harness = makeHarness();
+    try {
+      harness.posted.length = 0;
+      settled?.();
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'accountStatus' })),
+      );
+      harness.manager.dispose();
+      expect(settled).toBeUndefined();
+    } finally {
+      subscribe.mockRestore();
+      presence.mockRestore();
+      authState.mockRestore();
+    }
+  });
+
+  it('redraws the account when the plan tier changes, and stops after dispose (A4)', async () => {
+    const authState = vi
+      .spyOn(api, 'getAccountAuthState')
+      .mockResolvedValue({ status: 'signed-out' });
+    const presence = vi
+      .spyOn(accountAccess, 'resolveAccountPresence')
+      .mockResolvedValue({ signedIn: false, source: 'none' });
+    const harness = makeHarness();
+    const refreshPlan = vi.spyOn(accountAccess, 'refreshAgentPlan').mockResolvedValue(undefined);
+    try {
+      harness.posted.length = 0;
+      await tierResolver.recordAccountIdentityTier(harness.context, 'max', null);
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'accountStatus' })),
+      );
+      expect(refreshPlan).toHaveBeenCalled();
+
+      harness.manager.dispose();
+      harness.posted.length = 0;
+      await tierResolver.recordAccountIdentityTier(harness.context, 'premium', null);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(harness.posted).not.toContainEqual(expect.objectContaining({ type: 'accountStatus' }));
+    } finally {
+      refreshPlan.mockRestore();
+      authState.mockRestore();
+      presence.mockRestore();
+    }
+  });
+
+  it('drops a borrowed session the CLI no longer holds before showing the account (acct-billing-a7b)', async () => {
+    // The editor holds only a session borrowed from the CLI, and the CLI is signed out: checking
+    // presence releases the borrowed session, so the state read after it is signed out.
+    let released = false;
+    const authState = vi
+      .spyOn(api, 'getAccountAuthState')
+      .mockImplementation(async () => ({ status: released ? 'signed-out' : 'signed-in' }));
+    const presence = vi
+      .spyOn(accountAccess, 'resolveAccountPresence')
+      .mockImplementation(async () => {
+        released = true;
+        return { signedIn: false, source: 'none', cli: { signedIn: false } };
+      });
+    const identity = vi.spyOn(api, 'fetchAccountIdentity');
+    const harness = makeHarness();
+
+    try {
+      await harness.manager.pushAccountStatus();
+
+      expect(harness.posted).toContainEqual({
+        type: 'accountStatus',
+        payload: { status: 'signed-out' },
+      });
+      expect(identity).not.toHaveBeenCalled();
+    } finally {
+      authState.mockRestore();
+      presence.mockRestore();
+      identity.mockRestore();
+    }
+  });
+
+  it('shows the account once the editor adopts the CLI session, instead of the stale signed-out', async () => {
+    // First read: nothing stored yet. Asking for the token then adopts the
+    // CLI's session, so every later read is signed in.
+    const authState = vi
+      .spyOn(api, 'getAccountAuthState')
+      .mockResolvedValueOnce({ status: 'signed-out' })
+      .mockResolvedValue({ status: 'signed-in' });
+    const presence = vi.spyOn(accountAccess, 'resolveAccountPresence').mockResolvedValue({
+      signedIn: true,
+      source: 'extension',
+    });
+    const identity = vi.spyOn(api, 'fetchAccountIdentity').mockResolvedValue({
+      displayName: 'QA Reviewer',
+      email: 'qa@example.test',
+      accountType: 'Organization',
+      planName: 'Enterprise',
+      tier: 'enterprise',
+    });
+    const harness = makeHarness();
+
+    try {
+      await harness.manager.pushAccountStatus();
+
+      expect(harness.posted).not.toContainEqual({
+        type: 'accountStatus',
+        payload: { status: 'signed-out' },
+      });
+      expect(harness.posted).toContainEqual(
+        expect.objectContaining({
+          type: 'accountStatus',
+          payload: expect.objectContaining({
+            status: 'signed-in',
+            identity: expect.objectContaining({ planName: 'Enterprise' }),
+          }),
+        }),
+      );
+    } finally {
+      authState.mockRestore();
+      presence.mockRestore();
+      identity.mockRestore();
     }
   });
 
@@ -5746,6 +6001,228 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.posted.some((message) => message.type === 'error')).toBe(false);
   });
 
+  it("keeps an open chat on its own runtime when another root's runtime would fail (VSCODE-MULTIROOT-SECOND-RUNTIME-DISABLES-CHAT-01)", async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Reply OK' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await send;
+    const other = {
+      listLocalModels: vi
+        .fn()
+        .mockRejectedValue(new Error('AGI local runtime request timed out: model/list')),
+    };
+    // The thread's own folder keeps its runtime; any other root would get the failing one.
+    vi.mocked(harness.pool.forWorkspace).mockImplementation(((folder: string) =>
+      folder === '/workspace' ? harness.runtime : other) as never);
+    const folders = vscode.workspace.workspaceFolders;
+    vscode.workspace.workspaceFolders = [
+      { name: 'ledger', index: 0, uri: vscode.Uri.file('/ledger') },
+      { name: 'workspace', index: 1, uri: vscode.Uri.file('/workspace') },
+    ];
+    harness.posted.length = 0;
+
+    try {
+      await harness.manager.handleMessage({ type: 'retryRuntime' });
+    } finally {
+      vscode.workspace.workspaceFolders = folders;
+    }
+
+    expect(other.listLocalModels).not.toHaveBeenCalled();
+    expect(harness.posted).toContainEqual({ type: 'runtimeStatus', payload: { status: 'ready' } });
+    expect(harness.posted).not.toContainEqual(
+      expect.objectContaining({
+        type: 'runtimeStatus',
+        payload: expect.objectContaining({ status: 'unavailable' }),
+      }),
+    );
+  });
+
+  it('shows a waiting device sign-in in the chat and cancels it from there (VSCODE-SIGNIN-SIDEBAR-NO-PROGRESS-01)', async () => {
+    const harness = makeHarness();
+    const prompt = presentDeviceCode('ABCD-1234', 'http://localhost:3000/auth/device', 'opened');
+    let cancelled = false;
+    prompt.onCancel(() => (cancelled = true));
+
+    expect(harness.posted).toContainEqual({
+      type: 'signInPending',
+      payload: { userCode: 'ABCD-1234', verificationUrl: 'http://localhost:3000/auth/device' },
+    });
+    harness.posted.length = 0;
+    await harness.manager.handleMessage({ type: 'ready' });
+    expect(harness.posted).toContainEqual(
+      expect.objectContaining({
+        type: 'signInPending',
+        payload: expect.objectContaining({ userCode: 'ABCD-1234' }),
+      }),
+    );
+
+    await harness.manager.handleMessage({ type: 'cancelSignIn' });
+    expect(cancelled).toBe(true);
+    prompt.settle();
+    expect(harness.posted).toContainEqual({ type: 'signInPending', payload: null });
+    resetDeviceCodePromptForTests();
+  });
+
+  it('after Stop, offers to end background commands the reply left running (VSCODE-STOP-LEAVES-BACKGROUND-COMMANDS-01)', async () => {
+    const harness = makeHarness();
+    const runtime = harness.runtime as typeof harness.runtime & {
+      listBackgroundCommands: ReturnType<typeof vi.fn>;
+      stopBackgroundCommand: ReturnType<typeof vi.fn>;
+    };
+    runtime.listBackgroundCommands = vi.fn().mockResolvedValue({
+      commands: [
+        { id: 'shell_1', command: 'sleep 45 && echo DONE', startedAt: 'now', state: 'running' },
+        { id: 'shell_2', command: 'ls', startedAt: 'now', state: 'exited', exitCode: 0 },
+      ],
+    });
+    runtime.stopBackgroundCommand = vi.fn().mockResolvedValue({
+      command: { id: 'shell_1', command: 'sleep 45', startedAt: 'now', state: 'stopped' },
+      output: '',
+    });
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Stop it' as never);
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Run sleep 45 in the background' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+
+    await harness.manager.handleMessage({ type: 'cancel' });
+    await send;
+
+    await vi.waitFor(() =>
+      expect(runtime.stopBackgroundCommand).toHaveBeenCalledWith('thread-1', 'shell_1'),
+    );
+    expect(runtime.stopBackgroundCommand).toHaveBeenCalledTimes(1);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('still running in the background: sleep 45 && echo DONE'),
+      'Stop it',
+      'Keep running',
+    );
+  });
+
+  it('sends the server note for a typed memory command with the turn (MEMORY-COMMANDS-VSCODE-01)', async () => {
+    const note = { type: 'text' as const, text: 'Remembered: prefers tabs.', text_elements: [] };
+    const command = vi.spyOn(memoryCommands, 'runTurnMemoryCommand').mockResolvedValue(note);
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'remember that I prefer tabs' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await send;
+
+    expect(command).toHaveBeenCalledWith('remember that I prefer tabs', undefined, {
+      projectId: undefined,
+    });
+    const input = (harness.runtime.startTurn.mock.calls[0]?.[0] as { input: unknown[] }).input;
+    expect(input).toContainEqual(note);
+    command.mockRestore();
+  });
+
+  it('gives back a message the closed window never delivered (VSCODE-UNSENT-MESSAGE-LOST-ON-CLOSE-01)', async () => {
+    const context = new vscode.ExtensionContext();
+    const first = makeHarness({ context });
+    first.runtime.startTurn.mockImplementation(() => new Promise(() => undefined) as never);
+    void first.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Refactor the cart totals' },
+    });
+    await vi.waitFor(() => expect(first.runtime.startTurn).toHaveBeenCalledOnce());
+
+    const reopened = makeHarness({ context });
+    await reopened.manager.handleMessage({ type: 'ready' });
+
+    expect(reopened.posted).toContainEqual({
+      type: 'composerDraft',
+      payload: { text: 'Refactor the cart totals', references: [] },
+    });
+    expect(reopened.posted).toContainEqual(expect.objectContaining({ type: 'sessionNotice' }));
+    const again = makeHarness({ context });
+    await again.manager.handleMessage({ type: 'ready' });
+    expect(again.posted.some((message) => message.type === 'composerDraft')).toBe(false);
+  });
+
+  it('forgets a message whose send failed visibly, or that the user stopped', async () => {
+    const context = new vscode.ExtensionContext();
+    const failing = makeHarness({ context });
+    failing.runtime.startTurn.mockRejectedValueOnce(new Error('route refused'));
+    await failing.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'A send the runtime refused' },
+    });
+    const afterFailure = makeHarness({ context });
+    await afterFailure.manager.handleMessage({ type: 'ready' });
+    expect(afterFailure.posted.some((message) => message.type === 'composerDraft')).toBe(false);
+
+    const stopping = makeHarness({ context });
+    stopping.runtime.startTurn.mockImplementation(() => new Promise(() => undefined) as never);
+    void stopping.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Stopped' } });
+    await vi.waitFor(() => expect(stopping.runtime.startTurn).toHaveBeenCalledOnce());
+    await stopping.manager.handleMessage({ type: 'cancel' });
+    const afterStop = makeHarness({ context });
+    await afterStop.manager.handleMessage({ type: 'ready' });
+    expect(afterStop.posted.some((message) => message.type === 'composerDraft')).toBe(false);
+  });
+
+  it('forgets the message once the runtime accepts the turn', async () => {
+    const context = new vscode.ExtensionContext();
+    const harness = makeHarness({ context });
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Inspect the workspace' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await send;
+
+    const reopened = makeHarness({ context });
+    await reopened.manager.handleMessage({ type: 'ready' });
+    expect(reopened.posted.some((message) => message.type === 'composerDraft')).toBe(false);
+  });
+
+  it('shows MCP servers connecting while the turn waits, and settles the row (VSCODE-MCP-WAIT-SILENT-01)', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Add 20 and 22 with the shop tool' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+
+    harness.emit({ type: 'mcp_status', status: 'loading', threadId: 'thread-1' });
+    harness.emit({ type: 'mcp_status', status: 'ready', threadId: 'thread-1' });
+    harness.emit({ type: 'mcp_status', status: 'ready', threadId: 'thread-1' });
+    await completeTurnFor(harness);
+    await send;
+
+    const rows = harness.posted.filter(
+      (message) =>
+        message.type === 'progressUpdate' && message.payload.progressId === 'mcp-connect-thread-1',
+    );
+    expect(rows).toEqual([
+      {
+        type: 'progressUpdate',
+        payload: {
+          progressId: 'mcp-connect-thread-1',
+          summary: 'Connecting MCP servers…',
+          status: 'running',
+        },
+      },
+      {
+        type: 'progressUpdate',
+        payload: {
+          progressId: 'mcp-connect-thread-1',
+          summary: 'MCP servers connected',
+          status: 'completed',
+        },
+      },
+    ]);
+  });
+
   it('forwards structured tool request and response activity to the inline timeline', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({
@@ -6321,6 +6798,25 @@ describe('ChatStateManager session compaction', () => {
     expect(row('Context')?.description).toBe(`${(100_000).toLocaleString()} tokens used`);
     expect(row('Mode')?.description).toBeTruthy();
     expect(row('Model')?.description).toBeTruthy();
+  });
+
+  it('shows the editor sign-in in Session Status when the CLI is missing (VSCODE-STATUS-CLI-UNREACHABLE-01)', async () => {
+    const harness = await startedHarness();
+    const presence = vi
+      .spyOn(accountAccess, 'resolveAccountPresence')
+      .mockResolvedValue({ signedIn: true, source: 'extension' });
+    const identity = vi.spyOn(api, 'fetchAccountIdentity').mockResolvedValue(undefined);
+    vi.mocked(vscode.window.showQuickPick).mockResolvedValueOnce(undefined);
+
+    await harness.manager.showSessionStatus();
+    identity.mockRestore();
+
+    const rows = vi.mocked(vscode.window.showQuickPick).mock.calls.at(-1)?.[0] as Array<{
+      label: string;
+      description?: string;
+    }>;
+    expect(rows.find((entry) => entry.label.endsWith('Account'))?.description).toBe('Signed in');
+    presence.mockRestore();
   });
 
   it('exports the open session as Markdown to the clipboard', async () => {
@@ -7227,6 +7723,70 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     });
   }
 
+  it('restores only what this chat wrote, offers the rest, and restores ticked files (G2)', async () => {
+    const harness = await navigationHarness();
+    const revertThread = vi
+      .fn()
+      .mockResolvedValueOnce({
+        threadId: 'navigation-source',
+        turnId: 'turn-1',
+        preview: true,
+        files: ['src/pricing.js', 'generated.txt'],
+        writtenFiles: ['src/pricing.js'],
+        changedDuringFiles: ['generated.txt'],
+        changedSinceFiles: ['README.md'],
+        outsideFiles: ['beta.txt'],
+        skippedFiles: [],
+        messagesRemoved: 0,
+      })
+      .mockResolvedValueOnce({
+        threadId: 'navigation-source',
+        turnId: 'turn-1',
+        preview: false,
+        files: ['src/pricing.js', 'README.md'],
+        writtenFiles: ['src/pricing.js'],
+        changedDuringFiles: ['generated.txt'],
+        changedSinceFiles: ['README.md'],
+        outsideFiles: ['beta.txt'],
+        skippedFiles: [],
+        messagesRemoved: 0,
+      });
+    Object.assign(harness.runtime, { revertThread });
+    const listed = await harness.listCheckpoints();
+    harness.listCheckpoints.mockResolvedValueOnce({
+      checkpoints: [{ ...listed.checkpoints[0], trackedFiles: 1 }],
+    });
+    let offered: Array<{ label: string; picked?: boolean }> = [];
+    vi.mocked(vscode.window.showQuickPick)
+      .mockImplementationOnce(async (items) => (await items)[0] as never)
+      .mockImplementationOnce(
+        async (items) =>
+          (await items).find((item: { label: string }) => item.label === 'Restore code') as never,
+      )
+      .mockImplementationOnce(async (items) => {
+        offered = (await items) as Array<{ label: string; picked?: boolean }>;
+        // The person unticks the command file and ticks the one changed since.
+        return offered.filter((item) => item.label === 'README.md') as never;
+      });
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Rewind' as never);
+
+    await harness.manager.showCheckpoints();
+
+    expect(offered.map((item) => [item.label, item.picked])).toEqual([
+      ['generated.txt', true],
+      ['README.md', false],
+      ['beta.txt', false],
+    ]);
+    expect(revertThread).toHaveBeenLastCalledWith({
+      threadId: 'navigation-source',
+      turnId: '',
+      checkpointIndex: 0,
+      restore: 'code',
+      alsoRestore: ['README.md'],
+    });
+    expect(harness.rewindThread).not.toHaveBeenCalled();
+  });
+
   it('opens the new fork returned by checkpoint recovery and restores the prompt as a draft', async () => {
     const harness = await navigationHarness();
     harness.runtime.offers.mockImplementation(
@@ -7537,5 +8097,229 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
         expectedComposer: { ...composer, epoch: expect.any(Number) },
       },
     });
+  });
+});
+
+describe('ChatStateManager first-run journey', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vscode.workspace.isTrusted = true;
+    vscode.window.activeTextEditor = undefined;
+    vscode.workspace.workspaceFolders = [
+      { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
+    ];
+  });
+
+  function keyList(
+    harness: ReturnType<typeof makeHarness>,
+    configured: Record<string, boolean>,
+  ): void {
+    harness.runtime.offers.mockImplementation(
+      async (capability: string) => capability === 'providerKeys',
+    );
+    Object.assign(harness.runtime, {
+      listProviderKeys: vi.fn().mockResolvedValue({
+        providers: Object.entries(configured).map(([provider, isConfigured]) => ({
+          provider,
+          label: provider,
+          envVar: `${provider.toUpperCase()}_API_KEY`,
+          configured: isConfigured,
+        })),
+        storage: 'file',
+      }),
+    });
+  }
+
+  function completeTurn(harness: ReturnType<typeof makeHarness>): void {
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+  }
+
+  async function failFirstTurn(
+    harness: ReturnType<typeof makeHarness>,
+    failure: { code: string; provider?: string; action: 'sign_in_account' | 'sign_in_provider' },
+  ): Promise<void> {
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'What does this project do?' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
+      type: 'turn_failed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'failed',
+      response: '',
+      inputTokens: 0,
+      outputTokens: 0,
+      error: "No AGI session, and no provider key for 'auto'.",
+      failure: {
+        message: "No AGI session, and no provider key for 'auto'.",
+        retryable: false,
+        ...failure,
+      },
+    });
+    await send;
+  }
+
+  function pickerGroups(harness: ReturnType<typeof makeHarness>) {
+    return (
+      (
+        [...harness.posted].reverse().find((message) => message.type === 'modelPickerData') as
+          Extract<ExtToWebviewMessage, { type: 'modelPickerData' }> | undefined
+      )?.payload.groups ?? []
+    );
+  }
+
+  it('offers a model on this device next to Sign in when the first Auto turn needs an account', async () => {
+    const harness = makeHarness({
+      localModels: [{ id: SYNTHETIC_LOCAL_MODEL_ID, provider: 'lmstudio' }],
+    });
+    await failFirstTurn(harness, {
+      code: 'provider_auth_missing',
+      provider: 'agi-cloud',
+      action: 'sign_in_provider',
+    });
+
+    expect(harness.posted).toContainEqual({
+      type: 'error',
+      payload: expect.objectContaining({
+        category: 'sign-in',
+        action: expect.objectContaining({ kind: 'sign-in-account' }),
+        alternative: expect.objectContaining({ model: SYNTHETIC_LOCAL_MODEL_ID, onDevice: true }),
+      }),
+    });
+  });
+
+  it('offers nothing extra when no local model is running', async () => {
+    const harness = makeHarness();
+    await failFirstTurn(harness, { code: 'account_signed_out', action: 'sign_in_account' });
+    const error = harness.posted.find((message) => message.type === 'error');
+    expect(error?.payload).not.toHaveProperty('alternative');
+  });
+
+  it('keeps a model picked after a failed first turn as the default for New chat', async () => {
+    const harness = makeHarness({
+      localModels: [{ id: SYNTHETIC_LOCAL_MODEL_ID, provider: 'lmstudio' }],
+    });
+    await failFirstTurn(harness, { code: 'account_signed_out', action: 'sign_in_account' });
+
+    const scope = await harness.manager.selectModel(SYNTHETIC_LOCAL_MODEL_ID);
+
+    expect(scope).toBe('default');
+    const modelWrites = vi
+      .mocked(vscode.workspace.getConfiguration)
+      .mock.results.flatMap(
+        (result) =>
+          (result.value as { update: { mock: { calls: unknown[][] } } }).update.mock.calls,
+      )
+      .filter((call) => call[0] === 'model');
+    expect(modelWrites).toContainEqual([
+      'model',
+      SYNTHETIC_LOCAL_MODEL_ID,
+      vscode.ConfigurationTarget.Global,
+    ]);
+  });
+
+  it('keeps a pick in an answered chat to that chat', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    completeTurn(harness);
+    await send;
+    expect(await harness.manager.selectModel('auto')).toBe('conversation');
+  });
+
+  it('says a your-key session has no key when the CLI holds none', async () => {
+    const harness = makeHarness();
+    harness.runtime.startThread.mockResolvedValue(
+      threadSummary({ provider: 'anthropic', trustMode: 'byok' }),
+    );
+    keyList(harness, { anthropic: false, openai: false });
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+
+    expect(harness.posted).toContainEqual({
+      type: 'sessionBoundary',
+      payload: { trustMode: 'byok', provider: 'Anthropic', keyStatus: 'checking' },
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'sessionKeyStatus',
+        payload: { status: 'missing' },
+      }),
+    );
+    completeTurn(harness);
+    await send;
+  });
+
+  it('confirms a your-key session when the CLI holds that key', async () => {
+    const harness = makeHarness();
+    harness.runtime.startThread.mockResolvedValue(
+      threadSummary({ provider: 'anthropic', trustMode: 'byok' }),
+    );
+    keyList(harness, { anthropic: true });
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain' },
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'sessionKeyStatus',
+        payload: { status: 'configured' },
+      }),
+    );
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    completeTurn(harness);
+    await send;
+  });
+
+  it('labels provider groups without a key as needing one, not as using your key', async () => {
+    const harness = makeHarness();
+    keyList(harness, { anthropic: true, openai: false, google: false });
+    await harness.context.globalState.update('tierStatus.cachedTier', 'byok');
+
+    await harness.manager.handleMessage({ type: 'openModelPopover' });
+
+    const groups = pickerGroups(harness);
+    const anthropic = groups.find((group) => group.label === 'Your providers · Anthropic');
+    const openai = groups.find((group) => group.label === 'Needs your key · OpenAI');
+    expect(anthropic).toMatchObject({
+      boundary: 'byok',
+      description: 'Requests go directly to this provider using your key',
+    });
+    expect(openai).toMatchObject({
+      boundary: 'unavailable',
+      description: 'Sign in to AGI to use these on your plan, or add your OpenAI key in Settings',
+    });
+    expect(openai?.models.every((model) => model.disabled === true)).toBe(true);
+    expect(groups.find((group) => group.label === 'Your providers · OpenAI')).toBeUndefined();
+  });
+
+  it('does not tell a user with no keys that Auto uses their providers', async () => {
+    const harness = makeHarness();
+    keyList(harness, { anthropic: false, openai: false });
+    await harness.context.globalState.update('tierStatus.cachedTier', 'byok');
+
+    await harness.manager.handleMessage({ type: 'openModelPopover' });
+
+    const groups = pickerGroups(harness);
+    expect(groups.find((group) => group.label === 'Recommended')?.description).toBe(
+      'Sign in to AGI or add a provider key to use Auto',
+    );
+    expect(groups.some((group) => group.label.startsWith('Your providers · '))).toBe(false);
   });
 });

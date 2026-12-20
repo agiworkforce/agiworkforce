@@ -153,6 +153,7 @@ const CANONICAL_ORDER = [
   'sessionPerMinuteCost',
   'imageApi',
   'imageOutputMimeType',
+  'imageAspectRatios',
   'imageGeneration',
   'videoPerSecondCost',
   'videoPerSecondCostByResolution',
@@ -658,6 +659,32 @@ function buildCatalog(curation, synced, familyCatalog, defaultsCatalog) {
 const AUTO_POLICY_MODEL_IDS = new Set(['auto', 'auto-economy', 'auto-balanced', 'auto-premium']);
 const MEDIA_MODEL_TYPES = new Set(['image', 'video', 'audio', 'tts', 'stt']);
 const GENERATED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const IMAGE_ASPECT_RATIO_PATTERN = /^[1-9]\d*:[1-9]\d*$/;
+
+/** The output shapes one image model's provider documents, which the picker and the image route both read. */
+function assertImageAspectRatios(modelKey, model) {
+  if (model.imageAspectRatios === undefined) return;
+  const ratios = model.imageAspectRatios;
+  assert.ok(
+    model.modelType === 'image' && model.imageApi !== undefined,
+    `${modelKey} declares imageAspectRatios but is not an image model with an imageApi`,
+  );
+  assert.ok(
+    Array.isArray(ratios) && ratios.length > 0,
+    `${modelKey} imageAspectRatios must be a non-empty array`,
+  );
+  for (const ratio of ratios) {
+    assert.ok(
+      typeof ratio === 'string' && IMAGE_ASPECT_RATIO_PATTERN.test(ratio),
+      `${modelKey} imageAspectRatios has an invalid ratio ${JSON.stringify(ratio)}`,
+    );
+  }
+  assert.equal(
+    new Set(ratios).size,
+    ratios.length,
+    `${modelKey} imageAspectRatios repeats a ratio`,
+  );
+}
 
 const CACHE_CLASS = {
   providerImplicitPromptCache: 'provider_implicit_prompt_cache',
@@ -3499,7 +3526,12 @@ function buildNormalizedRegistry(
         GENERATED_IMAGE_MIME_TYPES.has(model.imageOutputMimeType),
         `${modelKey} is a live Gemini image model and must declare a supported imageOutputMimeType`,
       );
+      assert.ok(
+        model.imageAspectRatios !== undefined,
+        `${modelKey} is a live Gemini image model and must declare the imageAspectRatios its provider documents`,
+      );
     }
+    assertImageAspectRatios(modelKey, model);
     models[modelKey] = {
       identity: {
         ...defined({

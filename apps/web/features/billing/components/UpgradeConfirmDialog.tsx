@@ -292,13 +292,20 @@ export function UpgradeConfirmDialog({
         return;
       }
       if (!amountDue) throw new Error('Preview the upgrade price before confirming.');
-      await upgradePlanMidCycle({
+      const upgrade = await upgradePlanMidCycle({
         plan: request.plan,
         billingInterval: request.billingInterval,
         previewToken: amountDue.previewToken,
         ...(request.seats === undefined ? {} : { seats: request.seats }),
         ...(promotion ? { promotionCode: promotion.code } : {}),
       });
+      if (upgrade.activation === 'payment_handed_off') {
+        if (upgrade.handoff === 'handed-off') {
+          setConfirming(false);
+          onCancel();
+        }
+        return;
+      }
       onConfirmed();
     } catch (e) {
       setError(

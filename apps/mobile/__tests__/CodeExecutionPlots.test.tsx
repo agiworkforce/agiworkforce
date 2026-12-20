@@ -184,6 +184,12 @@ describe('code execution plots', () => {
     );
   });
 
+  it('keeps a plot loaded with the session headers in memory only, never on disk', () => {
+    const view = render(<CodeExecutionBlock messageId="m1" result={RESULT} plots={[PNG_PLOT]} />);
+
+    expect(view.getByTestId('expo-image').props.cachePolicy).toBe('memory');
+  });
+
   it('shows a 4:3 grey placeholder until the plot loads, then opens it full screen on a tap', () => {
     const view = render(<CodeExecutionBlock messageId="m1" result={RESULT} plots={[PNG_PLOT]} />);
     const plot = view.getByTestId('code-execution.plot');

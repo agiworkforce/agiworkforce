@@ -231,19 +231,19 @@ export default function AboutScreen() {
           <LinkRow
             icon={ExternalLink}
             label="Privacy Policy"
-            onPress={() => void openWebPage('https://agiworkforce.com/privacy')}
+            onPress={() => void openWebPage('/privacy')}
           />
           <Separator />
           <LinkRow
             icon={ExternalLink}
             label="Terms of Service"
-            onPress={() => void openWebPage('https://agiworkforce.com/terms')}
+            onPress={() => void openWebPage('/terms')}
           />
           <Separator />
           <LinkRow
             icon={ExternalLink}
             label="Acceptable Use Policy"
-            onPress={() => void openWebPage('https://agiworkforce.com/acceptable-use')}
+            onPress={() => void openWebPage('/acceptable-use')}
           />
           <Separator />
           {/* In-app, not a web page: there is no /licenses route on the site,
@@ -270,16 +270,12 @@ export default function AboutScreen() {
           >
             Support
           </Text>
-          <LinkRow
-            icon={BookOpen}
-            label="Help Center"
-            onPress={() => void openWebPage('https://agiworkforce.com/help')}
-          />
+          <LinkRow icon={BookOpen} label="Help Center" onPress={() => void openWebPage('/help')} />
           <Separator />
           <LinkRow
             icon={Activity}
             label="Service Status"
-            onPress={() => void openWebPage('https://agiworkforce.com/status')}
+            onPress={() => void openWebPage('/status')}
           />
           <Separator />
           <Pressable

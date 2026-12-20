@@ -816,7 +816,7 @@ describe('computer-use agent loop, one round-trip', () => {
       'download_file',
       { url: 'https://x.test/setup.exe' },
       undefined,
-      { alwaysAsk: true, reason: 'download' },
+      { alwaysAsk: true, reason: 'download', runsCode: true },
     );
   });
 
@@ -991,7 +991,11 @@ describe('computer-use agent loop, one round-trip', () => {
     await runAgentLoop('Reply to the newest message', 42, { maxSteps: 10, onBeforeAction });
 
     expect(onBeforeAction).toHaveBeenCalledTimes(2);
-    expect(onBeforeAction.mock.calls[0]?.[3]).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(onBeforeAction.mock.calls[0]?.[3]).toEqual({
+      alwaysAsk: true,
+      reason: 'publish',
+      finalSubmit: true,
+    });
     expect(onBeforeAction.mock.calls[1]?.[1]).toEqual({ key: 'Backspace', index: 1 });
     const lastRequest = JSON.parse(
       (fetchMock.mock.calls[3] as [string, RequestInit])[1].body as string,
@@ -1020,14 +1024,14 @@ describe('computer-use agent loop, one round-trip', () => {
       'html > body > form > input',
       'press_key',
       // A GET form is not a search by its method (a script-submitted form reports it too): only a search
-      // field makes Enter a search.
-      { alwaysAsk: true, reason: 'publish' },
+      // field makes Enter a search. Enter in a field with no named button may send it: a final send.
+      { alwaysAsk: true, reason: 'publish', finalSubmit: true },
     ],
     [
       '<form method="post"><input type="text" name="body" aria-label="Write a reply"></form>',
       'html > body > form > input',
       'press_key',
-      { alwaysAsk: true, reason: 'publish' },
+      { alwaysAsk: true, reason: 'publish', finalSubmit: true },
     ],
     [
       '<a href="https://www.paypal.com/activity">Statements</a>',
@@ -2637,7 +2641,11 @@ describe('step 14: a line break typed into a field is decided as the Enter it ca
     const onBeforeAction = vi.fn().mockResolvedValue(false);
     await runAgentLoop('Reply', 42, { maxSteps: 10, onBeforeAction });
     expect(onBeforeAction).toHaveBeenCalledOnce();
-    expect(onBeforeAction.mock.calls[0]?.[3]).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(onBeforeAction.mock.calls[0]?.[3]).toEqual({
+      alwaysAsk: true,
+      reason: 'publish',
+      finalSubmit: true,
+    });
     expect(sent).not.toContain('Input.insertText');
   });
 });
