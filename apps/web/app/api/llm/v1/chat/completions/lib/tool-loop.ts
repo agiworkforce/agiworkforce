@@ -5096,7 +5096,7 @@ export async function* runToolLoop(
     (message) =>
       message.role === 'tool' &&
       typeof message.content === 'string' &&
-      message.content.includes('<skill_result') &&
+      (message.content.includes('<skill_result') || message.content.includes('<skill_file')) &&
       message.content.includes(' origin="'),
   );
   const availableTools = new Set([
