@@ -301,11 +301,14 @@ HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, 
   of requests stops the run. A failure
   of the host itself (not a refused or failed call) ends the run and is raised to the loop. The
   runner exits on its own past the limit or when its directory is removed; cleanup kills it and
-  removes the directory with the intermediate results.
-- **What reaches the model and the timeline.** Only the returned value and console output, fenced
-  as `tool_script_result` whenever any call returned outside content, failed runs included. Each
-  call's result is noted as outside content in the turn when it arrives, as a direct call's is.
-  The timeline shows each call as a progress row with name and outcome, never its result.
+  removes the directory with the request and reply files the host exchanged with it.
+- **What reaches the model and the timeline.** The returned value, console output and error text,
+  fenced as `tool_script_result` whenever any call returned outside content, failed runs included.
+  A call's result goes to the script, not the model, but it does not stay in the sandbox: it is
+  kept in the run's durable tool receipts as a direct call's is, and a call that becomes a
+  background task delivers its result later, outside the script's return value. Each call's
+  result is noted as outside content in the turn when it arrives, as a direct call's is. The
+  timeline shows each call as a progress row with name and outcome, never its result.
 - **Server skills.** The tool is `execute`, so a server skill in the run makes it ask with Allow
   once only (`toolCallRunsCodeForServerSkill`).
 
