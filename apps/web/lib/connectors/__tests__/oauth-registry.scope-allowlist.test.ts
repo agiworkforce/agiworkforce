@@ -23,13 +23,7 @@ import {
 
 const REDIRECT_URI = 'https://app.example.com/api/connectors/oauth/callback';
 
-const GOOGLE_IDENTITY = [
-  'openid',
-  'profile',
-  'email',
-  'https://www.googleapis.com/auth/userinfo.email',
-  'https://www.googleapis.com/auth/userinfo.profile',
-];
+const GOOGLE_IDENTITY = ['openid', 'https://www.googleapis.com/auth/userinfo.email'];
 
 function withGoogleIdentity(scopes: readonly string[]): string[] {
   return [...scopes, ...GOOGLE_IDENTITY.filter((scope) => !scopes.includes(scope))];
@@ -157,6 +151,38 @@ describe('connector OAuth scope ceiling, operator descriptors cannot exceed it',
         'https://www.googleapis.com/auth/drive.file',
       ]),
     );
+  });
+
+  it('drops the name and picture scopes a Drive descriptor lists, and keeps them for Contacts', () => {
+    const everySignInScope = [
+      'openid',
+      'profile',
+      'email',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+    ];
+    const driveRead = 'https://www.googleapis.com/auth/drive.readonly';
+    configure('google-drive', [...everySignInScope, driveRead]);
+    expect(getConnectorOAuthProvider('google-drive')?.scopes).toEqual([
+      'openid',
+      'email',
+      'https://www.googleapis.com/auth/userinfo.email',
+      driveRead,
+    ]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      {
+        connectorId: 'google-drive',
+        dropped: ['profile', 'https://www.googleapis.com/auth/userinfo.profile'],
+      },
+      expect.stringContaining('above the documented ceiling'),
+    );
+
+    const contactsRead = 'https://www.googleapis.com/auth/contacts.readonly';
+    configure('google-contacts', [...everySignInScope, contactsRead]);
+    expect(getConnectorOAuthProvider('google-contacts')?.scopes).toEqual([
+      ...everySignInScope,
+      contactsRead,
+    ]);
   });
 
   it('requests Gmail draft access while excluding mailbox modification and full access', () => {

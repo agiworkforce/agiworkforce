@@ -234,6 +234,14 @@ describe('grants', () => {
     expect(sql).toMatch(/revoked_at is null/);
   });
 
+  it('erases the connected account name in the statement that flags revocation', async () => {
+    mockQuery.mockResolvedValue([{ connector_id: 'gmail' }]);
+
+    await expect(revokeConnectorOAuthGrant('user-1', 'gmail')).resolves.toBe(true);
+
+    expect(String(mockQuery.mock.calls[0]?.[0])).toMatch(/account_label = null/);
+  });
+
   it('summarises grants without exposing any credential material', async () => {
     mockQuery.mockResolvedValue([
       {
@@ -569,6 +577,7 @@ describe('atomic disconnect capture (modeled transaction ordering, not database 
     expect(mockTxQuery.mock.calls[0]?.[0]).toMatch(/order by id\s+for update/);
     expect(mockTxQuery.mock.calls[0]?.[1]).toEqual(['user-1', 'gmail']);
     expect(mockTxQuery.mock.calls[1]?.[0]).toContain('id = any($3::uuid[])');
+    expect(mockTxQuery.mock.calls[1]?.[0]).toMatch(/account_label = null/);
     expect(mockTxQuery.mock.calls[1]?.[1]).toEqual(['user-1', 'gmail', [row.id]]);
     expect(mockQuery).not.toHaveBeenCalled();
     expect(mockExecute).not.toHaveBeenCalled();

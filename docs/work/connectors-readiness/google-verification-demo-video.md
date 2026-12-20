@@ -105,10 +105,12 @@ shows an unverified app ("Google hasn't verified this app") is expected and must
 | `contacts.readonly`  | See and download your contacts                                                           | Sensitive     | 14, 15 |
 | `directory.readonly` | See and download your organization's Google Workspace directory                          | Sensitive     | 14, 16 |
 
-Every connector also asks for the sign-in scopes (`openid`, `userinfo.email`,
-`userinfo.profile`), Gmail included since 2026-12-20. Google shows them on its own sign-in page
-before the consent screen, and the app uses the email address to name the connected account.
-They are not sensitive and need no separate demonstration.
+Every connector also asks for the sign-in scopes `openid` and `userinfo.email`, and the app uses
+the email address to name the connected account. Contacts alone also asks for `userinfo.profile`,
+which its own-profile tool reads. The class Google gives these scopes is the console's to say;
+the compliance record marks it unknown. The three cuts recorded on 2026-12-19 and 2026-12-20
+were made while every connector still asked for `profile` and `userinfo.profile`, so their Gmail,
+Drive and Calendar consent screens list one permission more than a consent screen does now.
 
 ## Decided before recording
 
