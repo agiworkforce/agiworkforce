@@ -1453,25 +1453,13 @@ describe('selective connector offerings', () => {
     };
 
     expect(response.status).toBe(200);
-    // These are released but sign in through an app the founder registers,
-    // and none is configured here, so they are not offered.
+    // The Google connectors are released but sign in through a registered
+    // provider app, and none is configured here, so they are not offered.
     const needsProviderApp = new Set([
-      'asana',
-      'docusign',
-      'dropbox',
-      'github',
-      'github-mcp',
       'gmail',
       'google-calendar',
       'google-contacts',
       'google-drive',
-      'hubspot',
-      'microsoft-365',
-      'onedrive',
-      'outlook',
-      'sharepoint',
-      'slack',
-      'teams',
     ]);
     expect(body.available.sort()).toEqual(
       SELECTIVELY_RELEASED_CONNECTOR_IDS.filter((id) => !needsProviderApp.has(id)).sort(),

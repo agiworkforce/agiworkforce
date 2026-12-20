@@ -19,7 +19,7 @@ export const GITHUB_CONNECTOR_ID = 'github';
 /**
  * The connectors this deployment can connect right now: released, and with
  * whatever the provider needs in place. A connector that signs in through a
- * registered provider app (Google, Microsoft, Slack) is released in the
+ * registered provider app (the Google connectors today) is released in the
  * registry before that app exists in every deployment, so the registry alone
  * never says a connector can be connected.
  */
