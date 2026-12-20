@@ -18,6 +18,7 @@ import {
 } from '@agiworkforce/types';
 import { resolvePlanCreditAllowance } from '@/lib/billing/usage-credits';
 import { logger } from '@/lib/logger';
+import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
   getPlanFlagshipWeeklyUsageBudgetMicrousd,
   getPlanFlagshipWeeklyUsageCapMicrousd,
@@ -249,6 +250,52 @@ export async function getManagedUsageSummary(
   };
 }
 
+/**
+ * Runs the Free preview on a connection claimed for the summarised account.
+ * free_usage_admission_preview answers only for the account its connection is claimed for, and a
+ * service connection carries no claim (the support assistant's tools, the staff desk). For one,
+ * the read runs in a transaction of its own that binds the claim transaction-locally, so the
+ * claim ends with that read and no other statement on the pool ever runs under it. A connection
+ * that already carries a claim is never rebound: its own account is read on it as it is, and
+ * another account's preview is not asked at all, since the function refuses it.
+ */
+async function onFreePreviewConnection<T>(
+  db: DatabaseAdapter,
+  userId: string,
+  read: (previewDb: DatabaseAdapter) => Promise<T | null>,
+): Promise<T | null> {
+  let claimedFor: string | null;
+  try {
+    const [row] = await db.query<{ claimed_for: string | null }>(
+      'select public.current_app_user_id() as claimed_for',
+    );
+    // A pooled connection that once carried a claim reads an empty string, not null.
+    claimedFor = row?.claimed_for || null;
+  } catch {
+    // Unreadable is treated as claimed: binding a claim over one that is there would replace it.
+    return read(db);
+  }
+  if (claimedFor === userId) return read(db);
+  if (claimedFor !== null) {
+    logger.warn(
+      { userId },
+      'Free program stop not read: the connection is claimed for another account',
+    );
+    return null;
+  }
+  try {
+    return await createClaimedUserScopedDb(db, { userId, organizationId: null }).transaction(read);
+  } catch (error) {
+    // A caller's open transaction cannot hold a second one, and the claim is never bound on it:
+    // the caller's other statements would run under it.
+    logger.warn(
+      { error, userId },
+      'Free program stop not read: no connection could be claimed for the account',
+    );
+    return null;
+  }
+}
+
 async function readFreeProgramStop(
   db: DatabaseAdapter,
   userId: string,
@@ -265,11 +312,10 @@ async function readFreeProgramStop(
     ]),
   ];
   if (providers.length === 0) return null;
-  const stops = await Promise.all(
-    providers.map((provider) => previewFreeUsageStop(db, { userId, provider, feature: 'chat' })),
+  const stop = await onFreePreviewConnection(db, userId, (previewDb) =>
+    previewFreeUsageStop(previewDb, { userId, providers, feature: 'chat' }),
   );
-  if (stops.some((stop) => stop === null)) return null;
-  const stop = stops[0] as NonNullable<(typeof stops)[number]>;
+  if (!stop) return null;
   return {
     reason: stop.reason,
     message: freeUsageRefusalMessage(stop.reason, stop.resetAt, 'chat'),
