@@ -20,7 +20,10 @@ interface StoredDraft {
   attempted?: boolean;
 }
 
-const PREFIX = 'support-desk-draft:';
+// Under `agi.` so the account cleanup, which sweeps app-owned keys from this tab's
+// storage on sign-out and on a change of account, removes a draft the next person
+// to sign in here must not be shown.
+const PREFIX = 'agi.support-desk.draft.';
 
 function storageKey(ticketId: string, mode: DraftMode): string {
   return `${PREFIX}${ticketId}:${mode}`;
