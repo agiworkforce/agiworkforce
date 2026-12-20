@@ -44,6 +44,14 @@ interface EmailBlockProps {
   fenceIndex?: number | null;
 }
 
+/** Everyone the email reaches: the question before a send and the notice after it name them all. */
+function everyRecipient(draft: EmailDraft): string {
+  return [draft.to, draft.cc, draft.bcc]
+    .map((field) => field.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
 function sentTimeText(sentAt: string | null): string | null {
   if (!sentAt) return null;
   const date = new Date(sentAt);
@@ -202,10 +210,7 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
       focusPlaceholder(placeholder.field, placeholder.index, placeholder.text.length);
       return;
     }
-    const recipients = [draft.to, draft.cc, draft.bcc]
-      .map((field) => field.trim())
-      .filter(Boolean)
-      .join(', ');
+    const recipients = everyRecipient(draft);
     const snapshot = draft;
     const card = cardRef;
     const { send, accountLabel, connectorName } = capability;
@@ -367,10 +372,10 @@ export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockP
   const sendNotice = sent
     ? sentTime
       ? t('richBlock.sentNoticeAt', 'Sent to {{recipients}} on {{time}}.', {
-          recipients: draft.to.trim(),
+          recipients: everyRecipient(draft),
           time: sentTime,
         })
-      : t('richBlock.sentNotice', 'Sent to {{recipients}}.', { recipients: draft.to.trim() })
+      : t('richBlock.sentNotice', 'Sent to {{recipients}}.', { recipients: everyRecipient(draft) })
     : maybeSent
       ? t(
           'richBlock.sendMaybeSent',
