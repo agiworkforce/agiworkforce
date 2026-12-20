@@ -484,12 +484,23 @@ Open after landing, mobile:
   minute on hosted runners; it passed only while the recorder was slow to start (job
   156193694282 failed on it). 2c899e824b gives the first screen its own four minutes. It is
   statically checked, rides in the tail of the chain, and has its first real run there.
-- A follow-up sent after a document turn, before that turn's rows are pushed, is refused with 503
-  `user_message_persistence_failed`: the question names a parent the server has not stored. The
+- A question whose parent row the server does not hold is refused with 503
+  `user_message_persistence_failed` before any model request. The server saves a phone's Free
+  answer only through the sync push (it saves one itself only on its Free Auto path, which the
+  phone does not use), so a follow-up to a Free answer the push has not delivered meets it. The
   widest path is a follow-up queued during the answer, which `flushDeferredSend` releases while
-  the push is still running. Pull request 680 lands a guard that sends such a follow-up without
-  the server-save fields; the full fix, waiting for the parent's push and then sending them, is
-  still to do here. Not seen on a device: the device check used a typed question only.
+  the push is still running. Read from the code, not seen on a device.
+  - Pull request 680 lands a guard for a paid follow-up: it goes without the server-save fields
+    until the push has delivered the parent (MOBILE-CLOUD-TURN-HELD-FOR-PUSH-01).
+  - The sends that still meet the 503, a Free follow-up among them, are
+    MOBILE-UNPUSHED-PARENT-503-01; a device run of a Free follow-up queued during an answer
+    comes first.
+  - Opening a chat before its last turn is pushed moves the thread back
+    (MOBILE-REOPEN-BEFORE-PUSH-ORPHANS-TURN-01).
+  - The rule in `serverSavedTurn` for a question carrying inlined document text is unreachable:
+    a Cloud send uploads every attachment or stops, so its wire text never differs from what
+    was typed (MOBILE-DOC-TEXT-SAVE-RULE-DEAD-01). A turn with a document is saved by the
+    server like any other.
 - Pull request 709 carries four mobile rows to close once it lands, with a device run of the
   journey where a paid account sends before its plan loads, and of a refused first send, still
   owed:
