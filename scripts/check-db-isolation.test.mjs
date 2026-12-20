@@ -157,6 +157,76 @@ test('an unscoped read of a user-owned table over the owner connection fails', (
   assert.match(result.stderr, /no owner constraint/);
 });
 
+test('a conversation id alone does not scope a statement over a user-owned table', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_shares.sql`]: SHARES_MIGRATION,
+    'apps/web/lib/shares.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function listChatShares(conversationId: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id from shared_sessions where conversation_id = $1`, [conversationId]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
+  assert.match(result.stderr, /shared_sessions/);
+  assert.match(result.stderr, /no owner constraint/);
+});
+
+test('a conversation id beside an owner predicate still scopes the statement', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_shares.sql`]: SHARES_MIGRATION,
+    'apps/web/lib/shares.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function listChatShares(ownerId: string, conversationId: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(',
+      '    `select id from shared_sessions where owner_id = $1 and conversation_id = $2`,',
+      '    [ownerId, conversationId],',
+      '  );',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 0, `expected pass, got:\n${result.stderr}`);
+});
+
+const MESSAGES_RLS_MIGRATION = `create table if not exists public.web_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null,
+  content text not null
+);
+alter table public.web_messages enable row level security;
+`;
+
+test('a message statement is scoped by its conversation, the only owner path it has', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_messages.sql`]: MESSAGES_RLS_MIGRATION,
+    'apps/web/lib/messages.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function listMessages(conversationId: string) {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id from web_messages where conversation_id = $1`, [conversationId]);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 0, `expected pass, got:\n${result.stderr}`);
+});
+
+test('a message statement with no conversation predicate still fails', () => {
+  const result = runOnSandbox({
+    [`${NEON}/0001_messages.sql`]: MESSAGES_RLS_MIGRATION,
+    'apps/web/lib/messages.ts': [
+      "import { getNeonDb } from './db';",
+      'export async function listMessages() {',
+      '  const db = getNeonDb();',
+      '  return db.query(`select id from web_messages order by id`);',
+      '}',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 1, `expected failure, got:\n${result.stdout}`);
+  assert.match(result.stderr, /web_messages/);
+});
+
 test('SQL written in a single-quoted string is scanned, not just backticks', () => {
   const result = runOnSandbox({
     'apps/web/lib/shares.ts': [

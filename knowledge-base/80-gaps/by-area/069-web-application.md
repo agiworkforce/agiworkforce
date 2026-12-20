@@ -20,12 +20,12 @@ revision: "f51d16e747"
 
 ## GAP-AREA069-LW06
 
-**An expired shared conversation returns the global not-found page. The published-artifact page avoids the global not-found page for the same reason, because it misdescribes the cause to the recipient.**
+**An expired, revoked or missing shared conversation shows the share route's own not-found page ('Shared conversation unavailable'), not the global one, as the published-artifact page does with its own unavailable page.**
 
 - Kind: looks wrong in the code (read in the code; source: area page (code reading))
 - Features: AREA-069
 - Detail: Area 69. Web application
-- Evidence: apps/web/app/share/[token]/page.tsx:107-111 versus apps/web/app/shared-artifact/[token]/page.tsx:64-70 (comment and UnavailableArtifact)
+- Evidence: apps/web/app/share/[token]/not-found.tsx and apps/web/features/chat/components/share/ExpiredShareBanner.tsx; compare apps/web/app/shared-artifact/[token]/page.tsx (UnavailableArtifact)
 
 ## GAP-CAP-apps-and-install-14
 

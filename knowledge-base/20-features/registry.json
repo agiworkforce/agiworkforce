@@ -83052,7 +83052,7 @@
    ],
    "how_it_should_work": [
     "An invalid token, a missing or non-public share, or a share that is not found returns not-found.",
-    "An expired share shows an expired notice, and the copy step is refused with a 410 response.",
+    "An expired or revoked share shows the not-found page and the copy step is refused with a 404 response, the same as a missing link, so a link a legal hold keeps cannot be told from a deleted one.",
     "Copy step: a new conversation is created with the shared title and model. If the model is rejected, it retries without the model. Messages are copied in batches of 200. Messages longer than 100,000 characters are refused.",
     "If copying fails part way, the new conversation is deleted; if the delete fails, the user is told a partial copy may remain.",
     "Organisation-visible shares are read through the signed-in, row-security path, and show Shared by <name>.",

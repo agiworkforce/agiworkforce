@@ -179,7 +179,7 @@ From reading the code. Not a test result.
 | component | BulkConversationControls | `apps/web/features/settings/components/BulkConversationControls.tsx` | Archive all and Delete all rows, count lookup, confirmation, streaming guard. |
 | hook | useManagedChatList | `apps/web/features/settings/hooks/useManagedChatList.ts` | State machine for the archived and deleted lists, with workspace and session ownership checks. |
 | service | lifecycle-sql / deletion-policies | `apps/web/lib/resources/lifecycle-sql.ts` | Defines the recoverable window (30 days) used by list and restore SQL; policies in apps/web/lib/resources/deletion-policies.ts. |
-| service | shared-session-revocation | `apps/web/lib/services/shared-session-revocation.ts` | Deletes shared_sessions rows of deleted chats. |
+| service | shared-session-revocation | `apps/web/lib/services/shared-session-revocation.ts` | Expires the live share links of deleted chats; the nightly sweep later empties and removes them. |
 | job | purge-soft-deleted-resources cron | `apps/web/app/api/cron/purge-soft-deleted-resources/route.ts` | Daily hard delete after the window; off unless SOFT_DELETED_RESOURCE_PURGE_ENABLED is true. Schedule in vercel.json:86-87. |
 | table | web_conversations | `apps/web/lib/resources/deletion-policies.ts` | Holds deleted_at and archived columns; children web_messages and web_artifacts cascade. |
 | service | mobile archived-chats service | `apps/mobile/src/features/archived-chats/service.ts` | Mobile calls to list, restore, delete and bulk endpoints. |
@@ -280,7 +280,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Share a chat and note the URL.
   2. Delete all chats.
   3. Open the URL signed out.
-  - Expected: The link no longer shows the chat; shared_sessions row gone.
+  - Expected: The link no longer shows the chat; its shared_sessions row is expired at once, and the nightly sweep later empties and removes it.
 - **Window expiry**
   1. Set a test row's deleted_at to 31 days ago.
   2. Call restore.
