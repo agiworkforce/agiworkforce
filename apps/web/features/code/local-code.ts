@@ -1,6 +1,7 @@
 import { translateUiPlural } from '@agiworkforce/ui';
 import {
   approvedRootId,
+  DesktopRuntimeError,
   DEVELOPER_AGENT_MODES,
   isSshEnvironmentId,
   DEVELOPER_FILE_CHANGE_LABELS,
@@ -24,10 +25,15 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import type { DeveloperMessage, ThreadStatus } from '@agiworkforce/types/protocol';
 import {
+  canAccessModelForSubscriptionTier,
   canUseBillingPlanCapability,
   CLOUD_CODE_DEFAULT_TURN_MODE,
+  getAutoRoutingProfileTiers,
   getBillingPlanPricing,
+  getDefaultAutoRoutingProfile,
   getModelMetadataById,
+  getNextUpgradeTier,
+  isAutoModeModelId,
   PRODUCT_NAMES,
   providerLabels,
   resolveEffectiveModelPricing,
@@ -42,6 +48,7 @@ import {
   type ShortcutChord,
 } from '@agiworkforce/unified-chat';
 import { getModelMetadata } from '@shared/config/llm';
+import { toUserMessage } from '@/lib/user-error-message';
 import type { CodeTranscriptItem } from '@agiworkforce/cloud-contracts';
 
 export const LOCAL_REVIEW_COMMAND: CloudCodeGoalCommand = '/review';
@@ -113,6 +120,8 @@ export const LOCAL_CODE_COPY = {
   modelNeedsSetup: (model: string, provider: string): string =>
     `${model} cannot run on this machine yet: ${provider} needs a sign-in first.`,
   modelNotInPlan: (model: string): string => `${model} is not included in your plan.`,
+  modelNotOffered: (model: string): string =>
+    `${model} is not available in coding sessions on your plan. Choose another model.`,
   cloudModelsFromPlan: (plan: string): string =>
     `Cloud models in sessions on this computer are included from the ${plan} plan.`,
   cloudModelsNotInPlan: 'Your plan does not include cloud models in sessions on this computer.',
@@ -293,6 +302,7 @@ export const LOCAL_CODE_COPY = {
   reasoningDefault: 'Default',
   approvalFolder: 'Folder',
   approvalIrreversible: 'Cannot be undone',
+  approvalConfirmHere: `Confirm this in the ${PRODUCT_NAMES.desktop} dialog. The agent waits until you answer it there.`,
   approvalMore: (count: number): string =>
     count === 1 ? '1 more approval is waiting.' : `${count} more approvals are waiting.`,
   alwaysAllowTitle: 'Always allow this command?',
@@ -544,6 +554,13 @@ export interface LocalQueuedMessage {
  */
 export function localModelLabel(modelId: string | null): string | null {
   if (!modelId) return null;
+  if (isAutoModeModelId(modelId)) {
+    return (
+      [getDefaultAutoRoutingProfile(), ...getAutoRoutingProfileTiers()].find(
+        (profile) => profile.id === modelId,
+      )?.label ?? modelId
+    );
+  }
   return getModelMetadata(modelId)?.name ?? modelId;
 }
 
@@ -642,7 +659,7 @@ export function localTurnFailureSentence(
     return 'This account has reached a usage limit its plan sets. Open Usage to see when it resets, then send it again.';
   }
   if (failure.code === 'provider_unavailable' && provider) {
-    return `${provider} could not be reached from this computer.`;
+    return `${provider} could not be reached from this computer. If it runs on this computer, start it; or choose another model for this session.`;
   }
   if (failure.code === 'stream_interrupted') {
     return provider
@@ -668,6 +685,22 @@ export function localTurnFailureSentence(
     return 'The turn ran too long and was stopped.';
   }
   return failure.message;
+}
+
+/**
+ * What a refused coding-runtime request says to the person. When the runtime
+ * named the kind of failure, it is said the way a failed turn is, with what to
+ * do about it; otherwise the runtime's own sentence is kept.
+ */
+export function localRuntimeFailureMessage(
+  cause: unknown,
+  fallback: string,
+  program = LOCAL_CLI_PROGRAM,
+): string {
+  if (cause instanceof DesktopRuntimeError && cause.failure) {
+    return localTurnFailureSentence(cause.failure, program);
+  }
+  return toUserMessage(cause, fallback);
 }
 
 /**
@@ -762,7 +795,9 @@ export function withPlanModelVerdicts(
   runtime: DeveloperRuntimeModels | null,
   planTier: string | null | undefined,
 ): DeveloperRuntimeModels | null {
-  if (runtime === null || managedLocalModelsIncluded(planTier)) return runtime;
+  if (runtime === null) return runtime;
+  runtime = withUpgradesOnSale(runtime, planTier);
+  if (managedLocalModelsIncluded(planTier)) return runtime;
   const onAccount = (model: DeveloperRuntimeModels['models'][number]) =>
     !model.local && isManagedAccountRoute(model.provider);
   const accountDefault =
@@ -781,6 +816,52 @@ export function withPlanModelVerdicts(
         : model,
     ),
     defaultModelId: accountDefault ? null : runtime.defaultModelId,
+  };
+}
+
+/**
+ * Whether a plan the account could move to by itself includes this model in a
+ * session on this computer. An organization or contract plan has no such plan
+ * (`getNextUpgradeTier` is null for it), and a model no plan on sale includes
+ * has none either: in both cases an Upgrade offer would sell nothing.
+ */
+export function localModelUpgradeOnSale(
+  modelId: string,
+  planTier: string | null | undefined,
+): boolean {
+  const next = getNextUpgradeTier(planTier);
+  if (next === null) return false;
+  const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
+  return ladder
+    .slice(ladder.indexOf(next))
+    .some(
+      (plan) =>
+        canUseBillingPlanCapability(plan, MANAGED_LOCAL_MODELS_CAPABILITY) &&
+        canAccessModelForSubscriptionTier(modelId, plan),
+    );
+}
+
+/**
+ * The CLI says "upgrade" for every model its plan check refuses. With the
+ * account's plan known, that offer stays only where an upgrade on sale
+ * includes the model; elsewhere the model is said to be unavailable, with no
+ * offer. An unknown plan keeps the CLI's verdict.
+ */
+function withUpgradesOnSale(
+  runtime: DeveloperRuntimeModels,
+  planTier: string | null | undefined,
+): DeveloperRuntimeModels {
+  if (planTier === null || planTier === undefined || planTier === '') return runtime;
+  const offersNothing = (model: DeveloperRuntimeModels['hostModels'][number]) =>
+    model.unreachable?.action === 'upgrade_plan' && !localModelUpgradeOnSale(model.id, planTier);
+  if (!runtime.hostModels.some(offersNothing)) return runtime;
+  return {
+    ...runtime,
+    hostModels: runtime.hostModels.map((model) =>
+      offersNothing(model) && model.unreachable
+        ? { ...model, unreachable: { ...model.unreachable, action: 'none' } }
+        : model,
+    ),
   };
 }
 
@@ -879,6 +960,8 @@ export interface LocalProviderSetup {
   label: string;
   count: number;
   offer: LocalFailureAction;
+  /** `plan` when the account's plan is what keeps these models out, `setup` when this machine is. */
+  reason: 'plan' | 'setup';
 }
 
 const EVIDENCE_ORDER: Record<LocalModelChoice['evidence'], number> = {
@@ -898,6 +981,8 @@ export const LOCAL_MODEL_EVIDENCE_LABELS: Record<LocalModelChoice['evidence'], s
 export const LOCAL_MODEL_SETUP_HEADING = 'Needs setup on this machine';
 
 export const LOCAL_MODEL_UPGRADE_HEADING = 'Not in your plan';
+
+export const LOCAL_MODEL_NOT_OFFERED_HEADING = 'Not available in coding sessions';
 
 export const LOCAL_MODELS_HELP_ARTICLE = 'local-mode';
 
@@ -919,6 +1004,15 @@ export function localModelChoices(
   planTier: string | null | undefined = null,
 ): LocalModelChoice[] {
   const byId = new Map<string, LocalModelChoice>();
+
+  const accountAuto = localAccountAutoModel(runtime, planTier);
+  if (accountAuto !== null) {
+    byId.set(accountAuto, {
+      id: accountAuto,
+      label: localModelLabel(accountAuto) ?? accountAuto,
+      evidence: 'reachable',
+    });
+  }
 
   if (runtime !== null && runtime.hostModels.length > 0) {
     for (const model of runtime.hostModels) {
@@ -960,34 +1054,75 @@ export function localModelChoices(
   return [...byId.values()].sort((a, b) => EVIDENCE_ORDER[a.evidence] - EVIDENCE_ORDER[b.evidence]);
 }
 
+/**
+ * The account's own Auto route, offered when the runtime is signed in to the
+ * account and can reach at least one of the account's models on this plan. It
+ * is what the runtime itself starts a signed-in session on when none is named,
+ * and it routes each turn among the models the plan includes, by cost.
+ */
+export function localAccountAutoModel(
+  runtime: DeveloperRuntimeModels | null,
+  planTier: string | null | undefined,
+): string | null {
+  if (runtime === null || !runtime.managedSignedIn || !managedLocalModelsIncluded(planTier)) {
+    return null;
+  }
+  const reachable = runtime.hostModels.some(
+    (model) => model.reachable && model.trustMode === 'managed',
+  );
+  return reachable ? getDefaultAutoRoutingProfile().id : null;
+}
+
+/** The boundary a turn on this model would cross, or null when the host does not say. */
+export function localModelTrustMode(
+  runtime: DeveloperRuntimeModels | null,
+  modelId: string,
+): LocalDeveloperSession['trustMode'] | null {
+  const host = runtime?.hostModels.find((model) => model.id === modelId);
+  if (host !== undefined) return host.trustMode;
+  if (runtime?.managedSignedIn === true && isAutoModeModelId(modelId)) return 'managed';
+  if (runtime?.models.some((model) => model.id === modelId && model.local)) return 'local';
+  return null;
+}
+
 /** The routes the host cannot reach, one row each, most models first. */
 export function localProviderSetups(
   runtime: DeveloperRuntimeModels | null,
   program = LOCAL_CLI_PROGRAM,
 ): LocalProviderSetup[] {
-  const byProvider = new Map<string, LocalProviderSetup>();
+  const byRoute = new Map<string, LocalProviderSetup>();
 
   for (const model of runtime?.hostModels ?? []) {
     if (model.reachable || model.unreachable === null) continue;
     const provider = model.unreachable.provider ?? model.provider;
-    const existing = byProvider.get(provider);
+    const reason = model.unreachable.code === 'plan_excludes_model' ? 'plan' : 'setup';
+    const offer = localOfferFor(model.unreachable.action, provider, false, program);
+    const key = setupKey(provider, reason, offer);
+    const existing = byRoute.get(key);
     if (existing !== undefined) {
       existing.count += 1;
       continue;
     }
-    byProvider.set(provider, {
+    byRoute.set(key, {
       provider,
       label: isManagedAccountRoute(provider)
         ? LOCAL_CODE_COPY.cloudModels
-        : (localProviderLabel(getModelMetadata(model.id)?.provider ?? null) ?? provider),
+        : (localProviderLabel(getModelMetadata(model.id)?.provider ?? provider) ?? provider),
       count: 1,
-      offer: localOfferFor(model.unreachable.action, provider, false, program),
+      offer,
+      reason,
     });
   }
 
-  return [...byProvider.values()].sort(
-    (a, b) => b.count - a.count || a.label.localeCompare(b.label),
-  );
+  return [...byRoute.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+function setupKey(
+  provider: string,
+  reason: LocalProviderSetup['reason'],
+  offer: LocalFailureAction,
+): string {
+  return JSON.stringify([provider, reason, offer?.kind ?? null]);
 }
 
 /** The route a model needs before it can run, or null when it can run now. */
@@ -1000,7 +1135,17 @@ export function localModelSetup(
   const host = (runtime?.hostModels ?? []).find((model) => model.id === modelId);
   if (host === undefined || host.reachable || host.unreachable === null) return null;
   const provider = host.unreachable.provider ?? host.provider;
-  return localProviderSetups(runtime, program).find((setup) => setup.provider === provider) ?? null;
+  const reason = host.unreachable.code === 'plan_excludes_model' ? 'plan' : 'setup';
+  const key = setupKey(
+    provider,
+    reason,
+    localOfferFor(host.unreachable.action, provider, false, program),
+  );
+  return (
+    localProviderSetups(runtime, program).find(
+      (setup) => setupKey(setup.provider, setup.reason, setup.offer) === key,
+    ) ?? null
+  );
 }
 
 const TOP_QUALITY_TIER = 'best';
@@ -1019,9 +1164,12 @@ function isTopTier(modelId: string): boolean {
 /**
  * The model a session started here begins on. A top-tier route is never the
  * silent choice, so the folder's own history comes first, then the host's
- * default while it is not top tier, then the cheapest route on offer. A model
- * the catalog does not price is one this machine runs itself, and costs nothing
- * to call.
+ * default while it is not top tier. A signed-in account whose plan runs its
+ * models here starts on the account's Auto route, as the runtime itself does
+ * when no model is named, rather than on whichever local model is cheapest:
+ * a model installed on this machine is listed whether or not it can hold a
+ * coding turn. Otherwise the cheapest route on offer; a model the catalog does
+ * not price is one this machine runs itself, and costs nothing to call.
  */
 export function startingModelId(
   runtime: DeveloperRuntimeModels | null,
@@ -1049,6 +1197,9 @@ function startingModelAmong(
     (choice) => choice.id === configured && choice.evidence !== 'configured',
   );
   if (configured && vouchedFor && !isTopTier(configured)) return configured;
+
+  const accountAuto = choices.find((choice) => isAutoModeModelId(choice.id));
+  if (accountAuto) return accountAuto.id;
 
   return choices.reduce((cheapest, choice) =>
     offeredCost(choice.id) < offeredCost(cheapest.id) ? choice : cheapest,
@@ -1094,11 +1245,13 @@ export function localSessionModels(
   planTier: string | null | undefined = null,
 ): LocalSessionModels {
   const choices = localModelChoices(runtime, sessions, planTier);
-  const trustOf = new Map((runtime?.hostModels ?? []).map((model) => [model.id, model.trustMode]));
   const here: LocalModelChoice[] = [];
   const elsewhere: LocalModelChoice[] = [];
   for (const choice of choices) {
-    const trust = trustOf.get(choice.id);
+    const trust =
+      runtime?.hostModels.find((model) => model.id === choice.id)?.trustMode ??
+      (isAutoModeModelId(choice.id) ? localModelTrustMode(runtime, choice.id) : null) ??
+      undefined;
     if (trustMode === 'unknown' || trust === undefined || trust === trustMode) here.push(choice);
     else elsewhere.push(choice);
   }

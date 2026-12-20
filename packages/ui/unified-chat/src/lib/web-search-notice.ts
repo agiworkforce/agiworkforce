@@ -8,6 +8,11 @@ export interface WebSearchNoticeTurn {
   webSearchAskedInText: boolean;
   producedNoVisibleOutput: boolean;
   rendersResearchPlan: boolean;
+  /**
+   * The turn shows a Work plan card. Its text proposes the steps the run will
+   * take, so nothing has been answered yet that a search could have grounded.
+   */
+  rendersWorkPlan: boolean;
   hasStreamError: boolean;
   /**
    * The turn failed before or while answering: a refused request, an HTTP
@@ -28,7 +33,7 @@ export function webSearchNoticeFor(turn: WebSearchNoticeTurn): WebSearchNotice |
   if (turn.isUser || turn.streaming || turn.awaitingApproval) return null;
   if (!turn.webSearchRequested) return null;
   if (turn.producedNoVisibleOutput) return null;
-  if (turn.rendersResearchPlan) return null;
+  if (turn.rendersResearchPlan || turn.rendersWorkPlan) return null;
   if (turn.hasStreamError || turn.turnFailed) return null;
   if (turn.declinedSearch) return null;
   if (!turn.webSearchAskedInText) return null;
