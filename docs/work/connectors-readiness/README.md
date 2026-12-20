@@ -127,7 +127,9 @@ dev account, the in-app browser.
 1. Submission to Google waits on more than the founder's go. The
    [compliance record](../../compliance/connector-oauth-verification.md) marks these before
    submission: N1 (four Gmail tools and the Gmail trigger call the Gmail REST API directly), N2
-   (confirm in the console that the OAuth client was created as an agent client), N3 with decision
+   (read in the console on 2026-12-20: the OAuth client in use is not marked as an agent client;
+   the console lets the setting be ticked on it, which waits until N1 is closed because the effect
+   on the direct REST calls is unknown), N3 with decision
    D2 (Gmail content kept in chats after disconnect), and the privacy wording in
    agiworkforce/agiworkforce#715 merged and deployed. Since 2026-12-20 the app asks Google for
    less (sign-in and the email only; the profile for Contacts alone), so the third recording's
