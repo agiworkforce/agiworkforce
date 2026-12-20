@@ -623,6 +623,7 @@ import { toolApprovalLabel } from '@/lib/tool-copy';
 import { bindMcpTask, saveMcpAppPayload } from '@/lib/connectors/mcp-state-store';
 import {
   MCP_SKILLS_NOTICE_MARKER,
+  listedMcpSkillHandles,
   MCP_SKILL_LOAD_FAILURES,
   loadMcpSkill,
   mcpSkillHandle,
@@ -2938,6 +2939,15 @@ export async function switchedOffToolResult(
  * and always as untrusted content: it arms the injection check and grants
  * nothing.
  */
+const SERVER_SKILL_ARGUMENTS: ReadonlySet<string> = new Set(['action', 'name', 'path']);
+
+function serverSkillCallIsBounded(args: Record<string, unknown>): boolean {
+  if (Object.keys(args).some((key) => !SERVER_SKILL_ARGUMENTS.has(key))) return false;
+  if (typeof args['name'] !== 'string') return false;
+  if (args['action'] === 'load') return args['path'] === undefined;
+  return args['action'] === 'read' && typeof args['path'] === 'string';
+}
+
 async function loadPublishedMcpSkill(
   toolCall: PendingToolCall,
   target: { connectorId: string; skillName: string },
@@ -2948,11 +2958,25 @@ async function loadPublishedMcpSkill(
   const offeredConnector = [...availableTools].some(
     (name) => parseQualifiedToolName(name)?.serverId === target.connectorId,
   );
-  // Only a turn offered the listing loads a server skill: a scheduled or
-  // cloud-agent run that never saw one cannot load a guessed handle.
-  if (!userId || !offeredConnector || executionContext.serverSkillsOffered !== true) {
+  // Only a skill this turn's listing names is loaded: a scheduled or
+  // cloud-agent run that never saw one, or a resumed turn that no longer
+  // carries it, cannot load a guessed handle.
+  const handle = mcpSkillHandle(target.connectorId, target.skillName);
+  if (!userId || !offeredConnector || executionContext.offeredServerSkills?.has(handle) !== true) {
     return {
       content: `No skill named ${mcpSkillHandle(target.connectorId, target.skillName)} is available in this chat.`,
+      isError: true,
+    };
+  }
+  // The request to the server carries nothing the model chose but a listed
+  // name and, for a read, a file the entry lists: any other argument refuses
+  // the call before the server is reached.
+  if (!serverSkillCallIsBounded(toolCall.args)) {
+    return {
+      content:
+        'A connected server' +
+        "'" +
+        's skill is loaded with action=load and its exact name, or a file of it read with action=read, name and path; nothing else is sent to the server.',
       isError: true,
     };
   }
@@ -3130,8 +3154,8 @@ async function runMcpTool(
     connectorReadLevel?: (connectorId: string) => 'allow' | 'ask' | 'deny';
     /** Called once a server-published skill is loaded into the run. */
     noteServerSkillLoaded?: () => void;
-    /** The turn was offered the servers' skill listing (and so counts it as outside content). */
-    serverSkillsOffered?: boolean;
+    /** The server skill handles this turn's listing names; a load or read takes no other. */
+    offeredServerSkills?: ReadonlySet<string>;
     officeAttachments?: readonly TurnAttachment[];
     earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
@@ -5087,6 +5111,17 @@ export async function* runToolLoop(
   );
   // The servers' listing is outside content for the whole turn, resumes included.
   if (toldAboutServerSkills) processed.untrustedContextPresent = true;
+  // What the listing in this turn's skill tool names; a resumed turn rebuilt
+  // without it names nothing, so it loads no server skill.
+  const offeredServerSkills = toldAboutServerSkills
+    ? listedMcpSkillHandles(
+        (processed.llmRequest.tools ?? [])
+          .filter((tool) => functionToolName(tool) === SKILL_TOOL_NAME)
+          .map((tool) => (tool as { function?: { description?: unknown } }).function?.description)
+          .filter((description): description is string => typeof description === 'string')
+          .join('\n'),
+      )
+    : new Set<string>();
   if (
     toldAboutServerSkills &&
     !(processed.llmRequest.tools ?? []).some((tool) => functionToolName(tool) === SKILL_TOOL_NAME)
@@ -7482,7 +7517,7 @@ export async function* runToolLoop(
               noteServerSkillLoaded: () => {
                 actingOnServerSkill = true;
               },
-              serverSkillsOffered: toldAboutServerSkills,
+              offeredServerSkills,
               healthSpaceProjectId: processed.healthSpaceProjectId ?? null,
               latestUserMessage: lastUserTurnText(processed.chatRequest?.messages),
               webSearchRequired: processed.searchRequirement?.required === true,

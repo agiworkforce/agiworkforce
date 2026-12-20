@@ -88,6 +88,23 @@ prompt. A page fetch counts as shown only when its address came from the person'
 own messages, a structured search-result list or an address they approved in the
 run; text a page, a tool or an event wrote adds none (`turn-trust-context.ts`).
 
+**Skills a connected MCP server publishes.** A turn offered a server's skill
+listing (fenced in the `skill` tool's description, never a system message) counts
+as carrying outside content from the start, and a loaded body or file counts as
+outside content for the rest of the turn (`untrustedContent: true` on the result,
+noted by `turnTrust.noteToolResult`). One read is exempt from the injection
+check's outside-content legs: the load itself (`skills/get` and the
+`resources/read` of files the entry lists, `connectorReadLevel` in `tool-loop.ts`).
+It takes the verdict the gate gives the connector's tools with those legs left
+out, so a blocked read refuses it, a custom connector needs a saved allow on its
+tools, and a per-tool ask holds it. The exemption is safe because the channel is
+bounded: the request carries nothing the model chose except a choice among entries
+the same server published, a handle the turn's listing names (matching
+`mcp__<connector>__<name>`) and, for a read, a file the entry lists; any other
+argument, an unlisted name, or a turn without the listing is refused before the
+server is reached. Nothing else is exempt: every other tool of the same connector,
+on the same turn, gets the outside-content legs in full.
+
 Ranks 2 to 5 decide every device step on a turn that drives the user's cloud
 computer (the agent home, `lib/device-steps/cloud-host-steps.ts`), so none of
 them reaches rank 6, which trusts a paired device's own grant. Commands, file

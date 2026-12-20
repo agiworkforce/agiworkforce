@@ -130,9 +130,10 @@ Read 2026-12-19; these pages are the only authority.
   outside content from the start (`untrustedContextPresent`), so the injection check's ranks apply
   to every call after it. This happens on the initial chat turn; the pointer rides in the request,
   so the durable and request-scoped transports carry it, and a turn resumed from a checkpoint that
-  holds it stays untrusted and keeps the skill tool (without the listing). Only a turn offered the
-  listing loads a server skill: scheduled and agent-started runs are never shown one and a guessed
-  handle is refused there.
+  holds it stays untrusted and keeps the skill tool (without the listing). A load or file read
+  takes only a handle this turn's listing names, with no argument beyond action, name and (for a
+  read) a listed path; anything else, and any run that was not offered the listing (scheduled,
+  agent-started, or a resume rebuilt without it), is refused before the server is reached.
 - **Progressive disclosure.** Level 1 is the listing in the skill tool; level 2 is `skill` `load` with the handle
   `mcp__<connector>__<name>`; level 3 is `skill` `read` of a file the body points at. No second
   skills system: the existing skill tool, `executeSkillToolWithFiles` and its fences do the work,
