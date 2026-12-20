@@ -149,11 +149,32 @@ export function isMessengerAvailable(): boolean {
   return available;
 }
 
+const beforeAccountForgotten = new Set<() => void>();
+
+/**
+ * Runs `note` just before the account is forgotten, while what the leaving account showed is
+ * still in the page. A component keyed on the account is rebuilt by that change; it uses this
+ * to note where keyboard focus sat, so the one that replaces it can take focus back.
+ */
+export function onBeforeMessengerAccountForgotten(note: () => void): () => void {
+  beforeAccountForgotten.add(note);
+  return () => {
+    beforeAccountForgotten.delete(note);
+  };
+}
+
 /**
  * Closes the messenger and forgets the conversation it showed. The account cleanup calls
  * this when the signed-in account changes, so the next account starts from the first view.
  */
 export function forgetSupportMessengerAccount(): void {
+  for (const note of beforeAccountForgotten) {
+    try {
+      note();
+    } catch {
+      // Where focus goes is a courtesy; forgetting the account must still happen.
+    }
+  }
   accountEpoch += 1;
   state = INITIAL;
   try {
@@ -184,6 +205,7 @@ export function resetMessengerStateForTests(): void {
   accountEpoch = 0;
   state = INITIAL;
   listeners.clear();
+  beforeAccountForgotten.clear();
   try {
     window.sessionStorage.removeItem(STORAGE_KEY);
   } catch {

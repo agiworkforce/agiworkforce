@@ -31,6 +31,19 @@ function listOf(id: string, title: string): Response {
   return jsonResponse({ conversations: [summaryOf(id, title)], nextCursor: null });
 }
 
+function answerEveryList(): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/support/conversations') && !url.includes('/conversations/')) {
+        return Promise.resolve(listOf('conv-a', 'Refund for a duplicate charge'));
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    }),
+  );
+}
+
 describe('SupportConversationsPanel', () => {
   beforeEach(() => {
     resetMessengerStateForTests();
@@ -83,5 +96,49 @@ describe('SupportConversationsPanel', () => {
     expect(
       screen.queryByRole('button', { name: /refund for a duplicate charge/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps keyboard focus on the same button when the account changes', async () => {
+    answerEveryList();
+    render(<SupportConversationsPanel />);
+    await screen.findByRole('button', { name: /refund for a duplicate charge/i });
+    screen.getByRole('button', { name: 'Report an accessibility barrier' }).focus();
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Report an accessibility barrier' }),
+    );
+  });
+
+  it('moves focus from a conversation of the account that left to the first button of the new list', async () => {
+    answerEveryList();
+    render(<SupportConversationsPanel />);
+    (await screen.findByRole('button', { name: /refund for a duplicate charge/i })).focus();
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /message support/i }));
+  });
+
+  it('leaves focus where it is when the account changes and focus is outside the list', async () => {
+    answerEveryList();
+    const elsewhere = document.createElement('button');
+    elsewhere.textContent = 'Elsewhere';
+    document.body.append(elsewhere);
+    render(<SupportConversationsPanel />);
+    await screen.findByRole('button', { name: /refund for a duplicate charge/i });
+    elsewhere.focus();
+
+    act(() => {
+      forgetSupportMessengerAccount();
+    });
+
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
   });
 });
