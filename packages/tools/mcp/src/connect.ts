@@ -17,6 +17,7 @@ import {
 import { createPinnedFetch } from './pinned-fetch';
 import {
   cancelTask,
+  createTaskAwareToolCaller,
   getTask,
   MCP_TASKS_EXTENSION_ID,
   parseCreateTaskResult,
@@ -526,18 +527,19 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
   const safeServerName = toSafeServerName(serverName);
 
   const transport = resolveMcpTransport(config, resolveEgressPolicy(params.egressPolicy));
+  const clientCapabilities = {
+    ...params.clientOptions?.capabilities,
+    ...(params.interactive ? { elicitation: INTERACTIVE_ELICITATION_CAPABILITY } : {}),
+    extensions: {
+      ...params.clientOptions?.capabilities?.extensions,
+      [MCP_TASKS_EXTENSION_ID]: {},
+    },
+  };
   const client = new Client(
     { name: CLIENT_NAME, version: CLIENT_VERSION },
     {
       ...params.clientOptions,
-      capabilities: {
-        ...params.clientOptions?.capabilities,
-        ...(params.interactive ? { elicitation: INTERACTIVE_ELICITATION_CAPABILITY } : {}),
-        extensions: {
-          ...params.clientOptions?.capabilities?.extensions,
-          [MCP_TASKS_EXTENSION_ID]: {},
-        },
-      },
+      capabilities: clientCapabilities,
       versionNegotiation: VERSION_NEGOTIATION,
       ...(params.cache?.store ? { responseCacheStore: params.cache.store } : {}),
       ...(params.cache ? { cachePartition: params.cache.partition } : {}),
@@ -831,6 +833,15 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
       }
     : undefined;
 
+  // A server that declares Tasks may answer tools/call with a task, which the
+  // SDK client cannot decode; such calls take the host-owned path.
+  const callToolWithTasks = tasksSupported
+    ? createTaskAwareToolCaller(client, {
+        clientInfo: { name: CLIENT_NAME, version: CLIENT_VERSION },
+        clientCapabilities: clientCapabilities as Record<string, unknown>,
+      })
+    : undefined;
+
   const taskOperations: McpTaskOperations | undefined = tasksSupported
     ? {
         get: (taskId, options) =>
@@ -863,20 +874,37 @@ export async function connectMcpServer(params: ConnectMcpServerParams): Promise<
       const app = tools.find((tool) => tool.toolName === name)?.app;
       let res: Awaited<ReturnType<Client['callTool']>>;
       try {
-        res = await client.callTool(
-          {
-            name,
-            arguments: args,
-            ...(options?.inputResponses ? { inputResponses: options.inputResponses } : {}),
-            ...(options?.requestState ? { requestState: options.requestState } : {}),
-          },
-          options
-            ? {
-                ...(options.signal ? { signal: options.signal } : {}),
-                ...(options.allowInputRequired ? { allowInputRequired: true } : {}),
-              }
-            : undefined,
-        );
+        if (callToolWithTasks) {
+          const raw = await callToolWithTasks(
+            {
+              name,
+              arguments: args,
+              ...(options?.inputResponses ? { inputResponses: options.inputResponses } : {}),
+              ...(options?.requestState ? { requestState: options.requestState } : {}),
+            },
+            options?.signal ? { signal: options.signal } : undefined,
+          );
+          const task = parseCreateTaskResult(raw);
+          if (task) return { ...(app ? { app } : {}), task, content: [] };
+          const { resultType, ...rest } = raw;
+          res = (resultType === 'input_required' ? raw : rest) as Awaited<
+            ReturnType<Client['callTool']>
+          >;
+        } else
+          res = await client.callTool(
+            {
+              name,
+              arguments: args,
+              ...(options?.inputResponses ? { inputResponses: options.inputResponses } : {}),
+              ...(options?.requestState ? { requestState: options.requestState } : {}),
+            },
+            options
+              ? {
+                  ...(options.signal ? { signal: options.signal } : {}),
+                  ...(options.allowInputRequired ? { allowInputRequired: true } : {}),
+                }
+              : undefined,
+          );
       } catch (err) {
         if (!(err instanceof ProtocolError)) {
           throw fenceThrownMcpError(err, serverName, 'call_tool', name);
