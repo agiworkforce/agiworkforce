@@ -61,27 +61,50 @@ founder-action entry named.
   and whether it can attach files or read attachments, was not established `[unknown]`.
 - **Tracked.** `CONNECTOR-GMAIL-DIRECT-REST-01`.
 
-### N2. The Google OAuth client must be a new client marked as an agent (before submission)
+### N2. The Google OAuth client in use is not marked as an agent client (before submission)
 
-- **Today.** On 2026-12-07 no such client existed, and the runbook before that revision told the
-  founder to create a plain Web application client. By 2026-12-19 a Web application client was in
-  use: the four Google connectors completed consent through it (`audit/registers/known-flaws.md`,
-  `CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01`). Whether it was created with "Use this client for an
-  AI-powered agent" ticked was not established `[unknown]`; checking it is still open
-  (`docs/work/connectors-readiness/README.md`, "Next, in order", step 2). Our broker sends whatever pair is in
-  `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET`
-  `[code: apps/web/lib/connectors/oauth-registry.ts:115-135]`, so the fix is a console action, not
-  code.
-- **Vendor.** Google's credentials page says to tick "Use this client for an AI-powered agent" for an
-  agent, that the setting cannot be changed after the client is created, and to keep agent and
-  ordinary clients separate
-  `[source: https://developers.google.com/workspace/guides/create-credentials, read 2026-12-07]`.
-  The MCP setup page says a client without it gets a generic invalid token error and suggests an
-  existing client can be updated
-  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2026-12-07]`.
-  The two pages disagree; create a new client.
-- **Not established.** Whether the four REST tools in N1 keep working with a token from an agent
-  client `[unknown]`.
+- **Today.** Established on 2026-12-20: the client in use is not marked as an agent client. The
+  Google Auth Platform, Clients page of the project "AGI Workforce Connectors", read without
+  changing anything on 2026-12-20 (console reading reported by the lead), shows one OAuth client:
+  "AGI Workforce web", type Web application, created 2026-09-29. Its "Use this client for an
+  AI-powered agent" checkbox is not ticked, and the control is enabled, so the console offers to
+  change it on this existing client. Its three authorized redirect URIs are all the connector
+  callback path `/api/connectors/oauth/callback` (the production host and localhost ports 3000 and
+  3001), so it serves connectors only, not ordinary sign-in. Through this unmarked client the four
+  Google connectors completed consent (`audit/registers/known-flaws.md`,
+  `CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01`), and on 2026-12-19 and 2026-12-20 reads and a Gmail
+  draft ran through the connectors (lead's report;
+  `docs/work/connectors-readiness/google-verification-demo-video.md`, "Recorded on 2026-12-19",
+  "Second recording"); the invalid token error the MCP setup page describes for an unmarked client
+  was not observed. Our broker sends whatever pair is in `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and
+  `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET` `[code: apps/web/lib/connectors/oauth-registry.ts:115-135]`,
+  so the fix is a console action, not code.
+- **Vendor.** Google's credentials page says the setting is optional, that it cannot be changed
+  once the client exists ("can't change this setting after you create the client"), and to create
+  separate clients when an app has both agent and ordinary features; it says nothing of clients
+  created before the setting existed
+  `[source: https://developers.google.com/workspace/guides/create-credentials, read 2026-12-20]`.
+  The MCP setup page says a client calling the Workspace MCP servers must have the setting, that
+  without it requests fail with a generic "invalid token" error or a 401 or 403 permission error,
+  and that an existing client that supports the setting can have it selected, while one that
+  cannot be updated needs a new client with it selected
+  `[source: https://developers.google.com/workspace/guides/configure-mcp-servers, read 2026-12-20]`.
+  The two pages still disagree about existing clients; the console's enabled control agrees with
+  the MCP setup page for this client. Why the unmarked client works with the MCP servers today
+  (enforcement not yet on, or not applied to this client) is not stated on either page `[unknown]`.
+- **Not established.** Whether the direct Gmail REST calls in N1 keep working with a token from a
+  marked client `[unknown]`; whether ticking the setting changes the consent screen or invalidates
+  the existing grants `[unknown]`.
+- **Engineering order (an engineering decision of 2026-12-20, not a Google requirement).** The
+  setting on the live client is not changed until N1 is closed, that is, until the four Gmail tools
+  and the Gmail trigger no longer call the Gmail REST API directly, because the effect of a marked
+  client on those calls is unknown and this is the client production uses. After N1: tick the
+  setting on this client (or, if the console then refuses, create a new client with it ticked and
+  point `CONNECTOR_OAUTH_GMAIL_CLIENT_ID` and `CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET` at it), run all
+  four Google connectors once through consent and a tool call, and only then record the demo.
+- **Closes it.** The client production uses shows "Use this client for an AI-powered agent" ticked
+  in the console, and all four Google connectors have completed consent and a tool call through it
+  afterwards.
 - **Tracked.** Founder action "[Connectors] Google verification for Gmail".
 
 ### N3. Gmail content stays in chats, their search index and routine history after disconnect (before submission)
@@ -431,8 +454,10 @@ founder-action entry named.
 | Developer contact information | **FOUNDER SUPPLIES**: an address that is read                                                                                   |
 
 The routes come from `CANONICAL_POLICY_ROUTES` in `apps/web/lib/legal-constants.ts`. The OAuth
-client: type Web application, name **AGI Workforce agent**, "Use this client for an AI-powered
-agent" ticked, authorized redirect URI `https://agiworkforce.com/api/connectors/oauth/callback`.
+client: type Web application, "Use this client for an AI-powered agent" ticked, authorized
+redirect URI `https://agiworkforce.com/api/connectors/oauth/callback`. This is the target state.
+The client in use today is "AGI Workforce web", not ticked, and stays so until N1 closes; it is
+then ticked, or replaced by a new client named **AGI Workforce agent** if the console refuses (N2).
 
 ### Scopes and justifications (Data access)
 
@@ -509,8 +534,8 @@ replace or drop; rewrite them to the tools the review build actually has before 
 **Note, 2026-12-20: recordings made before these conditions held.** Three cuts were recorded on
 2026-12-19 and 2026-12-20 (`docs/work/connectors-readiness/google-verification-demo-video.md`,
 "Recorded on 2026-12-19", "Second recording" and "Third cut"), while N1 was open (four Gmail tools
-and the Gmail triggers call the Gmail REST API directly) and N2 was not established (whether the
-client was created as an agent client). The third cut, the one that file marks to submit, recorded
+and the Gmail triggers call the Gmail REST API directly) and through a client not marked as an
+agent client (N2, established 2026-12-20). The third cut, the one that file marks to submit, recorded
 the Gmail connect while Gmail still requested `profile` and `userinfo.profile`, so its Gmail
 consent screens list one permission more than the current request would produce `[inferred]`: no
 consent with the narrower request has been seen (N14). The first two cuts predate Gmail's sign-in
