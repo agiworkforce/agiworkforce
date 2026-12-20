@@ -218,6 +218,12 @@ Read 2026-12-19; these pages are the only authority.
   responses settle a call, and a call that ends unanswered (abort, timeout, failed send, closed
   transport) is forgotten. Validation, cancellation and input_required stay the SDK's. It depends
   on the SDK not replacing the transport's handlers after connect.
+- A task created after the host gave up on its call (for example at the 120 s tool timeout) is
+  cancelled with `tasks/cancel` when the late reply still reaches the client: the bridge keeps the
+  last 64 abandoned call ids it sent. Over streamable HTTP the SDK aborts that call's own HTTP
+  response, so the late reply never arrives (seen against the official server) and such a task
+  runs until the server's TTL. Closing that needs the server to cancel work whose request stream
+  closed, or the host to keep the stream open past its timeout.
 
 ## Limitations (wave 2)
 

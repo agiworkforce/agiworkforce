@@ -9,8 +9,10 @@ type Message = Record<string, unknown>;
 function fakeConnection(
   send: (message: unknown, options?: { requestSignal?: AbortSignal }) => Promise<void> = async () =>
     undefined,
+  request: (request: Message) => Promise<unknown> = async () => ({ resultType: 'complete' }),
 ) {
   const delivered: Message[] = [];
+  const requests: Message[] = [];
   const transport = {
     send,
     onmessage: (message: unknown) => {
@@ -18,8 +20,16 @@ function fakeConnection(
     },
     onclose: () => undefined,
   };
-  const take = bridgeTaskResults({ transport } as unknown as Client)!;
-  return { transport, delivered, take };
+  // The bridge's own requests (tasks/cancel) go through the SDK client.
+  const client = {
+    transport,
+    request: (message: Message) => {
+      requests.push(message);
+      return request(message);
+    },
+  };
+  const take = bridgeTaskResults(client as unknown as Client)!;
+  return { transport, delivered, requests, take };
 }
 
 function taskReply(id: number): Message {
@@ -93,5 +103,35 @@ describe('the task bridge on the SDK transport', () => {
     await expect(sendToolCall(transport, 5)).rejects.toThrow('connection reset');
     transport.onmessage(taskReply(5));
     expect(take(delivered[0]!['result'])).toBeUndefined();
+  });
+
+  it('cancels at the server a task created for a call the host already gave up on', async () => {
+    const { transport, delivered, requests } = fakeConnection();
+    const abort = new AbortController();
+    await sendToolCall(transport, 6, abort.signal);
+    abort.abort();
+    const late = taskReply(6);
+    transport.onmessage(late);
+    expect(requests).toEqual([{ method: 'tasks/cancel', params: { taskId: 'task-6' } }]);
+    expect(delivered).toEqual([late]);
+  });
+
+  it('sends no cancel for a task reply to an id it never sent', () => {
+    const { transport, delivered, requests } = fakeConnection();
+    transport.onmessage(taskReply(7));
+    expect(requests).toEqual([]);
+    expect(delivered).toHaveLength(1);
+  });
+
+  it('keeps the message path running when the cancel cannot be sent', async () => {
+    const { transport, delivered, requests } = fakeConnection(undefined, () => {
+      throw new Error('closed');
+    });
+    const abort = new AbortController();
+    await sendToolCall(transport, 8, abort.signal);
+    abort.abort();
+    expect(() => transport.onmessage(taskReply(8))).not.toThrow();
+    expect(requests).toHaveLength(1);
+    expect(delivered.at(-1)?.['id']).toBe(8);
   });
 });

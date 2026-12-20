@@ -110,6 +110,8 @@ export type {
  * Returns the reader for a call's result, or undefined when the client has
  * no transport to watch.
  */
+const ABANDONED_CALLS_KEPT = 64;
+
 export function bridgeTaskResults(
   client: Client,
 ): ((result: unknown) => CreateTaskResultV2 | undefined) | undefined {
@@ -117,6 +119,17 @@ export function bridgeTaskResults(
   if (!transport) return undefined;
   const key = `agiworkforce/task-${crypto.randomUUID()}`;
   const toolCalls = new Set<string | number>();
+  // Calls given up on before a reply: a late task reply to one of these is
+  // cancelled at the server. Capped (oldest dropped) because only a reply that
+  // trails its abort closely is worth catching, and only ids this bridge sent.
+  const abandoned = new Set<string | number>();
+  const abandon = (id: string | number) => {
+    if (!toolCalls.delete(id)) return;
+    abandoned.add(id);
+    if (abandoned.size > ABANDONED_CALLS_KEPT) {
+      abandoned.delete(abandoned.values().next().value as string | number);
+    }
+  };
   const send = transport.send.bind(transport);
   transport.send = (message, options) => {
     const request = message as {
@@ -125,22 +138,23 @@ export function bridgeTaskResults(
       params?: { requestId?: string | number };
     };
     if (request.method === 'notifications/cancelled' && request.params?.requestId !== undefined) {
-      toolCalls.delete(request.params.requestId);
+      abandon(request.params.requestId);
     }
     if (request.id === undefined || request.method !== 'tools/call') return send(message, options);
     // A call that ends without a reply (abort, timeout, failed send) is
     // forgotten, so the set holds only calls still waiting.
     const id = request.id;
     toolCalls.add(id);
-    options?.requestSignal?.addEventListener('abort', () => toolCalls.delete(id), { once: true });
+    options?.requestSignal?.addEventListener('abort', () => abandon(id), { once: true });
     return send(message, options).catch((error: unknown) => {
-      toolCalls.delete(id);
+      abandon(id);
       throw error;
     });
   };
   const sdkOnClose = transport.onclose;
   transport.onclose = () => {
     toolCalls.clear();
+    abandoned.clear();
     sdkOnClose?.call(transport);
   };
   const sdkOnMessage = transport.onmessage;
@@ -164,6 +178,18 @@ export function bridgeTaskResults(
           extra,
         );
         return;
+      }
+    }
+    if (reply.method === undefined && reply.id !== undefined && abandoned.delete(reply.id)) {
+      const task = parseCreateTaskResult(reply.result);
+      // Best effort and not awaited: the reply below must reach the SDK
+      // whatever happens to the cancel.
+      if (task) {
+        try {
+          cancelTask(client, task.taskId).catch(() => undefined);
+        } catch {
+          // The client could not even start the request; the server's TTL ends the task.
+        }
       }
     }
     sdkOnMessage?.call(transport, message, extra);
