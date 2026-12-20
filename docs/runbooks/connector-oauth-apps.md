@@ -241,14 +241,20 @@ for the compliance file's other "before submission" items.
    file's scope table; the full set the ceilings in
    `packages/contracts/cloud-contracts/src/connector-scopes.ts` admit is:
 
-   | Connector       | Scopes (all prefixed `https://www.googleapis.com/auth/` except OpenID)         |
-   | --------------- | ------------------------------------------------------------------------------ |
-   | all             | `openid`, `profile`, `email`, `userinfo.email`, `userinfo.profile`             |
-   | Gmail           | `gmail.readonly`, `gmail.compose` (no `gmail.send`; compose covers sending)    |
-   | Google Calendar | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`       |
-   | Google Drive    | `drive.file`, `drive.readonly` (`drive.metadata.readonly` only for old grants) |
-   | Google Contacts | `contacts.readonly`, `directory.readonly`                                      |
-   | BigQuery        | not submitted (step 5)                                                         |
+   | Connector       | Scopes (all prefixed `https://www.googleapis.com/auth/` except OpenID)             |
+   | --------------- | ---------------------------------------------------------------------------------- |
+   | all             | `openid`, `userinfo.email` (added by the broker; leave them out of the descriptor) |
+   | Gmail           | `gmail.readonly`, `gmail.compose` (no `gmail.send`; compose covers sending)        |
+   | Google Calendar | `calendar.readonly`, `calendar.calendarlist.readonly`, `calendar.events`           |
+   | Google Drive    | `drive.file`, `drive.readonly` (`drive.metadata.readonly` only for old grants)     |
+   | Google Contacts | `contacts.readonly`, `directory.readonly`, `userinfo.profile` (own profile tool)   |
+   | BigQuery        | not submitted (step 5)                                                             |
+
+   The broker adds `openid` and `userinfo.email` to every Google authorization so each
+   grant can name its account, and nothing reads the name or picture, so no ceiling but
+   Contacts admits `profile` or `userinfo.profile`: a descriptor that lists them for
+   another connector has them dropped with a logged warning. Declare `userinfo.profile`
+   in Data access only if Contacts is submitted.
 
    The console labels each scope; trust its label. Google classes
    `gmail.readonly`, `gmail.compose`, `drive.readonly` and

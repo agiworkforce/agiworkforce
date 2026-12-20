@@ -297,8 +297,10 @@ sign-in have not been seen.
   `https://drivemcp.googleapis.com/mcp/v1`, Calendar
   `https://calendarmcp.googleapis.com/mcp/v1`.
 - Scopes the allowlist permits (each prefixed `https://www.googleapis.com/auth/`
-  unless bare): `openid`, `profile`, `email`, `userinfo.email`,
-  `userinfo.profile`, then per connector Gmail `gmail.readonly` and
+  unless bare): `openid`, `email` and `userinfo.email` for every Google connector
+  (the broker adds `openid` and `userinfo.email` itself, so a descriptor need not
+  list them), `profile` and `userinfo.profile` for Contacts only, whose own-profile
+  tool reads them; then per connector Gmail `gmail.readonly` and
   `gmail.compose` (drafts and sending: `messages.send` and `drafts.send` both
   accept it, so no flow requests `gmail.send` and the ceiling no longer admits it);
   Drive `drive.file` and `drive.readonly` (whole-Drive search, as Claude and
