@@ -5,15 +5,44 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
+import type { ManagedCloudProject } from '@agiworkforce/cloud-contracts';
 import { setupCommands, type CommandDeps } from '../core/commandSetup';
 import { getActiveCloudProject } from '../features/projects/activeProject';
-import { USE_PROJECT_IN_CHAT_COMMAND } from '../features/projects';
+import { OPEN_PROJECT_COMMAND, USE_PROJECT_IN_CHAT_COMMAND } from '../features/projects';
 import { keepAccountComparisonsIn } from '../features/surfaces/accountAccess';
 import { fetchAccountIdentity, setAccountToken } from '../utils/api';
 import { ExtensionContext } from './__mocks__/vscode';
 
 type ApiModule = typeof import('../utils/api');
 type DeviceAuthModule = typeof import('../features/account-auth/deviceAuth');
+type ProjectsClientModule = typeof import('../features/projects/projectsClient');
+
+/** The project as the server returns it when its detail is opened. */
+const ROADMAP: ManagedCloudProject = {
+  id: 'project-a',
+  ownerUserId: 'user-a',
+  organizationId: null,
+  name: 'Roadmap',
+  description: null,
+  instructions: 'Quote the roadmap.',
+  color: null,
+  isArchived: false,
+  metadata: null,
+  defaultPrivacyMode: 'managed',
+  defaultProviderMode: 'ManagedGateway',
+  allowedSurfaces: ['web', 'vscode'],
+  defaultModelId: null,
+  knowledgeFileCount: 0,
+  conversationCount: 0,
+  memberCount: 1,
+  lastUsedAt: null,
+  iconEmoji: null,
+  accentColor: null,
+  importedFrom: null,
+  isOrgShared: false,
+  createdAt: '2026-09-01T09:00:00.000Z',
+  updatedAt: '2026-09-13T11:00:00.000Z',
+};
 
 vi.mock('../utils/api', async (importOriginal) => ({
   ...(await importOriginal<ApiModule>()),
@@ -24,6 +53,17 @@ vi.mock('https', () => ({ request: vi.fn() }));
 vi.mock('../features/account-auth/deviceAuth', async (importOriginal) => ({
   ...(await importOriginal<DeviceAuthModule>()),
   revokeDeviceAuthorization: vi.fn(async () => true),
+}));
+vi.mock('../features/projects/projectsClient', async (importOriginal) => ({
+  ...(await importOriginal<ProjectsClientModule>()),
+  resolveProjectsWorkspace: vi.fn(async () => ({
+    status: 'ready',
+    workspace: {
+      projects: { getProject: async () => ROADMAP },
+      knowledge: { listKnowledgeFiles: async () => [] },
+      chat: { listConversations: async () => ({ conversations: [] }) },
+    },
+  })),
 }));
 
 type CliAccount = { signedIn: boolean; email?: string } | Error;
@@ -94,6 +134,13 @@ async function openWindow(secrets: vscode.SecretStorage, cliAccount: CliAccount)
       handlers.get(USE_PROJECT_IN_CHAT_COMMAND)?.({
         project: { id: 'project-a', name: 'Roadmap', instructions: 'Quote the roadmap.' },
       }),
+    /** Opens the project's detail and returns the row that applies it or stops using it. */
+    openRoadmap: async () => {
+      await handlers.get(OPEN_PROJECT_COMMAND)?.(ROADMAP.id);
+      const rows = vi.mocked(vscode.window.showQuickPick).mock.calls.at(-1)?.[0] as
+        readonly { label: string; detail?: string; action?: string }[] | undefined;
+      return rows?.find((row) => row.action === 'use-in-chat');
+    },
   };
 }
 
@@ -161,6 +208,29 @@ describe('applying a project in a window whose chats run as another account', ()
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
       expect.stringContaining('turns in this workspace now apply "Roadmap" and its instructions.'),
     );
+  });
+
+  it('shows the project as applied here but paused in its detail, with the same reason', async () => {
+    const window = await openWindow(secrets, { signedIn: true, email: 'b@example.com' });
+    await window.applyRoadmap();
+
+    expect(await window.openRoadmap()).toEqual(
+      expect.objectContaining({
+        label: '$(debug-pause) Applied here, paused',
+        description: 'Select to stop using it',
+        detail: PAUSED_FOR_ACCOUNTS,
+      }),
+    );
+  });
+
+  it('shows the project as used in this chat in its detail when the agent is the same account', async () => {
+    const window = await openWindow(secrets, { signedIn: true, email: 'a@example.com' });
+    await window.applyRoadmap();
+
+    const row = await window.openRoadmap();
+
+    expect(row?.label).toBe('$(check) Used in this chat');
+    expect(row?.detail).toBeUndefined();
   });
 
   it('says it waits for the account to be confirmed while the agent cannot be asked', async () => {

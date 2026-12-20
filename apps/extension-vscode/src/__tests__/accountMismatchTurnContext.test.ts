@@ -16,7 +16,12 @@ import {
   resolveTurnAccountContext,
   turnMemoryFacts,
 } from '../features/surfaces/turnAccountContext';
-import { applyProjectToChat, buildProjectDetailItems } from '../features/projects/projectActions';
+import {
+  applyProjectToChat,
+  buildProjectDetailItems,
+  showProjectDetail,
+} from '../features/projects/projectActions';
+import type { ProjectsWorkspace } from '../features/projects/projectsClient';
 import { getActiveCloudProject, setActiveCloudProject } from '../features/projects/activeProject';
 import { declineTurnMemoryCommand } from '../memory/memoryCommands';
 import { fetchAccountIdentity } from '../utils/api';
@@ -582,6 +587,72 @@ describe('applying a project while another account runs the chats', () => {
       action(buildProjectDetailItems({ ...detail, isActive: false, pausedReason: 'Unused.' }))
         ?.label,
     ).toBe('$(rocket) Use in this chat');
+  });
+
+  it('reads the reason while the opening notice still shows, so its wait is not a silent gap', async () => {
+    const context = new ExtensionContext();
+    await setActiveCloudProject(context.workspaceState, PROJECT);
+    let noticeShowing = false;
+    vi.mocked(vscode.window.withProgress).mockImplementationOnce((async (
+      _options: unknown,
+      task: () => Promise<unknown>,
+    ) => {
+      noticeShowing = true;
+      try {
+        return await task();
+      } finally {
+        noticeShowing = false;
+      }
+    }) as never);
+    const askedWhileShowing: boolean[] = [];
+    const workspace = {
+      projects: { getProject: async () => project },
+      knowledge: { listKnowledgeFiles: async () => [] },
+      chat: { listConversations: async () => ({ conversations: [] }) },
+    } as unknown as ProjectsWorkspace;
+
+    await showProjectDetail(workspace, project.id, {
+      webOrigin: 'https://example.test',
+      workspaceState: context.workspaceState,
+      onChanged: vi.fn(),
+      pausedReason: async (applied) => {
+        askedWhileShowing.push(noticeShowing);
+        return `Why "${applied.name}" waits.`;
+      },
+    });
+
+    expect(askedWhileShowing).toEqual([true]);
+    const shown = vi.mocked(vscode.window.showQuickPick).mock.calls.at(-1)?.[0] as
+      ReturnType<typeof buildProjectDetailItems> | undefined;
+    expect(shown?.find((item) => item.action === 'use-in-chat')).toMatchObject({
+      label: '$(debug-pause) Applied here, paused',
+      detail: 'Why "Roadmap" waits.',
+    });
+  });
+
+  it('does not ask for a reason when the project opened is not the one applied here', async () => {
+    const context = new ExtensionContext();
+    await setActiveCloudProject(context.workspaceState, { id: 'another-project', name: 'Other' });
+    const pausedReason = vi.fn(async () => 'Unused.');
+    const workspace = {
+      projects: { getProject: async () => project },
+      knowledge: { listKnowledgeFiles: async () => [] },
+      chat: { listConversations: async () => ({ conversations: [] }) },
+    } as unknown as ProjectsWorkspace;
+
+    await showProjectDetail(workspace, project.id, {
+      webOrigin: 'https://example.test',
+      workspaceState: context.workspaceState,
+      onChanged: vi.fn(),
+      pausedReason,
+    });
+
+    expect(pausedReason).not.toHaveBeenCalled();
+    const shown = vi.mocked(vscode.window.showQuickPick).mock.calls.at(-1)?.[0] as
+      ReturnType<typeof buildProjectDetailItems> | undefined;
+    expect(shown?.find((item) => item.action === 'use-in-chat')?.label).toBe(
+      '$(rocket) Use in this chat',
+    );
   });
 
   it('says turns now apply it when nothing holds it back', async () => {
