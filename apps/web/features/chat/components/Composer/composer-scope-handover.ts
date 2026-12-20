@@ -114,3 +114,23 @@ export function restoreUnsentComposerHandover(): void {
   if (pending === undefined || pending !== handover.handed) return;
   writePendingChoices(handover.previous);
 }
+
+/**
+ * Removes every choice a composer keyed by `scope`, persisted or not, so a
+ * scope that no longer exists (a deleted project's) leaves nothing behind.
+ */
+export function forgetComposerScope(scope: string): void {
+  useChatStore.setState((state) => ({
+    composerTogglesByConversation: withEntry(state.composerTogglesByConversation, scope, undefined),
+    disabledConnectorIdsByConversation: withEntry(
+      state.disabledConnectorIdsByConversation,
+      scope,
+      undefined,
+    ),
+    memoryDisabledByConversation: withEntry(state.memoryDisabledByConversation, scope, undefined),
+  }));
+  useStyleStore.setState((state) => ({
+    selectionsByConversation: withEntry(state.selectionsByConversation, scope, undefined),
+  }));
+  useThinkingStore.getState().clearConversationPreference(scope);
+}
