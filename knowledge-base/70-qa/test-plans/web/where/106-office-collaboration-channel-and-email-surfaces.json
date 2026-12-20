@@ -18,12 +18,12 @@
   "note": "The Slack reply happens inside Slack, not in the AGI screens; the code marks this item unfinished until the owner creates the Slack app and applies migration 0333; the way into Settings from the first screen was not located in the code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Slack app under Customize.",
+   "Open Settings and choose Slack app.",
    "In the card Slack workspaces you added, click Add to Slack, and finish the install on Slack's own page.",
    "In Slack, open a direct message with the AGI app and send a message such as hello.",
    "Look at the DM: the assistant's reply should appear in that same DM, and compare it with Expected."
   ],
-  "where": "Settings > Customize > Slack app > Slack workspaces you added > Add to Slack, then message AGI in Slack"
+  "where": "Settings > Slack app > Slack workspaces you added > Add to Slack, then message AGI in Slack"
  },
  "S106.14": {
   "labels": [
@@ -44,12 +44,12 @@
   "note": "The channel reply and action happen in Slack; the owner must create the Slack app and apply migration 0333 first, and the code is marked partial.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Slack app under Customize, and read the card Slack workspaces you added: it says to add the app, then /invite it to channels.",
+   "Open Settings, choose Slack app, and read the card Slack workspaces you added: it says to add the app, then /invite it to channels.",
    "In Slack, type /invite and the app name in a channel to add the app to that channel.",
    "Post a normal message in that channel and wait for the agent to act.",
-   "Check the channel for the agent's reply, and check Settings > Customize > Slack app > Waiting for your approval for any request, then compare with Expected."
+   "Check the channel for the agent's reply, and check Settings > Slack app > Waiting for your approval for any request, then compare with Expected."
   ],
-  "where": "Settings > Customize > Slack app > Slack workspaces you added (read the text there), then in Slack use /invite in a channel"
+  "where": "Settings > Slack app > Slack workspaces you added (read the text there), then in Slack use /invite in a channel"
  },
  "S106.16": {
   "labels": [
@@ -71,11 +71,11 @@
   "reachable": "yes",
   "steps": [
    "In a Slack channel where the app is invited, write a message that mentions the app with a request.",
-   "In AGI, open Settings > Customize > Slack app and look at the card Waiting for your approval.",
+   "In AGI, open Settings > Slack app and look at the card Waiting for your approval.",
    "Find the item that says A task from a channel mention, and click View task if it appears.",
    "Compare with Expected: the channel message should now be a task the agent runs."
   ],
-  "where": "In Slack, @mention the app in a channel message; then in AGI open Settings > Customize > Slack app > Waiting for your approval"
+  "where": "In Slack, @mention the app in a channel message; then in AGI open Settings > Slack app > Waiting for your approval"
  },
  "S106.21": {
   "labels": [
@@ -92,12 +92,12 @@
   "note": "The bot identity is shown by Slack, and the code that sets it was not checked against Slack's display; the item is marked partial in the code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose Slack app under Customize, and read the card Your Slack accounts: it says accounts AGI answers as you.",
+   "Open Settings, choose Slack app, and read the card Your Slack accounts: it says accounts AGI answers as you.",
    "In Slack, mention the app in a channel with a short request.",
    "Read the reply in Slack and compare its sender name with your own name.",
    "Compare with Expected: the agent should answer under its own app identity, not as you."
   ],
-  "where": "Settings > Customize > Slack app > Your Slack accounts; the agent's own name is seen in Slack"
+  "where": "Settings > Slack app > Your Slack accounts; the agent's own name is seen in Slack"
  },
  "S106.24": {
   "labels": [

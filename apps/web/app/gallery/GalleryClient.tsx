@@ -28,7 +28,7 @@ import { useArtifactIndex } from '@/features/chat/hooks/use-artifact-index';
 import { ArtifactPreview } from '@/features/chat/components/artifacts/ArtifactPreview';
 import type { ArtifactData } from '@/features/chat/components/artifacts/ArtifactPreview';
 import { TypeIcon } from '@/features/chat/components/artifacts/ArtifactLabels';
-import { Eyebrow, Prose } from '@/features/marketing/components/system';
+import { Prose } from '@/features/marketing/components/system';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -714,8 +714,6 @@ function CreationWizard({ category, onClose, onLaunch }: CreationWizardProps) {
                 fontSize: 'var(--agi-text-xs)',
                 color: 'var(--agi-ink-quiet)',
                 fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: 0.5,
               }}
             >
               Step {currentStep + 1} of {WIZARD_STEPS.length}, {category.label}
@@ -1406,7 +1404,6 @@ export function GalleryClient({ chrome = 'marketing' }: GalleryClientProps) {
             }}
           >
             <div>
-              <Eyebrow>Gallery</Eyebrow>
               <h1 className="agi-ds-h1">Artifacts</h1>
             </div>
             <div

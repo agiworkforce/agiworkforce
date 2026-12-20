@@ -21,6 +21,7 @@ import {
   boundedRefusalText,
   type AccountRefusalKind,
 } from '../../utils/accountRefusal';
+import { accountStandingFromBody } from '../account-notice/accountStanding';
 
 export type ChatErrorCategory =
   | 'network'
@@ -164,6 +165,11 @@ function accountRefusalIn(body: string): Classification | undefined {
     const kind = accountRefusalKind(error.code);
     const headline = boundedRefusalText(error.message);
     if (kind === undefined || headline === undefined) return undefined;
+    // An account the server refuses is never fixed by signing in again, so it is
+    // not the sign-in category, which is the one that offers a sign-in.
+    if (accountStandingFromBody(parsed) !== undefined) {
+      return { category: 'permission', headline, retryable: false };
+    }
     return { category: REFUSAL_CATEGORY[kind], headline, retryable: kind === 'unavailable' };
   } catch {
     return undefined;

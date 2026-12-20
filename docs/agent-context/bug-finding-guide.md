@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-11-11
+Last updated: 2026-12-02
 
 ## Workflow
 
@@ -31,4 +31,4 @@ Last updated: 2026-11-11
 ## Do Not Trust Blindly
 
 - Historical planning files unless a current doc cites them.
-- Any prose that disagrees with code, schemas, guards or tests: `AGENTS.md` section 2 ranks them, and the code wins.
+- Any source that disagrees with another. `AGENTS.md` section 2 gives each question its own owner: the code answers what the code does, not what it should do. Code that contradicts an approved requirement, decision or policy is the defect, and existing code is not correct because it exists.

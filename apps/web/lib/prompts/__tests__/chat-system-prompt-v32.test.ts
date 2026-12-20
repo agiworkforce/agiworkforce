@@ -156,32 +156,11 @@ describe('product facts come from the registries', () => {
     }));
     const facts = productFactValues(
       { settingsGuidance: 'web', connectorAccess: 'granted' },
-      { navGroups: moved, heldSections: new Map() },
+      { navGroups: moved },
     );
     expect(facts.connectorsPane).toBe('Settings, under Plugins and connectors');
     expect(facts.settingsSections).toContain('Plugins and connectors');
     expect(facts.settingsSections).not.toMatch(/\bConnectors\b/u);
-  });
-
-  it('names a section that sits inside another pane beside the entry that holds it', () => {
-    const facts = productFactValues({ settingsGuidance: 'web', connectorAccess: 'granted' });
-    expect(facts.connectorsPane).toBe('Settings, under Plugins');
-    expect(facts.settingsSections).toContain('Plugins (holds Connectors, Skills)');
-    expect(facts.settingsSections).toContain('Account (holds Security)');
-    expect(facts.settingsSections).toContain('General (holds Voice, Keyboard)');
-  });
-
-  it('names a group only where Settings shows a name for it', () => {
-    const facts = productFactValues({ settingsGuidance: 'web', connectorAccess: 'granted' });
-    expect(facts.settingsSections).not.toContain('undefined');
-    const named = productFactValues(
-      { settingsGuidance: 'web', connectorAccess: 'granted' },
-      {
-        navGroups: [{ label: 'Customize', items: WEB_SETTINGS_NAV_GROUPS.at(-1)?.items ?? [] }],
-        heldSections: new Map(),
-      },
-    );
-    expect(named.settingsSections).toMatch(/^Customize: Plugins, /u);
   });
 
   it('names the web panes from the navigation the web app renders', () => {

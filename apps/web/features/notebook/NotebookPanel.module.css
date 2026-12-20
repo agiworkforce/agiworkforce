@@ -134,6 +134,8 @@
 }
 
 .cellCode:disabled {
+  color: var(--chat-text-muted);
+  cursor: not-allowed;
   opacity: 0.65;
 }
 

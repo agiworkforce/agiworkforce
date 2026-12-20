@@ -80,6 +80,10 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 
 No `README` exists in apps/web. `apps/web/AGENTS.md` and `CLAUDE.md` are written by `next dev` and are committed. [requirement] (AGENTS.md section 5)
 
+## Settings: where skills and connectors live
+
+Web Settings has one Plugins entry, not a Customize group. It lists connectors, skills and plugins that bundle them in one list (Needs attention, Active, Not active) with an All, Connectors, Skills filter, an Add menu and a Browse plugins directory. The old Skills and Connectors addresses (`/settings/skills`, `/settings/connectors`, `#settings/customize-*`, `/skills`, `/connectors`) open it on their kind. The modal is up to 1024 px wide. [code] (apps/web/features/settings/components/web-settings-navigation.ts, apps/web/features/directory/components/PluginsPane.tsx; decision `docs/decisions/2026-12-09-one-plugins-entry-and-wider-settings.md`) The rail itself is twelve entries in three groups (Account, Billing, Usage; General, Personalization, Capabilities, Notifications, Privacy, Wellbeing; Workspace, Plugins, Slack app), each named for assistive technology and not printed, with Help as a link under it. Merged entries stack their former sections under headings in one pane (Account holds Security, Billing holds Referrals, General holds Appearance and Keyboard, Capabilities holds Voice, Privacy holds Safety, Wellbeing holds Time and focus and Reflect), and every old address opens the entry at that section. [code] (apps/web/features/settings/components/web-settings-navigation.ts, StackedSettingsPane.tsx; decision D-2026-12-09-14) The desktop renderer's cloud settings modal, mobile's Customize hub and the VS Code settings tabs keep their own arrangements.
+
 ## Sign-in
 
 **Provider.** Clerk, accessed only through the identity port so the provider can be swapped by environment plus one adapter. [code] (apps/web/lib/server/identity.ts; packages/platform/identity/src/factory.ts)
@@ -191,7 +195,6 @@ The intended unified product is one experience across six apps over one contract
 | Developer work | Host-owned runtime for Desktop Code, CLI and VS Code | Web has its own cloud code sessions (`api/code`, `lib/services/cloud-code-session-service.ts`); terminal use and git are absent on web per the matrix [code]; [requirement] (docs/product/surface-feature-matrix.md) |
 | Screen and device tools | Present on desktop | Web cannot capture the screen [requirement] (surface-feature-matrix.md) |
 | Copy about other apps | One truth | Web marketing and settings copy states availability of other apps from `surface-status.ts`; edit labels there [code] |
-| Settings navigation | One settings model | Web's settings rail (2026-12-19) is three unlabelled groups: Account, Billing, Usage, Workspace; General, Appearance, Personalization, Capabilities, Notifications, Privacy, Safety, Time and focus; Plugins, Slack app, Help. General holds Voice and Keyboard, Account holds Security, Billing holds Referrals, Time and focus holds Reflect, and Plugins holds Connectors and Skills. Every old address opens the holding pane at that block. The desktop cloud modal and mobile keep their own lists [code] (apps/web/features/settings/components/web-settings-navigation.ts; apps/web/features/settings/lib/web-settings-sections.ts) |
 
 Web is also the policy owner for entitlements, usage and moderation for all apps. [code] (apps/web/app/api/me/route.ts; apps/web/lib/services)
 

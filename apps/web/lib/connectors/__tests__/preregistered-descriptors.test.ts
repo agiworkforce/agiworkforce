@@ -32,7 +32,7 @@ vi.mock('@modelcontextprotocol/client', async (importOriginal) => {
 
 import firstPartyTargets from '../directory/sources/first-party.json';
 import { getMcpEndpoint } from '../mcp-endpoints';
-import { offeredConnectorIds } from '../offered-connectors';
+import { getAvailableConnectorIds } from '../available-connectors';
 import {
   __resetConnectorOAuthRegistryCacheForTests,
   buildAuthorizationUrl,
@@ -250,13 +250,15 @@ describe('the descriptors printed in connectors-setup.md', () => {
     '%s',
     (connectorId, descriptor) => {
       it('is offered by its variables only once it is released', () => {
-        expect(offeredConnectorIds()).not.toContain(connectorId);
+        expect(getAvailableConnectorIds()).not.toContain(connectorId);
         expect(describeConnectorSetup(connectorId)?.kind).toBe('oauth-client-pair');
 
         configure(descriptor);
 
         expect(describeConnectorSetup(connectorId)).toBeNull();
-        expect(offeredConnectorIds().includes(connectorId)).toBe(connectorReleased(connectorId));
+        expect(getAvailableConnectorIds().includes(connectorId)).toBe(
+          connectorReleased(connectorId),
+        );
       });
 
       it('loads with every scope it asks for inside the ceiling', () => {

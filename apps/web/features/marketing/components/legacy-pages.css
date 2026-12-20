@@ -574,7 +574,6 @@
   color: var(--agi-amber);
   font-family: var(--agi-font-mono);
   font-size: 12px;
-  text-transform: uppercase;
 }
 
 /* hero */
@@ -798,7 +797,6 @@
   color: var(--agi-ink-quiet);
   font-family: var(--agi-font-mono);
   font-size: 12px;
-  text-transform: uppercase;
 }
 [data-design='agi'] .agi-console-stats {
   position: relative;
@@ -868,9 +866,7 @@
   margin: 0;
   color: var(--agi-ink-quiet);
   font-size: 12px;
-  text-transform: uppercase;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 [data-design='agi'] .agi-console-row dd {
   margin: 0;
@@ -924,23 +920,18 @@
   padding: 24px;
   border-right: 1px solid var(--agi-rule);
   border-bottom: 1px solid var(--agi-rule);
-  background: linear-gradient(180deg, var(--agi-surface-wash), transparent);
   color: inherit;
   text-decoration: none;
-  transition:
-    background var(--agi-dur-fast) var(--agi-ease-out),
-    transform var(--agi-dur-fast) var(--agi-ease-out);
+  transition: background var(--agi-dur-fast) var(--agi-ease-out);
 }
 [data-design='agi'] .agi-signal-link:hover {
   background: var(--agi-bg-2);
-  transform: translateY(-2px);
 }
 [data-design='agi'] .agi-signal-meta {
   margin: 0 0 18px;
   color: var(--public-label-ink);
   font-family: var(--public-label-font);
   font-size: var(--public-label-size);
-  text-transform: uppercase;
 }
 [data-design='agi'] .agi-signal-title {
   margin: 0;
@@ -967,22 +958,17 @@
   border-radius: var(--corner-menu);
   color: inherit;
   text-decoration: none;
-  background: linear-gradient(90deg, var(--agi-glow-soft), transparent 46%), var(--agi-card);
+  background: var(--agi-card);
   display: flex;
   flex-direction: column;
-  transition:
-    border-color var(--agi-dur-fast) var(--agi-ease-out),
-    transform var(--agi-dur-fast) var(--agi-ease-out);
+  transition: border-color var(--agi-dur-fast) var(--agi-ease-out);
 }
 [data-design='agi'] .agi-route-card:hover {
   border-color: var(--agi-rule-strong);
-  transform: translateY(-2px);
 }
 [data-design='agi'] .agi-route-meta {
   color: var(--agi-ink-quiet);
-  font-family: var(--agi-font-mono);
   font-size: var(--agi-text-label);
-  text-transform: uppercase;
 }
 [data-design='agi'] .agi-route-title {
   margin-top: 16px;
@@ -1229,8 +1215,6 @@
 [data-design='agi'] .agi-tier-name {
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
   margin: 0;
   min-height: 28px;
@@ -1378,7 +1362,7 @@
 }
 [data-design='agi'] .agi-tier--featured {
   border-color: var(--agi-amber);
-  background: linear-gradient(180deg, var(--agi-amber-soft), transparent 42%), var(--agi-card);
+  background: var(--agi-card);
   padding: 34px 30px 32px;
 }
 [data-design='agi'] .agi-tier--featured .agi-tier-name {
@@ -1423,8 +1407,6 @@
   display: inline-block;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--agi-amber);
   background: var(--agi-amber-soft);
   padding: 4px 10px;
@@ -1475,8 +1457,6 @@
 [data-design='agi'] .agi-provider-auth {
   font-size: 12px;
   color: var(--agi-ink-quiet);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   margin-top: auto;
 }
 [data-design='agi'] .agi-provider-pricing {
@@ -1515,10 +1495,9 @@
   border-top: 1px solid var(--agi-rule-strong);
 }
 [data-design='agi'] .agi-step-n {
-  font-size: 12px;
+  font-size: var(--agi-text-xs);
   font-weight: 600;
   color: var(--agi-ink-quiet);
-  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 [data-design='agi'] .agi-step-h {
@@ -1545,8 +1524,6 @@
 [data-design='agi'] .agi-callout-h {
   font-size: clamp(1.25rem, 2.5vw, 1.75rem);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--agi-ink);
   margin: 0 0 12px;
   line-height: 1.15;
@@ -1578,8 +1555,6 @@
 [data-design='agi'] .agi-ledger th {
   font-weight: 600;
   font-size: var(--public-label-size);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--public-caption-ink);
   background: var(--agi-bg-2);
 }
@@ -1587,8 +1562,6 @@
   font-weight: 500;
   color: var(--public-caption-ink);
   font-size: var(--public-label-size);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   width: 22%;
 }
 [data-design='agi'] .agi-ledger-command {
@@ -1611,14 +1584,14 @@
 [data-design='agi'] .agi-terminal-bar {
   padding: 12px 16px;
   border-bottom: 1px solid var(--agi-rule);
-  font-size: 12px;
+  font-size: var(--agi-text-xs);
   color: var(--agi-ink-quiet);
 }
 [data-design='agi'] .agi-terminal-pre {
   padding: 22px 24px 26px;
   margin: 0;
   font-family: var(--agi-font-mono);
-  font-size: 13.5px;
+  font-size: var(--agi-text-label);
   line-height: 1.85;
   color: var(--agi-ink);
   white-space: pre-wrap;
@@ -1637,7 +1610,7 @@
 @media (max-width: 640px) {
   [data-design='agi'] .agi-terminal-pre {
     padding: 18px;
-    font-size: 12px;
+    font-size: var(--agi-text-label);
     line-height: 1.8;
   }
 }
@@ -1700,8 +1673,6 @@
   color: var(--agi-ink-quiet);
   font-family: var(--agi-font-mono);
   font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   font-weight: 500;
 }
 [data-design='agi'] .agi-colophon-val {
@@ -1735,8 +1706,6 @@
 [data-design='agi'] .agi-plugin-connector-note {
   font-family: var(--agi-font-mono);
   font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
 }
 
@@ -1813,9 +1782,7 @@
 [data-design='agi'] .agi-about-founder-role {
   font-weight: 400;
   color: var(--agi-ink-quiet);
-  text-transform: uppercase;
   font-size: 12px;
-  letter-spacing: 0.08em;
 }
 
 /* chat panel (homepage demo) */
@@ -1954,14 +1921,14 @@
 }
 [data-design='agi'] .agi-footer-tagline {
   margin: 18px 0 0;
-  font-family: var(--agi-font-display);
+  font-family: var(--agi-font);
   font-size: clamp(1.15rem, 2.4vw, 1.6rem);
   line-height: 1.34;
   color: var(--agi-ink-2);
 }
 [data-design='agi'] .agi-footer-tagline em {
-  font-style: italic;
-  color: var(--agi-amber);
+  font-style: normal;
+  color: inherit;
 }
 [data-design='agi'] .agi-footer-wordmark {
   font-family: var(--agi-font-display);
@@ -2013,10 +1980,8 @@
   gap: 9px;
 }
 [data-design='agi'] .agi-footer-col-title {
-  font-size: 12px;
+  font-size: var(--agi-text-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
   margin-bottom: 5px;
 }
@@ -2037,7 +2002,7 @@
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--agi-text-xs);
   color: var(--agi-ink-quiet);
 }
 
@@ -2115,8 +2080,6 @@
 [data-design='agi'] .agi-perk-partner {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--agi-amber);
   margin: 0;
 }
@@ -2308,7 +2271,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 [data-design='agi'] {
-  --agi-font-display: var(--font-newsreader), 'Iowan Old Style', Georgia, serif;
+  --agi-font-display: var(--agi-font);
 }
 
 /* ── shared section scaffolding ─────────────────────────────────────── */
@@ -2495,24 +2458,7 @@
 }
 
 [data-design='agi'] .agi-fl-hero-backdrop {
-  position: absolute;
-  inset: -20% -30% auto;
-  height: 130%;
-  z-index: var(--z-behind);
-  pointer-events: none;
-  background:
-    radial-gradient(58% 44% at 72% 8%, var(--agi-glow-soft), transparent 70%),
-    radial-gradient(34% 30% at 12% 30%, var(--agi-surface-wash), transparent 75%);
-}
-
-[data-design='agi'] .agi-fl-hero-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(var(--agi-line-soft) 1px, transparent 1.4px);
-  background-size: 26px 26px;
-  -webkit-mask-image: radial-gradient(70% 60% at 50% 20%, black 20%, transparent 100%);
-  mask-image: radial-gradient(70% 60% at 50% 20%, black 20%, transparent 100%);
+  display: none;
 }
 
 [data-design='agi'] .agi-fl-h1 {
@@ -2571,11 +2517,9 @@
 
 [data-design='agi'] .agi-fl-h1--single {
   margin: 0;
-  font-family: var(--agi-font-mono);
-  font-size: clamp(11px, 1.1vw, 14px);
+  font-family: var(--public-label-font);
+  font-size: var(--public-label-size);
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--agi-amber);
   white-space: nowrap;
   max-width: none;
@@ -2593,7 +2537,7 @@
   font-family: inherit;
   font-style: normal;
   font-weight: inherit;
-  color: var(--agi-amber);
+  color: inherit;
 }
 
 [data-design='agi'] .agi-fl-hero .agi-fl-lede {
@@ -2778,18 +2722,15 @@
 }
 
 [data-design='agi'] .agi-fl-stat-value {
-  font-family: var(--agi-font-mono);
   font-size: clamp(1.7rem, 3.4vw, 2.6rem);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--agi-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 [data-design='agi'] .agi-fl-stat-label {
-  font-family: var(--agi-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--public-stat-note-size);
   color: var(--agi-ink-quiet);
 }
 
@@ -2834,20 +2775,6 @@
   [data-design='agi'] .agi-fl-surface-row:nth-child(even) .agi-fl-surface-visual {
     order: 2;
   }
-}
-
-[data-design='agi'] .agi-fl-surface-num {
-  display: block;
-  font-family: var(--agi-font-mono);
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  color: var(--agi-amber);
-  margin-bottom: 14px;
-}
-
-[data-design='agi'] .agi-fl-surface-num::after {
-  content: ' /06';
-  color: var(--agi-ink-faint);
 }
 
 [data-design='agi'] .agi-fl-surface-name {
@@ -2916,8 +2843,6 @@
   margin: 18px 0 0;
   font-family: var(--public-label-font);
   font-size: var(--public-label-size);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--public-caption-ink);
 }
 
@@ -2926,13 +2851,8 @@
 }
 
 [data-design='agi'] .agi-fl-surface-visual .agi-dev {
-  transition: transform var(--agi-dur-base) var(--agi-ease-out);
   -webkit-mask-image: linear-gradient(to bottom, currentColor 58%, transparent 100%);
   mask-image: linear-gradient(to bottom, currentColor 58%, transparent 100%);
-}
-
-[data-design='agi'] .agi-fl-surface-row:hover .agi-fl-surface-visual .agi-dev {
-  transform: translateY(-4px);
 }
 
 /* ── mobile hero visual ─────────────────────────────────────────────── */
@@ -2954,11 +2874,8 @@
 [data-design='agi'] .agi-store-soon {
   display: inline-block;
   padding: 3px 10px;
-  font-family: var(--agi-font-mono);
   font-size: var(--agi-text-xs);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--agi-amber);
   border: 1px solid var(--agi-amber);
   border-radius: var(--corner-pill);
@@ -2976,10 +2893,8 @@
   color: var(--agi-ink);
   text-decoration: none;
   min-width: 148px;
-  opacity: 0.65;
   cursor: default;
   pointer-events: none;
-  transition: opacity var(--agi-dur-fast) var(--agi-ease-out);
 }
 
 [data-design='agi'] .agi-store-icon {
@@ -2999,7 +2914,6 @@
   font-size: var(--agi-text-xs);
   color: var(--agi-ink-quiet);
   line-height: 1;
-  letter-spacing: 0.02em;
 }
 
 [data-design='agi'] .agi-store-name {
@@ -3044,23 +2958,18 @@
   padding: 26px 24px;
   border: 1px solid var(--agi-rule);
   border-radius: var(--corner-panel);
-  background: linear-gradient(180deg, var(--agi-surface-wash), transparent 55%), var(--agi-card);
-  transition:
-    border-color var(--agi-dur-fast) var(--agi-ease-out),
-    transform var(--agi-dur-fast) var(--agi-ease-out);
+  background: var(--agi-card);
+  transition: border-color var(--agi-dur-fast) var(--agi-ease-out);
 }
 
 [data-design='agi'] .agi-fl-trust-card:hover {
   border-color: var(--agi-rule-strong);
-  transform: translateY(-3px);
 }
 
 [data-design='agi'] .agi-fl-trust-mode {
   margin: 0;
   font-family: var(--public-label-font);
   font-size: var(--public-label-size);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--public-label-ink);
 }
 
@@ -3137,7 +3046,7 @@
   flex-direction: column;
   gap: 8px;
   min-height: 150px;
-  padding: 20px;
+  padding: 20px 20px 44px;
   border: 1px solid var(--agi-rule);
   border-radius: var(--corner-surface);
   background: var(--chat-bg);
@@ -3153,10 +3062,7 @@
 }
 
 [data-design='agi'] .agi-fl-cap-meta {
-  font-family: var(--agi-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--public-label-size);
   color: var(--agi-ink-quiet);
 }
 
@@ -3168,7 +3074,7 @@
 }
 
 [data-design='agi'] .agi-fl-cap-body {
-  font-size: 13.5px;
+  font-size: var(--public-body-size);
   line-height: 1.55;
   color: var(--agi-ink-2);
 }
@@ -3185,7 +3091,6 @@
 
 [data-design='agi'] .agi-fl-cap-card:hover .agi-fl-cap-arrow {
   color: var(--agi-amber);
-  transform: translateX(3px);
 }
 
 /* ── dev band ───────────────────────────────────────────────────────── */
@@ -3212,15 +3117,6 @@
   text-align: center;
   position: relative;
   isolation: isolate;
-}
-
-[data-design='agi'] .agi-fl-final::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-behind);
-  pointer-events: none;
-  background: radial-gradient(46% 56% at 50% 64%, var(--agi-glow-soft), transparent 75%);
 }
 
 [data-design='agi'] .agi-fl-final-title {
@@ -3256,8 +3152,6 @@
   margin: 30px 0 0;
   font-family: var(--public-label-font);
   font-size: var(--public-label-size);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--public-caption-ink);
 }
 
@@ -3352,10 +3246,7 @@
   padding: calc(var(--u) * 4) calc(var(--u) * 12);
   border: 1px solid var(--agi-amber-soft);
   border-radius: var(--corner-pill);
-  font-family: var(--agi-font-mono);
   font-size: calc(var(--u) * 10);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--agi-amber);
   background: var(--agi-amber-soft);
   white-space: nowrap;
@@ -3500,10 +3391,7 @@
   flex: 0 0 auto;
   padding: calc(var(--u) * 3) calc(var(--u) * 7);
   border-radius: calc(var(--u) * 4);
-  font-family: var(--agi-font-mono);
   font-size: calc(var(--u) * 8.5);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--agi-amber);
   background: var(--agi-amber-soft);
 }
@@ -3612,10 +3500,7 @@
 
 [data-design='agi'] .agi-desk-group {
   margin-top: calc(var(--u) * 10);
-  font-family: var(--agi-font-mono);
   font-size: calc(var(--u) * 9.5);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--agi-ink-faint);
 }
 
@@ -4691,8 +4576,6 @@
 [data-design='agi'] .agi-top-mobile-group {
   font-family: var(--agi-font-mono);
   font-size: var(--agi-text-xs);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
   margin-top: 4px;
 }
@@ -4795,7 +4678,7 @@
 
 [data-design='agi'] .agi-auth-title {
   margin: 26px 0 0;
-  font-family: var(--agi-font-display);
+  font-family: var(--agi-font);
   font-optical-sizing: auto;
   font-size: clamp(1.9rem, 1.2vw + 1.35rem, 2.6rem);
   font-weight: 600;
@@ -4831,8 +4714,6 @@
   font-family: var(--agi-font-mono);
   font-size: var(--agi-text-xs);
   font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
 }
 
@@ -4925,9 +4806,7 @@
   margin: 28px 0 0;
   font-family: var(--agi-font-mono);
   font-size: 12px;
-  letter-spacing: 0.1em;
   line-height: 1.8;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
 }
 
@@ -5068,8 +4947,6 @@
   font-family: var(--agi-font-mono);
   font-size: var(--agi-text-xs);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 [data-design='agi'] .agi-auth-embedded-shell .agi-auth-card {
@@ -5131,7 +5008,7 @@
 [data-design='agi'] .agi-device-auth-title {
   margin: 0;
   color: var(--agi-ink);
-  font-family: var(--agi-font-display);
+  font-family: var(--agi-font);
   font-size: clamp(2rem, 5vw, 2.75rem);
   font-optical-sizing: auto;
   font-weight: 600;
@@ -5196,8 +5073,6 @@
   color: var(--agi-ink-quiet);
   font-family: var(--agi-font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.065em;
-  text-transform: uppercase;
 }
 
 [data-design='agi'] .agi-device-auth-account strong,
@@ -5487,8 +5362,6 @@
   padding: 0 6px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
 }
 
@@ -5615,8 +5488,6 @@
 
 [data-design='agi'] .agi-rights-label {
   font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--agi-ink-quiet);
 }
 
@@ -5758,8 +5629,6 @@
   border: 1px solid var(--agi-amber-soft);
   border-radius: var(--corner-pill);
   font-size: var(--agi-text-xs);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--agi-amber);
   background: var(--agi-amber-soft);
 }

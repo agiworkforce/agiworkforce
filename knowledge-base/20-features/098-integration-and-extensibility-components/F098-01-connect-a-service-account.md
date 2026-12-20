@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** The assistant can only act in a person's mail, files or tickets with that person's own consent. The server holds the grant so every app uses one sign-in instead of each app keeping its own token (S98.01, S98.02, S98.03).
 
-**Who uses it.** A signed-in person on a plan that includes connectors, on the web app (Settings, Connectors). Mobile, CLI, Desktop and VS Code are clients of the same server routes (see user_experience).
+**Who uses it.** A signed-in person on a plan that includes connectors, on the web app (Settings, Plugins, Connectors). Mobile, CLI, Desktop and VS Code are clients of the same server routes (see user_experience).
 
 **Problems it solves**
 
@@ -86,7 +86,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. 1. Open Settings, Connectors and pick a service in the directory.
+1. 1. Open Settings, Plugins, Connectors and pick a service in the directory.
 2. 2. Choose Connect. The web calls GET /api/connectors/oauth/start with the connector id; the server checks release, workspace access and policy, then returns an authorize URL (oauth/start/route.ts:222-300).
 3. 3. The browser goes to the outside service and the person approves consent.
 4. 4. The service redirects to /api/connectors/oauth/callback with state and code.

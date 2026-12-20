@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { ConnectorAccount, ConnectorAccountScope } from '@agiworkforce/cloud-contracts';
+import { connectIntentOfReturnPath } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { logger } from '@/lib/logger';
@@ -106,6 +107,58 @@ export async function markAppReturn(userId: string, state: string): Promise<bool
     [hashOAuthState(state), userId],
   );
   return rows.length > 0;
+}
+
+/**
+ * Whether this user's own authorization for `connectorId` that carried the
+ * continuation nonce `nonce` in its return path was consumed, and a grant for
+ * the connector was written no earlier than that. A yes spends the nonce: the
+ * consumed row is deleted in the same step, so a nonce answers completed once
+ * and a second ask, or a concurrent one, is told no. Starting any other
+ * authorization for the same connector deletes this row too
+ * (`createPendingAuthorization`), so a connection made elsewhere never answers
+ * for the card that minted the nonce.
+ */
+export async function spendCompletedConnectIntent(
+  userId: string,
+  connectorId: string,
+  nonce: string,
+): Promise<boolean> {
+  const db = getNeonDb();
+  const rows = await db.query<{ id: string; return_path: string; consumed_at: string | Date }>(
+    `select id, return_path, consumed_at
+       from public.connector_oauth_authorizations
+      where user_id = $1
+        and connector_id = $2
+        and consumed_at is not null
+        and consumed_at > now() - interval '1 hour'
+      order by consumed_at desc
+      limit 5`,
+    [userId, connectorId],
+  );
+  const consumed = rows.find((row) => connectIntentOfReturnPath(row.return_path) === nonce);
+  if (!consumed) return false;
+  const grants = await db.query<{ id: string }>(
+    `select id
+       from public.connector_oauth_grants
+      where user_id = $1
+        and connector_id = $2
+        and revoked_at is null
+        and connected_at >= $3
+      limit 1`,
+    [userId, connectorId, consumed.consumed_at],
+  );
+  if (grants.length === 0) return false;
+  const spent = await db.query<{ id: string }>(
+    `delete from public.connector_oauth_authorizations
+      where id = $1
+        and user_id = $2
+        and connector_id = $3
+        and consumed_at is not null
+      returning id`,
+    [consumed.id, userId, connectorId],
+  );
+  return spent.length === 1;
 }
 
 export async function appReturnOwner(state: string): Promise<string | null> {

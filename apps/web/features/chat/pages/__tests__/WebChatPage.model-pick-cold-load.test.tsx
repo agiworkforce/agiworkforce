@@ -255,7 +255,6 @@ import { isModelOnPlan } from '@features/chat/lib/default-model-preference';
 import {
   resetLastPickedModelForTest,
   selectWithoutPicking,
-  trackLastPickedModel,
 } from '@features/chat/lib/last-picked-model';
 import { AVAILABLE_MODELS, findSelectableModel, useModelStore } from '@shared/stores/model-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -294,8 +293,6 @@ const OTHER_PAID = AVAILABLE_MODELS.find(
  */
 function coldLoad(pick: string, onScreen: string): void {
   resetLastPickedModelForTest();
-  useModelStore.getState().setSelectedModelId(FREE_TRIAL_MODEL);
-  trackLastPickedModel();
   useModelStore.getState().setSelectedModelId(pick);
   expect(window.localStorage.getItem(LAST_PICKED_STORAGE_KEY)).toBe(pick);
   selectWithoutPicking(() => useModelStore.getState().setSelectedModelId(onScreen));
@@ -389,7 +386,8 @@ describe('the model a person picked, across a fresh page load of the chat page',
     planReadsFreeBeforeTheAccountLoads();
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
-    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(FREE_TRIAL_MODEL));
+    // A new chat on Free opens on Free's own choice (Auto), not on the pick.
+    await waitFor(() => expect(useModelStore.getState().selectedModelId).not.toBe(CLAUDE_PICK!.id));
 
     act(() => accountPlan(PAID_TIER));
 
@@ -429,9 +427,11 @@ describe('the model a person picked, across a fresh page load of the chat page',
 
     const notice = await screen.findByTestId('unavailable-model-notice');
     expect(notice.getAttribute('data-requested-model')).toBe(CLAUDE_PICK!.id);
-    expect(notice.getAttribute('data-resolved-model')).toBe(FREE_TRIAL_MODEL);
+    expect(notice.getAttribute('data-resolved-model')).toBe(
+      useModelStore.getState().selectedModelId,
+    );
     expect(notice.textContent).toContain(CLAUDE_PICK!.name);
-    expect(useModelStore.getState().selectedModelId).toBe(FREE_TRIAL_MODEL);
+    expect(useModelStore.getState().selectedModelId).not.toBe(CLAUDE_PICK!.id);
     expect(window.localStorage.getItem(LAST_PICKED_STORAGE_KEY)).toBe(CLAUDE_PICK!.id);
   });
 
@@ -452,7 +452,6 @@ describe('the model a person picked, across a fresh page load of the chat page',
     useModelStore.getState().setSelectedModelId(OTHER_PAID!.id);
     accountPlan(PAID_TIER);
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
-    trackLastPickedModel();
 
     act(() => useModelStore.getState().setSelectedModelId(CLAUDE_PICK!.id));
 

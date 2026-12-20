@@ -14,6 +14,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  SETTINGS_NAV_GROUPS_WEB,
   useConfirmAction,
 } from '@agiworkforce/ui';
 import { useAuthStore } from '@shared/stores/authentication-store';
@@ -43,6 +44,8 @@ import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { SettingsSectionLink } from '../components/SettingsSectionLink';
 import { RecentActivityPanel } from '@features/settings/components/RecentActivityPanel';
 import { LinkedDevicesPanel } from '../components/LinkedDevicesPanel';
+import { formatSettingsDateTime } from '../lib/format-date-time';
+import { ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS } from '@/lib/account-deletion-window';
 import { CopyableIdField } from '../components/CopyableIdField';
 import {
   useOrganizationOverview,
@@ -61,15 +64,13 @@ import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
 
 type DeletionStatusSnapshot = OwnedAccountDeletionSnapshot;
 
+// The workspace pane is named by the settings navigation, not retyped here.
+const WORKSPACE_SETTINGS_LABEL =
+  SETTINGS_NAV_GROUPS_WEB.flatMap((group) => group.items).find((item) => item.key === 'team')
+    ?.label ?? 'workspace settings';
+
 function formatDateTime(value: Date | null | undefined): string {
-  if (!value) return 'an unknown date';
-  return value.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return formatSettingsDateTime(value) ?? 'an unknown date';
 }
 
 function livePaidPlanOf(subscription: SubscriptionPlan | null): SubscriptionPlan | null {
@@ -952,12 +953,20 @@ export function AccountSection({
                 <AlertDialogTitle>Delete your account?</AlertDialogTitle>
                 <AlertDialogDescription>
                   This schedules your account and Cloud chats, projects, memory and artifacts for
-                  permanent deletion. You can cancel before the deadline shown after scheduling.
-                  Erasure is processed after that deadline and may take longer. Anything the law or
-                  an active legal hold requires us to keep is kept. Choose Continue after scheduling
-                  to sign out. If you change your mind, sign back in and cancel from Settings &gt;
-                  Account before the cancellation deadline.
+                  permanent deletion. You have {ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to
+                  cancel: sign back in and cancel from Settings &gt; Account before the deadline.
+                  Erasure is processed after that and may take longer. Anything the law or an active
+                  legal hold requires us to keep is kept. Choose Continue after scheduling to sign
+                  out.
                 </AlertDialogDescription>
+                <p
+                  data-testid="delete-account-workspace-note"
+                  className="text-sm text-muted-foreground"
+                >
+                  If you are the only owner of a workspace, deletion is blocked until you make
+                  someone else an owner or delete the workspace in Settings &gt;{' '}
+                  {WORKSPACE_SETTINGS_LABEL}.
+                </p>
               </AlertDialogHeader>
               <div className="py-1">
                 <label

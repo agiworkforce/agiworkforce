@@ -142,7 +142,7 @@ describe('SettingsModal nav (web IA)', () => {
 
     expect(dialog.getAttribute('aria-labelledby')).toBeTruthy();
     expect(dialog.className).toContain('roomy:flex-row');
-    expect(nav.className).toContain('roomy:w-56');
+    expect(nav.className).toContain('roomy:w-[220px]');
     expect(screen.getByRole('searchbox', { name: 'Search settings' })).toBeTruthy();
     expect(dialog.querySelector('#settings-pane')?.tagName).toBe('SECTION');
   });
@@ -489,6 +489,39 @@ describe('SettingsModal nav (web IA)', () => {
       const target = screen.getByRole('combobox', { name: control });
       expect(document.activeElement).toBe(target);
       expect(scrollIntoView.mock.contexts).toContain(target);
+    });
+
+    it('opens the address a field names, and reveals nothing inside the entry', () => {
+      const onSectionChange = vi.fn();
+      render(
+        <SettingsModal
+          open
+          onClose={vi.fn()}
+          activeSection="general"
+          onSectionChange={onSectionChange}
+          navGroups={[
+            {
+              label: SETTINGS_NAV_GROUP_SETTINGS,
+              items: [
+                { key: 'general', label: 'General', icon: Settings2 },
+                {
+                  key: 'plugins',
+                  label: 'Plugins',
+                  icon: Settings2,
+                  fields: [{ label: 'Connectors', keywords: ['mcp'], section: 'connectors' }],
+                },
+              ],
+            },
+          ]}
+          sectionContent={{ general: <p>General</p>, plugins: <p>Plugins list</p> }}
+        />,
+      );
+      const nav = searchSettings('connectors');
+
+      fireEvent.click(within(nav).getByRole('button', { name: 'Plugins' }));
+
+      expect(onSectionChange).toHaveBeenCalledWith('connectors');
+      expect(onSectionChange).not.toHaveBeenCalledWith('plugins');
     });
 
     it('focuses the matched control when its section is already open', () => {
@@ -1562,87 +1595,132 @@ describe('SettingsModal on a phone', () => {
   });
 });
 
-describe('the combined Plugins pane', () => {
-  const hubDirectory = {
-    sections: ['connectors', 'skills', 'plugins'] as const,
-    connectors: {
-      entries: [{ id: 'notion', name: 'Notion', description: 'Pages', installed: true }],
-      sortOptions: ['name'] as const,
-    },
-    skills: { entries: [], manage: { rows: [] }, sortOptions: ['name'] as const },
-    plugins: { entries: [], manage: { rows: [] }, sortOptions: ['name'] as const },
-  };
+describe('SettingsModal size', () => {
+  const dialog = () => screen.getByRole('dialog');
+  const pane = () => document.getElementById('settings-pane')!.firstElementChild as HTMLElement;
 
-  it('renders the hub on Plugins when the surface opts in, with its custom connector action', () => {
-    const onFilterChange = vi.fn();
-    const onCustomConnectorOpenChange = vi.fn();
-    renderModal(
-      {
-        activeSection: 'plugins',
-        directoryAdapter: hubDirectory,
-        directoryHub: { filter: 'all', onFilterChange },
-        onCustomConnectorOpenChange,
-      },
-      { addCustomConnector: vi.fn() },
-    );
-    expect(screen.getByRole('region', { name: 'Your plugins' })).toBeTruthy();
-    fireEvent.click(
-      within(screen.getByRole('group', { name: 'Show' })).getByRole('button', {
-        name: 'Connectors',
-      }),
-    );
-    expect(onFilterChange).toHaveBeenCalledWith('connectors');
-    fireEvent.click(screen.getByRole('button', { name: /^Add$/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add custom connector' }));
-    expect(onCustomConnectorOpenChange).toHaveBeenCalledWith(true);
+  it('keeps the default width and content column unchanged', () => {
+    renderModal({ activeSection: 'general', sectionContent: { general: <p>General</p> } });
+    expect(dialog().className).toContain('roomy:w-[min(96vw,860px)]');
+    expect(dialog().className).not.toContain('1024px');
+    expect(pane().className).toBe('mx-auto w-full max-w-[672px]');
   });
 
-  it('gives a kind override to that kind only', () => {
+  it('gives the wide size a 1024 px dialog and a 736 px content column', () => {
     renderModal({
-      activeSection: 'plugins',
-      directoryAdapter: hubDirectory,
-      directoryHub: { filter: 'connectors', onFilterChange: vi.fn() },
-      sectionContent: { connectors: <p>Upgrade for connectors</p> },
+      size: 'wide',
+      activeSection: 'general',
+      sectionContent: { general: <p>General</p> },
     });
-    expect(screen.getByText('Upgrade for connectors')).toBeTruthy();
-    expect(
-      screen.getByRole('searchbox', { name: 'Search plugins, connectors and skills' }),
-    ).toBeTruthy();
-  });
-
-  it('keeps one pane per kind when the surface does not opt in', () => {
-    renderModal({ activeSection: 'plugins', directoryAdapter: hubDirectory });
-    expect(screen.queryByRole('region', { name: 'Your plugins' })).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Show' })).toBeNull();
-  });
-
-  it('sizes the desktop modal to the 64rem container, capped by the viewport', () => {
-    renderModal();
-    const dialog = screen.getByRole('dialog', { name: 'Settings' });
-    const pane = dialog.querySelector('#settings-pane > div');
-    expect(pane?.className).toBe('w-full');
-    expect(dialog.className).toContain('roomy:w-5xl');
-    expect(dialog.className).toContain('roomy:max-w-[96vw]');
-    expect(dialog.className).toContain('roomy:h-[min(90vh,800px)]');
-    expect(dialog.className).toContain('h-[100dvh] w-screen');
+    expect(dialog().className).toContain('roomy:w-[min(96vw,1024px)]');
+    expect(dialog().className).not.toContain('860px');
+    expect(pane().className).toBe('mx-auto w-full max-w-[736px]');
   });
 });
 
-describe('the grouped navigation', () => {
-  it('divides unlabelled groups with a rule and leaves a labelled group to its heading', () => {
-    const groups: SettingsNavGroupResolved[] = [
-      { items: [{ key: 'account', label: 'Account', icon: Settings2 }] },
-      { items: [{ key: 'general', label: 'General', icon: Settings2 }] },
-      { label: 'Desktop app', items: [{ key: 'desktop', label: 'Desktop', icon: Settings2 }] },
-    ];
-    renderModal({ navGroups: groups, activeSection: 'general' });
-    const rendered = screen.getAllByTestId('settings-nav-group');
-    expect(rendered).toHaveLength(3);
-    expect(rendered[0]!.className).not.toContain('roomy:border-t');
-    expect(rendered[1]!.className).toContain('roomy:border-t');
-    expect(rendered[2]!.className).not.toContain('roomy:border-t');
-    expect(screen.getAllByTestId(NAV_GROUP_LABEL_TESTID).map((node) => node.textContent)).toEqual([
-      'Desktop app',
-    ]);
+describe('SettingsModal custom connector section', () => {
+  const directoryAdapter = { sections: ['connectors', 'plugins'] } as const;
+
+  it('opens the custom connector form on the connectors section by default', () => {
+    renderModal(
+      { activeSection: 'connectors', directoryAdapter, openCustomConnector: true },
+      { addCustomConnector: vi.fn() },
+    );
+    expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
+  });
+
+  it('opens the form on the section a surface names, and not on the one it does not', () => {
+    const { unmount } = renderModal(
+      {
+        activeSection: 'plugins',
+        directoryAdapter,
+        openCustomConnector: true,
+        customConnectorSection: 'plugins',
+        sectionContent: { plugins: <p>Plugins pane</p> },
+      },
+      { addCustomConnector: vi.fn() },
+    );
+    expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
+    expect(screen.queryByText('Plugins pane')).toBeNull();
+    unmount();
+
+    renderModal(
+      {
+        activeSection: 'plugins',
+        directoryAdapter,
+        openCustomConnector: true,
+        sectionContent: { plugins: <p>Plugins pane</p> },
+      },
+      { addCustomConnector: vi.fn() },
+    );
+    expect(screen.getByText('Plugins pane')).toBeTruthy();
+  });
+});
+
+describe('SettingsModal nav footer', () => {
+  it('renders nothing under the rail by default', () => {
+    renderModal({ activeSection: 'general', sectionContent: { general: <p>General</p> } });
+    expect(screen.queryByTestId('settings-nav-footer')).toBeNull();
+  });
+
+  it('renders a surface control under the rail, inside the navigation, after the scrolling list', () => {
+    renderModal({
+      activeSection: 'general',
+      sectionContent: { general: <p>General</p> },
+      navFooter: <button type="button">Help</button>,
+    });
+    const nav = screen.getByRole('navigation', { name: 'Settings navigation' });
+    const footer = within(nav).getByTestId('settings-nav-footer');
+    expect(within(footer).getByRole('button', { name: 'Help' })).toBeTruthy();
+    const list = within(nav).getByTestId('settings-nav-scroll-region');
+    expect(list.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('SettingsModal hidden group names', () => {
+  const groups: SettingsNavGroupResolved[] = [
+    {
+      label: 'Account and billing',
+      labelHidden: true,
+      items: [{ key: 'account', label: 'Account', icon: Settings2 }],
+    },
+    { label: 'Settings', items: [{ key: 'general', label: 'General', icon: Settings2 }] },
+  ];
+
+  it('keeps a hidden name for assistive technology and does not print the other', () => {
+    renderModal({
+      activeSection: 'general',
+      navGroups: groups,
+      sectionContent: { general: <p>General</p>, account: <p>Account</p> },
+    });
+    const labels = screen.getAllByTestId('settings-nav-group-label');
+    expect(labels.map((label) => label.textContent)).toEqual(['Account and billing', 'Settings']);
+    expect(labels[0]?.className).toContain('sr-only');
+    expect(labels[1]?.className).not.toContain('sr-only');
+  });
+
+  it('sets groups with unprinted names apart by more than the gap between entries, wide or narrow', () => {
+    renderModal({
+      activeSection: 'general',
+      navGroups: groups,
+      sectionContent: { general: <p>General</p>, account: <p>Account</p> },
+    });
+    const outer = screen.getByTestId('settings-nav-groups');
+    expect(outer.className).toContain('gap-4');
+    expect(outer.className).toContain('roomy:gap-3');
+    expect(outer.className).not.toMatch(/(^| )gap-1( |$)/);
+    expect(outer.className).not.toMatch(/border/);
+  });
+
+  it('keeps the plain gap when every group prints its name', () => {
+    renderModal({
+      activeSection: 'general',
+      navGroups: [
+        { label: 'One', items: [{ key: 'general', label: 'General', icon: Settings2 }] },
+        { label: 'Two', items: [{ key: 'account', label: 'Account', icon: Settings2 }] },
+      ],
+      sectionContent: { general: <p>General</p> },
+    });
+    expect(screen.getByTestId('settings-nav-groups').className).toContain('gap-1');
   });
 });

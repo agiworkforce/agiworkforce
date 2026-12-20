@@ -64,41 +64,34 @@ export default function DesktopPage() {
         </section>
 
         <CapabilityGrid
-          eyebrow="Capabilities"
           title="What the window adds."
           items={[
             {
-              meta: 'Files',
               title: 'Approved folders',
               body: 'Attach files from folders on this Mac that you approve once. Anything outside them asks.',
               href: '/features/tools',
             },
             {
-              meta: 'Inference',
-              title: 'Managed route, named',
+              title: 'Desktop chat runs on Cloud',
               body: 'Desktop chat uses the same cloud account as the web app. It has no provider-key or local-model entry path.',
               href: '/providers',
             },
             {
-              meta: 'Computer use',
-              title: 'Screen and pointer',
+              title: 'Computer use: screen and pointer',
               body: `On macOS, with Screen Recording and Accessibility granted, the app can look at the screen and act on it. It asks each session and before each app, not at every step. ${COMPUTER_USE_STOP_SHORTCUT} stops it.`,
               href: '/features/agents',
             },
             {
-              meta: 'Browser',
               title: 'Pairs with Chrome',
               body: 'The Chrome extension pairs with the desktop app over a local bridge you approve.',
               href: '/chrome-extension',
             },
             {
-              meta: 'Quick Ask',
-              title: 'Menu bar, one keystroke',
+              title: 'Quick Ask from the menu bar',
               body: 'A global shortcut opens a small composer anywhere. Screenshot to chat and dictation have shortcuts of their own.',
               href: '/features/ai-chat',
             },
             {
-              meta: 'Work',
               title: 'Scheduled work',
               body: 'Schedule recurring runs. A step that needs this machine waits for it here.',
               href: '/agi-work',
@@ -107,13 +100,11 @@ export default function DesktopPage() {
         />
 
         <TrustTriptych
-          eyebrow="Trust modes"
-          title="No silent switches."
-          lede="Desktop is where your account meets your machine. Nothing crosses from one to the other without a label and your consent."
+          title="Your account and your machine stay separate."
+          lede="Nothing crosses from one to the other without a label and your consent."
           cards={[
             {
               mode: 'Cloud',
-              glyph: '●',
               title: 'Your account, signed in once.',
               body: ACCOUNT_CARRIES,
               points: [
@@ -121,11 +112,10 @@ export default function DesktopPage() {
                 'Sign-in opens the browser; tokens are encrypted with the system keychain',
                 'Usage metered and transparent',
               ],
-              cta: { href: '/get-started', label: 'Get Started' },
+              cta: { href: '/get-started', label: 'Get started' },
             },
             {
               mode: 'Boundary',
-              glyph: '◆',
               title: 'Device access stays explicit.',
               body: 'Desktop chat is cloud-only for inference, and Desktop takes no provider key. A local coding session runs the CLI, which can use a local model server or a provider key you set up there.',
               points: [
@@ -137,7 +127,6 @@ export default function DesktopPage() {
             },
             {
               mode: 'Consent',
-              glyph: '◇',
               title: 'Device access asks first.',
               body: 'Folders, programs, the screen and the pointer each ask before their first use. You allow one for this session or, for lower-risk access, always; computer use lasts only until you quit.',
               points: [
@@ -153,8 +142,7 @@ export default function DesktopPage() {
         <DesktopDownloadAvailability />
 
         <LedgerSection
-          eyebrow="Specifications"
-          title="What's inside."
+          title="Specifications"
           rows={[
             { k: 'Engine', v: 'Electron shell over the hosted app · native helpers in Swift' },
             { k: 'Platforms', v: 'macOS, Apple silicon and Intel · Windows not published' },
@@ -183,7 +171,6 @@ export default function DesktopPage() {
         />
 
         <FinalCta
-          eyebrow="macOS"
           title="Check Desktop availability."
           body="A download control appears only once the release API verifies a signed build for your architecture, so this page reflects what is published rather than what is built. The availability section above reports what that check finds for macOS right now. Windows and Linux installers are not published."
           ctas={[

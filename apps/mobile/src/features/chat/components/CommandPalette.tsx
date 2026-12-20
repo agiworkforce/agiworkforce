@@ -112,8 +112,6 @@ export function CommandPalette({
                   fontSize: typeScale.caption,
                   fontWeight: '700',
                   color: colors.teal,
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.5,
                 }}
               >
                 Cloud

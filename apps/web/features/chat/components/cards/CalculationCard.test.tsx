@@ -33,4 +33,30 @@ describe('CalculationCard derived result', () => {
     expect(container.textContent).not.toMatch(/```|python|result = 1/);
     expect(container.querySelector('.mt-1.text-2xl')?.textContent).toContain('7');
   });
+
+  it('draws the square-root sign of a formula, so the quadratic formula keeps its radical', () => {
+    const { container } = render(
+      <CalculationCard
+        content={'## Roots\n\n$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$\n\nResult: 2'}
+      />,
+    );
+
+    const radicals = container.querySelectorAll('.katex .sqrt');
+    expect(radicals.length).toBeGreaterThan(0);
+    for (const radical of radicals) {
+      expect(radical.querySelector('svg path')).not.toBeNull();
+    }
+    expect(container.querySelector('script, [onload], [onerror]')).toBeNull();
+  });
+
+  it('keeps hostile markup out of a formula even with the drawing allowed', () => {
+    const { container } = render(
+      <CalculationCard
+        content={'## Roots\n\n$$\\sqrt{x} <img src=x onerror=alert(1)>$$\n\nResult: 1'}
+      />,
+    );
+
+    expect(container.querySelector('img[onerror], [onerror]')).toBeNull();
+    expect(container.querySelector('.katex .sqrt svg path')).not.toBeNull();
+  });
 });

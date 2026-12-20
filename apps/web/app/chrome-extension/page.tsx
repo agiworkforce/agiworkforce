@@ -79,42 +79,34 @@ const ARCHITECTURE_STEPS = [
 
 const CAPABILITIES = [
   {
-    meta: 'Panel',
     title: 'Side panel on any page',
     body: 'AGI opens beside the tab you are reading, so you do not have to copy and paste.',
   },
   {
-    meta: 'Context',
     title: 'Page context when you ask',
     body: 'AGI reads a page when you ask about it or attach it, not in the background.',
   },
   {
-    meta: 'Chat',
     title: 'Answers from Cloud',
     body: 'Press send and the conversation goes to Cloud under your account. The panel holds no provider key and offers no second chat route.',
   },
   {
-    meta: 'Desktop',
     title: 'Optional handoff to Desktop',
     body: 'If you pair the AGI Desktop app, the extension can pass it a selection, a page or a message. Answers in the panel still come from Cloud.',
   },
   {
-    meta: 'Computer use',
-    title: 'Browser control through Cloud',
+    title: 'Computer use: browser control through Cloud',
     body: 'Driving a tab needs Cloud sign-in. Each step sends the conversation and the screenshots of your tab to the Cloud gateway, so a secret shown on the page travels with its picture.',
   },
   {
-    meta: 'Site controls',
     title: 'Block any site',
     body: 'Banks, health sites, identity and password sites and local addresses ask first. A site you block stops a task and says why.',
   },
   {
-    meta: 'Automation',
     title: 'Workflow recording',
     body: 'Record a browser flow as steps you can replay. Field values stay out of the recording by default.',
   },
   {
-    meta: 'Automation',
     title: 'Scheduled tasks',
     body: 'Put recurring browser work on a schedule. Tasks are kept in the extension and start from Chrome’s own timer.',
   },
@@ -227,7 +219,7 @@ export default function ChromeExtensionPage() {
 
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-arch-title">
           <h2 id="agi-fl-chrome-arch-title" className="agi-fl-h2">
-            The browser asks. Cloud answers.
+            The browser asks and Cloud answers.
           </h2>
           <p className="agi-fl-section-lede">
             The extension never runs a model and never stores provider keys. It reads what you point
@@ -261,7 +253,6 @@ export default function ChromeExtensionPage() {
                 delay={(i % 3) * 60}
                 className="agi-signal-card"
               >
-                <p className="agi-signal-meta">{item.meta}</p>
                 <h3 className="agi-signal-title">{item.title}</h3>
                 <p className="agi-signal-body">{item.body}</p>
               </Reveal>

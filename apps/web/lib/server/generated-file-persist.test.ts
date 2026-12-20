@@ -458,6 +458,11 @@ describe('file lineage and versions', () => {
       String(sql).includes('update public.media_assets'),
     ) as unknown as [string, unknown[]] | undefined;
     expect(revision![1]).toEqual(['asset_9', 'asset_1', 'user_1']);
+    // A version links only files of the same owner in the same workspace.
+    expect(revision![0]).toMatch(/parent\.user_id = \$3/);
+    expect(revision![0]).toMatch(
+      /parent\.organization_id is not distinct from revised\.organization_id/,
+    );
   });
 
   it('keeps the bytes when the lineage write fails and says so', async () => {

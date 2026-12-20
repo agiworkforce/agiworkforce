@@ -1,17 +1,32 @@
-import { useSyncExternalStore } from 'react';
-import { useModelStore } from '@shared/stores/model-store';
+import {
+  getDefaultAutoRoutingProfile,
+  isAutoModeModelId,
+  isRoutingProfileChoice,
+  type RoutingProfileChoice,
+} from '@agiworkforce/types';
 
-const STORAGE_KEY = 'agi-last-picked-model';
-const PLACED_KEY = 'agi-model-placed-without-pick';
+/**
+ * What the person last chose in the picker, kept apart from the model the
+ * store holds now, which also follows the chat they have open. The store calls
+ * `noteModelChoice` and `noteRoutingChoice` from its setters, so a choice made
+ * on any page is recorded whether or not the chat page has mounted yet; writes
+ * the app makes for itself run inside `selectWithoutPicking`.
+ */
+const MODEL_KEY = 'agi-last-picked-model';
+const PROFILE_KEY = 'agi-last-picked-routing-profile';
 
+let loaded = false;
 let lastPickedModelId: string | null = null;
-let picked = false;
-let displaced = false;
-let hydrating = false;
-let unsubscribe: (() => void) | null = null;
-const listeners = new Set<() => void>();
+let lastPickedProfile: RoutingProfileChoice | null = null;
+let applying = 0;
 
-function readStored(key: string): string | null {
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === MODEL_KEY || event.key === PROFILE_KEY || event.key === null) loaded = false;
+  });
+}
+
+function read(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
   } catch {
@@ -19,104 +34,92 @@ function readStored(key: string): string | null {
   }
 }
 
-function writeStored(key: string, modelId: string | null): void {
+function write(key: string, value: string): void {
   try {
-    if (modelId === null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, modelId);
+    window.localStorage.setItem(key, value);
   } catch {
     return;
   }
 }
 
-function notify(): void {
-  for (const listener of listeners) listener();
+function load(): void {
+  if (loaded) return;
+  loaded = true;
+  lastPickedModelId = read(MODEL_KEY);
+  const profile = read(PROFILE_KEY);
+  lastPickedProfile = isRoutingProfileChoice(profile) ? profile : null;
 }
 
-function recordPick(modelId: string): void {
+export interface LastPick {
+  modelId: string;
+  routingProfile: RoutingProfileChoice;
+}
+
+/** Returns whether the write counted as the person's choice (the app's own writes do not). */
+export function noteModelChoice(modelId: string): boolean {
+  if (applying > 0) return false;
+  load();
   lastPickedModelId = modelId;
-  picked = true;
-  displaced = false;
-  writeStored(STORAGE_KEY, modelId);
-  writeStored(PLACED_KEY, null);
+  write(MODEL_KEY, modelId);
+  // Choosing Auto by its id is choosing plain Auto; a routing choice is made after it.
+  if (isAutoModeModelId(modelId)) {
+    lastPickedProfile = 'auto';
+    write(PROFILE_KEY, 'auto');
+  }
+  return true;
+}
+
+export function noteRoutingChoice(profile: RoutingProfileChoice): void {
+  if (applying > 0) return;
+  load();
+  lastPickedProfile = profile;
+  write(PROFILE_KEY, profile);
+  // Fast, Best and Economy are choices under Auto, so choosing one is choosing Auto.
+  lastPickedModelId = getDefaultAutoRoutingProfile().id;
+  write(MODEL_KEY, lastPickedModelId);
 }
 
 /**
- * The persisted model store holds whatever was last on screen. On a fresh page
- * load, a selection this module placed without a pick (an open chat's model, a
- * plan check) leaves the stored pick owed to the next new chat; any other
- * selection was picked where this tracker was not running and becomes the pick.
+ * Runs a store write that is the app's own doing (a chat's saved model, a
+ * default, a correction) so it is not mistaken for a choice the person made.
  */
-export function trackLastPickedModel(): void {
-  if (unsubscribe) return;
-  const stored = readStored(STORAGE_KEY);
-  const onScreen = useModelStore.getState().selectedModelId;
-  if (stored !== null && stored !== onScreen && readStored(PLACED_KEY) !== onScreen) {
-    recordPick(onScreen);
-  } else {
-    picked = stored !== null;
-    lastPickedModelId = stored ?? onScreen;
-    displaced = stored !== null && stored !== onScreen;
-  }
-  unsubscribe = useModelStore.subscribe((state, previous) => {
-    if (hydrating || state.selectedModelId === previous.selectedModelId) return;
-    recordPick(state.selectedModelId);
-    notify();
-  });
-}
-
-export function selectWithoutPicking(
-  select: () => void,
-  options: { displaces?: boolean } = {},
-): void {
-  trackLastPickedModel();
-  hydrating = true;
+export function selectWithoutPicking(select: () => void): void {
+  applying += 1;
   try {
     select();
   } finally {
-    hydrating = false;
-  }
-  writeStored(PLACED_KEY, useModelStore.getState().selectedModelId);
-  if (options.displaces !== false) {
-    displaced = useModelStore.getState().selectedModelId !== lastPickedModelId;
+    applying -= 1;
   }
 }
 
-export function hasPickedModel(): boolean {
-  return picked;
+/**
+ * A choice made in the picker. Choosing Auto or Fast while Auto is already
+ * selected changes no model id, so the store's setters never see it.
+ */
+export function recordPickedModel(modelId: string): void {
+  noteModelChoice(modelId);
 }
 
-/** The pick a selection made for the person replaced, until they pick again or it is restored. */
-export function displacedPick(): string | null {
-  return displaced ? lastPickedModelId : null;
+export function getLastPick(): LastPick | null {
+  load();
+  if (lastPickedModelId === null) return null;
+  return { modelId: lastPickedModelId, routingProfile: lastPickedProfile ?? 'auto' };
 }
 
-function subscribePick(listener: () => void): () => void {
-  trackLastPickedModel();
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function pickedModelSnapshot(): string | null {
-  return picked ? lastPickedModelId : null;
-}
-
-function noPickOnServer(): null {
-  return null;
-}
-
-export function useLastPickedModelId(): string | null {
-  return useSyncExternalStore(subscribePick, pickedModelSnapshot, noPickOnServer);
+export function getLastPickedModelId(): string | null {
+  load();
+  return lastPickedModelId;
 }
 
 export function resetLastPickedModelForTest(): void {
-  unsubscribe?.();
-  unsubscribe = null;
+  loaded = false;
   lastPickedModelId = null;
-  picked = false;
-  displaced = false;
-  hydrating = false;
-  writeStored(STORAGE_KEY, null);
-  writeStored(PLACED_KEY, null);
+  lastPickedProfile = null;
+  applying = 0;
+  try {
+    window.localStorage.removeItem(MODEL_KEY);
+    window.localStorage.removeItem(PROFILE_KEY);
+  } catch {
+    return;
+  }
 }

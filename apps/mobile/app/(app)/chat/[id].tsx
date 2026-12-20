@@ -768,6 +768,7 @@ export default function ChatScreen() {
           useChatViewStore.getState().selectedMediaModel.image === imageModel;
         return freeImageOfferFor(imageRequest, account).then(async (offer) => {
           if (!isRequestCurrent()) return false;
+          if (offer.status === 'chat') return sendChatTurn();
           if (offer.status !== 'offered') {
             if (offer.status === 'unknown') {
               Alert.alert(
@@ -857,114 +858,120 @@ export default function ChatScreen() {
           });
       }
 
-      const skillNameForTurn =
-        conversationExecutionMode === 'cloud' &&
-        clerkUserId &&
-        skillSelection?.ownerId === clerkUserId
-          ? skillSelection.name
-          : undefined;
+      // The ordinary send, declared here so the media branches above stay ahead of it in
+      // the source and the free image offer can still end in it.
+      function sendChatTurn(): boolean | Promise<boolean> {
+        const skillNameForTurn =
+          conversationExecutionMode === 'cloud' &&
+          clerkUserId &&
+          skillSelection?.ownerId === clerkUserId
+            ? skillSelection.name
+            : undefined;
 
-      if (!isOnline && conversationExecutionMode === 'cloud') {
-        if (attachments?.length) {
-          Alert.alert(
-            'Connect to send attachments',
-            'Attachments cannot be queued offline. Your message and files are still in the composer. Reconnect and send again.',
-          );
-          return false;
-        }
-        if (conversation?.temporary) {
-          Alert.alert(
-            'Connect to send in a temporary chat',
-            'Send this message after reconnecting. Your draft is still in the composer.',
-          );
-          return false;
-        }
-        if (!clerkUserId) {
-          Alert.alert(
-            'Sign in to queue this message',
-            'AGI Cloud messages are tied to your account and cannot be queued without an active session.',
-          );
-          return false;
-        }
-        let entry;
-        try {
-          entry = offlineQueue.enqueue({
-            conversationId: id,
-            content: finalText,
-            model: selectedModel,
-            ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
-            provenance: { scope: 'cloud', ownerId: clerkUserId },
-          });
-        } catch (error) {
-          if (error instanceof OfflineQueueAdmissionError) {
-            if (error.reason === 'queue-full') {
-              Alert.alert(
-                'Offline queue is full',
-                'Your message is still in the composer. Try again after some queued messages have gone through.',
-              );
+        if (!isOnline && conversationExecutionMode === 'cloud') {
+          if (attachments?.length) {
+            Alert.alert(
+              'Connect to send attachments',
+              'Attachments cannot be queued offline. Your message and files are still in the composer. Reconnect and send again.',
+            );
+            return false;
+          }
+          if (conversation?.temporary) {
+            Alert.alert(
+              'Connect to send in a temporary chat',
+              'Send this message after reconnecting. Your draft is still in the composer.',
+            );
+            return false;
+          }
+          if (!clerkUserId) {
+            Alert.alert(
+              'Sign in to queue this message',
+              'AGI Cloud messages are tied to your account and cannot be queued without an active session.',
+            );
+            return false;
+          }
+          let entry;
+          try {
+            entry = offlineQueue.enqueue({
+              conversationId: id,
+              content: finalText,
+              model: selectedModel,
+              ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
+              provenance: { scope: 'cloud', ownerId: clerkUserId },
+            });
+          } catch (error) {
+            if (error instanceof OfflineQueueAdmissionError) {
+              if (error.reason === 'queue-full') {
+                Alert.alert(
+                  'Offline queue is full',
+                  'Your message is still in the composer. Try again after some queued messages have gone through.',
+                );
+              } else {
+                Alert.alert(
+                  'Could not save the message offline',
+                  'Your message is still in the composer. Reconnect and try again.',
+                );
+              }
             } else {
               Alert.alert(
-                'Could not save the message offline',
-                'Your message is still in the composer. Reconnect and try again.',
+                'Account changed',
+                'This Cloud message was not queued because the active account changed. Please try again.',
               );
             }
-          } else {
-            Alert.alert(
-              'Account changed',
-              'This Cloud message was not queued because the active account changed. Please try again.',
-            );
+            return false;
           }
-          return false;
+          enqueueOfflineMessage(id, finalText, selectedModel, entry.id);
+          clearSentQuote();
+          if (skillNameForTurn) clearSelectedSkill();
+          return true;
         }
-        enqueueOfflineMessage(id, finalText, selectedModel, entry.id);
-        clearSentQuote();
-        if (skillNameForTurn) clearSelectedSkill();
-        return true;
-      }
 
-      const sendOptions = {
-        ...(skillNameForTurn
-          ? { skillName: skillNameForTurn, skillTools: selectedSkillTools(skillSelection) }
-          : {}),
-        ...(dispatchOptions?.onConsentDeclined
-          ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
-          : {}),
-      };
+        const sendOptions = {
+          ...(skillNameForTurn
+            ? { skillName: skillNameForTurn, skillTools: selectedSkillTools(skillSelection) }
+            : {}),
+          ...(dispatchOptions?.onConsentDeclined
+            ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
+            : {}),
+        };
 
-      if (dispatchOptions?.awaitCompletion) {
-        return sendMessage(id, finalText, selectedModel, attachments, {
-          ...sendOptions,
-          onAccepted: () => {
-            clearSentQuote();
-            dispatchOptions.onAccepted?.();
-          },
-        })
-          .then((accepted) => {
-            if (accepted) clearSentQuote();
-            if (accepted && skillNameForTurn) clearSelectedSkill();
-            return accepted;
+        if (dispatchOptions?.awaitCompletion) {
+          return sendMessage(id, finalText, selectedModel, attachments, {
+            ...sendOptions,
+            onAccepted: () => {
+              clearSentQuote();
+              dispatchOptions.onAccepted?.();
+            },
           })
-          .catch((err: unknown) => {
+            .then((accepted) => {
+              if (accepted) clearSentQuote();
+              if (accepted && skillNameForTurn) clearSelectedSkill();
+              return accepted;
+            })
+            .catch((err: unknown) => {
+              console.warn('[ChatScreen] sendMessage rejected:', err);
+              setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
+              return false;
+            });
+        }
+        return resolveOnAcceptedSend(
+          (onAccepted) =>
+            sendMessage(id, finalText, selectedModel, attachments, {
+              ...sendOptions,
+              onAccepted,
+            }),
+          (err) => {
             console.warn('[ChatScreen] sendMessage rejected:', err);
             setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
-            return false;
-          });
+          },
+        ).then((accepted) => {
+          if (accepted) clearSentQuote();
+          if (accepted && skillNameForTurn) clearSelectedSkill();
+          return accepted;
+        });
       }
-      return resolveOnAcceptedSend(
-        (onAccepted) =>
-          sendMessage(id, finalText, selectedModel, attachments, {
-            ...sendOptions,
-            onAccepted,
-          }),
-        (err) => {
-          console.warn('[ChatScreen] sendMessage rejected:', err);
-          setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
-        },
-      ).then((accepted) => {
-        if (accepted) clearSentQuote();
-        if (accepted && skillNameForTurn) clearSelectedSkill();
-        return accepted;
-      });
+
+      return sendChatTurn();
     },
     [
       id,

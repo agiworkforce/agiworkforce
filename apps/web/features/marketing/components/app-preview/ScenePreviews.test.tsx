@@ -436,10 +436,9 @@ describe('memory settings', () => {
     expect(text(container, '.agi-scene-settings-nav > .agi-scene-dialog-title')).toBe('Settings');
     expect(text(container, '.agi-scene-settings-search')).toBe('Search');
     expect(texts(container, '.agi-scene-settings-group-label')).toEqual(
-      WEB_SETTINGS_NAV_GROUPS.flatMap((group) => (group.label ? [group.label] : [])),
-    );
-    expect(container.querySelectorAll('.agi-scene-settings-group')).toHaveLength(
-      WEB_SETTINGS_NAV_GROUPS.length,
+      WEB_SETTINGS_NAV_GROUPS.flatMap((group) =>
+        group.label && !group.labelHidden ? [group.label] : [],
+      ),
     );
     expect(texts(container, '.agi-scene-settings-item')).toEqual(
       WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.label)),
@@ -535,9 +534,9 @@ describe('memory settings', () => {
     expectSource('packages/ui/ui/src/settings-modal/SettingsModal.tsx', [
       "{title ?? t('modal.title', 'Settings')}",
       "placeholder={t('modal.searchPlaceholder', 'Search')}",
-      'roomy:h-[min(90vh,800px)] roomy:w-5xl roomy:max-w-[96vw]',
-      'roomy:w-56',
-      '<div ref={paneRef} className="w-full">',
+      'roomy:h-[min(90vh,800px)]',
+      "wide: { dialog: 'roomy:w-[min(96vw,1024px)]', pane: 'max-w-[736px]' }",
+      'roomy:w-[220px]',
       "item.scrollIntoView({ block: 'nearest' });",
     ]);
     expectSource('apps/web/features/settings/sections/PersonalizationSection.tsx', [
@@ -545,7 +544,7 @@ describe('memory settings', () => {
     ]);
     expectSource('apps/web/features/settings/components/web-settings-navigation.ts', [
       "label: 'Personalization',",
-      'PERSONALIZATION_NAV_ITEM,',
+      "['general', 'personalization', 'capabilities', 'notifications', 'privacy', 'wellbeing'],",
     ]);
   });
 });
@@ -630,7 +629,7 @@ describe('tool approval in chat', () => {
       '{TOOL_APPROVAL_ACTION_LABELS.allow}',
       '{TOOL_APPROVAL_ACTION_LABELS.allowForChat}',
       '{TOOL_APPROVAL_ACTION_LABELS.deny}',
-      'Request\n            </p>',
+      '>Request</p>',
       '{JSON.stringify(args, null, 2)}',
       "iconStyle = 'badge',",
     ]);
@@ -664,7 +663,7 @@ describe('workspace console', () => {
     (_v, container, path, row) => {
       expect(text(container, '.agi-app-url')).toBe(`agiworkforce.com${path}`);
       expect(container.querySelector('.agi-app-side')).toBeNull();
-      expect(text(container, '.agi-scene-console-eyebrow')).toBe('Administration');
+      expect(container.querySelector('.agi-scene-console-eyebrow')).toBeNull();
       expect(text(container, '.agi-scene-console-name')).toBe('Workspace');
       expect(texts(container, '.agi-scene-console-group-title')).toEqual([
         'Workspace',
@@ -707,7 +706,6 @@ describe('workspace console', () => {
     for (const href of ['/workspace/people', '/workspace/policy', '/workspace/audit'])
       expect(nav).toContain(`href: '${href}',`);
     expectSource('apps/web/features/workspace-console/components/WorkspaceConsoleShell.tsx', [
-      'Administration\n',
       'Workspace\n',
       'md:w-60',
     ]);

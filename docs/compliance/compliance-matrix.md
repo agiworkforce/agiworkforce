@@ -174,7 +174,7 @@ Summarised; each line names its owner.
   null `[code: apps/web/lib/legal-constants.ts:48-50]`; 30-day response target
   `[code: apps/web/lib/legal-constants.ts:61]`.
 - **Gaps:** no named Grievance Officer, an open founder action
-  `[code: audit/decisions/founder-actions.md:722-730]`; notice in English only, a row with no proof
+  `[code: audit/decisions/founder-actions.md:769-777]`; notice in English only, a row with no proof
   `[code: docs/compliance/trust-claims.json:505-515]`; no Indian residency and none claimed; no
   runtime proof of consent withdrawal or a fulfilled request; the bulk breach-notice primitive
   "has never been used in an incident, and it has not been drilled"
@@ -210,7 +210,7 @@ Summarised; each line names its owner.
 - **Gaps:** no Article 27 representative while the EEA is open, recorded in the founder actions
   "[Production env] Email sender and purge switch" and put to counsel in "[Legal] Counsel questions
   from the public website audit", question 1
-  `[code: audit/decisions/founder-actions.md:1272-1275,1333-1334]`; no record of
+  `[code: audit/decisions/founder-actions.md:1319-1322,1380-1381]`; no record of
   processing and no impact assessment under `docs/` (searched for "Article 30", "DPIA", "records
   of processing" and "impact assessment" on 2026-12-04; `audit/prior-audits/` mentions them
   historically) `[unknown whether one exists outside the repository]`; individual breach notice
@@ -238,7 +238,7 @@ Summarised; each line names its owner.
 - **Current implementation:** the CM-02 policy set; UK, EU and Swiss complaint rights named
   `[code: apps/web/app/privacy/page.tsx:1534-1536]`.
 - **Gaps:** no UK representative, "[Production env] Email sender and purge switch"
-  `[code: audit/decisions/founder-actions.md:1272-1275]`; no written
+  `[code: audit/decisions/founder-actions.md:1319-1322]`; no written
   child-access assessment; Online Safety Act classification open (R-UK).
 - **Evidence needed:** representative decision; child-access assessment; classification note.
 - **Priority:** P0 for the representative decision; P1 otherwise. **Status:** potentially
@@ -403,7 +403,7 @@ Summarised; each line names its owner.
     a file you download and post elsewhere carries no label from us"
     `[code: apps/web/app/acceptable-use/page.tsx:252-256]`, which contradicts the image path above
     and `ai-act.ts:38-47`. It is already recorded as DEF-0736, held for counsel wording
-    `[code: audit/decisions/founder-actions.md:202-204]`; with no counsel retained
+    `[code: audit/decisions/founder-actions.md:206-208]`; with no counsel retained
     (D-2026-12-02-24), D-2026-12-02-23 has it corrected now, after a downloaded file is checked.
   - No classification memo against the prohibited practices, including the new bans, and the
     high-risk list.
@@ -523,7 +523,7 @@ Summarised; each line names its owner.
   `[code: apps/web/app/model-licenses/page.tsx:22-23]`.
 - **Gaps:** the designated-agent filing is recorded as a founder action still to do, after which
   engineering adds the notice block (DEF-0680, DEF-2376)
-  `[code: audit/decisions/founder-actions.md:185-188]`; repeat-infringer termination not traced in
+  `[code: audit/decisions/founder-actions.md:189-192]`; repeat-infringer termination not traced in
   code; ownership of AI output and EU opt-outs rest mostly with model suppliers and were not
   assessed `[inferred]`.
 - **Evidence needed:** the filing record; the termination path in code.
@@ -546,7 +546,7 @@ Summarised; each line names its owner.
   `[code: docs/decisions/2026-12-02-founder-decisions.md:70-71]`; turning it on is an open founder
   action, known flaw `WEB-RECENTLY-DELETED-PURGE-DISABLED-01`, in "[Privacy] Turn on the
   deleted-items purge in production" and the 2026-10-22 and 2026-11-11 decisions of "[Production
-  env] Email sender and purge switch" `[code: audit/decisions/founder-actions.md:49-56,1288-1294]`;
+  env] Email sender and purge switch" `[code: audit/decisions/founder-actions.md:49-56,1335-1341]`;
   the production lever value is
   `[unknown]`; restored backups bring back erased rows until tombstones re-arm
   `[code: docs/security/security.md:1453-1459]`; the backup-object failure count is outside the
@@ -638,7 +638,7 @@ Summarised; each line names its owner.
     source wires both `[code: apps/extension/__tests__/extension-privacy-disclosure.test.ts:277-284]`;
     it reads source text, so this is code level, not seen working. Four reversible listing and
     disclosure calls from a 2026-11-12 store-policy review await founder confirmation
-    `[code: audit/decisions/founder-actions.md:1381-1408]`.
+    `[code: audit/decisions/founder-actions.md:1428-1455]`.
   - VS Code Marketplace: the usage-events setting is off by default and tagged as the guide asks
     `[code: apps/extension-vscode/package.json:1322-1330]`, and events are sent only when both it
     and `vscode.env.isTelemetryEnabled` are on
@@ -662,7 +662,7 @@ Summarised; each line names its owner.
     expandable sections, not on the page face, so whether it is "prominent" under the store rule is
     a reading for the store review `[inferred]`. The store release environment is an open
     founder action, "[Release] GitHub environments and variables the release workflows read"
-    `[code: audit/decisions/founder-actions.md:258-270]`.
+    `[code: audit/decisions/founder-actions.md:262-274]`.
   - VS Code: the extension ships no `telemetry.json`, which the guide makes optional (none found
     under `apps/extension-vscode` on 2026-12-05).
   - Microsoft Store: not assessed.
@@ -708,7 +708,7 @@ Summarised; each line names its owner.
 - **Gaps:** the notice path has not been drilled and nothing notifies a set of affected users
   `[code: docs/runbooks/personal-data-breach.md:233-238]`; the drill with recipients the founder
   controls is an open founder action (audit row TC07) in "[Production env] Email sender and purge
-  switch" `[code: audit/decisions/founder-actions.md:1275-1280]`.
+  switch" `[code: audit/decisions/founder-actions.md:1322-1327]`.
 - **Evidence needed:** a completed, logged drill.
 - **Priority:** P1. **Status:** gap identified.
 - **Counsel questions:** which state deadlines are shortest for the likely user base.
@@ -721,7 +721,7 @@ here. See [founder-actions.md](../../audit/decisions/founder-actions.md):
 - EU and UK representatives, Article 27 (CM-02, CM-03): the "[Production env] Email sender and
   purge switch" entry records that the owner opened EEA sign-up on 2026-10-07 with no
   representative, and "[Legal] Counsel questions from the public website audit" asks whether
-  Article 27 applies (TC06) `[code: audit/decisions/founder-actions.md:1268-1275,1333-1334]`;
+  Article 27 applies (TC06) `[code: audit/decisions/founder-actions.md:1315-1322,1380-1381]`;
   global-distribution DIST-02 and REP-01 hold the same. With no counsel retained, what is left is
   a business choice for launch: keep sign-up open and accept the risk in writing, pay for a
   representative service, or close sign-up there until one exists.

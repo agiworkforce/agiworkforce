@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop (hosted): Settings, Notifications (apps/web/features/settings/sections/NotificationsSection.tsx; nav label in packages/ui/ui/src/settings-nav.ts:348).
-- Web and Desktop (hosted): Settings, Time and focus (TimeFocusSection.tsx:156; nav label settings-nav.ts:369).
+- Web and Desktop (hosted): Settings, Wellbeing, Time and focus (TimeFocusSection.tsx:156; nav label settings-nav.ts:369).
 - Desktop Electron also: Settings, Desktop app, General, 'Agent notifications' rows (DesktopSettingsSection.tsx:470-525).
 - Mobile: Settings, Notifications (apps/mobile/src/features/settings/screenTitles.ts:4), rows 'Recent notifications', 'Device Permission', 'Notification Types', and 'Quiet hours' (index.tsx:643-662), which opens 'Time and focus' (screenTitles.ts:7).
 - Desktop Tauri (retained internal): Settings, Notifications tab with 'Do not disturb' fields (NotificationsSettings.tsx; notification_center.rs:156-160).

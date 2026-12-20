@@ -547,12 +547,11 @@ import {
   type SkillPreflightRunner,
 } from '@/lib/e2b/skill-preflight';
 import { functionToolName } from './tool-loop-routing';
-import { modelNeedsPreloadedFormatSkill, skillNeedsPaidFileFormat } from './skill-offer';
+import { modelNeedsPreloadedFormatSkill } from './skill-offer';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from './tool-argument-validation';
 import {
   generateManagedOfficeFile,
   isManagedOfficeFileTool,
-  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
 } from '@/lib/services/managed-office-file-service';
 import { searchToolsByKeyword } from '@/lib/connectors/tool-search';
 import {
@@ -2960,7 +2959,6 @@ async function runMcpTool(
     offerOfficeFileTool?: () => void;
     /** Ends the deferral of a create_office_file put on the turn for discovery. */
     revealDeferredOfficeFileTool?: () => void;
-    textFilesOnly?: boolean;
   },
 ): Promise<ToolLoopToolResult> {
   executionContext?.signal?.throwIfAborted();
@@ -3027,19 +3025,6 @@ async function runMcpTool(
       }
       return noted;
     };
-    const planRefusal = (): ToolLoopToolResult => ({
-      content: OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
-      isError: false,
-    });
-    if (
-      executionContext?.textFilesOnly &&
-      requestedSkillName &&
-      (await findManagedSkillByName(requestedSkillName).then(
-        (skill) => skill !== null && skillNeedsPaidFileFormat(skill),
-      ))
-    ) {
-      return planRefusal();
-    }
     const pluginDb = userId ? callerScopedDb(executionContext, userId) : null;
     const pluginUse =
       userId && pluginDb
@@ -3077,9 +3062,6 @@ async function runMcpTool(
         pluginUse?.pluginsAllowed &&
         (await findInstalledDirectorySkillWithFiles(getNeonDb(), pluginUse, requestedSkillName));
       if (directorySkill) {
-        if (executionContext?.textFilesOnly && skillNeedsPaidFileFormat(directorySkill.skill)) {
-          return planRefusal();
-        }
         return {
           ...(await loadedWithSandboxNote(
             await executeSkillToolWithFiles(
@@ -3095,9 +3077,6 @@ async function runMcpTool(
       }
       const userSkill = await findUserSkillWithFiles(getNeonDb(), userId, requestedSkillName);
       if (userSkill) {
-        if (executionContext?.textFilesOnly && skillNeedsPaidFileFormat(userSkill.skill)) {
-          return planRefusal();
-        }
         return {
           ...(await loadedWithSandboxNote(
             await executeSkillToolWithFiles(
@@ -3232,14 +3211,8 @@ async function runMcpTool(
         : {}),
       executor: async () => (await e2bExecutor()).executor,
       ...(executionContext.signal ? { signal: executionContext.signal } : {}),
-      ...(executionContext.textFilesOnly ? { textFilesOnly: true } : {}),
     });
-    if (!generated.ok) {
-      return {
-        content: generated.message,
-        isError: generated.code !== 'office_format_needs_paid_plan',
-      };
-    }
+    if (!generated.ok) return { content: generated.message, isError: true };
     const persisted = await persistGeneratedFileBytes({
       userId: executionContext.userId,
       organizationId: executionContext.organizationId,
@@ -3253,6 +3226,10 @@ async function runMcpTool(
         ? { conversationId: executionContext.conversationId }
         : {}),
       extraMetadata: { format: toolCall.args['format'], verification: generated.verification },
+      // Recorded only when the earlier file is the same owner's (generated-file-persist).
+      ...(generated.replacesFileId
+        ? { provenance: { supersedesFileId: generated.replacesFileId } }
+        : {}),
     });
     if (!persisted.ok) {
       return { content: 'The Office file could not be attached.', isError: true };
@@ -3263,6 +3240,8 @@ async function runMcpTool(
         verification: generated.verification,
         ...(generated.notice ? { notice: generated.notice } : {}),
         file: {
+          id: persisted.file.id,
+          ...(persisted.version > 1 ? { version: persisted.version } : {}),
           name: persisted.file.file_name,
           uri: persisted.file.uri,
           mime_type: persisted.file.mime_type,
@@ -7007,11 +6986,6 @@ export async function* runToolLoop(
               documentTurn: turnDocumentState,
               servingModel: servingProcessed.llmRequest.model,
               officeFileToolHidden: () => officeFileToolHidden,
-              ...(processed.freeLane ||
-              processed.freeTrial ||
-              isFreePlanTier(processed.subscriptionTier)
-                ? { textFilesOnly: true }
-                : {}),
               offerOfficeFileTool: () => {
                 officeFileToolHidden = false;
               },

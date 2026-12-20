@@ -18,12 +18,12 @@
   "note": "Connectors may show as \"coming soon\" when the release lock is on (apps/web/features/connectors/lib/connector-release-lock.ts).",
   "reachable": "yes",
   "steps": [
-   "Sign in, open Settings, and click Connectors.",
+   "Sign in, open Settings, and click Plugins, then the Connectors filter.",
    "Look for the \"Your custom connectors\" section and the other connector sections in the list.",
    "Compare with Expected: the list shows the servers configured for the account.",
    "For a workspace view, open the workspace console, click MCP servers, and look at the \"Published MCP servers\" list."
   ],
-  "where": "Settings > Connectors (the list shows the section heading \"Your custom connectors\" and the Installed and Popular sections). Also: Workspace console > MCP servers, which lists \"Published MCP servers\"."
+  "where": "Settings > Plugins > Connectors (the list shows the section heading \"Your custom connectors\" and the Installed and Popular sections). Also: Workspace console > MCP servers, which lists \"Published MCP servers\"."
  },
  "S58.03": {
   "labels": [
@@ -44,13 +44,13 @@
   "note": "The desktop settings (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx) use the same add flow; the exact field list for the form was not fully traced.",
   "reachable": "yes",
   "steps": [
-   "Sign in, open Settings, and click Connectors.",
+   "Sign in, open Settings, and click Plugins, then the Connectors filter.",
    "Click Add, then click Add custom connector.",
    "Type the server address in the field labelled Connector URL, and fill the name if asked.",
    "Click Add.",
    "Compare with Expected: the new server appears under \"Your custom connectors\" and can be used in chat."
   ],
-  "where": "Settings > Connectors > Add > Add custom connector"
+  "where": "Settings > Plugins > Connectors > Add > Add custom connector"
  },
  "S58.06": {
   "labels": [
@@ -67,12 +67,12 @@
   "note": "Exact text of the token and OAuth field labels was not found; the secure storage behaviour is not checked here.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Connectors and click Add > Add custom connector.",
+   "Open Settings > Plugins > Connectors and click Add > Add custom connector.",
    "Enter the server URL, then fill the token or the OAuth Client ID and Secret fields if the form shows them (Advanced settings in the desktop app).",
    "Click Test and save for an API-key connector, or follow the sign-in window for OAuth.",
    "Compare with Expected: the connector shows as connected, and the secret is not shown again in the form."
   ],
-  "where": "Settings > Connectors > Add > Add custom connector (token or OAuth client fields); for an API-key connector, Settings > Connectors > [connector] > Test and save"
+  "where": "Settings > Plugins > Connectors > Add > Add custom connector (token or OAuth client fields); for an API-key connector, Settings > Plugins > Connectors > [connector] > Test and save"
  },
  "S58.07": {
   "labels": [
@@ -89,12 +89,12 @@
   "note": "For a custom MCP server the test is the sign-in or capability check after adding it; the separate test button was found only for API-key connectors.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Connectors and click the connector you want to check.",
+   "Open Settings > Plugins > Connectors and click the connector you want to check.",
    "Enter its key or token and click Test and save.",
    "Wait while the button shows Testing the key.",
    "Compare with Expected: a success message starting with \"Connected.\" appears, or an error explains why the test failed."
   ],
-  "where": "Settings > Connectors > [connector] > Test and save"
+  "where": "Settings > Plugins > Connectors > [connector] > Test and save"
  },
  "S58.08": {
   "labels": [
@@ -107,12 +107,12 @@
   "note": "Empty-state and error wording were not confirmed against the live panel.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Connectors and click a connector that is connected.",
+   "Open Settings > Plugins > Connectors and click a connector that is connected.",
    "Scroll to the capabilities panel and find the section titled Tools.",
    "Compare with Expected: the connector's tools are listed.",
    "If the list is empty, look for the discovery error text instead."
   ],
-  "where": "Settings > Connectors > [connected connector] > Tools"
+  "where": "Settings > Plugins > Connectors > [connected connector] > Tools"
  },
  "S58.09": {
   "labels": [
@@ -125,12 +125,12 @@
   "note": "Attaching a resource to a chat was not found in the code reviewed, only browsing; the resource list is also mounted separately as McpResourceList.",
   "reachable": "yes",
   "steps": [
-   "Open a connected connector in Settings > Connectors.",
+   "Open a connected connector in Settings > Plugins > Connectors.",
    "Scroll to the section titled Resources.",
    "Click a listed resource to look at it.",
    "Compare with Expected: the server's resources are listed and can be opened."
   ],
-  "where": "Settings > Connectors > [connected connector] > Resources"
+  "where": "Settings > Plugins > Connectors > [connected connector] > Resources"
  },
  "S58.10": {
   "labels": [
@@ -148,7 +148,7 @@
    "Look at the listed prompts, and at the Templates section if the server offers templates.",
    "Compare with Expected: the prompts appear and the user can pick one."
   ],
-  "where": "Settings > Connectors > [connected connector] > Prompts"
+  "where": "Settings > Plugins > Connectors > [connected connector] > Prompts"
  },
  "S58.11": {
   "labels": [
@@ -165,12 +165,12 @@
   "note": "Extensions are not shown as a separate section in the code reviewed.",
   "reachable": "yes",
   "steps": [
-   "Open a connected connector in Settings > Connectors.",
+   "Open a connected connector in Settings > Plugins > Connectors.",
    "Read the capability panel: the Protocol row shows the MCP version, and the panel lists Tools, Resources, Templates and Prompts.",
    "Compare with Expected: protocol, tools, resources and prompts are all visible.",
    "Extensions were not found as a section."
   ],
-  "where": "Settings > Connectors > [connected connector]"
+  "where": "Settings > Plugins > Connectors > [connected connector]"
  },
  "S58.12": {
   "labels": [
@@ -191,12 +191,12 @@
   "note": "Logs are read from the call log endpoint; the health states are shown as text labels.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Connectors and look at the Connector health section.",
+   "Open Settings > Plugins > Connectors and look at the Connector health section.",
    "Read each connector's state: Responding, Degraded, Not responding or Not called yet.",
    "Click a connector, then click Tool permissions, and scroll to Recent calls.",
    "Compare with Expected: the health state and the recent call list (or an empty message) are shown."
   ],
-  "where": "Settings > Connectors > Connector health; and Settings > Connectors > [connector] > Tool permissions > Recent calls"
+  "where": "Settings > Plugins > Connectors > Connector health; and Settings > Plugins > Connectors > [connector] > Tool permissions > Recent calls"
  },
  "S58.13": {
   "labels": [
@@ -371,11 +371,11 @@
   "note": "The exact wording for a version mismatch or partial support was not found; only the Protocol row and rejected-tool reasons were.",
   "reachable": "yes",
   "steps": [
-   "Open a connected connector in Settings > Connectors.",
+   "Open a connected connector in Settings > Plugins > Connectors.",
    "Read the Protocol row and the MCP version it shows.",
    "Look for any rejected tools with a reason in the capability panel.",
    "Compare with Expected: a version or partial compatibility problem is reported for the server."
   ],
-  "where": "Settings > Connectors > [connected connector] > the Protocol row in the capabilities panel"
+  "where": "Settings > Plugins > Connectors > [connected connector] > the Protocol row in the capabilities panel"
  }
 }

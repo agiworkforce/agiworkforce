@@ -1710,6 +1710,17 @@
             "apps/web/lib/tool-copy.ts"
           ],
           "note": "Editorial, recorded 2026-12-19, so the date stays. The description of the Offer to reconnect an app tool now also says it appears when a connected app lacks a permission an action needs, or explains that this app does not ask for that permission, because since 2026-12-19 a chat offers only the tools a connection's granted scopes can run and that tool stands in for the rest. No approval rule changes."
+        },
+        {
+          "date": "2026-12-19",
+          "digest": "97efcdda5e362c05",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ],
+          "note": "Substantive, recorded 2026-12-19. Targeted factual correction of the Create a document file row in apps/web/lib/tool-copy.ts. The row now names plain text (.txt) and Markdown (.md) beside Word, PowerPoint, Excel, PDF and CSV, which the tool's schema and builder make (apps/web/lib/services/managed-office-file-service.ts; apps/web/app/agent-permissions/__tests__/office-file-claims.test.ts), and no longer says five formats are the whole of it. It also says a Word document or Excel workbook the tool made earlier in the same conversation can be edited like an attached one (apps/web/lib/services/earlier-office-files.ts), and that a file of another format made earlier is changed by writing a new version while the earlier one is kept (replaces_file_id; supersedesFileId in apps/web/lib/server/generated-file-persist.ts). The row's approval level, reversibility and no-egress statements are unchanged, and no rule, permission or enforcement changes; this is not a fresh review of the whole page. The text also carries the editorial Offer to reconnect an app wording recorded in the version above. Editorial in the same version: decorative eyebrow labels are removed (design sweep, merge of fix/design-slop-sweep); the remaining labels are Approvals, Cloud · default authority, Cloud · approval required, Cloud · agents and On Desktop. The 2026-12-04 version was published (2026-12-04 publication record, application commit e41c8a720b), so under the owner's rule the date moves to the day this text ships; if the release slips, the date and this version move to the day it ships. Needs owner and human legal review before release.",
+          "summary": "Corrects the Create a document file row: the assistant can also make plain text (.txt) and Markdown (.md) files, can edit a Word document or Excel workbook it made earlier in the conversation as well as one you attached, and changes a file of another format it made earlier by writing a new version while keeping the earlier one. Approval rules and the rest of the page are unchanged."
         }
       ]
     },

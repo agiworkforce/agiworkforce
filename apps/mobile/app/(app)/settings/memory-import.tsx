@@ -422,7 +422,7 @@ export default function MemoryImportScreen() {
             </Text>
 
             <Text
-              className="text-sm uppercase font-semibold mt-5 mb-2"
+              className="text-sm font-semibold mt-5 mb-2"
               style={{ color: colors.textMuted, letterSpacing: 0 }}
             >
               From

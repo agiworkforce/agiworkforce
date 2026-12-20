@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Publisher, web: Settings > Customize > Plugins > your uploaded or authored plugin > button 'Submit to the directory' (or 'Submit this version'), status text and 'Withdraw' (packages/ui/ui/src/directory/PluginDetailView.tsx:941-990; constants.ts:460-472).
+- Publisher, web: Settings > Plugins > your uploaded or authored plugin > button 'Submit to the directory' (or 'Submit this version'), status text and 'Withdraw' (packages/ui/ui/src/directory/PluginDetailView.tsx:941-990; constants.ts:460-472).
 - Publisher, desktop (public Electron app): the same hosted page; Tauri build only opens the web page (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7).
 - Staff, web: /admin/plugins, page title 'Plugin moderation' (apps/web/app/admin/plugins/page.tsx:15-23; apps/web/features/admin/pages/PluginModerationPage.tsx:986). Non-admins get a not-found page (page.tsx:21).
 - Mobile, CLI, VS Code, Chrome: not available (no submission or moderation code found under apps/mobile/src/features/plugins, apps/cli, apps/extension-vscode or apps/extension).

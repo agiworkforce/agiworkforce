@@ -8,10 +8,9 @@
  * `absolute bottom-full` popover taller than the space above the composer is
  * cut off, and the clipped rows stop receiving pointer events.
  *
- * `position: fixed` alone does not fix it either, the composer sets
- * `backdrop-blur` below `md`, and a backdrop-filter ancestor becomes the
- * containing block for fixed descendants, so the clip returns on the exact
- * narrow viewports where space is tightest.
+ * `position: fixed` alone does not fix it either: an ancestor with a
+ * `backdrop-filter` becomes the containing block for fixed descendants, so the
+ * clip would return on the narrow viewports where space is tightest.
  *
  * So: render through a portal on `document.body`, position from the trigger's
  * own rect, flip below when there is more room there, and clamp the height to

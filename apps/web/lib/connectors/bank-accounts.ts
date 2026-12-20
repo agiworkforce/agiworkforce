@@ -795,7 +795,8 @@ export async function executeBankAccountsTool(
   const items = await readBankItems(userId);
   if (items.length === 0) {
     return {
-      content: 'No bank account is connected. Ask the user to connect one in Settings, Connectors.',
+      content:
+        'No bank account is connected. Ask the user to connect one in their connector settings.',
       isError: true,
     };
   }
@@ -814,7 +815,7 @@ export async function executeBankAccountsTool(
     if (error instanceof PlaidApiError && error.plaidCode === PLAID_ITEM_LOGIN_REQUIRED) {
       return {
         content:
-          'The bank asks the user to sign in again. Tell them to reconnect Bank accounts in Settings, Connectors.',
+          'The bank asks the user to sign in again. Tell them to reconnect Bank accounts in their connector settings.',
         isError: true,
       };
     }

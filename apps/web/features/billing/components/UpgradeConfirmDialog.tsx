@@ -423,7 +423,7 @@ export function UpgradeConfirmDialog({
             ) : checkoutRequired ? (
               `Start ${planLabel} · pay ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)}`
             ) : amountDue ? (
-              `Confirm · pay ${formatMoney(amountDue.cents, amountDue.currency)}`
+              `Confirm and pay ${formatMoney(amountDue.cents, amountDue.currency)}`
             ) : (
               'Confirm'
             )}

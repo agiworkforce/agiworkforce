@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EXPLICIT_SEARCH_INTENT_PHRASES,
   detectExplicitWebSearchIntent,
+  explicitWebSearchRequestSignals,
   explicitWebSearchSignals,
   explicitlyRefusedItems,
   hasExplicitWebFetchIntent,
@@ -48,6 +49,26 @@ describe('detectExplicitWebSearchIntent', () => {
     expect(detectExplicitWebSearchIntent('explain this and cite sources')).toBe('sources');
     expect(detectExplicitWebSearchIntent('summarise it with citations')).toBe('sources');
     expect(detectExplicitWebSearchIntent('answer and give me the link')).toBe('sources');
+  });
+
+  it.each([
+    'What is the boiling point of ethanol? Cite your source.',
+    'Explain the change and cite the source.',
+    'Summarise the ruling and cite the sources you used.',
+    'How tall is the tower? Cite a reliable source.',
+    'When was it founded? Give your source.',
+    'Which year did it open? Name your sources.',
+  ])('reports the sources signal for a singular or named source request: %s', (text) => {
+    expect(explicitWebSearchRequestSignals(text)).toContain('sources');
+  });
+
+  it.each([
+    'Include the source code in your answer.',
+    'Explain this source code line by line.',
+    'Cite the source chat where we planned it.',
+    'Answer from my notes and cite your source.',
+  ])('reads %j as no request for web sources', (text) => {
+    expect(explicitWebSearchRequestSignals(text)).not.toContain('sources');
   });
 
   it('reads a request to link a chat or message the user owns as no request for web sources', () => {

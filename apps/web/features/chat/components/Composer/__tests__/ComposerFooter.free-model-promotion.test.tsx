@@ -6,6 +6,7 @@ type PromotionTestModule0 = typeof import('@shared/stores/model-store');
 type PromotionTestModule1 = typeof import('@shared/stores/web-auth-store');
 type PromotionTestModule2 = typeof import('@shared/stores/web-chat-store');
 type PromotionTestModule3 = typeof import('@features/chat/lib/use-model-favourites');
+type LastPickedModelModule = typeof import('@features/chat/lib/last-picked-model');
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined }),
@@ -49,19 +50,22 @@ vi.mock('@/lib/free-trial-config', () => ({
   FREE_TRIAL_MODEL: 'fixture-free-router',
 }));
 
+vi.mock('@features/chat/lib/last-picked-model', async (importOriginal) => ({
+  ...(await importOriginal<LastPickedModelModule>()),
+  selectWithoutPicking: (select: () => void) => select(),
+  recordPickedModel: () => undefined,
+}));
+
 vi.mock('@shared/stores/model-store', async (importOriginal) => ({
   ...(await importOriginal<PromotionTestModule0>()),
-  useModelStore: Object.assign(
-    (selector: (s: Record<string, unknown>) => unknown) =>
-      selector({
-        selectedModelId: sel.id,
-        setSelectedModelId: (id: string) => {
-          sel.id = id;
-        },
-        getSelectedModel: () => MODELS.find((m) => m.id === sel.id) ?? MODELS[0],
-      }),
-    { getState: () => ({ selectedModelId: sel.id }), subscribe: () => () => undefined },
-  ),
+  useModelStore: (selector: (s: Record<string, unknown>) => unknown) =>
+    selector({
+      selectedModelId: sel.id,
+      setSelectedModelId: (id: string) => {
+        sel.id = id;
+      },
+      getSelectedModel: () => MODELS.find((m) => m.id === sel.id) ?? MODELS[0],
+    }),
   AVAILABLE_MODELS: MODELS,
   findSelectableModel: (id: string) => MODELS.find((model) => model.id === id) ?? null,
   isSelectableModelId: (id: string) => MODELS.some((model) => model.id === id),
@@ -92,12 +96,40 @@ vi.mock('@shared/stores/web-chat-store', async (importOriginal) => ({
     selector({ activeConversationId: null, conversations: [], messages: [] }),
 }));
 
+const PROMOTED_ENTRY = vi.hoisted(() => ({
+  id: 'fixture-promoted',
+  displayName: 'Promoted Fixture',
+  provider: 'anthropic',
+  providerLabel: 'anthropic',
+  developer: 'anthropic',
+  developerLabel: 'anthropic',
+  routes: [],
+  family: null,
+  isRouter: false,
+  releasedOn: null,
+  stage: null,
+  openWeight: false,
+  contextTokens: null,
+  maxOutputTokens: null,
+  inputPerMillion: 0,
+  outputPerMillion: 0,
+  priceBand: null,
+  capabilities: {},
+  admitted: true,
+  temporarilyUnavailable: false,
+  eventAccess: false,
+  promotionEndsAt: '2099-01-01T00:00:00.000Z',
+  minimumPlanLabel: null,
+  availability: 'live',
+  requiresEnvironment: null,
+}));
+
 vi.mock('@features/chat/lib/use-model-catalogue', () => ({
   useModelCatalogue: () => ({
     status: 'ready',
-    entries: [],
-    developers: [],
-    count: 0,
+    entries: [PROMOTED_ENTRY],
+    developers: [{ key: 'anthropic', label: 'anthropic', admittedCount: 1, totalCount: 1 }],
+    count: 1,
     planLabel: 'Free',
     retry: () => undefined,
   }),
@@ -155,10 +187,9 @@ describe('ComposerFooter · free model promotion', () => {
   it('labels the promoted model as free for a limited time, with no date, and lets a Free account pick it', async () => {
     sel.id = 'fixture-paid';
     const dialog = openPicker();
+    fireEvent.click(within(dialog).getByRole('button', { name: /More models/ }));
 
-    const row = await within(dialog).findByRole('button', {
-      name: 'Promoted Fixture - Free for a limited time',
-    });
+    const row = await within(dialog).findByRole('option', { name: /Promoted Fixture/ });
     expect(within(row).getByText('Free for a limited time')).toBeInTheDocument();
     expect(dialog.textContent).not.toMatch(MONTH_NAME);
     expect(dialog.textContent).not.toMatch(ISO_DATE);

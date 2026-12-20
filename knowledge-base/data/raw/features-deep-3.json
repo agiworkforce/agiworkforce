@@ -54,7 +54,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: Settings modal, Connectors section (apps/web/features/settings/components/WebSettingsModal.tsx:226-233,332); also the page /connectors (apps/web/app/connectors/page.tsx) and the public page /connectors/mcp-directory (apps/web/app/connectors/mcp-directory/page.tsx).",
-                "Desktop (Electron): the same hosted web Settings, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.",
+                "Desktop (Electron): the same hosted web Settings, Plugins, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.",
                 "Mobile: Settings, Connectors screen titled Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx:832; routes apps/mobile/app/(app)/connectors/index.tsx).",
                 "CLI: no catalogue. agi connectors lists connected connectors and the ids 'Available to connect' (apps/cli/src/cloud/connectors.rs:176-215; apps/cli/src/lib.rs:1029-1032).",
                 "VS Code: tree view of connected connectors only, no catalogue (apps/extension-vscode/src/features/connectors/connectorsTree.ts). Chrome: not covered."
@@ -426,7 +426,7 @@
                 {
                   "name": "Search by tool name",
                   "steps": [
-                    "Sign in on Web, open Settings, Connectors.",
+                    "Sign in on Web, open Settings, Plugins, Connectors.",
                     "Type a tool name of a listed connector.",
                     "Wait 250 ms."
                   ],
@@ -622,7 +622,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Electron): Settings, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).",
+                "Web and Desktop (Electron): Settings, Plugins, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).",
                 "Mobile: Settings, Connectors, then a row opens apps/mobile/app/(app)/connectors/[id].tsx (ConnectorDetailScreen.tsx).",
                 "CLI: no detail page for cloud connectors; for registered MCP servers the REPL has /mcp info <server> and /mcp tools (apps/cli/src/repl/registry.rs:1603,1686-1700).",
                 "VS Code: tooltip on a tree item (connectorPresentation.ts:62-70).",
@@ -1122,7 +1122,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).",
+                "Web and Desktop: Settings, Plugins, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).",
                 "Mobile: Settings, Connectors, open connector, button 'Connect' (shows 'Connecting...' while working) (ConnectorDetailScreen.tsx:1250-1280).",
                 "CLI: `agi mcp add <name> --url <URL> --header \"Name: value\"` registers a remote MCP server with a key header; `agi mcp login <name>` runs OAuth; the CLI cloud list only prints a browser link to connect (apps/cli/src/lib.rs:2126-2160,5359-5367; apps/cli/src/cloud/connectors.rs:169-176,205-210).",
                 "VS Code: Manage Connectors opens the web app; connecting happens in the browser (connectorPresentation.ts:68-69).",
@@ -2233,7 +2233,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors, open a connected connector; sections 'Connected account' and 'Permissions granted' (useConnectorsSettingsAdapter.tsx:1170-1262).",
+                "Web and Desktop: Settings, Plugins, Connectors, open a connected connector; sections 'Connected account' and 'Permissions granted' (useConnectorsSettingsAdapter.tsx:1170-1262).",
                 "Mobile: Settings, Connectors, open a connected row; row 'Account' and section 'Granted access' (ConnectorAccountSummary.tsx; ConnectorDetailScreen.tsx:895-925).",
                 "VS Code: hover a connector in the Connectors tree; lines 'Can make changes', 'Can read only', 'Other access' (connectorPresentation.ts:50-70).",
                 "CLI: not shown (cloud/connectors.rs:176-215 prints name, state, health only).",
@@ -2729,7 +2729,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).",
+                "Web and Desktop: Settings, Plugins, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).",
                 "Mobile: connector detail, card 'Connection health' with 'Check again', banner 'Not responding', button 'Reauthorize' (ConnectorTrustSections.tsx; ConnectorDetailScreen.tsx:808-995).",
                 "CLI: `agi connectors` prints state per connector (cloud/connectors.rs:176-215); REPL `/mcp info <server>` reports responding or not responding (registry.rs:1686-1710).",
                 "VS Code: tree item description 'Connected', 'Needs reauthorization' or 'Not responding'; command Code: Refresh Connectors (connectorPresentation.ts:8-26; package.json:728-731).",
@@ -3144,7 +3144,7 @@
                   "name": "Reconnect expired grant on Web",
                   "steps": [
                     "Use an OAuth connector whose access token expired with no refresh token.",
-                    "Open Settings, Connectors.",
+                    "Open Settings, Plugins, Connectors.",
                     "Press Reconnect, Allow, sign in."
                   ],
                   "expected": "Row shows Needs reconnecting first; after return it shows Connected; check that per-tool permissions still exist."
@@ -3363,7 +3363,7 @@
                 "Stale tool permissions would silently apply again after reconnecting, so they are cleared and the person is told if that fails."
               ],
               "use_cases": [
-                "Disconnect Notion from Settings, Connectors on the web because the work account changed.",
+                "Disconnect Notion from Settings, Plugins, Connectors on the web because the work account changed.",
                 "Disconnect a connector from the Mobile detail screen after losing a phone.",
                 "Run agi connectors disconnect <id> in a terminal to remove a connector from the account.",
                 "Run agi mcp logout <name> to forget and revoke a local MCP server token on the device."
@@ -3371,7 +3371,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Electron, hosted web): Settings, Connectors, open a connected connector, button 'Disconnect' (packages/ui/ui/src/directory/ConnectorDetailView.tsx:323, packages/ui/ui/src/directory/constants.ts:288).",
+                "Web and Desktop (Electron, hosted web): Settings, Plugins, Connectors, open a connected connector, button 'Disconnect' (packages/ui/ui/src/directory/ConnectorDetailView.tsx:323, packages/ui/ui/src/directory/constants.ts:288).",
                 "Mobile: Connectors, open a connected connector, bottom button 'Disconnect' (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1177-1203).",
                 "CLI: 'agi connectors disconnect <connector>' (apps/cli/src/lib.rs:7392) for account connectors, and 'agi mcp logout <name>' / 'agi mcp remove <name>' for local MCP servers (apps/cli/src/lib.rs:5368, 5384).",
                 "VS Code and Chrome: not available. The brief marks them n/a."
@@ -3813,7 +3813,7 @@
                 {
                   "name": "Confirmation on web",
                   "steps": [
-                    "Press Disconnect in Settings, Connectors on web and Desktop (Electron)."
+                    "Press Disconnect in Settings, Plugins, Connectors on web and Desktop (Electron)."
                   ],
                   "expected": "Required: a dialog naming what stops working. Current code sends the request at once, so this scenario is expected to fail until fixed."
                 },
@@ -4015,7 +4015,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (hosted web): Settings, Connectors, open a connected connector, button 'Tool permissions' ('Choose when the assistant may use each of this connector's tools.') (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:96, 1242-1250). Opens a dialog titled '<name> - Tool Permissions'.",
+                "Web and Desktop (hosted web): Settings, Plugins, Connectors, open a connected connector, button 'Tool permissions' ('Choose when the assistant may use each of this connector's tools.') (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:96, 1242-1250). Opens a dialog titled '<name> - Tool Permissions'.",
                 "Mobile: connector detail screen, section 'Tool permissions' ('Unset tools follow your Action approvals setting.') (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1024).",
                 "CLI: 'agi mcp allow|ask|block|unset <server> [tool]' for local MCP servers (apps/cli/src/lib.rs:5320-5357).",
                 "Account default: Settings, 'Tool approvals' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104).",
@@ -5702,7 +5702,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "CLI: 'agi mcp add <name> --url <url>' for a remote server; 'allowLocalNetwork' in a stdio server entry (apps/cli/src/lib.rs:2128-2160, apps/cli/src/mcp/mod.rs:141-150).",
-                "Web and Desktop (hosted web): Settings, Connectors, 'Add custom connector' refuses private addresses (apps/web/lib/mcp-url-validation.ts:5-26).",
+                "Web and Desktop (hosted web): Settings, Plugins, Connectors, 'Add custom connector' refuses private addresses (apps/web/lib/mcp-url-validation.ts:5-26).",
                 "Mobile and Chrome: no private-network control found.",
                 "VS Code: not marked."
               ],
@@ -11608,7 +11608,7 @@
               ],
               "feedback_and_outputs": [
                 "Account and transaction text fenced as untrusted bank data (bank-accounts.ts:44-46).",
-                "Messages: 'No bank account is connected. Ask the user to connect one in Settings, Connectors.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).",
+                "Messages: 'No bank account is connected. Ask the user to connect one in their connector settings.'; reconnect and 'still preparing transaction history' texts (bank-accounts.ts:790-830).",
                 "Phone outcomes such as 'Added \"<title>\" to the <calendar> calendar ...' and 'Calendar access is off for AGI Mobile on this device ...' (phoneDeviceSteps.ts:30-45, :224)."
               ],
               "settings": [
@@ -16863,7 +16863,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors section (apps/web/app/connectors/page.tsx:25-27 opens settings section connectors); signed-out page headline 'Connectors bring your own tools into a thread' (page.tsx:30-33). Connector detail shows 'Coming soon' for unreleased connectors (apps/web/features/connectors/lib/connector-release-lock.ts:22-47).",
+                "Web and Desktop: Settings, Plugins, Connectors section (apps/web/app/connectors/page.tsx:25-27 opens settings section connectors); signed-out page headline 'Connectors bring your own tools into a thread' (page.tsx:30-33). Connector detail shows 'Coming soon' for unreleased connectors (apps/web/features/connectors/lib/connector-release-lock.ts:22-47).",
                 "Per-connector tool permissions dialog titled '<connector> - ...' with levels, plus a 'Recent calls' list (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:262-290; apps/web/features/connectors/components/ConnectorCallLog.tsx:36).",
                 "Mobile and Chrome: connector tools arrive through the same hosted route; mobile card file apps/mobile/src/features/chat/components/ToolCallTimeline.tsx.",
                 "CLI and VS Code: hosted connector approvals are relayed to the terminal or editor in Cloud mode (apps/cli/src/models/managed_approvals.rs:126-143)."
@@ -18291,7 +18291,7 @@
                 "Chrome: agent activity cards in the side panel (apps/extension/src/features/side-panel/bubbles.ts).",
                 "VS Code: tool cards in the webview and a session receipt list (apps/extension-vscode/src/features/sidebar-webview/sessionReceipt.ts:41).",
                 "CLI: tool cells in the TUI.",
-                "Recent calls: Settings, Connectors, a connector's tool permissions dialog (apps/web/features/connectors/components/ConnectorCallLog.tsx:36)."
+                "Recent calls: Settings, Plugins, Connectors, a connector's tool permissions dialog (apps/web/features/connectors/components/ConnectorCallLog.tsx:36)."
               ],
               "prerequisites": [
                 "A turn that called a tool."
@@ -20633,7 +20633,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Connectors: a 'Connector health' dashboard, the capabilities panel with 'Retry discovery', and 'Recent calls' under Tool permissions (apps/web/features/connectors/components/ConnectorHealthDashboard.tsx:19; apps/web/features/connectors/components/ConnectorCallLog.tsx:31; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377).",
+                "Web: Settings > Plugins > Connectors: a 'Connector health' dashboard, the capabilities panel with 'Retry discovery', and 'Recent calls' under Tool permissions (apps/web/features/connectors/components/ConnectorHealthDashboard.tsx:19; apps/web/features/connectors/components/ConnectorCallLog.tsx:31; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377).",
                 "Mobile: connector detail screen: 'Recent calls' and a health card (apps/mobile/src/features/settings/cloud-connectors/ConnectorCallLog.tsx:59; apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1160-1175).",
                 "Tauri desktop: Settings > Connectors > ConnectorHealthDashboard and the local server logs (apps/desktop/src/features/settings/tabs/Connectors/index.tsx:25-30; apps/desktop/src-tauri/src/sys/commands/mcp.rs:1502,1511).",
                 "CLI: /mcp info <server> and /mcp logs <server>; agi mcp get connects and reports (apps/cli/src/repl/registry.rs:1687-1760).",
@@ -21622,7 +21622,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Connectors > a connected connector: panel groups 'Resources', 'Templates', 'Prompts' and a separate resource list with heading 'From <connector>' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:290-345; apps/web/features/chat/components/mcp/McpResourceList.tsx:112-200). Desktop (public) shows the hosted web screen.",
+                "Web: Settings > Plugins > Connectors > a connected connector: panel groups 'Resources', 'Templates', 'Prompts' and a separate resource list with heading 'From <connector>' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:290-345; apps/web/features/chat/components/mcp/McpResourceList.tsx:112-200). Desktop (public) shows the hosted web screen.",
                 "Tauri desktop: no resources or prompts view found (search of apps/desktop/src/features/mcp).",
                 "CLI: terminal interface slash commands '/mcp:<server>:<prompt>' (apps/cli/src/tui/tui_app.rs:4265-4300).",
                 "VS Code: server row action 'Show tools' opens a list with Tools, Prompts and Resources sections, read only (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:670-718).",
@@ -25266,7 +25266,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).",
+                "Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Plugins, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).",
                 "Web plain card: 'Allow for this chat' is remembered only in the open page (apps/web/features/chat/stores/chat-tool-allowance-store.ts:10; apps/web/app/features/tools/page.tsx:149).",
                 "Web connectors: a dialog titled '<Connector> - ...' with 'Read-only tools' and 'Write and delete tools' groups and per-tool Allow / Ask / Deny buttons, a Reset action (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:56-57, :66, :246).",
                 "Web settings: 'Tool approvals' section and 'Approval history' panel, empty text 'No tool approvals yet.' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, apps/web/features/settings/components/ApprovalHistoryPanel.tsx:36, :64).",
@@ -124633,7 +124633,7 @@
                 "CLI: --auto needs a session; with no valid sign-in the tier falls back to 'free' and a sign-in warning is printed (apps/cli/src/lib.rs:8004-8030)."
               ],
               "screens_and_controls": [
-                "Web: 'Auto' row plus separate rows for Instant, Best, Economy (see F079-02).",
+                "Web: 'Auto' and 'Fast' rows plus More models (see F079-02).",
                 "VS Code: 'Auto' row; locked rows grouped under a plan lock (modelConstants.ts:213-240).",
                 "CLI: --auto is mutually exclusive with --model and --provider (lib.rs:477, test lib.rs:10798-10805); /route prints 'Routing: <alias> is choosing the model for each message; now <model>' (agent/mod.rs:2276-2284)."
               ],
@@ -125231,7 +125231,9 @@
           {
             "id": "F079-02",
             "aliases": [
-              "Instant",
+              "Fast",
+              "Instant (the name before 2026-12-09)",
+              "More models",
               "Best",
               "Economy",
               "routing profile choice",
@@ -125239,7 +125241,7 @@
               "speed",
               "quality",
               "cost",
-              "Auto · Instant",
+              "Auto · Fast",
               "Auto · Best",
               "Auto · Economy",
               "Quick (Chrome)",
@@ -125250,9 +125252,9 @@
               "quality-first profile",
               "cost-first profile"
             ],
-            "summary": "Beside Auto, a paid person can bias routing toward speed (Instant), capability (Best) or low cost (Economy). The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop, VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile removed it by decision.",
+            "summary": "Beside Auto, a paid person can choose Fast, which answers with the quickest model the plan includes. The Web picker offers only Auto, Fast and More models (D-2026-12-02-25); Best (capability) and Economy (low cost) are no longer picker rows, but a saved Best or Economy choice, a chat saved on its alias, and API callers still use them. The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop (the hosted web app), VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile keeps its decision (Auto alone with filters) until its picker is rebuilt under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
             "purpose": {
-              "what_it_does": "Sends a routing_profile of speed, quality or cost with the Auto request. The server swaps the Auto alias for the economy or premium alias and, for speed, asks the router to look at the fastest slots first. [inferred from request-processor.ts:3633-3637, 4769]",
+              "what_it_does": "Sends a routing_profile of speed (shown as Fast), quality (Best) or cost (Economy) with the Auto request. The server swaps the Auto alias for the economy or premium alias and, for speed, asks the router to look at the fastest slots first. [inferred from request-processor.ts:3633-3637, 4769]",
               "why_it_exists": "Some people want a faster answer, the strongest model, or the cheapest model for a turn without picking one model by name (brief S79.05, S79.06, S79.07).",
               "who_uses_it": "Paid-plan people on Web and Desktop, VS Code users, CLI users with a saved Cloud session, Chrome users who want quicker cheaper answers, API callers.",
               "problems_solved": [
@@ -125261,7 +125263,7 @@
                 "Needing the strongest model for one hard task without leaving Auto."
               ],
               "use_cases": [
-                "Choose Instant for summaries.",
+                "Choose Fast for summaries.",
                 "Choose Best before a hard design question.",
                 "Choose Economy for bulk low-stakes questions.",
                 "In the CLI run /route speed before a quick lookup."
@@ -125269,32 +125271,32 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: model picker, rows 'Instant', 'Best', 'Economy' directly under the 'Auto' row (ComposerFooter.tsx:1656-1680; labels in packages/contracts/types/src/routing-profile-choice.ts:11-33).",
-                "VS Code: quick pick rows 'Auto · Instant', 'Auto · Best', 'Auto · Economy' (modelConstants.ts:447-453).",
+                "Web and Desktop: model picker, first level of exactly 'Auto', 'Fast' and 'More models' (ComposerFooter.tsx; labels in packages/contracts/types/src/routing-profile-choice.ts). More models opens the full list, where models above the plan read 'Upgrade to use' with the plan's name.",
+                "VS Code: quick pick rows 'Auto · Fast', 'Auto · Best', 'Auto · Economy' (modelConstants.ts:447-453).",
                 "CLI: /route inside a session lists profiles 'Auto (auto)', speed, quality, cost and /route <profile> sets one (agent/mod.rs:2268-2350).",
                 "Chrome: model dropdown toggle 'Quick' with the text 'Answers faster on a cheaper route, good for summaries and quick lookups' (apps/extension/_locales/en/messages.json:580-583, 756-759; side_panel.ts:11308-11318).",
-                "Mobile: none; Instant and Economy are filters on the model list, not routing (docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-07)."
+                "Mobile: none yet; Instant and Economy are filters on the model list (its own labels), not routing (D-2026-11-12-07), until the Auto and Fast rebuild under PICKER-AUTO-FAST-OTHER-SURFACES-01."
               ],
               "prerequisites": [
-                "Web: a resolved paid plan; rows are hidden on Free or while the plan is unresolved (ComposerFooter.tsx:1048, 1656).",
+                "Web: a resolved paid plan for the Fast row; on Free the picker shows Auto and More models only, and while the plan is unresolved it shows a loading line (ComposerFooter.tsx).",
                 "CLI: Cloud (Managed) session, session saving on, and a plan that can run the alias (agent/mod.rs:2290-2306, 2356-2358).",
                 "Chrome: Auto selected and the account's allowed Auto modes include the economy alias (side_panel.ts:11308; managedModelPicker.ts:268-272).",
                 "VS Code: each row is plan locked separately by isAutoReachableForTier (modelConstants.ts:67-79)."
               ],
               "screens_and_controls": [
-                "Web: RoutingProfileRow buttons with label and description: Instant 'Answers fastest, on the quickest models your plan includes.', Best 'The most capable model your plan includes, for harder work.', Economy 'The lowest-cost model that can handle the task.' (routing-profile-choice.ts:19-33).",
-                "VS Code: quick pick rows with the same descriptions.",
+                "Web: an Auto row ('Picks a model for each message') and a Fast row ('Quickest model on your plan'), then a divider and More models; the row for a saved Best or Economy choice is the More models row, which names it (routing-profile-choice.ts).",
+                "VS Code: quick pick rows with the descriptions in routing-profile-choice.ts.",
                 "Chrome: a toggle row 'Quick' that is disabled when not eligible (side_panel.ts:11308-11318)."
               ],
               "journey": [
                 "Open the model picker.",
-                "Choose Instant, Best or Economy (or Quick in Chrome, or run /route in the CLI).",
+                "Choose Fast (or Quick in Chrome, or run /route in the CLI); choose More models for any other model.",
                 "Send a message.",
                 "The client sends routing_profile with the request; Auto then routes inside the chosen band.",
                 "The answer shows the model used."
               ],
               "feedback_and_outputs": [
-                "Selected row is marked in the picker; the profile is remembered in the browser (model-store.ts:376-385).",
+                "Selected row is marked in the picker; the profile is remembered in the browser (model-store.ts). A new chat opens on Auto until the person chooses, then on their last choice (use-new-chat-default-model.ts).",
                 "CLI /route answers 'Routing set to <label> (<id>): ...' or 'That routing profile cannot run on your plan: <error>' (agent/mod.rs:2331-2365).",
                 "Chrome Quick leaves the saved picker selection unchanged (docs/product/experience-contract.md:618)."
               ],
@@ -125305,7 +125307,7 @@
             },
             "current_implementation": {
               "working": [
-                "Contract: choices auto, speed, quality, cost with labels Auto, Instant, Best, Economy (packages/contracts/types/src/routing-profile-choice.ts:3-33).",
+                "Contract: choices auto, speed, quality, cost with labels Auto, Fast, Best, Economy (packages/contracts/types/src/routing-profile-choice.ts:3-33).",
                 "Mapping: speed and cost go to the economy alias, quality to the premium alias (routing-profile-choice.ts:42-54).",
                 "Server accepts routing_profile (request-processor.ts:714), swaps the alias only when the model is the default Auto alias (3633-3637), and for speed passes speedFirstSlots() as preferSlots (4769; packages/ai/routing/src/speed-first-slots.ts:1-20).",
                 "Web sends routing_profile only when it is not auto (apps/web/lib/hooks/useChatStream.ts:4646-4649).",
@@ -125321,8 +125323,8 @@
                 "Mobile request type has routing_profile (apps/mobile/services/streaming.ts:567) but no sender was found in apps/mobile; the decision says Mobile no longer sends one."
               ],
               "not_available": [
-                "Mobile: no Instant, Best or Economy routing (decision D-2026-11-12-07).",
-                "Free plan on Web: rows hidden (ComposerFooter.tsx:1656).",
+                "Mobile: no Fast routing choice yet (D-2026-11-12-07 stands until PICKER-AUTO-FAST-OTHER-SURFACES-01 is built).",
+                "Free plan on Web: no Fast row (Auto is already held to the economy profile there).",
                 "CLI without a saved Managed session: /route refuses (agent/mod.rs:2290-2306)."
               ]
             },
@@ -125341,8 +125343,8 @@
                   "source": "brief S79.07"
                 },
                 {
-                  "statement": "Web and desktop still offer Instant, Best and Economy under Auto; Mobile uses filters instead.",
-                  "source": "doc: docs/decisions/2026-11-12-founder-decisions.md (D-2026-11-12-07)"
+                  "statement": "Web offers Auto and Fast with More models under them (D-2026-12-02-25); the other apps follow under PICKER-AUTO-FAST-OTHER-SURFACES-01, and Mobile keeps D-2026-11-12-07 until then.",
+                  "source": "doc: docs/decisions/2026-12-02-founder-decisions.md (D-2026-12-02-25)"
                 },
                 {
                   "statement": "Chrome Quick is a per-turn Auto Economy override that keeps the saved selection and passes normal admission.",
@@ -125350,10 +125352,10 @@
                 }
               ],
               "acceptance_criteria": [
-                "On a paid Web plan, choosing Instant sends routing_profile 'speed' and the answering model is one of the faster slots the plan allows.",
+                "On a paid Web plan, choosing Fast sends routing_profile 'speed' and the answering model is one of the faster slots the plan allows.",
                 "Choosing Best on a plan whose ceiling is premium sends routing_profile 'quality' and uses the premium band.",
                 "Choosing Auto sends no routing_profile.",
-                "On Free, the three rows are not shown.",
+                "On Free, the picker shows Auto and More models only.",
                 "In the CLI, /route bogus answers 'Unknown routing profile' and lists auto, speed, quality, cost.",
                 "In Chrome, Quick on does not change the saved model selection.",
                 "No profile ever returns a model the workspace policy forbids."
@@ -125412,7 +125414,7 @@
                 "kind": "component",
                 "name": "VS Code AUTO_CHOICE_ROWS",
                 "path": "apps/extension-vscode/src/features/model-picker/modelConstants.ts",
-                "role": "Rows 'Auto · Instant/Best/Economy' and sentinel id auto-speed (439-463)."
+                "role": "Rows 'Auto · Fast/Best/Economy' and sentinel id auto-speed (439-463)."
               },
               {
                 "kind": "service",
@@ -125581,9 +125583,9 @@
               ],
               "scenarios": [
                 {
-                  "name": "Instant sends speed",
+                  "name": "Fast sends speed",
                   "steps": [
-                    "Paid Web account; open the picker; choose Instant.",
+                    "Paid Web account; open the picker; choose Fast.",
                     "Send a message with network inspector open."
                   ],
                   "expected": "Request body has routing_profile 'speed'; response x_agi_workforce.routing.slot is a fast slot."
@@ -125630,10 +125632,10 @@
             },
             "gaps": [
               {
-                "gap": "Mobile has no Instant, Best or Economy routing choice.",
+                "gap": "Mobile has no Fast routing choice yet.",
                 "affects": "Mobile",
-                "evidence": "decision D-2026-11-12-07; apps/mobile/services/streaming.ts:567 type only.",
-                "work_needed": "None required by decision; remove the unused request field to avoid a dead path."
+                "evidence": "decision D-2026-11-12-07 (Auto alone with filters) is kept until the mobile picker is rebuilt; apps/mobile/services/streaming.ts:567 carries the request field.",
+                "work_needed": "Build Auto and Fast with More models in the mobile picker under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25); keep the request field for it."
               },
               {
                 "gap": "Speed and Economy both use the economy band and differ only by slot order.",
@@ -125642,22 +125644,22 @@
                 "work_needed": "Confirm that is the intended difference, or give speed its own band."
               },
               {
-                "gap": "Best row on tiers whose ceiling is economy is not verified to be hidden or explained on Web.",
+                "gap": "A stored Best choice on a tier whose ceiling is economy is clamped silently by the router.",
                 "affects": "Web basic-plan users",
-                "evidence": "ComposerFooter.tsx:1656 shows rows for any paid plan; auto.ts:1198-1216 clamps silently.",
-                "work_needed": "Check the shortList.auto filter and add a lock or note."
+                "evidence": "auto.ts:1198-1216 clamps; the web picker no longer offers a Best row (D-2026-12-02-25), so only a stored choice or an API caller reaches it.",
+                "work_needed": "Name the clamp on the model button for a stored Best choice, or drop the stored choice on a plan that cannot use it."
               },
               {
-                "gap": "Name clash: the picker's Instant is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts.",
+                "gap": "Name clash: the picker's Fast is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts, and it sits beside the separate Fast mode pill, whose visible label now reads Fast mode.",
                 "affects": "Engineers and testers reading the code",
                 "evidence": "profiles/index.ts:48-62 versus routing-profile-choice.ts:19-23.",
                 "work_needed": "Rename one of them or document the difference."
               },
               {
-                "gap": "No Web test found for the profile rows.",
+                "gap": "No end-to-end check that Fast changes the answering model.",
                 "affects": "Web",
-                "evidence": "search for RoutingProfileRow in tests found none.",
-                "work_needed": "Add a component test that checks the request field."
+                "evidence": "ComposerFooter.picker-parity, auto-fast and WebChatPage.composer-public tests cover the rows and the request field, not the model that answers.",
+                "work_needed": "Add a live check that a Fast turn is answered by an economy-band model."
               }
             ],
             "depends_on": [
@@ -134726,7 +134728,7 @@
                     "Pay with a Stripe test card",
                     "Return to Settings > Usage"
                   ],
-                  "expected": "Purchased credits show 1000 more; plan and renewal date are unchanged; Credit history has a Top-up purchase row."
+                  "expected": "Purchased credits show 1000 more; plan and renewal date are unchanged; Credit history has a Credits purchased row."
                 },
                 {
                   "name": "Credits fund a turn past a limit",
@@ -142207,7 +142209,7 @@
                 "/billing/invoices table: Date, Invoice, Total, Status, Receipt with links 'View' and 'PDF' (apps/web/app/billing/invoices/InvoiceList.tsx:107-173).",
                 "Credit purchases table: Date, Credits, Paid, Status (Paid, Processing, Refunded, Partly refunded), Receipt link 'View receipt'; an 'Auto-reload' tag marks reload purchases (BillingPaymentHistory.tsx:21-26,108-166).",
                 "Refunds table: Requested, For, Amount, Status (Processing, Action needed, Refunded, Failed, Canceled), Receipt 'View' (BillingPaymentHistory.tsx:28-34,181-232).",
-                "Credit history table: Date, Description, Amount; types are purchases, refunds, bonuses, adjustments and usage debits (BillingSection.tsx:1246-1340).",
+                "Credit history table: Date, Description, Amount; each row carries one plain line from the server (for example Credits purchased, Bonus credits expired, Usage: <model>); only credits a person bought or was given are listed (BillingSection.tsx, credit-history/route.ts).",
                 "Refund form on /refund-policy: payment select, reason select, details box, confirm step (RefundRequestForm.tsx:252-301)."
               ],
               "journey": [
@@ -142235,7 +142237,7 @@
               "working": [
                 "GET /api/billing/invoices returns up to 24 invoices with number, status, amount, hosted link, PDF link and line items (apps/web/lib/services/billing-invoice-service.ts:26-95).",
                 "GET /api/billing/receipts and GET /api/billing/refunds read credit purchases and refunds from the payment provider for the user's customer (apps/web/app/api/billing/receipts/route.ts:35-49; apps/web/app/api/billing/refunds/route.ts:35-49).",
-                "GET /api/billing/credit-history reads the credit_transactions table (types purchase, adjustment, refund, bonus, deduction), labels usage rows by model name, and hides allocation and reset rows (apps/web/app/api/billing/credit-history/route.ts:21-27,106-120).",
+                "GET /api/billing/credit-history reads the credit_transactions table (types purchase, adjustment, refund, bonus, deduction), gives every row a plain label and never the ledger description, lists adjustments only when they carry a bonus, purchased-credit or dispute marker, lists refunds only for top-ups, hides allocation, reset and plan-allowance rows, and lists a dispute at its purchased share (apps/web/app/api/billing/credit-history/route.ts).",
                 "Refund requests: GET and POST /api/billing/refund-requests with a charge id, reason and details, audit event 'refund_requested' (apps/web/app/api/billing/refund-requests/route.ts:30-36,124-134).",
                 "Web pages and the hosted app on Desktop show all of the above. Tests exist for the routes and pages (see verification)."
               ],
@@ -144628,7 +144630,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Theme' with three buttons System, Light, Dark (apps/web/features/settings/sections/AppearanceSection.tsx:23-27, 44-73). Desktop shows the same hosted page (doc: AGENTS.md section 5).",
+                "Web and Desktop: Settings, General, Appearance, row 'Theme' with three buttons System, Light, Dark (apps/web/features/settings/sections/AppearanceSection.tsx:23-27, 44-73). Desktop shows the same hosted page (doc: AGENTS.md section 5).",
                 "Mobile: Settings, group 'Device', row 'Appearance', screen 'Appearance' with System, Light, Dark (apps/mobile/src/features/settings/index.tsx:670-676; apps/mobile/src/features/settings/appearance/index.tsx:13-17).",
                 "CLI: type /theme with no argument to open the picker, or /theme <name> (apps/cli/src/repl/slash_commands.rs:575-598, 793-799). Names: auto, dark, light, ansi, high-contrast-dark, high-contrast-light, colorblind (apps/cli/src/tui/widgets/theme_picker.rs:51-59). Also 'theme' as a config key (apps/cli/src/config.rs:1562-1570).",
                 "Chrome: extension Options page, section 'Appearance', row 'Theme' with System, Light, Dark (apps/extension/src/features/options/appearance-section.ts:36-70; apps/extension/src/features/appearance/themePreference.ts:5-9).",
@@ -145069,7 +145071,7 @@
                 {
                   "name": "Web theme persists",
                   "steps": [
-                    "Open Settings, Appearance.",
+                    "Open Settings, General, Appearance.",
                     "Press Dark, then reload the page."
                   ],
                   "expected": "The page is dark immediately after reload with no light flash, and the Dark button is pressed."
@@ -145281,7 +145283,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Accent colour' with round swatches (apps/web/features/settings/sections/AppearanceSection.tsx:87-114).",
+                "Web and Desktop: Settings, General, Appearance, row 'Accent colour' with round swatches (apps/web/features/settings/sections/AppearanceSection.tsx:87-114).",
                 "Mobile: Settings, group 'Device', row 'Accent Color', screen 'Accent Color' (apps/mobile/src/features/settings/index.tsx:678-684; apps/mobile/src/features/settings/accent-color/index.tsx:39).",
                 "CLI, VS Code, Chrome: none."
               ],
@@ -145597,7 +145599,7 @@
                 {
                   "name": "Web swatch",
                   "steps": [
-                    "Open Settings, Appearance.",
+                    "Open Settings, General, Appearance.",
                     "Press Violet."
                   ],
                   "expected": "Highlights turn violet and <html> has data-accent=violet; reload keeps it."
@@ -145775,7 +145777,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Chat text size' (a drop-down with Small, Default, Large) and row 'Motion' (buttons System, Reduced) (apps/web/features/settings/sections/AppearanceSection.tsx:116-150, 210-228).",
+                "Web and Desktop: Settings, General, Appearance, row 'Chat text size' (a drop-down with Small, Default, Large) and row 'Motion' (buttons System, Reduced) (apps/web/features/settings/sections/AppearanceSection.tsx:116-150, 210-228).",
                 "CLI: config key reduced-motion or ui.reduced-motion (apps/cli/src/config.rs:1572-1578), or plain mode (flag --plain or environment AGI_PLAIN, apps/cli/src/output.rs:30-52).",
                 "Chrome: no control; the pages follow the device preference (apps/extension/src/side_panel.ts:4622; apps/extension/src/options.ts:246, 1214-1218).",
                 "Mobile: no control. The decision says text size and reduced motion follow the device (doc: docs/decisions/2026-11-13-founder-decisions.md D-2026-11-13-04; docs/decisions/2026-09-27-founder-decisions.md S84.05, S84.07).",
@@ -145790,7 +145792,7 @@
                 "There is no 'Full motion' option, on purpose (AppearancePreferences.tsx:45-48)."
               ],
               "journey": [
-                "Open Settings, Appearance.",
+                "Open Settings, General, Appearance.",
                 "Choose a text size or a motion value.",
                 "The change shows at once: text resizes; animations drop to near zero.",
                 "It is saved on the device and, when signed in on Web, to the account."
@@ -146091,7 +146093,7 @@
                   "name": "Large text",
                   "steps": [
                     "Open a chat with code.",
-                    "Settings, Appearance, Chat text size, Large."
+                    "Settings, General, Appearance, Chat text size, Large."
                   ],
                   "expected": "Message and code text grow; <html> has data-chat-text-size=large; Default removes it."
                 },
@@ -146264,7 +146266,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Wrap long code lines' (a switch) and row 'Code theme' (a drop-down) (apps/web/features/settings/sections/AppearanceSection.tsx:230-270)."
+                "Web and Desktop: Settings, General, Appearance, row 'Wrap long code lines' (a switch) and row 'Code theme' (a drop-down) (apps/web/features/settings/sections/AppearanceSection.tsx:230-270)."
               ],
               "prerequisites": [
                 "None. Account sync needs sign-in."
@@ -146274,7 +146276,7 @@
                 "'Wrap long code lines' switch (AppearanceSection.tsx:235-241)."
               ],
               "journey": [
-                "Open Settings, Appearance.",
+                "Open Settings, General, Appearance.",
                 "Pick a Code theme or flip the Wrap switch.",
                 "Code blocks in chat update at once.",
                 "The values are saved on the device and, when signed in, to the account."
@@ -146508,7 +146510,7 @@
                   "name": "Change code theme",
                   "steps": [
                     "Open a chat that contains a code block, in dark mode.",
-                    "Settings, Appearance, Code theme, Dracula soft."
+                    "Settings, General, Appearance, Code theme, Dracula soft."
                   ],
                   "expected": "The block recolours without reload."
                 },
@@ -149000,7 +149002,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop (hosted): Settings, Notifications (apps/web/features/settings/sections/NotificationsSection.tsx; nav label in packages/ui/ui/src/settings-nav.ts:348).",
-                "Web and Desktop (hosted): Settings, Time and focus (TimeFocusSection.tsx:156; nav label settings-nav.ts:369).",
+                "Web and Desktop (hosted): Settings, Wellbeing, Time and focus (TimeFocusSection.tsx:156; nav label settings-nav.ts:369).",
                 "Desktop Electron also: Settings, Desktop app, General, 'Agent notifications' rows (DesktopSettingsSection.tsx:470-525).",
                 "Mobile: Settings, Notifications (apps/mobile/src/features/settings/screenTitles.ts:4), rows 'Recent notifications', 'Device Permission', 'Notification Types', and 'Quiet hours' (index.tsx:643-662), which opens 'Time and focus' (screenTitles.ts:7).",
                 "Desktop Tauri (retained internal): Settings, Notifications tab with 'Do not disturb' fields (NotificationsSettings.tsx; notification_center.rs:156-160).",
