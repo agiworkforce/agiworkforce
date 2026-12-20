@@ -7,7 +7,12 @@ import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, URL } from 'node:url';
 import { parse } from 'yaml';
-import { runnerLine, summarizeSemgrepReport } from './summarize-semgrep-report.mjs';
+import {
+  kernelMemoryKills,
+  memoryLine,
+  runnerLine,
+  summarizeSemgrepReport,
+} from './summarize-semgrep-report.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PRODUCER = path.join(ROOT, 'scripts/run-semgrep.py');
@@ -462,6 +467,34 @@ test('the report summary survives a truncated report and cannot issue workflow c
   assert.ok(summarizeSemgrepReport(Buffer.from(JSON.stringify(many))).length <= 80);
 });
 
+test('the memory diagnostics print totals and the names the kernel killed, nothing else', () => {
+  assert.equal(
+    memoryLine(
+      'MemTotal:       16374284 kB\nMemFree:          204800 kB\nMemAvailable:    1048576 kB\nSwapTotal:       4194304 kB\nSwapFree:              0 kB\n',
+    ),
+    'Memory now: 1.0 GiB available of 15.6 GiB, swap 0.0 GiB free of 4.0 GiB.',
+  );
+  assert.equal(memoryLine('MemTotal: 1 kB\n'), 'Memory detail: not available on this system.');
+  const kernelLog = [
+    '[ 100.1] semgrep-core invoked oom-killer: gfp_mask=0x140cca, order=0, oom_score_adj=0',
+    '[ 100.2] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),task=semgrep-core,pid=4321,uid=1001',
+    '[ 100.3] Out of memory: Killed process 4321 (semgrep-core) total-vm:15000000kB, anon-rss:14000000kB',
+    '[ 200.3] Out of memory: Killed process 5000 (semgrep-core) total-vm:15000000kB',
+    '[ 300.3] Memory cgroup out of memory: Killed process 6000 (node) total-vm:1kB',
+    '[ 400.0] Out of memory: Killed process 7000 (::error::x%0A) total-vm:1kB',
+    '[ 500.0] audit: type=1400 apparmor="DENIED" name="/home/runner/fixture-private-url"',
+  ].join('\n');
+  assert.deepEqual(kernelMemoryKills(kernelLog), [
+    'Kernel memory kills since boot: 4.',
+    '  2 x semgrep-core',
+    '  1 x ??error??x?0A',
+    '  1 x node',
+  ]);
+  assert.deepEqual(kernelMemoryKills('[ 1.0] Linux version 6.8.0\n'), [
+    'Kernel memory kills since boot: 0.',
+  ]);
+});
+
 test('the summary runs after every finished scan, before the upload, and never fails the job', () => {
   const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
   const steps = workflow.jobs.security.steps;
@@ -474,7 +507,9 @@ test('the summary runs after every finished scan, before the upload, and never f
     steps[summary].if,
     "always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')",
   );
-  assert.match(steps[summary].run, /semgrep-results\.json \|\|\n\s*echo /);
+  assert.match(steps[summary].run, /^kernel_log="\$RUNNER_TEMP\/semgrep-kernel\.log"\n/);
+  assert.match(steps[summary].run, /\nsudo -n dmesg > "\$kernel_log" 2>\/dev\/null \|\| true\n/);
+  assert.match(steps[summary].run, /semgrep-results\.json "\$kernel_log" \|\|\n\s*echo /);
   assert.ok(steps[summary + 1].name.startsWith('Upload Semgrep findings'));
   const result = spawnSync(
     process.execPath,
@@ -482,7 +517,7 @@ test('the summary runs after every finished scan, before the upload, and never f
     { encoding: 'utf8' },
   );
   assert.equal(result.status, 0);
-  assert.match(result.stdout, /^Runner: .*\nThe scanner left no report\.\n$/);
+  assert.match(result.stdout, /^Runner: .*\n(Memory .*\n)?The scanner left no report\.\n$/);
   const imported = spawnSync(
     process.execPath,
     ['--input-type=module', '-e', "await import('./scripts/summarize-semgrep-report.mjs')"],
@@ -500,14 +535,37 @@ test('the summary runs after every finished scan, before the upload, and never f
       { encoding: 'utf8' },
     );
     assert.equal(partial.status, 0);
-    assert.match(partial.stdout, /^Runner: .*\nReport size: 30 bytes\.\nReport is not JSON\.\n$/);
+    assert.match(
+      partial.stdout,
+      /^Runner: .*\n(Memory .*\n)?Report size: 30 bytes\.\nReport is not JSON\.\n$/,
+    );
     const unreadable = spawnSync(
       process.execPath,
       [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), directory],
       { encoding: 'utf8' },
     );
     assert.equal(unreadable.status, 0);
-    assert.match(unreadable.stdout, /^Runner: .*\nThe report could not be read\.\n$/);
+    assert.match(unreadable.stdout, /^Runner: .*\n(Memory .*\n)?The report could not be read\.\n$/);
+    const kernelLog = path.join(directory, 'kernel.log');
+    fs.writeFileSync(
+      kernelLog,
+      '[ 1.0] Out of memory: Killed process 7 (semgrep-core) total-vm:1kB\n',
+    );
+    for (const [log, expected] of [
+      [kernelLog, 'Kernel memory kills since boot: 1\\.\n  1 x semgrep-core'],
+      [path.join(directory, 'absent.log'), 'Kernel log: not readable\\.'],
+    ]) {
+      const withKernel = spawnSync(
+        process.execPath,
+        [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), truncated, log],
+        { encoding: 'utf8' },
+      );
+      assert.equal(withKernel.status, 0);
+      assert.match(
+        withKernel.stdout,
+        new RegExp(`^Runner: .*\n(Memory .*\n)?${expected}\nReport size: 30 bytes\\.\n`),
+      );
+    }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

@@ -743,7 +743,9 @@ jobs:
         if: always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')
         shell: bash
         run: |
-          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json ||
+          kernel_log="$RUNNER_TEMP/semgrep-kernel.log"
+          sudo -n dmesg > "$kernel_log" 2>/dev/null || true
+          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json "$kernel_log" ||
             echo "The report summary could not be produced."
 
       - name: Upload Semgrep findings
