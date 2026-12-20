@@ -48,7 +48,7 @@ never stage it.
 
 ```bash
 pnpm lint
-pnpm typecheck:all          # NODE_OPTIONS=--max-old-space-size=8192 for apps/web
+pnpm typecheck:all          # NODE_OPTIONS=--max-old-space-size=10240 for apps/web
 pnpm test:affected
 pnpm check:llm-operability  # what .husky/pre-push runs
 ```

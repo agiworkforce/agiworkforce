@@ -644,12 +644,44 @@ test('the web build type-checks the whole program except tests, and typecheck st
   assert.deepEqual(build.include, base.include);
   assert.deepEqual(build.exclude, [...base.exclude, ...WEB_TEST_EXCLUDES]);
 
-  assert.match(
-    readFileSync(path.join(WEB, 'next.config.ts'), 'utf8'),
-    /\btypescript: \{[^}]*\btsconfigPath: 'tsconfig\.build\.json',[^}]*\}/,
-  );
+  // Whole lines and one mention: a commented-out line, a second `typescript` key or an
+  // assignment elsewhere would put the build back on the whole program, or switch its check off.
+  const nextConfig = readFileSync(path.join(WEB, 'next.config.ts'), 'utf8');
+  assert.equal(nextConfig.match(/typescript/gi).length, 1);
+  const lines = nextConfig.split('\n');
+  const start = lines.indexOf('  typescript: {');
+  assert.deepEqual(lines.slice(start, start + 4), [
+    '  typescript: {',
+    '    ignoreBuildErrors: false,',
+    "    tsconfigPath: 'tsconfig.build.json',",
+    '  },',
+  ]);
   const { scripts } = JSON.parse(readFileSync(path.join(WEB, 'package.json'), 'utf8'));
   assert.equal(scripts.typecheck, 'tsc --noEmit');
+});
+
+test('the whole web program is type-checked in CI and before a push, at one heap size', () => {
+  const step = workflow('ci.yml').jobs['js-typecheck'].steps.find(
+    ({ name }) => name === 'Type check',
+  );
+  const [, megabytes] = /^--max-old-space-size=(\d+)$/.exec(step.env.NODE_OPTIONS);
+  // The program keeps about 8.3 GB live (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
+  assert.ok(Number(megabytes) >= 10240, step.env.NODE_OPTIONS);
+  assert.deepEqual(
+    step.run
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.includes('turbo')),
+    [
+      'pnpm exec turbo run typecheck',
+      'TURBO_SCM_BASE="$CI_LANE_BASE" pnpm exec turbo run typecheck --affected',
+    ],
+  );
+  for (const file of ['.husky/pre-push', 'scripts/prepush-clean-worktree.sh']) {
+    const script = readFileSync(path.join(ROOT, file), 'utf8');
+    assert.ok(script.includes(`NODE_OPTIONS="\${NODE_OPTIONS:-${step.env.NODE_OPTIONS}}"`), file);
+    assert.equal(script.match(/max-old-space-size/g).length, 1, file);
+  }
 });
 
 test('the web build tsconfig excludes test files and nothing else', () => {

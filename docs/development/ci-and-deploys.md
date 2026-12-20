@@ -190,6 +190,20 @@ protocol generation and variable runner speed. It does not skip checks or turn
 failures into warnings; `scripts/ci-infrastructure.test.mjs` verifies the chain
 remains unconditional and blocking in both jobs.
 
+Every step that refreshes the package index on a GitHub-hosted Linux runner (`apt-get update`,
+`apt update`, `playwright install --with-deps`, `playwright install-deps`) is preceded by the step
+"Disable the Microsoft apt source", which runs
+`.github/actions/disable-microsoft-apt-source/disable.sh`. The runner image keeps a
+`packages.microsoft.com` source for PowerShell, no job here installs from it, and when it answers 403
+every package index refresh fails with "no longer signed" and exit 100, Playwright's included. The
+script comments out one-line entries and adds `Enabled: no` to deb822 stanzas whose host is exactly
+that one. It changes nothing off a GitHub-hosted Linux runner, prints
+`Disabled apt source in <file>: <url>` for each entry, and cannot fail the job; a job log without
+that line means the source was not found and the job still depends on it. A job inside a container
+is the only exception, named with its reason in `scripts/disable-microsoft-apt-source.test.mjs`,
+which fails when a step using one of those four command forms lacks the guard step or cannot reach
+the script.
+
 ## Path and cancellation policy
 
 `scripts/production-deploy-scope.mjs` owns every path list. `classifyDeployScope` decides which
@@ -280,10 +294,12 @@ Playwright configurations. Tests are type-checked by the JS typecheck job, whose
 under `apps/web` selects that lane. The split exists because the whole program, about 17,900 files,
 keeps about 8.3 GB live, above the build's 8192 MB heap cap, where the build's check aborted on a
 GitHub-hosted runner; without tests it is about 12,700 files and 4.4 GB. The typecheck job runs with
-a 10240 MB cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01). `scripts/ci-infrastructure.test.mjs`, run by
-`pnpm check:ci-guardrails`, fails if the build config stops extending `tsconfig.json` unchanged,
-excludes anything but test files, or is no longer named, or if web's `typecheck` stops checking the
-whole program.
+a 10240 MB cap (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01), and the pre-push hook runs the same check at
+the same cap. `scripts/ci-infrastructure.test.mjs`, run by `pnpm check:ci-guardrails`, fails if the
+build config stops extending `tsconfig.json` unchanged or excludes anything but test files; if
+`next.config.ts` no longer names it on an uncommented line or turns `ignoreBuildErrors` on; if
+web's `typecheck` script or the job's Turbo command stops covering the whole program; or if the
+job's cap falls below 10240 or the pre-push hook's differs from it.
 
 What a skip rests on: the lane passed on an ancestor commit, and no path its inputs name changed
 since. Two gaps remain, and nothing else covers them:

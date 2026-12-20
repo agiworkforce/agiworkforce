@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -32,7 +32,9 @@ own Vitest major. Run its tests through the package script or `pnpm exec vitest`
 inside `apps/web`, never the root binary; mixed runs break `.rejects`.
 
 **`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
-heap; run it with `NODE_OPTIONS=--max-old-space-size=8192`.
+heap; run it with `NODE_OPTIONS=--max-old-space-size=10240`. The whole program, tests included,
+keeps about 8.3 GB live (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01); the pre-push hook sets that heap
+itself.
 
 **`check:agent-context-indexes` fails.** The generator crashed, its render misses a tracked
 file, or a copy under `docs/agent-context/generated/` was staged (`git rm -r --cached` it). It

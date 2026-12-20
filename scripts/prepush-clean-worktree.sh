@@ -47,7 +47,7 @@ else
     export TURBO_SCM_BASE=origin/main
     STATIC_SCOPE="--affected"
   fi
-  NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}" \
+  NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=10240}" \
     pnpm exec turbo run lint typecheck $STATIC_SCOPE --concurrency=2
 fi
 
