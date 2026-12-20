@@ -58,6 +58,19 @@ describe('MCP background task contract', () => {
     });
   });
 
+  it.each(['', 'https://app.example', 'https://app.example////'])(
+    'joins the route to the base URL %j with one slash',
+    async (baseUrl) => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ tasks: [] }), { status: 200 }));
+      await createMcpBackgroundTasksClient({ fetch, baseUrl }).list('conversation-1');
+      expect(fetch.mock.calls[0]?.[0]).toBe(
+        `${baseUrl ? 'https://app.example' : ''}/api/llm/v1/mcp-tasks?conversationId=conversation-1`,
+      );
+    },
+  );
+
   it('throws on a refused request instead of returning nothing', async () => {
     const client = createMcpBackgroundTasksClient({
       fetch: vi.fn().mockResolvedValue(new Response('{}', { status: 404 })),

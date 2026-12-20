@@ -88,6 +88,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Executes model-authored code in an isolated cloud sandbox belonging to that conversation, not on your device. Classified as an irreversible execute action that creates an egress path.',
   },
+  run_tool_script: {
+    label: 'Combine connector reads in a script',
+    description:
+      'Runs one model-written script in a cloud sandbox of its own with network access turned off, and passes back what the script returns or prints. Each read call it makes to your connected apps is run outside the sandbox through the same permission and approval checks as a direct call, and a call that needs your approval, or that would change, send or delete something, is refused and can run only as its own request.',
+  },
   run_command: {
     label: 'Run a shell command',
     description:
