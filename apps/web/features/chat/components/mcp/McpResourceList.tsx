@@ -5,6 +5,7 @@ import type { ConnectorCapabilityCatalog } from '@agiworkforce/cloud-contracts';
 import { Spinner } from '@agiworkforce/ui';
 
 import { useConnectorCapabilities } from '@/features/connectors/hooks/use-connector-capabilities';
+import { CONNECTOR_NEEDS_UPDATE_COPY } from '@/lib/connectors/mcp-endpoint-failure';
 
 /**
  * What a connected MCP server offers to READ, as opposed to what it offers to
@@ -114,7 +115,10 @@ export function McpResourceList({
   enabled = true,
   onOpenResource,
 }: McpResourceListProps) {
-  const { catalog, loading, error, retry } = useConnectorCapabilities(connectorId, enabled);
+  const { catalog, loading, error, needsUpdate, retry } = useConnectorCapabilities(
+    connectorId,
+    enabled,
+  );
 
   if (!connectorId || !enabled) return null;
 
@@ -124,6 +128,14 @@ export function McpResourceList({
         <Spinner size="sm" />
         Asking {connectorId} what it offers…
       </div>
+    );
+  }
+
+  if (error && needsUpdate) {
+    return (
+      <p className="px-3 py-2 text-xs" style={{ color: 'var(--text-3)' }}>
+        {CONNECTOR_NEEDS_UPDATE_COPY}
+      </p>
     );
   }
 

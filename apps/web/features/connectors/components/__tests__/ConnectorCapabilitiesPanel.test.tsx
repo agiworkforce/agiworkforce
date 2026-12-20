@@ -180,6 +180,23 @@ it('refreshes account state once when live discovery fails', () => {
   expect(onUnavailable).toHaveBeenCalledTimes(1);
 });
 
+// CONNECTOR-RETIRED-ENDPOINT-SAID-TEMPORARY-01
+it('says the connector needs an update from us, with no retry, when discovery was refused for good', () => {
+  capabilities.result = {
+    catalog: null,
+    loading: false,
+    error: 'needs update',
+    needsUpdate: true,
+    retry: vi.fn(),
+  } as typeof capabilities.result;
+
+  render(<ConnectorCapabilitiesPanel connectorRef="datadog" connected />);
+
+  expect(screen.getByText(/needs an update from us/)).toBeVisible();
+  expect(screen.queryByText('Live capabilities could not be loaded.')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Retry discovery' })).toBeNull();
+});
+
 // WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
 describe('ConnectorCapabilitiesPanel with tools the connection cannot run', () => {
   const WITHHELD_REGION = { name: 'Not available with this connection' };

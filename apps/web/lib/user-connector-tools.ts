@@ -103,6 +103,11 @@ import {
 } from '@/lib/connectors/microsoft-graph';
 import { detectConnectorAuthChallenge } from '@/lib/connectors/oauth-challenge';
 import {
+  ConnectorNeedsUpdateError,
+  noteMcpDiscoveryFailure,
+  permanentMcpDiscoveryFailure,
+} from '@/lib/connectors/mcp-endpoint-failure';
+import {
   getMcpStatelessRuntime,
   mcpAuthorizationContext,
 } from '@/lib/connectors/mcp-runtime-cache';
@@ -740,15 +745,20 @@ async function buildRemoteConnectorCatalog(
   }
 
   try {
+    let connectionError: unknown;
     const { catalog, handles } = await buildMcpToolCatalog(
       {
         [entry.connectorId]: entryToMcpConfig(entry),
       },
       MCP_EGRESS_POLICY,
       {
+        onConnectionError: (_serverName, error) => {
+          connectionError = error;
+        },
         resolveRuntime: () => getMcpStatelessRuntime(entry.url, `operator:${entry.connectorId}`),
       },
     );
+    noteMcpDiscoveryFailure(catalog, connectionError);
     await Promise.all(handles.map((handle) => closeMcpHandle(handle)));
     _remoteCatalogCache.set(entry.connectorId, {
       catalog,
@@ -1571,6 +1581,7 @@ async function buildOAuthConnectorCatalog(
       discovery = await discover(refreshed);
     }
     const catalog = discovery.catalog;
+    noteMcpDiscoveryFailure(catalog, discovery.connectionError);
     const ttl = isOAuthServerUnreachable(catalog, target.serverId)
       ? OAUTH_CATALOG_UNREACHABLE_TTL_MS
       : OAUTH_CATALOG_TTL_MS;
@@ -2436,6 +2447,9 @@ export async function loadUserConnectorCapabilityCatalog(
     result.catalog.servers[result.connectorId] &&
     isOAuthServerUnreachable(result.catalog, result.connectorId)
   ) {
+    // Only an address we supplied is ours to update; a person's or a directory's server is not.
+    const permanent = isCustom ? null : permanentMcpDiscoveryFailure(result.catalog);
+    if (permanent) throw new ConnectorNeedsUpdateError(permanent);
     throw new ConnectorUnreachableError(result.connectorLabel);
   }
   return {

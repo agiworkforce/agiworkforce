@@ -7,9 +7,34 @@ import {
   type ConnectorCapabilityCatalog,
 } from '@agiworkforce/cloud-contracts';
 
+import {
+  CONNECTOR_NEEDS_UPDATE_COPY,
+  CONNECTOR_NEEDS_UPDATE_REASON,
+} from '@/lib/connectors/mcp-endpoint-failure';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const CACHE_TTL_MS = 30_000;
+
+/** The server answered and refused the protocol for good, so a retry cannot help. */
+class ConnectorNeedsUpdateResponse extends Error {
+  constructor() {
+    super(CONNECTOR_NEEDS_UPDATE_COPY);
+    this.name = 'ConnectorNeedsUpdateResponse';
+  }
+}
+
+async function discoveryFailure(response: Response): Promise<Error> {
+  let reason: unknown;
+  try {
+    const body = (await response.json()) as { error?: { details?: { reason?: unknown } } } | null;
+    reason = body?.error?.details?.reason;
+  } catch {
+    reason = undefined;
+  }
+  return reason === CONNECTOR_NEEDS_UPDATE_REASON
+    ? new ConnectorNeedsUpdateResponse()
+    : new Error(`Capability discovery failed (${response.status})`);
+}
 const cache = new Map<string, { value: ConnectorCapabilityCatalog; fetchedAt: number }>();
 const inFlight = new Map<string, Promise<ConnectorCapabilityCatalog>>();
 let generation = 0;
@@ -26,7 +51,7 @@ async function fetchCatalog(connectorRef: string): Promise<ConnectorCapabilityCa
     cache: 'no-store',
   })
     .then(async (response) => {
-      if (!response.ok) throw new Error(`Capability discovery failed (${response.status})`);
+      if (!response.ok) throw await discoveryFailure(response);
       const parsed = ConnectorCapabilityCatalogSchema.safeParse(await response.json());
       if (!parsed.success) throw new Error('Capability discovery returned invalid data');
       if (requestGeneration !== generation) return fetchCatalog(connectorRef);
@@ -59,6 +84,7 @@ export function useConnectorCapabilities(
   const [catalog, setCatalog] = useState<ConnectorCapabilityCatalog | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsUpdate, setNeedsUpdate] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const readRevision = useRef(revision);
 
@@ -72,12 +98,14 @@ export function useConnectorCapabilities(
       setCatalog(null);
       setLoading(false);
       setError(null);
+      setNeedsUpdate(false);
       return () => {
         cancelled = true;
       };
     }
     setLoading(true);
     setError(null);
+    setNeedsUpdate(false);
     void fetchCatalog(connectorRef)
       .then((value) => {
         if (!cancelled) setCatalog(value);
@@ -85,6 +113,7 @@ export function useConnectorCapabilities(
       .catch((reason: unknown) => {
         if (!cancelled) {
           setCatalog(null);
+          setNeedsUpdate(reason instanceof ConnectorNeedsUpdateResponse);
           setError(toUserMessage(reason, 'Capability discovery failed'));
         }
       })
@@ -101,5 +130,5 @@ export function useConnectorCapabilities(
     setAttempt((value) => value + 1);
   }, [connectorRef]);
 
-  return { catalog, loading, error, retry };
+  return { catalog, loading, error, needsUpdate, retry };
 }
