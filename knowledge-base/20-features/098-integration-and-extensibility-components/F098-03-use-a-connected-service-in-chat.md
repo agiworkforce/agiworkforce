@@ -219,7 +219,7 @@ From reading the code. Not a test result.
 | Permissions | Per-tool deny/ask/allow, critical-risk always asks, workspace connector policy, outbound content screening (mcp/route.ts:49-59; user-connector-tools.ts:2780-2795). |
 | Subscription | 'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Basic 50 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361). |
 | Limits and metering | 60 calls per minute per connector, circuit after 3 failures, payload size cap CONNECTOR_MCP_OPERATION_MAX_BYTES, route rate limit bucket chat-conversation (mcp/route.ts:31-38; health.ts:33-38). Calls recorded as infrastructure cost (health.ts:290). |
-| Feature flags | CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2451, 2479). |
+| Feature flags | CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2456, 2484-2486). |
 | Model compatibility | Tools are passed as normal tool definitions; model-specific support is not checked in the files read. |
 | Provider restrictions | Needs the vendor's OAuth app; Microsoft adapter needs an Entra app registered by the owner (.env.example:413-417). |
 | Local mode | Cloud connectors are not available in Local mode: they run on our servers with a vendor token. A Local-to-cloud move would have to be an explicit fork (AGENTS.md section 6); whether the product enforces that for connector tools was not verified. |
@@ -228,7 +228,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Empty | No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.' | user-connector-tools.ts:2771-2773; connector-release.ts:41 |
+| Empty | No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.' | user-connector-tools.ts:2771-2773; connector-release.ts:45 |
 | Approval pending | Gateway returns approvalRequired; the card shows Allow once or Deny for app tool calls. | mcp/route.ts:57-59; McpAppCard.tsx:196-235 |
 | Denied | forbidden 'This connector tool is denied'. | mcp/route.ts:50 |
 | Error | Graph 401 gives authorization expired, 403 insufficient scope, other errors return the message as a tool error. | microsoft-graph.ts:807-816 |

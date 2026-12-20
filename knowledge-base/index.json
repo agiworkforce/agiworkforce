@@ -18,7 +18,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 7962,
+   "words": 8007,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4478,7 +4478,7 @@
    "type": "feature",
    "title": "Assistant changes to a sheet: preview and accept or reject",
    "path": "20-features/029-spreadsheet-and-data-analysis-workspace/F029-11-assistant-changes-to-a-sheet-preview-and-accept-or.md",
-   "words": 2733,
+   "words": 2795,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4488,7 +4488,7 @@
    "type": "feature",
    "title": "Export and reports: workbook, CSV, chart, report and slides",
    "path": "20-features/029-spreadsheet-and-data-analysis-workspace/F029-12-export-and-reports-workbook-csv-chart-report-and-s.md",
-   "words": 3413,
+   "words": 3476,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5058,7 +5058,7 @@
    "type": "feature",
    "title": "Search connected company sources",
    "path": "20-features/034-search-experiences/F034-05-search-connected-company-sources.md",
-   "words": 2653,
+   "words": 2719,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7708,7 +7708,7 @@
    "type": "feature",
    "title": "Email (search, read, draft, attach, send)",
    "path": "20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md",
-   "words": 4489,
+   "words": 4519,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7768,7 +7768,7 @@
    "type": "feature",
    "title": "Tickets, issues, boards and CRM records",
    "path": "20-features/056-concrete-integration-families/F056-07-tickets-issues-boards-and-crm-records.md",
-   "words": 4367,
+   "words": 4405,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12178,7 +12178,7 @@
    "type": "feature",
    "title": "Office and PDF file generation",
    "path": "20-features/096-artifact-and-generated-application-components/F096-04-office-and-pdf-file-generation.md",
-   "words": 2870,
+   "words": 3137,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20618,7 +20618,7 @@
    "type": "gap-list",
    "title": "Gaps: Artifact and generated-application components",
    "path": "80-gaps/by-area/096-artifact-and-generated-application-components.md",
-   "words": 5379,
+   "words": 5414,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

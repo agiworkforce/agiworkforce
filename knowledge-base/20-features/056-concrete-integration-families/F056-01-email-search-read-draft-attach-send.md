@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2497, 2542, 2771-2773; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:187)
+- All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2497, 2542, 2771-2773; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:297; apps/web/lib/connectors/offered-connectors.ts:46)
 - Gmail also needs its descriptor and client pair in CONNECTOR_OAUTH_PROVIDERS_JSON, and Google verification for the restricted and sensitive scopes. [doc: docs/runbooks/connector-oauth-apps.md]; whether production has them is unknown.
 
 **Not available**
@@ -245,7 +245,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connectors not released | Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile row shows 'Coming soon'; Chrome item is locked. | apps/web/lib/user-connector-tools.ts:2771-2773; apps/mobile/src/features/settings/cloud-connectors/index.tsx:156-166; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85 |
+| Connectors not released | Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label; Chrome item is locked. | apps/web/lib/user-connector-tools.ts:2771-2773; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85 |
 | Not connected | Gmail tools are not offered at all; the AGI actions return an authorization-required payload if called. | apps/web/lib/user-connector-tools.ts:2536-2540; gmail-actions.ts:490-497 |
 | Token expired or revoked (401) | Returns 'authorization_expired' and a Reconnect card. | gmail-actions.ts:509-511 |
 | Missing compose scope (403) | Returns 'insufficient_scope' asking for gmail.compose; read_attachments returns the plain error text. | gmail-actions.ts:503-508 |

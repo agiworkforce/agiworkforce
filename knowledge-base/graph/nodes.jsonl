@@ -21940,7 +21940,7 @@
 {"id": "GAP-F096-03-04", "type": "gap", "title": "No live multi-user editing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-05", "type": "gap", "title": "Comments and selection edit absent outside web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-06", "type": "gap", "title": "Assistant-authored comments have no writer", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F096-04-01", "type": "gap", "title": "No plan or quota rule specific to file creation: every plan, Free included, makes these files (D-2026-12-07-04), and only the provider-funded free-offering request schema switches it off", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F096-04-01", "type": "gap", "title": "No plan refuses file creation: every cloud plan, Free included, gets the Office file tool (D-2026-12-07-04). The one plan difference is that the server does not turn on the code sandbox by itself for an office turn on a free-of-charge plan (among cloud plans, Free), the sandbox in which the document", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-02", "type": "gap", "title": "Voice cannot do formulas, render checks or attached-file edits", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-03", "type": "gap", "title": "Three distinct persist failures share one message", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-04", "type": "gap", "title": "Brief says voice path only wired; chat loop is the main path", "path": "80-gaps/gaps.jsonl"}

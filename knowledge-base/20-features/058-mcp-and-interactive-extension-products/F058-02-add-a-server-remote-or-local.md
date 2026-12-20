@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 1) (packages/contracts/types/src/billing-catalog.ts:855); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:146-153).
+- Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 1) (packages/contracts/types/src/billing-catalog.ts:855); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:148-155).
 - Mobile: Cloud mode.
 - CLI and VS Code: the CLI installed; stdio command must exist on the machine.
 
@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:146-153; apps/web/app/api/connectors/custom/route.test.ts:350-370). The web add button is also not offered (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281).
+- Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:148-155; apps/web/app/api/connectors/custom/route.test.ts:350-370). The web add button is also not offered (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281).
 
 **Not available**
 

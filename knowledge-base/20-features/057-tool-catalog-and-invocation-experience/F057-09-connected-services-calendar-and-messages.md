@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Tool card with status, arguments and result.
 - 'Connection required: <connector>' summary when the service needs sign-in (apps/web/features/chat/components/messages/ToolTimeline.tsx:555-556).
-- Coming-soon message 'Connectors are coming soon.' when a call hits an unreleased connector (apps/web/lib/user-connector-tools.ts:2766-2768).
+- Coming-soon message 'Connectors are coming soon.' when a call hits an unreleased connector (apps/web/lib/user-connector-tools.ts:2771-2773).
 - Call log outcomes 'Worked', 'Failed', 'Blocked here' (ConnectorCallLog.tsx:20-24).
 
 **Settings**
@@ -117,7 +117,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector release state is coming_soon, and the selective list does not include slack, google-calendar, outlook or teams (packages/contracts/types/src/connector-release.ts:14-30). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2492,2537) and execution refuses them (user-connector-tools.ts:2766-2768; apps/web/lib/services/connector-policy-gate.ts:147-153). This applies on all six apps because they share the hosted route.
+- Connector release state is coming_soon, and the selective list does not include slack, google-calendar, outlook or teams (packages/contracts/types/src/connector-release.ts:14-30). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.
 - Authorization completion is also refused for an unreleased connector (apps/web/lib/connectors/finish-authorization.ts:65).
 
 **Not available**
@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Unreleased connector | Tool not offered; a direct call returns the coming-soon message | user-connector-tools.ts:2537,2766-2768 |
+| Unreleased connector | Tool not offered; a direct call returns the coming-soon message | user-connector-tools.ts:2542,2771-2773 |
 | Service not connected | A connection-required card with Retry after sign-in | ToolTimeline.tsx:555-556; MessageBubble.tsx:1049-1054 |
 | Approval expired | Card says the request expired and offers Resend | packages/ui/unified-chat/src/components/ToolCallCard.tsx:371-380 |
 | Unattended run with risky mix | Denied instead of asked | tool-call-gate.ts:150-155 |

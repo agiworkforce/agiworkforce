@@ -65587,7 +65587,7 @@
               "not_available": [
                 "CLI, VS Code, Chrome: no generation path found",
                 "Phone: format picker not located",
-                "A plan limit specific to file creation: none found"
+                "A plan refusal for file creation: none found. Every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). The one plan difference is the code sandbox the server turns on by itself for an office turn, which it does not do on a free-of-charge plan (request-processor.ts:1217-1227)"
               ]
             },
             "required_behaviour": {
@@ -65793,7 +65793,7 @@
             "access_and_usage": {
               "account": "Signed-in owner required: 'An authenticated file owner is required.' (tool-loop.ts:2567)",
               "permissions": "Voice tool needs approval (live-voice-tools.ts:143); chat approval gate noted in its reason text. Workspace policy: none found here.",
-              "subscription": "Plan limits for this feature: none found in the code. The provider-funded free chat (a free-quota model, not the Free plan) cannot enable it (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194), and the composer disables it in that restricted chat (ChatComposerNew.tsx:1710, 1900-1902). The Free plan itself makes office files (D-2026-12-07-04). The normal chat route has no plan gate: it checks only for a streaming request and a tool-capable model (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6981-7013).",
+              "subscription": "No plan refuses this feature: every cloud plan, Free included, gets the Office file tool and is not refused for its plan (D-2026-12-07-04; the test 'gives a Free Word turn the Office file tool and no plan refusal', apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). The normal chat route refuses a file request for two reasons, neither of them the plan: a non-streaming request and a model without tools (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6981-7013). The one plan difference is the sandbox: the server turns on the code sandbox by itself for an office turn, so the document skill builds, renders and checks the file there (apps/web/lib/e2b/chat-template.ts:8-15), only when the plan is not free of charge (free of charge means Free, BYOK or local-only, packages/contracts/types/src/billing-catalog.ts:289-293; among cloud plans, Free) and the office sandbox template is configured, AGI_OFFICE_SANDBOX_SKILLS is not 0, the sandbox can be provisioned, the surface is not excluded and the person has not opted out (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227). So the server does not turn that sandbox on by itself for a Free office turn. Whether production configures the template, and whether a Free turn that asks outright to run code gets the sandbox later in the turn, were not read. The provider-funded free chat (a free-quota model, not the Free plan) cannot enable file creation (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194), and the composer disables it in that restricted chat (ChatComposerNew.tsx:1710, 1900-1902).",
               "limits_and_metering": "20 MB stored file cap (generated-file-persist.ts:17); input limits: content 100,000 chars, 40 slides, 20 sheets, 20,000 rows, 200 columns, file name 120 chars (service lines 62-205); no separate metering found",
               "flags": "office_creation request field; e2b provisioning readiness affects voice rendering tools (live-voice-tools.ts:400-403)",
               "model_compatibility": "Needs a streaming chat request and a model with tool support, or Auto (ChatComposerNew.tsx:1900-1902; request-processor.ts:6981-7013).",
@@ -65926,9 +65926,9 @@
             },
             "gaps": [
               {
-                "gap": "No plan or quota rule specific to file creation: every plan, Free included, makes these files (D-2026-12-07-04), and only the provider-funded free-offering request schema switches it off",
+                "gap": "No plan refuses file creation: every cloud plan, Free included, gets the Office file tool (D-2026-12-07-04). The one plan difference is that the server does not turn on the code sandbox by itself for an office turn on a free-of-charge plan (among cloud plans, Free), the sandbox in which the document skill builds, renders and checks the file; whether a Free turn that asks outright to run code gets it later was not read. File creation itself is switched off by the provider-funded free-offering request schema and by a turn that refuses tools",
                 "affects": "Free and paid users on web and phone",
-                "evidence": "free-quota.ts:194; no plan check on the normal route (request-processor.ts:6981-7013)",
+                "evidence": "request-processor.skill-offer.test.ts:842-859; no plan refusal on the normal route (request-processor.ts:6981-7013); automatic office sandbox withheld on free-of-charge plans (request-processor.ts:1217-1227; chat-template.ts:8-15); free-quota.ts:194; turn-tool-prohibition.ts:90",
                 "work_needed": "Confirm that file-creation turns are counted by the usage windows, the meter under D-2026-12-07-04"
               },
               {
@@ -66011,7 +66011,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "No plan rule: free-quota.ts:194 switches it off on the provider-funded free chat only (ChatComposerNew.tsx:1900-1902); request-processor.ts:6981-7013 checks only streaming and model tool support"
+                "evidence": "No plan refusal (request-processor.ts:6981-7013; request-processor.skill-offer.test.ts:842-859); the automatic office sandbox is withheld on free-of-charge plans (request-processor.ts:1217-1227); free-quota.ts:194 switches file creation off on the provider-funded free chat (ChatComposerNew.tsx:1900-1902)"
               },
               {
                 "rel": "depends_on",
@@ -71854,7 +71854,7 @@
               "permissions": "Per-tool deny/ask/allow, critical-risk always asks, workspace connector policy, outbound content screening (mcp/route.ts:49-59; user-connector-tools.ts:2780-2795).",
               "subscription": "'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Basic 50 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361).",
               "limits_and_metering": "60 calls per minute per connector, circuit after 3 failures, payload size cap CONNECTOR_MCP_OPERATION_MAX_BYTES, route rate limit bucket chat-conversation (mcp/route.ts:31-38; health.ts:33-38). Calls recorded as infrastructure cost (health.ts:290).",
-              "flags": "CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2451, 2479).",
+              "flags": "CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2456, 2484-2486).",
               "model_compatibility": "Tools are passed as normal tool definitions; model-specific support is not checked in the files read.",
               "provider_restrictions": "Needs the vendor's OAuth app; Microsoft adapter needs an Entra app registered by the owner (.env.example:413-417).",
               "local_mode": "Cloud connectors are not available in Local mode: they run on our servers with a vendor token. A Local-to-cloud move would have to be an explicit fork (AGENTS.md section 6); whether the product enforces that for connector tools was not verified."
@@ -71863,7 +71863,7 @@
               {
                 "state": "Empty",
                 "behaviour": "No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.'",
-                "evidence": "user-connector-tools.ts:2771-2773; connector-release.ts:41"
+                "evidence": "user-connector-tools.ts:2771-2773; connector-release.ts:45"
               },
               {
                 "state": "Approval pending",

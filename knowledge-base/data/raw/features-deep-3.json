@@ -2782,7 +2782,7 @@
                 "CLI health compare uses the text 'healthy' but the server sends 'connected', 'not-responding' or 'needs-reauthorization', so a healthy row prints 'connected since <date>, connected'. [inferred from cloud/connectors.rs:201-205 and packages/contracts/types/src/connector-vocabulary.ts:4-11]"
               ],
               "disconnected_or_disabled": [
-                "Reconnect needs a released connector; unreleased ones refuse at the gate. (connector-policy-gate.ts:146-153)"
+                "Reconnect needs a released connector; unreleased ones refuse at the gate. (connector-policy-gate.ts:148-155)"
               ],
               "not_available": [
                 "Mobile has no Test connection button by decision. (doc: docs/decisions/2026-09-27-founder-decisions.md:441-446)",
@@ -6690,7 +6690,7 @@
                 "The brief marks CLI 'reading missing' and VS Code 'send missing'. The code shows CLI and VS Code have no mail tools of their own; they use the same server tool list, so both would have get_message and send_draft once released. The brief's per-app split could not be reproduced from code. [code] (apps/cli/src/claude_parity.rs:2788, availability()) [inferred]"
               ],
               "disconnected_or_disabled": [
-                "All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2497, 2542, 2771-2773; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:187)",
+                "All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2497, 2542, 2771-2773; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:297; apps/web/lib/connectors/offered-connectors.ts:46)",
                 "Gmail also needs its descriptor and client pair in CONNECTOR_OAUTH_PROVIDERS_JSON, and Google verification for the restricted and sensitive scopes. [doc: docs/runbooks/connector-oauth-apps.md]; whether production has them is unknown."
               ],
               "not_available": [
@@ -6988,8 +6988,8 @@
             "states_and_edge_cases": [
               {
                 "state": "Connectors not released",
-                "behaviour": "Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile row shows 'Coming soon'; Chrome item is locked.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:2771-2773; apps/mobile/src/features/settings/cloud-connectors/index.tsx:156-166; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85"
+                "behaviour": "Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label; Chrome item is locked.",
+                "evidence": "apps/web/lib/user-connector-tools.ts:2771-2773; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85"
               },
               {
                 "state": "Not connected",
@@ -7396,7 +7396,7 @@
                 "The phone's local calendar tools are separate and not part of this connector. [code] (phoneDeviceSteps.ts:254-262)"
               ],
               "disconnected_or_disabled": [
-                "google-calendar and outlook are not in the released list; connect and execution are refused on every app. [code] (connector-release.ts:14-30; user-connector-tools.ts:2766-2768)",
+                "google-calendar and outlook are not in the released list; connect and execution are refused on every app. [code] (connector-release.ts:14-30; user-connector-tools.ts:2771-2773)",
                 "Needs descriptor and client pair for google-calendar. [doc: docs/runbooks/connector-oauth-apps.md]"
               ],
               "not_available": [
@@ -7608,7 +7608,7 @@
               {
                 "state": "Not released",
                 "behaviour": "'Connectors are coming soon.' on execution; 'Coming soon' label on mobile and Chrome.",
-                "evidence": "user-connector-tools.ts:2766-2768; index.tsx:156-166"
+                "evidence": "user-connector-tools.ts:2771-2773; index.tsx:156-166"
               },
               {
                 "state": "Not connected",
@@ -8071,7 +8071,7 @@
               {
                 "state": "Not released",
                 "behaviour": "Refused with 'Connectors are coming soon.'",
-                "evidence": "user-connector-tools.ts:2766-2768"
+                "evidence": "user-connector-tools.ts:2771-2773"
               },
               {
                 "state": "No match",
@@ -9511,7 +9511,7 @@
               {
                 "state": "Slack not released",
                 "behaviour": "'Connectors are coming soon.' / 'Coming soon' label.",
-                "evidence": "user-connector-tools.ts:2766-2768"
+                "evidence": "user-connector-tools.ts:2771-2773"
               },
               {
                 "state": "Blocked by workspace admin",
@@ -9840,7 +9840,7 @@
                 "No test was found that drives an issue create, a CRM lookup or a ticket action end to end."
               ],
               "disconnected_or_disabled": [
-                "CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2497, :2542, :2577). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:187).",
+                "CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2497, :2542, :2577). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:297, filtered at apps/web/lib/connectors/offered-connectors.ts:46).",
                 "The test packages/contracts/types/src/__tests__/connector-release.test.ts lists gmail, github, paypal, plaid, stripe, bank-accounts, slack, vercel as not released; the same logic holds for the CRM and help-desk ids [inferred].",
                 "The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); the tier layer keeps it for every plan that has the connectors capability, Free included (capability-handshake-service.ts:110) [inferred].",
                 "Pre-registered vendors need an operator client pair. The runbook says Asana, Intercom and others still need a vendor-side step (doc: docs/runbooks/connector-oauth-apps.md, section 'Vendors that advertise registration and refuse it')."
@@ -10135,8 +10135,8 @@
             "states_and_edge_cases": [
               {
                 "state": "Connector not released",
-                "behaviour": "Card reads 'Coming soon'; its tools are not offered.",
-                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:162-164; user-connector-tools.ts:2542"
+                "behaviour": "On web the directory card is marked coming soon; mobile shows no card for it unless the person already holds a connection to it, which then shows as a connected row with no 'Coming soon' label; its tools are not offered.",
+                "evidence": "apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; user-connector-tools.ts:2542"
               },
               {
                 "state": "Free plan",
@@ -10363,7 +10363,7 @@
               {
                 "rel": "exposes_api",
                 "to": "api:GET /api/connectors",
-                "evidence": "apps/web/app/api/connectors/route.ts:187 returns the released available ids."
+                "evidence": "apps/web/app/api/connectors/route.ts:297 builds the available ids from offeredConnectorIds, which keeps only released ones (apps/web/lib/connectors/offered-connectors.ts:46)."
               },
               {
                 "rel": "available_on",
@@ -16859,7 +16859,7 @@
               "feedback_and_outputs": [
                 "Tool card with status, arguments and result.",
                 "'Connection required: <connector>' summary when the service needs sign-in (apps/web/features/chat/components/messages/ToolTimeline.tsx:555-556).",
-                "Coming-soon message 'Connectors are coming soon.' when a call hits an unreleased connector (apps/web/lib/user-connector-tools.ts:2766-2768).",
+                "Coming-soon message 'Connectors are coming soon.' when a call hits an unreleased connector (apps/web/lib/user-connector-tools.ts:2771-2773).",
                 "Call log outcomes 'Worked', 'Failed', 'Blocked here' (ConnectorCallLog.tsx:20-24)."
               ],
               "settings": [
@@ -16881,7 +16881,7 @@
                 "Google Calendar and Slack tools have no declared risk metadata, so even reads ask (tool-metadata.ts:859-868 lists only outlook, onedrive, sharepoint, teams and others)."
               ],
               "disconnected_or_disabled": [
-                "Connector release state is coming_soon, and the selective list does not include slack, google-calendar, outlook or teams (packages/contracts/types/src/connector-release.ts:14-30). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2492,2537) and execution refuses them (user-connector-tools.ts:2766-2768; apps/web/lib/services/connector-policy-gate.ts:147-153). This applies on all six apps because they share the hosted route.",
+                "Connector release state is coming_soon, and the selective list does not include slack, google-calendar, outlook or teams (packages/contracts/types/src/connector-release.ts:14-30). Tool discovery skips unreleased ids (apps/web/lib/user-connector-tools.ts:2497,2542) and execution refuses them (user-connector-tools.ts:2771-2773; apps/web/lib/services/connector-policy-gate.ts:148-155). This applies on all six apps because they share the hosted route.",
                 "Authorization completion is also refused for an unreleased connector (apps/web/lib/connectors/finish-authorization.ts:65)."
               ],
               "not_available": [
@@ -17098,7 +17098,7 @@
               {
                 "state": "Unreleased connector",
                 "behaviour": "Tool not offered; a direct call returns the coming-soon message",
-                "evidence": "user-connector-tools.ts:2537,2766-2768"
+                "evidence": "user-connector-tools.ts:2542,2771-2773"
               },
               {
                 "state": "Service not connected",
@@ -19437,7 +19437,7 @@
                 "Chrome: no MCP add flow found."
               ],
               "prerequisites": [
-                "Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 1) (packages/contracts/types/src/billing-catalog.ts:855); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:146-153).",
+                "Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 1) (packages/contracts/types/src/billing-catalog.ts:855); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:148-155).",
                 "Mobile: Cloud mode.",
                 "CLI and VS Code: the CLI installed; stdio command must exist on the machine."
               ],
@@ -19482,7 +19482,7 @@
                 "Developer-mode flow: no distinct developer mode found; the CLI simply accepts localhost URLs (apps/cli/src/mcp/registry.rs:358-370)."
               ],
               "disconnected_or_disabled": [
-                "Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:146-153; apps/web/app/api/connectors/custom/route.test.ts:350-370). The web add button is also not offered (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281)."
+                "Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:148-155; apps/web/app/api/connectors/custom/route.test.ts:350-370). The web add button is also not offered (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281)."
               ],
               "not_available": [
                 "Chrome extension: no add flow.",

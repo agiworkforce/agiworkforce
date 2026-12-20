@@ -129,7 +129,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2497, :2542, :2577). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:187).
+- CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2497, :2542, :2577). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:297, filtered at apps/web/lib/connectors/offered-connectors.ts:46).
 - The test packages/contracts/types/src/__tests__/connector-release.test.ts lists gmail, github, paypal, plaid, stripe, bank-accounts, slack, vercel as not released; the same logic holds for the CRM and help-desk ids [inferred].
 - The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); the tier layer keeps it for every plan that has the connectors capability, Free included (capability-handshake-service.ts:110) [inferred].
 - Pre-registered vendors need an operator client pair. The runbook says Asana, Intercom and others still need a vendor-side step (doc: docs/runbooks/connector-oauth-apps.md, section 'Vendors that advertise registration and refuse it').
@@ -245,7 +245,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Connector not released | Card reads 'Coming soon'; its tools are not offered. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:162-164; user-connector-tools.ts:2542 |
+| Connector not released | On web the directory card is marked coming soon; mobile shows no card for it unless the person already holds a connection to it, which then shows as a connected row with no 'Coming soon' label; its tools are not offered. | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810; user-connector-tools.ts:2542 |
 | Free plan | Tools of connected, released connectors; tool limit 25. | packages/contracts/types/src/billing-catalog.ts:860 (Free maxConnectorTools) |
 | Sign-in expired | A reconnect tool is offered; the CLI prints a notice with a link. | apps/web/lib/user-connector-tools.ts:2538-2540; apps/cli/src/cloud/connectors.rs:25-38 |
 | Vendor error | Error text fenced and truncated to 4,000 characters. | apps/web/lib/user-connector-tools.ts:243-290 |

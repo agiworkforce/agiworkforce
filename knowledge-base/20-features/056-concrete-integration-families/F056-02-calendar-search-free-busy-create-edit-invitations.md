@@ -118,7 +118,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- google-calendar and outlook are not in the released list; connect and execution are refused on every app. [code] (connector-release.ts:14-30; user-connector-tools.ts:2766-2768)
+- google-calendar and outlook are not in the released list; connect and execution are refused on every app. [code] (connector-release.ts:14-30; user-connector-tools.ts:2771-2773)
 - Needs descriptor and client pair for google-calendar. [doc: docs/runbooks/connector-oauth-apps.md]
 
 **Not available**
@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Not released | 'Connectors are coming soon.' on execution; 'Coming soon' label on mobile and Chrome. | user-connector-tools.ts:2766-2768; index.tsx:156-166 |
+| Not released | 'Connectors are coming soon.' on execution; 'Coming soon' label on mobile and Chrome. | user-connector-tools.ts:2771-2773; index.tsx:156-166 |
 | Not connected | Calendar tools are not offered. | user-connector-tools.ts:2536-2540 |
 | Grant needs reauthorization | A reconnect tool is offered in place of the real tools. | user-connector-tools.ts:2551-2556 |
 | Approval refused | Step shows declined; nothing changes. | connector-step-sentence.ts:100-107 |
