@@ -53,12 +53,12 @@ Models are described in words; the catalog owns their identifiers.
   applying a project gives the same reason with the two choices, and a typed "remember" or "forget"
   does not run (added 2026-12-20). The same holds until the first comparison for an editor session
   has been made, so a turn sent before the agent answers carries nothing; a turn waits at most three
-  seconds for the comparison and then goes by what is known. What is known can be out of date: if
-  the agent's account was changed outside the editor after the last settled comparison and the new
-  comparison is late, that one turn still carries the project, and the comparison that then finishes
-  holds it back from the next. A settled comparison is kept with its session across window reloads.
-  An agent that cannot say who it is (too old to report its account, or signed in with its cloud
-  off) is not waited for: with no mismatch seen in that session, turns carry the project.
+  seconds for the comparison and then goes by what is known. What is known can be out of date: after
+  the agent's account is changed outside the editor, turns still carry the project until a
+  comparison succeeds again, so a late comparison costs the turn that waited for it and a failing
+  one every turn until one succeeds. A settled comparison is kept with its session across window
+  reloads. An agent that cannot say who it is (too old to report its account, or signed in with its
+  cloud off) is not waited for: with no mismatch seen in that session, turns carry the project.
 - **Basis.** Showing one account while another is billed misleads; the agent's account is the
   source of truth for chats. A project applied under one account is not another account's choice,
   the rule sign-in and sign-out already follow, so it must not reach turns the other account runs.
