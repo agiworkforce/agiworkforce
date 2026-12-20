@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { PAGE_PREVIEW_LIMITS } from './page-preview-config';
+import { workspaceFileOutcome, workspaceFolderOutcome } from './sandbox-gone-guard';
 import { SANDBOX_WORKSPACE_ROOT } from './sandbox-paths';
 import type { E2BExecutor, ExecutionResult, RenderedPageImage } from './types';
 
@@ -123,8 +124,15 @@ function parseReport(stdout: string): RenderScriptReport | null {
   }
 }
 
-async function savedFilesHint(executor: E2BExecutor): Promise<string> {
-  const entries = (await executor.listFiles?.(SANDBOX_WORKSPACE_ROOT)) ?? [];
+/**
+ * The sentence that follows a missing render source, or the listing's failure
+ * when the sandbox ended. A listing that only failed adds nothing: saying no
+ * document is saved would be a guess.
+ */
+async function savedFilesHint(executor: E2BExecutor): Promise<string | ExecutionResult> {
+  const listed = await workspaceFolderOutcome(executor, SANDBOX_WORKSPACE_ROOT);
+  if (listed?.status === 'failed') return listed.failure.unavailable ? listed.failure : '';
+  const entries = listed?.status === 'found' ? listed.value : [];
   const names = entries
     .filter((entry) => !entry.isDir && RENDERABLE_EXTENSION.test(entry.name))
     .map((entry) => entry.name)
@@ -154,7 +162,7 @@ export async function renderWorkspacePages(
   signal?: AbortSignal,
 ): Promise<ExecutionResult> {
   const path = typeof args['path'] === 'string' ? args['path'] : '';
-  if (!executor.runCommand || !executor.readFileBytes) {
+  if (!executor.runCommand || (!executor.readFileOutcome && !executor.readFileBytes)) {
     return { ok: false, output: '', error: RENDER_ERRORS.tools(path) };
   }
   if (!RENDERABLE_EXTENSION.test(path)) {
@@ -182,6 +190,8 @@ export async function renderWorkspacePages(
     timeoutMs: RENDER_PAGES_LIMITS.commandTimeoutMs,
     ...(signal ? { signal } : {}),
   });
+  // The runtime marks a command that never ran because the sandbox ended.
+  if (run.unavailable) return { ok: false, output: '', error: run.error, unavailable: true };
   const report = parseReport(run.stdout);
   if (!report || run.exitCode !== 0) {
     await removeWorkDirectory(executor, report && 'dir' in report ? report.dir : undefined);
@@ -190,22 +200,28 @@ export async function renderWorkspacePages(
   if ('error' in report) {
     await removeWorkDirectory(executor, report.dir);
     const error = RENDER_ERRORS[report.error](path);
-    return {
-      ok: false,
-      output: '',
-      error: report.error === 'missing' ? `${error}. ${await savedFilesHint(executor)}` : error,
-    };
+    if (report.error !== 'missing') return { ok: false, output: '', error };
+    const hint = await savedFilesHint(executor);
+    if (typeof hint !== 'string') return hint;
+    return { ok: false, output: '', error: hint ? `${error}. ${hint}` : `${error}.` };
   }
 
   const pageImages: RenderedPageImage[] = [];
   const skipped: number[] = [];
+  const unread: number[] = [];
   const kept = new Map<number, Buffer>();
   try {
     for (const [index, imagePath] of report.images.entries()) {
       const page = report.first + index;
       if (!imagePath.startsWith(`${report.dir}/`)) continue;
-      const bytes = await executor.readFileBytes(imagePath);
-      if (!bytes || bytes.byteLength > RENDER_PAGES_LIMITS.maxImageBytes || !isPng(bytes)) {
+      const read = await workspaceFileOutcome(executor, imagePath);
+      if (read?.status === 'failed' && read.failure.unavailable) return read.failure;
+      if (read?.status !== 'found') {
+        unread.push(page);
+        continue;
+      }
+      const bytes = read.value;
+      if (bytes.byteLength > RENDER_PAGES_LIMITS.maxImageBytes || !isPng(bytes)) {
         skipped.push(page);
         continue;
       }
@@ -225,7 +241,10 @@ export async function renderWorkspacePages(
   const range =
     report.first === report.last ? `page ${report.first}` : `pages ${report.first}–${report.last}`;
   const skippedNote =
-    skipped.length > 0 ? ` Pages ${skipped.join(', ')} were too large to return as images.` : '';
+    (skipped.length > 0 ? ` Pages ${skipped.join(', ')} were too large to return as images.` : '') +
+    (unread.length > 0
+      ? ` ${unread.length === 1 ? 'Page' : 'Pages'} ${unread.join(', ')} could not be read back from the sandbox.`
+      : '');
   const more =
     report.last < report.pages
       ? ` Call render_pages again with first_page=${report.last + 1} to see more.`
@@ -311,14 +330,21 @@ async function deliverableSignatures(executor: E2BExecutor): Promise<Map<string,
   return signatures;
 }
 
+/**
+ * A listing that failed leaves the baseline unknown, and the next code step
+ * tries again. Read as an empty workspace, it made every deliverable already
+ * there count as made this turn, and the pages of a file made this turn are
+ * passed to the model as its own work rather than as untrusted content.
+ */
 export async function recordDocumentBaseline(
   executor: E2BExecutor,
   state: DocumentTurnState,
 ): Promise<void> {
   if (state.baseline) return;
   const signatures = await deliverableSignatures(executor);
-  state.baseline = signatures ?? new Map();
-  state.lastSeen = new Map(state.baseline);
+  if (!signatures) return;
+  state.baseline = signatures;
+  state.lastSeen = new Map(signatures);
 }
 
 export async function noteSavedDocuments(

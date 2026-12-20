@@ -58,6 +58,20 @@ describe('the account cleanup and the last picked model', () => {
     expect(getLastPickedModelId()).toBeNull();
   });
 
+  it('forgets the model the leaving account picked, so the next account starts with no pick', async () => {
+    const { noteModelChoice, getLastPick, resetLastPickedModelForTest } =
+      await import('@/features/chat/lib/last-picked-model');
+    resetLastPickedModelForTest();
+    const picked = getRoutingSlotModel('coding_balanced');
+    expect(noteModelChoice(picked)).toBe(true);
+    expect(getLastPick()?.modelId).toBe(picked);
+
+    const auth = await import('../authentication-store');
+    await auth.cleanupAllStores();
+
+    expect(getLastPick()).toBeNull();
+  });
+
   it('keeps this device chat layout and theme through the cleanup', async () => {
     const { useChatUIStore } = await import('@agiworkforce/unified-chat');
     const start = useChatUIStore.getInitialState().artifactPanelWidth;
