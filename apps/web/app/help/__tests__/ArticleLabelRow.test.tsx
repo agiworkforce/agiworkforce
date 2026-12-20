@@ -1,9 +1,12 @@
 import { render } from '@testing-library/react';
 import {
+  CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_MESSAGE,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
+  connectorsAvailabilityNote,
   connectorsReleased,
+  hasReleasedConnectors,
 } from '@agiworkforce/types';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,6 +30,7 @@ import {
   DOC_MATURITY_LABELS,
   MANAGED_CLOUD_MATURITY,
   planLabel,
+  withinManagedCloudMaturity,
 } from '@/lib/support/doc-metadata';
 import { COMING_SOON_LABEL } from '@/lib/surface-status';
 
@@ -34,10 +38,10 @@ import HelpArticlePage from '../[slug]/page';
 
 const PLAN_SEPARATOR = ', ';
 
-async function renderArticle(slug: string) {
-  const { container, unmount } = render(
-    await HelpArticlePage({ params: Promise.resolve({ slug }) }),
-  );
+type TypesModule = typeof import('@agiworkforce/types');
+
+async function renderArticle(slug: string, page: typeof HelpArticlePage = HelpArticlePage) {
+  const { container, unmount } = render(await page({ params: Promise.resolve({ slug }) }));
   const labels = Array.from(container.querySelectorAll('.dx-meta li')).map(
     (item) => item.textContent ?? '',
   );
@@ -46,19 +50,60 @@ async function renderArticle(slug: string) {
   return { labels, body };
 }
 
+const CONNECTOR_ARTICLES = ['connectors-and-mcp', 'mcp-connections'];
+
 describe('help article label row', () => {
-  it.each(['connectors-and-mcp', 'mcp-connections'])(
+  it.each(CONNECTOR_ARTICLES)(
     'labels %s with the connector release state its body states',
     async (slug) => {
       const { labels, body } = await renderArticle(slug);
-      const comingSoon = !connectorsReleased();
+      const note = connectorsAvailabilityNote();
 
       expect(labels.length).toBeGreaterThan(0);
-      expect(labels.includes(COMING_SOON_LABEL)).toBe(comingSoon);
-      expect(body.includes(CONNECTORS_COMING_SOON_MESSAGE)).toBe(comingSoon);
-      if (comingSoon) expect(labels).not.toContain(DOC_MATURITY_LABELS.ga);
+      expect(labels.includes(COMING_SOON_LABEL)).toBe(!hasReleasedConnectors());
+      expect(body.includes(CONNECTORS_COMING_SOON_MESSAGE)).toBe(!hasReleasedConnectors());
+      if (note) expect(body).toContain(note);
+      if (!connectorsReleased()) expect(labels).not.toContain(DOC_MATURITY_LABELS.ga);
     },
   );
+
+  describe.each([
+    { state: 'no connector released', all: false, some: false },
+    { state: 'some connectors released', all: false, some: true },
+    { state: 'every connector released', all: true, some: true },
+  ])('with $state', ({ all, some }) => {
+    it.each(CONNECTOR_ARTICLES)('labels %s as its body states it', async (slug) => {
+      vi.resetModules();
+      vi.doMock('@agiworkforce/types', async (importOriginal) => {
+        const actual = await importOriginal<TypesModule>();
+        return {
+          ...actual,
+          connectorsReleased: () => all,
+          hasReleasedConnectors: () => some,
+          connectorsAvailabilityNote: () =>
+            all ? '' : some ? CONNECTORS_COMING_SOON_DETAIL : CONNECTORS_COMING_SOON_MESSAGE,
+        };
+      });
+      try {
+        const { default: page } = await import('../[slug]/page');
+        const { labels, body } = await renderArticle(slug, page);
+
+        expect(labels.includes(COMING_SOON_LABEL)).toBe(!some);
+        const maturity = all
+          ? DOC_MATURITY_LABELS[withinManagedCloudMaturity('ga')]
+          : some
+            ? DOC_MATURITY_LABELS[withinManagedCloudMaturity('beta')]
+            : COMING_SOON_LABEL;
+        expect(labels).toContain(maturity);
+        if (!all) expect(labels).not.toContain(DOC_MATURITY_LABELS.ga);
+        expect(body.includes(CONNECTORS_COMING_SOON_MESSAGE)).toBe(!some);
+        expect(body.includes(CONNECTORS_COMING_SOON_DETAIL)).toBe(some && !all);
+      } finally {
+        vi.doUnmock('@agiworkforce/types');
+        vi.resetModules();
+      }
+    });
+  });
 
   it('labels managed cloud no more mature than the status its terms give it', async () => {
     const { labels } = await renderArticle('managed-cloud');
