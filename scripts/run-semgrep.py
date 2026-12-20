@@ -13,17 +13,29 @@ import time
 
 
 failure_stage = 'configuration'
+failure_boundary = ''
 
 # The scan of the whole tree at one worker takes 20 to 26 minutes on the hosted
 # runner and has passed 30 on the largest tree, so a 30-minute deadline killed
 # healthy scans. 45 minutes leaves 15 of the job's 60 for the setup before the
 # scan, the report upload and the findings gate, which together take about five.
 SCAN_DEADLINE_SECONDS = 2700
+STREAM_LIMIT_BYTES = 64*1024*1024
+REPORT_LIMIT_BYTES = 256*1024*1024
 
 
 def require(value, message):
     if not value:
         raise RuntimeError(message)
+
+
+def require_boundary(value, boundary):
+    # The boundary is a fixed label, with an integer where one exists. It reaches
+    # the job log, so it never carries a path, a message or exception contents.
+    global failure_boundary
+    if not value:
+        failure_boundary = boundary
+        raise RuntimeError(boundary)
 
 
 def digest(data):
@@ -141,8 +153,9 @@ def stop_owned(child):
 
 
 def main():
-    global failure_stage
+    global failure_stage, failure_boundary
     failure_stage = 'configuration'
+    failure_boundary = ''
     parser = argparse.ArgumentParser()
     parser.add_argument('--expected-version', required=True)
     parser.add_argument('--config', action='append', required=True)
@@ -187,35 +200,48 @@ def main():
     try:
         with (state/'scanner.stdout.private').open('wb') as stdout, (state/'scanner.stderr.private').open('wb') as stderr:
             child = subprocess.Popen(['python', '-I', '-B', '-m', 'semgrep.console_scripts.entrypoint', 'scan', '--config', str(bundle), '--no-rewrite-rule-ids', '--metrics=off', f'--timeout={args.timeout}', f'--jobs={args.jobs}', '--time', '--json', '--output', str(output), '.'], executable=sys.executable, env=child_environment, cwd=cwd, stdout=stdout, stderr=stderr, start_new_session=True)
-            deadline = time.monotonic() + SCAN_DEADLINE_SECONDS
+            started = time.monotonic()
+            deadline = started + SCAN_DEADLINE_SECONDS
             while child.poll() is None:
-                require(time.monotonic() < deadline, 'Scanner execution deadline exceeded.')
-                require(stdout.tell() + stderr.tell() <= 64*1024*1024, 'Scanner stream limit exceeded.')
+                require_boundary(time.monotonic() < deadline, f'deadline of {SCAN_DEADLINE_SECONDS} s exceeded')
+                require_boundary(stdout.tell() + stderr.tell() <= STREAM_LIMIT_BYTES, 'output stream limit exceeded')
                 time.sleep(0.1)
             code = child.returncode
-            require(stdout.tell() + stderr.tell() <= 64*1024*1024, 'Scanner stream limit exceeded.')
+            elapsed = int(time.monotonic() - started)
+            require_boundary(stdout.tell() + stderr.tell() <= STREAM_LIMIT_BYTES, 'output stream limit exceeded')
     finally:
         stop_owned(child)
     failure_stage = 'scanner-report'
-    require(code in (0, 1), 'Scanner execution failed. This is a broken scanner, not a clean scan.')
-    require(output.is_file() and not output.is_symlink() and output.stat().st_size <= 256*1024*1024, 'Scanner report is missing or oversized.')
+    require_boundary(code in (0, 1), f'scanner exit status {code}')
+    require_boundary(output.is_file() and not output.is_symlink(), 'report file missing')
+    require_boundary(output.stat().st_size <= REPORT_LIMIT_BYTES, 'report file over the size limit')
     output.chmod(0o600)
-    report = json.loads(output.read_bytes())
-    require(isinstance(report, dict) and report.get('version') == args.expected_version and isinstance(report.get('results'), list), 'Scanner report version or results are invalid.')
+    try:
+        report = json.loads(output.read_bytes())
+    except ValueError:
+        report = None
+        require_boundary(False, 'report is not JSON')
+    except RecursionError:
+        report = None
+        require_boundary(False, 'report nests too deeply')
+    require_boundary(isinstance(report, dict), 'report is not a JSON object')
+    require_boundary(report.get('version') == args.expected_version, 'report version differs from the engine')
+    require_boundary(isinstance(report.get('results'), list), 'report has no results list')
     failure_stage = 'binding-verification'
     require(head == git(cwd, ['rev-parse', 'HEAD']).decode().strip() and tree == git(cwd, ['rev-parse', 'HEAD^{tree}']).decode().strip(), 'Source revision changed during the scan.')
     require(before == sources(cwd, output), 'Source bytes changed during the scan.')
     require(runtime == scanner_runtime(args.expected_version), 'Installed scanner binding changed during execution.')
     failure_stage = 'coverage-context'
     write_json(state/'source-context.json', {**provenance, 'scannerBinding': runtime, 'head': head, 'tree': tree, 'sources': before, 'rulesSha256': digest(bundle.read_bytes()), 'reportSha256': digest(output.read_bytes()), 'actualScannerExit': code, 'sourceBeforeAfterEqual': True})
-    print(f'Semgrep completed with {len(report["results"])} finding(s); the report and coverage gate determine acceptance.')
+    print(f'Semgrep completed in {elapsed} s of the {SCAN_DEADLINE_SECONDS} s deadline with {len(report["results"])} finding(s); the report and coverage gate determine acceptance.')
 
 
 def cli():
     try:
         main()
     except BaseException:
-        sys.stderr.write(f'Semgrep failed at {failure_stage}. This is a broken scanner, not a clean scan.\n')
+        boundary = f' ({failure_boundary})' if failure_boundary else ''
+        sys.stderr.write(f'Semgrep failed at {failure_stage}{boundary}. This is a broken scanner, not a clean scan.\n')
         return 1
     return 0
 
