@@ -2,7 +2,7 @@
   "key": "refunds",
   "route": "/refund-policy",
   "date": "2026-12-05",
-  "replacedOn": "2026-12-13",
+  "replacedOn": "2026-12-21",
   "commit": "241fadb64ba3e0b94368937045f60acd91fb511b",
   "committedAt": "2026-12-11T20:01:57-06:00",
   "title": "Refunds.",

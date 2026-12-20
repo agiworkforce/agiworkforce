@@ -2,7 +2,7 @@
   "key": "sla",
   "route": "/sla",
   "date": "2026-10-08",
-  "replacedOn": "2026-12-13",
+  "replacedOn": "2026-12-21",
   "commit": "62483efb1b32975c1e0a6efaff427b2ceb182146",
   "committedAt": "2026-12-04T22:38:33-06:00",
   "title": "Support commitments that hold today; uptime targets we are building toward.",
