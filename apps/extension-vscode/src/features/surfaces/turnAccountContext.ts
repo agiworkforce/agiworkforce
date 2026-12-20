@@ -1,8 +1,18 @@
 import type * as vscode from 'vscode';
 import { getActiveCloudProject, type ActiveCloudProject } from '../projects/activeProject';
 import type { MemoryFact } from '../../memory/memoryStore';
-import { standingAccountMismatch, type AccountMismatch } from './accountAccess';
+import { t } from '../../l10n';
+import { accountStandingForTurns, type AccountMismatch } from './accountAccess';
 import type { CliCapabilityAdapter } from './cliCapabilities';
+
+/**
+ * Why a turn takes nothing from the editor's account. `accounts` names the two
+ * accounts when they are known to differ; it is absent while which account runs
+ * the chats has not been confirmed yet.
+ */
+export interface TurnWithholding {
+  accounts?: AccountMismatch;
+}
 
 /** What one turn may carry from the editor's account. */
 export interface TurnAccountContext {
@@ -11,12 +21,12 @@ export interface TurnAccountContext {
   /** The project a turn carries: the applied one, unless it is withheld. */
   project: ActiveCloudProject | undefined;
   /**
-   * Set while the editor's own session and the agent are different accounts.
-   * A turn runs as the agent's account, so the project, its instructions and
-   * the editor account's memory stay out of it, on managed, Local and own-key
-   * turns alike, until the person settles which account to use.
+   * Set while the editor's own session and the agent are different accounts,
+   * and until that has been ruled out for the session. A turn runs as the
+   * agent's account, so the project, its instructions and the editor account's
+   * memory stay out of it, on managed, Local and own-key turns alike.
    */
-  withheldFor: AccountMismatch | undefined;
+  withheldFor: TurnWithholding | undefined;
 }
 
 /**
@@ -30,7 +40,13 @@ export async function resolveTurnAccountContext(
   adapter: CliCapabilityAdapter,
 ): Promise<TurnAccountContext> {
   const appliedProject = getActiveCloudProject(workspaceState);
-  const withheldFor = await standingAccountMismatch(secrets, adapter);
+  const standing = await accountStandingForTurns(secrets, adapter);
+  const withheldFor: TurnWithholding | undefined =
+    standing.kind === 'clear'
+      ? undefined
+      : standing.kind === 'mismatch'
+        ? { accounts: standing.accounts }
+        : {};
   return {
     appliedProject,
     project: withheldFor === undefined ? appliedProject : undefined,
@@ -38,7 +54,22 @@ export async function resolveTurnAccountContext(
   };
 }
 
-/** The editor account's memory for a turn: none while another account runs it. */
+/** Why the applied project does not reach chats, in the person's language; undefined when it does. */
+export function pausedProjectReason(
+  projectName: string,
+  withheld: TurnWithholding | undefined,
+): string | undefined {
+  if (withheld === undefined) return undefined;
+  return withheld.accounts === undefined
+    ? t('project.pausedUntilConfirmed', { project: projectName })
+    : t('project.pausedForAccounts', {
+        project: projectName,
+        editor: withheld.accounts.editor,
+        cli: withheld.accounts.cli,
+      });
+}
+
+/** The editor account's memory for a turn: none while the turn is withheld from. */
 export async function turnMemoryFacts(
   turn: Pick<TurnAccountContext, 'withheldFor'>,
   store: { turnFacts(): Promise<MemoryFact[]> } | undefined,

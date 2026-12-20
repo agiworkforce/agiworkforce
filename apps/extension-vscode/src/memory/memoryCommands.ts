@@ -99,9 +99,14 @@ export async function runTurnMemoryCommand(
  */
 export function declineTurnMemoryCommand(
   text: string,
-  accounts: { editor: string; cli: string },
+  withheld: { accounts?: { editor: string; cli: string } },
   ui: MemoryCommandUi = vscodeMemoryCommandUi,
 ): void {
   if (!Config.memoryEnabled() || parseExplicitMemoryCommand(text) === null) return;
-  ui.notify(t('memory.pausedForAccounts', accounts), 'warning');
+  ui.notify(
+    withheld.accounts === undefined
+      ? t('memory.pausedUntilConfirmed')
+      : t('memory.pausedForAccounts', withheld.accounts),
+    'warning',
+  );
 }

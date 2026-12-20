@@ -51,6 +51,11 @@ Models are described in words; the catalog owns their identifiers.
   its instructions and that account's memory, on Cloud, Local and own-key turns alike. The
   composer shows the project as paused with the reason, applying a project gives the same reason
   with the two choices, and a typed "remember" or "forget" does not run (added 2026-12-20).
+  The same holds until the first comparison for an editor session has been made, so a turn sent
+  before the agent answers carries nothing; a turn waits at most three seconds for the comparison
+  and then goes by what is known. A settled comparison is kept with its session across window
+  reloads. An agent that cannot say who it is (too old to report its account, or signed in with
+  its cloud off) is not waited for: with no mismatch seen in that session, turns carry the project.
 - **Basis.** Showing one account while another is billed misleads; the agent's account is the
   source of truth for chats. A project applied under one account is not another account's choice,
   the rule sign-in and sign-out already follow, so it must not reach turns the other account runs.

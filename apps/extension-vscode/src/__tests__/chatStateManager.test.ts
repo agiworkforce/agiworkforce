@@ -8574,6 +8574,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     // The editor holds a session of its own, named anew for each test. No token is stored, so
     // nothing in a turn sends one anywhere.
     sessions += 1;
+    accountAccess.keepAccountComparisonsIn(new vscode.ExtensionContext().globalState);
     session = [
       vi.spyOn(api, 'holdsBorrowedSessionOnly').mockResolvedValue(false),
       vi.spyOn(api, 'resolveAccountSessionOwner').mockResolvedValue(`editor:test-${sessions}`),
@@ -8582,6 +8583,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     identity.mockRestore();
     for (const spy of session) spy.mockRestore();
   });
@@ -8714,5 +8716,70 @@ describe('ChatStateManager with the editor and the agent on different accounts',
         payload: { name: 'Roadmap', paused: { label: 'Paused' } },
       }),
     );
+  });
+
+  it('sends none of the three before the agent could be asked which account it runs as', async () => {
+    const { harness, runCommand } = await harnessWithEditorAccount('a@example.com');
+    Object.assign(harness.runtime, {
+      accountStatus: vi.fn(async () => {
+        throw new Error('app-server is starting');
+      }),
+    });
+
+    const turn = await sendTurn(harness, 'remember that I prefer tabs');
+
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('Prefers tabs over spaces');
+    expect(runCommand).not.toHaveBeenCalled();
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('the account that runs chats is not confirmed yet'),
+    );
+    expect(projectStrip(harness)).toEqual({
+      type: 'activeProject',
+      payload: {
+        name: 'Roadmap',
+        paused: {
+          label: 'Paused',
+          reason:
+            '"Roadmap" is not applied to chats until the account that runs them is confirmed.',
+        },
+      },
+    });
+  });
+
+  it('does not hold a turn for an agent that never answers, and sends none of the three', async () => {
+    const { harness } = await harnessWithEditorAccount('a@example.com');
+    Object.assign(harness.runtime, {
+      accountStatus: vi.fn(() => new Promise(() => undefined)),
+    });
+    vi.useFakeTimers();
+
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Implement the feature' },
+    });
+    await vi.advanceTimersByTimeAsync(accountAccess.TURN_COMPARISON_BUDGET_MS - 1);
+    expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(1));
+
+    const turn = harness.runtime.startTurn.mock.calls[0]![0] as {
+      input: Array<{ text?: string }>;
+      cloudProjectId?: string;
+    };
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.input.map((item) => item.text).join('\n')).not.toContain('Confidential roadmap.');
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await send;
   });
 });

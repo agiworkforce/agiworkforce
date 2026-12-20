@@ -35,6 +35,7 @@ import { HOST_CUSTOM_INSTRUCTIONS_KEY } from '../features/instructions';
 import { setActiveCloudProject } from '../features/projects/activeProject';
 import { getTokenCounter } from '../data/tokenCounter';
 import * as accountApi from '../utils/api';
+import { keepAccountComparisonsIn } from '../features/surfaces/accountAccess';
 
 const editorContext: EditorContext = {
   fileName: '/workspace/src/app.ts',
@@ -1943,6 +1944,7 @@ describe('participant turns with the editor and the agent on different accounts'
     // The editor holds a session of its own as a@example.com. No token is stored, so nothing in
     // a turn sends one anywhere.
     sessions += 1;
+    keepAccountComparisonsIn(new vscode.ExtensionContext().globalState);
     spies = [
       vi.spyOn(accountApi, 'holdsBorrowedSessionOnly').mockResolvedValue(false),
       vi
@@ -1963,12 +1965,16 @@ describe('participant turns with the editor and the agent on different accounts'
     setAccountMemoryStore(undefined);
   });
 
-  async function participantTurn(cliEmail: string, trustMode: ThreadSummary['trustMode']) {
+  async function participantTurn(cliEmail: string | Error, trustMode: ThreadSummary['trustMode']) {
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const context = new vscode.ExtensionContext();
     await setActiveCloudProject(context.workspaceState, PROJECT);
+    const markdown = vi.fn();
     const runtime = {
-      accountStatus: vi.fn(async () => ({ signedIn: true, email: cliEmail, tier: 'premium' })),
+      accountStatus: vi.fn(async () => {
+        if (cliEmail instanceof Error) throw cliEmail;
+        return { signedIn: true, email: cliEmail, tier: 'premium' };
+      }),
       startThread: vi.fn(async () => threadSummary({ trustMode })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
@@ -1992,7 +1998,7 @@ describe('participant turns with the editor and the agent on different accounts'
       { history: [] } as vscode.ChatContext,
       {
         progress: vi.fn(),
-        markdown: vi.fn(),
+        markdown,
         button: vi.fn(),
       } as unknown as vscode.ChatResponseStream,
       {
@@ -2005,6 +2011,7 @@ describe('participant turns with the editor and the agent on different accounts'
       input: Array<{ text?: string }>;
       cloudProjectId?: string;
     };
+    const shownBeforeTheReply = markdown.mock.calls.map((call) => String(call[0])).join('');
     for (const listener of listeners) {
       listener({
         type: 'turn_completed',
@@ -2020,6 +2027,7 @@ describe('participant turns with the editor and the agent on different accounts'
     return {
       cloudProjectId: turn.cloudProjectId,
       text: turn.input.map((item) => item.text ?? '').join('\n'),
+      shownBeforeTheReply,
     };
   }
 
@@ -2029,6 +2037,18 @@ describe('participant turns with the editor and the agent on different accounts'
     expect(turn.cloudProjectId).toBe('project-a');
     expect(turn.text).toContain('Confidential roadmap.');
     expect(turn.text).toContain('Prefers tabs over spaces');
+    expect(turn.shownBeforeTheReply).not.toContain('is not applied to chats');
+  });
+
+  it('carries none of the three before the agent could be asked, and says the project waits', async () => {
+    const turn = await participantTurn(new Error('app-server is starting'), 'local');
+
+    expect(turn.cloudProjectId).toBeUndefined();
+    expect(turn.text).not.toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('Prefers tabs over spaces');
+    expect(turn.shownBeforeTheReply).toContain(
+      '"Roadmap" is not applied to chats until the account that runs them is confirmed.',
+    );
   });
 
   it.each(['byok', 'local', 'managed'] as const)(
@@ -2041,6 +2061,9 @@ describe('participant turns with the editor and the agent on different accounts'
       expect(turn.text).not.toContain('Confidential roadmap.');
       expect(turn.text).not.toContain('Prefers tabs over spaces');
       expect(turn.text).toContain('Implement the CLI command');
+      expect(turn.shownBeforeTheReply).toContain(
+        '"Roadmap" is not applied to chats: it belongs to a@example.com, and chats run as b@example.com.',
+      );
     },
   );
 });
