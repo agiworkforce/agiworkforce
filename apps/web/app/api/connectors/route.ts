@@ -205,17 +205,23 @@ function withRegionRestrictions(
 /**
  * Google connectors this account may not start while Google limits new sign-ins to the
  * unverified app move from `available` to `setup`, the same way a region restriction does, so
- * every client stops offering them. A live Google grant already in hand skips the count.
+ * every client stops offering them. The live grants and unfinished authorizations this list
+ * already read answer whether the account holds a Google grant, so a capped list adds no query;
+ * when the unfinished ones could not be read, the gate reads them itself.
  */
 async function withGoogleAccountGate(
   userId: string,
   grants: readonly { connectorId: string }[],
+  started: readonly string[] | null,
   offered: { available: string[]; setup: Record<string, ConnectorSetupEntry> },
 ): Promise<{ available: string[]; setup: Record<string, ConnectorSetupEntry> }> {
+  const holds =
+    grants.some((grant) => isGoogleSignInConnector(grant.connectorId)) ||
+    (started ?? []).some(isGoogleSignInConnector);
   const { offered: available, withheld } = await withheldGoogleConnectors({
     userId,
     connectorIds: offered.available,
-    holdsGoogleGrant: grants.some((grant) => isGoogleSignInConnector(grant.connectorId)),
+    ...(holds || started !== null ? { holdsGoogleGrant: holds } : {}),
   });
   if (withheld.size === 0) return offered;
   const setup = { ...offered.setup };
@@ -365,12 +371,13 @@ async function handleGetConnectors(request: NextRequest) {
    * beside the connected list so the directory can tell a reader who walked
    * away mid-flow apart from one who never began.
    */
-  const pending = (await listPendingConnectorIds(userId).catch(() => [])).filter(
+  const started = await listPendingConnectorIds(userId).catch(() => null);
+  const pending = (started ?? []).filter(
     (connectorId) => !withHealth.some((entry) => entry.connectorId === connectorId),
   );
 
   const regional = withRegionRestrictions(request, available, describeCuratedSetup(availableSet));
-  const offered = await withGoogleAccountGate(userId, oauthGrants, regional);
+  const offered = await withGoogleAccountGate(userId, oauthGrants, started, regional);
 
   return NextResponse.json({
     connectors: withHealth,

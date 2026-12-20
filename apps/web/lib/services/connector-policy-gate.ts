@@ -234,7 +234,7 @@ export async function evaluateConnectorAuthorizationStart(
   params: Parameters<typeof evaluateConnectorPolicyForUser>[0],
 ): Promise<ConnectorPolicyGateResult> {
   const decision = await evaluateConnectorPolicyForUser(params);
-  if (!decision.allowed || params.isCustom === true) return decision;
+  if (!decision.allowed) return decision;
   const refusal = await googleAccountGateRefusalFor({
     userId: params.userId,
     connectorId: params.connectorId,

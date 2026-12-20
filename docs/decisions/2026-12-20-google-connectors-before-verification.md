@@ -30,11 +30,19 @@ the gate itself by `apps/web/lib/connectors/google-account-gate.ts`, not by this
     disconnected grants, test users, erased accounts, an account replaced by another on the same
     grant row and consents whose callback stored nothing. The console showed 2 of 100 on
     2026-12-19. The margin of 20 is for that gap and for the starts one cache lifetime can admit.
+  - **The margin is not a bound.** Revoked grants stay out of every read of the grant table
+    (`check:connector-scopes`), so each disconnect frees a slot in our count and none at Google, and
+    the gap grows with churn. Near the limit, every new account that starts a consent within one
+    count lifetime (at most 60 seconds) is admitted, with no fixed ceiling on how many. The runbook
+    has the operator compare the console figure with ours and lower the limit as the gap grows.
   - **Who is never affected.** Existing connections, token refresh and tool calls never read the
     gate, and the OAuth callback does not either, because by then Google has counted the account.
     A person who holds a live Google grant, or is part way through a Google consent, may start any
     Google connector at the limit: their second connector is very likely the same Google account,
-    though nothing can confirm it before Google's page.
+    though nothing can confirm it before Google's page, so each such person may add one account.
+    A person who disconnected their last Google connector holds no live grant and is refused at
+    the limit, although Google already counts them; counting disconnected grants would need an
+    exception in `check:connector-scopes`, which this change does not make.
   - **What a person sees.** The connector reads as unavailable with the reason "Google is still
     verifying this app and limits new Google sign-ins until it finishes. Nothing is wrong with your
     account, and Google connections you already have keep working." The start and connect routes

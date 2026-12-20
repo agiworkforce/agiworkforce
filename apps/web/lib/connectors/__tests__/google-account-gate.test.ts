@@ -200,6 +200,21 @@ describe('googleAccountGateState', () => {
     expect(await googleAccountGateState({ userId: 'u', config: ON })).toBe('open');
   });
 
+  it('asks whether a person holds a Google grant once a minute, not on every list', async () => {
+    tally.mockResolvedValue(grants(5));
+    expect(await googleAccountGateState({ userId: 'u', config: ON })).toBe('at_capacity');
+    expect(await googleAccountGateState({ userId: 'u', config: ON })).toBe('at_capacity');
+    expect(holds).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the caller at its word when it already read the grants, and queries nothing', async () => {
+    tally.mockResolvedValue(grants(5));
+    expect(await googleAccountGateState({ userId: 'u', holdsGoogleGrant: false, config: ON })).toBe(
+      'at_capacity',
+    );
+    expect(holds).not.toHaveBeenCalled();
+  });
+
   it('treats an unreadable history as none', async () => {
     tally.mockResolvedValueOnce(grants(5));
     holds.mockRejectedValueOnce(new Error('down'));

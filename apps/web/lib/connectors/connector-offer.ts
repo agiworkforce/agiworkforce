@@ -241,7 +241,10 @@ const DEFAULT_DEPS: ConnectorOfferDeps = {
   connectedIds: readConnectedIds,
   availableIds: () => new Set(getAvailableConnectorIds()),
   googleConnectionsOpen: async (userId, holdsGoogleGrant) =>
-    (await googleAccountGateState({ userId, holdsGoogleGrant })) === 'open',
+    (await googleAccountGateState({
+      userId,
+      ...(holdsGoogleGrant ? { holdsGoogleGrant } : {}),
+    })) === 'open',
 };
 
 /**
