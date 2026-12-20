@@ -33,10 +33,10 @@ import {
   Monitor,
   MonitorPlay,
   MoreHorizontal,
+  Palette,
   Paperclip,
   Search,
   ShieldCheck,
-  Sparkles,
   Telescope,
   Terminal,
   TriangleAlert,
@@ -60,6 +60,7 @@ import {
 import { Portal as TooltipPortal } from '@radix-ui/react-tooltip';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@shared/lib/utils';
+import { useActiveStyleName } from './StyleMenu';
 import {
   CONNECTORS_COMING_SOON_LABEL,
   CONNECTORS_COMING_SOON_MESSAGE,
@@ -392,7 +393,7 @@ export function PluginsGlyph({ className }: { className?: string }) {
   );
 }
 
-function ConnectorsGlyph({ className }: { className?: string }) {
+export function ConnectorsGlyph({ className }: { className?: string }) {
   return (
     <svg
       className={className}
@@ -697,6 +698,8 @@ export interface ComposerPlusMenuProps {
 
   selectedSkillName: string | null;
   onOpenSettings: (section: string) => void;
+  /** Opens the response-style list; absent where a style does not apply, such as media modes. */
+  onOpenStyle?: () => void;
 
   sendPreviewPresentation?: SendPreviewPresentation;
   connectorsSubmenuOpen: boolean;
@@ -957,6 +960,24 @@ function VideoRow({ props, role }: { props: ComposerPlusMenuProps; role?: string
   );
 }
 
+function StyleRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+  const { t } = useTranslation('chat');
+  const activeName = useActiveStyleName();
+  const label = t('composer.style', { defaultValue: 'Style' });
+  if (!props.onOpenStyle) return null;
+  return (
+    <button
+      type="button"
+      role={role}
+      onClick={props.onOpenStyle}
+      className={cn(ROW_CLASS, ROW_HOVER_CLASS, activeName && 'text-primary')}
+    >
+      <Palette className={cn(GLYPH_CLASS, activeName ? 'text-primary' : 'text-muted-foreground')} />
+      <span className="flex-1 text-start">{activeName ? `${label}: ${activeName}` : label}</span>
+    </button>
+  );
+}
+
 function StudyRow({ props }: { props: ComposerPlusMenuProps }) {
   return (
     <Link href={STUDY_PATH} onClick={props.closeMenu} className={cn(ROW_CLASS, ROW_HOVER_CLASS)}>
@@ -966,11 +987,18 @@ function StudyRow({ props }: { props: ComposerPlusMenuProps }) {
   );
 }
 
-function attachmentUnavailableReason(props: ComposerPlusMenuProps): string {
+export function attachmentUnavailableNotice(input: {
+  attachmentUnavailableTitle?: string;
+  mediaModeNoun: string;
+}): string {
   return (
-    props.attachmentUnavailableTitle ??
-    `${props.mediaModeNoun} generation works from your prompt only. Leave ${props.mediaModeNoun.toLowerCase()} mode to attach files.`
+    input.attachmentUnavailableTitle ??
+    `${input.mediaModeNoun} generation works from your prompt only. Leave ${input.mediaModeNoun.toLowerCase()} mode to attach files.`
   );
+}
+
+function attachmentUnavailableReason(props: ComposerPlusMenuProps): string {
+  return attachmentUnavailableNotice(props);
 }
 
 function AttachRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
@@ -1471,7 +1499,7 @@ function ChatMenu(props: MenuProps) {
         aria-expanded={skillsOpen}
         className={cn(ROW_CLASS, ROW_HOVER_CLASS, props.selectedSkillName && 'text-primary')}
       >
-        <Sparkles
+        <BookOpen
           className={cn(
             GLYPH_CLASS,
             props.selectedSkillName ? 'text-primary' : 'text-muted-foreground',
@@ -1502,7 +1530,7 @@ function ChatMenu(props: MenuProps) {
                   props.selectedSkillName === skill.name && 'text-primary',
                 )}
               >
-                <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+                <BookOpen className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
                 <span className="flex-1 truncate">{skill.name}</span>
               </button>
             ))
@@ -1547,6 +1575,8 @@ function ChatMenu(props: MenuProps) {
           {props.showWorkingFolderRow && <WorkingFolderRow props={props} />}
 
           <StudyRow props={props} />
+
+          <StyleRow props={props} />
 
           <OutputRows props={props} />
 
@@ -1629,7 +1659,7 @@ function ChatMenu(props: MenuProps) {
                                 props.selectedSkillName === name && 'text-primary',
                               )}
                             >
-                              <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+                              <BookOpen className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
                               <span className="flex-1 truncate">{name}</span>
                             </button>
                           ))
@@ -1685,6 +1715,7 @@ function ChatMenu(props: MenuProps) {
 
 function WorkPalette(props: MenuProps) {
   const { t } = useTranslation('v3');
+  const { t: tChat } = useTranslation('chat');
   const panelRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [plugins, setPlugins] = useState<PalettePlugin[]>([]);
@@ -1818,6 +1849,9 @@ function WorkPalette(props: MenuProps) {
     props.showWorkingFolderRow && matches(ROW_LABEL_FOLDER, props.folderName ?? undefined) && (
       <WorkingFolderRow key="folder" props={props} role="menuitem" />
     ),
+    props.onOpenStyle && matches(tChat('composer.style', { defaultValue: 'Style' })) && (
+      <StyleRow key="style" props={props} role="menuitem" />
+    ),
     matches(ROW_LABEL_RESEARCH) && <ResearchRow key="research" props={props} role="menuitem" />,
     props.runAsTask && matches(ROW_LABEL_RUN_AS_TASK) && (
       <RunAsTaskRow key="run-as-task" props={props} role="menuitem" />
@@ -1911,7 +1945,7 @@ function WorkPalette(props: MenuProps) {
           {skillHits.map((skill) => (
             <PaletteCatalogRow
               key={skill.name}
-              icon={Sparkles}
+              icon={BookOpen}
               label={skill.name}
               description={skill.description}
               onSelect={() => {
@@ -1966,7 +2000,7 @@ function WorkPalette(props: MenuProps) {
       the part that scrolls away: the palette is routinely taller than the
       space above the composer. */}
       <div className={SEARCH_DOCK_CLASS}>
-        <div className="flex items-center gap-3 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-3 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
           <Search className={cn(GLYPH_CLASS, 'text-muted-foreground')} aria-hidden="true" />
           <input
             type="text"
@@ -2062,7 +2096,9 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           disabled={disabled || state === null}
           aria-busy={state === null || saving}
           aria-label={
-            applied ? `${APPROVAL_MODE_MENU_LABEL}: ${applied.label}` : APPROVAL_MODE_MENU_LABEL
+            applied
+              ? `${APPROVAL_MODE_MENU_LABEL}: ${applied.shortLabel}, ${applied.label}`
+              : APPROVAL_MODE_MENU_LABEL
           }
           title={applied?.hint}
           className={cn(
@@ -2076,7 +2112,9 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
             <ModeGlyph className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           {applied && (
-            <span className="whitespace-nowrap @max-md/composer:hidden">{applied.shortLabel}</span>
+            <span className="whitespace-nowrap @max-xs/composer:hidden">
+              {`${APPROVAL_MODE_MENU_LABEL}: ${applied.shortLabel}`}
+            </span>
           )}
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>

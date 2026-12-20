@@ -269,6 +269,10 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     mockNeonQuery.mockResolvedValueOnce([{ count: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
+    // The storage lock, the committed-row lookup and the usage read under it, inside the transaction.
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockRejectedValueOnce(new Error('Registration unavailable'));
 
     const res = await POST(
@@ -338,6 +342,10 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
   it('returns 201 with mapped file on valid input', async () => {
     mockNeonQuery.mockResolvedValueOnce([{ id: 'proj-1' }]);
     mockNeonQuery.mockResolvedValueOnce([{ count: 0 }]);
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
+    // The storage lock, the committed-row lookup and the usage read under it, inside the transaction.
+    mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([KB_FILE_ROW]);
@@ -535,6 +543,10 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     mockNeonQuery.mockResolvedValueOnce([{ count: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
+    // The storage lock, the committed-row lookup and the usage read under it, inside the transaction.
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([KB_FILE_ROW]);
 
     const res = await POST(
@@ -633,6 +645,10 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
   it('versions a same-name file with new content instead of duplicating it', async () => {
     mockNeonQuery.mockResolvedValueOnce([{ id: 'proj-1' }]);
     mockNeonQuery.mockResolvedValueOnce([{ count: 1 }]);
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
+    // The storage lock, the committed-row lookup and the usage read under it, inside the transaction.
+    mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([KB_FILE_ROW]);
@@ -766,6 +782,10 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
     mockNeonQuery.mockResolvedValueOnce([
       { count: MAX_PROJECT_KNOWLEDGE_FILES, replaces_current: true },
     ]);
+    mockNeonQuery.mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
+    // The storage lock, the committed-row lookup and the usage read under it, inside the transaction.
+    mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([]);
     mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
     mockNeonQuery.mockResolvedValueOnce([KB_FILE_ROW]);

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseAccountUnavailableRefusal } from '../account-standing';
+import {
+  ACCOUNT_DENIAL_REASONS,
+  accountDenialNotice,
+  parseAccountUnavailableRefusal,
+} from '../account-standing';
 
 const APPEAL = 'Your account has been suspended. You can appeal.';
 
@@ -41,16 +45,24 @@ describe('account unavailable refusal', () => {
     ).toEqual({ reason: null, message: APPEAL, recoveryPath: null });
   });
 
-  it.each(['//evil.example/appeal', '/\\evil.example', 'https://evil.example/appeal', 'appeal', 7])(
-    'refuses a recovery path off our origin: %j',
-    (recoveryPath) => {
-      expect(
-        parseAccountUnavailableRefusal({
-          error: { code: 'ACCOUNT_UNAVAILABLE', message: APPEAL, details: { recoveryPath } },
-        })?.recoveryPath,
-      ).toBeNull();
-    },
-  );
+  it.each([
+    '//evil.example/appeal',
+    '/\\evil.example',
+    '/\t/evil.example',
+    '/\r/evil.example',
+    '/\n/evil.example',
+    '/.//evil.example',
+    ' /appeal',
+    'https://evil.example/appeal',
+    'appeal',
+    7,
+  ])('refuses a recovery path off our origin: %j', (recoveryPath) => {
+    expect(
+      parseAccountUnavailableRefusal({
+        error: { code: 'ACCOUNT_UNAVAILABLE', message: APPEAL, details: { recoveryPath } },
+      })?.recoveryPath,
+    ).toBeNull();
+  });
 
   it.each([
     null,
@@ -61,5 +73,24 @@ describe('account unavailable refusal', () => {
     { error: { code: 'ACCOUNT_UNAVAILABLE', message: '   ' } },
   ])('is not a refusal: %j', (body) => {
     expect(parseAccountUnavailableRefusal(body)).toBeNull();
+  });
+});
+
+describe('account denial notice words', () => {
+  it.each(ACCOUNT_DENIAL_REASONS)('gives %s a heading and an action', (reason) => {
+    const notice = accountDenialNotice(reason);
+    expect(notice.title.length).toBeGreaterThan(0);
+    expect(notice.action.length).toBeGreaterThan(0);
+  });
+
+  it('tells a suspended account it can appeal', () => {
+    expect(accountDenialNotice('suspended')).toEqual({
+      title: 'This account is suspended',
+      action: 'Appeal this suspension',
+    });
+  });
+
+  it('still explains a reason this build does not know', () => {
+    expect(accountDenialNotice(null).action).toBe('Get help');
   });
 });

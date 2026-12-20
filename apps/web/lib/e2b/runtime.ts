@@ -44,14 +44,22 @@ import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-serv
 import {
   CODE_RUN_STOPPED_MESSAGE,
   MAX_EXECUTION_OUTPUT_BYTES,
+  type BoundedFileRead,
   type CommandExecutionResult,
   type E2BExecutor,
   type ExecutionResult,
   type SandboxFileEntry,
+  type SandboxReadOutcome,
   type StagedStorageRecord,
 } from './types';
 import { e2bExecutionEnabled } from './gate';
-import { guardGoneSandbox, SandboxEndedError } from './sandbox-gone-guard';
+import {
+  guardGoneSandbox,
+  isSandboxGone,
+  SandboxEndedError,
+  trackExecutorSandboxEnd,
+} from './sandbox-gone-guard';
+import { sandboxStepFailure, type SandboxStepContext } from './execution-tools';
 import { e2bChatTemplate } from './chat-template';
 import { tracedCodeAction } from '@/lib/observability/code-action-span';
 import { activeSpan } from '@/lib/observability/span';
@@ -91,6 +99,7 @@ import {
   AGENT_HOME_METADATA_KEY,
   CHAT_SANDBOX_NETWORK_ACCESS,
   getE2BSession,
+  lookupE2BSession,
   saveE2BSession,
   deleteE2BSession,
   withUserSandboxLock,
@@ -329,10 +338,34 @@ const isSandboxEnded = (err: unknown): boolean => err instanceof SandboxEndedErr
 const isTemplateError = (err: unknown): boolean =>
   err instanceof Error && err.name === 'TemplateError';
 
-const fail = (err: unknown): ExecutionResult => ({
+// The filesystem's 404, and only that: an unreachable sandbox or a timed-out
+// read says nothing about whether the path exists.
+const isMissingPath = (err: unknown): boolean =>
+  err instanceof Error && err.name === 'FileNotFoundError';
+
+const toFileEntry = (entry: {
+  path: string;
+  name: string;
+  type?: string;
+  size?: number;
+  modifiedTime?: Date;
+}): SandboxFileEntry => ({
+  path: entry.path,
+  name: entry.name,
+  isDir: entry.type === 'dir',
+  byteSize: typeof entry.size === 'number' ? entry.size : 0,
+  ...(entry.modifiedTime instanceof Date && Number.isFinite(entry.modifiedTime.getTime())
+    ? { modifiedAt: entry.modifiedTime.toISOString() }
+    : {}),
+});
+
+const foundOrNull = <T>(outcome: SandboxReadOutcome<T>): T | null =>
+  outcome.status === 'found' ? outcome.value : null;
+
+const fail = (err: unknown, context: SandboxStepContext): ExecutionResult => ({
   ok: false,
   output: '',
-  error: err instanceof Error ? err.message : String(err),
+  error: sandboxStepFailure(err, context),
   ...(isSandboxEnded(err) ? { unavailable: true } : {}),
 });
 
@@ -390,7 +423,7 @@ function resolveHarnessEnvs(
   template: string | null,
   sandboxTimeoutMs: number,
 ): Record<string, string> | undefined {
-  if (!scope || !template) return undefined;
+  if (!scope || !template || scope.isolated) return undefined;
   if (scope.explicitCredential) {
     return { [scope.explicitCredential.envVar]: scope.explicitCredential.value };
   }
@@ -440,6 +473,10 @@ function resolveAllowOutHosts(
   return [...hosts];
 }
 
+const S_IFMT = 0o170000;
+const S_IFREG = 0o100000;
+const BOUNDED_READ_IDLE_MS = 5_000;
+
 function isWildcardHost(host: string): boolean {
   return host.includes('*');
 }
@@ -456,6 +493,7 @@ function createNetworkOptions(
   // SDK's internet-open default. This covers both a scope-less sandbox and a
   // scoped chat conversation that declares no networkAccess, so execute_code can
   // still install packages while arbitrary exfiltration stays blocked.
+  if (scope?.isolated) return { allowInternetAccess: false };
   const networkAccess = scope?.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
   const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
@@ -471,6 +509,7 @@ function updateNetworkOptions(
   allowOut?: string[];
   denyOut?: string[];
 } {
+  if (scope.isolated) return { allowInternetAccess: false };
   const networkAccess = scope.networkAccess ?? CHAT_SANDBOX_NETWORK_ACCESS;
   if (networkAccess === 'full') return { allowInternetAccess: true };
   const allowOut = resolveAllowOutHosts(networkAccess, extraHosts);
@@ -562,20 +601,45 @@ function commandResult(
   };
 }
 
-function commandCatchResult(err: unknown): CommandExecutionResult {
-  const commandError = err as {
-    stdout?: unknown;
-    stderr?: unknown;
-    exitCode?: unknown;
-    error?: unknown;
-    message?: unknown;
+const COMMAND_STOPPED_MESSAGE = 'The command was stopped before it finished.';
+
+interface ThrownCommandExit {
+  stdout?: unknown;
+  stderr?: unknown;
+  exitCode: number;
+  error?: unknown;
+  message?: unknown;
+}
+
+// Only a throw that carries the command's own exit code is the command's
+// result; its output and exit code reach the caller unchanged. The SDK exposes
+// these fields as getters, so they are read by property access.
+function thrownCommandExit(err: unknown): ThrownCommandExit | null {
+  if (typeof err !== 'object' || err === null) return null;
+  return Number.isInteger((err as { exitCode?: unknown }).exitCode)
+    ? (err as ThrownCommandExit)
+    : null;
+}
+
+function commandCatchResult(
+  err: unknown,
+  context: SandboxStepContext,
+  signal?: AbortSignal,
+): CommandExecutionResult {
+  const exited = thrownCommandExit(err);
+  if (exited) {
+    return commandResult(
+      exited.stdout,
+      exited.stderr,
+      exited.exitCode,
+      exited.error ?? exited.message,
+    );
+  }
+  if (signal?.aborted) return commandResult('', '', 1, COMMAND_STOPPED_MESSAGE);
+  return {
+    ...commandResult('', '', 1, sandboxStepFailure(err, context)),
+    ...(isSandboxEnded(err) ? { unavailable: true } : {}),
   };
-  return commandResult(
-    commandError.stdout,
-    commandError.stderr,
-    commandError.exitCode,
-    commandError.error ?? commandError.message,
-  );
 }
 
 export async function pauseE2BSession(scope: E2BSessionScope): Promise<void> {
@@ -676,6 +740,14 @@ async function closeBillableInterval(
 }
 
 export { closeBillableInterval };
+
+/**
+ * Whether a connect failed because the sandbox is gone: the control plane's 404
+ * on connect, or the proxy's own sentence for a sandbox that is not there.
+ */
+function sandboxNoLongerExists(err: unknown): boolean {
+  return (err instanceof Error && err.name === 'SandboxNotFoundError') || isSandboxGone(err);
+}
 
 async function releaseUnreachableSandbox(
   scope: E2BSessionScope,
@@ -839,7 +911,23 @@ export const getE2BExecutor = tracedCodeAction(
 
     type SandboxInstance = InstanceType<typeof Sandbox>;
 
-    let existingSession = scope ? await getE2BSession(scope) : null;
+    // A Code session's sandbox holds its clone and commits, so only the call
+    // that provisions the session may create one. Every later call attaches to
+    // that sandbox or is refused: an empty one in its place answers every git
+    // step with "not a git repository", which reads as git refusing the step.
+    const attachOnly = scope.resource?.kind === 'code_session' && !scope.provisionsCodeSession;
+    let existingSession: E2BSession | null;
+    if (attachOnly) {
+      const found = await lookupE2BSession(scope);
+      if (found.status === 'unreadable') return unavailable('provider-error');
+      if (found.status === 'missing') {
+        logger.warn(scopeLog(scope), '[e2b] the Code session has no sandbox; refusing to attach');
+        return unavailable('sandbox-ended');
+      }
+      existingSession = found.session;
+    } else {
+      existingSession = await getE2BSession(scope);
+    }
 
     let planTier: string | null = null;
     let maxSandboxes: number | null = null;
@@ -879,9 +967,14 @@ export const getE2BExecutor = tracedCodeAction(
     }
 
     const planLifetimeMs = planTtlMs || E2B_CONVERSATION_TIMEOUT_MS;
-    const plannedTimeoutMs = scope
+    const admittedTimeoutMs = scope
       ? admittedSandboxLifetimeMs(planLifetimeMs, scope.releaseByMs)
       : E2B_SANDBOX_TIMEOUT_MS;
+    // An isolated sandbox is admitted, billed and timed out for its own short life.
+    const plannedTimeoutMs =
+      scope?.isolated && scope.isolatedLifetimeMs
+        ? Math.min(admittedTimeoutMs, scope.isolatedLifetimeMs)
+        : admittedTimeoutMs;
     let sandboxTimeoutMs = plannedTimeoutMs;
     let lifetimeNotice: string | null = null;
     const metadata: Record<string, string> = {};
@@ -998,7 +1091,18 @@ export const getE2BExecutor = tracedCodeAction(
     };
     if (scope && supersededInterval) {
       await closeBillableInterval(scope, supersededInterval, 'pause');
-      existingSession = await getE2BSession(scope);
+      if (attachOnly) {
+        // A store that fails on this second read must not read as a gone
+        // sandbox: the mapping and the sandbox are still there.
+        const reread = await lookupE2BSession(scope);
+        if (reread.status === 'unreadable') {
+          refuse('provider-error');
+          return abandonReservation('code_session_mapping_unreadable');
+        }
+        existingSession = reread.status === 'found' ? reread.session : null;
+      } else {
+        existingSession = await getE2BSession(scope);
+      }
     }
 
     const harnessEnvs = resolveHarnessEnvs(scope, template, sandboxTimeoutMs);
@@ -1006,7 +1110,8 @@ export const getE2BExecutor = tracedCodeAction(
     const createOpts = scope
       ? {
           timeoutMs: sandboxTimeoutMs,
-          lifecycle: { onTimeout: 'pause' as const },
+          // An isolated sandbox holds nothing worth keeping: it ends, unpaused.
+          lifecycle: { onTimeout: scope.isolated ? ('kill' as const) : ('pause' as const) },
           metadata,
           ...(harnessEnvs ? { envs: harnessEnvs } : {}),
           ...createNetworkOptions(scope, extraHosts),
@@ -1041,7 +1146,8 @@ export const getE2BExecutor = tracedCodeAction(
           // entirely until the day-old reaper catches up. Its state is a cache,
           // not the conversation, so the coldest one gives up its slot rather
           // than the turn giving up.
-          if (live >= limit) {
+          // An isolated sandbox never takes a slot from the person's own ones.
+          if (live >= limit && !scope.isolated) {
             const evicted = await evictColdestPausedSandbox(SandboxCtor, scope);
             if (evicted) live = await countUserSandboxes(SandboxCtor, scope.userId, limit);
           }
@@ -1087,9 +1193,20 @@ export const getE2BExecutor = tracedCodeAction(
         })) as SandboxInstance;
         sandboxId = existingSession.sandboxId;
       } catch (err) {
+        // A Code session's sandbox holds its clone, so only the provider's
+        // answer that it no longer exists ends it; a connection that failed
+        // leaves it, and its mapping, for the next attach.
+        if (attachOnly && !sandboxNoLongerExists(err)) {
+          logger.warn(
+            { err, sandboxId: existingSession.sandboxId, ...scopeLog(scope) },
+            '[e2b] resume failed; keeping the Code session sandbox for the next attach',
+          );
+          refuse('provider-error');
+          return abandonReservation('sandbox_resume_failed');
+        }
         logger.warn(
           { err, sandboxId: existingSession.sandboxId, ...scopeLog(scope) },
-          '[e2b] resume failed; releasing the unreachable sandbox before creating a fresh one',
+          '[e2b] resume failed; releasing the unreachable sandbox',
         );
         // The unreachable sandbox's seconds were just settled against the hold
         // it was admitted under, so the replacement needs an admission of its
@@ -1097,6 +1214,7 @@ export const getE2BExecutor = tracedCodeAction(
         await releaseUnreachableSandbox(scope, existingSession);
         await abandonReservation('sandbox_resume_failed');
         computeReservation = undefined;
+        if (attachOnly) return unavailable('sandbox-ended');
         const replacementRefusal = await holdSandboxLifetime();
         if (replacementRefusal) return unavailable(replacementRefusal);
         for (const key of Object.keys(contexts)) delete contexts[key];
@@ -1107,11 +1225,23 @@ export const getE2BExecutor = tracedCodeAction(
         sandboxId = fresh.sandboxId;
       }
     } else {
+      if (attachOnly) {
+        // The mapping went while its open interval was being settled above.
+        logger.warn(scopeLog(scope), '[e2b] the Code session has no sandbox; refusing to attach');
+        refuse('sandbox-ended');
+        return abandonReservation('code_session_sandbox_gone');
+      }
       const fresh = await createFresh();
       if (!fresh) return abandonReservation('sandbox_create_failed');
       sandbox = fresh;
       sandboxId = fresh.sandboxId;
     }
+
+    // A refused sandbox is paused for its session to resume, but an isolated
+    // one has no session and no executor will dispose it, and a paused sandbox
+    // is never killed at its timeout: it is killed now instead.
+    const endRefusedSandbox = (id: string): Promise<unknown> =>
+      scope?.isolated ? Sandbox.kill(id) : Sandbox.pause(id);
 
     if (scope?.resource?.kind === 'code_session') {
       try {
@@ -1123,7 +1253,7 @@ export const getE2BExecutor = tracedCodeAction(
         );
         refuse('policy');
         try {
-          await Sandbox.pause(sandboxId);
+          await endRefusedSandbox(sandboxId);
         } catch {
           // The plan timeout remains the billing and lifecycle backstop.
         }
@@ -1140,7 +1270,7 @@ export const getE2BExecutor = tracedCodeAction(
           '[e2b] sandbox start could not be recorded against its reservation, so its seconds could not be billed; refusing executor',
         );
         refuse('provider-error');
-        await Sandbox.pause(sandboxId).catch(() => undefined);
+        await endRefusedSandbox(sandboxId).catch(() => undefined);
         return abandonReservation('sandbox_start_unrecorded');
       }
     }
@@ -1186,8 +1316,10 @@ export const getE2BExecutor = tracedCodeAction(
 
     await persistSession();
 
+    let sandboxEnded = false;
     if (scope) {
       sandbox = guardGoneSandbox(sandbox, async () => {
+        sandboxEnded = true;
         intervalHandedToPause = true;
         logger.warn(
           { sandboxId, ...scopeLog(scope) },
@@ -1207,6 +1339,33 @@ export const getE2BExecutor = tracedCodeAction(
       return stored;
     }
 
+    const failStep = (operation: string, err: unknown): ExecutionResult =>
+      fail(err, { operation, sandboxId, ...scopeLog(scope) });
+    const readOutcome = async <T>(
+      operation: string,
+      path: string,
+      read: () => Promise<T>,
+    ): Promise<SandboxReadOutcome<T>> => {
+      try {
+        return { status: 'found', value: await read() };
+      } catch (err) {
+        if (isMissingPath(err)) return { status: 'missing' };
+        return {
+          status: 'failed',
+          failure: fail(err, { operation, path, sandboxId, ...scopeLog(scope) }),
+        };
+      }
+    };
+    const listFilesOutcome = (path: string): Promise<SandboxReadOutcome<SandboxFileEntry[]>> =>
+      readOutcome('listFiles', path, async () => (await sandbox.files.list(path)).map(toFileEntry));
+    const readFileOutcome = (path: string): Promise<SandboxReadOutcome<Uint8Array>> =>
+      readOutcome('readFile', path, () => sandbox.files.read(path, { format: 'bytes' }));
+    const failCommand = (
+      operation: string,
+      err: unknown,
+      signal?: AbortSignal,
+    ): CommandExecutionResult =>
+      commandCatchResult(err, { operation, sandboxId, ...scopeLog(scope) }, signal);
     const figureExecutionId = randomUUID();
     const figureProvenanceContexts = new Map<string, Promise<void>>();
     const executor: E2BExecutor = {
@@ -1296,7 +1455,7 @@ export const getE2BExecutor = tracedCodeAction(
           };
         } catch (err) {
           if (signal?.aborted) return { ok: false, output: '', error: CODE_RUN_STOPPED_MESSAGE };
-          return fail(err);
+          return failStep('runCode', err);
         } finally {
           for (const release of interruptions) release();
         }
@@ -1309,7 +1468,7 @@ export const getE2BExecutor = tracedCodeAction(
           );
           return { ok: true, output: `Wrote ${path}` };
         } catch (err) {
-          return fail(err);
+          return failStep('writeFile', err);
         }
       },
       async writeFileStream({ path, content, signal }): Promise<ExecutionResult> {
@@ -1317,7 +1476,8 @@ export const getE2BExecutor = tracedCodeAction(
           await sandbox.files.write(path, content, { signal });
           return { ok: true, output: `Wrote ${path}` };
         } catch (err) {
-          return isTemplateError(err) ? { ...fail(err), unavailable: true } : fail(err);
+          const failure = failStep('writeFileStream', err);
+          return isTemplateError(err) ? { ...failure, unavailable: true } : failure;
         }
       },
       async removeFile(path, options): Promise<ExecutionResult> {
@@ -1326,7 +1486,7 @@ export const getE2BExecutor = tracedCodeAction(
           else await sandbox.files.remove(path, { requestTimeoutMs: options.requestTimeoutMs });
           return { ok: true, output: `Removed ${path}` };
         } catch (err) {
-          return fail(err);
+          return failStep('removeFile', err);
         }
       },
       storageStaging: {
@@ -1344,7 +1504,7 @@ export const getE2BExecutor = tracedCodeAction(
           await sandbox.files.makeDir(path);
           return { ok: true, output: `Created ${path}` };
         } catch (err) {
-          return fail(err);
+          return failStep('createFolder', err);
         }
       },
       async runCommand({ command, cwd, timeoutMs, signal }): Promise<CommandExecutionResult> {
@@ -1360,7 +1520,7 @@ export const getE2BExecutor = tracedCodeAction(
           });
           return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
         } catch (err) {
-          return commandCatchResult(err);
+          return failCommand('runCommand', err, signal);
         }
       },
       git: {
@@ -1387,7 +1547,7 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.clone', err);
           }
         },
         async createBranch({ path, branch }): Promise<CommandExecutionResult> {
@@ -1401,7 +1561,7 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.createBranch', err);
           }
         },
         async add({ path, all, files }): Promise<CommandExecutionResult> {
@@ -1412,7 +1572,7 @@ export const getE2BExecutor = tracedCodeAction(
             );
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.add', err);
           }
         },
         async restore({ path, files }): Promise<CommandExecutionResult> {
@@ -1423,7 +1583,7 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.restore', err);
           }
         },
         async remove({ path, files }): Promise<CommandExecutionResult> {
@@ -1434,7 +1594,7 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.remove', err);
           }
         },
         async clean({ path, files }): Promise<CommandExecutionResult> {
@@ -1445,7 +1605,7 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.clean', err);
           }
         },
         async currentBranch({ path }): Promise<CommandExecutionResult> {
@@ -1456,7 +1616,7 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.currentBranch', err);
           }
         },
         async status({ path }): Promise<CommandExecutionResult> {
@@ -1467,7 +1627,7 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.status', err);
           }
         },
         async diff({ path, baseRef }): Promise<CommandExecutionResult> {
@@ -1481,7 +1641,7 @@ export const getE2BExecutor = tracedCodeAction(
             );
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.diff', err);
           }
         },
         async commit({
@@ -1504,7 +1664,7 @@ export const getE2BExecutor = tracedCodeAction(
                   });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.commit', err);
           }
         },
         async push({
@@ -1528,34 +1688,61 @@ export const getE2BExecutor = tracedCodeAction(
             });
             return commandResult(result.stdout, result.stderr, result.exitCode, result.error);
           } catch (err) {
-            return commandCatchResult(err);
+            return failCommand('git.push', err);
           }
         },
       },
+      listFilesOutcome,
+      readFileOutcome,
       async listFiles(path): Promise<SandboxFileEntry[] | null> {
+        return foundOrNull(await listFilesOutcome(path));
+      },
+      async readFileBounded(path, { maxBytes, signal }): Promise<BoundedFileRead> {
         try {
-          const entries = await sandbox.files.list(path);
-          return entries.map((e) => ({
-            path: e.path,
-            name: e.name,
-            isDir: e.type === 'dir',
-            byteSize: typeof e.size === 'number' ? e.size : 0,
-            ...(e.modifiedTime instanceof Date && Number.isFinite(e.modifiedTime.getTime())
-              ? { modifiedAt: e.modifiedTime.toISOString() }
-              : {}),
-          }));
+          const info = await sandbox.files.getInfo(path, { signal });
+          const typeBits = info.mode & S_IFMT;
+          if (
+            String(info.type) !== 'file' ||
+            info.symlinkTarget !== undefined ||
+            (typeBits !== 0 && typeBits !== S_IFREG)
+          ) {
+            return { ok: false, reason: 'not_regular' };
+          }
+          if (info.size > maxBytes) return { ok: false, reason: 'too_large' };
+          // Streamed and cut at the cap: the file can change after the size was read.
+          const stream = await sandbox.files.read(path, {
+            format: 'stream',
+            signal,
+            streamIdleTimeoutMs: BOUNDED_READ_IDLE_MS,
+          });
+          const reader = stream.getReader();
+          const chunks: Uint8Array[] = [];
+          let total = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > maxBytes) {
+              await reader.cancel().catch(() => undefined);
+              return { ok: false, reason: 'too_large' };
+            }
+            chunks.push(value);
+          }
+          const bytes = new Uint8Array(total);
+          let offset = 0;
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+          return { ok: true, bytes };
         } catch (err) {
-          logger.warn({ err, path }, '[e2b] listFiles failed');
-          return null;
+          if (signal.aborted) return { ok: false, reason: 'stopped' };
+          logger.warn({ err, path }, '[e2b] bounded read failed');
+          return { ok: false, reason: 'missing' };
         }
       },
       async readFileBytes(path): Promise<Uint8Array | null> {
-        try {
-          return await sandbox.files.read(path, { format: 'bytes' });
-        } catch (err) {
-          logger.warn({ err, path }, '[e2b] readFileBytes failed');
-          return null;
-        }
+        return foundOrNull(await readFileOutcome(path));
       },
       async pause(): Promise<void> {
         if (!scope) return;
@@ -1595,10 +1782,12 @@ export const getE2BExecutor = tracedCodeAction(
       };
     }
 
-    return traceSandboxExecutor(executor, {
+    const traced = traceSandboxExecutor(executor, {
       sandboxId,
       ...(template ? { template } : {}),
       ...(conversationId ? { conversationId } : {}),
     });
+    trackExecutorSandboxEnd(traced, () => sandboxEnded);
+    return traced;
   },
 );

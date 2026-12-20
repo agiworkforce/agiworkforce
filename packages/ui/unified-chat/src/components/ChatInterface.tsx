@@ -164,16 +164,12 @@ function SearchOverlay({ open, onClose }: SearchOverlayProps) {
       role="dialog"
       aria-label={t('interface.searchConversations', 'Search conversations')}
     >
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+      <div className="absolute inset-0 bg-[var(--scrim)]" onClick={onClose} aria-hidden="true" />
       <div
         className={cn(
           'relative z-[var(--z-control)] w-full max-w-lg overflow-hidden rounded-xl',
           'bg-[var(--chat-surface-base)] border border-[var(--chat-border)]',
-          'shadow-xl',
+          'shadow-e4',
         )}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1020,7 +1016,7 @@ export function ChatInterface({
           activeConversationId &&
           hostBridge?.fetchCodingCheckpoints &&
           hostBridge.rewindCodingCheckpoint && (
-            <div className="absolute inset-0 z-[var(--z-modal)] flex justify-end bg-black/35">
+            <div className="absolute inset-0 z-[var(--z-modal)] flex justify-end bg-[var(--scrim)]">
               <section
                 className="flex h-full w-full max-w-sm flex-col border-s border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] shadow-e4"
                 aria-label={t('interface.rewindCheckpoints', 'Rewind checkpoints')}

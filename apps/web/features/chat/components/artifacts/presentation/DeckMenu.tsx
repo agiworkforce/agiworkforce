@@ -9,6 +9,7 @@ import {
   useState,
   type ComponentType,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { useMenuKeyboard } from '@agiworkforce/ui';
@@ -33,6 +34,9 @@ export function DeckMenu({
   align = 'start',
   compact = false,
   onOpenChange,
+  open: controlledOpen,
+  hideTrigger = false,
+  returnFocusRef,
 }: {
   label: string;
   icon: ComponentType<{ className?: string }>;
@@ -41,17 +45,31 @@ export function DeckMenu({
   align?: 'start' | 'end';
   compact?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Set when a host item opens the menu; it then reports every close through onOpenChange. */
+  open?: boolean;
+  /** Keep the trigger in the tree for focus and aria, but not drawn. */
+  hideTrigger?: boolean;
+  /** Where focus goes when the menu closes, for a menu a host control opened. */
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = useCallback(
+    (next: boolean) => {
+      setOwnOpen(next);
+      if (controlledOpen !== undefined) onOpenChange?.(next);
+    },
+    [controlledOpen, onOpenChange],
+  );
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => setOpen(false), [setOpen]);
   useMenuKeyboard({
     open,
     onClose: close,
     panelRef,
-    triggerRef,
+    triggerRef: returnFocusRef ?? triggerRef,
     itemSelector: '[role^="menuitem"]',
   });
 
@@ -65,23 +83,26 @@ export function DeckMenu({
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  }, [open, setOpen]);
 
   return (
-    <div className="relative shrink-0">
+    <div className={cn('relative shrink-0', hideTrigger && 'h-7 w-0')}>
       <button
         ref={triggerRef}
         type="button"
         onClick={() => {
-          onOpenChange?.(!open);
+          if (controlledOpen === undefined) onOpenChange?.(!open);
           setOpen(!open);
         }}
+        tabIndex={hideTrigger ? -1 : undefined}
+        aria-hidden={hideTrigger ? true : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={compact ? label : undefined}
         title={label}
         className={cn(
+          hideTrigger && 'sr-only',
           'inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8',
           open && 'bg-[var(--chat-surface-hover)]',
         )}
@@ -125,7 +146,7 @@ export function DeckMenu({
                   disabled={item.disabled}
                   onClick={() => {
                     setOpen(false);
-                    triggerRef.current?.focus();
+                    (returnFocusRef ?? triggerRef).current?.focus();
                     item.onSelect();
                   }}
                   className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)] focus-visible:outline-none disabled:opacity-50 sm:min-h-9"

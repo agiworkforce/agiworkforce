@@ -1,12 +1,17 @@
 'use client';
 
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { Spinner } from '@agiworkforce/ui';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useSupportConversations } from '../hooks/useSupportConversations';
 import { describeSupportFailure } from '../lib/conversation-client';
 import { hasUnseenActivity } from '../lib/last-seen';
-import { openSupportMessenger } from '../lib/messenger-store';
+import {
+  onBeforeMessengerAccountForgotten,
+  openSupportMessenger,
+  useMessengerAccountEpoch,
+} from '../lib/messenger-store';
 import { ACCESSIBILITY_CATEGORY } from '../lib/categories';
 
 const ROW_CLASS =
@@ -17,13 +22,44 @@ const GHOST_BUTTON_CLASS =
   'inline-flex min-h-9 items-center justify-center rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted';
 
 /**
- * Settings, Help: the customer's support conversations and a way to start one.
- * Each opens in the support messenger; settings closes first, so the messenger
- * is not behind the settings dialog's backdrop.
+ * Which control of a list that held keyboard focus the one that replaces it should focus. The
+ * two buttons above the list are in every list; a row or a list control belongs to the account
+ * that left, so focus from one of those goes to the first button.
  */
-export function SupportConversationsPanel() {
+type FocusLeftBehind = 'message' | 'accessibility';
+
+function SupportConversations({
+  focusLeftBehind,
+}: {
+  focusLeftBehind: RefObject<FocusLeftBehind | null>;
+}) {
   const { closeSettings } = useSettingsModal();
   const list = useSupportConversations(true);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const messageRef = useRef<HTMLButtonElement | null>(null);
+  const accessibilityRef = useRef<HTMLButtonElement | null>(null);
+
+  // An account change rebuilds this list while the settings dialog stays open. Focus that sat
+  // in it would fall back to the top of the dialog, so the list that is leaving notes it and
+  // the one that replaces it takes focus back.
+  useEffect(
+    () =>
+      onBeforeMessengerAccountForgotten(() => {
+        const active = document.activeElement;
+        focusLeftBehind.current = !sectionRef.current?.contains(active)
+          ? null
+          : active === accessibilityRef.current
+            ? 'accessibility'
+            : 'message';
+      }),
+    [focusLeftBehind],
+  );
+  useLayoutEffect(() => {
+    const left = focusLeftBehind.current;
+    focusLeftBehind.current = null;
+    if (!left) return;
+    (left === 'accessibility' ? accessibilityRef : messageRef).current?.focus();
+  }, [focusLeftBehind]);
 
   const open = (conversationId: string | null) => {
     closeSettings();
@@ -33,6 +69,7 @@ export function SupportConversationsPanel() {
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="settings-support-conversations"
       className="rounded-lg border border-border bg-background p-4"
     >
@@ -48,6 +85,7 @@ export function SupportConversationsPanel() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button
+            ref={messageRef}
             type="button"
             className={PRIMARY_BUTTON_CLASS}
             onClick={() => {
@@ -58,6 +96,7 @@ export function SupportConversationsPanel() {
             Message support
           </button>
           <button
+            ref={accessibilityRef}
             type="button"
             className={GHOST_BUTTON_CLASS}
             onClick={() => {
@@ -143,4 +182,16 @@ export function SupportConversationsPanel() {
       </div>
     </section>
   );
+}
+
+/**
+ * Settings, Help: the customer's support conversations and a way to start one.
+ * Each opens in the support messenger; settings closes first, so the messenger
+ * is not behind the settings dialog's backdrop. The list starts again when the
+ * signed-in account changes: the rows it holds belong to the account that left.
+ */
+export function SupportConversationsPanel() {
+  const account = useMessengerAccountEpoch();
+  const focusLeftBehind = useRef<FocusLeftBehind | null>(null);
+  return <SupportConversations key={account} focusLeftBehind={focusLeftBehind} />;
 }

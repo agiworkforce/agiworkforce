@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 89. Account and access components
 
-45 open gaps that touch this area. Area page: [20-features/089-account-and-access-components](../../20-features/089-account-and-access-components/README.md).
+44 open gaps that touch this area. Area page: [20-features/089-account-and-access-components](../../20-features/089-account-and-access-components/README.md).
 
 ## GAP-AREA089-LW01
 
@@ -46,15 +46,6 @@ revision: "f51d16e747"
 - Evidence: packages/platform/identity/src/types.ts:1; factory.ts:47-52
 
 ## GAP-F089-01-02
-
-**No record of how each app renders the denial notice.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F089-01](../../20-features/089-account-and-access-components/F089-01-sign-in-and-account-standing.md)
-- Detail: Affects: Desktop, Mobile, CLI, VS Code, Chrome. Work needed: Trace each client's handling of ACCOUNT_UNAVAILABLE and add tests.
-- Evidence: brief S89.01 lists status n/a for every app
-
-## GAP-F089-01-03
 
 **The status cache TTL and its invalidation on lock/suspend were not read.**
 

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   getBoundedPrivateObject: vi.fn(),
   headPrivateObject: vi.fn(),
   extendUploadScan: vi.fn(),
+  resolveFileStorageAllowance: vi.fn(),
 }));
 
 vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
@@ -37,6 +38,7 @@ vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
 vi.mock('@/lib/server/file-storage', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule5>()),
   assertFileStorageAvailable: vi.fn(),
+  resolveFileStorageAllowance: mocks.resolveFileStorageAllowance,
 }));
 vi.mock('@/lib/server/product-analytics', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
@@ -72,6 +74,7 @@ vi.mock('@/lib/moderation', async (importOriginal) => ({
 import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
 import { damagedIdatPng } from '@/app/api/llm/v1/chat/completions/lib/__fixtures__/damaged-idat-png';
 import { deletePrivateObject, putPrivateObject } from '@/lib/server/object-storage';
+import { getFileStorageLimitErrorMessage } from '@/lib/services/free-plan-entitlements';
 import { assertFileStorageAvailable } from '@/lib/server/file-storage';
 import { scanUploadBytes } from '@/lib/security/upload-scan';
 import {
@@ -87,7 +90,9 @@ function dbReturning(rows: Record<string, unknown>[]): {
   query: ReturnType<typeof vi.fn>;
 } {
   const query = vi.fn(async () => rows);
-  return { db: { query } as unknown as DatabaseAdapter, query };
+  const db = { query } as unknown as DatabaseAdapter;
+  Object.assign(db, { transaction: vi.fn(async (fn: (tx: DatabaseAdapter) => unknown) => fn(db)) });
+  return { db, query };
 }
 
 function complete(db: DatabaseAdapter, conversationId?: string) {
@@ -120,6 +125,7 @@ beforeEach(() => {
   mocks.getMediaAssetByContentHash.mockResolvedValue(null);
   mocks.insertMediaAsset.mockResolvedValue('asset-1');
   mocks.extendUploadScan.mockImplementation(async (head: unknown) => head);
+  mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes: null });
   mocks.headPrivateObject.mockResolvedValue({ contentLength: 5 });
 });
 
@@ -193,7 +199,9 @@ describe('completeChatAttachmentUpload conversation provenance', () => {
 
     await complete(db);
 
-    expect(query).not.toHaveBeenCalled();
+    expect(query.mock.calls.filter(([sql]) => /from web_conversations/.test(String(sql)))).toEqual(
+      [],
+    );
     expect(insertedParams()).not.toHaveProperty('conversationId');
   });
 });
@@ -349,6 +357,260 @@ describe('completeChatAttachmentUpload, an image whose pixel data does not decod
   });
 });
 
+describe('completeChatAttachmentUpload, storage counted under the storage lock', () => {
+  const STORAGE_KEY = `chat-attachments/${USER_ID}/notes.txt`;
+  const SEALED_KEY = `${STORAGE_KEY}.sealed`;
+  const LIMIT = 10_000;
+
+  // One connection that records every statement, the transaction it ran on
+  // and the media insert, in the order they happened.
+  function storageDb(
+    usedBytes: number,
+    conversation: Record<string, unknown> | null = null,
+    lockError: Error | null = null,
+  ) {
+    const events: string[] = [];
+    const lockParams: unknown[][] = [];
+    const answer = async (on: string, sql: string, params: unknown[] = []) => {
+      if (/pg_advisory_xact_lock/.test(sql)) {
+        events.push(`${on}:lock`);
+        lockParams.push(params);
+        if (lockError) throw lockError;
+        return [{}];
+      }
+      if (/from public\.media_assets m/.test(sql)) {
+        events.push(`${on}:usage`);
+        return [{ total: String(usedBytes) }];
+      }
+      return conversation ? [conversation] : [];
+    };
+    const tx = {
+      query: vi.fn((sql: string, params?: unknown[]) => answer('tx', sql, params)),
+    } as unknown as DatabaseAdapter;
+    const transaction = vi.fn(async (fn: (inner: DatabaseAdapter) => unknown) => {
+      events.push('begin');
+      const result = await fn(tx);
+      events.push('commit');
+      return result;
+    });
+    const db = {
+      query: vi.fn((sql: string, params?: unknown[]) => answer('db', sql, params)),
+      transaction,
+    } as unknown as DatabaseAdapter;
+    mocks.insertMediaAsset.mockImplementation(async (_asset: unknown, on: unknown) => {
+      events.push(on === tx ? 'tx:insert' : 'db:insert');
+      return 'asset-1';
+    });
+    mocks.getMediaAssetByStoragePathname.mockImplementation(
+      async (_user: string, _pathname: string, _org: unknown, on: unknown) => {
+        if (on === tx) events.push('tx:committed-lookup');
+        return null;
+      },
+    );
+    return { db, tx, events, lockParams, transaction };
+  }
+
+  beforeEach(() => {
+    mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes: LIMIT });
+  });
+
+  it('takes the lock, then reads usage, then inserts, all on one transaction', async () => {
+    const { db, events, lockParams } = storageDb(LIMIT - 5);
+
+    await expect(complete(db)).resolves.toMatchObject({ id: 'asset-1' });
+
+    expect(events).toEqual([
+      'begin',
+      'tx:lock',
+      'tx:committed-lookup',
+      'tx:usage',
+      'tx:insert',
+      'commit',
+    ]);
+    expect(lockParams).toEqual([[`agi:file-storage:${USER_ID}:personal`]]);
+  });
+
+  it('takes the lock and looks for the committed row on a plan with unlimited storage too', async () => {
+    mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'ultra', limitBytes: null });
+    const { db, events } = storageDb(LIMIT * 10);
+
+    await expect(complete(db)).resolves.toMatchObject({ id: 'asset-1' });
+
+    expect(events).toEqual(['begin', 'tx:lock', 'tx:committed-lookup', 'tx:insert', 'commit']);
+  });
+
+  it('answers the row a completion of the same upload committed first while room is left', async () => {
+    const { db, events } = storageDb(0);
+    mocks.getMediaAssetByStoragePathname
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'asset-first',
+        mimeType: 'text/plain',
+        byteSize: 5,
+        metadata: { filename: 'notes.txt' },
+      });
+
+    await expect(complete(db)).resolves.toMatchObject({ id: 'asset-first' });
+
+    expect(events).toEqual(['begin', 'tx:lock', 'commit']);
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+    expect(deletePrivateObject).not.toHaveBeenCalledWith(SEALED_KEY);
+    expect(deletePrivateObject).toHaveBeenCalledWith(STORAGE_KEY);
+  });
+
+  it('answers a wait for the lock cut off by its timeout as retryable, keeping the upload', async () => {
+    const timedOut = Object.assign(new Error('canceling statement due to lock timeout'), {
+      code: '55P03',
+    });
+    const { db } = storageDb(0, null, timedOut);
+
+    await expect(complete(db)).rejects.toMatchObject({ statusCode: 503 });
+
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+    expect(deletePrivateObject).not.toHaveBeenCalled();
+  });
+
+  it('refuses a file the count under the lock no longer has room for, removing only its upload', async () => {
+    const { db, events } = storageDb(LIMIT - 4);
+
+    await expect(complete(db)).rejects.toMatchObject({
+      statusCode: 400,
+      message: getFileStorageLimitErrorMessage('basic', LIMIT),
+    });
+
+    expect(events).toEqual(['begin', 'tx:lock', 'tx:committed-lookup', 'tx:usage', 'commit']);
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+    expect(deletePrivateObject).not.toHaveBeenCalledWith(SEALED_KEY);
+    expect(deletePrivateObject).toHaveBeenCalledWith(STORAGE_KEY);
+  });
+
+  it('answers the row a completion of the same upload committed first, never deleting its copy', async () => {
+    const { db } = storageDb(LIMIT);
+    mocks.getMediaAssetByStoragePathname
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'asset-first',
+        mimeType: 'text/plain',
+        byteSize: 5,
+        metadata: { filename: 'notes.txt' },
+      });
+
+    await expect(complete(db)).resolves.toMatchObject({ id: 'asset-first' });
+
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+    expect(deletePrivateObject).not.toHaveBeenCalledWith(SEALED_KEY);
+    expect(deletePrivateObject).toHaveBeenCalledWith(STORAGE_KEY);
+  });
+
+  it('takes no lock and no allowance for a file in a temporary chat, which is not counted', async () => {
+    const { db, events, transaction } = storageDb(LIMIT * 10, {
+      id: CONVERSATION_ID,
+      is_temporary: true,
+    });
+
+    await expect(complete(db, CONVERSATION_ID)).resolves.toMatchObject({ id: 'asset-1' });
+
+    expect(transaction).not.toHaveBeenCalled();
+    expect(mocks.resolveFileStorageAllowance).not.toHaveBeenCalled();
+    expect(events).toEqual(['db:insert']);
+  });
+});
+
+describe('completeChatAttachmentUpload, a refusal under the storage lock and the sealed copy', () => {
+  const STORAGE_KEY = `chat-attachments/${USER_ID}/notes.txt`;
+  const SEALED_KEY = `${STORAGE_KEY}.sealed`;
+  const LIMIT = 10_000;
+
+  // Object storage and media rows held in memory, so a deletion by one
+  // completion is seen by the row another completion committed.
+  function storageWorld() {
+    const objects = new Map<string, Buffer>([[STORAGE_KEY, Buffer.from('hello')]]);
+    const rows: Array<{ id: string; storagePathname: string; temporaryChat: boolean }> = [];
+    let reads = 0;
+    let releaseFirstInsert: () => void = () => undefined;
+    const secondRead = new Promise<void>((resolve) => {
+      releaseFirstInsert = resolve;
+    });
+    mocks.getBoundedPrivateObject.mockImplementation(async (key: string) => {
+      const data = objects.get(key);
+      reads += 1;
+      if (reads === 2) releaseFirstInsert();
+      return data ? { data, contentType: 'text/plain', etag: 'etag-1' } : null;
+    });
+    vi.mocked(putPrivateObject).mockImplementation(async ({ key, data }) => {
+      objects.set(key, Buffer.from(data as Uint8Array));
+      return { key };
+    });
+    vi.mocked(deletePrivateObject).mockImplementation(async (key: string) => {
+      objects.delete(key);
+    });
+    mocks.getMediaAssetByStoragePathname.mockImplementation(
+      async (_user: string, pathname: string, _org: unknown, _db: unknown, temporary = false) => {
+        const row = rows.find(
+          (candidate) =>
+            candidate.storagePathname === pathname && candidate.temporaryChat === temporary,
+        );
+        return row
+          ? { id: row.id, mimeType: 'text/plain', byteSize: 5, metadata: { filename: 'notes.txt' } }
+          : null;
+      },
+    );
+    mocks.insertMediaAsset.mockImplementation(
+      async (asset: { storagePathname: string; temporaryChat?: boolean }) => {
+        // The first completion inserts only after the second has read the
+        // upload, as two requests for one upload key can interleave.
+        await secondRead;
+        const id = `asset-${rows.length + 1}`;
+        rows.push({
+          id,
+          storagePathname: asset.storagePathname,
+          temporaryChat: asset.temporaryChat === true,
+        });
+        return id;
+      },
+    );
+    return { objects, rows };
+  }
+
+  function chatDb(isTemporary: boolean, usedBytes: number): DatabaseAdapter {
+    const answer = async (sql: string) => {
+      if (/pg_advisory_xact_lock/.test(sql)) return [{}];
+      if (/from public\.media_assets m/.test(sql)) return [{ total: String(usedBytes) }];
+      if (/from web_conversations/.test(sql)) {
+        return [{ id: CONVERSATION_ID, is_temporary: isTemporary }];
+      }
+      return [];
+    };
+    const db = { query: vi.fn(answer) } as unknown as DatabaseAdapter;
+    Object.assign(db, {
+      transaction: vi.fn(async (fn: (tx: DatabaseAdapter) => unknown) => fn(db)),
+    });
+    return db;
+  }
+
+  beforeEach(() => {
+    mocks.resolveFileStorageAllowance.mockResolvedValue({ planTier: 'basic', limitBytes: LIMIT });
+  });
+
+  it('keeps the sealed copy a temporary chat row of the same upload points at', async () => {
+    const { objects, rows } = storageWorld();
+
+    const temporary = complete(chatDb(true, LIMIT), CONVERSATION_ID);
+    const kept = complete(chatDb(false, LIMIT), CONVERSATION_ID);
+
+    await expect(temporary).resolves.toMatchObject({ id: 'asset-1' });
+    await expect(kept).rejects.toMatchObject({
+      statusCode: 400,
+      message: getFileStorageLimitErrorMessage('basic', LIMIT),
+    });
+    expect(rows).toEqual([{ id: 'asset-1', storagePathname: SEALED_KEY, temporaryChat: true }]);
+    expect(objects.has(SEALED_KEY)).toBe(true);
+    expect(objects.has(STORAGE_KEY)).toBe(false);
+  });
+});
+
 describe('completeChatAttachmentUpload reuse of a file already held', () => {
   const OWN_SEALED = `chat-attachments/${USER_ID}/earlier.txt.sealed`;
   function heldAsset(storagePathname: string | null) {
@@ -391,8 +653,9 @@ describe('completeChatAttachmentUpload reuse of a file already held', () => {
       contentLength: 5,
     });
     expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
-    // No row is added, so the quota has nothing new to count.
+    // No row is added, so the quota has nothing new to count and no storage lock is taken.
     expect(assertFileStorageAvailable).not.toHaveBeenCalled();
+    expect(mocks.resolveFileStorageAllowance).not.toHaveBeenCalled();
     expect(deletePrivateObject).toHaveBeenCalled();
   });
 

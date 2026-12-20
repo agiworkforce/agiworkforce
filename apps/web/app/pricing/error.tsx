@@ -31,7 +31,7 @@ export default function PricingError({
       </p>
 
       {error.digest && (
-        <p className="text-muted-foreground text-xs mb-6">Error ID: {error.digest}</p>
+        <p className="text-muted-foreground text-sm mb-6">Error ID: {error.digest}</p>
       )}
 
       <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6">

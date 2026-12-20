@@ -108,6 +108,8 @@ export interface MemoryMediaRow {
 export interface MemorySeal extends SealDeps {
   media: MemoryMediaRow[];
   storageFull: boolean;
+  /** Full only by the count under the storage lock, after the early check passed. */
+  storageFullAtCommit: boolean;
 }
 
 /** The seal's transaction in memory: the media row is kept only when the intake seals with it. */
@@ -115,6 +117,7 @@ export function createMemorySeal(store: MemoryIntakeStore): MemorySeal {
   const seal: MemorySeal = {
     media: [],
     storageFull: false,
+    storageFullAtCommit: false,
     async findAssetByHash(row, sha256) {
       return (
         seal.media.find((asset) => asset.userId === row.userId && asset.contentSha256 === sha256)
@@ -129,6 +132,7 @@ export function createMemorySeal(store: MemoryIntakeStore): MemorySeal {
       if (!current || current.state !== 'sealing' || current.workflowRunId !== runId) {
         return 'not_held';
       }
+      if (seal.storageFullAtCommit) return 'storage_full';
       const id = `0000000${seal.media.length + 1}-0000-4000-8000-000000000000`.slice(-36);
       seal.media.push({
         id,

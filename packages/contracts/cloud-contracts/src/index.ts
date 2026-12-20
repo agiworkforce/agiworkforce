@@ -35,7 +35,12 @@ export * from './replayed-tool-trust';
 export * from './message-thread';
 export * from './interactive-cards';
 export { googleMapsPlaceUrl, isGoogleMapsLinkUrl } from './map-urls';
-export { cardForStorage } from './places-storage';
+export {
+  PLACES_RESULT_NOT_SAVED_TEXT,
+  cardForStorage,
+  isPlacesContentTool,
+  toolOutputForStorage,
+} from './places-storage';
 export * from './interactive-card-response';
 export * from './answer-ui';
 export * from './managed-cloud-chat-client';
@@ -76,6 +81,7 @@ export {
   MAX_CHAT_HISTORY_TOOL_CALLS_PER_MESSAGE,
 } from './tool-call-limits';
 export * from './mcp-elicitation';
+export * from './mcp-background-tasks';
 export * from './cloud-code-sessions';
 export * from './github-repository-url';
 export * from './cloud-code-handoff';
@@ -137,6 +143,7 @@ export * from './artifact-library';
 export * from './connector-trust-copy';
 export * from './connector-outcome';
 export * from './connector-mail';
+export * from './connector-offer';
 export * from './connector-scopes';
 export * from './artifact-comments';
 export * from './studio-library';

@@ -392,9 +392,9 @@ The assistant builds an editable Office file or PDF, runs code in a sandbox to d
 
 **AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
 
-Entry point: Ask in chat for a Word, Excel, PowerPoint or PDF file (paid plan) Size of the work: small.
+Entry point: Ask in chat for a Word, Excel, PowerPoint or PDF file (any cloud plan, Free included) Size of the work: small.
 
-- web: built: create_office_file makes docx, pptx, xlsx, pdf, csv on paid plans; workbook delivery without the sandbox fixed 2026-12-09; not re-seen by a person
+- web: built: create_office_file makes docx, pptx, xlsx, pdf, csv on every cloud plan, Free included (D-2026-12-07-04); workbook delivery without the sandbox fixed 2026-12-09; not re-seen by a person
 - mobile: not checked
 - desktop: not checked
 - cli: not checked

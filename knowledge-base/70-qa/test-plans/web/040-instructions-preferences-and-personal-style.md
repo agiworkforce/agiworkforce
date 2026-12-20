@@ -56,7 +56,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can choose the response style they want, and replies follow that one choice.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/StyleSelector.tsx:31; apps/web/features/chat/stores/style-store.ts:319; apps/web/lib/prompts/prompt-manifest.ts:170
 - **Earlier check in the running app:** UI_ONLY: E008 [UI_ONLY; visible UI]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
-- **Where to find it:** Composer > Style > Response Style (labels found in the code)
+- **Where to find it:** Composer > Style > Response Style (some labels not found in the code; trust the screen)
 - **Steps:**
   1. In a chat, click the Style control in the composer.
   2. Under Response Style, pick Concise, Explanatory, Learning or Formal (or Default).
@@ -68,7 +68,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can set how long replies should be, and replies follow it.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/StyleSelector.tsx:260; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1433; apps/web/features/chat/stores/style-store.ts:330; apps/web/lib/hooks/useChatStream.ts:4534
 - **Earlier check in the running app:** UI_ONLY: E008 [UI_ONLY; visible UI]: Settings opens with populated profile, custom instructions, theme, accent, motion, language, model, effort, font and sidebar preferences. Save/persistence and inference effects not exercised.
-- **Where to find it:** Composer > Style > Response Length (Brief, Default, Thorough) (labels found in the code)
+- **Where to find it:** Composer > Style > Response Length (Brief, Default, Thorough) (some labels not found in the code; trust the screen)
 - **Steps:**
   1. In a chat, click the Style control in the composer.
   2. Under Response Length, pick Brief, then send a question.
@@ -91,7 +91,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pick from named tone/style presets, and one chosen preset governs replies.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/StyleSelector.tsx:31; apps/web/features/chat/stores/style-store.ts:319
-- **Where to find it:** Composer > Style > Response Style (Default, Concise, Explanatory, Learning, Formal) (labels found in the code)
+- **Where to find it:** Composer > Style > Response Style (Default, Concise, Explanatory, Learning, Formal) (some labels not found in the code; trust the screen)
 - **Steps:**
   1. In a chat, click the Style control in the composer.
   2. Pick one preset under Response Style, for example Concise.
@@ -205,7 +205,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** For one conversation the user can override their standing style/instructions without changing their defaults.
 - **Code:** done. Evidence present: apps/web/features/chat/stores/style-store.ts:157; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1859; apps/web/features/chat/pages/WebChatPage.tsx:1977
-- **Where to find it:** Composer > Style (in one chat) (labels found in the code)
+- **Where to find it:** Composer > Style (in one chat) (some labels not found in the code; trust the screen)
 - **Steps:**
   1. In a chat, click the Style control and pick a style such as Concise.
   2. Send a question in this chat and check the reply is short.
@@ -270,7 +270,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can create, name, edit and delete their own output style and use it in chats.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/StyleSelector.tsx:170; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1433; apps/web/features/chat/stores/style-store.ts:365; apps/web/lib/hooks/useChatStream.ts:4534
-- **Where to find it:** Composer > Style > Create Custom Style (edit with the pencil, delete with the trash icon) (labels found in the code)
+- **Where to find it:** Composer > Style > Create Custom Style (edit with the pencil, delete with the trash icon) (some labels not found in the code; trust the screen)
 - **Steps:**
   1. In a chat, click the Style control and choose Create Custom Style.
   2. Enter a Name and a Style instruction, then click Save. Use the Edit control on the style to change it and Save changes.

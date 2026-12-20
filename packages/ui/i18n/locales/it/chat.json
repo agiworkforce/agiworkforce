@@ -77,7 +77,7 @@
     "runtimeAllow": "Consenti",
     "runtimeDecline": "Non consentire",
     "runtimeConnectorsLoading": "Verifica delle app collegate",
-    "runtimeConnectorNotConnected": "Non collegata. Collegala in Impostazioni, Connettori, per usare questa parte dell'app.",
+    "runtimeConnectorNotConnected": "Non collegata. Collegala in Impostazioni, Plugin, Connettori, per usare questa parte dell'app.",
     "runtimeToolNeedsApproval": "Chiede conferma prima di ogni uso, quindi questa app non può usarla.",
     "runtimeToolBlocked": "Bloccata nelle tue impostazioni.",
     "runtimeManageConnectors": "App collegate",
@@ -198,6 +198,7 @@
     "stopCurrentResponse": "Interrompi la risposta corrente",
     "stopGeneration": "Interrompi generazione",
     "suggestedSkills": "Competenze suggerite",
+    "allSkills": "Tutte le competenze",
     "voiceAwaitingApproval": "Azione vocale in attesa di approvazione",
     "voiceExecuting": "Esecuzione dell'azione vocale",
     "voiceIdle": "Input vocale",
@@ -524,7 +525,31 @@
     "openImage": "Apri l'immagine in una nuova scheda",
     "openImageLabel": "Apri l'immagine in una nuova scheda: {{alt}}",
     "retryImage": "Riprova",
-    "downloadImage": "Scarica immagine"
+    "downloadImage": "Scarica immagine",
+    "diagramTitle": "Diagramma",
+    "copyDiagramSource": "Copia il sorgente del diagramma",
+    "diagramCopied": "Sorgente copiato",
+    "diagramCopyFailed": "Copia non riuscita",
+    "showDiagramSource": "Mostra sorgente",
+    "hideDiagramSource": "Nascondi sorgente",
+    "expandDiagram": "Espandi diagramma",
+    "closeExpandedDiagram": "Chiudi diagramma espanso",
+    "closeDiagram": "Chiudi",
+    "diagramActualSize": "Dimensione reale",
+    "diagramFitWindow": "Adatta alla finestra"
+  },
+  "answerSurface": {
+    "map": "Mappa",
+    "mapImage": "Mappa dei luoghi elencati",
+    "openInMaps": "Apri in Maps",
+    "openStopInMaps": "Apri {{name}} in Maps",
+    "mapAllDays": "Tutti i giorni",
+    "mapDays": "Giorni",
+    "openRoute": "Apri percorso",
+    "openRouteFor": "Apri percorso, {{part}}",
+    "routeStops": "tappe da {{from}} a {{to}}",
+    "highlightStop": "Mostra la tappa {{number}}, {{name}}, sulla mappa",
+    "opensInNewTab": "(si apre in una nuova scheda)"
   },
   "richBlock": {
     "email": "Email",
@@ -542,6 +567,8 @@
     "writingCopied": "Testo copiato",
     "copyFailed": "Copia non riuscita, appunti non disponibili",
     "openInMail": "Apri nell’app di posta",
+    "connect": "Collega",
+    "connectMailComingSoon": "Presto potrai collegare {{connector}}.",
     "bodyCopiedForMail": "Questo messaggio è troppo lungo per un link email, quindi è stato copiato. Incollalo nella nuova email.",
     "mailCopyFailed": "Questo messaggio è troppo lungo per un link email e non è stato possibile copiarlo, quindi l'app di posta non è stata aperta. Riprova.",
     "expandWriting": "Apri in grande per leggere e modificare",
@@ -600,6 +627,38 @@
     "earlier": "Continuazione di una chat precedente",
     "summary": "Riepilogo"
   },
+  "connectorOffer": {
+    "needsApp": "Serve {{app}} per continuare",
+    "needsOneOf": "Serve una di queste app per continuare",
+    "notNow": "Non ora",
+    "connect": "Connetti",
+    "connecting": "Connessione…",
+    "upgrade": "Passa a un piano superiore",
+    "comingSoon": "Disponibile a breve",
+    "continuesWhenConnected": "Questa risposta continuerà quando {{app}} sarà connesso, a meno che non abbia già fatto una modifica.",
+    "retryAfterConnect": "Dopo la connessione, esegui di nuovo questa richiesta."
+  },
+  "homeStarters": {
+    "label": "Suggerimenti",
+    "image": {
+      "label": "Crea immagine"
+    },
+    "write": {
+      "label": "Aiutami a scrivere",
+      "prompt": "Aiutami a scrivere "
+    },
+    "connect": {
+      "label": "Collega le tue app"
+    },
+    "summarize": {
+      "label": "Riassumi un file",
+      "prompt": "Riassumi questo file."
+    },
+    "explain": {
+      "label": "Spiega un argomento",
+      "prompt": "Spiegami "
+    }
+  },
   "shareAudience": {
     "label": "Chi può aprirlo",
     "public": "Chiunque abbia il link",
@@ -644,6 +703,10 @@
     "textOnlyModel": "Questo modello accetta solo testo. Scegli Free Auto per allegarlo come file.",
     "attach": "Allega come file",
     "discard": "Scarta questo testo incollato",
-    "noRoom": "Questo messaggio non ha spazio per un altro file. Rimuovine uno, poi allegalo."
+    "noRoom": "Questo messaggio non ha spazio per un altro file. Rimuovine uno, poi allegalo.",
+    "keptAsTextWithReason": "{{reason}} Il contenuto incollato è rimasto nel messaggio come testo."
+  },
+  "library": {
+    "unsafeFileAddress": "Questo file è salvato a un indirizzo che la libreria non può aprire."
   }
 }

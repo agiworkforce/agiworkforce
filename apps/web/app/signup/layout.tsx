@@ -1,7 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 
 export const metadata = buildMetadata({
-  title: 'Create Account',
+  title: 'Create account',
   description:
     'Create your AGI account for the Cloud trial on the web and an account-based workspace.',
   path: '/signup',

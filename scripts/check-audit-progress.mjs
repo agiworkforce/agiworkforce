@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const REGISTER = 'audit/registers/known-flaws.md';
-const BLOCKERS = 'audit/blockers';
-const CLASSIFICATION = 'audit/registers/release-classification.csv';
+import {
+  KNOWN_FLAWS_REGISTER as REGISTER,
+  RELEASE_BLOCKERS_DIR as BLOCKERS,
+  RELEASE_CLASSIFICATION as CLASSIFICATION,
+} from './lib/repo-paths.mjs';
 const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'];
 const CLASSES = ['demo-blocking', 'release-blocking', 'important', 'post-release', 'optional'];
 const BLOCKING = new Set(['release-blocking']);
@@ -48,6 +50,10 @@ try {
   process.exit(1);
 }
 
+// Every blocker file on disk counts, whether git tracks it, sees it as untracked or ignores it.
+// The repository is public, so security blockers stay local-only through .git/info/exclude and
+// must still stop a release from the checkout that holds them. A folder that exists but cannot
+// be read fails the gate; a missing folder means no blockers.
 let blockers = [];
 try {
   blockers = fs

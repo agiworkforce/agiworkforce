@@ -540,7 +540,7 @@ export function InlineToolCall({
         {/* "Result" sub-label below the bar in badge mode (Claude parity) */}
         {showResultLabel ? (
           <span
-            className="inline-tool-call__result-label col-span-2 ms-8 text-caption font-mono text-[color:var(--chat-text-muted,#8b8680)] leading-4"
+            className="inline-tool-call__result-label col-span-2 ms-8 text-caption text-[color:var(--chat-text-muted,#8b8680)] leading-4"
             data-result-label=""
           >
             {resultLabel}

@@ -366,6 +366,11 @@ export interface TerminateCommercialAgreementInput {
 /**
  * Ends the live agreement. The version keeps its terms and its signature: what
  * was agreed stays readable, and only the fact that it stopped is added.
+ *
+ * `db` must be the service connection, passed only after the caller proved
+ * billing.contracts.manage for `organizationId`: app_rls has no UPDATE policy
+ * on this table, so on a user-scoped handle the UPDATE matches no row. Every
+ * statement here names the organization.
  */
 export async function terminateCommercialAgreement(
   db: DatabaseAdapter,
@@ -398,7 +403,13 @@ export async function terminateCommercialAgreement(
         returning ${AGREEMENT_COLUMNS}`,
       [current.id, input.organizationId, input.terminatedAt ?? null, reason],
     );
-    if (!row) return current;
+    if (!row) {
+      const settled = await readCurrentCommercialAgreement(tx, input.organizationId);
+      if (settled?.id === current.id && settled.terminatedAt !== null) return settled;
+      throw new Error(
+        `Commercial agreement ${current.id} was not terminated: the update changed no row.`,
+      );
+    }
 
     const terminated = toCommercialAgreement(row);
     logger.warn(

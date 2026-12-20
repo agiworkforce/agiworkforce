@@ -24,19 +24,14 @@ import {
 } from '../store';
 import { SupportConversationError } from '../errors';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 /**
  * The conversation store against PostgreSQL with the 0477 to 0479 schema.
  * Concurrency is real: writers run in separate transactions on a pool, and
  * rows are committed, so every case uses its own owner keys and cleans up.
  */
-const connectionString = process.env['AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL'];
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
-    throw new Error('The conversation fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = supportLiveDatabaseUrl();
 
 let db: DatabaseAdapter;
 const owners: string[] = [];
@@ -86,7 +81,7 @@ function send(conversationId: string, ownerKey: string, clientMessageId: string,
   );
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)('support conversation store (live PostgreSQL)', () => {
   it('gives concurrent writers distinct, gap-free seqs from the conversation row', async () => {
     const key = owner();

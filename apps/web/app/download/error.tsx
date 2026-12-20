@@ -33,7 +33,7 @@ export default function DownloadError({
       </p>
 
       {error.digest && (
-        <p className="mb-6 text-xs text-muted-foreground">Error ID: {error.digest}</p>
+        <p className="mb-6 text-sm text-muted-foreground">Error ID: {error.digest}</p>
       )}
 
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">

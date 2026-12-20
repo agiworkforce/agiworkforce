@@ -77,6 +77,10 @@ describe('connector authorization request boundary', () => {
     `${CONNECTOR_OAUTH_START_PATH}?connectorId=other`,
     'x'.repeat(2049),
     1,
+    `/\t/connector-connect-url.invalid${CONNECTOR_OAUTH_START_PATH}?connectorId=fixture`,
+    `/\n/in-app.invalid${CONNECTOR_OAUTH_START_PATH}?connectorId=fixture`,
+    `//in-app.invalid${CONNECTOR_OAUTH_START_PATH}?connectorId=fixture`,
+    ` ${CONNECTOR_OAUTH_START_PATH}?connectorId=fixture`,
   ])('refuses an untrusted authorization URL %#', (connectUrl) => {
     expect(read({ ...envelope, connectUrl })).toBeNull();
   });
@@ -101,6 +105,7 @@ describe('connector authorization request boundary', () => {
       '//fixture.invalid',
       '/\\fixture.invalid',
       'https://fixture.invalid',
+      '/\t/fixture.invalid',
       '/' + 'x'.repeat(512),
     ])
       expect(buildConnectHref(envelope.connectUrl, path)).toBe(envelope.connectUrl);

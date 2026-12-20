@@ -189,11 +189,23 @@ describe('continuing a shared conversation', () => {
     expect(screen.getByRole('link', { name: 'Start a new chat' })).toHaveAttribute('href', '/chat');
   });
 
-  it('says the share expired', async () => {
-    serve({ share: Response.json({ error: { code: 'SHARE_EXPIRED' } }, { status: 410 }) });
+  // An expired or revoked link answers exactly as a missing one, so a link a legal
+  // hold keeps cannot be told from one that was deleted.
+  it('says an expired share could not be found, as the server answers it', async () => {
+    serve({
+      share: Response.json(
+        { error: { code: 'NOT_FOUND', message: 'Not found' }, requestId: 'req-expired' },
+        { status: 404 },
+      ),
+    });
     render(<ContinueSharedSessionPage />);
 
-    expect(await screen.findByText('This shared conversation has expired.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('This shared conversation could not be found.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/has expired/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(calls('/api/chat/conversations', 'POST')).toHaveLength(0);
   });
 
   it('offers no retry for a share that does not exist', async () => {

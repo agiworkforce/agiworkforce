@@ -42,7 +42,14 @@ export const VSCODE_CLIENT_NAME = 'vscode-extension';
  */
 export const LARGE_CHAT_FILES_CAPABILITY = 'large-chat-files-v1';
 
-export const CLIENT_CAPABILITIES = [LARGE_CHAT_FILES_CAPABILITY] as const;
+/**
+ * This build may offer a paid plan, so a reply may name plans and carry an
+ * Upgrade action. A store build that sells nothing never sends it, and a
+ * request without it is told nothing about plans or upgrading.
+ */
+export const PLAN_UPGRADE_CAPABILITY = 'plan-upgrade-v1';
+
+export const CLIENT_CAPABILITIES = [LARGE_CHAT_FILES_CAPABILITY, PLAN_UPGRADE_CAPABILITY] as const;
 export type ClientCapability = (typeof CLIENT_CAPABILITIES)[number];
 
 export interface ClientBuild {

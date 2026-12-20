@@ -1002,6 +1002,26 @@ const cloudAgentRunExportSchema = z.object({
   updated_at: timestampSchema,
 });
 
+// Polling bookkeeping (poll counters, next poll time, interval, lifetime) is the
+// server's own scheduling and says nothing about the person, so it stays out.
+const mcpBackgroundTaskExportSchema = z.object({
+  id: z.string(),
+  organization_id: z.string().nullable(),
+  conversation_id: z.string().nullable(),
+  connector_id: z.string(),
+  tool_name: z.string(),
+  task_id: z.string(),
+  status: z.string(),
+  status_message: z.string().nullable(),
+  result_text: z.string().nullable(),
+  result_is_error: z.boolean(),
+  error_text: z.string().nullable(),
+  cancel_requested_at: nullableTimestampSchema,
+  delivered_at: nullableTimestampSchema,
+  created_at: timestampSchema,
+  updated_at: timestampSchema,
+});
+
 const cloudCodeSessionExportSchema = z.object({
   id: z.string(),
   organization_id: z.string().nullable(),
@@ -1993,6 +2013,18 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
           where user_id = $1
           order by created_at asc`,
     schema: cloudCodeEnvironmentExportSchema,
+    acrossWorkspaces: true,
+  },
+  {
+    section: 'mcp_background_tasks',
+    table: 'mcp_background_tasks',
+    sql: `select id, organization_id, conversation_id, connector_id, tool_name, task_id, status,
+                 status_message, result_text, result_is_error, error_text, cancel_requested_at,
+                 delivered_at, created_at, updated_at
+          from mcp_background_tasks
+          where user_id = $1
+          order by created_at asc`,
+    schema: mcpBackgroundTaskExportSchema,
     acrossWorkspaces: true,
   },
   {

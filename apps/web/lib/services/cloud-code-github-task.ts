@@ -12,9 +12,11 @@ import {
 } from '@/app/api/github/webhook/pr-diff-prompt';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import {
+  describeGitHubTokenFailure,
   getGitHubIssue,
   getGitHubPullRequestForTask,
   getInstallationAccessToken,
+  GitHubTemporarilyUnavailableError,
   githubActorCanWrite,
   listGitHubFailedChecks,
   postIssueComment,
@@ -28,11 +30,14 @@ import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   CloudCodeConflictError,
+  CloudCodeGithubAccessError,
+  CloudCodeGithubUnavailableError,
   CloudCodeLimitError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
   commitAndPushCloudCodeSession,
   createCloudCodeSession,
+  gitStepFailureSentence,
   openCloudCodeSessionPullRequest,
   readCloudCodeSessionChanges,
   type CloudCodeOwner,
@@ -86,15 +91,38 @@ const TASK_COPY = {
   failedUnavailable: 'Managed Code was not available to run it.',
   failedModel:
     "The model's provider may train on what it is sent, which the installing account does not allow.",
+  failedGitHubAccess: `GitHub did not give ${PRODUCT_NAMES.code} the access this task needs. The account that installed this GitHub App can review its access, or reconnect GitHub, to continue.`,
+  failedGitHubBusy: 'GitHub was not answering. Ask again in a few minutes.',
 } as const;
+
+const SECONDS_PER_MINUTE = 60;
+
+/** The busy sentence, with GitHub's wait when it asked for more than a minute. */
+function gitHubBusy(retryAfterSeconds: number | null): string {
+  const minutes = retryAfterSeconds ? Math.ceil(retryAfterSeconds / SECONDS_PER_MINUTE) : 0;
+  return minutes > 1
+    ? `GitHub was not answering. Ask again in about ${minutes} minutes.`
+    : TASK_COPY.failedGitHubBusy;
+}
 
 /**
  * A fixed sentence for each failure a reader can act on. Never the error's own
  * message: a session or turn error can carry an operator's kill-switch or
  * lockdown wording, a plan's session count or a provider's refusal, and this
- * thread may be public. The session link carries the detail to its owner.
+ * thread may be public. The session link carries the detail to its owner. A
+ * git step's sentence is the one exception, because the session service builds
+ * it only from fixed sentences and hands it out only for a git step error.
  */
 function userFacingFailure(error: unknown): string | null {
+  if (error instanceof CloudCodeGithubAccessError) return TASK_COPY.failedGitHubAccess;
+  if (
+    error instanceof CloudCodeGithubUnavailableError ||
+    error instanceof GitHubTemporarilyUnavailableError
+  ) {
+    return gitHubBusy(error.retryAfterSeconds);
+  }
+  const gitStep = gitStepFailureSentence(error);
+  if (gitStep) return gitStep;
   if (error instanceof CloudCodeLimitError) return TASK_COPY.failedLimit;
   if (error instanceof CloudCodeConflictError) return TASK_COPY.failedBusy;
   if (error instanceof CloudCodeValidationError) return TASK_COPY.failedRequest;
@@ -262,7 +290,36 @@ export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise
     return;
   }
 
-  const token = await getInstallationAccessToken(request.installationId);
+  // Every reply needs this token, so a task that cannot have one ends unanswered.
+  let token: string;
+  try {
+    token = await getInstallationAccessToken(request.installationId);
+  } catch (error) {
+    const failure = describeGitHubTokenFailure(error, request.repo, 'write');
+    if (!failure) throw error;
+    const context = {
+      installationId: request.installationId,
+      owner: request.owner,
+      repo: request.repo,
+      failure: failure.kind,
+    };
+    if (failure.kind === 'temporary') {
+      logger.warn(
+        {
+          ...context,
+          status: failure.error.status,
+          retryAfterSeconds: failure.error.retryAfterSeconds,
+        },
+        '[code-task] GitHub could not answer for the installation token; task skipped',
+      );
+    } else {
+      logger.info(
+        { ...context, reason: failure.refusal.reason },
+        '[code-task] GitHub refused the installation token; task skipped',
+      );
+    }
+    return;
+  }
   if (!(await githubActorCanWrite(token, request.owner, request.repo, request.commenterLogin))) {
     logger.info(
       { installationId: request.installationId, owner: request.owner, repo: request.repo },

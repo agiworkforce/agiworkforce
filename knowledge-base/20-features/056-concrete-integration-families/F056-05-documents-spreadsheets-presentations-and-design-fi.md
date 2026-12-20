@@ -37,11 +37,11 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Canva offers read_design and edit_design; Figma offers get_design_context, get_screenshot, get_metadata, search_design_system and create/generate tools; Notion pages are covered in F056-06. OneDrive and SharePoint read Office files. Separately, the chat can create Office files itself with create_office_file. [code] (apps/web/lib/connectors/directory/sources/first-party.json; apps/web/lib/connectors/catalog.ts:187-188; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:239)
+**What it does.** Canva offers read_design and edit_design; Figma offers get_design_context, get_screenshot, get_metadata, search_design_system and create/generate tools; Notion pages are covered in F056-06. OneDrive and SharePoint read Office files. Separately, the chat can create Office files itself with create_office_file. [code] (apps/web/lib/connectors/directory/sources/first-party.json; apps/web/lib/connectors/catalog.ts:187-188; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:326)
 
 **Why it exists.** Leaders let the assistant work in documents and design tools. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]
 
-**Who uses it.** Paid-plan users with design or document accounts.
+**Who uses it.** Cloud-plan users, Free included, with design or document accounts.
 
 **Problems it solves**
 
@@ -59,16 +59,16 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings 'Connectors' and the connector directory; Canva is selectable now, Figma shows 'Coming soon'. [code] (connector-release.ts:16-30; apps/web/features/connectors/lib/connector-release-lock.ts:19-24)
+- Web: Settings 'Connectors' and the connector directory; Canva is selectable now, Figma shows 'Coming soon'. [code] (connector-release.ts:22-40; apps/web/features/connectors/lib/connector-release-lock.ts:19-24)
 - Desktop: hosted web app. [doc: AGENTS.md section 5]
-- Mobile: Settings 'Connectors'; chat shows tool steps in the activity timeline. [code] (apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx; apps/mobile/src/features/settings/cloud-connectors/index.tsx:156)
-- CLI, VS Code: account connectors only. [code] (apps/cli/src/claude_parity.rs:2772)
+- Mobile: Settings 'Connectors'; chat shows tool steps in the activity timeline. [code] (apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx; apps/mobile/src/features/settings/cloud-connectors/index.tsx:161)
+- CLI, VS Code: account connectors only. [code] (apps/cli/src/claude_parity.rs:2786-2795, availability())
 - Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)
 
 **Before you start**
 
-- Signed in, paid plan, Cloud mode.
-- Canva released; Figma, google-sheets, onedrive, sharepoint are not. [code] (connector-release.ts:16-30)
+- Signed in, a cloud plan (Free included), Cloud mode.
+- Canva released; Figma, google-sheets, onedrive, sharepoint are not. [code] (connector-release.ts:22-40)
 - Figma needs a pre-registered app and descriptor. [doc: docs/development/connectors-setup.md]
 
 **Screens and controls**
@@ -98,25 +98,25 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Canva and Figma entries exist in the directory with tool names; the ceilings admit Canva design read and write scopes and Figma read and dev-resource scopes. [code] (first-party.json; connector-scopes.ts:184-199)
-- Canva is in the released list, so it can be connected and used in ordinary account chat once its credentials exist. [code] (connector-release.ts:18)
+- Canva is in the released list, so it can be connected and used in ordinary account chat once its credentials exist. [code] (connector-release.ts:24)
 - OneDrive and SharePoint Graph adapters read Word, Excel and PowerPoint. [doc: docs/development/connectors-setup.md]
-- create_office_file lets the chat create a new Office file in the conversation; this is not editing a connected account's file. [code] (tool-metadata.ts:239)
+- create_office_file lets the chat create a new Office file in the conversation; this is not editing a connected account's file. [code] (tool-metadata.ts:326)
 
 **Incomplete**
 
 - No Google Docs, Google Sheets or Google Slides tool exists; google-sheets has a catalog record and ceiling but no directory entry or documented descriptor, and no Docs or Slides record exists. [code] (catalog.ts:174; connector-scopes.ts:54-57; first-party.json)
 - Microsoft 365 MCP scopes are read-only organization data. [code] (connector-scopes.ts:76-83)
-- Canva and Figma tools have no declared metadata, so all calls ask. [code] (tool-metadata.ts:863-883)
+- Canva and Figma tools have no declared metadata, so all calls ask. [code] (tool-metadata.ts:1010-1032)
 
 **Present but disconnected or switched off**
 
-- figma, google-sheets, onedrive, sharepoint, microsoft-365 not released. [code] (connector-release.ts:16-30)
+- figma, google-sheets, onedrive, sharepoint, microsoft-365 not released. [code] (connector-release.ts:22-40)
 - Figma needs a pre-registered client. [code] (mcp-endpoints.ts:96-100)
 
 **Not available**
 
 - Brief says web, desktop, mobile and Chrome 'done' for document, spreadsheet and presentation editing; the code shows no such connector tools. [inferred]
-- Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779)
+- Local and own-key modes. [code] (claude_parity.rs:2789-2792, availability())
 
 ## 4. Required behaviour
 
@@ -170,8 +170,8 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Person names the design or document in chat; turn goes to our servers. | device | route.ts:792-800 |
-| Server checks release and plan; Canva tools are built from the vendor server's runtime tool list. | our servers | catalog.ts:Canva record; user-connector-tools.ts:2536-2565 |
-| Gate asks; person approves. | device and our servers | tool-metadata.ts:876-883 |
+| Server checks release and plan; Canva tools are built from the vendor server's runtime tool list. | our servers | catalog.ts:Canva record; user-connector-tools.ts:2737-2770 |
+| Gate asks; person approves. | device and our servers | tool-metadata.ts:1025-1032 |
 | Our server calls the vendor's MCP server (Canva, Figma) with the token. | outside service | mcp-endpoints.ts |
 | Result and step reach the person in the timeline. | device | ToolTimeline.tsx |
 
@@ -190,12 +190,12 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | Canva design and asset scopes; Figma file, project, comment and dev-resource scopes. [code] (connector-scopes.ts:184-199) |
-| Subscription | Paid plans. [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code. |
 | Feature flags | Release state; kill switch; workspace policy; per-chat switch. |
 | Model compatibility | Tool support required. |
 | Provider restrictions | none found in the code for these connectors. |
-| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2775-2779) |
+| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2789-2792, availability()) |
 
 ## 8. States and edge cases
 
@@ -220,7 +220,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Canva read and edit**
-  1. Connect Canva on a paid account.
+  1. Connect Canva on a cloud account (Free or paid).
   2. Ask to read then rename a design.
   - Expected: Read shows; edit asks first; design changes.
 - **Figma context**
@@ -251,10 +251,10 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **No Google Docs, Sheets or Slides editing connector exists, and no Word editing beyond file read.** Affects: All apps. Evidence: catalog.ts:174; first-party.json. Work needed: Decide and build.
-- **Figma not released and not set up.** Affects: All apps. Evidence: connector-release.ts:16-30; mcp-endpoints.ts:96-100. Work needed: Owner setup and release.
-- **Design tools ask for approval because no metadata is declared.** Affects: All apps. Evidence: tool-metadata.ts:863-883. Work needed: Declare reads.
+- **Figma not released and not set up.** Affects: All apps. Evidence: connector-release.ts:22-40; mcp-endpoints.ts:96-100. Work needed: Owner setup and release.
+- **Design tools ask for approval because no metadata is declared.** Affects: All apps. Evidence: tool-metadata.ts:1010-1032. Work needed: Declare reads.
 - **Brief 'done' for web, desktop, mobile, Chrome is not supported.** Affects: Brief accuracy. Evidence: first-party.json; catalog.ts. Work needed: Re-audit and correct.
-- **CLI and VS Code design-to-code 'done' unverified.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772. Work needed: Verify.
+- **CLI and VS Code design-to-code 'done' unverified.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2786-2795, availability(). Work needed: Verify.
 
 **Depends on**
 

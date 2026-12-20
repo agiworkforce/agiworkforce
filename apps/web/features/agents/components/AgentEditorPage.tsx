@@ -38,7 +38,11 @@ import {
   agentAudienceLabel,
   agentThreadHref,
 } from '../lib/agent-display';
-import { useAgentRosterStore } from '../stores/agent-roster-store';
+import {
+  currentRosterAccount,
+  useAgentRosterStore,
+  useRosterAccount,
+} from '../stores/agent-roster-store';
 import { NEW_AGENT_DRAFT, draftFromAgent, draftProblem, draftsEqual } from '../lib/agent-draft';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentConfigForm, type AgentChoice, type AgentChoiceList } from './AgentConfigForm';
@@ -135,13 +139,35 @@ function useSkillChoices(): AgentChoiceList {
   return { ...state, retry: () => setAttempt((value) => value + 1) };
 }
 
-export function AgentEditorPage({
-  agentId,
-  api = agentsApi,
-}: {
+interface AgentEditorProps {
   agentId: string | null;
   api?: AgentsApi;
-}) {
+}
+
+/**
+ * Mounts the editor afresh for each roster account, so a reset drops the
+ * previous account's agent and unsaved draft, and every reply the editor
+ * accepts is bound to the account it was asked for.
+ */
+export function AgentEditorPage(props: AgentEditorProps) {
+  const { api = agentsApi } = props;
+  const account = useRosterAccount();
+  useEffect(() => {
+    if (useAgentRosterStore.getState().loadedAt === 0) {
+      useAgentRosterStore
+        .getState()
+        .refresh(api)
+        .catch(() => undefined);
+    }
+  }, [api]);
+  return <AgentEditor key={account} account={account} {...props} />;
+}
+
+function AgentEditor({
+  agentId,
+  api = agentsApi,
+  account,
+}: AgentEditorProps & { account: number }) {
   const router = useRouter();
   const [load, setLoad] = useState<LoadState>(
     agentId ? { status: 'loading' } : { status: 'ready', agent: null },
@@ -152,14 +178,6 @@ export function AgentEditorPage({
   const [saving, setSaving] = useState(false);
   const [environment, setEnvironment] = useState<AgentEnvironment>('cloud');
   const computerAvailable = useAgentRosterStore((state) => state.cloudComputerAvailable);
-  useEffect(() => {
-    if (useAgentRosterStore.getState().loadedAt === 0) {
-      useAgentRosterStore
-        .getState()
-        .refresh(api)
-        .catch(() => undefined);
-    }
-  }, [api]);
   const [formError, setFormError] = useState<string | null>(null);
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -208,18 +226,30 @@ export function AgentEditorPage({
     onDiscard: resetDraft,
   });
 
-  const acceptAgent = useCallback((next: ManagedCloudAgent) => {
-    useAgentRosterStore.getState().upsert(next);
-    const config = draftFromAgent(next);
-    setLoad({ status: 'ready', agent: next });
-    setDraft(config);
-    setSaved(config);
-  }, []);
+  const accountHolds = useCallback(() => currentRosterAccount() === account, [account]);
 
-  const acceptAgentState = useCallback((next: ManagedCloudAgent) => {
-    useAgentRosterStore.getState().upsert(next);
-    setLoad({ status: 'ready', agent: next });
-  }, []);
+  /** False, and nothing is written, when the reply answers an account that is no longer signed in. */
+  const acceptAgent = useCallback(
+    (next: ManagedCloudAgent): boolean => {
+      if (!accountHolds()) return false;
+      useAgentRosterStore.getState().upsert(next);
+      const config = draftFromAgent(next);
+      setLoad({ status: 'ready', agent: next });
+      setDraft(config);
+      setSaved(config);
+      return true;
+    },
+    [accountHolds],
+  );
+
+  const acceptAgentState = useCallback(
+    (next: ManagedCloudAgent) => {
+      if (!accountHolds()) return;
+      useAgentRosterStore.getState().upsert(next);
+      setLoad({ status: 'ready', agent: next });
+    },
+    [accountHolds],
+  );
 
   const acceptVisibility = useCallback((agentId: string, visibility: AgentVisibility) => {
     setLoad((current) =>
@@ -241,13 +271,13 @@ export function AgentEditorPage({
     setSaving(true);
     try {
       if (agent) {
-        acceptAgent(await api.update(agent.id, draft));
-        toast.success('Draft saved.');
+        if (acceptAgent(await api.update(agent.id, draft))) toast.success('Draft saved.');
       } else {
         const created = await api.create({ ...draft, environment });
-        acceptAgent(created);
-        toast.success(`Created ${created.name}.`);
-        router.replace(agentEditHref(created.id));
+        if (acceptAgent(created)) {
+          toast.success(`Created ${created.name}.`);
+          router.replace(agentEditHref(created.id));
+        }
       }
     } catch (reason) {
       setFormError(toUserMessage(reason, 'The agent could not be saved.'));
@@ -460,6 +490,7 @@ export function AgentEditorPage({
                   agent={agent}
                   onAgentChange={acceptAgentState}
                   onDeleted={() => {
+                    if (!accountHolds()) return;
                     const roster = useAgentRosterStore.getState();
                     const threadId =
                       agent.threadConversationId ??

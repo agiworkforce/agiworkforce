@@ -200,11 +200,13 @@ describe('capability preamble', () => {
       definition.function.parameters.properties.format as { enum: readonly string[] }
     ).enum;
 
+    // chat.system@6 names its formats in frozen text; the pinned version
+    // renders them from the tool schema, which is what customers are served.
     const preamble = buildCapabilityPreamble({
       servingModel: null,
-      ...V6,
+      promptSelection: { variants: { 'chat.system': CHAT_SYSTEM_PROMPT_PINNED_VERSION } },
       surface: 'web',
-      tools: [{ type: 'function', function: { name: 'create_office_file' } }],
+      tools: [definition],
     });
     const officeLine = (preamble ?? '')
       .split('\n')

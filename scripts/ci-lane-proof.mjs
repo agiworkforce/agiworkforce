@@ -37,6 +37,7 @@ export const PROOF_PRINCIPAL = 'agi-ci-proof-owner';
 export const ALLOWED_SIGNERS_FILE = '.github/ci-proof-allowed-signers';
 export const PROOF_WORKFLOW = 'ci.yml';
 const PROOF_VERSION = 1;
+export const PROOF_RUNNER_PATH = 'scripts/ci-lane-proof.mjs';
 
 export function proofLanes() {
   return CI_LANES[PROOF_WORKFLOW].filter((lane) => lane.laptopProof);
@@ -79,6 +80,10 @@ export function laneInputDigest(lane, workflow, tree) {
 export function computeLaneKey({ lane, workflow = PROOF_WORKFLOW, tree, workflowText, tools }) {
   const lockfile = tree.find((entry) => entry.path === 'pnpm-lock.yaml');
   if (!lockfile) throw new Error('The tree has no pnpm-lock.yaml');
+  // The runner decides which steps a proof ran, so a proof made by one version
+  // of it is not a proof for another.
+  const runner = tree.find((entry) => entry.path === PROOF_RUNNER_PATH);
+  if (!runner) throw new Error(`The tree has no ${PROOF_RUNNER_PATH}`);
   if (!tools?.node || !tools?.pnpm) throw new Error('Tool versions are required');
   return createHash('sha256')
     .update(
@@ -91,6 +96,7 @@ export function computeLaneKey({ lane, workflow = PROOF_WORKFLOW, tree, workflow
           matrix: laneMatrix(lane),
         },
         lockfile: lockfile.blob,
+        runner: runner.blob,
         tools: { node: tools.node, pnpm: tools.pnpm },
       }),
     )
@@ -306,11 +312,45 @@ function substitute(value, matrix) {
   });
 }
 
+// One matrix value compared with a quoted string or a whole number.
+const MATRIX_EQUALS = /^matrix\.(\w+) == (?:'([^']*)'|(0|[1-9]\d*))$/;
+const WHOLE_NUMBER = /^(?:0|[1-9]\d*)$/;
+const ASCII = /^[\x20-\x7e]*$/;
+
+// Reproduces Actions only where its rules are plain: two ASCII strings compare
+// ignoring case, and a whole number compares with a string of the same digits.
+// A key the entry lacks, a boolean or null value, and any other coercion
+// (`'01'`, `1.0`, a padded string) is refused rather than guessed, because a
+// clause read as false where Actions reads it as true would skip a step CI runs.
+function clauseHolds([, key, quoted, digits], matrix) {
+  if (!Object.hasOwn(matrix, key)) return undefined;
+  const value = matrix[key];
+  if (typeof value === 'string' && ASCII.test(value)) {
+    if (quoted !== undefined) {
+      return ASCII.test(quoted) ? value.toLowerCase() === quoted.toLowerCase() : undefined;
+    }
+    return WHOLE_NUMBER.test(value) ? value === digits : undefined;
+  }
+  if (Number.isSafeInteger(value) && value >= 0) {
+    const literal = quoted ?? digits;
+    return WHOLE_NUMBER.test(literal) ? String(value) === literal : undefined;
+  }
+  return undefined;
+}
+
 function stepRuns(condition, matrix) {
   if (condition === undefined) return true;
   if (condition === 'github.event.repository.private == true') return false;
-  const match = /^matrix\.(\w+) == '([^']*)'$/.exec(condition);
-  if (match) return String(matrix[match[1]]) === match[2];
+  // Only a conjunction of matrix comparisons is read; anything else, `||`,
+  // parentheses or a quoted `&&` included, leaves a clause that does not match.
+  const clauses = typeof condition === 'string' ? condition.split(' && ') : [];
+  const verdicts = clauses.map((clause) => {
+    const match = MATRIX_EQUALS.exec(clause);
+    return match ? clauseHolds(match, matrix) : undefined;
+  });
+  if (verdicts.length > 0 && verdicts.every((verdict) => typeof verdict === 'boolean')) {
+    return verdicts.every(Boolean);
+  }
   throw new Error(`The proof runner cannot evaluate the condition ${condition}`);
 }
 

@@ -63,7 +63,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Charts in answers render interactively (hover/tap values, legend).
 - **Code:** done. Evidence moved: apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1979; packages/ui/unified-chat/src/components/artifact-components/ChartCanvas.tsx:59 (quoted code not found in the file now)
-- **Where to find it:** Chat > ask for a chart (for example "Make a bar chart of ...") > click "Open artifact" on the chart card (labels found in the code)
+- **Where to find it:** Chat > ask for a chart (for example "Make a bar chart of ...") > click "Open artifact" on the chart card (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Ask the assistant for a chart with a few rows of numbers.
   2. When the chart card appears in the answer, click "Open artifact".
@@ -75,7 +75,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The data behind a chart can be inspected (values on hover, source table/JSON view or download).
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx:251; packages/ui/unified-chat/src/components/artifact-components/ChartCanvas.tsx:255
-- **Where to find it:** Chat > open a chart artifact ("Open artifact") > under the chart click "View chart data" (labels found in the code)
+- **Where to find it:** Chat > open a chart artifact ("Open artifact") > under the chart click "View chart data" (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open a chart as in S22.08.
   2. Under the chart, click "View chart data" to expand a table of the values.
@@ -89,7 +89,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** partial. Evidence present: apps/web/lib/maps/map-tile-provider.ts:93
 - **Known to be unfinished:** owner: choose a map tile provider and set AGI_MAP_TILE_URL_TEMPLATE (apps/web/lib/maps/map-tile-provider.ts:93); live-check a map renders on web and in Electron (CSP img-src allows the tile host)
 - **Needs:** production-state
-- **Where to find it:** Chat > ask for several places to be shown on a map > a card titled "Map" appears in the answer (labels found in the code)
+- **Where to find it:** Chat > ask for several places to be shown on a map > a card titled "Map" appears in the answer (path not confirmed in the code; trust the screen)
 - **Needs:** a web search or place tool that returns coordinates
 - **Steps:**
   1. Ask for several real places, for example "Show me 3 coffee shops in <city> on a map".

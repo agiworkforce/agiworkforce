@@ -7,6 +7,7 @@ import { createError } from '@agiworkforce/utils';
 
 import { logger } from '@/lib/logger';
 import { recordAuditEvent, type AuditEventDetail } from '@/lib/security-audit';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
 import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-family';
 import {
@@ -26,6 +27,21 @@ import {
 import { identitySecurityEventSpec, type IdentitySecurityEventKey } from './catalogue';
 
 export * from './catalogue';
+
+/**
+ * identity_risk_observations and account_compromise_responses grant app_rls a
+ * SELECT policy only (0255): their rows are written on the service connection,
+ * whatever handle the caller holds. Every write is bound by
+ * `user_id = input.userId`. Callers take that id from their authenticated
+ * principal, from a row their own authority already resolved (a SCIM link, a
+ * staff recovery ticket, an undo token), or, for the unauthenticated recovery
+ * form, from the profile its submitted email matches; none passes a raw id
+ * from a request field. On a user-scoped handle an INSERT there raises and an
+ * UPDATE matches no row.
+ */
+function identityLedger(): DatabaseAdapter {
+  return getNeonDb();
+}
 
 /** Where a person goes when they think the account is not theirs any more. */
 export const ACCOUNT_COMPROMISE_SUPPORT_PATH = '/support';
@@ -57,7 +73,7 @@ export async function emitIdentitySecurityEvent(
 ): Promise<RiskAssessment> {
   const spec = identitySecurityEventSpec(input.event);
 
-  const assessment = await recordIdentityObservation(db, {
+  const assessment = await recordIdentityObservation(identityLedger(), {
     userId: input.userId,
     eventKey: input.event,
     outcome: input.outcome ?? 'success',
@@ -138,7 +154,8 @@ export async function respondToAccountCompromise(
   identity: IdentitySessionOperations,
   input: CompromiseResponseInput,
 ): Promise<CompromiseResponse> {
-  const opened = await db.query<{ id: string }>(
+  const ledger = identityLedger();
+  const opened = await ledger.query<{ id: string }>(
     `insert into public.account_compromise_responses (user_id, trigger)
      values ($1, $2)
      returning id`,
@@ -172,7 +189,7 @@ export async function respondToAccountCompromise(
   // mints a new session straight back.
   const deviceCredentialsRevoked = await revokeEveryDeviceRefreshCredential(db, input.userId);
 
-  const updated = await db.query(
+  const updated = await ledger.query(
     `update public.account_compromise_responses
         set sessions_revoked = $3, sessions_failed = $4
       where id = $1 and user_id = $2
@@ -454,7 +471,7 @@ export async function resolveCompromiseResponse(
     return refuse('other_sessions_ended', sessionsEnded);
   }
 
-  const cleared = await db.query<{
+  const cleared = await identityLedger().query<{
     id: string;
     resolved_at: string | Date;
     password_reset_required: boolean;

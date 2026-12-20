@@ -95,6 +95,7 @@ interface TestScope {
   templateId?: string | null;
   explicitCredential?: { envVar: string; value: string } | null;
   releaseByMs?: number;
+  provisionsCodeSession?: boolean;
 }
 
 function scope(conversationId: string, userId = 'user-1', planTier = 'premium'): TestScope {
@@ -112,6 +113,8 @@ function scopeKey(value: TestScope): string {
   return `${value.tenantId}:${value.userId}:${resource}`;
 }
 
+// These cases create the session's sandbox, so they are the provisioning call:
+// every later call on a Code session only attaches to the sandbox it made.
 function codeScope(
   codeSessionId: string,
   networkAccess: 'none' | 'trusted' | 'full' = 'none',
@@ -123,8 +126,14 @@ function codeScope(
     resource: { kind: 'code_session', id: codeSessionId },
     networkAccess,
     planTier: 'premium',
+    provisionsCodeSession: true,
     ...extra,
   };
+}
+
+function attachedCodeScope(codeSessionId: string): TestScope {
+  const { provisionsCodeSession: _provisions, ...attached } = codeScope(codeSessionId, 'trusted');
+  return attached;
 }
 
 interface TestSession {
@@ -142,6 +151,10 @@ vi.mock('../session-store', async (importOriginal) => ({
   ...(await importOriginal<SessionStoreModule>()),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
   getE2BSession: vi.fn(async (value: TestScope) => sessions.get(scopeKey(value)) ?? null),
+  lookupE2BSession: vi.fn(async (value: TestScope) => {
+    const session = sessions.get(scopeKey(value));
+    return session ? { status: 'found', session } : { status: 'missing' };
+  }),
   saveE2BSession: vi.fn(async (value: TestScope, session: unknown) => {
     sessions.set(scopeKey(value), session as TestSession);
   }),
@@ -660,6 +673,161 @@ describe('getE2BExecutor, managed Code session', () => {
   });
 });
 
+describe('getE2BExecutor, a Code session whose sandbox is gone', () => {
+  beforeEach(() => {
+    sessions.clear();
+    vi.clearAllMocks();
+    sandboxCounter = 0;
+    listedSandboxes = [];
+  });
+
+  // The sandbox holds the session's clone and its commits. An empty sandbox put
+  // in its place answers every git step with "not a git repository", which read
+  // as git refusing the step and kept the session asking for another try.
+  it('refuses rather than creating an empty sandbox when the session has none', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-reclaimed'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['sandbox-ended']);
+    expect(create).not.toHaveBeenCalled();
+    expect(reserveSandboxComputeInterval).not.toHaveBeenCalled();
+    expect(sessions.has(scopeKey(attachedCodeScope('code-reclaimed')))).toBe(false);
+  });
+
+  it('refuses rather than replacing a sandbox the provider says is gone, and holds no compute', async () => {
+    sessions.set(scopeKey(attachedCodeScope('code-unreachable')), {
+      sandboxId: 'sbx-unreachable',
+      contexts: {},
+    });
+    // The SDK's answer to connecting a sandbox that no longer exists.
+    connect.mockRejectedValueOnce(
+      Object.assign(new Error('Paused sandbox sbx-unreachable not found'), {
+        name: 'SandboxNotFoundError',
+      }),
+    );
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-unreachable'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['sandbox-ended']);
+    expect(create).not.toHaveBeenCalled();
+    expect(releaseSandboxComputeReservation).toHaveBeenCalledTimes(
+      reserveSandboxComputeInterval.mock.calls.length,
+    );
+    expect(sessions.has(scopeKey(attachedCodeScope('code-unreachable')))).toBe(false);
+  });
+
+  it('keeps the sandbox and its mapping when the connection to it only failed', async () => {
+    sessions.set(scopeKey(attachedCodeScope('code-blip')), {
+      sandboxId: 'sbx-blip',
+      contexts: {},
+    });
+    connect.mockRejectedValueOnce(new Error('ECONNRESET'));
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-blip'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['provider-error']);
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(sessions.get(scopeKey(attachedCodeScope('code-blip')))?.sandboxId).toBe('sbx-blip');
+    expect(releaseSandboxComputeReservation).toHaveBeenCalledTimes(
+      reserveSandboxComputeInterval.mock.calls.length,
+    );
+  });
+
+  it('answers a mapping it cannot read as unavailable, not as a session whose sandbox ended', async () => {
+    const { lookupE2BSession } = await import('../session-store');
+    vi.mocked(lookupE2BSession).mockResolvedValueOnce({ status: 'unreadable' });
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-store-down'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['provider-error']);
+    expect(create).not.toHaveBeenCalled();
+    expect(reserveSandboxComputeInterval).not.toHaveBeenCalled();
+  });
+
+  // Settling a spent interval re-reads the mapping. A store that fails on that
+  // second read must not read as a gone sandbox: the mapping and sandbox exist.
+  it('answers a mapping it cannot read again after settling a spent interval as unavailable', async () => {
+    const rate = getSandboxComputeMicrousdPerSecond();
+    sessions.set(scopeKey(attachedCodeScope('code-reread-down')), {
+      sandboxId: 'sbx-reread-down',
+      contexts: {},
+      activeSinceMs: Date.now() - 290_000,
+      computeMicrousdPerSecond: rate,
+      computeReservation: { ...COMPUTE_RESERVATION, estimatedCostMicrousd: rate * 300 },
+    });
+    const { lookupE2BSession, getE2BSession } = await import('../session-store');
+    const lookup = vi.mocked(lookupE2BSession);
+    const get = vi.mocked(getE2BSession);
+    const lookupStore = lookup.getMockImplementation()!;
+    const getStore = get.getMockImplementation()!;
+    // The first read answers; every read after it fails, whichever reader asks.
+    let reads = 0;
+    lookup.mockImplementation(async (value) =>
+      ++reads > 1 ? { status: 'unreadable' } : lookupStore(value),
+    );
+    get.mockImplementation(async (value) => (++reads > 1 ? null : getStore(value)));
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    let executor: Awaited<ReturnType<typeof getE2BExecutor>>;
+    try {
+      executor = await getE2BExecutor(attachedCodeScope('code-reread-down'), (cause) =>
+        causes.push(cause),
+      );
+    } finally {
+      lookup.mockImplementation(lookupStore);
+      get.mockImplementation(getStore);
+    }
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['provider-error']);
+    expect(connect).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(sessions.get(scopeKey(attachedCodeScope('code-reread-down')))?.sandboxId).toBe(
+      'sbx-reread-down',
+    );
+    expect(releaseSandboxComputeReservation).toHaveBeenCalledTimes(
+      reserveSandboxComputeInterval.mock.calls.length,
+    );
+  });
+
+  it('still attaches to the sandbox the session made', async () => {
+    sessions.set(scopeKey(attachedCodeScope('code-live')), {
+      sandboxId: 'sbx-live',
+      contexts: {},
+    });
+    const { getE2BExecutor } = await import('../runtime');
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-live'));
+
+    expect(executor).not.toBeNull();
+    expect(connect).toHaveBeenCalledWith('sbx-live', expect.any(Object));
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
 describe('getE2BExecutor, harness credentials', () => {
   beforeEach(() => {
     sessions.clear();
@@ -1004,6 +1172,54 @@ describe('getE2BExecutor, egress allowlist', () => {
     expect(createOptions.network?.allowOut).toEqual(['app.agiworkforce.test']);
   });
 
+  it('reads a file only when it is regular, and never past the cap', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor(scope('conv-bounded-read'));
+    const instance = (await (create.mock.results[0] as { value: Promise<unknown> }).value) as {
+      files: Record<string, unknown>;
+    };
+    const signal = new AbortController().signal;
+    const streamOf = (bytes: number) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(bytes).fill(1));
+          controller.close();
+        },
+      });
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 4, mode: 0o100644 }));
+    instance.files['read'] = vi.fn(async () => streamOf(4));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: true,
+      bytes: new Uint8Array(4).fill(1),
+    });
+    // A FIFO's mode carries its own type bits.
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 0, mode: 0o010644 }));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: false,
+      reason: 'not_regular',
+    });
+    // The size said small; the bytes that arrive are not.
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 2, mode: 0o100644 }));
+    instance.files['read'] = vi.fn(async () => streamOf(64));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: false,
+      reason: 'too_large',
+    });
+  });
+
+  it('gives an isolated sandbox no egress at all, not even the proxy host', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    await getE2BExecutor({ ...codeScope('code-isolated', 'none'), isolated: true });
+
+    const createOptions = (create.mock.calls[0] as unknown[])[0] as {
+      network?: { allowOut: string[] };
+      allowInternetAccess?: boolean;
+      envs?: Record<string, string>;
+    };
+    expect(createOptions.allowInternetAccess).toBe(false);
+    expect(createOptions.network).toBeUndefined();
+  });
+
   it('persists extra hosts so a later resumed call still enforces them', async () => {
     const { getE2BExecutor } = await import('../runtime');
     await getE2BExecutor({
@@ -1212,6 +1428,44 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(staticKill).not.toHaveBeenCalledWith('sbx-warm');
     expect(executor).not.toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('never frees a slot for an isolated sandbox: it is refused instead', async () => {
+    listedSandboxes = [
+      ...liveSandboxesFor('user-script', getPlanMaxSandboxes('premium') - 1, 'running'),
+      {
+        metadata: { userId: 'user-script', codeSessionId: 'session-cold' },
+        sandboxId: 'sbx-session',
+        startedAt: new Date(1),
+        state: 'paused',
+      },
+    ];
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor({
+      ...runScope('script-1', 'user-script'),
+      networkAccess: 'none',
+      isolated: true,
+      isolatedLifetimeMs: 150_000,
+    });
+    expect(executor).toBeNull();
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('gives an isolated sandbox a short life that ends in a kill, not a pause', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    await getE2BExecutor({
+      ...runScope('script-2'),
+      networkAccess: 'none',
+      isolated: true,
+      isolatedLifetimeMs: 150_000,
+    });
+    const createOptions = (create.mock.calls[0] as unknown[])[0] as {
+      timeoutMs: number;
+      lifecycle: { onTimeout: string };
+    };
+    expect(createOptions.timeoutMs).toBeLessThanOrEqual(150_000);
+    expect(createOptions.lifecycle.onTimeout).toBe('kill');
   });
 
   it('never frees a slot by killing the paused agent home, even when it is the coldest', async () => {
@@ -2087,6 +2341,21 @@ describe('getE2BExecutor, one hold per admitted sandbox lifetime', () => {
       userId: 'user-started',
       reservation: COMPUTE_RESERVATION,
     });
+  });
+
+  it('kills, not pauses, an isolated sandbox whose start cannot be recorded', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    markSandboxComputeStarted.mockRejectedValueOnce(new Error('ledger down'));
+    await expect(
+      getE2BExecutor({
+        ...runScope('script-unrecorded', 'user-script-unrecorded'),
+        networkAccess: 'none',
+        isolated: true,
+        isolatedLifetimeMs: 150_000,
+      } as never),
+    ).resolves.toBeNull();
+    expect(staticKill).toHaveBeenCalledWith('sbx-' + sandboxCounter);
+    expect(staticPause).not.toHaveBeenCalled();
   });
 
   it('refuses the executor, pauses the sandbox and releases its hold when the start cannot be recorded', async () => {

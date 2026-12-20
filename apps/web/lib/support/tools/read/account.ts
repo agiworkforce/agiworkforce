@@ -99,7 +99,7 @@ export const usageLimitsTool: SupportToolDefinition<NoInput> = {
   name: 'usage.limits',
   kind: 'read',
   description:
-    "The customer's usage meters as percentages of their plan's allowance (period, session, weekly, flagship weekly), when each resets, and whether any usage remains. Use for 'I hit a limit' questions.",
+    "The customer's usage meters as percentages of their plan's allowance (period, session, weekly, flagship weekly), when each resets, and whether any usage remains. When the Free program has stopped turns for now (a paused feature, the shared daily budget, a closed cohort), it gives the stop's reason, the sentence the product shows for it and when it lifts: that is a program stop, not a limit the customer reached. Use for 'I hit a limit' questions.",
   input: NoInputSchema,
   needsAccount: true,
   async run(context: SupportToolContext): Promise<SupportToolOutcome> {
@@ -125,6 +125,23 @@ export const usageLimitsTool: SupportToolDefinition<NoInput> = {
           ]
         : [],
     );
+    // A Free program stop closes the composer while the customer's own meters have room, so it
+    // is reported as what it is; calling it a plan limit would tell them they used an allowance.
+    const stop = summary.program_stop;
+    if (stop) {
+      return {
+        status: 'succeeded',
+        summary:
+          'Read the usage meters: the Free program has stopped turns for now; the customer has not reached a limit of their own.',
+        findings: {
+          has_usage_remaining: false,
+          stop_reason: stop.reason,
+          stop_message: stop.message,
+          stop_lifts_at: isoOrNull(stop.resets_at),
+          meters,
+        },
+      };
+    }
     return {
       status: 'succeeded',
       summary: summary.has_usage_remaining

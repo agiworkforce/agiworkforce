@@ -7,6 +7,8 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import {
+  GitHubTemporarilyUnavailableError,
+  gitHubTemporaryFailureError,
   isGitHubAppConfigured,
   isGitHubInstallationLinkingAvailable,
   listInstallationRepositories,
@@ -102,6 +104,7 @@ function installationFailure(err: unknown): InstallationFailure {
   if (
     err instanceof Error &&
     (err.name === 'GitHubInstallationAccessError' ||
+      err.name === 'GitHubInstallationNotLinkedError' ||
       err.name === 'GitHubInstallationUnverifiedError')
   ) {
     return 'reauthorize';
@@ -125,12 +128,23 @@ function repositoryResponse(input: {
   });
 }
 
+function longerWait(
+  current: GitHubTemporarilyUnavailableError | null,
+  next: GitHubTemporarilyUnavailableError,
+): GitHubTemporarilyUnavailableError {
+  return current && (current.retryAfterSeconds ?? 0) >= (next.retryAfterSeconds ?? 0)
+    ? current
+    : next;
+}
+
+/** `outage` is never cached: a catalogue every installation failed is not written. */
 async function loadCatalogue(
   installations: (LinkedInstallation & { verifiedRepositories: string[] | null })[],
-): Promise<RepositoryCatalogue> {
+): Promise<{ catalogue: RepositoryCatalogue; outage: GitHubTemporarilyUnavailableError | null }> {
   const repositories: GitHubInstallationRepository[] = [];
   const unreachable: LinkedInstallation[] = [];
   const failures: InstallationFailure[] = [];
+  let outage: GitHubTemporarilyUnavailableError | null = null;
   let truncated = false;
 
   for (const installation of installations) {
@@ -156,10 +170,14 @@ async function loadCatalogue(
         accountLogin: installation.accountLogin,
       });
       failures.push(installationFailure(err));
+      if (err instanceof GitHubTemporarilyUnavailableError) outage = longerWait(outage, err);
     }
   }
 
-  return { repositories: repositories.sort(byFullName), truncated, unreachable, failures };
+  return {
+    catalogue: { repositories: repositories.sort(byFullName), truncated, unreachable, failures },
+    outage,
+  };
 }
 
 async function handleList(request: NextRequest) {
@@ -240,8 +258,8 @@ async function handleList(request: NextRequest) {
   }
 
   const cached = await readCachedCatalogue(userId);
-  const catalogue = cached
-    ? { ...cached, failures: cached.failures ?? [] }
+  const { catalogue, outage } = cached
+    ? { catalogue: { ...cached, failures: cached.failures ?? [] }, outage: null }
     : await loadCatalogue(installations);
   const everyInstallationFailed =
     catalogue.repositories.length === 0 && catalogue.unreachable.length === installations.length;
@@ -260,7 +278,9 @@ async function handleList(request: NextRequest) {
         status: 'reauthorization-required',
       });
     }
-    throw createError.serviceUnavailable('GitHub did not answer with your repositories');
+    throw outage
+      ? gitHubTemporaryFailureError(outage)
+      : createError.serviceUnavailable('GitHub did not answer with your repositories');
   }
 
   const visible = catalogue.repositories.filter((repository) => matchesSearch(repository, search));

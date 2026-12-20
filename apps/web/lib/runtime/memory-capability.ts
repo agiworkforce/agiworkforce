@@ -15,6 +15,14 @@ const ALL_DISABLED: CapabilityFlags = { memory: false };
 let cached: Promise<CapabilityFlags> | null = null;
 const listeners = new Set<() => void>();
 
+function isAbortError(error: unknown): boolean {
+  return (error as { name?: unknown } | null)?.name === 'AbortError';
+}
+
+function notifyListeners(): void {
+  for (const listener of [...listeners]) listener();
+}
+
 function capabilityFlags(): Promise<CapabilityFlags> {
   if (!cached) {
     const pending: Promise<CapabilityFlags> = fetchPreferenceNamespace<CapabilityFlags>(
@@ -22,10 +30,12 @@ function capabilityFlags(): Promise<CapabilityFlags> {
       ALL_DISABLED,
     )
       .then((settings) => ({ memory: settings.memory === true }))
-      .catch(() => {
+      .catch((error: unknown) => {
         // A read that failed is not an answer. Caching it would keep every later
         // caller on the disabled fallback for the life of the tab.
         if (cached === pending) cached = null;
+        // Aborted because the account changed: the next account's answer is still to come.
+        if (isAbortError(error)) notifyListeners();
         return ALL_DISABLED;
       });
     cached = pending;
@@ -39,7 +49,7 @@ export function isMemoryCapabilityEnabled(): Promise<boolean> {
 
 export function resetMemoryCapabilityCache(): void {
   cached = null;
-  for (const listener of [...listeners]) listener();
+  notifyListeners();
 }
 
 function onPreferenceNamespaceSaved(event: Event): void {

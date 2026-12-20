@@ -7,6 +7,7 @@ import {
   resolveFastModeAvailability,
 } from '@agiworkforce/types';
 import { useFastModeAllowanceStore } from '@shared/stores/fast-mode-allowance-store';
+import { useBillingStore } from '@shared/stores/web-auth-store';
 
 const BILLING_OVERAGE_PATH = '/api/billing/overage';
 
@@ -20,7 +21,11 @@ export function useFastModeAvailability(
   paidPlan: boolean | null,
   workspaceBlocks: boolean,
 ): FastModeAvailability {
-  const [creditsOn, setCreditsOn] = useState<boolean | null>(null);
+  const accountId = useBillingStore((state) => state.user?.id ?? null);
+  const [credits, setCredits] = useState<{
+    accountId: string | null;
+    enabled: boolean | null;
+  } | null>(null);
   const setFastAllowed = useFastModeAllowanceStore((state) => state.setAllowed);
   const checkCredits = fastModeNeedsUsageCreditsCheck({ offersFast, paidPlan, workspaceBlocks });
 
@@ -31,15 +36,18 @@ export function useFastModeAvailability(
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const body = (await response.json()) as { enabled?: unknown };
-        if (!cancelled) setCreditsOn(body.enabled === true);
+        if (!cancelled) setCredits({ accountId, enabled: body.enabled === true });
       })
       .catch(() => {
-        if (!cancelled) setCreditsOn(null);
+        if (!cancelled) setCredits({ accountId, enabled: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [checkCredits]);
+  }, [checkCredits, accountId]);
+
+  // An answer given for another account is no answer for this one.
+  const creditsOn = credits?.accountId === accountId ? credits.enabled : null;
 
   const { allowed, block } = resolveFastModeAvailability({
     offersFast,

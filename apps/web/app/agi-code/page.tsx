@@ -27,9 +27,8 @@ export default function AgiCodePage() {
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
         <FlagshipHero
-          eyebrow="Code · for developers"
-          titleLines={['Your terminal.', 'Your editor.', 'One agent.']}
-          em="One agent."
+          eyebrow="Code for developers"
+          titleLines={['One agent for your terminal and your editor.']}
           ctas={[
             { href: '/cli', label: 'See the CLI' },
             { href: '/vscode-extension', label: 'See the VS Code extension' },
@@ -38,9 +37,8 @@ export default function AgiCodePage() {
         />
 
         <SurfaceIndex
-          eyebrow="The stack"
-          title="Two developer surfaces. One workflow."
-          lede="Work in the terminal or inside your editor. Same agent, same permission model. You can always see where your work runs."
+          title="Two developer surfaces with one workflow."
+          lede="Work in the terminal or inside your editor with the same agent and the same permission model. You can always see where your work runs."
           items={[
             {
               index: '01',
@@ -80,41 +78,34 @@ export default function AgiCodePage() {
         />
 
         <CapabilityGrid
-          eyebrow="Capabilities"
-          title="Built for the way agents actually work."
+          title="What the agent does."
           items={[
             {
-              meta: 'Sessions',
-              title: 'Resume & fork',
+              title: 'Resume and fork sessions',
               body: 'Pick a session back up where you left it, or run agi session fork to branch from a chosen turn without losing the original.',
               href: '/cli',
             },
             {
-              meta: 'Review',
               title: 'Code review',
               body: 'agi review reads your diff and returns severity-ranked findings with file and line references, before you commit.',
               href: '/cli',
             },
             {
-              meta: 'Safety',
               title: 'Sandboxed execution',
               body: 'Commands run inside an OS sandbox with network access denied by default; sensitive actions wait for your explicit approval.',
               href: '/cli',
             },
             {
-              meta: 'Extensibility',
-              title: 'Hooks & skills',
+              title: 'Hooks and skills',
               body: 'Run your own commands on agent lifecycle events, and package repeatable workflows as skills.',
               href: '/cli',
             },
             {
-              meta: 'Tools',
               title: 'MCP servers',
               body: 'Connect local MCP servers as stdio processes and call their tools mid-session, behind the same permission model.',
               href: '/apps',
             },
             {
-              meta: 'Privacy',
               title: 'Privacy modes',
               body: 'Set a privacy mode per project to pin the trust boundary. Local work stays local. Any other route is explicit and labeled.',
               href: '/local',
@@ -123,8 +114,8 @@ export default function AgiCodePage() {
         />
 
         <DevBand
-          eyebrow="Local-first"
-          title="Works offline. Routes on your rules."
+          id="agi-fl-dev-title-local-first"
+          title="Works offline and routes on your rules."
           body="Point the CLI at a supported local runtime and work entirely offline after setup. Bring your own provider keys when you want frontier models. The provider label is visible on every request. Nothing moves between modes silently."
           ctas={[
             { href: '/local', label: 'How Local mode works' },
@@ -133,17 +124,14 @@ export default function AgiCodePage() {
         />
 
         <RouteMap
-          eyebrow="Explore"
           title="Go deeper, surface by surface."
           routes={[
             {
-              meta: 'Terminal',
               title: 'CLI',
               body: 'The command-line coding surface, in detail.',
               href: '/cli',
             },
             {
-              meta: 'Editor',
               title: 'Code for VS Code',
               body: 'Editor-native chat, diffs, and reviews.',
               href: '/vscode-extension',
@@ -152,13 +140,12 @@ export default function AgiCodePage() {
         />
 
         <FinalCta
-          eyebrow="Code"
           title="Bring the agent to your repo."
           body={`Code for VS Code is available in preview from the Visual Studio Marketplace. Choose the route for every task: local models, your own keys, or Cloud, which is in public alpha and included with ${DEVELOPER_SURFACE_PLANS} on these two surfaces.`}
           ctas={[
             surfaceCta('vscode'),
             { href: '/cli', label: 'See the CLI' },
-            { href: '/get-started', label: 'Get Started' },
+            { href: '/get-started', label: 'Get started' },
           ]}
         />
       </main>

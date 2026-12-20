@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings > Connectors: a 'Connector health' dashboard, the capabilities panel with 'Retry discovery', and 'Recent calls' under Tool permissions (apps/web/features/connectors/components/ConnectorHealthDashboard.tsx:19; apps/web/features/connectors/components/ConnectorCallLog.tsx:31; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377).
+- Web: Settings > Plugins > Connectors: a 'Connector health' dashboard, the capabilities panel with 'Retry discovery', and 'Recent calls' under Tool permissions (apps/web/features/connectors/components/ConnectorHealthDashboard.tsx:19; apps/web/features/connectors/components/ConnectorCallLog.tsx:31; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377).
 - Mobile: connector detail screen: 'Recent calls' and a health card (apps/mobile/src/features/settings/cloud-connectors/ConnectorCallLog.tsx:59; apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1160-1175).
 - Tauri desktop: Settings > Connectors > ConnectorHealthDashboard and the local server logs (apps/desktop/src/features/settings/tabs/Connectors/index.tsx:25-30; apps/desktop/src-tauri/src/sys/commands/mcp.rs:1502,1511).
 - CLI: /mcp info <server> and /mcp logs <server>; agi mcp get connects and reports (apps/cli/src/repl/registry.rs:1687-1760).

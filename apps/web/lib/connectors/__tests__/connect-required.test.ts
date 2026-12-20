@@ -66,17 +66,30 @@ describe('connector authorization-required payload', () => {
     expect(payload.message).toMatch(/call this tool again/i);
   });
 
-  it('merges a step-up challenge scope into what the card will ask for', () => {
+  it('lists only what the authorize request carries when a provider asks for more', () => {
     configureLinear();
 
     const payload = buildConnectorAuthorizationRequiredPayload({
       connectorId: 'linear',
       toolName: 'create_issue',
       reason: 'insufficient_scope',
-      additionalScopes: ['read', 'admin'],
     });
 
-    expect(payload.scopes).toEqual(['read', 'admin']);
+    expect(payload.scopes).toEqual(['read']);
+    expect(payload.connectUrl).toBe('/api/connectors/oauth/start?connectorId=linear');
+  });
+
+  it('lists nothing for a connector whose scopes are discovered when it connects', () => {
+    const payload = buildConnectorAuthorizationRequiredPayload({
+      connectorId: 'acme-mcp',
+      connectorLabel: 'Acme',
+      toolName: 'search',
+      reason: 'insufficient_scope',
+      connectable: true,
+    });
+
+    expect(payload.scopes).toEqual([]);
+    expect(payload.connectUrl).toBe('/api/connectors/oauth/start?connectorId=acme-mcp');
   });
 
   it('offers NO connect button when the deployment has no OAuth app for the connector', () => {

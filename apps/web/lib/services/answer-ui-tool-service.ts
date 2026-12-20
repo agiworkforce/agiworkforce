@@ -1970,7 +1970,7 @@ export function executeAnswerUiTool(
 
   const controls = controlSummary(fitted);
   const content = [
-    `Rendered the UI below your reply: ${describeBlocks(fitted)}. The user can see and use it now.`,
+    `Rendered the UI: ${describeBlocks(fitted)}. The user can see and use it now. Do not say where on the screen it sits, because that depends on the app.`,
     ...(controls.length > 0 ? [`Controls: ${controls.join('; ')}.`] : []),
     ...notes,
     ...(droppedForSize > 0

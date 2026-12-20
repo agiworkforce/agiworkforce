@@ -97,6 +97,11 @@ const SUMMARY_COLUMNS = `share.organization_id,
             session.expires_at,
             session.owner_id as owner_user_id`;
 
+/**
+ * Live links only, by the database clock. A revoked link a legal hold keeps stays
+ * as an expired row with its grant, while an unheld one is deleted with it, so
+ * listing expired rows would tell every member which colleague is under a hold.
+ */
 export async function listSharedSessions(
   db: DatabaseAdapter,
   organizationId: string,
@@ -107,6 +112,7 @@ export async function listSharedSessions(
        join public.shared_sessions session
          on session.id = share.shared_session_id
       where share.organization_id = $1
+        and session.expires_at > now()
       order by share.created_at desc`,
     [organizationId],
   );
@@ -263,6 +269,7 @@ export async function getPublicSharedSessionByToken(
        from public.shared_sessions
       where token = $1
         and visibility = 'public'
+        and expires_at > now()
         and ${ownerMayRunUnattendedSql('shared_sessions.owner_id', 2)}
       limit 1`,
     [token, UNATTENDED_RUN_DENIED_STATUSES],
@@ -287,6 +294,7 @@ export async function getOrgReadableSessionByToken(
     `select ${SESSION_COLUMNS}
        from public.shared_sessions
       where token = $1
+        and expires_at > now()
       limit 1`,
     [token],
   );

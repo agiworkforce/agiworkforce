@@ -76,7 +76,6 @@ function call(db: DatabaseAdapter, name: string, decision?: 'approved' | 'reject
     conversationId: CONVERSATION_ID,
     modelId: 'voice-backend',
     offeredTools: [name],
-    textFilesOnly: false,
     killSwitchSubject: VOICE_SUBJECT,
     call: {
       callId: 'call-1',
@@ -103,7 +102,6 @@ describe('a live voice connector approval', () => {
       conversationId: CONVERSATION_ID,
       modelId: 'voice-backend',
       offeredTools: ['write_file'],
-      textFilesOnly: false,
       killSwitchSubject: VOICE_SUBJECT,
       call: { callId: 'invalid-write', name: 'write_file', arguments: '{"path":"draft.txt"}' },
     });
@@ -124,7 +122,6 @@ describe('a live voice connector approval', () => {
       conversationId: CONVERSATION_ID,
       modelId: 'voice-backend',
       offeredTools: ['write_file'],
-      textFilesOnly: false,
       killSwitchSubject: VOICE_SUBJECT,
       call: {
         callId: 'empty-write',
@@ -143,7 +140,6 @@ describe('a live voice connector approval', () => {
       conversationId: CONVERSATION_ID,
       modelId: 'voice-backend',
       offeredTools: ['write_file'],
-      textFilesOnly: false,
       killSwitchSubject: VOICE_SUBJECT,
       call: {
         callId: 'sandbox-write',

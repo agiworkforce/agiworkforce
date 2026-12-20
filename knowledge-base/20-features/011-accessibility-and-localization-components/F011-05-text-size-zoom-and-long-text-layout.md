@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).
+- Web and Desktop: Settings, General, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).
 - Browser zoom: browser feature; layout tiers in apps/web/shared/components/layout/app-shell-layout.ts:20-40.
 - Mobile: no in-app text size setting; follows the device Text Size (doc: docs/decisions/2026-11-13-founder-decisions.md:80-82).
 - VS Code: text follows the editor font size (webviewContent.ts:230-236).
@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Appearance.
+1. Open Settings, General, Appearance.
 2. Choose Large.
 3. The root element gets data-chat-text-size='large' and prose grows to 17px (AppearancePreferences.tsx:19-22; globals.css:935-937).
 4. For zoom: press the browser zoom shortcut up to 400 percent; viewport width in CSS pixels falls below 768 and the drawer layout appears [inferred from the breakpoints].
@@ -230,7 +230,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **In-app size**
-  1. Open Settings, Appearance, set Chat text size to Large.
+  1. Open Settings, General, Appearance, set Chat text size to Large.
   2. Open a conversation with prose and code.
   - Expected: Prose is 17px and code scales; Small gives 13.5px.
 - **400 percent zoom**

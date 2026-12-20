@@ -150,7 +150,7 @@ async function handleDeviceCodeApprove(request: NextRequest): Promise<NextRespon
         error: {
           code: 'DEVICE_SIGNIN_DISABLED',
           message:
-            'Device sign-in is turned off for this account. Turn it back on in Settings › Security to approve a device.',
+            'Device sign-in is turned off for this account. Turn it back on in Settings › Account › Security to approve a device.',
         },
       },
       { status: 403, headers: { 'Cache-Control': 'no-store' } },

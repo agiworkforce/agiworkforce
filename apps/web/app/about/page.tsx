@@ -6,7 +6,6 @@ import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
   Button,
-  Eyebrow,
   ButtonRow,
   Ledger,
   Prose,
@@ -66,7 +65,7 @@ const PRINCIPLES = [
     body: 'Local, BYOK, and cloud are separate trust boundaries. A Local thread stays Local. Moving work anywhere else takes a label and your consent, never a silent hand-off.',
   },
   {
-    title: 'Your keys, your bill, no markup.',
+    title: 'You bring the keys and pay the provider, with no markup.',
     body: `Bring your own provider keys in the CLI. ${BYOK_SURFACES.availability} Traffic goes straight to your provider, the CLI saves keys in the operating system credential store, or in owner-only files on Linux or when the keyring is turned off, and Desktop takes no key of its own: its local coding sessions use the CLI's.`,
   },
   {
@@ -84,24 +83,23 @@ export default function AboutPage() {
           id="agi-about-title"
           eyebrow="About AGI"
           title="Multi-provider, by design."
-          em="by design."
-          lede={`AGI is built by ${LEGAL_ENTITY}, ${LEGAL_ENTITY_DESCRIPTOR}. It is founder-led, independent, and privately held. It exists because being locked to one model lab is a bad position to be in. The bet: you, not the vendor, own the keys, the data, and the choice of model.`}
+          lede={`AGI is built by ${LEGAL_ENTITY}, ${LEGAL_ENTITY_DESCRIPTOR}. It is founder-led, independent, and privately held. It exists because being locked to one model lab is a bad position to be in. The bet is that you, not the vendor, own the keys, the data, and the choice of model.`}
           ctas={[]}
         />
 
         <Section id="mission" labelledBy="agi-about-mission-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-about-mission-title">
                 Model choice and data controls.
               </h2>
               <Prose>
                 An AI application suite across {SURFACE_COUNT} surfaces, with one difference that
                 decides the rest: it is built so that you choose whether a request runs on Local
-                models, on your own provider keys, or on Cloud. That choice is architectural, not a
-                setting bolted on late. These are the rules the product is built around.
+                models, on your own provider keys, or on Cloud. That choice is part of the
+                architecture. These are the rules the product is built around.
               </Prose>
-            </div>
+            </Stack>
             <NoteList items={PRINCIPLES} />
           </Stack>
         </Section>
@@ -118,9 +116,8 @@ export default function AboutPage() {
 
         <Section id="progress" labelledBy="agi-about-progress-title" rule>
           <div>
-            <Eyebrow>Path of progress</Eyebrow>
             <h2 className="agi-ds-h2" id="agi-about-progress-title">
-              Every milestone, dated.
+              The latest releases, dated.
             </h2>
             <ol className="agi-ds-timeline">
               {PROGRESS.map((release) => (
@@ -131,22 +128,22 @@ export default function AboutPage() {
               ))}
             </ol>
             <Link href="/release-notes" className="agi-ds-timeline-more">
-              All release notes →
+              All release notes
             </Link>
           </div>
         </Section>
 
         <Section id="colophon" labelledBy="agi-about-colophon-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-about-colophon-title">
-                The colophon: the facts, plainly stated.
+                Company and product facts.
               </h2>
               <Prose>
                 Company details, ownership and product status: the entity, the licence, and how the
                 product is put together.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Colophon"
               rows={[

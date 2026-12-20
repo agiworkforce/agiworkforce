@@ -160,7 +160,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A logged-out visitor can browse a public directory of skills.
 - **Code:** done. Evidence present: apps/web/app/skills/page.tsx:31; apps/web/app/skills/SignedOutSkills.tsx:43
-- **Earlier check in the running app:** PARTIAL: E088 [PARTIAL; signed-in redirect]: /skills opens chat Settings > Skills for signed-in user. Public logged-out directory not tested.
+- **Earlier check in the running app:** PARTIAL: E088 [PARTIAL; signed-in redirect]: /skills opens chat Settings > Plugins > Skills for signed-in user. Public logged-out directory not tested.
 - **Where to find it:** Resources > Skills (labels found in the code)
 - **Steps:**
   1. Click the Resources menu in the header or scroll to the footer Resources column.
@@ -399,7 +399,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A logged-out visitor opening a public share link sees the shared content.
 - **Code:** done. Evidence moved: apps/web/app/share/[token]/page.tsx:31; apps/web/app/share/[token]/page.tsx:91 (quoted code not found in the file now)
-- **Where to find it:** Signed-in chat > open a conversation > conversation title menu > "Share…" > "Share conversation"; then open the link in a signed-out private window (labels found in the code)
+- **Where to find it:** Signed-in chat > open a conversation > conversation title menu > "Share…" > "Share conversation"; then open the link in a signed-out private window (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account with a conversation, and a private browser window
 - **Steps:**
   1. Sign in, open a conversation in chat, and open its title menu.

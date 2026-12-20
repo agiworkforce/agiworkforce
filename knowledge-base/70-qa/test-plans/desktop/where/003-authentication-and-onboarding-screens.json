@@ -203,13 +203,13 @@
   "note": "The same panel is used on the web settings screen as well as in the Desktop app.",
   "reachable": "yes",
   "steps": [
-   "Sign in, then open Settings and click Security.",
+   "Sign in, then open Settings and click Account, then scroll to Security.",
    "Scroll to the Passkeys section.",
    "Click Add a passkey and complete the system passkey prompt.",
    "Look for the new passkey in the list, with its own rename and remove controls.",
    "Compare with Expected: the passkey is registered and listed."
   ],
-  "where": "Settings > Security > Passkeys > Add a passkey"
+  "where": "Settings > Account > Security > Passkeys > Add a passkey"
  },
  "S3.12": {
   "labels": [
@@ -249,13 +249,13 @@
   "note": "The screen can say Authenticator apps are temporarily unavailable; the exact QR and setup-key wording was not checked.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Security, and find the Authenticator app block.",
+   "Open Settings, click Account, then scroll to Security, and find the Authenticator app block.",
    "Click Set up authenticator app.",
    "Add the shown key or QR code to an authenticator app on your phone, then type the six-digit code.",
    "Click Enable two-factor to confirm.",
    "Sign out and sign in again: a second-factor step should appear. Compare with Expected."
   ],
-  "where": "Settings > Security > Authenticator app > Set up authenticator app"
+  "where": "Settings > Account > Security > Authenticator app > Set up authenticator app"
  },
  "S3.14": {
   "labels": [
@@ -304,7 +304,7 @@
    "Tick I have saved these backup codes somewhere safe and click Done.",
    "Compare with Expected: the codes are shown once and cannot be read again."
   ],
-  "where": "Settings > Security > Authenticator app > Set up authenticator app (codes appear after the code is accepted)"
+  "where": "Settings > Account > Security > Authenticator app > Set up authenticator app (codes appear after the code is accepted)"
  },
  "S3.16": {
   "labels": [
@@ -347,13 +347,13 @@
   "note": "Rows for sign-in methods also show a Remove button for identities; I did not trace which one unlinks.",
   "reachable": "yes",
   "steps": [
-   "Sign in, open Settings, and click Security.",
+   "Sign in, open Settings, and click Account, then scroll to Security.",
    "Find the Sign-in methods block.",
    "Click Connect on a provider such as Google, and finish the outside sign-in.",
    "Check that the row now shows the account and a Disconnect button.",
    "Click Disconnect and confirm, then compare with Expected."
   ],
-  "where": "Settings > Security > Sign-in methods > Connect"
+  "where": "Settings > Account > Security > Sign-in methods > Connect"
  },
  "S3.18": {
   "labels": [],

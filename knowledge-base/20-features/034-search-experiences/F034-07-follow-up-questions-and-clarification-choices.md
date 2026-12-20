@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web and Desktop (hosted web app): chips in a group labelled 'Follow-up suggestions' under the last assistant answer, with a 'Hide' button (apps/web/features/chat/components/FollowUpSuggestions.tsx:111,148).
-- Web and Desktop setting: Settings, General, switch 'Show follow-up suggestions in chats' (apps/web/features/settings/sections/GeneralSection.tsx:631).
+- Web and Desktop setting: Settings, General, switch 'Suggest follow-ups after web searches' (apps/web/features/settings/sections/GeneralSection.tsx:631).
 - Mobile: a group labelled 'Suggested follow-ups' under the last answer, each chip labelled 'Ask: <text>', plus a 'Hide' button (apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx:130,141,150). No settings switch was found on Mobile.
 - Web and Mobile clarify card: inside the assistant message; buttons 'Send answers' and 'I'll just type it', text box placeholder 'Something else…' (apps/web/features/chat/components/messages/cards/ClarifyCard.tsx:188,209,217; apps/mobile/src/features/chat/components/ClarifyCard.tsx:70,303).
 - Chrome side panel clarify card: same wording through localized strings 'Send answers', 'I'll just type it', 'Something else…' (apps/extension/_locales/en/messages.json:2104-2121).
@@ -72,7 +72,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Signed in to the Cloud (managed) route: the follow-up route and the clarify tool both live behind the managed chat service (apps/web/app/api/chat/conversations/[id]/messages/[messageId]/follow-ups/route.ts:25; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1269).
-- Web and Desktop: setting 'Show follow-up suggestions in chats' on (default on) (apps/web/shared/stores/web-settings-store.ts:135).
+- Web and Desktop: setting 'Suggest follow-ups after web searches' on (default on) (apps/web/shared/stores/web-settings-store.ts:135).
 - Mobile: conversation in Cloud mode and not temporary (apps/mobile/app/(app)/chat/[id].tsx:1366).
 - Clarify card: the chosen model must support tools, the reply must stream, and the message must pass the short-message test (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1276-1291).
 
@@ -184,7 +184,7 @@ From reading the code. Not a test result.
 | service | admitManagedCloudRoute (utility) | `apps/web/lib/server/managed-cloud-routing/admission.ts` | Chooses the model route for the utility call on the economy tier and applies account policy. |
 | store | web settings store | `apps/web/shared/stores/web-settings-store.ts` | Holds followUpSuggestionsEnabled (default true). |
 | config | appearance namespace and settings sync | `apps/web/features/settings/lib/appearance-namespace.ts` | Maps followUpSuggestionsEnabled to the account key followUpSuggestions. |
-| screen | GeneralSection setting row | `apps/web/features/settings/sections/GeneralSection.tsx` | The 'Show follow-up suggestions in chats' switch (line 626-638). |
+| screen | GeneralSection setting row | `apps/web/features/settings/sections/GeneralSection.tsx` | The 'Suggest follow-ups after web searches' switch (line 626-638). |
 | component | FollowUpSuggestions (mobile) | `apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx` | Mobile chips with fetch, cache, keyword fallback and Hide. |
 | service | fetchFollowUpSuggestions | `apps/mobile/src/features/chat/services/followUps.ts` | Calls the same follow-ups endpoint through the phone API client. |
 | screen | Mobile chat screen (follow-up target rule) | `apps/mobile/app/(app)/chat/[id].tsx` | Shows chips only in Cloud mode, non-temporary, not streaming, no error, clean ending, not research (lines 1366-1376, 2597). |
@@ -291,7 +291,7 @@ What has actually been seen by a person is in the Status table above. This secti
   3. Wait for the answer to finish.
   - Expected: Up to three chips appear under the answer; tapping one sends it; 'Hide' removes the row.
 - **Setting off**
-  1. Turn off 'Show follow-up suggestions in chats'.
+  1. Turn off 'Suggest follow-ups after web searches'.
   2. Repeat the searched question.
   - Expected: No chips; no request to the follow-ups route.
 - **Temporary chat**

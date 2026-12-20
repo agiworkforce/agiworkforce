@@ -37,6 +37,9 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 
 const { LocalPullRequestError, openLocalPullRequest, readLocalPullRequest } =
   await import('../cloud-code-local-pull-request');
+const { GitHubInstallationNotLinkedError, GitHubTemporarilyUnavailableError } =
+  await import('@/lib/github-app');
+const { GitHubInstallationAccessError } = await import('@/lib/github-installation-access');
 
 const input = {
   remoteUrl: 'https://github.com/acme/app.git',
@@ -159,6 +162,61 @@ describe('looking up a local session pull request', () => {
       repositories: ['app'],
       permissions: { pull_requests: 'read' },
     });
+  });
+});
+
+describe('a GitHub token the local pull request could not get', () => {
+  it('asks the reader to reconnect when the installation was removed', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(
+      new GitHubInstallationAccessError(404, 'token'),
+    );
+
+    const failure = await openLocalPullRequest('user-1', input).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(LocalPullRequestError);
+    expect(failure).toMatchObject({
+      reason: 'github_reconnect_required',
+      message:
+        'The AGI app is no longer installed on GitHub for app. Reconnect GitHub to continue.',
+    });
+    expect(mocks.createGitHubPullRequest).not.toHaveBeenCalled();
+  });
+
+  it('asks the reader to reconnect when the link is gone, on a lookup too', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(new GitHubInstallationNotLinkedError(7));
+
+    const failure = await readLocalPullRequest('user-1', input.remoteUrl, 'fix', 'main').catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(LocalPullRequestError);
+    expect(failure).toMatchObject({ reason: 'github_reconnect_required' });
+  });
+
+  it('asks the reader to reconnect when the status token for a found pull request is refused', async () => {
+    mocks.findOpenGitHubPullRequest.mockResolvedValue({
+      number: 12,
+      url: 'https://github.com/acme/app/pull/12',
+    });
+    mocks.getInstallationAccessToken
+      .mockResolvedValueOnce('token')
+      .mockRejectedValueOnce(new GitHubInstallationAccessError(403, 'token'));
+
+    const failure = await readLocalPullRequest('user-1', input.remoteUrl, 'fix', 'main').catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(LocalPullRequestError);
+    expect(failure).toMatchObject({ reason: 'github_reconnect_required' });
+  });
+
+  it('leaves a temporary failure typed, so the route answers it with retry advice', async () => {
+    const outage = new GitHubTemporarilyUnavailableError(503);
+    mocks.getInstallationAccessToken.mockRejectedValue(outage);
+
+    await expect(readLocalPullRequest('user-1', input.remoteUrl, 'fix', 'main')).rejects.toBe(
+      outage,
+    );
   });
 });
 

@@ -70,7 +70,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Signed in (tool refuses without an owner: tool-loop.ts:2567)
 - A streaming request and a model that supports tools; otherwise HTTP 422 'Office file creation requires a streaming chat request.' or 'The selected model cannot create Office files. Choose a tool-capable model.' (request-processor.ts:5465-5490)
-- Composer disables the row when the model has no tools or for restricted free chat: title 'Office file creation isn't available for this model.' (ChatComposerNew.tsx:1643-1646,6123-6127)
+- Composer disables the row when the model has no tools or on a provider-funded free chat model (the restricted text-only chat, not the Free plan): title 'Office file creation isn't available for this model.' (ChatComposerNew.tsx:1710, 1900-1902, 6716-6721)
 - File storage configured (generated-file-persist.ts:236)
 
 **Screens and controls**
@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Pick an Output format or write a request
-2. The server adds the create_office_file tool with only that format (request-processor.ts:1258-1266)
+2. The server adds the create_office_file tool with only that format (applyManagedOfficeFileCreation, request-processor.ts:1661-1671)
 3. The model calls the tool; the server validates, builds, verifies
 4. The file is stored and a link returned; the model answers in one or two sentences naming it (apps/web/lib/chat-output-format.ts:23-28)
 5. Person opens or downloads the file
@@ -118,14 +118,14 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- The two free-offering completion routes pin office_creation to false in their request schema (packages/contracts/cloud-contracts/src/free-quota.ts:126; apps/web/app/api/models/free-quota/completions/route.ts:30)
+- The provider-funded free-offering completion route (a free-quota model, not the Free plan) pins office_creation to false in its request schema (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194; apps/web/app/api/models/free-quota/completions/route.ts:30)
 - Turn tool prohibition can switch it off per turn (apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-prohibition.ts:90)
 
 **Not available**
 
 - CLI, VS Code, Chrome: no generation path found
 - Phone: format picker not located
-- A plan limit specific to file creation: none found
+- A plan refusal for file creation: none found. Every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). There are two plan-keyed differences, both about the code sandbox: the server turns the office sandbox on by itself only on a plan that is not free of charge (applyImplicitManagedToolIntent, request-processor.ts:1217-1227), and on a turn that also has execute_code, render_pages and the skill tool the tool loop holds create_office_file back at first so the file is built in the sandbox, which it never does on Free, the free lane or the free trial (officeFileToolHidden, apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4989-5001). On Free neither happens
 
 ## 4. Required behaviour
 
@@ -176,7 +176,7 @@ From reading the code. Not a test result.
 | component | ChatComposerNew | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Disables the row for unsuitable models |
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Sends office_creation and office_format (line 4641) |
 | store | mobile chatExecutionStore | `apps/mobile/stores/chat/chatExecutionStore.ts` | Phone request fields (line 3436) |
-| schema | FreeOfferingRequestSchema | `packages/contracts/cloud-contracts/src/free-quota.ts` | Pins office_creation false for free-offering routes |
+| schema | FreeOfferingRequestSchema | `packages/contracts/cloud-contracts/src/free-quota.ts` | Pins office_creation false on the provider-funded free-offering route (not the Free plan) |
 | component | ArtifactPreview generated file download | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | Download generated file item (line 2416) |
 | other | file link /api/files/<id> | `apps/web/lib/server/generated-file-persist.ts` | File uri is built here as /api/files/<id>; the serving route file was not opened |
 
@@ -207,10 +207,10 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in owner required: 'An authenticated file owner is required.' (tool-loop.ts:2567) |
 | Permissions | Voice tool needs approval (live-voice-tools.ts:143); chat approval gate noted in its reason text. Workspace policy: none found here. |
-| Subscription | Plan limits for this feature: none found in the code. Free-offering routes cannot enable it (free-quota.ts:126). Composer disables it for restricted free chat (ChatComposerNew.tsx:1643). Whether a plan tier gates the normal route: unknown. |
+| Subscription | No plan refuses this feature: every cloud plan, Free included, gets the Office file tool and is not refused for its plan (D-2026-12-07-04; the test 'gives a Free Word turn the Office file tool and no plan refusal', apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). The normal chat route refuses a file request for two reasons, neither of them the plan: a non-streaming request and a model without tools (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6981-7013). There are two plan-keyed differences, both about the sandbox. First, the server turns on the code sandbox by itself for an office turn, so the document skill builds, renders and checks the file there (apps/web/lib/e2b/chat-template.ts:8-15), only when the plan is not free of charge (free of charge means Free, BYOK or local-only, packages/contracts/types/src/billing-catalog.ts:289-293; among cloud plans, Free) and the office sandbox template is configured, AGI_OFFICE_SANDBOX_SKILLS is not 0, the sandbox can be provisioned, the surface is not excluded and the person has not opted out (applyImplicitManagedToolIntent, apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227). Second, on a turn that has create_office_file, execute_code, render_pages and the skill tool, the tool loop holds the file tool back from the model at first so the file is built in the sandbox: officeFileToolHidden is set unless the turn is on Free, the free lane or the free trial, the model needs the format skill preloaded, or a sandbox preflight already offered the tool (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4989-5001). While it is held, the tool is left out of each step's tools (the stepTools filter, tool-loop.ts:8376-8382) and a direct call is answered with SANDBOX_FILE_TOOL_HELD_MESSAGE (tool-loop.ts:3181-3183; apps/web/lib/e2b/page-render.ts:351-352); it is released when a document skill loads before the sandbox is ready (loadedWithSandboxNote, tool-loop.ts:3012-3019), when execute_code asks for the file tool, or when execution is unavailable (tool-loop.ts:7069-7071, 7226-7233). On Free neither happens: the server does not turn the sandbox on by itself and does not apply the sandbox hold. A separate discovery deferral is not keyed on the plan and applies on every plan, Free included: when create_office_file was put on the turn only because a skill can need it, the tool loop keeps it out of the step tools until a skill that requires it loads (officeFileToolDeferred, tool-loop.ts:6145-6150 and 8376-8382; withDiscoverableOfficeFileTool, request-processor.ts:1728-1757, has no plan check). A Free turn that asks outright to run code gets the code_execution flag with no plan check (request-processor.ts:1229-1243); whether production configures the template, and what such a Free turn then offers, were not read. The provider-funded free chat (a free-quota model, not the Free plan) cannot enable file creation (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194), and the composer disables it in that restricted chat (ChatComposerNew.tsx:1710, 1900-1902). |
 | Limits and metering | 20 MB stored file cap (generated-file-persist.ts:17); input limits: content 100,000 chars, 40 slides, 20 sheets, 20,000 rows, 200 columns, file name 120 chars (service lines 62-205); no separate metering found |
 | Feature flags | office_creation request field; e2b provisioning readiness affects voice rendering tools (live-voice-tools.ts:400-403) |
-| Model compatibility | Needs a streaming chat request and a model with tool support, or Auto (ChatComposerNew.tsx:1643-1646). |
+| Model compatibility | Needs a streaming chat request and a model with tool support, or Auto (ChatComposerNew.tsx:1900-1902; request-processor.ts:6981-7013). |
 | Provider restrictions | none found in the code |
 | Local mode | Generation runs on our servers, so it is a Cloud capability. No on-device generator was found for web chat; Local-model chats cannot reach this server tool [inferred]. |
 
@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Invalid request**
   1. Force a tool call with file name 'a/b.docx'
   - Expected: Error 'Use a file name only...' and no file
-- **Free model**
+- **Provider-funded free chat model**
   1. Use the restricted free chat model
   - Expected: Output row disabled with the title text
 - **Non-stream API**
@@ -274,7 +274,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **No plan or quota rule for file creation found; Free routes block it by schema** Affects: Free and paid users on web and phone. Evidence: free-quota.ts:126; no entitlement check in tool-loop.ts:2562-2606. Work needed: Confirm with the entitlement owner and wire a documented rule
+- **Every cloud plan, Free included, gets the Office file tool and no plan refusal (D-2026-12-07-04). Two plan-keyed differences skip Free: the server turns the sandbox on by itself, and a sandbox turn holds the file tool back at first. Free-offering requests and tool-refusing turns get no file tool.** Affects: Free and paid users on web and phone. Evidence: request-processor.skill-offer.test.ts:842-859; no plan refusal on the normal route (request-processor.ts:6981-7013); automatic office sandbox withheld on free-of-charge plans (request-processor.ts:1217-1227; chat-template.ts:8-15); file tool held back off Free (tool-loop.ts:4989-5001); free-quota.ts:194; turn-tool-prohibition.ts:90. Work needed: Confirm that file-creation turns are counted by the usage windows, the meter under D-2026-12-07-04
 - **Voice cannot do formulas, render checks or attached-file edits** Affects: Voice users on web. Evidence: live-voice-tool-runner.ts:155. Work needed: Pass attachments and executor or hide those options
 - **Three distinct persist failures share one message** Affects: Debugging and user feedback. Evidence: tool-loop.ts:2592. Work needed: Return reason to the model
 - **Brief says voice path only wired; chat loop is the main path** Affects: Docs. Evidence: tool-loop.ts:2562. Work needed: Update brief and per-app status
@@ -295,7 +295,6 @@ What has actually been seen by a person is in the Status table above. This secti
 ## Unknown
 
 - Name and retention of the media catalog table for generated files
-- Whether plan tiers gate file creation on the normal chat route
 - Phone control that sets office_format
 - Voice session plan limits (route not read: apps/web/app/api/voice/live/sessions/route.ts)
 - Whether e2b recalculation is enabled in production

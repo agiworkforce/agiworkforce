@@ -274,5 +274,14 @@
   "faqSeatsQuestion": "Wie funktionieren {{team}}-Plätze?",
   "faqSeatsAnswer": "Ein {{team}}-Tarif braucht mindestens {{seats}} Plätze. Ein Team kann Standard- und Premium-Plätze mischen, und ein Eigentümer oder Admin legt den Platz jedes Mitglieds fest.",
   "faqTrainingQuestion": "Trainiert ihr mit meinen Inhalten?",
-  "faqTrainingAnswer": "Nein. AGI trainiert seine Modelle nicht mit deinen Inhalten. Der Anbieter eines Modells folgt seinen eigenen Bedingungen; um nur Anbieter zu nutzen, die nicht mit Chats trainieren, aktiviere das unter Einstellungen, Datenschutz."
+  "faqTrainingAnswer": "Nein. AGI trainiert seine Modelle nicht mit deinen Inhalten. Der Anbieter eines Modells folgt seinen eigenen Bedingungen; um nur Anbieter zu nutzen, die nicht mit Chats trainieren, aktiviere das unter Einstellungen, Datenschutz.",
+  "cardFreeMemory": "Gedächtnis, das in allen Chats erhalten bleibt",
+  "cardFreeVoice": "Sprachgespräche",
+  "cardFreeSkillsAndFiles": "Skills sowie Word-, Excel-, PowerPoint-, PDF- und Textdateien",
+  "cardFreeConnectors": "Konnektoren für die jetzt verfügbaren Apps",
+  "cardFreeSandbox": "Code, der in einer Sandbox ausgeführt wird",
+  "compareRowOfficeFiles": "Word-, Excel-, PowerPoint-, PDF- und Textdateien",
+  "compareRowVoice": "Sprachgespräche",
+  "compareVoiceMinutes": "{{minutes}} Min. im Monat",
+  "compareConnectorsSomeApps": "Für die jetzt verfügbaren Apps"
 }

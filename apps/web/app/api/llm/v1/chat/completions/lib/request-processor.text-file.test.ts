@@ -22,19 +22,13 @@ function formatsOffered(request: ReturnType<typeof officeRequest>): string[] {
   return parameters.properties.format.enum;
 }
 
-describe('text file tool exposure by plan', () => {
-  it('offers only txt, md and csv on the Free plan', () => {
-    const request = officeRequest('Make me a summary file.');
-    applyManagedOfficeFileCreation(request, [], { textFilesOnly: true });
-    expect(request.tools).toHaveLength(1);
-    expect(request.tools?.[0]?.function.name).toBe('create_office_file');
-    expect(formatsOffered(request)).toEqual(['txt', 'md', 'csv']);
-  });
-
-  it('offers the Office formats, not the text-only ones, on a paid plan', () => {
+describe('file tool exposure', () => {
+  it('offers the Office, PDF, CSV, text and Markdown formats on every plan, Free included (D-2026-12-07-04)', () => {
     const request = officeRequest('Make me a summary file.');
     applyManagedOfficeFileCreation(request, []);
-    expect(formatsOffered(request)).toEqual(['docx', 'pptx', 'xlsx', 'pdf', 'csv']);
+    expect(request.tools).toHaveLength(1);
+    expect(request.tools?.[0]?.function.name).toBe('create_office_file');
+    expect(formatsOffered(request)).toEqual(['docx', 'pptx', 'xlsx', 'pdf', 'csv', 'txt', 'md']);
   });
 });
 

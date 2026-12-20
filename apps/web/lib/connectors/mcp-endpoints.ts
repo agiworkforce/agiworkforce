@@ -87,6 +87,12 @@ export const MCP_ENDPOINTS: Readonly<Record<string, McpEndpointRecord>> = {
     transport: 'streamable-http',
     clientRegistration: 'dynamic',
   },
+  intercom: {
+    connectorId: 'intercom',
+    url: 'https://mcp.intercom.com/mcp',
+    transport: 'streamable-http',
+    clientRegistration: 'dynamic',
+  },
   monday: {
     connectorId: 'monday',
     url: 'https://mcp.monday.com/mcp',
@@ -145,12 +151,6 @@ export const MCP_ENDPOINTS: Readonly<Record<string, McpEndpointRecord>> = {
   hubspot: {
     connectorId: 'hubspot',
     url: 'https://mcp.hubspot.com',
-    transport: 'streamable-http',
-    clientRegistration: 'preregistered',
-  },
-  intercom: {
-    connectorId: 'intercom',
-    url: 'https://mcp.intercom.com/mcp',
     transport: 'streamable-http',
     clientRegistration: 'preregistered',
   },

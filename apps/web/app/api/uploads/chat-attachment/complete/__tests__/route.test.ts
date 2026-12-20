@@ -61,11 +61,14 @@ vi.mock('@/lib/server/media-assets', () => ({
   insertMediaAsset: mockInsertMediaAsset,
 }));
 vi.mock('@/lib/server/rls-db', () => ({
-  getUserScopedDb: vi.fn(async () => ({
-    db: { query: vi.fn(async () => []) },
-    userId: 'user-1',
-    organizationId: 'org-1',
-  })),
+  getUserScopedDb: vi.fn(async () => {
+    const db = { query: vi.fn(async () => []) };
+    return {
+      db: { ...db, transaction: async (run: (tx: typeof db) => unknown) => run(db) },
+      userId: 'user-1',
+      organizationId: 'org-1',
+    };
+  }),
 }));
 vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),

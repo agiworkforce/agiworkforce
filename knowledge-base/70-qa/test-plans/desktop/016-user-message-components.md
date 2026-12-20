@@ -101,7 +101,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A sent user message can be re-sent unchanged from the message itself to get a fresh reply.
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/MessageBubble.tsx:3708; apps/web/features/chat/components/messages/MessageBubble.tsx:3717; apps/web/features/chat/pages/WebChatPage.tsx:5778; apps/web/features/chat/components/messages/ChatMessageList.tsx:1116
-- **Where to find it:** Hover over the sent user message > 'Retry this message' (circular arrow button, tooltip 'Retry') (labels found in the code)
+- **Where to find it:** Hover over the sent user message > 'Retry this message' (circular arrow button, tooltip 'Retry') (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Send a message and wait until the reply finishes (the button is disabled while a reply is running).
   2. Hover over your sent message and click 'Retry this message' in the action row.

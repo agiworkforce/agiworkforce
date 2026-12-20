@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, GitFork, Play, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Compass, GitFork, Play, X } from 'lucide-react';
 import {
   deriveFollowUps,
   followUpAsksForWebSearch,
@@ -38,7 +38,7 @@ const TYPE_ICONS: Record<FollowUpType, typeof ChevronDown> = {
   deeper: ChevronDown,
   alternative: GitFork,
   apply: Play,
-  discover: Sparkles,
+  discover: Compass,
 };
 
 export function FollowUpSuggestions({
@@ -109,9 +109,9 @@ export function FollowUpSuggestions({
             className={cn(
               'group/pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5',
               'pointer-coarse:min-h-11',
-              'border border-border/40 bg-card/50 backdrop-blur-sm',
+              'border border-border/40 bg-card/50',
               'text-sm font-medium text-muted-foreground',
-              'transition-all duration-quick',
+              'transition-[background-color,border-color,color,box-shadow,transform] duration-quick',
               'hover:border-primary/30 hover:bg-primary/5 hover:text-foreground hover:shadow-e1',
               'active:scale-[0.97]',
             )}

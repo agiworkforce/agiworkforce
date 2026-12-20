@@ -58,6 +58,11 @@ export interface McpOAuthProviderOptions {
   seed?: McpOAuthProviderSeed;
   refuseWithoutPkce?: boolean;
   client?: McpSuppliedOAuthClient | null;
+  /**
+   * Send no `scope` parameter. Given no scope, the MCP SDK asks for the resource's whole
+   * `scopes_supported`, so a connector whose ceiling is no scope parameter needs it removed.
+   */
+  omitScope?: boolean;
 }
 
 export class McpClientIdentityUnavailableError extends Error {
@@ -225,7 +230,9 @@ export class McpOAuthClientProvider implements OAuthClientProvider {
   }
 
   redirectToAuthorization(authorizationUrl: URL): void {
-    this._authorizationUrl = authorizationUrl.toString();
+    const url = new URL(authorizationUrl);
+    if (this.options.omitScope) url.searchParams.delete('scope');
+    this._authorizationUrl = url.toString();
   }
 
   saveDiscoveryState(state: OAuthDiscoveryState): void {

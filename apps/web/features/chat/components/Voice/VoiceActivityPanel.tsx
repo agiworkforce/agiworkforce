@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react';
 import { X } from '@agiworkforce/icons';
-import { AgentActivityTimeline } from '@agiworkforce/unified-chat';
+import { AgentActivityTimeline, ConnectorConnectProvider } from '@agiworkforce/unified-chat';
+import { consentConnectHandler } from '@/features/connectors/hooks/use-connectors';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
 
 const LABEL = {
@@ -52,7 +53,9 @@ export function VoiceActivityPanel({ open, activity, onClose }: VoiceActivityPan
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {activity ? (
-          <AgentActivityTimeline activity={activity} defaultExpanded />
+          <ConnectorConnectProvider value={consentConnectHandler}>
+            <AgentActivityTimeline activity={activity} defaultExpanded />
+          </ConnectorConnectProvider>
         ) : (
           <p className="text-sm text-[var(--chat-text-muted)]">{LABEL.empty}</p>
         )}

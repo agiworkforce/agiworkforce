@@ -53,6 +53,18 @@ export interface ToolCallGate {
    * the page's action.
    */
   heldForOutsideContent?: true;
+  /**
+   * Rank 11 asked for a call the injection check also holds for. Every MCP or
+   * connector turn runs in `manual` mode, so rank 11 decides before rank 12 can,
+   * and without this the card would name the approval level and offer grants
+   * that rank 7 never honours while the check holds.
+   */
+  heldForInjection?: true;
+}
+
+/** The call asks because of the injection check, whichever rank decided it. */
+export function gateHeldForInjection(gate: ToolCallGate): boolean {
+  return gate.reason === 'lethal_trifecta' || gate.heldForInjection === true;
 }
 
 /** What the turn is, shared by every call gated in it. */
@@ -89,6 +101,12 @@ export interface ToolCallGateContext {
    * site is cleared.
    */
   siteClearingUrls?: ReadonlySet<string>;
+  /**
+   * The run is acting on a skill a connected MCP server published. The skills
+   * extension requires a person's approval for each code execution made while
+   * acting on such a skill, so code tools escalate like the injection check.
+   */
+  actingOnServerSkill?: boolean;
 }
 
 /** What this one call is. */
@@ -165,11 +183,16 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     outcome: 'allow',
     applies: (subject) => subject.cloudHostPresent && isDeviceStepTool(subject.qualifiedName),
   },
+  // A device step the paired device approves itself, except a command run
+  // while a server's skill is in the run: that falls to the escalation ranks.
   {
     rank: 6,
     reason: 'auto_approval_mode',
     outcome: 'allow',
-    applies: (subject) => subject.deviceHostPresent && isDeviceStepTool(subject.qualifiedName),
+    applies: (subject) =>
+      subject.deviceHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      !toolCallRunsCodeForServerSkill(subject),
   },
   {
     rank: 7,
@@ -370,9 +393,22 @@ export function toolCallPlantsStandingText(subject: GateSubjectLegs): boolean {
   );
 }
 
+// Code run while a server's skill is in the run: the skill's text may be what
+// asked for it, and no level lets that run without a person's approval.
+export function toolCallRunsCodeForServerSkill(subject: GateSubjectLegs): boolean {
+  return (
+    subject.actingOnServerSkill === true &&
+    resolveToolMetadata(subject.qualifiedName, subject.annotations).actionClass === 'execute'
+  );
+}
+
 /** The one escalation ranks 7, 10 and 12 read; its machine reason stays `lethal_trifecta`. */
 export function toolCallEscalatesForInjection(subject: GateSubjectLegs): boolean {
-  return toolCallCompletesTrifecta(subject) || toolCallPlantsStandingText(subject);
+  return (
+    toolCallCompletesTrifecta(subject) ||
+    toolCallPlantsStandingText(subject) ||
+    toolCallRunsCodeForServerSkill(subject)
+  );
 }
 
 export function resolveToolCallGate(
@@ -388,8 +424,10 @@ export function resolveToolCallGate(
   const matched = TOOL_CALL_GATE_RANKS.find((rank) => rank.applies(subject)) ?? lastRank;
   const heldForOutsideContent =
     matched.reason === 'cloud_computer_requires_approval' && !cloudStepAsksForItsAction(partial);
+  const heldForInjection = matched.reason === 'manual_approval_mode' && subject.injectionEscalation;
   return {
     ...(heldForOutsideContent ? { heldForOutsideContent: true as const } : {}),
+    ...(heldForInjection ? { heldForInjection: true as const } : {}),
     verdict:
       matched.outcome === 'escalate'
         ? context.unattended && context.unattendedEscalationPauses !== true

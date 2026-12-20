@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveModelFamilySlot } from '@agiworkforce/types';
+import { MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH } from '@agiworkforce/cloud-contracts';
+import type { AuthResponse, AuthUser } from '@shared/services/authentication-manager';
 
-vi.mock('@shared/lib/logger', () => ({
-  logger: { auth: vi.fn(), debug: vi.fn(), error: vi.fn() },
-}));
+vi.mock('@shared/lib/logger', () => {
+  const logger = { auth: vi.fn(), debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() };
+  return { logger, default: logger };
+});
 
 const {
   stopStreaming,
@@ -33,10 +36,49 @@ const {
   resetConnectorCapabilities: vi.fn(),
 }));
 
+const mocks = vi.hoisted(() => ({
+  getCurrentUser: vi.fn(),
+  cancelQueries: vi.fn(async () => undefined),
+  resetQueries: vi.fn(async () => undefined),
+  retireAccountMutations: vi.fn(),
+}));
+
+const preferences = vi.hoisted(() => ({
+  answers: [] as Array<(memory: boolean) => void>,
+}));
+
 function storeModule(state: Record<string, unknown>) {
   return { useTestStore: { getState: () => state } };
 }
 
+vi.mock('@shared/services/authentication-manager', () => ({
+  authService: {
+    getCurrentUser: mocks.getCurrentUser,
+    logout: vi.fn(async () => ({ error: null })),
+    isSessionSuperseded: vi.fn(() => false),
+  },
+}));
+// Each test loads a fresh store; a session watcher left polling from an earlier
+// test would resync that test's store and take this test's lookups.
+type ClerkSessionModule = typeof import('@/lib/clerk-session');
+
+vi.mock('@/lib/clerk-session', async (importOriginal) => ({
+  ...(await importOriginal<ClerkSessionModule>()),
+  subscribeToClerkSessionChange: () => () => undefined,
+}));
+type WebPushClientModule = typeof import('@/features/notifications/lib/web-push-client');
+
+vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) => ({
+  ...(await importOriginal<WebPushClientModule>()),
+  disableWebPush: vi.fn(async () => true),
+}));
+type QueryClientModule = typeof import('../query-client');
+
+vi.mock('../query-client', async (importOriginal) => ({
+  ...(await importOriginal<QueryClientModule>()),
+  queryClient: { cancelQueries: mocks.cancelQueries, resetQueries: mocks.resetQueries },
+  retireAccountMutations: mocks.retireAccountMutations,
+}));
 vi.mock('../layout-store', () => ({}));
 vi.mock('../web-chat-store', () =>
   storeModule({
@@ -46,7 +88,32 @@ vi.mock('../web-chat-store', () =>
     reset: chatReset,
   }),
 );
-vi.mock('../web-settings-store', () => ({}));
+// A persisted store: `theme` is saved to shared storage, `openPanels` lives in memory only.
+vi.mock('../web-settings-store', async () => {
+  const { create } = await import('zustand');
+  const { createJSONStorage, persist } = await import('zustand/middleware');
+  interface FixtureSettings {
+    theme: string;
+    openPanels: number;
+    reset: () => void;
+  }
+  return {
+    useFixtureSettingsStore: create<FixtureSettings>()(
+      persist(
+        (set) => ({
+          theme: 'system',
+          openPanels: 0,
+          reset: () => set({ theme: 'system', openPanels: 0 }),
+        }),
+        {
+          name: 'agi-fixture-settings',
+          storage: createJSONStorage(() => localStorage),
+          partialize: (state) => ({ theme: state.theme }),
+        },
+      ),
+    ),
+  };
+});
 vi.mock('../model-store', () => ({
   useModelStore: {
     getState: () => ({ reset: modelReset }),
@@ -75,10 +142,21 @@ vi.mock('@/features/connectors/hooks/use-connector-capabilities', () => ({
 }));
 vi.mock('@agiworkforce/unified-chat', () => ({}));
 
-import { applyCacheScope } from '../authentication-store';
-import { useMediaStore } from '../media-store';
+type AuthStoreModule = typeof import('../authentication-store');
+type AuthStore = AuthStoreModule['useAuthStore'];
+type MediaStoreModule = typeof import('../media-store');
+type MemoryCapabilityModule = typeof import('@/lib/runtime/memory-capability');
+type UnreadConversationsModule = typeof import('../unread-conversations-store');
+type CoworkFolderModule = typeof import('../cowork-folder-store');
+type ImageTranscriptRecoveryModule =
+  typeof import('@/features/chat/stores/image-transcript-recovery-store');
+type SupportMessengerModule = typeof import('@/features/support/lib/messenger-store');
 
 const SCOPE_KEY = 'agi.cache-scope';
+const DRAFT_KEY = 'agi-composer-draft:v1:owner:new';
+const SETTINGS_KEY = 'agi-fixture-settings';
+const MESSENGER_KEY = 'agi.support.messenger.v1';
+const MESSENGER_AT_REST = { open: false, view: { kind: 'home' }, request: null };
 const mediaOwner = {
   userId: 'media-user',
   sessionId: 'media-session',
@@ -86,15 +164,143 @@ const mediaOwner = {
   getToken: async () => 'media-token',
 };
 const MODEL_PREFERENCES = JSON.stringify([resolveModelFamilySlot('openai/gpt-fast')]);
+const pendingLookups: Array<(response: AuthResponse) => void> = [];
+let sharedLookup: { subject: string | null; lookup: Promise<AuthResponse> } | null = null;
 
+const fetchMock = vi.fn(async (url: unknown) => {
+  if (url !== MANAGED_CLOUD_SETTINGS_PREFERENCES_PATH) {
+    return new Response('{}', { status: 503 });
+  }
+  const memory = await new Promise<boolean>((resolve) => preferences.answers.push(resolve));
+  return new Response(JSON.stringify({ settings: { capabilities: { memory } }, version: 'v1' }), {
+    status: 200,
+  });
+});
+
+function base64Url(value: unknown): string {
+  return btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function signInAs(subject: string, updatedAt: number): void {
+  const token = `${base64Url({ alg: 'none' })}.${base64Url({ sub: subject })}.fixture`;
+  document.cookie = `__client_uat=${updatedAt}; path=/`;
+  document.cookie = `__session=${token}; path=/`;
+}
+
+function sessionSubjectInCookie(): string | null {
+  const payload = document.cookie.match(/(?:^|;\s*)__session=([^;]*)/)?.[1]?.split('.')[1];
+  if (!payload) return null;
+  const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
+    sub?: string;
+  };
+  return claims.sub ?? null;
+}
+
+/** What this tab sees when another tab writes the shared storage: the write and its storage event. */
+function writeFromOtherTab(key: string, value: string): void {
+  const oldValue = localStorage.getItem(key);
+  localStorage.setItem(key, value);
+  window.dispatchEvent(
+    new StorageEvent('storage', { key, oldValue, newValue: value, storageArea: localStorage }),
+  );
+}
+
+function signOutCookies(): void {
+  document.cookie = '__client_uat=; Max-Age=0; path=/';
+  document.cookie = '__session=; Max-Age=0; path=/';
+}
+
+async function fixtureSettingsStore() {
+  return (await import('../web-settings-store')) as unknown as {
+    useFixtureSettingsStore: {
+      getState: () => { theme: string; openPanels: number };
+      setState: (state: { theme?: string; openPanels?: number }) => void;
+    };
+  };
+}
+
+function storedTheme(): string | undefined {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  return raw ? (JSON.parse(raw) as { state: { theme: string } }).state.theme : undefined;
+}
+
+function account(id: string): AuthUser {
+  return { id, email: `${id}@example.com`, name: `Account ${id}`, plan: 'max' };
+}
+
+function answer(index: number, user: AuthUser): void {
+  const resolve = pendingLookups[index];
+  if (!resolve) throw new Error(`no session lookup #${index}`);
+  resolve({ user, error: null });
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i += 1) await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function loadSignedInAs(subject: string): Promise<AuthStore> {
+  signInAs(subject, 100);
+  const { useAuthStore } = await import('../authentication-store');
+  await vi.waitFor(() => expect(pendingLookups).toHaveLength(1));
+  answer(0, account(subject));
+  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe(subject));
+  return useAuthStore;
+}
+
+// The account cleanup loads these for real; the first load must not eat a test's wait budget.
+beforeAll(async () => {
+  await Promise.all([
+    import('@/app/settings/_lib/preferences-client'),
+    import('@/lib/runtime/memory-capability'),
+    import('../unread-conversations-store'),
+    import('../cowork-folder-store'),
+    import('@/features/chat/stores/image-transcript-recovery-store'),
+    import('@/features/support/lib/messenger-store'),
+    import('../authentication-store'),
+  ]);
+}, 60_000);
+
+// The auth store keeps its account state in the module and resolves the session
+// as it loads, so every case loads it, and every store it resets, afresh.
 beforeEach(() => {
+  vi.resetModules();
   vi.clearAllMocks();
   localStorage.clear();
   sessionStorage.clear();
-  useMediaStore.getState().reset();
+  pendingLookups.length = 0;
+  sharedLookup = null;
+  // Like `requestMe`, concurrent callers for the same account share the one lookup in flight.
+  mocks.getCurrentUser.mockImplementation(() => {
+    const subject = sessionSubjectInCookie();
+    if (sharedLookup?.subject === subject) return sharedLookup.lookup;
+    const entry = {
+      subject,
+      lookup: new Promise<AuthResponse>((resolve) => {
+        pendingLookups.push(resolve);
+      }).finally(() => {
+        if (sharedLookup === entry) sharedLookup = null;
+      }),
+    };
+    sharedLookup = entry;
+    return entry.lookup;
+  });
+});
+
+afterEach(() => {
+  signOutCookies();
 });
 
 describe('applyCacheScope', () => {
+  let applyCacheScope: AuthStoreModule['applyCacheScope'];
+  let useMediaStore: MediaStoreModule['useMediaStore'];
+
+  beforeEach(async () => {
+    ({ applyCacheScope } = await import('../authentication-store'));
+    ({ useMediaStore } = await import('../media-store'));
+    useMediaStore.getState().reset();
+  });
+
   it.each(['account', 'workspace'] as const)(
     'resets actual media jobs on a %s scope change',
     async (kind) => {
@@ -290,5 +496,323 @@ describe('applyCacheScope', () => {
     expect(await applyCacheScope({ accountId: 'user_1', workspaceId: 'org_a' })).toBe(false);
     expect(localStorage.getItem('agi.chat-drafts')).toBe('still mine');
     expect(stopStreaming).not.toHaveBeenCalled();
+  });
+});
+
+describe('account cleanup reaches every cache that holds account data', () => {
+  let cleanupAllStores: AuthStoreModule['cleanupAllStores'];
+  let isMemoryCapabilityEnabled: MemoryCapabilityModule['isMemoryCapabilityEnabled'];
+  let subscribeMemoryCapability: MemoryCapabilityModule['subscribeMemoryCapability'];
+  let useUnreadConversationsStore: UnreadConversationsModule['useUnreadConversationsStore'];
+  let UNREAD_STORAGE_KEY: UnreadConversationsModule['UNREAD_STORAGE_KEY'];
+  let useCoworkFolderStore: CoworkFolderModule['useCoworkFolderStore'];
+  let useImageTranscriptRecoveryStore: ImageTranscriptRecoveryModule['useImageTranscriptRecoveryStore'];
+  let openSupportMessenger: SupportMessengerModule['openSupportMessenger'];
+  let getMessengerState: SupportMessengerModule['getMessengerState'];
+
+  async function answerNext(memory: boolean): Promise<void> {
+    await vi.waitFor(() => expect(preferences.answers.length).toBeGreaterThan(0));
+    preferences.answers.shift()?.(memory);
+  }
+
+  beforeEach(async () => {
+    vi.stubGlobal('fetch', fetchMock);
+    ({ cleanupAllStores } = await import('../authentication-store'));
+    ({ isMemoryCapabilityEnabled, subscribeMemoryCapability } =
+      await import('@/lib/runtime/memory-capability'));
+    ({ useUnreadConversationsStore, UNREAD_STORAGE_KEY } =
+      await import('../unread-conversations-store'));
+    ({ useCoworkFolderStore } = await import('../cowork-folder-store'));
+    ({ useImageTranscriptRecoveryStore } =
+      await import('@/features/chat/stores/image-transcript-recovery-store'));
+    ({ openSupportMessenger, getMessengerState } =
+      await import('@/features/support/lib/messenger-store'));
+    await cleanupAllStores();
+    fetchMock.mockClear();
+    preferences.answers.length = 0;
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('gives the next account its own memory capability', async () => {
+    const forA = isMemoryCapabilityEnabled();
+    await answerNext(true);
+    await expect(forA).resolves.toBe(true);
+
+    await cleanupAllStores();
+
+    const forB = isMemoryCapabilityEnabled();
+    await answerNext(false);
+    await expect(forB).resolves.toBe(false);
+  });
+
+  it('leaves a subscriber on the next account answer when the previous read was in flight', async () => {
+    const seen: boolean[] = [];
+    const unsubscribe = subscribeMemoryCapability(() => {
+      void isMemoryCapabilityEnabled().then((enabled) => seen.push(enabled));
+    });
+    const forA = isMemoryCapabilityEnabled();
+    await vi.waitFor(() => expect(preferences.answers).toHaveLength(1));
+
+    await cleanupAllStores();
+    await answerNext(true);
+    await forA;
+    // Every read started after the change answers for the next account.
+    for (let round = 0; round < 3 && preferences.answers.length === 0; round += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    while (preferences.answers.length > 0) await answerNext(false);
+    await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0));
+    unsubscribe();
+
+    expect(seen.at(-1)).toBe(false);
+    await expect(isMemoryCapabilityEnabled()).resolves.toBe(false);
+  });
+
+  it('forgets the unread marks the previous account made in this tab', async () => {
+    useUnreadConversationsStore.getState().toggle('conversation-of-a');
+    expect(localStorage.getItem(UNREAD_STORAGE_KEY)).toContain('conversation-of-a');
+
+    await cleanupAllStores();
+
+    expect(useUnreadConversationsStore.getState().ids.size).toBe(0);
+    expect(localStorage.getItem(UNREAD_STORAGE_KEY)).toBeNull();
+  });
+
+  it('forgets the local folder the previous account picked', async () => {
+    useCoworkFolderStore.setState({
+      handle: { name: 'a-private-folder' } as FileSystemDirectoryHandle,
+      folderName: 'a-private-folder',
+    });
+
+    await cleanupAllStores();
+
+    expect(useCoworkFolderStore.getState().handle).toBeNull();
+    expect(useCoworkFolderStore.getState().folderName).toBeNull();
+  });
+
+  it('forgets the image recoveries the previous account had pending', async () => {
+    useImageTranscriptRecoveryStore.setState({
+      recoveries: { 'message-of-a': {} as never },
+      mutationsInFlight: { 'message-of-a': true },
+    });
+
+    await cleanupAllStores();
+
+    expect(useImageTranscriptRecoveryStore.getState().recoveries).toEqual({});
+    expect(useImageTranscriptRecoveryStore.getState().mutationsInFlight).toEqual({});
+  });
+
+  it('closes the support messenger on the conversation the previous account had open', async () => {
+    openSupportMessenger({ conversationId: 'conversation-of-a' });
+    expect(sessionStorage.getItem(MESSENGER_KEY)).toContain('conversation-of-a');
+
+    await cleanupAllStores();
+
+    expect(getMessengerState()).toEqual(MESSENGER_AT_REST);
+    expect(sessionStorage.getItem(MESSENGER_KEY)).toBeNull();
+  });
+});
+
+describe('auth store across a direct account switch', () => {
+  it('clears the previous account at once and drops its late answers', async () => {
+    const store = await loadSignedInAs('user_a');
+    expect(localStorage.getItem(SCOPE_KEY)).toBe('user_a/personal');
+
+    // A refetch for account A is still waiting on the server when B takes over.
+    void store.getState().fetchUser();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+
+    const seen: Array<AuthUser | null> = [];
+    const unsubscribe = store.subscribe((state) => seen.push(state.user));
+    signInAs('user_b', 200);
+    void store.getState().resyncSession();
+
+    expect(store.getState().user).toBeNull();
+    expect(store.getState().isAuthenticated).toBe(false);
+    expect(store.getState().isLoading).toBe(true);
+    expect(store.getState().initialized).toBe(false);
+
+    await vi.waitFor(() => expect(chatReset).toHaveBeenCalledTimes(1));
+    expect(stopStreaming).toHaveBeenCalled();
+    await vi.waitFor(() => expect(mocks.resetQueries).toHaveBeenCalledTimes(1));
+    expect(mocks.cancelQueries).toHaveBeenCalled();
+    expect(mocks.retireAccountMutations).toHaveBeenCalled();
+
+    // B asks for its own account while A's refetch is still unanswered.
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(3));
+    answer(1, account('user_a'));
+    await settle();
+    expect(store.getState().user).toBeNull();
+
+    answer(2, account('user_b'));
+    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    unsubscribe();
+
+    expect(store.getState().isAuthenticated).toBe(true);
+    expect(seen.some((user) => user?.id === 'user_a')).toBe(false);
+    expect(localStorage.getItem(SCOPE_KEY)).toBe('user_b/personal');
+    // The caches went once, at the switch, not again after B had begun to load.
+    expect(chatReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let a lookup in flight at sign-out restore the signed-out account', async () => {
+    const store = await loadSignedInAs('user_a');
+    void store.getState().fetchUser();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+
+    await store.getState().logout();
+    expect(store.getState().user).toBeNull();
+
+    answer(1, account('user_a'));
+    await settle();
+    expect(store.getState().user).toBeNull();
+    expect(store.getState().isAuthenticated).toBe(false);
+  });
+
+  it('keeps the account when the session token is reissued for the same user', async () => {
+    const store = await loadSignedInAs('user_a');
+
+    signInAs('user_a', 100);
+    await store.getState().resyncSession();
+
+    expect(store.getState().user?.id).toBe('user_a');
+    expect(chatReset).not.toHaveBeenCalled();
+    expect(pendingLookups).toHaveLength(1);
+  });
+
+  it('does not wait on a lookup of the previous account that never answers', async () => {
+    const store = await loadSignedInAs('user_a');
+    void store.getState().fetchUser();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+
+    signInAs('user_b', 200);
+    void store.getState().resyncSession();
+
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(3));
+    answer(2, account('user_b'));
+    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    expect(store.getState().initialized).toBe(true);
+    expect(store.getState().isLoading).toBe(false);
+  });
+});
+
+describe('auth store when the session ends outside it', () => {
+  it('does not let a refetch in flight sign the account back in', async () => {
+    const store = await loadSignedInAs('user_a');
+    void store.getState().fetchUser();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+
+    signOutCookies();
+    await store.getState().resyncSession();
+    expect(store.getState().user).toBeNull();
+
+    answer(1, account('user_a'));
+    await settle();
+    expect(store.getState().user).toBeNull();
+    expect(store.getState().isAuthenticated).toBe(false);
+  });
+
+  it('does not let a session resolution in flight sign the account back in', async () => {
+    const store = await loadSignedInAs('user_a');
+    // The session is renewed for the same account, so it is resolved again.
+    signInAs('user_a', 150);
+    void store.getState().resyncSession();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+
+    signOutCookies();
+    await store.getState().resyncSession();
+    expect(store.getState().user).toBeNull();
+
+    answer(1, account('user_a'));
+    await settle();
+    expect(store.getState().user).toBeNull();
+    expect(store.getState().isAuthenticated).toBe(false);
+    expect(store.getState().initialized).toBe(true);
+  });
+});
+
+describe('the shared storage across a switch seen by several tabs', () => {
+  it('lets the first tab to see the switch drop what the previous account saved', async () => {
+    const store = await loadSignedInAs('user_a');
+    const { useFixtureSettingsStore } = await fixtureSettingsStore();
+    useFixtureSettingsStore.setState({ theme: 'dark', openPanels: 2 });
+    localStorage.setItem(DRAFT_KEY, 'a draft of account A');
+    expect(storedTheme()).toBe('dark');
+
+    signInAs('user_b', 200);
+    void store.getState().resyncSession();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    answer(1, account('user_b'));
+    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(storedTheme()).toBeUndefined();
+    expect(useFixtureSettingsStore.getState()).toMatchObject({ theme: 'system', openPanels: 0 });
+    expect(localStorage.getItem(SCOPE_KEY)).toBe('user_b/personal');
+  });
+
+  it('keeps what the next account saved from another tab when this tab sees the switch late', async () => {
+    const store = await loadSignedInAs('user_a');
+    const { useFixtureSettingsStore } = await fixtureSettingsStore();
+    useFixtureSettingsStore.setState({ theme: 'dark', openPanels: 2 });
+
+    const { usePublishedSitesStore } =
+      await import('@/features/sites/stores/published-sites-store');
+    usePublishedSitesStore.setState({
+      byArtifactId: {
+        'artifact-of-a': {
+          token: 'a',
+          shareUrl: 'https://example.com/a',
+          visibility: 'public',
+          sitePath: '/s/a',
+        },
+      },
+    });
+
+    // Another tab switched to B first and B has used it since.
+    writeFromOtherTab(SCOPE_KEY, 'user_b/personal');
+    writeFromOtherTab(DRAFT_KEY, 'a draft of account B');
+    writeFromOtherTab(SETTINGS_KEY, JSON.stringify({ state: { theme: 'light' }, version: 0 }));
+    sessionStorage.setItem('agi.tab-state', 'this tab, account A');
+
+    signInAs('user_b', 200);
+    void store.getState().resyncSession();
+    expect(store.getState().user).toBeNull();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    answer(1, account('user_b'));
+    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+    await vi.waitFor(() => expect(chatReset).toHaveBeenCalledTimes(1));
+
+    expect(localStorage.getItem(DRAFT_KEY)).toBe('a draft of account B');
+    expect(storedTheme()).toBe('light');
+    expect(useFixtureSettingsStore.getState()).toMatchObject({ theme: 'light', openPanels: 0 });
+    expect(localStorage.getItem(SCOPE_KEY)).toBe('user_b/personal');
+    expect(sessionStorage.getItem('agi.tab-state')).toBeNull();
+    expect(mocks.resetQueries).toHaveBeenCalled();
+    expect(usePublishedSitesStore.getState().byArtifactId).toEqual({});
+    expect(usePublishedSitesStore.getState().lease).not.toBeNull();
+  });
+
+  it('closes the support messenger in a tab that sees the switch late', async () => {
+    const store = await loadSignedInAs('user_a');
+    const { openSupportMessenger, getMessengerState } =
+      await import('@/features/support/lib/messenger-store');
+    openSupportMessenger({ conversationId: 'conversation-of-a' });
+
+    // Another tab switched to B first.
+    localStorage.setItem(SCOPE_KEY, 'user_b/personal');
+
+    signInAs('user_b', 200);
+    void store.getState().resyncSession();
+    await vi.waitFor(() => expect(pendingLookups).toHaveLength(2));
+    answer(1, account('user_b'));
+    await vi.waitFor(() => expect(store.getState().user?.id).toBe('user_b'));
+
+    await vi.waitFor(() => expect(getMessengerState()).toEqual(MESSENGER_AT_REST));
+    expect(sessionStorage.getItem(MESSENGER_KEY)).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   membershipQuery: vi.fn(),
   savedOrganization: vi.fn(),
   scopedDb: vi.fn(),
+  serviceQuery: vi.fn(),
   permission: vi.fn(),
   csrf: vi.fn(),
   rate: vi.fn(),
@@ -60,9 +61,7 @@ vi.mock('@/lib/error-handler', async (importOriginal) => ({
     },
 }));
 vi.mock('@/lib/server/neon-db', () => ({
-  getNeonDb: vi.fn(() => {
-    throw new Error('Unexpected live database access');
-  }),
+  getNeonDb: vi.fn(() => serviceDb()),
 }));
 vi.mock('@/lib/services/active-workspace-service', () => ({
   resolveActiveOrganizationId: mocks.savedOrganization,
@@ -114,6 +113,28 @@ function scopedDb() {
       return mocks.query(sql, params);
     },
     execute: mocks.execute,
+    transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(adapter),
+  };
+  return adapter;
+}
+
+/**
+ * The service connection reaches only the agreement table, which termination
+ * writes there because app_rls has no UPDATE policy on it; any other statement
+ * on it is a route reaching past the caller's scope.
+ */
+function serviceDb() {
+  const adapter = {
+    query: async (sql: string, params: unknown[]) => {
+      if (!sql.includes('public.organization_commercial_agreements')) {
+        throw new Error('Unexpected live database access');
+      }
+      mocks.serviceQuery(sql, params);
+      return mocks.query(sql, params);
+    },
+    execute: async () => {
+      throw new Error('Unexpected live database access');
+    },
     transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(adapter),
   };
   return adapter;
@@ -395,12 +416,32 @@ describe('POST /api/settings/organization/billing-contract', () => {
 
     expect(response.status).toBe(200);
     expect(body['agreement']).toMatchObject({ state: 'terminated', inForce: false });
+    expect(mocks.serviceQuery).toHaveBeenCalledWith(
+      expect.stringContaining('update public.organization_commercial_agreements'),
+      expect.arrayContaining([ORG]),
+    );
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
         detail: expect.objectContaining({ reason: 'commercial_agreement_terminated' }),
       }),
     );
+  });
+
+  it('answers an error, not the agreement still in force, when the termination changes no row', async () => {
+    permissionRole.value = 'primary_owner';
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('update public.organization_commercial_agreements')) return [];
+      if (sql.includes('from public.organization_commercial_agreements')) return [agreementRow()];
+      return [];
+    });
+
+    const response = await POST(
+      postRequest({ action: 'terminate', reason: 'terminated for convenience' }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('reports a wire against an invoice and is idempotent on the bank reference', async () => {
@@ -646,7 +687,7 @@ describe('captured billing-contract workspace isolation', () => {
         agreement: { state: 'terminated', inForce: false },
       });
       expectCapturedGate('billing.contracts.manage');
-      expect(mocks.query).toHaveBeenCalledWith(
+      expect(mocks.serviceQuery).toHaveBeenCalledWith(
         expect.stringContaining('update public.organization_commercial_agreements'),
         [AGREEMENT_B, ORG_B, null, 'B ended'],
       );

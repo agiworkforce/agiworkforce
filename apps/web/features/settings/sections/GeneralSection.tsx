@@ -16,6 +16,7 @@ import {
 import { useTTS } from '@/lib/hooks/useTTS';
 import { clampVoicePace, useVoiceSessionStore } from '@/features/chat/stores/voice-session-store';
 import { useModelStore, type AIModel } from '@shared/stores/model-store';
+import { recordPickedModel } from '@features/chat/lib/last-picked-model';
 import {
   isModelOnPlan,
   useDefaultModelPreference,
@@ -180,11 +181,7 @@ export function GeneralSection() {
             ) : (
               <div
                 aria-hidden="true"
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-semibold uppercase tracking-wide text-white"
-                style={{
-                  background:
-                    'linear-gradient(135deg, var(--chat-accent-primary) 0%, var(--chat-accent-secondary) 100%)',
-                }}
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-muted text-xl font-semibold text-foreground"
               >
                 {avatarInitials}
               </div>
@@ -402,8 +399,13 @@ function DefaultModelRow() {
               return;
             }
             setLockedChoice(null);
+            const chosenId = event.target.value || null;
             void preference
-              .save(event.target.value || null)
+              .save(chosenId)
+              // The saved default and the person's last pick are one default for new chats.
+              .then(() => {
+                if (chosenId) recordPickedModel(chosenId);
+              })
               .catch((error: unknown) =>
                 toast.error(toUserMessage(error, 'Your default model was not saved. Try again.')),
               );
@@ -639,10 +641,10 @@ function FollowUpSuggestionsRow() {
   const setEnabled = useSettingsStore((state) => state.setFollowUpSuggestionsEnabled);
 
   return (
-    <SettingsPreferenceRow label="Show follow-up suggestions in chats">
+    <SettingsPreferenceRow label="Suggest follow-ups after web searches">
       <Switch
         checked={enabled}
-        aria-label="Show follow-up suggestions in chats"
+        aria-label="Suggest follow-ups after web searches"
         onCheckedChange={setEnabled}
       />
     </SettingsPreferenceRow>

@@ -264,6 +264,16 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     autoInReadOnlyMode: true,
     workspaceOnly: true,
   },
+  // Code Mode: sandboxed JavaScript whose only tool calls are connector reads,
+  // each sent back through the gate. What it returns can carry connector text.
+  run_tool_script: {
+    actionClass: 'execute',
+    reversible: false,
+    acceptsUntrustedContent: true,
+    createsEgressPath: true,
+    declared: true,
+    autoInReadOnlyMode: true,
+  },
   run_command: {
     actionClass: 'execute',
     reversible: false,
@@ -783,6 +793,67 @@ const GITHUB_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.free
   },
 });
 
+// Reads of released connectors, each classified from the vendor's own
+// documented tool list (read 2026-12-20); a tool the documentation does not
+// settle as read-only stays undeclared. Their results are other people's
+// pages and issues, so they carry outside content.
+const DOCUMENTED_CONNECTOR_READ: ToolMetadata = Object.freeze({
+  actionClass: 'read',
+  reversible: true,
+  acceptsUntrustedContent: true,
+  createsEgressPath: false,
+  declared: true,
+});
+
+// A documented read that also opens items outside the connector's own
+// workspace by an id or URL the model passes, where the documentation does not
+// say which targets it refuses. It keeps the egress leg, so the read-only level
+// asks for it, and it fetches by an address the model builds, so under every
+// level, autonomous included, it asks once outside content and a private source
+// are in the run. Its address argument is not `url`, so the gate never finds it
+// among the addresses the conversation showed.
+const DOCUMENTED_CONNECTOR_READ_REACHING_OTHER_SOURCES: ToolMetadata = Object.freeze({
+  ...DOCUMENTED_CONNECTOR_READ,
+  createsEgressPath: true,
+  fetchesUrl: true,
+});
+
+// developers.notion.com/guides/mcp/tools-search-reference: notion-search
+// "Searches Notion pages and databases, or looks up a workspace user" (on a
+// workspace-owned connection with AI search it searches connected sources too);
+// notion-fetch "Retrieves content from a Notion page, database, data source, or
+// saved database view by its URL or ID", and also opens connected-source
+// results (Slack, Google Drive, GitHub, Jira, Gmail and others) "by their id or
+// url" through the person's own connection to that source. The page does not
+// say whether a URL that no search returned is refused, so notion-fetch keeps
+// the egress leg. notion-ai-search (no statement on changes), notion-list-agents
+// (not documented under that name) and the writing tools stay undeclared.
+const NOTION_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  'notion-search': DOCUMENTED_CONNECTOR_READ,
+  'notion-fetch': DOCUMENTED_CONNECTOR_READ_REACHING_OTHER_SOURCES,
+});
+
+// support.atlassian.com/atlassian-ai-gateway/docs/supported-tools (read
+// 2026-12-20): getJiraIssue (read_jira group, scope read:jira:agent-interface,
+// "Get a Jira work item by ID or key") and searchJiraIssuesUsingJql (search_jira
+// group, scope search:jira:agent-interface, "Search Jira work items using JQL").
+// The page groups tools by intent (read_, search_, write_, delete_, manage_).
+const JIRA_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  getJiraIssue: DOCUMENTED_CONNECTOR_READ,
+  searchJiraIssuesUsingJql: DOCUMENTED_CONNECTOR_READ,
+});
+
+// The same page: getConfluenceContent (read_confluence group, scope
+// read:confluence:agent-interface, "Read any Confluence content") and
+// searchConfluence (search_confluence group, scope
+// search:confluence:agent-interface, "Search Confluence content with CQL").
+// read_confluence and search_confluence are the page's group names, not tools,
+// so they are not declared.
+const CONFLUENCE_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
+  getConfluenceContent: DOCUMENTED_CONNECTOR_READ,
+  searchConfluence: DOCUMENTED_CONNECTOR_READ,
+});
+
 const GMAIL_READ_METADATA: ToolMetadata = Object.freeze({
   actionClass: 'read',
   reversible: true,
@@ -1020,6 +1091,9 @@ const CONNECTOR_TOOL_METADATA: Readonly<Record<string, Readonly<Record<string, T
     'bank-accounts': BANK_ACCOUNTS_TOOL_METADATA,
     github: GITHUB_TOOL_METADATA,
     gmail: GMAIL_TOOL_METADATA,
+    notion: NOTION_TOOL_METADATA,
+    jira: JIRA_TOOL_METADATA,
+    confluence: CONFLUENCE_TOOL_METADATA,
   });
 
 export const UNKNOWN_TOOL_METADATA: ToolMetadata = Object.freeze({

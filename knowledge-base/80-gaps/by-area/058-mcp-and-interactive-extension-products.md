@@ -176,8 +176,8 @@ revision: "f51d16e747"
 - Kind: missing compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F058-01](../../20-features/058-mcp-and-interactive-extension-products/F058-01-see-your-servers-and-their-tools.md), [F058-02](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md), [F058-03](../../20-features/058-mcp-and-interactive-extension-products/F058-03-configure-a-server.md), [F058-04](../../20-features/058-mcp-and-interactive-extension-products/F058-04-test-a-connection-and-read-health-and-logs.md), [F098-04](../../20-features/098-integration-and-extensibility-components/F098-04-connect-mcp-servers-and-show-their-interactive-app.md)
-- Detail: Switched off: the Add custom connector wizard is shown only when connectors are released; plan caps exist (Free 0, Basic 5, Pro 25).
-- Evidence: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281; packages/contracts/types/src/billing-catalog.ts:657
+- Detail: Switched off: the Add custom connector wizard is shown only when connectors are released and the plan is not locked; custom server caps exist (Free 1, Basic 5, Premium 25).
+- Evidence: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316; packages/contracts/types/src/billing-catalog.ts:855; packages/contracts/types/src/billing-catalog.ts:873; packages/contracts/types/src/billing-catalog.ts:893
 
 ## CMP-W233
 
@@ -246,7 +246,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F058-08](../../20-features/058-mcp-and-interactive-extension-products/F058-08-interactive-mcp-app-panels-in-chat.md), [F098-04](../../20-features/098-integration-and-extensibility-components/F098-04-connect-mcp-servers-and-show-their-interactive-app.md)
-- Detail: No fullscreen or picture-in-picture mode MCP app UIs render in a sandboxed card inside the answer; no fullscreen or picture-in-picture mode; needs a paid plan and a released connector.
+- Detail: No fullscreen or picture-in-picture mode MCP app UIs render in a sandboxed card inside the answer; no fullscreen or picture-in-picture mode; needs a released connector (any cloud plan, Free included, since D-2026-12-07-04).
 - Evidence: apps/web/features/chat/components/messages/cards/McpAppCard.tsx:5; apps/web/features/chat/components/messages/InteractiveCardBlock.tsx:48
 
 ## CMP-WP172

@@ -73,7 +73,6 @@ function voiceCall(name: string, args: Record<string, unknown>) {
     conversationId: CONVERSATION_ID,
     modelId: 'voice-backend',
     offeredTools: [name],
-    textFilesOnly: false,
     killSwitchSubject: VOICE_SUBJECT,
     call: { callId: 'call-1', name, arguments: JSON.stringify(args) },
   });

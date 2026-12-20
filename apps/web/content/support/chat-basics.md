@@ -62,7 +62,7 @@ there for 30 days, so you can restore it, and is then deleted for good.
 
 ## Change the theme and appearance
 
-Open Settings and choose **Appearance**. The **Theme** row sets the theme:
+Open Settings, choose **General**, and find **Appearance**. The **Theme** row sets the theme:
 System follows your device, while Light and Dark stay as you chose. To switch to
 dark theme, choose Dark there.
 

@@ -155,15 +155,15 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 ## S17.14 Follow-up suggestions.
 
-- **Expected:** After an answer the product offers relevant follow-up prompts the user can pick.
+- **Expected:** After an answer that used web search the product offers relevant follow-up prompts the user can pick.
 - **Code:** partial. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:1093
-- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1048; generator and settings toggle are built
-- **Where to find it:** Settings > General > 'Show follow-up suggestions in chats' (switch on), then look under an answer in a chat (labels found in the code)
+- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1223 (a turn that searched the web shows follow-ups without it); generator and settings toggle are built
+- **Where to find it:** Settings > General > 'Suggest follow-ups after web searches' (switch on), then look under an answer in a chat (labels found in the code)
 - **Needs:** a settings toggle and a finished answer
 - **Steps:**
   1. Open Settings and go to the General section.
-  2. Turn on 'Show follow-up suggestions in chats'.
-  3. Open a chat, send a question and wait for the answer to finish.
+  2. Turn on 'Suggest follow-ups after web searches'.
+  3. Open a chat, ask a question that needs a web search (for example today's headlines) and wait for the answer to finish.
   4. Look under the answer for suggested follow-up prompts and click one; compare with Expected.
 
 ## S17.15 Copy plain text.
@@ -316,7 +316,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can share an answer or the conversation (link or system share sheet).
 - **Code:** done. Evidence moved: apps/web/features/chat/pages/WebChatPage.tsx:7502; apps/web/features/chat/pages/WebChatPage.tsx:7916; apps/web/features/chat/hooks/use-share-conversation.ts:177 (quoted code not found in the file now)
-- **Where to find it:** Top bar of a chat that has messages > "Share conversation" button (text "Share" shows on wide windows) > dialog "Share conversation" > "Create public link · 7 days" (or "Copy" once a link exists). Per answer: hover the answer, open "More message actions" > "Share answer". (labels found in the code)
+- **Where to find it:** Top bar of a chat that has messages > "Share conversation" button (text "Share" shows on wide windows) > dialog "Share conversation" > "Create public link · 7 days" (or "Copy" once a link exists). Per answer: hover the answer, open "More message actions" > "Share answer". (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account with a chat that has at least one message; the answer share uses the system share sheet where the browser provides one
 - **Steps:**
   1. Open or start a chat and send one message so the chat has messages.
@@ -343,7 +343,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When an answer fails after producing some output, the partial output is kept and visibly marked incomplete, with the reason.
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:117; apps/web/features/chat/components/messages/ChatMessageList.tsx:1817; apps/web/features/chat/components/messages/MessageBubble.tsx:2700
-- **Where to find it:** A chat whose answer fails after some text has already arrived > the answer keeps its text above a status line "Response failed" (with the reason after it), or "Response cancelled. Partial response saved.", or "Response finished with errors". (labels found in the code)
+- **Where to find it:** A chat whose answer fails after some text has already arrived > the answer keeps its text above a status line "Response failed" (with the reason after it), or "Response cancelled. Partial response saved.", or "Response finished with errors". (some labels not found in the code; trust the screen)
 - **Needs:** a provider failure after output has started; this cannot be made on demand from the UI
 - **Steps:**
   1. Send a message that a provider fails partway through (for example by a provider outage or a timeout).
@@ -368,7 +368,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An answer the user stopped (or that was interrupted) is marked as stopped, keeps what arrived, and offers to try again.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/messages/ChatMessageList.tsx:1957; apps/web/features/chat/components/messages/ChatMessageList.tsx:1207 (quoted code not found in the file now)
-- **Where to find it:** Send a message > click the stop control while the answer is still being written > the answer shows "Response stopped." with a "Try again" button under it. (labels found in the code)
+- **Where to find it:** Send a message > click the stop control while the answer is still being written > the answer shows "Response stopped." with a "Try again" button under it. (some labels not found in the code; trust the screen)
 - **Needs:** none for a Free account; a message with a long answer so you have time to press stop
 - **Steps:**
   1. Send a message that gives a long answer.

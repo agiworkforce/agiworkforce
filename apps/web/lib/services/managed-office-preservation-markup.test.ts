@@ -1415,14 +1415,11 @@ describe('managed rendering reads field instructions the way the word processor 
       },
     ],
   ])('stages a generated %s for rendering', async (_, request) => {
-    const generated = await generateManagedOfficeFile(
-      {
-        ...request,
-        filename: `plan.${String(request['format'])}`,
-        title: 'Plan',
-      },
-      { textFilesOnly: false },
-    );
+    const generated = await generateManagedOfficeFile({
+      ...request,
+      filename: `plan.${String(request['format'])}`,
+      title: 'Plan',
+    });
     if (!generated.ok) throw new Error(generated.message);
     expect(
       await outcome(

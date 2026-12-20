@@ -11,6 +11,7 @@ import type {
   GetTaskResultV2 as GetTaskResult,
   UpdateTaskResultV2 as UpdateTaskResult,
 } from '@modelcontextprotocol/ext-tasks/core/v2';
+import type { McpSkill } from './skills';
 
 export interface McpServerConfig {
   url?: string;
@@ -92,7 +93,7 @@ export interface McpCatalogPrompt {
 }
 
 export interface McpCatalogDiscoveryError {
-  capability: 'tools' | 'resources' | 'resourceTemplates' | 'prompts';
+  capability: 'tools' | 'resources' | 'resourceTemplates' | 'prompts' | 'skills';
   message: string;
 }
 
@@ -122,6 +123,11 @@ export interface McpServerCatalog {
   resourceTemplates: McpCatalogResourceTemplate[];
   prompts: McpCatalogPrompt[];
   apps: McpAppDescriptor[];
+  /**
+   * Skills the server publishes (extension io.modelcontextprotocol/skills),
+   * absent when it does not declare the extension. Untrusted server content.
+   */
+  skills?: McpSkill[];
   discoveryErrors: McpCatalogDiscoveryError[];
 }
 

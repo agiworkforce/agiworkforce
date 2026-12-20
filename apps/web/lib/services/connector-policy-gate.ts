@@ -9,6 +9,7 @@ import {
 import { evaluatePluginAliasesAccess } from '@agiworkforce/client-runtime/plugins';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  CONNECTOR_GOOGLE_ACCOUNT_CAP_CODE,
   CONNECTORS_COMING_SOON_MESSAGE,
   billingPlanCapabilityUpgradeMessage,
   connectorReleased,
@@ -21,6 +22,10 @@ import {
   connectorsAllowedWithoutRequest,
   planIncludesConnectors,
 } from '@/lib/connectors/connector-capability';
+import {
+  googleAccountGateRefusalFor,
+  withheldGoogleConnectors,
+} from '@/lib/connectors/google-account-gate';
 import { logger } from '@/lib/logger';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { createError } from '@/lib/errors';
@@ -50,13 +55,16 @@ type ConnectorGateRefusalCode =
   | 'connectors_unavailable'
   | 'connectors_coming_soon'
   | 'email_unconfirmed'
-  | 'plan_upgrade_required';
+  | 'plan_upgrade_required'
+  | typeof CONNECTOR_GOOGLE_ACCOUNT_CAP_CODE;
 
 export interface ConnectorPolicyGateResult {
   allowed: boolean;
   code: ConnectorAccessCode | ConnectorGateRefusalCode;
   reason: string;
   organizationId: string | null;
+  /** Set when the refusal is an outage worth retrying, not a decision. */
+  temporary?: true;
 }
 
 const UNGOVERNED: ConnectorPolicyGateResult = {
@@ -214,6 +222,88 @@ export async function evaluateConnectorPolicyForUser(
         ...(params.url ? { url: params.url } : {}),
       }),
   );
+}
+
+/**
+ * The question asked where a NEW authorization starts (the OAuth start route and the connect
+ * route), never at the callback, on token refresh or before a tool call: everything
+ * `evaluateConnectorPolicyForUser` asks, then Google's limit on users of an unverified OAuth
+ * app. A refusal at the callback would come after Google had already counted the account.
+ */
+export async function evaluateConnectorAuthorizationStart(
+  params: Parameters<typeof evaluateConnectorPolicyForUser>[0],
+): Promise<ConnectorPolicyGateResult> {
+  const decision = await evaluateConnectorPolicyForUser(params);
+  if (!decision.allowed) return decision;
+  const refusal = await googleAccountGateRefusalFor({
+    userId: params.userId,
+    connectorId: params.connectorId,
+  });
+  if (!refusal) return decision;
+  return {
+    allowed: false,
+    code: refusal.code,
+    reason: refusal.reason,
+    organizationId: decision.organizationId,
+    ...(refusal.httpStatus === 503 ? { temporary: true as const } : {}),
+  };
+}
+
+/**
+ * Which of these connectors the member could connect right now, by the same rules as
+ * `evaluateConnectorPolicyForUser` but with one email check, one plan read, one kill-switch read
+ * and one workspace policy read for the whole list, so a chat turn can say which apps connect now
+ * without a refusal waiting at the connect step. Any read that fails answers none, the safe side.
+ * Google connectors held back by Google's limit on an unverified app are left out too.
+ */
+export async function connectableConnectorIdsForUser(
+  params: WorkspacePolicyAsk & {
+    surface?: string | null;
+    connectorIds: readonly string[];
+    /** True when the caller already knows the member holds a live Google grant. */
+    holdsGoogleGrant?: boolean;
+  },
+): Promise<Set<string>> {
+  const none = new Set<string>();
+  const candidates = params.connectorIds.filter(
+    (connectorId) => connectorsReleased() || connectorReleased(connectorId),
+  );
+  if (candidates.length === 0 || !params.userId) return none;
+  try {
+    if (await unconfirmedEmailRefusal(params.userId)) return none;
+    const organizationId =
+      params.organizationId === undefined
+        ? await resolveActiveOrganizationId(params.db, params.userId, params.request)
+        : params.organizationId;
+    const planTier = await resolveEntitledPlanTier(params.db, params.userId);
+    if (!planIncludesConnectors(planTier)) return none;
+    const switchOpen = await connectorsAllowedWithoutRequest({
+      userId: params.userId,
+      organizationId,
+      planTier,
+      surface: params.surface ?? null,
+      connectorId: candidates[0] ?? null,
+    });
+    if (!switchOpen) return none;
+    const policy = organizationId ? await readConnectorPolicy(params.db, organizationId) : null;
+    const permitted = policy
+      ? candidates.filter((connectorId) => evaluateConnectorAccess(policy, { connectorId }).allowed)
+      : candidates;
+    const { offered } = await withheldGoogleConnectors({
+      userId: params.userId,
+      connectorIds: permitted,
+      ...(params.holdsGoogleGrant === undefined
+        ? {}
+        : { holdsGoogleGrant: params.holdsGoogleGrant }),
+    });
+    return new Set(offered);
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : String(error), userId: params.userId },
+      '[connector-policy] connectable connectors unreadable; none reported',
+    );
+    return none;
+  }
 }
 
 /** `pluginKey` may list every alias of one plugin, such as its directory id and slug. */

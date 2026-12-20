@@ -1080,7 +1080,13 @@ describe('CloudCodePage', () => {
     window.localStorage.clear();
 
     render(<CloudCodePage api={createApi()} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Start voice input' }));
+    // The microphone renders disabled with the rest of the composer until the
+    // session list answers; a press then is correctly ignored. Press once the
+    // composer is ready, and require the microphone to be ready with it.
+    await enabledComposer();
+    const microphone = screen.getByRole('button', { name: 'Start voice input' });
+    expect(microphone).toBeEnabled();
+    fireEvent.click(microphone);
 
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
@@ -1093,7 +1099,9 @@ describe('CloudCodePage', () => {
     const microphone = await screen.findByRole('button', { name: CODE_COPY.startDictation });
     expect(microphone).toBeVisible();
     expect(microphone).toBeDisabled();
-    expect(microphone).toHaveAccessibleDescription('Dictation is off in Voice settings');
+    expect(microphone).toHaveAccessibleDescription(
+      'Dictation is off. Turn it on in Settings, Capabilities, Voice.',
+    );
   });
 
   it('shows the microphone beside the draft and only adds Send when the draft has content', async () => {
@@ -3490,7 +3498,8 @@ describe('CloudCodePage', () => {
       resolvePolicy({ defaultPolicy: 'auto_approve_read_only' });
     });
 
-    await waitFor(() => expect(trigger).toHaveTextContent('Ask for changes'));
+    await waitFor(() => expect(trigger).toHaveTextContent('Approval mode: Ask for changes'));
+    expect(trigger).toHaveAccessibleName('Approval mode: Ask for changes');
     expect(trigger).toHaveAttribute('aria-busy', 'false');
   });
 

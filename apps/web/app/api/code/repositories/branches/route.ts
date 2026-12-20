@@ -7,8 +7,11 @@ import { createError } from '@/lib/errors';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import {
   GitHubInstallationUnverifiedError,
+  GitHubTemporarilyUnavailableError,
   assertRepositoryIsVerified,
+  describeGitHubTokenFailure,
   getInstallationAccessToken,
+  gitHubTemporaryFailureError,
   listGitHubRepositoryBranches,
   readPublicRepositoryToken,
 } from '@/lib/github-app';
@@ -49,6 +52,13 @@ function parseRepository(request: NextRequest): { owner: string; name: string; f
     throw createError.validation('"repository" must be written as owner/name');
   }
   return { owner: match[1], name: match[2], fullName };
+}
+
+/** A temporary GitHub failure as the reader's "try again shortly"; anything else unchanged. */
+function gitHubOutageOrSelf(error: unknown): unknown {
+  return error instanceof GitHubTemporarilyUnavailableError
+    ? gitHubTemporaryFailureError(error)
+    : error;
 }
 
 async function handleList(request: NextRequest) {
@@ -110,6 +120,8 @@ async function handleList(request: NextRequest) {
       { err: error, installationId, repository: repository.fullName },
       '[github] branches could not be listed for a repository',
     );
+    const outage = gitHubOutageOrSelf(error);
+    if (outage !== error) throw outage;
     if (error instanceof GitHubInstallationAccessError) {
       // A public repository's branches are readable without Contents access, so
       // a permission gap only matters for a private one.
@@ -118,7 +130,9 @@ async function handleList(request: NextRequest) {
           installationId,
           repository.owner,
           repository.name,
-        );
+        ).catch((visibilityError: unknown) => {
+          throw gitHubOutageOrSelf(visibilityError);
+        });
         if (publicToken) {
           return NextResponse.json(
             await listGitHubRepositoryBranches(
@@ -138,6 +152,8 @@ async function handleList(request: NextRequest) {
         describeGitHubInstallationRefusal(error, repository.name, 'read'),
       );
     }
+    const failure = describeGitHubTokenFailure(error, repository.name, 'read');
+    if (failure?.kind === 'refused') throw githubAccessRefusalError(failure.refusal);
     throw createError.serviceUnavailable('GitHub did not answer with the repository branches');
   }
 }

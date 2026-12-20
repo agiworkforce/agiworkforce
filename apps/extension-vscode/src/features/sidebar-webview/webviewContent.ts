@@ -388,7 +388,6 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       font-weight: 600;
-      letter-spacing: 0.2px;
       padding: 2px 8px;
       border-radius: var(--corner-pill);
       color: var(--text-secondary);
@@ -565,6 +564,56 @@ export function getWebviewContent(
     .runtime-status button[disabled] {
       cursor: default;
       opacity: 0.6;
+    }
+
+    /* The refused-account notice stands where the composer was. */
+    .account-notice {
+      padding: 10px;
+      border: 1px solid color-mix(in srgb, var(--warning) 42%, var(--border));
+      border-radius: var(--corner-field);
+      background: color-mix(in srgb, var(--warning) 10%, var(--bg-elevated));
+      color: var(--text-primary);
+      flex-direction: column;
+      gap: 5px;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+    }
+
+    .account-notice:not([hidden]) {
+      display: flex;
+    }
+
+    .account-notice strong {
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+      color: var(--warning);
+    }
+
+    .account-notice-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .account-notice button {
+      border: 0;
+      border-radius: var(--corner-control);
+      padding: 4px 8px;
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      cursor: pointer;
+    }
+
+    .account-notice button.account-notice-secondary {
+      background: var(--vscode-button-secondaryBackground);
+      color: var(--vscode-button-secondaryForeground);
+    }
+
+    .input-area.account-blocked > .composer-card,
+    .input-area.account-blocked > .composer-status,
+    .input-area.account-blocked > .dictation-recovery {
+      display: none;
     }
 
     /* ── Getting started (E43): one dismissible card in the empty state ── */
@@ -1879,7 +1928,7 @@ export function getWebviewContent(
     li[data-task-item] { list-style: none; }
     li[data-task-item] [role="checkbox"] { margin-inline-end: 0.4em; }
     ol > li { list-style: decimal; }
-    blockquote { border-left: 2px solid var(--accent-teal); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
+    blockquote { border-left: 2px solid var(--vscode-textBlockQuote-border, var(--border)); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
     .code-block-wrapper { position: relative; margin: 8px 0; }
     .code-block-wrapper { border: 1px solid var(--border); border-radius: var(--corner-control); background: var(--bg-overlay); overflow: hidden; }
     .code-block-wrapper pre { margin: 0; border: 0; border-radius: 0; padding-top: 4px; }
@@ -2133,7 +2182,6 @@ export function getWebviewContent(
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
       font-weight: 700;
-      letter-spacing: 0.3px;
       padding: 2px 8px;
       flex-shrink: 0;
       transition: opacity var(--duration-quick);
@@ -2580,7 +2628,6 @@ export function getWebviewContent(
     .plan-card__list { list-style: none; margin: 0; padding: 7px; }
     .plan-card__step {
       align-items: flex-start;
-      border-left: 2px solid transparent;
       border-radius: var(--corner-control);
       color: var(--text-primary);
       display: flex;
@@ -2592,7 +2639,6 @@ export function getWebviewContent(
     }
     .plan-card__step--in-progress {
       background: var(--bg-overlay);
-      border-left-color: var(--accent-teal);
     }
     .plan-card__step--completed { color: var(--text-secondary); }
     .plan-card__step--completed .plan-card__step-text { text-decoration: line-through; }
@@ -2790,7 +2836,7 @@ export function getWebviewContent(
       text-align: left;
     }
     .actions-menu-item:hover,
-    .actions-menu-item:focus-visible { background: var(--hover); outline: none; }
+    .actions-menu-item:focus-visible { background: var(--hover); outline-offset: -2px; }
     .actions-menu-item .codicon { color: var(--text-secondary); }
     .actions-menu-item .focus-view-check { margin-inline-start: auto; visibility: hidden; }
     .actions-menu-item[aria-checked='true'] .focus-view-check { visibility: visible; }
@@ -3099,7 +3145,7 @@ export function getWebviewContent(
     .slash-menu-item.highlighted,
     .slash-menu-item:focus-visible,
     .slash-menu-action:hover,
-    .slash-menu-action:focus-visible { background: var(--hover); outline: none; }
+    .slash-menu-action:focus-visible { background: var(--hover); outline-offset: -2px; }
     .slash-menu-item-name { font-weight: 600; }
     .slash-menu-action { align-items: center; }
     .slash-menu-action-value {
@@ -3418,6 +3464,7 @@ export function getWebviewContent(
     }
     .browse-context-strip[hidden] { display: none; }
     .browse-context-strip .attachment-chip { max-width: 100%; }
+    .browse-context-strip.is-paused .attachment-chip__name { color: var(--text-secondary); }
   </style>
 </head>
 <body>
@@ -3751,6 +3798,14 @@ export function getWebviewContent(
     <div class="model-popover" id="controlsPopover" role="menu" aria-label="Mode and reasoning effort"></div>
 
     <!-- Composer card -->
+    <section class="account-notice" id="accountNotice" role="alert" aria-labelledby="accountNoticeTitle" hidden>
+      <strong id="accountNoticeTitle" tabindex="-1"></strong>
+      <span id="accountNoticeMessage"></span>
+      <div class="account-notice-actions">
+        <button type="button" id="accountNoticePrimary">${escapeHtml(t('webview.accountNotice.getHelp'))}</button>
+        <button type="button" class="account-notice-secondary" id="accountNoticeSecondary">${escapeHtml(t('webview.accountNotice.signOut'))}</button>
+      </div>
+    </section>
     <div class="composer-card" id="composerCard">
       <div
         class="browse-context-strip"
@@ -3762,6 +3817,8 @@ export function getWebviewContent(
         <span class="attachment-chip" role="listitem">
           <span class="codicon codicon-folder" aria-hidden="true"></span>
           <span class="attachment-chip__name" id="projectContextName"></span>
+          <span class="attachment-chip__size" id="projectContextPaused" hidden></span>
+          <span class="visually-hidden" id="projectContextPausedReason"></span>
           <button
             type="button"
             class="attachment-chip__remove"
@@ -4034,6 +4091,8 @@ export function getWebviewContent(
     const browseContextStrip = document.getElementById('browseContextStrip');
     const projectContextStrip = document.getElementById('projectContextStrip');
     const projectContextName = document.getElementById('projectContextName');
+    const projectContextPaused = document.getElementById('projectContextPaused');
+    const projectContextPausedReason = document.getElementById('projectContextPausedReason');
     const projectContextRemove = document.getElementById('projectContextRemove');
     const browseContextRemove = document.getElementById('browseContextRemove');
     const actionsBtn = document.getElementById('actionsBtn');
@@ -4081,6 +4140,11 @@ export function getWebviewContent(
     const runtimeSettingsBtn = document.getElementById('runtimeSettingsBtn');
     const runtimeRetryBtn = document.getElementById('runtimeRetryBtn');
     const runtimeHelpBtn = document.getElementById('runtimeHelpBtn');
+    const accountNoticeEl = document.getElementById('accountNotice');
+    const accountNoticeTitleEl = document.getElementById('accountNoticeTitle');
+    const accountNoticeMessageEl = document.getElementById('accountNoticeMessage');
+    const accountNoticePrimaryBtn = document.getElementById('accountNoticePrimary');
+    const accountNoticeSecondaryBtn = document.getElementById('accountNoticeSecondary');
     // The Getting started card and the three ways in live in the empty state,
     // which New chat re-mounts from a template. So they are looked up when used,
     // their state is kept here and repainted on mount, and their clicks are
@@ -4131,6 +4195,10 @@ export function getWebviewContent(
     var activeEffort = '${initialEffort}';
     var activeSupportsEffort = ${supportsEffort ? 'true' : 'false'};
     var runtimeBlock = null;
+    // The server refuses this account: the notice replaces the composer, and it
+    // is its own flag so a runtime that becomes ready cannot hand the composer back.
+    var accountNotice = null;
+    function composerBlocked() { return runtimeBlock !== null || accountNotice !== null; }
     var runtimeCliMissing = false;
     var lastUsageMeterPayload = null;
     var cloudGateCopy = null;
@@ -4555,6 +4623,14 @@ export function getWebviewContent(
 
     function renderUsageMeter(payload) {
       lastUsageMeterPayload = payload;
+      if (accountNotice !== null && runtimeBlock === null) {
+        // The notice is the account's whole state; a meter or a "sign in again"
+        // beside it would say the opposite.
+        if (usageMeterBanner) usageMeterBanner.style.display = 'none';
+        if (usageMeterCollapsed) usageMeterCollapsed.style.display = 'none';
+        renderUsageBuckets(null);
+        return;
+      }
       if (runtimeBlock !== null) {
         if (usageMeterBanner) usageMeterBanner.style.display = 'none';
         if (usageMeterCollapsed) usageMeterCollapsed.style.display = 'none';
@@ -4768,11 +4844,11 @@ export function getWebviewContent(
 
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
-      sendBtn.disabled = runtimeBlock !== null || awaitingComposerThread || !hasContent;
+      sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
     }
 
     function syncComposerAvailability() {
-      var blocked = runtimeBlock !== null;
+      var blocked = composerBlocked();
       userInput.disabled = blocked;
       if (plusBtn) plusBtn.disabled = blocked;
       if (modelPill) modelPill.disabled = blocked;
@@ -4789,6 +4865,49 @@ export function getWebviewContent(
       if (!runtimeRetryBtn) return;
       runtimeRetryBtn.disabled = busy;
       runtimeRetryBtn.textContent = busy ? L10N.checking : L10N.tryAgain;
+    }
+
+    function renderAccountNotice(payload) {
+      var focusWasInComposer = document.activeElement === userInput;
+      accountNotice = payload || null;
+      var inputArea = document.querySelector('.input-area');
+      if (!accountNoticeEl || !accountNoticeTitleEl || !accountNoticeMessageEl ||
+          !accountNoticePrimaryBtn || !accountNoticeSecondaryBtn) return;
+      if (accountNotice === null) {
+        accountNoticeEl.hidden = true;
+        if (inputArea) inputArea.classList.remove('account-blocked');
+      } else {
+        accountNoticeTitleEl.textContent = accountNotice.title;
+        accountNoticeMessageEl.textContent = accountNotice.message;
+        accountNoticePrimaryBtn.textContent = accountNotice.actionLabel;
+        // Signing out is the way on for a deleted account, so it is not offered twice.
+        accountNoticeSecondaryBtn.hidden = accountNotice.action === 'sign-out';
+        accountNoticeSecondaryBtn.textContent = activeAccountStatus === 'signed-out'
+          ? L10N.accountNoticeDismiss
+          : L10N.accountNoticeSignOut;
+        accountNoticeEl.hidden = false;
+        if (inputArea) inputArea.classList.add('account-blocked');
+        if (focusWasInComposer) accountNoticeTitleEl.focus();
+      }
+      syncComposerAvailability();
+      if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
+      renderHeaderAccount();
+      renderComposerSignIn();
+    }
+
+    if (accountNoticePrimaryBtn) {
+      accountNoticePrimaryBtn.addEventListener('click', function () {
+        vscode.postMessage({ type: 'resolveAccountNotice', payload: { kind: 'primary' } });
+      });
+    }
+    if (accountNoticeSecondaryBtn) {
+      accountNoticeSecondaryBtn.addEventListener('click', function () {
+        if (activeAccountStatus === 'signed-out') {
+          vscode.postMessage({ type: 'resolveAccountNotice', payload: { kind: 'dismiss' } });
+        } else {
+          vscode.postMessage({ type: 'openSurface', payload: { surfaceId: 'signOut' } });
+        }
+      });
     }
 
     function renderRuntimeProbing() {
@@ -5171,7 +5290,7 @@ export function getWebviewContent(
     }
 
     function resendLastTurn(errorBlock, model) {
-      if (lastSendPayload === null || runtimeBlock !== null) return;
+      if (lastSendPayload === null || composerBlocked()) return;
       if (errorBlock && errorBlock.parentNode) errorBlock.parentNode.removeChild(errorBlock);
       var retryPayload = {};
       for (var key in lastSendPayload) {
@@ -5558,10 +5677,22 @@ export function getWebviewContent(
       if (browseContextStrip) browseContextStrip.hidden = !browseWebEnabled;
     }
 
-    function setActiveProject(name) {
+    function setActiveProject(name, paused) {
       var label = typeof name === 'string' ? name.trim() : '';
+      var pausedLabel = label !== '' && paused && typeof paused.label === 'string' ? paused.label : '';
+      var pausedReason = pausedLabel !== '' && typeof paused.reason === 'string' ? paused.reason : '';
       if (projectContextName) projectContextName.textContent = label;
-      if (projectContextStrip) projectContextStrip.hidden = label === '';
+      if (projectContextPaused) {
+        projectContextPaused.textContent = pausedLabel;
+        projectContextPaused.hidden = pausedLabel === '';
+      }
+      if (projectContextPausedReason) projectContextPausedReason.textContent = pausedReason;
+      if (projectContextStrip) {
+        projectContextStrip.hidden = label === '';
+        projectContextStrip.classList.toggle('is-paused', pausedLabel !== '');
+        if (pausedReason !== '') projectContextStrip.title = pausedReason;
+        else projectContextStrip.removeAttribute('title');
+      }
     }
 
     function showTyping() {
@@ -5714,7 +5845,7 @@ export function getWebviewContent(
           : 'Send (' + keys.send + ')'
       );
       if (stopBtn) stopBtn.classList.toggle('visible', value);
-      userInput.disabled = runtimeBlock !== null;
+      userInput.disabled = composerBlocked();
     }
 
     function showFollowUpStatus(message, kind, sticky) {
@@ -6674,7 +6805,7 @@ export function getWebviewContent(
     }
 
     function sendMessage(oneTurnBehavior, generatedText) {
-      if (runtimeBlock !== null || awaitingComposerThread) return;
+      if (composerBlocked() || awaitingComposerThread) return;
       const generated = typeof generatedText === 'string';
       const isFollowUp = streaming;
       const typedText = generated ? generatedText.trim() : userInput.value.trim();
@@ -7826,6 +7957,11 @@ export function getWebviewContent(
         headerAccount.hidden = true;
         return;
       }
+      // A refused account is resolved from the notice, not by signing in again.
+      if (accountNotice !== null && !accountSignedIn) {
+        headerAccount.hidden = true;
+        return;
+      }
       headerAccount.hidden = false;
       headerAccount.dataset.state = activeAccountStatus;
       if (accountSignedIn) {
@@ -7868,24 +8004,26 @@ export function getWebviewContent(
         (activeRuntimeSource === 'unbounded' ||
           (activeRuntimeSource === 'user-api-key' && activeKeyStatus !== 'missing'));
       // The first view says how to sign in, not only the line under the composer.
-      var needsSignIn = activeAccountStatus === 'signed-out' && !independentSession;
+      var signInWanted = activeAccountStatus === 'signed-out' && !independentSession;
+      // The notice is the way on for a refused account, so it offers no Sign in of its own.
+      var showSignInPrompts = signInWanted && accountNotice === null;
       // While the signed-out empty state is on screen it already offers Sign in,
       // so the composer's link (kept for a chat in the "Not set up" state) waits.
       var emptyStateNode = document.getElementById('emptyState');
-      var signInPanelShown = needsSignIn &&
+      var signInPanelShown = showSignInPrompts &&
         Boolean(emptyStateNode && emptyStateNode.style.display !== 'none');
       if (composerStatusSignIn) {
         composerStatusSignIn.hidden = accountSignedIn || independentSession || signInPanelShown;
       }
       var signInPrompts = document.querySelectorAll('.signin-prompt');
       for (var promptIndex = 0; promptIndex < signInPrompts.length; promptIndex++) {
-        signInPrompts[promptIndex].hidden = !needsSignIn;
+        signInPrompts[promptIndex].hidden = !showSignInPrompts;
       }
       // Own key and local models need the CLI; while it is missing or the
       // workspace is blocked, the runtime notice's action comes first.
       var otherWays = document.querySelectorAll('.empty-state-way[data-action="own-key"], .empty-state-way[data-action="local-model"]');
       for (var wayIndex = 0; wayIndex < otherWays.length; wayIndex++) {
-        otherWays[wayIndex].hidden = !needsSignIn || runtimeBlock !== null || signInPending !== null;
+        otherWays[wayIndex].hidden = !showSignInPrompts || runtimeBlock !== null || signInPending !== null;
       }
       // While a sign-in waits, the panel says so instead of offering Sign in again.
       for (var pendingIndex = 0; pendingIndex < signInPrompts.length; pendingIndex++) {
@@ -7893,8 +8031,8 @@ export function getWebviewContent(
           signInPrompts[pendingIndex].hidden = true;
         }
       }
-      paintSignInPending(needsSignIn);
-      if (activeAccountStatus !== 'loading') setChecklistItem('account', !needsSignIn);
+      paintSignInPending(signInWanted);
+      if (activeAccountStatus !== 'loading') setChecklistItem('account', !signInWanted);
     }
 
     document.addEventListener('click', function (event) {
@@ -9241,9 +9379,14 @@ export function getWebviewContent(
         renderRuntimeAvailability(msg.payload.status, msg.payload.message);
       }
 
+      else if (msg.type === 'accountNotice') {
+        renderAccountNotice(msg.payload);
+      }
+
       else if (msg.type === 'accountStatus') {
         activeAccountStatus = msg.payload.status || 'signed-out';
         activeAccountIdentity = msg.payload.identity || null;
+        if (accountNotice !== null) renderAccountNotice(accountNotice);
         renderMenuAccount();
         if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
         if (activeRuntimeSource) updateRuntimePill(activeRuntimeSource);
@@ -9517,7 +9660,7 @@ export function getWebviewContent(
       }
 
       else if (msg.type === 'activeProject') {
-        setActiveProject(msg.payload && msg.payload.name);
+        setActiveProject(msg.payload && msg.payload.name, msg.payload && msg.payload.paused);
       }
 
       else if (msg.type === 'conversationCleared') {

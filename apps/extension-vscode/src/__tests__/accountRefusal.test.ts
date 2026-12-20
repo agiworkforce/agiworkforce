@@ -6,6 +6,7 @@ import {
   boundedRefusalText,
   parseRetryAfterMs,
   readAccountRefusal,
+  UNEXPLAINED_REFUSAL_SENTENCE,
 } from '../utils/accountRefusal';
 import { describeConnectorFailure } from '../features/connectors/connectorPresentation';
 import { describeProjectFailure } from '../features/projects/projectPresentation';
@@ -151,10 +152,15 @@ describe('failure sentences for the account lists', () => {
     ).toBe('Service temporarily unavailable');
   });
 
-  it('keeps the plan sentence for a refusal that carries no wording', () => {
-    expect(describeProjectFailure({ status: 403, message: 'HTTP 403' })).toBe(
-      'this account cannot manage projects on its current plan',
-    );
+  it.each([
+    ['projects', describeProjectFailure],
+    ['schedules', describeScheduleFailure],
+    ['artifacts', describeArtifactFailure],
+    ['connectors', describeConnectorFailure],
+  ])('names no cause for a %s refusal that carries no wording', (_list, describeFailure) => {
+    const sentence = describeFailure({ status: 403, message: 'HTTP 403' });
+    expect(sentence).toBe(UNEXPLAINED_REFUSAL_SENTENCE);
+    expect(sentence).not.toContain('plan');
   });
 });
 

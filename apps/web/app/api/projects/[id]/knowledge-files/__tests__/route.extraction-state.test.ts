@@ -95,6 +95,10 @@ function wireInsertPath(summaryOnRow: string | null): void {
   mockNeonQuery.mockResolvedValueOnce([{ count: 0 }]);
   mockNeonQuery.mockResolvedValueOnce([]);
   mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
+  // The storage lock, the committed-row lookup and the usage read under it, inside the transaction.
+  mockNeonQuery.mockResolvedValueOnce([]);
+  mockNeonQuery.mockResolvedValueOnce([]);
+  mockNeonQuery.mockResolvedValueOnce([{ total: 0 }]);
   mockNeonQuery.mockResolvedValueOnce([
     {
       id: 'file-1',

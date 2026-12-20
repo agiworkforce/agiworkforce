@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const requestMe = vi.hoisted(() => vi.fn());
 
 vi.mock('@shared/services/me-request', () => ({ requestMe }));
-vi.mock('@/lib/clerk-session', () => ({
+type ClerkSessionModule = typeof import('@/lib/clerk-session');
+
+vi.mock('@/lib/clerk-session', async (importOriginal) => ({
+  clerkSessionSubject: (await importOriginal<ClerkSessionModule>()).clerkSessionSubject,
   hasClerkSessionCookie: () => false,
   hasUsableClerkSessionToken: () => false,
   subscribeToClerkSessionChange: () => () => undefined,

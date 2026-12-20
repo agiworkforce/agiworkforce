@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Developers want review help, build status and deploy control inside the assistant, as Claude and ChatGPT offer (doc: docs/decisions/2026-09-27-founder-decisions.md, D-2026-09-28-08).
 
-**Who uses it.** Developers on a paid managed plan for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.
+**Who uses it.** Developers on a managed cloud plan, Free included, for hosted connectors; any CLI or VS Code user who has the GitHub CLI installed and signed in for the local path.
 
 **Problems it solves**
 
@@ -61,14 +61,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop (hosted web): Connectors page and settings; GitHub connects through a GitHub App install flow, not a directory toggle (apps/web/app/api/connectors/route.ts:599-620).
-- Mobile: Settings, Connectors; unreleased rows read 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:162).
+- Mobile: Settings, Connectors; an unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).
 - CLI: `agi review --pr <number, URL or branch> [--post]` (apps/cli/src/lib.rs:781-795); slash commands /review, /pr-comments, /autofix-pr (apps/cli/src/claude_parity.rs:137,303).
 - VS Code: commands 'Code: Review a Pull Request' (extension.ts:292) and 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).
 - Chrome: shows approval cards and results of a Cloud turn only (apps/extension/src/features/side-panel/bubbles.ts:1129-1143).
 
 **Before you start**
 
-- Hosted path: paid managed plan, the connector released, the GitHub App configured by the operator and installed by the person.
+- Hosted path: a managed cloud plan (Free included), the connector released, the GitHub App configured by the operator and installed by the person.
 - CLI and VS Code local path: the GitHub CLI (gh) installed and signed in; the CLI says so when it is missing (apps/cli/src/review.rs:153-157).
 - For deployments: a Vercel account connected through OAuth; Vercel's client needs vendor approval (doc: docs/runbooks/connector-oauth-apps.md, vendor list).
 
@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - CLI flag --post: posts the review as a pull request comment (apps/cli/src/lib.rs:790-792).
 - VS Code modal confirm before pushing or opening a pull request; title and base-branch prompts (apps/extension-vscode/src/features/surfaces/pullRequest.ts:14-100).
-- Approval card for hosted tools; post_issue_comment and post_pull_request_review are critical and ask every time (tool-metadata.ts:669-700; connector-tool-permissions.ts:43-52).
+- Approval card for hosted tools; post_issue_comment and post_pull_request_review are critical and ask every time (tool-metadata.ts:758-789; connector-tool-permissions.ts:43-52).
 
 **Journey**
 
@@ -88,7 +88,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Diff and review text in chat; the diff reaches the model fenced as untrusted (user-connector-tools.ts:243-253).
+- Diff and review text in chat; the diff reaches the model fenced as untrusted (user-connector-tools.ts:286-296).
 - CLI prints the review and, with --post, posts it; errors say 'gh <cmd> failed: ...' (review.rs:166-170).
 - VS Code shows 'created' or 'finish on GitHub' toasts with a View button (pullRequest.ts:46-55).
 
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- GitHub App adapter with three tools: get_pull_request_diff (read), post_issue_comment and post_pull_request_review (external send, irreversible, at most once) (apps/web/lib/user-connector-tools.ts:299-345; tool-metadata.ts:669-700).
+- GitHub App adapter with three tools: get_pull_request_diff (read), post_issue_comment and post_pull_request_review (external send, irreversible, at most once) (apps/web/lib/user-connector-tools.ts:342-388; tool-metadata.ts:758-789).
 - Installation and repository ownership checks and PR review code exist (apps/web/lib/github-app.ts; github-app.pr-review.test.ts).
 - CLI `agi review --pr` and --post run through local gh; /pr-comments and /autofix-pr read threads, reviews and failing checks through gh (apps/cli/src/review.rs:141-170; apps/cli/src/pr_feedback.rs:62-72, :212-300).
 - CLI repository search of the local checkout: search and grep tools with a credential-file filter (apps/cli/src/features/exec/tools/dir_ops/mod.rs:66-100).
@@ -115,13 +115,13 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Hosted repository search and CI status/logs are not tools of the GitHub App adapter; they would come from the pinned github-mcp server (first-party.json, github-mcp entry, tools discovered at runtime) after the owner creates the GitHub App with Actions read (brief S56.31, S56.33).
-- Vercel and github-mcp tools are undeclared in AGI's metadata, so every call, reads included, asks (tool-metadata.ts:876-882, :1083).
+- Vercel and github-mcp tools are undeclared in AGI's metadata, so every call, reads included, asks (tool-metadata.ts:1025-1031, :1364).
 - VS Code has no CI or deployment code of its own (searched apps/extension-vscode/src); its repository search uses the local runtime (brief cites localRuntimeClient.ts:950, not traced further).
 - CircleCI has a catalog entry (api-key) with no remote endpoint, so it cannot be connected (catalog.ts circleci; oauth-setup.ts:155-162).
 
 **Present but disconnected or switched off**
 
-- The ids github, github-mcp and vercel are not released (connector-release.ts:16-30; connector-release.test.ts lists github and vercel as not released), so the hosted tools never reach a turn (user-connector-tools.ts:2451, :2537).
+- The ids github, github-mcp and vercel are not released (connector-release.ts:22-40; connector-release.test.ts lists github and vercel as not released), so the hosted tools never reach a turn (user-connector-tools.ts:2652, :2738).
 - The GitHub App adapter loads only with a verified installation and when the operator set up installation linking (apps/web/app/api/connectors/route.ts:178-186, :599-620).
 - CONNECTOR_OAUTH_GITHUB_MCP_CLIENT_ID and _CLIENT_SECRET are operator steps recorded as not done in the brief (doc: docs/runbooks/connector-oauth-apps.md, section 4).
 
@@ -154,7 +154,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Reads should run without approval only under auto_approve_read_only and only for declared read tools [inferred from tool-metadata.ts:1083]; github-mcp and Vercel reads would still ask until declared.
+- Reads should run without approval only under auto_approve_read_only and only for declared read tools [inferred from tool-metadata.ts:1364]; github-mcp and Vercel reads would still ask until declared.
 - The local gh path runs on the device and does not use the Cloud connectors capability [inferred from apps/cli/src/review.rs].
 
 **Proposed improvements** (suggestions, not requirements)
@@ -196,9 +196,9 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Hosted: the person asks in chat; the turn goes to the Cloud chat endpoint. | our servers | apps/web/app/api/llm/v1/chat/completions/route.ts:794 |
-| The server adds GitHub App tools only if github is released and the person has an installation. | our servers | apps/web/lib/user-connector-tools.ts:2451-2455 |
+| The server adds GitHub App tools only if github is released and the person has an installation. | our servers | apps/web/lib/user-connector-tools.ts:2652-2656 |
 | The model calls a tool; critical tools pause for approval on the device. | device and our servers | apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts:43-52 and the decisionTimeConnectorLevel function |
-| The server calls GitHub's API with the installation token and fences the diff. | outside service | apps/web/lib/user-connector-tools.ts:243-253, :299-345; apps/web/lib/github-app.ts |
+| The server calls GitHub's API with the installation token and fences the diff. | outside service | apps/web/lib/user-connector-tools.ts:286-296, :342-388; apps/web/lib/github-app.ts |
 | CLI local path: `agi review --pr` runs gh on the device to read the diff. | device | apps/cli/src/review.rs:141-170 |
 | The CLI sends the diff to the chosen model route to write the review; where that goes depends on the trust mode (Local, own key, Cloud). | device and our servers | apps/cli/src/review.rs:1-20 (options include model); mode routing in SYS-execution-boundaries [inferred] |
 | With --post the CLI runs gh pr review --comment on the device, which calls GitHub. | outside service | apps/cli/src/review.rs:175-189 |
@@ -219,8 +219,8 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Hosted path: signed-in AGI account. CLI local review: gh sign-in on GitHub; AGI account only if the Cloud model route is used [inferred]. |
 | Permissions | GitHub App installation scope; approval for each external-send call; critical tools cannot be set to always allow (connector-tool-permissions.ts:43-52). |
-| Subscription | Hosted connectors need a paid managed plan (billing-catalog.ts:351). The local gh path needs no plan [inferred]. |
-| Limits and metering | Plan connector-tool limit applies to hosted tools (user-connector-tools.ts:177-181). CLI review metering: unknown. |
+| Subscription | Hosted connectors need a managed cloud plan, Free included (billing-catalog.ts:351). The local gh path needs no plan [inferred]. |
+| Limits and metering | Plan connector-tool limit applies to hosted tools (user-connector-tools.ts:188-192). CLI review metering: unknown. |
 | Feature flags | connector-release.ts state and ids; operator GitHub App configuration (isGitHubInstallationLinkingAvailable in apps/web/app/api/connectors/route.ts:178-186). |
 | Model compatibility | Hosted: model must support tools. CLI review: any model the CLI can run. |
 | Provider restrictions | GitHub only for the pinned server; GitLab has no pinned server (brief). |
@@ -234,9 +234,9 @@ From reading the code. Not a test result.
 | gh command fails | CLI error includes the gh subcommand and sanitized stderr. | apps/cli/src/review.rs:164-170 |
 | Diff too large | The review prompt marks the omitted part and says the review is partial. | apps/cli/src/review.rs:125-135 |
 | Review comments on very large threads | Paging capped at 20 pages and 40,000 characters. | apps/cli/src/pr_feedback.rs:5-7 |
-| Unreleased connector | 'Coming soon'; no tools. | apps/mobile/src/features/settings/cloud-connectors/index.tsx:162 |
+| Unreleased connector | 'Coming soon' on web; mobile does not list it unless already connected; no tools. | apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710; apps/web/lib/user-connector-tools.ts:2738 |
 | GitHub install not available on this deployment | POST /api/connectors answers 501 with the setup message. | apps/web/app/api/connectors/route.ts:600-613 |
-| Write outcome unknown after a failure | The server reconciles whether the GitHub write landed and logs it. | apps/web/lib/user-connector-tools.ts:432-448 |
+| Write outcome unknown after a failure | The server reconciles whether the GitHub write landed and logs it. | apps/web/lib/user-connector-tools.ts:468-484 |
 | Accessibility, VS Code | Modal confirm and input boxes are native VS Code controls. | apps/extension-vscode/src/features/surfaces/pullRequest.ts:31-40 |
 
 ## 9. Verification
@@ -279,8 +279,8 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Log '[user-connector] github write outcome reconciled: it landed' or 'did not land' or 'could not be reconciled' (user-connector-tools.ts:432-448).
-- Log '[user-connector] github tool execution failed' (user-connector-tools.ts:543).
+- Log '[user-connector] github write outcome reconciled: it landed' or 'did not land' or 'could not be reconciled' (user-connector-tools.ts:468-484).
+- Log '[user-connector] github tool execution failed' (user-connector-tools.ts:583).
 - CLI 'gh ... failed' messages.
 - Table github_installations.
 
@@ -295,9 +295,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Hosted repository search and CI status/logs have no declared tools and no released connector.** Affects: Web, Desktop, Mobile, Chrome.. Evidence: first-party.json github-mcp entry lists no tools; connector-release.ts:16-30 omits github-mcp. Work needed: Owner creates the GitHub App with Actions read and sets the github-mcp client; release the id; declare read metadata.
+- **Hosted repository search and CI status/logs have no declared tools and no released connector.** Affects: Web, Desktop, Mobile, Chrome.. Evidence: first-party.json github-mcp entry lists no tools; connector-release.ts:22-40 omits github-mcp. Work needed: Owner creates the GitHub App with Actions read and sets the github-mcp client; release the id; declare read metadata.
 - **VS Code has no CI status or deployment command.** Affects: VS Code users.. Evidence: No CI or deploy code found in apps/extension-vscode/src.. Work needed: Add commands through gh or document the Cloud turn path.
-- **Deployment tools (Vercel) all ask, reads included.** Affects: Cloud turns once released.. Evidence: tool-metadata.ts:876-882. Work needed: Declare read metadata for list and inspect tools.
+- **Deployment tools (Vercel) all ask, reads included.** Affects: Cloud turns once released.. Evidence: tool-metadata.ts:1025-1031. Work needed: Declare read metadata for list and inspect tools.
 - **CircleCI, GitLab, Bitbucket cannot be connected.** Affects: All apps.. Evidence: apps/web/lib/connectors/catalog.ts; oauth-setup.ts:155-162. Work needed: Pin endpoints or leave out of scope as the brief states for GitLab.
 - **No test found that runs the CLI review end to end against a fake gh.** Affects: CLI quality.. Evidence: apps/cli/src/review.rs has no tests of run_gh found. Work needed: Add a fake-gh test.
 

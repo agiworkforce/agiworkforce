@@ -294,9 +294,7 @@ describe('applyFirstPartyTargets', () => {
     const microsoft365 = withStandalone.find((record) => record.id === 'microsoft-365');
 
     expect(microsoft365).toMatchObject({
-      remotes: [
-        { url: 'https://mcp.svc.cloud.microsoft/enterprise', transport: 'streamable-http' },
-      ],
+      remotes: [{ url: 'https://mcp.svc.cloud.microsoft/admin', transport: 'streamable-http' }],
       badge: 'first-party',
       authMode: 'oauth',
       sourceRegistry: 'internal',

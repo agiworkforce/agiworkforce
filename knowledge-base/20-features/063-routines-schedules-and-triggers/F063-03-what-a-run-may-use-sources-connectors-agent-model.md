@@ -94,7 +94,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **What the person sees and gets**
 
 - Helper text under each source (for example 'Read only while memory is on in Settings')
-- Connector area says 'Connectors for scheduled runs are coming soon.' on web and 'Connectors are coming soon.' on mobile
+- Connector area says 'Connectors for scheduled runs are coming soon.' on web; mobile hides the Connectors section
 - Validation errors for a bad model or agent
 - Run output may note capabilities withheld for the run (executor withheldToolsDirective, lines 374-400)
 
@@ -128,7 +128,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector choice is switched off by CONNECTOR_RELEASE_STATE = coming_soon, so web and mobile show a 'coming soon' line instead of the picker (packages/contracts/types/src/connector-release.ts:14; ScheduleAccessFields.tsx:100-110; ScheduleAccessSection.tsx:88-93; apps/web/features/schedules/components/ScheduleConnectorGates.test.tsx:25).
+- Connector choice is switched off by CONNECTOR_RELEASE_STATE = coming_soon (the selective release list does not open it): web shows a 'coming soon' line instead of the picker and mobile leaves the Connectors section out (packages/contracts/types/src/connector-release.ts:14; ScheduleAccessFields.tsx:125-137; ScheduleAccessSection.tsx:39, 108-139; apps/web/features/schedules/components/ScheduleConnectorGates.test.tsx:25).
 - Stored connector lists still apply at run time through buildScheduledToolPlan, but with connectors not released connectorsAllowedWithoutRequest may remove them (executor:252-262) [inferred].
 
 **Not available**

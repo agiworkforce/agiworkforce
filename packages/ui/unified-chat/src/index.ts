@@ -120,6 +120,8 @@ export type { DiscoveredChatModel, DiscoveredChatModelRecord } from './lib/model
 export {
   BUILT_IN_SLASH_COMMANDS,
   BUILT_IN_COMMAND_IDS,
+  SUGGESTED_SLASH_SKILL_LIMIT,
+  SUGGESTED_SLASH_SKILL_NAMES,
   clearSlashCommands,
   filterSlashCommands,
   filterSlashCommandsByCapability,
@@ -136,6 +138,18 @@ export type {
   SlashCommandDefinition,
   SlashCommandIconName,
 } from './lib/slashCommands';
+export {
+  HOME_STARTERS,
+  HOME_STARTER_LIMIT,
+  selectHomeStarters,
+} from './lib/homeStarterDefinitions';
+export type {
+  HomeStarterAction,
+  HomeStarterDefinition,
+  HomeStarterIconName,
+  HomeStarterId,
+  HomeStarterRequirement,
+} from './lib/homeStarterDefinitions';
 export { useChatStore } from './stores/chatStore';
 export { useModelStore as useChatModelStore } from './stores/modelStore';
 export {
@@ -206,6 +220,7 @@ export {
   CodeBlockEditorContext,
   type OpenCodeBlockInEditor,
 } from './components/markdown/codeBlockEditor';
+export { AnswerMap } from './components/markdown/AnswerMap';
 export { toggleMarkdownTask } from './components/markdown/taskList';
 export { restoreHyphenatedLabels } from './components/markdown/checklistLabels';
 export { chartHoverText } from './components/artifact-components/chart-spec';
@@ -552,6 +567,8 @@ export {
   settledActivityStatus,
   buildAgentActivitySummary,
 } from './components/AgentActivityTimeline';
+export { BackgroundTaskRows, BACKGROUND_TASK_REFRESH_MS } from './components/BackgroundTaskRows';
+export type { BackgroundTaskRowsProps } from './components/BackgroundTaskRows';
 export type {
   AgentActivityReasoning,
   AgentActivityTimelineProps,
@@ -559,8 +576,17 @@ export type {
 export { agiWorkPlanSentence } from './lib/agi-work-progress';
 export { ToolCallCard, detectCodeBlock } from './components/ToolCallCard';
 export type { ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';
-export { ConnectorConnectCard } from './components/ConnectorConnectCard';
-export type { ConnectorConnectCardProps } from './components/ConnectorConnectCard';
+export { ConnectorConnectCard, ConnectorConnectProvider } from './components/ConnectorConnectCard';
+export type {
+  ConnectorConnectCardProps,
+  ConnectorConnectHandler,
+} from './components/ConnectorConnectCard';
+export { ConnectorOfferCard } from './components/ConnectorOfferCard';
+export type {
+  ConnectorOfferCardProps,
+  ConnectorOfferRow,
+  ConnectorOfferRowState,
+} from './components/ConnectorOfferCard';
 export {
   CONNECTOR_AUTHORIZATION_REQUIRED_KEY,
   CONNECTOR_OAUTH_START_PATH,

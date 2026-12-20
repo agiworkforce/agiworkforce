@@ -204,7 +204,7 @@ const DATA_PROTECTION_LEDGER: readonly LedgerRow[] = [
   {
     label: 'Where your data is processed',
     value:
-      'In the United States. We do not offer data residency in India or in the EU/UK, so using the service means your personal data is transferred there. If residency is a requirement for you, we do not meet it.',
+      'Our primary database and sign-in service are in the United States. The other providers that receive your data, and the region each one gives, are listed at /subprocessors; several are listed as Global edge. We do not offer data residency in India or in the EU/UK, so using the service means your personal data is transferred to and processed in the United States and by the providers on that list. If residency is a requirement for you, we do not meet it.',
   },
   {
     label: 'Complaints',

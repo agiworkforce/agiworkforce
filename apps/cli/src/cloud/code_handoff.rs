@@ -471,10 +471,7 @@ pub async fn create(
         .post_reply(CODE_SESSIONS_PATH, None, body, CREATE_TIMEOUT)
         .await?;
     if !reply.is_success() {
-        return Err(CloudError::Api {
-            status: reply.status,
-            message: crate::schedules::api_error_message(&reply.body),
-        });
+        return Err(CloudError::from_reply(reply.status, &reply.body));
     }
     serde_json::from_str::<CreatedSession>(&reply.body)
         .map(|created| created.session)

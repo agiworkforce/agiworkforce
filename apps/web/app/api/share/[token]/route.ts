@@ -37,6 +37,11 @@ import {
   SHARE_TOKEN_REGEX,
   updateSharedSessionAudience,
 } from '@/lib/services/org-shared-session-service';
+import {
+  LEGAL_HOLD_KEPT_COPY,
+  revokeShareLink,
+  type RevokedShareLink,
+} from '@/lib/services/shared-session-revocation';
 
 const SHARE_AUDIT_ENDPOINT = '/api/share/[token]';
 
@@ -64,21 +69,10 @@ async function handleGetShare(request: NextRequest, context: RouteContext) {
 
   const data = await readSessionForCaller(request, token);
 
-  if (!data) {
+  // An expired row answers exactly as a missing one: a revoked link a legal hold
+  // keeps would otherwise tell anyone holding it that its owner is under a hold.
+  if (!data || new Date(data.expiresAt).getTime() <= Date.now()) {
     throw createError.notFound('Shared session not found');
-  }
-
-  if (new Date(data.expiresAt).getTime() <= Date.now()) {
-    return NextResponse.json(
-      {
-        error: {
-          code: 'SHARE_EXPIRED',
-          message: 'This shared conversation has expired.',
-          expires_at: data.expiresAt,
-        },
-      },
-      { status: 410 },
-    );
   }
 
   const messages = Array.isArray(data.messages) ? withoutSystemMessages(data.messages) : [];
@@ -120,37 +114,43 @@ async function handleDeleteShare(request: NextRequest, context: RouteContext) {
 
   const db = getNeonDb();
 
-  let deleted: Array<{ id: string }>;
+  let revoked: RevokedShareLink | null;
   try {
-    deleted = await db.query<{ id: string }>(
-      'delete from shared_sessions where token = $1 and owner_id = $2 returning id',
-      [token, userId],
-    );
+    revoked = await revokeShareLink(db, { userId, token });
   } catch (err) {
     logger.error({ err, share: shareRef(token), userId }, 'Failed to revoke shared session');
     throw createError.internal('Failed to revoke share');
   }
 
   // A caller who merely holds the link must not be told the revocation worked.
-  const revoked = deleted[0];
   if (!revoked) {
     throw createError.notFound('Shared session not found');
   }
 
-  const organizationId = await resolveActiveOrganizationId(db, userId, request).catch(() => null);
+  // A repeat revoke of a link a hold keeps changes nothing, so it records nothing.
+  if (revoked.outcome !== 'unchanged') {
+    const organizationId =
+      revoked.outcome === 'kept' && revoked.legalHoldOrganizationId
+        ? revoked.legalHoldOrganizationId
+        : await resolveActiveOrganizationId(db, userId, request).catch(() => null);
 
-  await recordAuditEvent({
-    userId,
-    organizationId,
-    eventType: 'share_link_revoked',
-    request,
-    endpoint: SHARE_AUDIT_ENDPOINT,
-    outcome: 'success',
-    severity: 'info',
-    detail: { resourceType: 'share_link', resourceId: revoked.id },
-  }).catch((error) => {
-    logger.error({ error, userId }, 'Failed to record share-link audit event');
-  });
+    await recordAuditEvent({
+      userId,
+      organizationId,
+      eventType: 'share_link_revoked',
+      request,
+      endpoint: SHARE_AUDIT_ENDPOINT,
+      outcome: 'success',
+      severity: 'info',
+      detail: {
+        resourceType: 'share_link',
+        resourceId: revoked.id,
+        ...(revoked.outcome === 'kept' ? LEGAL_HOLD_KEPT_COPY : {}),
+      },
+    }).catch((error) => {
+      logger.error({ error, userId }, 'Failed to record share-link audit event');
+    });
+  }
 
   const answer: ConversationShareRevoked = { success: true };
   return NextResponse.json(answer);

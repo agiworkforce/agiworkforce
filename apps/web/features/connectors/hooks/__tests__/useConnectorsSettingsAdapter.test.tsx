@@ -7,6 +7,7 @@ import {
   type CapabilityDocumentWireView,
 } from '@agiworkforce/types';
 import { CapabilityProvider } from '@agiworkforce/unified-chat';
+import { DirectoryActionConfirmation } from '@agiworkforce/ui';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { CONNECTORS_PLAN_LOCK } from '@/features/directory/services/connectors-directory';
 
@@ -25,6 +26,7 @@ vi.mock('@agiworkforce/types', async (original) => {
 const directoryOptions = vi.hoisted(() => ({
   current: null as null | Record<string, unknown>,
 }));
+const directoryInstall = vi.hoisted(() => vi.fn());
 
 vi.mock('@/features/directory', () => ({
   CONNECTOR_REAUTHORIZATION_COPY: 'Reconnect this connector.',
@@ -33,6 +35,7 @@ vi.mock('@/features/directory', () => ({
     directoryOptions.current = options;
     return {
       loadSection: vi.fn(),
+      install: directoryInstall,
       sections: ['connectors'],
       connectors: { entries: [], installable: true },
     };
@@ -57,8 +60,52 @@ vi.mock('@/features/connectors/components/ConnectorApiKeyForm', () => ({
   ConnectorApiKeyForm: () => <div data-testid="api-key-form" />,
 }));
 vi.mock('@/features/connectors/components/ConnectorCapabilitiesPanel', () => ({
-  ConnectorCapabilitiesPanel: ({ connectorRef }: { connectorRef: string }) => (
-    <div data-testid="capabilities" data-ref={connectorRef} />
+  ConnectorCapabilitiesPanel: ({
+    connectorRef,
+    connectorName,
+    onReconnect,
+    grantRevision,
+  }: {
+    connectorRef: string;
+    connectorName?: string;
+    onReconnect?: () => unknown;
+    grantRevision?: string;
+  }) => (
+    <div
+      data-testid="capabilities"
+      data-ref={connectorRef}
+      data-name={connectorName}
+      data-revision={grantRevision}
+    >
+      {onReconnect ? (
+        <button type="button" onClick={() => void onReconnect()}>
+          reconnect from capabilities
+        </button>
+      ) : null}
+    </div>
+  ),
+}));
+vi.mock('@/features/connectors/components/ToolPermissionsPanel', () => ({
+  ToolPermissionsPanel: ({
+    connector,
+    inline,
+    onOpenChange,
+  }: {
+    connector: { id: string; name: string; iconText: string };
+    inline?: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div
+      data-testid="tool-permissions"
+      data-id={connector.id}
+      data-name={connector.name}
+      data-icon-text={connector.iconText}
+      data-inline={String(inline === true)}
+    >
+      <button type="button" onClick={() => onOpenChange(false)}>
+        close permissions
+      </button>
+    </div>
   ),
 }));
 vi.mock('@/features/connectors/components/ConnectorConsentSummary', () => ({
@@ -117,6 +164,21 @@ function stubFetch(customRows: unknown[], connectedBody: unknown = CONNECTED_BOD
       return { ok: true, status: 200, json: async () => body };
     }),
   );
+}
+
+/** Disconnect asks first; this is the person choosing Disconnect in that dialog. */
+async function confirmAndRun(
+  handler: (id: string) => Promise<void>,
+  id: string,
+): Promise<DirectoryActionConfirmation> {
+  const caught = await handler(id).then(
+    () => null,
+    (error: unknown) => error,
+  );
+  expect(caught).toBeInstanceOf(DirectoryActionConfirmation);
+  const confirmation = caught as DirectoryActionConfirmation;
+  await confirmation.run();
+  return confirmation;
 }
 
 function renderAdapter() {
@@ -330,45 +392,55 @@ describe('tool permissions for a directory-sourced connector', () => {
     };
   }
 
-  it('opens for a connector that is in no curated list', async () => {
+  it('expands inline in the detail pane for a connector that is in no curated list', async () => {
     stubFetch([]);
-    const { result } = renderAdapter();
+    renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
     render(<>{footerFor(detail(), DIRECTORY_ID)}</>);
-    fireEvent.click(screen.getByRole('button', { name: /Tool permissions/ }));
+    const toggle = screen.getByRole('button', { name: /Tool permissions/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('tool-permissions')).toBeNull();
 
-    await waitFor(() => expect(result.current.toolPermissionsConnector).not.toBeNull());
-    expect(result.current.toolPermissionsConnector).toEqual({
-      id: DIRECTORY_ID,
-      name: 'Microsoft Learn',
-      iconText: 'ML',
-      iconBg: expect.any(String),
-    });
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const panel = screen.getByTestId('tool-permissions');
+    expect(panel.getAttribute('data-id')).toBe(DIRECTORY_ID);
+    expect(panel.getAttribute('data-name')).toBe('Microsoft Learn');
+    expect(panel.getAttribute('data-icon-text')).toBe('ML');
+    expect(panel.getAttribute('data-inline')).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('falls back to the connector name when the record carries no monogram', async () => {
     stubFetch([]);
-    const { result } = renderAdapter();
+    renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
     render(<>{footerFor(detail({ monogram: undefined }), DIRECTORY_ID)}</>);
     fireEvent.click(screen.getByRole('button', { name: /Tool permissions/ }));
 
-    await waitFor(() => expect(result.current.toolPermissionsConnector?.iconText).toBe('MI'));
+    expect(screen.getByTestId('tool-permissions').getAttribute('data-icon-text')).toBe('MI');
   });
 
-  it('closes on request', async () => {
+  it('collapses on request and leaves nothing mounted once the pane is gone', async () => {
     stubFetch([]);
-    const { result } = renderAdapter();
+    renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    render(<>{footerFor(detail(), DIRECTORY_ID)}</>);
-    fireEvent.click(screen.getByRole('button', { name: /Tool permissions/ }));
-    await waitFor(() => expect(result.current.toolPermissionsConnector).not.toBeNull());
+    const view = render(<>{footerFor(detail(), DIRECTORY_ID)}</>);
+    const toggle = screen.getByRole('button', { name: /Tool permissions/ });
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'close permissions' }));
+    expect(screen.queryByTestId('tool-permissions')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
-    result.current.setToolPermissionsConnectorId(null);
-    await waitFor(() => expect(result.current.toolPermissionsConnector).toBeNull());
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('tool-permissions')).toBeTruthy();
+    view.unmount();
+    expect(screen.queryByTestId('tool-permissions')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -430,7 +502,7 @@ describe('github disconnect partial state', () => {
     );
 
     const disconnect = directoryOption<(id: string) => Promise<void>>('onDisconnectConnector');
-    await expect(disconnect('github')).rejects.toThrow(
+    await expect(confirmAndRun(disconnect, 'github')).rejects.toThrow(
       'The GitHub App is still installed on your account.',
     );
   });
@@ -485,7 +557,8 @@ describe('a GitHub disconnect that only unlinks', () => {
         ),
       ).toBe(true),
     );
-    await (directoryOptions.current?.['onDisconnectConnector'] as (id: string) => Promise<void>)(
+    await confirmAndRun(
+      directoryOptions.current?.['onDisconnectConnector'] as (id: string) => Promise<void>,
       'github',
     );
   }
@@ -541,7 +614,7 @@ describe('a disconnect the vendor did not confirm', () => {
     renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    await disconnectHandler()('io.sentry/mcp');
+    await confirmAndRun(disconnectHandler(), 'io.sentry/mcp');
 
     expect(toastWarning).toHaveBeenCalledWith(NOTICE, {
       id: 'connector-vendor-notice-io.sentry/mcp',
@@ -554,7 +627,7 @@ describe('a disconnect the vendor did not confirm', () => {
     renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    await disconnectHandler()(`custom-${SELF_ADDED_ROW.id}`);
+    await confirmAndRun(disconnectHandler(), `custom-${SELF_ADDED_ROW.id}`);
 
     expect(toastWarning).toHaveBeenCalledWith(
       NOTICE,
@@ -567,7 +640,7 @@ describe('a disconnect the vendor did not confirm', () => {
     renderAdapter();
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
-    await disconnectHandler()('io.sentry/mcp');
+    await confirmAndRun(disconnectHandler(), 'io.sentry/mcp');
 
     expect(toastWarning).not.toHaveBeenCalled();
   });
@@ -901,6 +974,123 @@ describe('connecting through a provider sign-in', () => {
   });
 });
 
+describe('the consent dialog lists what the authorize request carries', () => {
+  function stubConnect(listBody: Record<string, unknown>) {
+    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/connectors' && init?.method === 'POST') {
+        return {
+          ok: false,
+          status: 409,
+          clone() {
+            return this;
+          },
+          json: async () => ({
+            error: 'This connector connects through OAuth authorization.',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        };
+      }
+      const body = url.includes('/api/connectors/custom')
+        ? { connectors: [] }
+        : url.includes('/api/github/installations')
+          ? { installations: [] }
+          : listBody;
+      return { ok: true, status: 200, json: async () => body };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  }
+
+  it('passes the requested permissions the connectors read reports', async () => {
+    askConnectorConsent.mockResolvedValue(false);
+    const requested = [{ scope: 'read', sentence: 'Reads your Linear issues.', access: 'read' }];
+    stubConnect({ connectors: [], available: [], requestedPermissions: { linear: requested } });
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+    await waitFor(() =>
+      expect(
+        vi.mocked(fetch).mock.calls.some(([input]) => String(input) === '/api/connectors'),
+      ).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear');
+
+    expect(askConnectorConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'linear', requestedPermissions: requested }),
+    );
+  });
+
+  it('passes none when the read does not report them', async () => {
+    askConnectorConsent.mockResolvedValue(false);
+    stubConnect({ connectors: [], available: [] });
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear');
+
+    expect(askConnectorConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'linear', requestedPermissions: null }),
+    );
+  });
+});
+
+describe('coming back from a provider sign-in started in Settings', () => {
+  it('returns to the same page with Settings open on that connector', async () => {
+    askConnectorConsent.mockResolvedValue(true);
+    window.history.replaceState(null, '', '/chat/abc?tab=all#settings/customize-plugins');
+    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/connectors' && init?.method === 'POST') {
+        return {
+          ok: false,
+          status: 409,
+          clone() {
+            return this;
+          },
+          json: async () => ({
+            error: 'This connector connects through OAuth authorization.',
+            connectorId: 'linear',
+            oauthStartPath: '/api/connectors/oauth/start?connectorId=linear',
+          }),
+        };
+      }
+      if (url.includes('oauth/start')) {
+        return { ok: false, status: 502, json: async () => ({ error: 'stopped in test' }) };
+      }
+      const body = url.includes('/api/connectors/custom')
+        ? { connectors: [] }
+        : url.includes('/api/github/installations')
+          ? { installations: [] }
+          : { connectors: [], available: [] };
+      return { ok: true, status: 200, json: async () => body };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+
+    const connect = directoryOptions.current?.['onConnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+    await connect('linear').catch(() => undefined);
+
+    const start = fetchMock.mock.calls
+      .map(([input]) => String(input))
+      .find((url) => url.includes('oauth/start'));
+    expect(start).toBeDefined();
+    const returnPath = new URL(start!, 'https://app.example.test').searchParams.get('returnPath');
+    expect(returnPath).toBe('/chat/abc?tab=all#settings/customize-connectors/browse/linear');
+    window.history.replaceState(null, '', '/');
+  });
+});
+
 const CAPABILITY_SOURCES = {
   model: 'models.json@test',
   tier: 'tier:test',
@@ -1009,7 +1199,7 @@ describe('connectors on a plan that does not include them', () => {
     const disconnect = directoryOptions.current?.['onDisconnectConnector'] as (
       id: string,
     ) => Promise<void>;
-    await disconnect('io.sentry/mcp');
+    await confirmAndRun(disconnect, 'io.sentry/mcp');
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
       '/api/connectors?connectorId=io.sentry%2Fmcp',
       expect.objectContaining({ method: 'DELETE' }),
@@ -1061,5 +1251,90 @@ describe('connectors on a plan that does not include them', () => {
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
 
     expect(result.current.adapter.addCustomConnector).toEqual(expect.any(Function));
+  });
+});
+
+describe('disconnecting asks first', () => {
+  it('removes nothing until the person confirms, and names what is lost', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input);
+        if (init?.method === 'DELETE') return { ok: true, status: 200, json: async () => ({}) };
+        const body = url.includes('/api/connectors/custom')
+          ? { connectors: [] }
+          : url.includes('/api/github/installations')
+            ? { installations: [] }
+            : CONNECTED_BODY;
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    renderAdapter();
+    await waitFor(() => expect(directoryOptions.current).not.toBeNull());
+    const handler = directoryOptions.current?.['onDisconnectConnector'] as (
+      id: string,
+    ) => Promise<void>;
+
+    const caught = await handler('notion').then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    expect(caught).toBeInstanceOf(DirectoryActionConfirmation);
+    const confirmation = caught as DirectoryActionConfirmation;
+    expect(confirmation.title).toBe('Disconnect Notion?');
+    expect(confirmation.confirmLabel).toBe('Disconnect');
+    expect(confirmation.message).toContain('tool permissions you set for it are removed');
+    expect(confirmation.message).toContain('cannot be restored');
+    expect(confirmation.message).toContain('Chats keep what it already fetched');
+    expect(confirmation.message).toContain('asks for your consent again');
+    const deletes = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE');
+    expect(deletes()).toHaveLength(0);
+
+    await confirmation.run();
+    expect(deletes()).toHaveLength(1);
+    expect(String(deletes()[0]?.[0])).toBe('/api/connectors?connectorId=notion');
+  });
+});
+
+// WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+describe('reconnecting from the tools a connection cannot run', () => {
+  const GRANTED = [
+    'https://www.googleapis.com/auth/gmail.readonly',
+    'https://www.googleapis.com/auth/gmail.compose',
+  ];
+
+  it('starts the same reconnect as the detail header and keys the catalog to the grant', async () => {
+    connectorRelease.released = true;
+    stubFetch([], {
+      connectors: [
+        {
+          connectorId: 'gmail',
+          connectedAt: '2026-12-19T00:00:00.000Z',
+          needsReauthorization: false,
+          scopes: GRANTED,
+        },
+      ],
+      available: [],
+    });
+    renderAdapter();
+    await waitFor(() =>
+      expect(
+        (directoryOptions.current?.['connectedConnectors'] as { connectorId: string }[]).map(
+          (connector) => connector.connectorId,
+        ),
+      ).toContain('gmail'),
+    );
+
+    render(<>{footerFor({ connected: true, name: 'Gmail', tools: [] }, 'gmail')}</>);
+    const capabilities = screen.getByTestId('capabilities');
+    expect(capabilities.getAttribute('data-name')).toBe('Gmail');
+    expect(capabilities.getAttribute('data-revision')).toBe(GRANTED.join(' '));
+
+    fireEvent.click(screen.getByRole('button', { name: 'reconnect from capabilities' }));
+    expect(directoryInstall).toHaveBeenCalledWith('connectors', 'gmail');
   });
 });

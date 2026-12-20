@@ -13,19 +13,12 @@ vi.mock('@/lib/server/settings-registry', async (importOriginal) => ({
 
 import { purgeExpiredConversations } from '../retention';
 
+import { supportLiveDatabaseUrl } from '../../__tests__/live-database';
+
 type SettingsRegistryModule = typeof import('@/lib/server/settings-registry');
 
 /** The support retention sweep against PostgreSQL (D-2026-12-13-11). */
-const connectionString = process.env['AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL'];
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(address.hostname) ||
-    !/_test$/.test(address.pathname)
-  ) {
-    throw new Error('The retention fixture runs only against a local database ending in _test.');
-  }
-}
+const connectionString = supportLiveDatabaseUrl();
 
 let db: DatabaseAdapter;
 const keys: string[] = [];
@@ -89,7 +82,7 @@ async function exists(id: string): Promise<boolean> {
   );
 }
 
-// llm-guardrail-allow: needs AGI_SUPPORT_CONVERSATION_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
+// llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)('support retention sweep (live PostgreSQL)', () => {
   it('deletes only what has no account and no live case, after its window', async () => {
     readSettingStrict.mockImplementation(async (key: string) =>

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PRODUCT_NAMES, PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
+import {
+  CONNECTORS_COMING_SOON_DETAIL,
+  CONNECTORS_COMING_SOON_MESSAGE,
+  PRODUCT_NAMES,
+  PRIVACY_MODE_DISPLAY,
+} from '@agiworkforce/types';
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
@@ -88,13 +93,19 @@ describe('landing, the Desktop surface card', () => {
 describe('landing, the Tools and Connectors card', () => {
   it('reads the connectors note from the release switch instead of typing it', () => {
     const source = collapsed(LANDING);
+    expect(source).toMatch(
+      /import \{[^}]*\bconnectorsAvailabilityNote\b[^}]*\} from '@agiworkforce\/types';/u,
+    );
     expect(source).toContain(
-      "const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;",
+      "const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;",
     );
     expect(source).toContain(
       'body: `MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`,',
     );
-    expect(source).not.toContain('Connectors are coming soon');
+    for (const sentence of [CONNECTORS_COMING_SOON_MESSAGE, CONNECTORS_COMING_SOON_DETAIL]) {
+      expect(source).not.toContain(sentence);
+    }
+    expect(source).not.toMatch(/connectors are coming soon|apps connect today/iu);
   });
 });
 

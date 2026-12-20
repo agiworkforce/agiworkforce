@@ -157,6 +157,9 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'agents/tools/route.ts', reason: 'no_governed_state' },
   { route: 'artifacts/runtime/[token]/connectors/route.ts', reason: 'no_governed_state' },
   { route: 'github/install/pending/route.ts', reason: 'no_governed_state' },
+  // Answers whether the user's own authorization finished and spends its one-time nonce; the grant
+  // is written, and audited as connector_added, by lib/connectors/finish-authorization.
+  { route: 'connectors/oauth/intent/route.ts', reason: 'no_governed_state' },
   { route: 'usage/deduct/route.ts', reason: 'no_governed_state' },
   { route: 'usage/estimate/route.ts', reason: 'no_governed_state' },
   { route: 'artifacts/[artifactId]/comments/[commentId]/route.ts', reason: 'own_content' },

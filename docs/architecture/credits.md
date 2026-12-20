@@ -5,9 +5,11 @@ Status: Current
 ## The one public definition
 
 **1 credit = $0.005 of provider cost** at the provider's public list price.
-Credits are the only usage unit any customer-facing surface shows: plan
-allowances, usage bars, top-ups, credit history and receipts all read the same
-number. Dollars appear only as the price paid at checkout.
+Credits are the only unit any customer-facing surface uses for credits a person
+bought or was given: top-ups, bonus credits, the credit history and receipts all
+read the same number. A plan's usage is shown only as a percentage and a reset
+time (D-2026-12-01-09), never in credits. Dollars appear only as the price paid at
+checkout.
 
 | identity    | value                           |
 | ----------- | ------------------------------- |
@@ -72,6 +74,23 @@ and cost ceiling is a row an operator edits through
 
 Both count against the promotion's ceiling, and any failure leaves the plan caps
 in force. Free accounts see neither.
+
+## Credit history
+
+`GET /api/billing/credit-history` lists the credits a person bought or was given
+and nothing that states a plan's allowance. It admits a purchase, a bonus grant, a
+refund of a top-up (`top_up_refund`), an overage debit, and an adjustment only
+when it carries `bonus_credit_event`, `purchased_credit_event` or `dispute_id`.
+Allocation, reset, plan-refund and unmarked adjustment rows (an upgrade's extra
+allocation, an operator's correction of an allowance) stay out. Every entry
+is sent with one plain `label` and never the ledger's own description, which can
+hold a receipt, a dispute id or an operator's note. A dispute revokes the whole
+balance, the plan's allowance included, so its entry shows only the purchased share
+the revocation recorded. The restoration is given that share from its revocation
+(capped at what it put back), so a won dispute nets to zero; a restoration into a
+later billing period put back purchased credits alone and lists its own amount. A
+dispute entry with no recorded purchased share moved plan allowance only and is
+left out of the list.
 
 ## Top-ups
 

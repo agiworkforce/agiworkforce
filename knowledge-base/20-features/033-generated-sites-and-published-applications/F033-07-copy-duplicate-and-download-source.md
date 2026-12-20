@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: artifact panel, More actions menu. Items 'Duplicate' (group 'Keep') and a download group (ArtifactPreview.tsx:2502-2516, 2381-2418). Duplicate shows only in the panel variant for an artifact held in the store, not on the inline card (ArtifactPreview.forkAndProjectSave.test.tsx:65).
+- Web: artifact panel, More actions menu. Items 'Duplicate' (group 'Organize') and a download group (ArtifactPreview.tsx:2502-2516, 2381-2418). Duplicate shows only in the panel variant for an artifact held in the store, not on the inline card (ArtifactPreview.forkAndProjectSave.test.tsx:65).
 - Web download labels: 'Download as HTML', 'Download source (.<language>)', 'Download as Markdown', 'Download as PDF', 'Download as Word (.docx)', 'Download as CSV', 'Download as SVG', 'Download file', 'Download image', 'Download generated file' (ArtifactPreview.tsx:2371-2418).
 - Web shared page: button 'Save a copy to my chats' (PublishedArtifactView.tsx:229-231).
 - Desktop: the public desktop shows the hosted web app, so the same menus apply (doc: AGENTS.md section 5).

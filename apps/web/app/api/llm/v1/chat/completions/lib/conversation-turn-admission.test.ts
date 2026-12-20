@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getPlanMaxConcurrentTurns, requireProviderDefaultModel } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/server/terms');
+type StartCloudAgentWorkflowModule = typeof import('@/lib/workflows/start-cloud-agent-workflow');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/cloud-agent-run-service');
 type ScanModule3 = typeof import('@/lib/user-connector-tools');
@@ -148,7 +149,8 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: rlsMocks.getUserScopedDb,
   getVerifiedBearerUserScopedDb: rlsMocks.getUserScopedDb,
 }));
-vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
+vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
+  ...(await importOriginal<StartCloudAgentWorkflowModule>()),
   startCloudAgentWorkflowExecution: workflowMocks.start,
   handOverStalledCloudAgentWorkflow: vi.fn(async () => true),
 }));

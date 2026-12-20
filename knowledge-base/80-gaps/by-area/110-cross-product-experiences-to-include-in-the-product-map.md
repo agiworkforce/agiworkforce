@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 110. Cross-product experiences to include in the product map
 
-107 open gaps that touch this area. Area page: [20-features/110-cross-product-experiences-to-include-in-the-product-map](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/README.md).
+109 open gaps that touch this area. Area page: [20-features/110-cross-product-experiences-to-include-in-the-product-map](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/README.md).
 
 ## CMP-C113
 
@@ -934,6 +934,25 @@ revision: "f51d16e747"
 - Features: [F110-11](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md)
 - Detail: Affects: CLI. Work needed: Optional: add a rerun suggestion.
 - Evidence: errors.rs:640-710
+
+## GAP-F110-11-NOTBUILT
+
+**Usage limit recovery and reconnecting a connected account: not built on Mobile, CLI**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Mobile, CLI
+- Features: [F110-11](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md)
+- Requirement items: S110.27
+- Detail: Mobile: S110.27; CLI: S110.27
+
+## GAP-F110-11-PARTLY
+
+**Usage limit recovery and reconnecting a connected account: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F110-11](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md)
+- Requirement items: S110.27
 
 ## GAP-F110-12-01
 

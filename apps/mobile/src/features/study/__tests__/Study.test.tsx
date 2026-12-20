@@ -159,7 +159,7 @@ describe('StudyScreen', () => {
     render(<StudyScreen />);
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     fireEvent.changeText(screen.getByTestId('study-topic'), 'Old topic');
-    expect(screen.queryByText('RECENT')).toBeNull();
+    expect(screen.queryByText('Recent')).toBeNull();
 
     (api.get as jest.Mock).mockResolvedValue({
       sessions: [
@@ -195,7 +195,7 @@ describe('StudyScreen', () => {
     render(<StudyScreen />);
 
     expect(await screen.findByText('Your recent study sessions could not be loaded.')).toBeTruthy();
-    expect(screen.queryByText('RECENT')).toBeNull();
+    expect(screen.queryByText('Recent')).toBeNull();
 
     fireEvent.press(screen.getByTestId('study-history-retry'));
 

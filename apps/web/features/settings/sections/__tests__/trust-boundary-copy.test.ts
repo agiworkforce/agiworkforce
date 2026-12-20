@@ -23,7 +23,7 @@ describe('privacy copy names the surface each trust boundary applies to', () => 
       join(process.cwd(), 'features/settings/components/WebSettingsModal.tsx'),
       'utf8',
     );
-    expect(modal).toContain('privacy: open ? <PrivacySection /> : <></>');
+    expect(modal).toContain('open ? <PrivacySection key="privacy" /> : <Fragment key="privacy" />');
     expect(modal).toContain('archived: open ? <ArchivedChatsSection /> : <></>');
     expect(modal).toContain("'deleted-chats': open ? <DeletedChatsSection /> : <></>");
     expect(privacy).toContain('<BulkConversationControls />');

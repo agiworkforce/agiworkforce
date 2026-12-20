@@ -28,6 +28,11 @@ interface StoredEvent {
   createdAt: Date;
 }
 
+function monthOf(instant: Date): string {
+  return instant.toISOString().slice(0, 7);
+}
+
+/** `clock.now` is the database's clock: it stamps every row and names the month. */
 function usageEventsStore(clock: { now: Date } = { now: OCTOBER }) {
   const events: StoredEvent[] = [];
   const locks: string[] = [];
@@ -68,12 +73,13 @@ function usageEventsStore(clock: { now: Date } = { now: OCTOBER }) {
           .map(() => ({ id: 'event' }));
       }
       if (sql.includes('as consumed')) {
-        const since = new Date(String(params[4]));
+        const period = params[1] === null ? monthOf(clock.now) : String(params[1]);
+        const since = new Date(`${period}-01T00:00:00.000Z`);
         const inPeriod = of(String(params[0])).filter(
-          (row) => row.metadata.period === params[1] && row.createdAt >= since,
+          (row) => row.metadata.period === period && row.createdAt >= since,
         );
         const sessions = new Set(inPeriod.map((row) => row.metadata.sessionId));
-        const leaseStart = clock.now.getTime() - Number(params[5]) * 1_000;
+        const leaseStart = clock.now.getTime() - Number(params[4]) * 1_000;
         let consumed = 0;
         for (const sessionId of sessions) {
           const rows = inPeriod.filter((row) => row.metadata.sessionId === sessionId);
@@ -85,6 +91,9 @@ function usageEventsStore(clock: { now: Date } = { now: OCTOBER }) {
           consumed += settledOf(rows) ?? (lastGrantedAt >= leaseStart ? sum(rows, GRANTED) : 0);
         }
         return [{ consumed }];
+      }
+      if (sql.includes("to_char(now() at time zone 'UTC', 'YYYY-MM') as period")) {
+        return [{ period: monthOf(clock.now) }];
       }
       throw new Error(`Unexpected query: ${sql}`);
     },
@@ -104,12 +113,7 @@ function usageEventsStore(clock: { now: Date } = { now: OCTOBER }) {
   return { db: adapter as unknown as DatabaseAdapter, events, locks };
 }
 
-function grantMinute(
-  store: ReturnType<typeof usageEventsStore>,
-  sessionId: string,
-  block: number,
-  now: Date = OCTOBER,
-) {
+function grantMinute(store: ReturnType<typeof usageEventsStore>, sessionId: string, block: number) {
   return grantFreeVoiceSeconds({
     db: store.db,
     userId: USER,
@@ -118,7 +122,6 @@ function grantMinute(
     grantKey: `provider:${block}`,
     seconds: MINUTE,
     limitSeconds: TEN_MINUTES,
-    now,
   });
 }
 
@@ -285,19 +288,43 @@ describe('the monthly voice allowance of a plan with no paid usage ledger', () =
     const clock = { now: new Date('2026-10-31T23:59:40.000Z') };
     const store = usageEventsStore(clock);
     for (let block = 1; block <= 10; block += 1) {
-      await grantMinute(store, 'october', block, clock.now);
+      await grantMinute(store, 'october', block);
     }
 
     clock.now = new Date('2026-11-01T00:00:30.000Z');
-    await expect(grantMinute(store, 'october', 11, clock.now)).resolves.toMatchObject({
+    await expect(grantMinute(store, 'october', 11)).resolves.toMatchObject({
       granted: false,
       resetsAt: NOVEMBER_START,
     });
-    await expect(grantMinute(store, 'november', 1, clock.now)).resolves.toEqual({
+    await expect(grantMinute(store, 'november', 1)).resolves.toEqual({
       granted: true,
       grantedSeconds: MINUTE,
       fresh: true,
     });
+  });
+
+  it('names the reset by the month the database counts a refused new session in, either side of midnight', async () => {
+    const clock = { now: new Date('2026-10-31T23:59:40.000Z') };
+    const store = usageEventsStore(clock);
+    for (let block = 1; block <= 10; block += 1) await grantMinute(store, 'october', block);
+    await expect(grantMinute(store, 'late', 1)).resolves.toEqual({
+      granted: false,
+      reason: 'allowance_used',
+      resetsAt: NOVEMBER_START,
+    });
+
+    clock.now = new Date('2026-11-01T00:00:30.000Z');
+    for (let block = 1; block <= 10; block += 1) {
+      await expect(grantMinute(store, 'november', block)).resolves.toMatchObject({ granted: true });
+    }
+    await expect(grantMinute(store, 'early', 1)).resolves.toEqual({
+      granted: false,
+      reason: 'allowance_used',
+      resetsAt: '2026-12-01T00:00:00.000Z',
+    });
+    for (const event of store.events) {
+      expect(event.metadata.period).toBe(monthOf(event.createdAt));
+    }
   });
 
   it('holds another account to its own allowance', async () => {
@@ -312,7 +339,6 @@ describe('the monthly voice allowance of a plan with no paid usage ledger', () =
         grantKey: 'recording',
         seconds: 12.4,
         limitSeconds: TEN_MINUTES,
-        now: OCTOBER,
       }),
     ).resolves.toEqual({ granted: true, grantedSeconds: 13, fresh: true });
   });

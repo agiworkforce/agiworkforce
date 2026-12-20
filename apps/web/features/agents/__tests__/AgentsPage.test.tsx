@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGENT_CATALOG } from '@agiworkforce/cloud-contracts';
 
 const push = vi.fn();
@@ -22,6 +22,11 @@ const ASSISTANT = managedAgent({
 beforeEach(() => {
   push.mockReset();
   useAgentRosterStore.setState({ agents: null, error: null, loadedAt: 0, inFlight: null });
+  document.cookie = '__client_uat=200; path=/';
+});
+
+afterEach(() => {
+  document.cookie = '__client_uat=; Max-Age=0; path=/';
 });
 
 describe('AgentsPage', () => {

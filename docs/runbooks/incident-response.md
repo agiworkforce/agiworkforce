@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-19
 
 Until 2026-08-09 nothing in this repository could reach a human when production
 broke. `/api/health` was correct and public, and no scheduled job, uptime
@@ -276,9 +276,16 @@ Publish nothing until the impact can be described accurately, then:
 2. For a confirmed security incident involving personal data, follow
    `docs/runbooks/personal-data-breach.md`, which owns the regulator and data
    subject clocks. Do not improvise a parallel notice.
-3. For an availability incident, email affected account holders at the address
-   on the account once the impact window is known. Use the template below and
-   keep it to what is known:
+3. For an availability incident, the live checks on `/status` are the notice
+   while it runs; the page carries no written incident posts. Once the impact
+   window is known, publish a dated account at a public address and point to it
+   with an in-product message, the channels the privacy policy and `/status`
+   name for a personal data incident. Neither exists as a built feature, so both
+   are put up by hand during the incident. Do not email a set of affected
+   account holders: no operator tool or exercised procedure sends to a list
+   (`docs/compliance/README.md`, rule 3). Direct email goes only where the
+   account holds the address and a person sends it by hand. Use the template below for the public account and
+   for any email sent that way, and keep it to what is known:
 
    > **Subject:** AGI service disruption on \<date\>, \<impact in five words\>
    >
@@ -288,7 +295,7 @@ Publish nothing until the impact can be described accurately, then:
    >
    > What we know about the cause: \<one paragraph, no speculation\>.
    > What we are changing: \<the follow-ups and their dates\>.
-   > If you are still affected, reply to this mail.
+   > If you are still affected, write to \<the contact address\>.
 
    Never claim a cause that has not been confirmed, never quote an availability
    number that is not measured, and never promise a date the follow-up list

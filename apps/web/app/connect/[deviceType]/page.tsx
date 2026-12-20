@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Eyebrow, Prose, Section } from '@/features/marketing/components/system';
+import { Prose, Section } from '@/features/marketing/components/system';
 import { friendlyDeviceName, isKnownDeviceType } from './connect-client';
 
 const STATEMENT_MAX_WIDTH = '30rem';
@@ -32,7 +32,6 @@ function ConnectBody() {
       <Section id="connect-unknown" labelledBy="agi-connect-unknown-title">
         <div style={statementStyle}>
           <div>
-            <Eyebrow>Device sign-in</Eyebrow>
             <h1 className="agi-ds-h1" id="agi-connect-unknown-title">
               Unrecognised device.
             </h1>
@@ -53,7 +52,6 @@ function ConnectBody() {
     <Section id="connect-device" labelledBy="agi-connect-device-title">
       <div style={statementStyle}>
         <div>
-          <Eyebrow>Device sign-in</Eyebrow>
           <h1 className="agi-ds-h1" id="agi-connect-device-title">
             Finish signing in from {name}.
           </h1>

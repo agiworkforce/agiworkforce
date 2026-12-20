@@ -1,5 +1,6 @@
 'use client';
 
+import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import { SshConnectionControl } from './components/SshConnectionControl';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -305,6 +306,7 @@ export interface CloudCodePageProps {
 }
 
 export function CloudCodePage(props: CloudCodePageProps) {
+  useDefaultRoutingProfile();
   const { isLoaded, isSignedIn, userId, sessionId } = useSession();
   return (
     <CodeComposerDraftProvider>

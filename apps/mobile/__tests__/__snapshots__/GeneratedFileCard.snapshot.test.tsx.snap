@@ -96,8 +96,6 @@ exports[`Mobile GeneratedFileCard snapshots locks the completed Local PDF tree 1
                 "color": "#11ad87",
                 "fontSize": 14,
                 "fontWeight": "600",
-                "letterSpacing": 0.5,
-                "textTransform": "uppercase",
               }
             }
           >
@@ -356,8 +354,6 @@ exports[`Mobile GeneratedFileCard snapshots locks the failed state tree 1`] = `
                 "color": "#f87171",
                 "fontSize": 14,
                 "fontWeight": "600",
-                "letterSpacing": 0.5,
-                "textTransform": "uppercase",
               }
             }
           >
@@ -616,8 +612,6 @@ exports[`Mobile GeneratedFileCard snapshots locks the managed-cloud tree 1`] = `
                 "color": "#11ad87",
                 "fontSize": 14,
                 "fontWeight": "600",
-                "letterSpacing": 0.5,
-                "textTransform": "uppercase",
               }
             }
           >
@@ -866,8 +860,6 @@ exports[`Mobile GeneratedFileCard snapshots locks the running state tree 1`] = `
                 "color": "#fbbf24",
                 "fontSize": 14,
                 "fontWeight": "600",
-                "letterSpacing": 0.5,
-                "textTransform": "uppercase",
               }
             }
           >

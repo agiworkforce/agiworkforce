@@ -12,6 +12,7 @@ vi.mock('@/lib/server/neon-db', () => ({
 
 vi.mock('@/lib/github-app', () => ({
   GitHubWriteOutcomeUnknownError: class GitHubWriteOutcomeUnknownError extends Error {},
+  describeGitHubTokenFailure: vi.fn(() => null),
   issueCommentPostedSince: vi.fn(() => false),
   pullRequestReviewPostedSince: vi.fn(() => false),
   getInstallationAccessToken: vi.fn(),

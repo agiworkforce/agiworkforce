@@ -228,7 +228,7 @@
                 "kind": "service",
                 "name": "shared-session-revocation",
                 "path": "apps/web/lib/services/shared-session-revocation.ts",
-                "role": "Deletes shared_sessions rows of deleted chats."
+                "role": "Expires the live share links of deleted chats; the nightly sweep later empties and removes them."
               },
               {
                 "kind": "job",
@@ -516,7 +516,7 @@
                     "Delete all chats.",
                     "Open the URL signed out."
                   ],
-                  "expected": "The link no longer shows the chat; shared_sessions row gone."
+                  "expected": "The link no longer shows the chat; its shared_sessions row is expired at once, and the nightly sweep later empties and removes it."
                 },
                 {
                   "name": "Window expiry",
@@ -688,7 +688,7 @@
               "Revoke link",
               "S85.19"
             ],
-            "summary": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record so the link stops working.",
+            "summary": "A person can list the public or workspace-only links they created for chats, see when each expires, copy or open them, and revoke any of them. Web, Desktop, Mobile and the CLI have this. VS Code and Chrome do not. Revoking deletes the share record, or expires it when a legal hold covers the copy, so the link stops working.",
             "purpose": {
               "what_it_does": "Lists the account's chat share links (title, audience, expiry) and lets the person turn a link off. On Web it also lists published pages and lets the person unpublish them (apps/web/features/settings/sections/SharedLinksSection.tsx:173; PublishedArtifactsSection.tsx).",
               "why_it_exists": "A share link is public to anyone who has it, so the owner needs one place to see and withdraw them. The product definition lists 'shared chats' under privacy settings (doc: docs/product/definition.md:283).",
@@ -742,7 +742,7 @@
             "current_implementation": {
               "working": [
                 "GET /api/share lists the owner's links, newest first, up to 200, with a 'complete' flag (apps/web/app/api/share/route.ts:64, :753-785).",
-                "DELETE /api/share/<token> deletes the row where token and owner match, returns 404 for anyone else, and records a share_link_revoked audit event (apps/web/app/api/share/[token]/route.ts:100-146).",
+                "DELETE /api/share/<token> deletes the row where token and owner match, or expires it when a legal hold covers the copy, returns 404 for anyone else, and records a share_link_revoked audit event (apps/web/app/api/share/[token]/route.ts; apps/web/lib/services/shared-session-revocation.ts: revokeShareLink).",
                 "Web list, copy, open, revoke with identity and workspace safety (apps/web/features/settings/sections/SharedLinksSection.tsx).",
                 "Mobile fetch and revoke (apps/mobile/src/features/shared-links/service.ts:68-97).",
                 "CLI list and revoke with sanitised terminal output and an 'incomplete' notice (apps/cli/src/cloud/shares.rs:29-80).",
@@ -904,7 +904,7 @@
                   "evidence": "conversation-data-service.ts:283-303; apps/cli/src/cloud/shares.rs:33-42"
                 },
                 {
-                  "what_happens": "Server deletes the shared_sessions row where token and owner match; 404 if none.",
+                  "what_happens": "Server deletes the shared_sessions row where token and owner match, or expires it when a legal hold covers the copy; 404 if none.",
                   "runs_on": "our servers",
                   "evidence": "apps/web/app/api/share/[token]/route.ts:122-137"
                 },
@@ -924,7 +924,7 @@
                   "what": "Share row (token, title, model, provider, message count, visibility, expiry)",
                   "where_stored": "table shared_sessions",
                   "synced": "Server only; every app reads it from the server",
-                  "retained_or_deleted": "Deleted on revoke or when the chat is deleted; links also expire (expires_at)"
+                  "retained_or_deleted": "Deleted on revoke unless a legal hold keeps the copy; expired when the chat is deleted; links also expire (expires_at). The nightly sweep empties an expired copy and removes the row 30 days after expiry, skipping a copy a legal hold covers"
                 },
                 {
                   "what": "Audit event share_link_revoked",
@@ -3430,7 +3430,7 @@
               "S86.01",
               "S86.02"
             ],
-            "summary": "Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
+            "summary": "Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
             "purpose": {
               "what_it_does": "Shows the email address, the password state, passkeys, connected social accounts and other linked sign-in identities of the account. Lets the person connect or disconnect a social account, remove a linked identity, and set or change the password. A password change signs out every other session and device credential.",
               "why_it_exists": "A person must be able to see and control every door into the account, and to cut off a method they no longer trust. The brief states the requirement: see every way to sign in and add or remove methods; change the password with the current password or a recent re-check (doc: knowledge-base/data/area-briefs/086-security-and-connected-access-settings.md, S86.01 and S86.02).",
@@ -3450,7 +3450,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).",
+                "Web and Desktop: Settings, Account, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).",
                 "Mobile (Cloud mode): Settings, Account security. Rows 'Sign-in methods', 'Add or remove a sign-in method' (value 'Web') and 'Change password' or 'Set a password' (apps/mobile/src/features/settings/account-security/index.tsx:629-650 region).",
                 "CLI, VS Code, Chrome: no settings screen for this was found in the code opened."
               ],
@@ -3466,7 +3466,7 @@
                 "Mobile: ChangePasswordModal with a minimum length check (ChangePasswordModal.tsx:41-48)."
               ],
               "journey": [
-                "Open Settings, Security.",
+                "Open Settings, Account, Security.",
                 "Read the list. Each linked identity shows when it was added and last used.",
                 "To remove one, press 'Remove', confirm in the dialog, and complete the re-check if asked.",
                 "To change the password, press 'Change' on the Password row (it focuses the password form), enter the current password and a new one, submit.",
@@ -4003,7 +4003,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, panel 'Passkeys' (apps/web/features/settings/sections/SecuritySection.tsx:246).",
+                "Web and Desktop: Settings, Account, Security, panel 'Passkeys' (apps/web/features/settings/sections/SecuritySection.tsx:246).",
                 "Mobile (Cloud mode only): Account security, row 'Passkeys and security keys' opening a page of the same title (account-security/PasskeysSection.tsx:25, index.tsx:637-650)."
               ],
               "prerequisites": [
@@ -4017,7 +4017,7 @@
                 "Mobile: list of keys (kind label 'Passkey' or 'Security key'), 'Remove' per Advanced Account Security key, row 'Add a passkey or security key' (value 'Web') (PasskeysSection.tsx:195-250)."
               ],
               "journey": [
-                "Open Settings, Security, Passkeys.",
+                "Open Settings, Account, Security, Passkeys.",
                 "Press 'Add a passkey'; the browser shows its own passkey prompt; confirm with fingerprint, face or PIN.",
                 "The list reloads with 'Added <date> · Not used yet'.",
                 "To rename, use the rename control, type a name, save.",
@@ -4450,7 +4450,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, two-factor panel (apps/web/features/settings/sections/SecuritySection.tsx:250; TwoFactorEnrollment.tsx).",
+                "Web and Desktop: Settings, Account, Security, two-factor panel (apps/web/features/settings/sections/SecuritySection.tsx:250; TwoFactorEnrollment.tsx).",
                 "Mobile (Cloud mode): Account security, group 'Two-factor sign-in' with rows 'Authenticator app', 'Set up authenticator app', 'Backup codes', 'Generate new backup codes', 'Turn off two-factor' (TwoFactorSection.tsx:236-280)."
               ],
               "prerequisites": [
@@ -4989,7 +4989,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, panel 'Advanced Account Security' (apps/web/features/settings/sections/SecuritySection.tsx:248; AdvancedAccountSecurityPanel.tsx).",
+                "Web and Desktop: Settings, Account, Security, panel 'Advanced Account Security' (apps/web/features/settings/sections/SecuritySection.tsx:248; AdvancedAccountSecurityPanel.tsx).",
                 "Mobile: Account security, row 'Advanced Account Security', which only opens the web Security page (account-security/index.tsx:592-598).",
                 "Verification page for sessions that must prove themselves: AccountSecurityVerify.tsx (route path from ACCOUNT_SECURITY_VERIFY_PAGE_PATH, value not read).",
                 "Undo from email: AccountSecurityUndo.tsx."
@@ -5572,7 +5572,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Account, section 'Active sessions' (apps/web/features/settings/sections/AccountSection.tsx:632); Settings, Security, panel 'Sessions' with rows 'Active sessions' and 'Log out of all devices' (SecuritySection.tsx:83-168).",
+                "Web and Desktop: Settings, Account, section 'Active sessions' (apps/web/features/settings/sections/AccountSection.tsx:632); Settings, Account, Security, panel 'Sessions' with rows 'Active sessions' and 'Log out of all devices' (SecuritySection.tsx:83-168).",
                 "Mobile: Account security, 'Sessions' group with 'Session timeout', device rows, and 'Log out of all devices'; Profile has 'Log Out' (account-security/index.tsx:358-380; apps/mobile/app/(app)/profile/index.tsx:117-125).",
                 "CLI: command 'agi logout' (apps/cli/src/lib.rs:993-1000, 7274-7296).",
                 "VS Code: command 'agi-workforce.signOut' and menu item 'Sign out of AGI Cloud' (extension-vscode/src/core/commandSetup.ts:1243, 2389).",
@@ -7401,7 +7401,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings, Connectors; open a connector to see 'Permissions granted' and a 'Tool permissions' button (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1236-1253; apps/web/features/connectors/components/ConnectorScopeList.tsx:85-110).",
+                "Web: Settings, Plugins, Connectors; open a connector to see 'Permissions granted' and a 'Tool permissions' button (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1236-1253; apps/web/features/connectors/components/ConnectorScopeList.tsx:85-110).",
                 "Desktop: the same hosted web Connectors screen; the internal Tauri desktop modal also renders a GrantedPermissions list (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:878-890) but Tauri is retained internal code (doc: AGENTS.md section 5).",
                 "Phone: Settings connectors, open a connector; rows 'Connected', 'Granted access' and a 'Disconnect' button (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:895-925, 1177-1203).",
                 "CLI: 'agi connectors' lists; 'agi connectors disconnect <connector>' removes (apps/cli/src/lib.rs:1028, 1275-1279, 7377-7410).",
@@ -8556,7 +8556,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: Settings, Capabilities, section 'Tool approvals' with three radio options; above it Local access and below it Approval history (apps/web/features/settings/sections/CapabilitiesSection.tsx:213-219; apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:92-153).",
-                "Web: Settings, Connectors, open a connector, 'Tool permissions' (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:95, 1245-1253). Each tool shows Allow, Ask or Deny; the draft names (Always allow, Needs approval, Blocked) are database values, not button labels (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:64-92).",
+                "Web: Settings, Plugins, Connectors, open a connector, 'Tool permissions' (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:95, 1245-1253). Each tool shows Allow, Ask or Deny; the draft names (Always allow, Needs approval, Blocked) are database values, not button labels (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:64-92).",
                 "Desktop: the same hosted web Settings; the Desktop runtime has its own permission decisions (see F086-11).",
                 "Phone: Settings, 'Action approvals' with the three options, 'Recommended' on the ask option, and an approval history (apps/mobile/app/(app)/settings/auto-approve.tsx:30-80).",
                 "CLI: during first-run setup 'Default permission mode' offers Default, Auto, Plan (apps/cli/src/onboarding.rs:737-772, 960-969); an organization policy can pin it.",
@@ -14197,7 +14197,7 @@
             "access_and_usage": {
               "account": "Signed-in account in a workspace; a personal account is ungoverned (connector-policy-gate.ts:78).",
               "permissions": "policy.manage to change; any workspace member may read the policy; plugin publish needs policy.manage (plugins/route.ts:62-70).",
-              "subscription": "plan:team, plan:team_premium, plan:enterprise for the console (billing-catalog.ts:362). Connectors themselves need a plan that includes them; Free gets an upgrade refusal (connector-policy-gate.ts:171-180).",
+              "subscription": "plan:team, plan:team_premium, plan:enterprise for the console (billing-catalog.ts:362). Connectors themselves are on every cloud plan, Free included; a plan the catalog leaves out (own-key, local-only) gets an upgrade refusal (connector-policy-gate.ts:182-189).",
               "limits_and_metering": "Rate limits 'settings-org' and 'settings-org-patch' (connector-policy/route.ts:88,108). List size ceiling enforced (connector-policy/__tests__/route.test.ts:357). No credit metering.",
               "flags": "connectorsReleased() and per-connector release flags gate before policy (connector-policy-gate.ts:144). Feature switches skills and plugins (WorkspaceFeatureControls.tsx:40).",
               "model_compatibility": "none found in the code",
@@ -14250,7 +14250,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/lib/services/__tests__/connector-policy-gate.test.ts",
-                  "covers": "Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email, Free plan"
+                  "covers": "Refuses blocked, unlisted and custom connectors; allows empty policy; refuses on unreadable policy, unconfirmed email and an own-key plan; lets Free, Basic, Team and Enterprise reach the connector decision (lines 182-215)"
                 },
                 {
                   "path": "apps/web/lib/services/__tests__/connector-policy-evaluator.test.ts",
@@ -24093,12 +24093,6 @@
                 "work_needed": "Add a second adapter or restate the requirement as 'one adapter behind the port'."
               },
               {
-                "gap": "No record of how each app renders the denial notice.",
-                "affects": "Desktop, Mobile, CLI, VS Code, Chrome",
-                "evidence": "brief S89.01 lists status n/a for every app",
-                "work_needed": "Trace each client's handling of ACCOUNT_UNAVAILABLE and add tests."
-              },
-              {
                 "gap": "The status cache TTL and its invalidation on lock/suspend were not read.",
                 "affects": "Time between a lock and its effect",
                 "evidence": "apps/web/lib/api-auth.ts:245 uses getCachedAccountStatus; its implementation not opened",
@@ -24226,7 +24220,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings, Security section has the rows 'Active sessions' (links to Account) and 'Log out of all devices' (apps/web/features/settings/sections/SecuritySection.tsx).",
+                "Web: Settings, Account, Security section has the rows 'Active sessions' (links to Account) and 'Log out of all devices' (apps/web/features/settings/sections/SecuritySection.tsx).",
                 "Web: Settings, Account shows the session list; the Linked devices panel has buttons 'Rename' and 'Unlink' (apps/web/features/settings/components/LinkedDevicesPanel.tsx:321-356).",
                 "Desktop: Settings, Account tab, 'Active sessions' with 'Log out of all devices' (apps/desktop/src/features/settings/tabs/Account/CloudAccountControls.tsx:164-178).",
                 "Mobile: Account security screen, section 'Sessions' with 'Session timeout' and 'Log out of all devices' (apps/mobile/src/features/settings/account-security/index.tsx:679-754).",
@@ -33745,7 +33739,7 @@
                 "Created: link URL, expiry, message count, visibility. (apps/web/app/api/share/route.ts:621-629)",
                 "Refusal copy: 'Only a chat saved to your account can be shared. Turn on sync for this chat, then share it again.' (apps/web/app/api/share/route.ts:203-204)",
                 "Refusal copy: 'This chat has changes that are not saved to your account yet. Wait for them to save, then share again.' (apps/web/app/api/share/route.ts:205-206)",
-                "Reader of an expired or revoked link sees the not-found page (web page). The JSON API returns 410 'SHARE_EXPIRED'. (apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:71-82)",
+                "Reader of an expired or revoked link sees the not-found page (web page). The JSON API answers 404 NOT_FOUND ('Not found'), the same as a missing token, so a link a legal hold keeps cannot be told from a deleted one; the readers skip a row the database clock counts as expired. (apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:70-76; apps/web/lib/services/org-shared-session-service.ts:272,297)",
                 "Mobile failure alert 'Could not create the link'. (apps/mobile/src/features/shared-links/shareConversation.ts:48-51)"
               ],
               "settings": [
@@ -33761,7 +33755,7 @@
                 "Server verifies the submitted messages against the stored messages and refuses a mismatch with 409. (apps/web/app/api/share/route.ts:331-372)",
                 "Local-path pattern and tool-call fields are sanitised, then secrets are redacted; if a credential cannot be removed the share is refused. (apps/web/app/api/share/route.ts:96-135,288-310)",
                 "Every create, update and revoke writes an audit event. (apps/web/app/api/share/route.ts:496-530; apps/web/app/api/share/[token]/route.ts:142-153)",
-                "Expired link: page shows not found; JSON gives 410. (apps/web/app/share/[token]/page.tsx:78-80,109; apps/web/app/api/share/[token]/route.ts:71-82)",
+                "Expired link: page shows not found; JSON gives 404, the same as a missing token. (apps/web/app/share/[token]/page.tsx:78-80,109; apps/web/app/api/share/[token]/route.ts:70-76)",
                 "Mobile and CLI list and revoke. (apps/mobile/src/features/shared-links/service.ts:66-103; apps/cli/src/cloud/shares.rs:31-46)"
               ],
               "incomplete": [
@@ -33814,7 +33808,7 @@
                 "Sharing after an unsynced local edit is refused with 409 and no share row is created.",
                 "A message containing a local path like ~/b shows '[local-path]' in the shared copy.",
                 "After revoke, the same URL shows not found and GET /api/share/<token> returns 404.",
-                "After an expiry time passes, /share/<token> shows not found and the API returns 410.",
+                "After an expiry time passes, /share/<token> shows not found and the API returns 404, the same as for a token that never existed.",
                 "Switching to 'Everyone in this workspace' makes a signed-out visitor unable to read the link; switching back restores the same URL.",
                 "Deleting the chat from another device removes its links."
               ],
@@ -33980,7 +33974,7 @@
                   "what": "Snapshot (title, model id, provider label, sanitized messages, count, expiry, visibility)",
                   "where_stored": "table shared_sessions (apps/web/app/api/share/route.ts:598-612)",
                   "synced": "No sync to devices; fetched through the share API only.",
-                  "retained_or_deleted": "Deleted on revoke (delete statement) and when the chat is deleted through sync; expired rows are hidden by the reader but a purge job was not found. (apps/web/app/api/share/[token]/route.ts:126; apps/web/lib/services/shared-session-revocation.ts:12-22)"
+                  "retained_or_deleted": "Deleted on revoke unless a legal hold keeps the copy, which then stays expired and unreachable. Deleting the chat expires its live links. A nightly sweep empties the transcript of links that expired in the last 30 days and removes older rows, skipping a copy a legal hold covers. (apps/web/lib/services/shared-session-revocation.ts: revokeShareLink, revokeSharesOfDeletedConversations, sweepExpiredSharedSessions; apps/web/app/api/cron/purge-temporary-chats/route.ts)"
                 },
                 {
                   "what": "Workspace grant",
@@ -34030,8 +34024,8 @@
               },
               {
                 "state": "Expired",
-                "behaviour": "Page not found; API 410; refresh says link expired, create a new link.",
-                "evidence": "apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:71-82; apps/web/app/api/share/route.ts:384-390"
+                "behaviour": "Page not found; API 404, the same as a missing token; refresh says link expired, create a new link.",
+                "evidence": "apps/web/app/share/[token]/page.tsx:109; apps/web/app/api/share/[token]/route.ts:70-76; apps/web/app/api/share/route.ts:384-390"
               },
               {
                 "state": "Revoke by someone who only holds the link",
@@ -34175,10 +34169,10 @@
                 "work_needed": "Add controls that call the same contract fields."
               },
               {
-                "gap": "No purge of expired shared_sessions rows found",
+                "gap": "An operator takedown, the deletion of a custom agent and the workspace retention sweep delete shared copies without asking whether a legal hold covers the owner",
                 "affects": "Data retention",
-                "evidence": "readers only hide expired rows (apps/web/app/share/[token]/page.tsx:78-80)",
-                "work_needed": "Confirm whether a cron job exists; if not, add one."
+                "evidence": "the takedown deletes a live row with no hold check (apps/web/app/api/admin/takedown/route.ts); the agent delete trigger deletes thread shares with no hold check (apps/web/db/neon/0454_agi_agents.sql: clean_up_deleted_agent); the retention sweep deletes the shares of swept chats after asking only about holds on conversations (apps/web/lib/services/retention-service.ts). Owner revocation, Revoke all, chat delete and the nightly sweep keep a held copy (apps/web/lib/services/shared-session-revocation.ts)",
+                "work_needed": "Make every path that deletes a shared copy ask the same hold rule, and decide whether a takedown refuses, expires or overrides a held copy with an audit event."
               },
               {
                 "gap": "Brief says 'expiry is set in days'; code limits the choice to 1/7/30",
@@ -34285,7 +34279,7 @@
               }
             ],
             "unknowns": [
-              "Whether any job purges expired shared_sessions rows.",
+              "Whether an operator takedown should refuse, expire or override a shared copy a legal hold covers.",
               "Whether Local-only chats on Mobile or Desktop can reach any share path (none found).",
               "Audit event retention period.",
               "Which app screens offer Share on VS Code (none found, not searched exhaustively).",
@@ -57959,7 +57953,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).",
+                "Web: Settings > Wellbeing > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).",
                 "Desktop: Cloud account settings > Reflect (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:1241; apps/desktop/src/features/settings/cloud/CloudReflectSection.tsx:86).",
                 "Mobile: Settings > Reflect, Cloud mode and signed in (apps/mobile/src/features/settings/index.tsx:838-844; apps/mobile/app/(app)/settings/reflect.tsx:136).",
                 "Schedules (web): the schedule form has a block 'What Each Run Can Use' with a 'Sources' group (apps/web/features/schedules/components/ScheduleAccessFields.tsx:97-104; ScheduleForm.tsx:731).",
@@ -57978,7 +57972,7 @@
                 "Schedule sources checkboxes: 'Project instructions and files' (only when the schedule has a project), 'Saved memories' (helper 'Read only while memory is on in Settings.'), 'The web', 'Recent chats' (helper 'Your chats from the last 24 hours. Read only while Search past chats is on in Settings.') (ScheduleAccessFields.tsx:30-60)."
               ],
               "journey": [
-                "Reflect: open Settings > Reflect; the page builds the recap when opened (copy: 'Built only when you open this page.') (ReflectSection.tsx:88-90).",
+                "Reflect: open Settings > Wellbeing > Reflect and press 'Show Reflect' (or open /settings/reflect, which opens it); the recap is built then, not when Wellbeing opens (copy: 'Built only when you open this page.') (ReflectSection.tsx:88-90; WebSettingsModal.tsx DEFERRED_SECTIONS).",
                 "Choose a range or press 'Refresh'.",
                 "Read the summary, stats, topics and notes; open an ongoing chat from the list.",
                 "Schedules: open the schedule form, tick sources, save.",
@@ -58376,7 +58370,7 @@
                   "name": "Memory-off Reflect",
                   "steps": [
                     "Turn off 'Save memories from chats'.",
-                    "Open Settings > Reflect."
+                    "Open Settings > Wellbeing > Reflect."
                   ],
                   "expected": "'Memory is off' state; GET /api/reflect returns 409 memory_required."
                 },
@@ -65548,7 +65542,7 @@
               "prerequisites": [
                 "Signed in (tool refuses without an owner: tool-loop.ts:2567)",
                 "A streaming request and a model that supports tools; otherwise HTTP 422 'Office file creation requires a streaming chat request.' or 'The selected model cannot create Office files. Choose a tool-capable model.' (request-processor.ts:5465-5490)",
-                "Composer disables the row when the model has no tools or for restricted free chat: title 'Office file creation isn't available for this model.' (ChatComposerNew.tsx:1643-1646,6123-6127)",
+                "Composer disables the row when the model has no tools or on a provider-funded free chat model (the restricted text-only chat, not the Free plan): title 'Office file creation isn't available for this model.' (ChatComposerNew.tsx:1710, 1900-1902, 6716-6721)",
                 "File storage configured (generated-file-persist.ts:236)"
               ],
               "screens_and_controls": [
@@ -65557,7 +65551,7 @@
               ],
               "journey": [
                 "Pick an Output format or write a request",
-                "The server adds the create_office_file tool with only that format (request-processor.ts:1258-1266)",
+                "The server adds the create_office_file tool with only that format (applyManagedOfficeFileCreation, request-processor.ts:1661-1671)",
                 "The model calls the tool; the server validates, builds, verifies",
                 "The file is stored and a link returned; the model answers in one or two sentences naming it (apps/web/lib/chat-output-format.ts:23-28)",
                 "Person opens or downloads the file"
@@ -65587,13 +65581,13 @@
                 "Composer Output offers only docx, pptx, xlsx; pdf and csv are model-chosen (skills.ts:20)"
               ],
               "disconnected_or_disabled": [
-                "The two free-offering completion routes pin office_creation to false in their request schema (packages/contracts/cloud-contracts/src/free-quota.ts:126; apps/web/app/api/models/free-quota/completions/route.ts:30)",
+                "The provider-funded free-offering completion route (a free-quota model, not the Free plan) pins office_creation to false in its request schema (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194; apps/web/app/api/models/free-quota/completions/route.ts:30)",
                 "Turn tool prohibition can switch it off per turn (apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-prohibition.ts:90)"
               ],
               "not_available": [
                 "CLI, VS Code, Chrome: no generation path found",
                 "Phone: format picker not located",
-                "A plan limit specific to file creation: none found"
+                "A plan refusal for file creation: none found. Every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). There are two plan-keyed differences, both about the code sandbox: the server turns the office sandbox on by itself only on a plan that is not free of charge (applyImplicitManagedToolIntent, request-processor.ts:1217-1227), and on a turn that also has execute_code, render_pages and the skill tool the tool loop holds create_office_file back at first so the file is built in the sandbox, which it never does on Free, the free lane or the free trial (officeFileToolHidden, apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4989-5001). On Free neither happens"
               ]
             },
             "required_behaviour": {
@@ -65727,7 +65721,7 @@
                 "kind": "schema",
                 "name": "FreeOfferingRequestSchema",
                 "path": "packages/contracts/cloud-contracts/src/free-quota.ts",
-                "role": "Pins office_creation false for free-offering routes"
+                "role": "Pins office_creation false on the provider-funded free-offering route (not the Free plan)"
               },
               {
                 "kind": "component",
@@ -65799,10 +65793,10 @@
             "access_and_usage": {
               "account": "Signed-in owner required: 'An authenticated file owner is required.' (tool-loop.ts:2567)",
               "permissions": "Voice tool needs approval (live-voice-tools.ts:143); chat approval gate noted in its reason text. Workspace policy: none found here.",
-              "subscription": "Plan limits for this feature: none found in the code. Free-offering routes cannot enable it (free-quota.ts:126). Composer disables it for restricted free chat (ChatComposerNew.tsx:1643). Whether a plan tier gates the normal route: unknown.",
+              "subscription": "No plan refuses this feature: every cloud plan, Free included, gets the Office file tool and is not refused for its plan (D-2026-12-07-04; the test 'gives a Free Word turn the Office file tool and no plan refusal', apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). The normal chat route refuses a file request for two reasons, neither of them the plan: a non-streaming request and a model without tools (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6981-7013). There are two plan-keyed differences, both about the sandbox. First, the server turns on the code sandbox by itself for an office turn, so the document skill builds, renders and checks the file there (apps/web/lib/e2b/chat-template.ts:8-15), only when the plan is not free of charge (free of charge means Free, BYOK or local-only, packages/contracts/types/src/billing-catalog.ts:289-293; among cloud plans, Free) and the office sandbox template is configured, AGI_OFFICE_SANDBOX_SKILLS is not 0, the sandbox can be provisioned, the surface is not excluded and the person has not opted out (applyImplicitManagedToolIntent, apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227). Second, on a turn that has create_office_file, execute_code, render_pages and the skill tool, the tool loop holds the file tool back from the model at first so the file is built in the sandbox: officeFileToolHidden is set unless the turn is on Free, the free lane or the free trial, the model needs the format skill preloaded, or a sandbox preflight already offered the tool (apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4989-5001). While it is held, the tool is left out of each step's tools (the stepTools filter, tool-loop.ts:8376-8382) and a direct call is answered with SANDBOX_FILE_TOOL_HELD_MESSAGE (tool-loop.ts:3181-3183; apps/web/lib/e2b/page-render.ts:351-352); it is released when a document skill loads before the sandbox is ready (loadedWithSandboxNote, tool-loop.ts:3012-3019), when execute_code asks for the file tool, or when execution is unavailable (tool-loop.ts:7069-7071, 7226-7233). On Free neither happens: the server does not turn the sandbox on by itself and does not apply the sandbox hold. A separate discovery deferral is not keyed on the plan and applies on every plan, Free included: when create_office_file was put on the turn only because a skill can need it, the tool loop keeps it out of the step tools until a skill that requires it loads (officeFileToolDeferred, tool-loop.ts:6145-6150 and 8376-8382; withDiscoverableOfficeFileTool, request-processor.ts:1728-1757, has no plan check). A Free turn that asks outright to run code gets the code_execution flag with no plan check (request-processor.ts:1229-1243); whether production configures the template, and what such a Free turn then offers, were not read. The provider-funded free chat (a free-quota model, not the Free plan) cannot enable file creation (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194), and the composer disables it in that restricted chat (ChatComposerNew.tsx:1710, 1900-1902).",
               "limits_and_metering": "20 MB stored file cap (generated-file-persist.ts:17); input limits: content 100,000 chars, 40 slides, 20 sheets, 20,000 rows, 200 columns, file name 120 chars (service lines 62-205); no separate metering found",
               "flags": "office_creation request field; e2b provisioning readiness affects voice rendering tools (live-voice-tools.ts:400-403)",
-              "model_compatibility": "Needs a streaming chat request and a model with tool support, or Auto (ChatComposerNew.tsx:1643-1646).",
+              "model_compatibility": "Needs a streaming chat request and a model with tool support, or Auto (ChatComposerNew.tsx:1900-1902; request-processor.ts:6981-7013).",
               "provider_restrictions": "none found in the code",
               "local_mode": "Generation runs on our servers, so it is a Cloud capability. No on-device generator was found for web chat; Local-model chats cannot reach this server tool [inferred]."
             },
@@ -65902,7 +65896,7 @@
                   "expected": "Error 'Use a file name only...' and no file"
                 },
                 {
-                  "name": "Free model",
+                  "name": "Provider-funded free chat model",
                   "steps": [
                     "Use the restricted free chat model"
                   ],
@@ -65932,10 +65926,10 @@
             },
             "gaps": [
               {
-                "gap": "No plan or quota rule for file creation found; Free routes block it by schema",
+                "gap": "Every cloud plan, Free included, gets the Office file tool and no plan refusal (D-2026-12-07-04). Two plan-keyed differences skip Free: the server turns the sandbox on by itself, and a sandbox turn holds the file tool back at first. Free-offering requests and tool-refusing turns get no file tool.",
                 "affects": "Free and paid users on web and phone",
-                "evidence": "free-quota.ts:126; no entitlement check in tool-loop.ts:2562-2606",
-                "work_needed": "Confirm with the entitlement owner and wire a documented rule"
+                "evidence": "request-processor.skill-offer.test.ts:842-859; no plan refusal on the normal route (request-processor.ts:6981-7013); automatic office sandbox withheld on free-of-charge plans (request-processor.ts:1217-1227; chat-template.ts:8-15); file tool held back off Free (tool-loop.ts:4989-5001); free-quota.ts:194; turn-tool-prohibition.ts:90",
+                "work_needed": "Confirm that file-creation turns are counted by the usage windows, the meter under D-2026-12-07-04"
               },
               {
                 "gap": "Voice cannot do formulas, render checks or attached-file edits",
@@ -66007,7 +66001,7 @@
               {
                 "rel": "depends_on",
                 "to": "mode:cloud",
-                "evidence": "Runs on server; free-offering routes block it"
+                "evidence": "Runs on server; the provider-funded free-offering route blocks it (not the Free plan)"
               },
               {
                 "rel": "depends_on",
@@ -66017,7 +66011,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "free-quota.ts:126; ChatComposerNew.tsx:1643 (rule source not found)"
+                "evidence": "No plan refusal (request-processor.ts:6981-7013; request-processor.skill-offer.test.ts:842-859); the automatic office sandbox is withheld on free-of-charge plans (request-processor.ts:1217-1227); free-quota.ts:194 switches file creation off on the provider-funded free chat (ChatComposerNew.tsx:1900-1902)"
               },
               {
                 "rel": "depends_on",
@@ -66042,7 +66036,6 @@
             ],
             "unknowns": [
               "Name and retention of the media catalog table for generated files",
-              "Whether plan tiers gate file creation on the normal chat route",
               "Phone control that sets office_format",
               "Voice session plan limits (route not read: apps/web/app/api/voice/live/sessions/route.ts)",
               "Whether e2b recalculation is enabled in production"
@@ -70354,11 +70347,11 @@
               "Multi-account connectors",
               "Needs setup / Coming soon connectors"
             ],
-            "summary": "Lets a signed-in person on a paid plan link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only 13 services are released, and a second account of the same service still overwrites the first.",
+            "summary": "Lets a signed-in person on any cloud plan, Free included, link an outside service (mail, files, tickets) to AGI Workforce through that service's own sign-in page. The server keeps the grant. In code today only the services in a named release list are released, and a second account of the same service still overwrites the first.",
             "purpose": {
               "what_it_does": "A server-side registry lists every connector with its sign-in scheme, risk class and release state. The person starts a sign-in, approves the outside service's consent screen, and returns to the app. The server checks the one-time state value, exchanges the code, and stores an encrypted grant. A database schema also exists to hold several accounts per service, each with a label, a scope (personal, work, service) and one default.",
               "why_it_exists": "The assistant can only act in a person's mail, files or tickets with that person's own consent. The server holds the grant so every app uses one sign-in instead of each app keeping its own token (S98.01, S98.02, S98.03).",
-              "who_uses_it": "A signed-in person on a plan that includes connectors, on the web app (Settings, Connectors). Mobile, CLI, Desktop and VS Code are clients of the same server routes (see user_experience).",
+              "who_uses_it": "A signed-in person on a plan that includes connectors, on the web app (Settings, Plugins, Connectors). Mobile, CLI, Desktop and VS Code are clients of the same server routes (see user_experience).",
               "problems_solved": [
                 "One sign-in per service instead of pasting keys into each app.",
                 "The consent scope is capped per service, so a connector cannot quietly ask for more than reviewed.",
@@ -70385,8 +70378,8 @@
               "prerequisites": [
                 "Signed in (Clerk session) (callback/route.ts:54-64).",
                 "Confirmed account email (connector-policy-gate.ts:118-137).",
-                "A plan that includes the 'connectors' capability: basic, pro, max, max_15x, team, team_premium or enterprise; Free is not in the list (packages/contracts/types/src/billing-catalog.ts:332-351; connector-policy-gate.ts:176-186).",
-                "The connector id is released: all connectors are 'coming_soon' except 13 listed ids (packages/contracts/types/src/connector-release.ts:17-34).",
+                "A plan that includes the 'connectors' capability: free, basic, premium, max, ultra, team, team_premium or enterprise; own-key and local-only plans are not in the list (packages/contracts/types/src/billing-catalog.ts:315-324, 351; connector-policy-gate.ts:174-189).",
+                "The connector id is released: all connectors are 'coming_soon' except the ids in SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34.",
                 "The deployment has secure token storage and, for OAuth, a redirect base URL and the vendor's client settings (oauth/start/route.ts:222-224; docs/development/connectors-setup.md)."
               ],
               "screens_and_controls": [
@@ -70396,7 +70389,7 @@
                 "No control to choose a default account or to pick an account for a task was found in the web code (searched for setDefault/isDefault in features and app)."
               ],
               "journey": [
-                "1. Open Settings, Connectors and pick a service in the directory.",
+                "1. Open Settings, Plugins, Connectors and pick a service in the directory.",
                 "2. Choose Connect. The web calls GET /api/connectors/oauth/start with the connector id; the server checks release, workspace access and policy, then returns an authorize URL (oauth/start/route.ts:222-300).",
                 "3. The browser goes to the outside service and the person approves consent.",
                 "4. The service redirects to /api/connectors/oauth/callback with state and code.",
@@ -70437,7 +70430,7 @@
               "disconnected_or_disabled": [
                 "Connectors are switched off by default: CONNECTOR_RELEASE_STATE is 'coming_soon' and only airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry and todoist are released (connector-release.ts:14-34). The callback returns 'unavailable' for any other id (finish-authorization.ts:65).",
                 "Each OAuth connector also stays off until the deployment has its client settings (oauth/start/route.ts:304-312; docs/development/connectors-setup.md).",
-                "Free plan: policy returns plan_upgrade_required (connector-policy-gate.ts:176-186)."
+                "A plan the catalog leaves out of the connectors capability (own-key, local-only): policy returns plan_upgrade_required; Free is admitted (connector-policy-gate.ts:182-189)."
               ],
               "not_available": [
                 "Chrome extension: no connector client found (unknown).",
@@ -70481,7 +70474,7 @@
                 "A state that was already used, expired (600 s) or belongs to another user returns invalid_state.",
                 "A released connector with valid consent ends with status connected and one encrypted grant row; the account label shows in 'Connected account'.",
                 "A connector id not in the released list returns status unavailable and no code is exchanged.",
-                "A Free-plan account is refused with plan_upgrade_required before any credential is exchanged.",
+                "A Free-plan account can start a released connector; a plan without the connectors capability is refused with plan_upgrade_required before any credential is exchanged.",
                 "Requested scopes outside the reviewed ceiling are dropped from the authorize URL.",
                 "Connecting a second account of the same service keeps both (currently fails: see gaps).",
                 "Cancelling at the consent screen returns status denied."
@@ -70507,7 +70500,7 @@
                 "kind": "config",
                 "name": "Release gate",
                 "path": "packages/contracts/types/src/connector-release.ts",
-                "role": "coming_soon state and the 13 released ids; connectorReleased()."
+                "role": "coming_soon state and the selectively released ids; connectorReleased()."
               },
               {
                 "kind": "endpoint",
@@ -70705,7 +70698,7 @@
             "access_and_usage": {
               "account": "Signed-in account and confirmed email (finish-authorization.ts:84-85; connector-policy-gate.ts:118-137). A signed-out callback redirects to /login (callback/route.ts:54-64).",
               "permissions": "Workspace connector policy (allowed connector ids, custom servers, URLs) and workspace access are checked at start and again at callback (oauth/start/route.ts:241-262; finish-authorization.ts:84-103). Disconnect and policy admin rules not read.",
-              "subscription": "The 'connectors' capability needs a paid tier; Free is refused with plan_upgrade_required (billing-catalog.ts:332-351; connector-policy-gate.ts:176-186). How this ties to the single AGI Subscription system beyond resolveEntitledPlanTier is not verified.",
+              "subscription": "The 'connectors' capability is on every cloud plan, Free included; a plan without it is refused with plan_upgrade_required (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). How this ties to the single AGI Subscription system beyond resolveEntitledPlanTier is not verified.",
               "limits_and_metering": "Default rate limit on the callback (callback/route.ts:24). No per-user connector count limit found. Scope ceilings cap permissions (oauth-scope-allowlist.ts:24-40).",
               "flags": "CONNECTOR_RELEASE_STATE and SELECTIVELY_RELEASED_CONNECTOR_IDS (code constants), kill switch canUseConnectors (connector-capability.ts:31-42).",
               "model_compatibility": "Not model dependent; connecting does not call a model.",
@@ -70850,7 +70843,7 @@
                   "steps": [
                     "Sign in on Free and start a released connector."
                   ],
-                  "expected": "policy_blocked with the upgrade message (plan_upgrade_required)."
+                  "expected": "The policy allows it and the service's sign-in page opens; no plan_upgrade_required."
                 },
                 {
                   "name": "Second account",
@@ -70897,7 +70890,7 @@
               },
               {
                 "gap": "Most connectors are switched off by the release gate.",
-                "affects": "All apps; only 13 ids work for connect.",
+                "affects": "All apps; only the selectively released ids work for connect.",
                 "evidence": "connector-release.ts:14-34; docs/runbooks/connector-oauth-apps.md.",
                 "work_needed": "Owner decision to release more ids; per-connector vendor app registration."
               },
@@ -70958,8 +70951,8 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
-                "evidence": "billing-catalog.ts:332-351 (connectors = paid tiers; Free excluded)"
+                "to": "plan:free",
+                "evidence": "billing-catalog.ts:315-324, 351 (connectors = every cloud tier, Free included)"
               },
               {
                 "rel": "blocked_by",
@@ -71033,7 +71026,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: 'Needs reconnecting' under 'Connected account' (ConnectorAccountSummary.tsx:30); notification titled 'Reconnect <name>' targeting Settings, Connectors (oauth-access.ts:39-54); outcome announcer action label 'Reconnect' (features/connectors/components/ConnectorOutcomeAnnouncer.tsx:33).",
+                "Web: 'Needs reconnecting' under 'Connected account' (ConnectorAccountSummary.tsx:30); notification titled 'Reconnect <name>' targeting Settings, Plugins, Connectors (oauth-access.ts:39-54); outcome announcer action label 'Reconnect' (features/connectors/components/ConnectorOutcomeAnnouncer.tsx:33).",
                 "CLI: 'agi connectors' shows 'needs reconnecting: open <url>' or 'connected since <date>, <health>' (apps/cli/src/cloud/connectors.rs:176-205).",
                 "Mobile: connect card in chat and connector detail screen (labels unknown).",
                 "Health data: GET /api/connectors/health (app/api/connectors/health/route.ts:17-32) and per-connector 'health' in GET /api/connectors (route.ts:333-360)."
@@ -71544,7 +71537,7 @@
             "purpose": {
               "what_it_does": "For each chat turn the server lists the tools of the connectors the person has connected (remote MCP servers, a GitHub adapter, bank accounts, and a Microsoft Graph adapter for Outlook, OneDrive, SharePoint and Teams). It runs a call with the person's own token, asks for approval where the rules say so, and returns the result to the model. A separate POST route proxies MCP operations (call tool, read resource, get prompt, tasks) for the web UI.",
               "why_it_exists": "The assistant must act inside services where the person already works, with that person's permissions, under server-held credentials and rules (S98.07, S98.14).",
-              "who_uses_it": "A person on a paid plan chatting on the web (and Desktop, which shows the hosted web app). Mobile, CLI and VS Code reach the same server chat; their own connector tool handling beyond reconnect notices is unverified.",
+              "who_uses_it": "A signed-in person on any cloud plan, Free included, chatting on the web (and Desktop, which shows the hosted web app). Mobile, CLI and VS Code reach the same server chat; their own connector tool handling beyond reconnect notices is unverified.",
               "problems_solved": [
                 "Reading mail or files without copy and paste.",
                 "Sending or creating items only after approval.",
@@ -71567,7 +71560,7 @@
               ],
               "prerequisites": [
                 "Connector connected and released (F098-01).",
-                "Paid plan with connectors capability; kill switch open; workspace policy allows the connector (connector-capability.ts:44-84).",
+                "A cloud plan with the connectors capability (every cloud plan, Free included); kill switch open; workspace policy allows the connector (connector-capability.ts:23-31, 71-94).",
                 "For the Microsoft adapter: the owner registers an Entra app and sets client ID and secret for outlook, onedrive, sharepoint and teams (apps/web/.env.example:405-417; docs/development/connectors-setup.md)."
               ],
               "screens_and_controls": [
@@ -71610,9 +71603,9 @@
                 "The executor and the tool list always use the default grant; no account choice (oauth-access.ts:84-97)."
               ],
               "disconnected_or_disabled": [
-                "All of this is off by release state: outlook, onedrive, sharepoint, teams, gmail, slack, github and others are not in the 13 released ids (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).",
+                "All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2088-2089, 2497, 2542).",
                 "Microsoft adapter also stays off until the owner's Entra app settings exist (.env.example:413-417).",
-                "Free plan: tools withheld (connector-capability.ts:44-67)."
+                "Own-key and local-only plans, and a plan that cannot be read: connector tools withheld; Free is included (connector-capability.ts:23-31, 84)."
               ],
               "not_available": [
                 "Local mode: none for cloud connectors. Device-local connectors (filesystem, terminal, browser automation, screen vision, local model runtime) are run by the desktop runtime, not this gateway (catalog.ts:125-137).",
@@ -71649,7 +71642,7 @@
                 "A tool that needs approval returns approvalRequired and does not call the service until approved:true is sent.",
                 "A critical-risk tool asks even when its level is allow.",
                 "send_mail is never executed without an approval step.",
-                "A Free account sees no connector tools.",
+                "A Free account is offered the tools of its connected, released connectors, up to 25 a turn.",
                 "An expired grant returns an authorization-required result with a reconnect path, not a crash.",
                 "Each executed call writes a connector_call_events row."
               ],
@@ -71859,9 +71852,9 @@
             "access_and_usage": {
               "account": "Signed in (getUserScopedDb) (mcp/route.ts:40).",
               "permissions": "Per-tool deny/ask/allow, critical-risk always asks, workspace connector policy, outbound content screening (mcp/route.ts:49-59; user-connector-tools.ts:2780-2795).",
-              "subscription": "'connectors' capability needs a paid plan tier; Free gets no tools (connector-capability.ts:44-67; billing-catalog.ts:351). Artifact use of connectors needs a pro-level tier (billing-catalog.ts:361).",
+              "subscription": "'connectors' capability is on every cloud plan, Free included; own-key and local-only plans get no connector tools (connector-capability.ts:23-31; billing-catalog.ts:351). Free carries up to 25 connector tools a turn and Basic 50 (billing-catalog.ts:860, 878). Artifact use of connectors needs Premium or above (billing-catalog.ts:361).",
               "limits_and_metering": "60 calls per minute per connector, circuit after 3 failures, payload size cap CONNECTOR_MCP_OPERATION_MAX_BYTES, route rate limit bucket chat-conversation (mcp/route.ts:31-38; health.ts:33-38). Calls recorded as infrastructure cost (health.ts:290).",
-              "flags": "CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2451, 2479).",
+              "flags": "CONNECTOR_RELEASE_STATE, selective ids, canUseConnectors kill switch, GitHub and Plaid availability checks (user-connector-tools.ts:2456, 2484-2486).",
               "model_compatibility": "Tools are passed as normal tool definitions; model-specific support is not checked in the files read.",
               "provider_restrictions": "Needs the vendor's OAuth app; Microsoft adapter needs an Entra app registered by the owner (.env.example:413-417).",
               "local_mode": "Cloud connectors are not available in Local mode: they run on our servers with a vendor token. A Local-to-cloud move would have to be an explicit fork (AGENTS.md section 6); whether the product enforces that for connector tools was not verified."
@@ -71870,7 +71863,7 @@
               {
                 "state": "Empty",
                 "behaviour": "No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.'",
-                "evidence": "user-connector-tools.ts:2765-2768; connector-release.ts:41"
+                "evidence": "user-connector-tools.ts:2771-2773; connector-release.ts:45"
               },
               {
                 "state": "Approval pending",
@@ -71987,7 +71980,7 @@
                   "steps": [
                     "Sign in on Free; ask for a connector task."
                   ],
-                  "expected": "No connector tools are offered."
+                  "expected": "The tools of connected, released connectors are offered, up to 25 a turn."
                 },
                 {
                   "name": "Microsoft adapter off",
@@ -72083,7 +72076,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "user-connector-tools.ts:2083"
+                "evidence": "user-connector-tools.ts:2088-2089"
               },
               {
                 "rel": "configured_by",
@@ -72148,7 +72141,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).",
+                "Web: Settings, Plugins, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).",
                 "Web chat: card titled '<tool name> interactive result', text 'Loading MCP App…', buttons 'Allow once' and 'Deny' (McpAppCard.tsx:147-236, 440).",
                 "Mobile: plain result text; messages 'This MCP App result expired or is unavailable.' and 'The tool returned no text to show.' (apps/mobile/src/features/chat/components/cards/McpAppCard.tsx:12-13).",
                 "CLI: 'agi mcp add/list/remove' style commands (apps/cli/src/lib.rs:5112-5388) [command names not fully read].",
@@ -72156,7 +72149,7 @@
                 "VS Code and Chrome: unknown."
               ],
               "prerequisites": [
-                "For web remote servers: connector released, paid plan, connect done (F098-01, F098-03).",
+                "For web remote servers: connector released, a cloud plan (Free included), connect done (F098-01, F098-03).",
                 "For apps: NEXT_PUBLIC_MCP_APP_SANDBOX_ORIGIN set to an https origin different from the app origin in production (McpAppCard.tsx:111-118; lib/validate-env.ts:461-490).",
                 "CLI and Tauri: a stdio command or URL configured locally."
               ],
@@ -72432,7 +72425,7 @@
             "access_and_usage": {
               "account": "Web needs sign-in. CLI and Tauri local stdio servers need no AGI account to connect [inferred]; not verified.",
               "permissions": "Per-tool permission levels and approvals (mcp/route.ts:49-59); egress policy for MCP in the web (user-connector-tools.ts MCP_EGRESS_POLICY; assertResolvedPublicHostname at line 2431 region); Rust security module.",
-              "subscription": "Web remote servers: paid plan with the connectors capability (F098-03). Local stdio: none found in the code read.",
+              "subscription": "Web remote servers: a cloud plan with the connectors capability, Free included (F098-03). Local stdio: none found in the code read.",
               "limits_and_metering": "Catalog item limits per capability (connect.ts CATALOG_ITEM_LIMITS), 2 MB app cap, request payload cap, timeouts (config.rs McpTimeouts).",
               "flags": "NEXT_PUBLIC_MCP_APP_SANDBOX_ORIGIN; release gate for web connectors.",
               "model_compatibility": "Not model dependent for connection; tool use depends on the model route's tool support [inferred].",
@@ -81535,7 +81528,7 @@
               "use_cases": [
                 "A new user opens a friend's /r/<code> link, signs up, starts the paid plan with a 7-day trial, pays, and both receive bonus credits.",
                 "An existing subscriber upgrades a plan, types a promotion code, sees the discounted preview and confirms.",
-                "A person opens Settings, Referrals, copies the invite link or shares it.",
+                "A person opens Settings, Billing, Referrals, copies the invite link or shares it.",
                 "A platform admin saves a time-boxed limit-reset promotion with a cost ceiling."
               ]
             },
@@ -81562,7 +81555,7 @@
                 "Platform admin: usage promotions API (apps/web/app/api/admin/usage-promotions/route.ts)."
               ],
               "journey": [
-                "Referrer opens Settings, Referrals. The page reads GET /api/referrals; if no code exists it creates one with POST /api/referrals/code and a CSRF header (apps/web/features/settings/sections/ReferralsSection.tsx:97-125).",
+                "Referrer opens Settings, Billing, presses 'Show Referrals' (or opens /settings/referrals, which opens it). The section reads GET /api/referrals; if no code exists it creates one with POST /api/referrals/code and a CSRF header (apps/web/features/settings/sections/ReferralsSection.tsx:97-125).",
                 "Referrer copies or shares the /r/<code> link.",
                 "Friend opens the link; the server stores an httpOnly cookie agi_referral for 30 days and redirects to /r/welcome (apps/web/app/r/[code]/route.ts:10-33).",
                 "Friend signs up; on /api/me or /api/terms/accept the cookie is read and the friend is attached to the code, then the cookie is cleared (apps/web/lib/services/referral-attribution.ts:13-50; apps/web/app/api/me/route.ts:142; apps/web/app/api/terms/accept/route.ts:185).",
@@ -81975,7 +81968,7 @@
                 {
                   "name": "Referral end to end",
                   "steps": [
-                    "Open Settings, Referrals on a signed-in account and copy the link.",
+                    "Open Settings, Billing, Referrals on a signed-in account and copy the link.",
                     "In a clean browser open the link, sign up with a new real email.",
                     "Start the Pro plan and pay the first invoice in the test Stripe account.",
                     "Run the reward cron after the hold date."
@@ -96496,7 +96489,7 @@
               ],
               "prerequisites": [
                 "Viewing a public link needs no sign-in (page.tsx:25-35). Using AI inside the app needs sign-in (usePublishedArtifactRuntime.ts, 'Sign in' action in PublishedArtifactView.tsx:285) and the server switch AGI_ARTIFACT_AI_ENABLED.",
-                "Connected apps: connectors released (currently not), a plan with artifact_connectors, workspace policy, and each connector connected in Settings, Connectors."
+                "Connected apps: connectors released (currently not), a plan with artifact_connectors, workspace policy, and each connector connected in Settings, Plugins, Connectors."
               ],
               "screens_and_controls": [
                 "Published page with the artifact in a frame and a report-content link (page.tsx).",
@@ -96512,7 +96505,7 @@
               ],
               "settings": [
                 "Server: NEXT_PUBLIC_SANDBOX_ORIGIN (empty in .env.example:676), AGI_ARTIFACT_AI_ENABLED (artifact-ai-switch.ts:5-8).",
-                "User: Settings, Connectors; tool approval choices decide which tools an app may use (artifact-completion.ts:259-270)."
+                "User: Settings, Plugins, Connectors; tool approval choices decide which tools an app may use (artifact-completion.ts:259-270)."
               ]
             },
             "current_implementation": {
@@ -99435,7 +99428,7 @@
                 "POST /api/share creates a token with random bytes, snapshot messages, owner, expiry and visibility (apps/web/app/api/share/route.ts:572-608).",
                 "Expiry choices are 1, 7 or 30 days (apps/web/app/api/share/route.ts:80).",
                 "Refresh (PUT) updates a link only while expires_at is in the future (apps/web/app/api/share/route.ts:401).",
-                "Revoke (DELETE) hard-deletes the live link rows for a conversation (apps/web/app/api/share/route.ts:817) and records a share_link_revoked event.",
+                "Revoke all (DELETE) deletes every link row of the conversation, live or expired, except a copy a legal hold covers, which is expired and kept (apps/web/lib/services/shared-session-revocation.ts: revokeConversationShares), and records a share_link_revoked event.",
                 "Published pages: kinds html, react, svg, mermaid, markdown, text, code; content up to 1,000,000 characters; unique per user and artifact id, so publishing again updates the same row (apps/web/db/neon/0095_published_artifacts.sql:47; apps/web/lib/services/published-artifact-service.ts:421).",
                 "Unpublish deletes the row by token and user (apps/web/lib/services/published-artifact-service.ts:563).",
                 "No expiry column or expiry check was found for published pages (search of apps/web/lib/services/published-artifact-service.ts for 'expires' returned nothing).",
@@ -99492,7 +99485,7 @@
                 "A share for a chat not saved to the account is refused."
               ],
               "inferred": [
-                "Because revoke deletes rows, a revoked link cannot be distinguished from a never-existing one on the viewer page [inferred from apps/web/app/api/share/route.ts:817]."
+                "A revoked, expired or missing link answers the same 404 and shows the same not-found page, so a viewer cannot tell them apart (apps/web/app/api/share/[token]/route.ts; apps/web/app/share/[token]/page.tsx)."
               ],
               "proposed": [
                 "[proposed] Keep revoked links as rows with a revoked time so audit can show them.",
@@ -99659,7 +99652,7 @@
                   "what": "Shared snapshot",
                   "where_stored": "shared_sessions (messages as jsonb)",
                   "synced": "Server only; viewers read by token.",
-                  "retained_or_deleted": "Until expiry or revoke (hard delete)."
+                  "retained_or_deleted": "Until revoke (deleted, or expired and kept when a legal hold covers it) or expiry; the nightly sweep empties an expired copy and removes the row 30 days after expiry, skipping a copy a legal hold covers."
                 },
                 {
                   "what": "Published page content",
@@ -100637,7 +100630,7 @@
             "purpose": {
               "what_it_does": "Holds which connectors a person switched on, the OAuth grants that let AGI act in their outside accounts, user-added custom connector endpoints with an encrypted bearer value, per-connector on/off states, and the person's AGI API keys. No usable secret is stored in plain text (apps/web/lib/custom-connector-crypto.ts:49; apps/web/db/neon/0097_connector_oauth_broker.sql:92; apps/web/lib/services/api-key-service.ts:53).",
               "why_it_exists": "Managed Cloud had no per-user OAuth path: only an enablement flag and a typed-in bearer value. The broker tables hold the state for 'platform runs its own OAuth app, the person clicks Connect, AGI holds their tokens' (apps/web/db/neon/0097_connector_oauth_broker.sql:1-40). API keys let outside code call the AGI cloud API.",
-              "who_uses_it": "Signed-in people on a paid plan who connect tools; developers who create API keys (needs a plan with managed API access, apps/web/app/api/settings/api-keys/route.ts:85); workspace admins via shared connectors [inferred from table organization_shared_connectors in apps/web/lib/services/deletion-manifest.ts:212].",
+              "who_uses_it": "Signed-in people on any cloud plan, Free included, who connect tools; developers who create API keys (needs a plan with managed API access, apps/web/app/api/settings/api-keys/route.ts:85); workspace admins via shared connectors [inferred from table organization_shared_connectors in apps/web/lib/services/deletion-manifest.ts:212].",
               "problems_solved": [
                 "A database read cannot replay a live OAuth flow because only the SHA-256 of state is stored (apps/web/db/neon/0097_connector_oauth_broker.sql:55-60).",
                 "A revoked grant physically cannot return a token: a check constraint forces both ciphertext columns to null when revoked_at is set (apps/web/db/neon/0097_connector_oauth_broker.sql:120-124).",
@@ -100662,7 +100655,7 @@
               ],
               "prerequisites": [
                 "Signed in.",
-                "Connectors need a paid plan: capability 'connectors' is limited to basic, pro, max, max_15x, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:351).",
+                "Connectors need a cloud plan: capability 'connectors' is granted to free, basic, premium, max, ultra, team, team_premium, enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351).",
                 "API keys need pro or higher (managed_api, packages/contracts/types/src/billing-catalog.ts:358).",
                 "Server must have the connector token encryption key configured, else connector authorization is refused (apps/web/lib/custom-connector-crypto.ts:32-41; apps/web/app/api/connectors/route.ts:415)."
               ],
@@ -100965,7 +100958,7 @@
             "access_and_usage": {
               "account": "Sign-in required for every route; pending-authorization owner is checked server-side (apps/web/lib/connectors/oauth-store.ts:125).",
               "permissions": "Row-level security isolates each user's rows. API key revoke checks ownership (apps/web/app/api/settings/api-keys/[keyId]/route.ts:41-47). Workspace access gate runs on connector routes (apps/web/app/api/connectors/route.ts:239).",
-              "subscription": "Connectors: paid tiers only. API keys: pro tier and above. Both through the shared billing capability table (packages/contracts/types/src/billing-catalog.ts:351,358).",
+              "subscription": "Connectors: every cloud plan, Free included. API keys: Premium and above. Both through the shared billing capability table (packages/contracts/types/src/billing-catalog.ts:351, 358).",
               "limits_and_metering": "20 active API keys per user; list shows 100; rate-limit buckets on routes (apps/web/app/api/settings/api-keys/route.ts:26,64); pending authorization lives 600 seconds. No usage metering of connector tokens found.",
               "flags": "Release gating of individual connectors exists in lib/connectors (connector-release tests); exact flags not read.",
               "model_compatibility": "None found in the code for credential storage.",
@@ -101201,7 +101194,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:basic",
-                "evidence": "packages/contracts/types/src/billing-catalog.ts:351 (connectors from basic)"
+                "evidence": "packages/contracts/types/src/billing-catalog.ts:351 (connectors on every cloud tier, Free included)"
               },
               {
                 "rel": "configured_by",
@@ -119984,7 +119977,7 @@
             "access_and_usage": {
               "account": "none found in the code",
               "permissions": "none found in the code",
-              "subscription": "none found in the code for a Teams assistant; the Teams connector tools sit under connectors (PAID_TIERS in packages/contracts/types/src/billing-catalog.ts:350)",
+              "subscription": "none found in the code for a Teams assistant; the Teams connector tools sit under connectors (CLOUD_CHAT_TIERS, every cloud plan, Free included, in packages/contracts/types/src/billing-catalog.ts:351)",
               "limits_and_metering": "none found in the code",
               "flags": "none found in the code",
               "model_compatibility": "none found in the code",
@@ -123077,7 +123070,7 @@
               ],
               "feedback_and_outputs": [
                 "Not-found page 'Shared conversation unavailable' for invalid, revoked, expired or workspace-denied links (ExpiredShareBanner.tsx:4-24; apps/web/app/share/[token]/page.tsx:112-114).",
-                "Copy step shows 'This shared conversation has expired.' on a 410 response (ContinueSharedSession.tsx:107-110, 157-160).",
+                "Copy step shows 'This shared conversation could not be found.' for an expired, revoked or missing link, which all answer 404 (ContinueSharedSession.tsx:175-178).",
                 "Copy step shows 'This shared conversation has no messages to continue from.' when empty (ContinueSharedSession.tsx:153-160).",
                 "Failure text tells whether the half copy was removed or may remain (ContinueSharedSession.tsx:144-155)."
               ],
@@ -123091,14 +123084,14 @@
                 "Web read-only viewer with title, model badge, sharer name for workspace shares, count and expiry (SharedSessionViewer.tsx:86-108; apps/web/app/share/[token]/page.tsx:51-72).",
                 "Public rows read first; workspace-only rows read through the row-security path and gated by an admission check (page.tsx:30-49; org-shared-session-service.ts:223-247).",
                 "Invalid token or missing or expired share returns the not-found page (page.tsx:101-114).",
-                "GET /api/share/[token] returns 410 with code SHARE_EXPIRED when expired (apps/web/app/api/share/[token]/route.ts:67-80).",
+                "GET /api/share/[token] returns 404 NOT_FOUND ('Not found') for an expired or revoked link, the same as a missing token (apps/web/app/api/share/[token]/route.ts:70-76).",
                 "Copy step: creates conversation with title and model, retries without the model if refused, batches of 200, 100,000-character message cap, deletes the new conversation if a batch fails and reports a possible partial copy if the delete fails (ContinueSharedSession.tsx:20-22, 120-165).",
                 "Attachments are shown as omitted placeholders and carried into the copy as metadata 'sharedAttachments', not as files (ContinueSharedSession.tsx:34-44; SharedSessionViewer.tsx:128-142).",
                 "System messages are stripped from the shared view and copy (page.tsx:61-65; shared-conversation-snapshot import in route.ts:33).",
                 "Mobile: 'Continue in a new chat' fetches /api/share/<token>, creates a conversation, copies in batches of 200 with a 100,000-character cap, deletes it on failure (apps/mobile/src/features/shared-links/continueSharedChat.ts:3-70; SharedWithYouScreen.tsx:193-225)."
               ],
               "incomplete": [
-                "Public share page never shows an 'expired notice' of its own; an expired share is a not-found page. Only the copy step shows the expired message (page.tsx:112-114; ContinueSharedSession.tsx:157-160).",
+                "No reader shows an 'expired notice': an expired share is a not-found page, and the copy step says it could not be found (page.tsx:112-114; ContinueSharedSession.tsx:175-178).",
                 "Public shares show no 'Shared by' name: sharedBy is set only for organization-visibility shares (page.tsx:44-48).",
                 "'Where it came from' is limited to sharer name and model; no source-chat or version lineage field is shown (SharedSessionViewer.tsx:86-108) [inferred from absence].",
                 "Copied conversation keeps no link back to the share beyond attachment and artifact derivation metadata (ContinueSharedSession.tsx:34-44) [inferred].",
@@ -123125,7 +123118,7 @@
                   "source": "brief S107.13"
                 },
                 {
-                  "statement": "Invalid token, missing or non-public share returns not-found; expired share is refused at the copy step with 410; copy retries without the model; batches of 200; messages over 100,000 characters refused; partial copy is deleted and the user told if the delete fails.",
+                  "statement": "Invalid token, missing, non-public or expired share returns not-found (404) at the copy step; copy retries without the model; batches of 200; messages over 100,000 characters refused; partial copy is deleted and the user told if the delete fails.",
                   "source": "task feature draft, checked against code (ContinueSharedSession.tsx:20-22, 120-165)"
                 },
                 {
@@ -123148,7 +123141,7 @@
               ],
               "proposed": [
                 "Show 'Shared by' on public shares if the owner agrees to show a name [proposed].",
-                "Show an expired message on /share/<token> instead of generic not-found [proposed].",
+                "Keep the generic not-found page on /share/<token> for an expired or revoked link, so a link a legal hold keeps cannot be told from a deleted one [code].",
                 "Carry model and artifacts in the mobile copy [proposed]."
               ]
             },
@@ -123193,7 +123186,7 @@
                 "kind": "endpoint",
                 "name": "GET/DELETE/PATCH /api/share/[token]",
                 "path": "apps/web/app/api/share/[token]/route.ts",
-                "role": "Read (410 when expired), revoke by owner, switch audience."
+                "role": "Read (404 when expired, the same as missing), revoke by owner, switch audience."
               },
               {
                 "kind": "endpoint",
@@ -123294,7 +123287,7 @@
                   "what": "Shared snapshot (title, messages, model, provider, expiry)",
                   "where_stored": "table shared_sessions in our database",
                   "synced": "Server only; read by link",
-                  "retained_or_deleted": "Deleted on revoke (DELETE) or operator takedown; expires by date (apps/web/app/api/share/[token]/route.ts:150-157; apps/web/app/api/admin/takedown/route.ts:100-118). Cleanup of expired rows: unknown."
+                  "retained_or_deleted": "Deleted on revoke unless a legal hold keeps the copy, which then stays expired and unreachable, or by operator takedown of a live link; expires by date (apps/web/lib/services/shared-session-revocation.ts: revokeShareLink; apps/web/app/api/admin/takedown/route.ts). A nightly sweep empties a copy once its link has expired and removes the row 30 days after expiry, skipping a copy a legal hold covers (sweepExpiredSharedSessions)."
                 },
                 {
                   "what": "New conversation and messages",
@@ -123329,8 +123322,8 @@
               },
               {
                 "state": "Expired",
-                "behaviour": "/share page: not-found. Copy step: expired message and Start a new chat link.",
-                "evidence": "page.tsx:112-114; ContinueSharedSession.tsx:157-160"
+                "behaviour": "/share page: not-found. Copy step: not-found message and Start a new chat link.",
+                "evidence": "page.tsx:112-114; ContinueSharedSession.tsx:175-178, 252-262"
               },
               {
                 "state": "Invalid or missing",
@@ -123372,7 +123365,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/app/chat/from-share/[token]/__tests__/fork-from-share.test.tsx",
-                  "covers": "Copy step: copy all messages, system messages excluded, empty share, expired, not found, partial copy cleanup and warning, workspace header, failure text."
+                  "covers": "Copy step: copy all messages, system messages excluded, empty share, expired (answered as not found), not found, partial copy cleanup and warning, workspace header, failure text."
                 },
                 {
                   "path": "apps/web/app/share/[token]/page.test.tsx",
@@ -123422,7 +123415,7 @@
                     "Set a share's expiry in the past in a test database.",
                     "Open /share and /chat/from-share."
                   ],
-                  "expected": "/share shows unavailable page; copy step shows 'has expired'."
+                  "expected": "/share shows unavailable page; copy step shows 'could not be found'."
                 },
                 {
                   "name": "Failure mid-copy",
@@ -123448,7 +123441,7 @@
                 }
               ],
               "diagnostics": [
-                "Look for 410 SHARE_EXPIRED responses and 'Failed to revoke shared session' log (apps/web/app/api/share/[token]/route.ts:76, 128).",
+                "Look for 404 responses from GET /api/share/[token] (an expired link answers as a missing one) and the 'Failed to revoke shared session' log (apps/web/app/api/share/[token]/route.ts:74-76).",
                 "Tables shared_sessions and organization_shared_sessions.",
                 "Audit events share_link_revoked, organization_share_granted, organization_share_revoked."
               ]
@@ -123467,10 +123460,10 @@
                 "work_needed": "Decide what attribution public shares should show and add it."
               },
               {
-                "gap": "No expired notice on /share itself.",
+                "gap": "/share shows one not-found page for an expired, revoked or missing link.",
                 "affects": "Web readers",
-                "evidence": "page.tsx:112-114",
-                "work_needed": "Optional expired-specific page."
+                "evidence": "apps/web/app/share/[token]/page.tsx answers notFound() for all three",
+                "work_needed": "None by design: an expired notice would tell a link a legal hold keeps from a deleted one."
               },
               {
                 "gap": "CLI has no way to view or copy a share.",
@@ -123575,7 +123568,7 @@
               "Whether mobile Local mode allows the /api/share request through the egress guard.",
               "What readSnapshotMessages does with an over-length message (refuses versus truncates).",
               "Plan rules inside the external-sharing gate.",
-              "Whether expired share rows are cleaned up by a job.",
+              "Whether a shared copy stays protected by a legal hold after its workspace share grant is withdrawn.",
               "What CLI shows for share attribution."
             ]
           },
@@ -125684,7 +125677,7 @@
             "purpose": {
               "what_it_does": "Lets a person link one or more US bank accounts read-only through Plaid. It shows accounts, spending, income and recent transactions on one page, and lets chat answer money questions from live bank data. It cannot move money (apps/web/features/finance/components/FinanceDashboard.tsx:358; apps/web/lib/connectors/bank-accounts.ts:583-643).",
               "why_it_exists": "The founder decision D-2026-09-28-08 says bank accounts connect read-only like the leaders' personal finance experience, opt-in, US only, never used for training, and stay off until the owner signs the vendor agreement and a lawyer confirms the rules (doc: docs/decisions/2026-09-27-founder-decisions.md:198-215).",
-              "who_uses_it": "A person on a paid plan, in the United States, on the web app (and the Desktop window that shows the hosted web app, per doc: AGENTS.md section 5).",
+              "who_uses_it": "A person on any cloud plan, Free included, in the United States, on the web app (and the Desktop window that shows the hosted web app, per doc: AGENTS.md section 5).",
               "problems_solved": [
                 "Seeing balances and spending across banks without opening each bank",
                 "Asking chat about spending without pasting statements",
@@ -125708,10 +125701,10 @@
               ],
               "prerequisites": [
                 "Signed in with a confirmed email (apps/web/lib/services/connector-policy-gate.ts:118-137,155-158).",
-                "A plan that includes Connectors: any paid tier, not Free (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:179-186).",
+                "A plan that includes Connectors: every cloud tier, Free included; not own-key or local-only (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:182-189).",
                 "Request from the United States (apps/web/lib/connectors/sensitive-data-connectors.ts:23-25,46-55).",
                 "Deployment configured with PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV (apps/web/lib/connectors/plaid-config.ts:52-58).",
-                "Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:147-154)."
+                "Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:148-155)."
               ],
               "screens_and_controls": [
                 "Header 'Finances' and the line 'A read-only view of your banks through Plaid. Nothing here can move money.' (FinanceDashboard.tsx:356-359).",
@@ -125765,7 +125758,7 @@
                 "The setup doc says linking again replaces the previous item, but the code keeps several banks (doc: docs/development/connectors-setup.md:597-632 versus bank-accounts.ts:433-454)."
               ],
               "disconnected_or_disabled": [
-                "Connector release state is 'coming_soon' and the released list holds 13 other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).",
+                "Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:148-155; link/route.ts:42-50).",
                 "Chat bank tools are never added to a turn while bank-accounts is unreleased (apps/web/lib/user-connector-tools.ts:2478-2485).",
                 "Plaid is also unconfigured until the owner sets the three variables; the brief says the owner has said bank stays off for now (brief S108.01; docs/development/connectors-setup.md:597-632).",
                 "Mobile: bank code exists (apps/mobile/services/connectors.ts:317-358; apps/mobile/src/features/settings/cloud-connectors/LinkedBanks.tsx) but FEATURES.bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30), and the server removes bank tools from mobile turns (plaid-config.ts:13-19)."
@@ -125804,12 +125797,12 @@
                 }
               ],
               "acceptance_criteria": [
-                "With Plaid sandbox set, connectors released for bank-accounts, a paid account in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.",
+                "With Plaid sandbox set, connectors released for bank-accounts, a cloud account (Free or paid) in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.",
                 "With no bank linked, /chat/finance shows 'Connect a bank account to see your balances and spending here.'",
                 "Switching period changes the totals and the date range returned by /api/finance/overview?period=30d|90d|12m; any other period is refused.",
                 "Unticking an account removes it from totals, from the accounts list and from chat tool results.",
                 "Remove bank asks for confirmation and, once confirmed, the bank disappears and Plaid item removal is called; a Plaid failure keeps the bank and shows the removal-failed message.",
-                "A Free account, or a request from outside the US, cannot start linking and sees a refusal message.",
+                "A request from outside the US, or from a plan without the connectors capability (own-key, local-only), cannot start linking and sees a refusal message; a Free account is not refused for its plan.",
                 "A mobile-started chat turn never receives the bank tools.",
                 "After a bank tool returns data in a turn, save_memory is refused in that turn."
               ],
@@ -126050,7 +126043,7 @@
             "access_and_usage": {
               "account": "Signed in with an active account; confirmed email required to link (overview/route.ts:21-22; connector-policy-gate.ts:155-158).",
               "permissions": "Workspace connector policy can block bank-accounts at link time (link/route.ts:42-50; tests link route test 177-198). Linking is refused inside no organisation rule specifically beyond that policy. Bank rows are per user with row-level security (0350 migration).",
-              "subscription": "Connectors capability, paid tiers only: basic, pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:351; connector-policy-gate.ts:179-186). Overview and items reads do not check the plan (overview/route.ts:20-36).",
+              "subscription": "Connectors capability on every cloud tier: free, basic, premium, max, ultra, team, team_premium, enterprise (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). Overview and items reads do not check the plan (overview/route.ts:20-36).",
               "limits_and_metering": "Rate limit bucket 'chat-conversation' for link, exchange and items; 'finance-overview' per user for the overview (link/route.ts:28,33; overview/route.ts:23). Up to 20 account ids and 500 transactions per tool call; overview reads at most 2,000 transactions (bank-accounts.ts:51-53,828-829). Plaid bills the balance call per use (doc: docs/development/connectors-setup.md:610-615). No credit or quota counter found in the code for this feature.",
               "flags": "Connector release state (connector-release.ts:14), env PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV, kill switch canUseConnectors read by connectorsAllowedWithoutRequest (connector-capability.ts:29-93), mobile FEATURES.bankLinking false.",
               "model_compatibility": "Any model that can call tools; models flagged without tools get none. No model identifier is named in the code for this feature.",
@@ -126171,7 +126164,7 @@
                 {
                   "name": "Empty state",
                   "steps": [
-                    "Sign in as a paid account with no bank",
+                    "Sign in as a cloud account (Free or paid) with no bank",
                     "Open /chat/finance"
                   ],
                   "expected": "Notice 'Connect a bank account to see your balances and spending here.' with the connect link, or the setup message if Plaid is not configured"
@@ -126180,7 +126173,7 @@
                   "name": "Release refusal",
                   "steps": [
                     "Configure Plaid sandbox variables",
-                    "Sign in as a paid US account",
+                    "Sign in as a cloud account (Free or paid) in the US",
                     "POST /api/connectors/bank-accounts/link"
                   ],
                   "expected": "Refusal 'Connectors are coming soon.' while the release state is unchanged"
@@ -126232,7 +126225,7 @@
               {
                 "gap": "Linking and bank chat tools are refused by the connector release state",
                 "affects": "Web and Desktop, all users",
-                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:147-154; user-connector-tools.ts:2478-2485",
+                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:148-155; user-connector-tools.ts:2478-2485",
                 "work_needed": "Owner steps (Plaid agreement, production access, compliance, legal review, env) then add bank-accounts to the released list or release connectors"
               },
               {
@@ -126271,10 +126264,11 @@
               "surface:desktop",
               "surface:mobile",
               "mode:cloud",
+              "plan:free",
               "plan:basic",
-              "plan:pro",
+              "plan:premium",
               "plan:max",
-              "plan:max_15x",
+              "plan:ultra",
               "plan:team",
               "plan:team_premium",
               "plan:enterprise",
@@ -126320,8 +126314,8 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
-                "evidence": "billing-catalog.ts:351 PAID_TIERS (basic and above) for connectors"
+                "to": "plan:free",
+                "evidence": "billing-catalog.ts:351 CLOUD_CHAT_TIERS (every cloud tier, Free included) for connectors"
               },
               {
                 "rel": "governed_by_subscription",
@@ -126331,7 +126325,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:147-154"
+                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:148-155"
               },
               {
                 "rel": "configured_by",
@@ -126753,7 +126747,7 @@
               "incomplete": [
                 "No domain-specific behaviour: nothing in the code names finance, filings, legal authorities or scientific literature. Domain quality depends on web search and the user's domain allow list [inferred].",
                 "The brief's code pointers into vendor-directory.json land on unrelated connector entries (for example a lab-results summary listing at line 2843 and an arXiv search listing at line 388); those are directory listings of third-party servers, not research code.",
-                "Connector sources in research are limited by the connector release state: only 13 connectors are selectively released and none is finance, legal or science specific (connector-release.ts:16-30; route.ts:700-706) [inferred from the list]."
+                "Connector sources in research are limited by the connector release state: only the selectively released connectors can be used and none is finance, legal or science specific (connector-release.ts:16-34; route.ts:700-706) [inferred from the list]."
               ],
               "disconnected_or_disabled": [
                 "Mobile Research toggle needs FEATURES.research, which is true (apps/mobile/lib/v1FeatureFlags.ts:24).",
@@ -127650,7 +127644,7 @@
                 "Personal account, not an organisation workspace (health-space-service.ts:28).",
                 "United States (header x-vercel-ip-country; in production a missing header is refused) (sensitive-data-connectors.ts:46-55).",
                 "Deployment has a HealthEx OAuth descriptor and client id configured (health-space-service.ts:26; doc: docs/development/connectors-setup.md:564-596).",
-                "For the connector: connectors released for healthex and a paid plan (connector-policy-gate.ts:147-186). healthex is not in the released list today (connector-release.ts:16-30)."
+                "For the connector: connectors released for healthex and a cloud plan, Free included (connector-policy-gate.ts:148-189). healthex is not in the released list today (connector-release.ts:16-30)."
               ],
               "screens_and_controls": [
                 "Landing page headed 'Health' with 'Health stays out of your other chats, and only uses models that keep chats out of training.' (HealthSpaceLanding.tsx:75-81).",
@@ -127930,7 +127924,7 @@
             "access_and_usage": {
               "account": "Signed in, active, personal account (health-space/route.ts:21-35; health-space-service.ts:28).",
               "permissions": "Region and personal-only rules; the space belongs to one user with organisation id null (0337_health_space.sql:8-9).",
-              "subscription": "Space endpoints check no plan. Connecting HealthEx needs the Connectors capability, paid tiers (billing-catalog.ts:351; connector-policy-gate.ts:179-186).",
+              "subscription": "Space endpoints check no plan. Connecting HealthEx needs the Connectors capability, on every cloud tier, Free included (billing-catalog.ts:351; connector-policy-gate.ts:182-189).",
               "limits_and_metering": "Rate limit bucket 'health-space' per user (health-space/route.ts:24,43). The Health space is excluded from the project count (0337_health_space.sql:47). Chat metering follows ordinary chat; none specific found.",
               "flags": "Connector release state; OAuth descriptor and client id configuration; NODE_ENV production rule for the country header.",
               "model_compatibility": "Models must be on non-training providers; tool use needed for HealthEx tools.",
@@ -128088,10 +128082,13 @@
               "surface:web",
               "surface:desktop",
               "mode:cloud",
+              "plan:free",
               "plan:basic",
-              "plan:pro",
+              "plan:premium",
               "plan:max",
+              "plan:ultra",
               "plan:team",
+              "plan:team_premium",
               "plan:enterprise",
               "file:apps/web/lib/services/health-space-service.ts",
               "api:GET /api/health-space",
@@ -128137,8 +128134,8 @@
               },
               {
                 "rel": "governed_by_subscription",
-                "to": "plan:basic",
-                "evidence": "Connect step needs Connectors, PAID_TIERS: billing-catalog.ts:351"
+                "to": "plan:free",
+                "evidence": "Connect step needs Connectors, CLOUD_CHAT_TIERS: billing-catalog.ts:351"
               },
               {
                 "rel": "available_on",
@@ -130667,7 +130664,7 @@
               "problems_solved": [
                 "Prices and links cannot be invented: every price source, buy link and source must be a URL returned by a search or fetch in the same turn (product-comparison-tool-service.ts:85-100 description, :224-227).",
                 "Stops are looked up as real places so the map pins and route are real (itinerary-tool.ts:264-300, :536-560).",
-                "Booking is not faked: the model is told to use a booking connector or point the person to Settings > Connectors (itinerary-tool.ts:217-220)."
+                "Booking is not faked: the model is told to use a booking connector or point the person to their connector settings (itinerary-tool.ts:217-220)."
               ],
               "use_cases": [
                 "'Compare these three laptops under $1000.'",
@@ -130708,7 +130705,7 @@
                 "Prices stamped 'as of' a check date and the model is told to say they can change (:200)."
               ],
               "settings": [
-                "Connectors: a travel or booking connector in Settings, Connectors (itinerary-tool.ts:217-220).",
+                "Connectors: a travel or booking connector in Settings, Plugins, Connectors (itinerary-tool.ts:217-220).",
                 "No shopping or travel specific settings found."
               ]
             },
@@ -138168,7 +138165,7 @@
                 "Web: a stored artifact that is the latest version, not PDF, Word or image, to see the edit control (ArtifactPreview.tsx:1041-1042)",
                 "Office files: a streaming chat request and a model the catalog marks as tool capable, else the request is refused (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5460-5494)",
                 "Mobile: AGI Cloud mode, signed in, tool capable model, cloud code execution granted (AddToChatSheet.tsx:343-352)",
-                "Free plan chat is a restricted text-only mode where the Output control is disabled (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1502, 1643-1645)"
+                "A chat on a provider-funded free chat model is a restricted text-only mode where the Output control is disabled; the Free plan itself makes office files (D-2026-12-07-04) (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1710, 1900-1902; packages/contracts/cloud-contracts/src/free-quota.ts:194)"
               ],
               "screens_and_controls": [
                 "Web rich editor: toolbar from DocumentFormattingToolbar, aria-label 'Document' text box (ArtifactDocumentEditor.tsx:30-43)",
@@ -138264,7 +138261,7 @@
                 "Reloading during an edit offers the kept draft and the toast 'Restored your unsaved edits to this artifact'.",
                 "Choosing Output > Presentation and asking for a deck returns a .pptx card with no more than 40 slides.",
                 "Attaching a .docx and asking for a wording change returns a new .docx and leaves the original attachment untouched.",
-                "On a Free plan chat the Output row is disabled.",
+                "On a chat with a provider-funded free chat model the Output row is disabled; a Free-plan account is not refused office files for its plan.",
                 "On mobile in Local mode the 'Create file' row is not shown."
               ],
               "inferred": [
@@ -138366,7 +138363,7 @@
                 "kind": "config",
                 "name": "free-quota request schema",
                 "path": "packages/contracts/cloud-contracts/src/free-quota.ts",
-                "role": "Free managed chat accepts only office_creation false"
+                "role": "Provider-funded free chat accepts only office_creation false"
               },
               {
                 "kind": "component",
@@ -138507,7 +138504,7 @@
             "access_and_usage": {
               "account": "Web, Desktop, Mobile office creation needs a signed-in account because the tool needs an authenticated owner ('An authenticated file owner is required.' tool-loop.ts:2566-2568). Editing a stored artifact on web needs no server call [inferred].",
               "permissions": "Edit shows only for a stored, latest-version artifact that is not PDF, Word or image (ArtifactPreview.tsx:1041-1042). Mobile edit needs a stored artifact with no generated-file manifest and the latest version (ArtifactFullScreen.tsx:880-884).",
-              "subscription": "Free managed chat accepts only office_creation false (packages/contracts/cloud-contracts/src/free-quota.ts:126) and the composer disables Output in restricted free chat (ChatComposerNew.tsx:1502, 1643-1645). The capability table has no 'office' capability; chat_tools applies to all cloud chat plans (packages/contracts/types/src/billing-catalog.ts:313, 351). A plan rule for office files on other plans: none found in the code.",
+              "subscription": "The provider-funded free chat routes accept only office_creation false (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194) and the composer disables Output in that restricted chat (restrictedFreeChat and modelSupportsOfficeCreation, ChatComposerNew.tsx:1710, 1900-1902). The Free plan itself makes Word, Excel, PowerPoint and PDF files (D-2026-12-07-04). The capability table has no 'office' capability; chat_tools applies to all cloud chat plans (packages/contracts/types/src/billing-catalog.ts:347, CLOUD_CHAT_TIERS at 315-324). A plan rule for office files on other plans: none found in the code.",
               "limits_and_metering": "Slides 1 to 40, bullets 1 to 12 each; docx and pdf content up to 100,000 characters; csv rows up to 20,000; xlsx sheets up to 20 (managed-office-file-service.ts:76-190). Usage accounting for the tool call itself: none found in the code read.",
               "flags": "Mobile: FEATURES.codeExecution (apps/mobile/lib/v1FeatureFlags.ts:34). Web upload: UPLOAD_SCAN_WEBHOOK_URL and UPLOAD_SCAN_REQUIRED settings (upload-scan.ts:408-418). Sandbox render check needs the cloud sandbox gate (see F110-02).",
               "model_compatibility": "A model the catalog marks without tools is refused with code office_creation_model_unsupported (request-processor.ts:5478-5490). The composer hides the choice when the selected model lacks tools unless Auto is selected (ChatComposerNew.tsx:1643-1645).",
@@ -138777,7 +138774,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "Free chat refuses office creation (free-quota.ts:126; ChatComposerNew.tsx:1502)"
+                "evidence": "Provider-funded free chat refuses office creation (free-quota.ts:194; ChatComposerNew.tsx:1710, 1900-1902); the Free plan does not"
               },
               {
                 "rel": "stores_data_in",
@@ -141553,7 +141550,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and desktop (the desktop window shows the hosted web app, AGENTS.md section 5): the three-dots menu on an assistant message has 'Save as skill' and 'Run this on a schedule' (apps/web/features/chat/components/messages/MessageBubble.tsx:4050-4060). The draft card appears under the assistant reply (MessageBubble.tsx:2956).",
-                "Web and desktop: saved skills open at Settings > Skills; a saved plugin opens at Settings > Plugins through the Open link on the card (PluginDraftCard.tsx:64-68).",
+                "Web and desktop: saved skills open at Settings > Plugins > Skills; a saved plugin opens at Settings > Plugins through the Open link on the card (PluginDraftCard.tsx:64-68).",
                 "CLI: slash commands /save-skill, /create-skill, /save-routine, /schedule (alias /routines) (apps/cli/src/claude_parity.rs:319-322; crates/agiworkforce-command-registry/src/lib.rs:512-531).",
                 "Mobile, VS Code, Chrome: not found. No draft tool, menu item or slash command was found in apps/mobile/src, apps/extension-vscode/src or apps/extension/src (search returned nothing)."
               ],
@@ -141640,7 +141637,7 @@
               ],
               "acceptance_criteria": [
                 "On web, with skill authoring on, an answer's menu shows 'Save as skill'; choosing it makes a draft card with a 'Save plugin' button and, for one skill, a 'Save as a skill' button.",
-                "Pressing 'Save as a skill' creates the skill, shows 'Saved as a skill. It is on in your chats.', and the skill is listed in Settings > Skills.",
+                "Pressing 'Save as a skill' creates the skill, shows 'Saved as a skill. It is on in your chats.', and the skill is listed in Settings > Plugins > Skills.",
                 "Before any button is pressed, no skill or plugin exists for that draft.",
                 "With AGI_USER_SKILL_AUTHORING=0 the menu item and the card are not offered and POST /api/skills is refused with 'Skill authoring is not available.'.",
                 "In a temporary chat the 'Save as skill' menu item is absent.",
@@ -141653,7 +141650,7 @@
                 "Plugin conversion should carry instructions, knowledge and tools, per the brief; no field model for an old custom assistant was found, so its source data is unknown."
               ],
               "proposed": [
-                "[proposed] Show the saved skill's name in the card and link to it in Settings > Skills (the card already links by name for skills).",
+                "[proposed] Show the saved skill's name in the card and link to it in Settings > Plugins > Skills (the card already links by name for skills).",
                 "[proposed] Let the draft card also save a routine, so web matches the CLI's one-step routine creation.",
                 "[proposed] Add a draft-card equivalent on mobile, VS Code and Chrome, or record a decision that they stay out, as the VS Code and Chrome decisions record other omissions (doc: docs/decisions/2026-09-27-founder-decisions.md:362, 391)."
               ]
@@ -141959,7 +141956,7 @@
                     "Finish a short task.",
                     "Menu > Save as skill.",
                     "Press Save as a skill on the card.",
-                    "Open Settings > Skills."
+                    "Open Settings > Plugins > Skills."
                   ],
                   "expected": "The skill is listed and the card says it is on in your chats."
                 },
@@ -141968,7 +141965,7 @@
                   "steps": [
                     "Request a draft.",
                     "Leave the card unsaved.",
-                    "Check Settings > Skills."
+                    "Check Settings > Plugins > Skills."
                   ],
                   "expected": "No new skill exists and the card says 'Not saved yet.'"
                 },
@@ -144597,7 +144594,7 @@
                 "Workspace sharing: choose a project and an audience and share; members open it from the shared sections; 'Stop sharing' withdraws it."
               ],
               "feedback_and_outputs": [
-                "Fork errors: 'This shared conversation has expired.', 'This shared conversation could not be found.', 'The shared messages could not be copied, so no new conversation was kept.' (ContinueSharedSession.tsx:147-155, 201-212, 217-221).",
+                "Fork errors: 'This shared conversation could not be found.' (for an expired, revoked or missing link alike) and 'The shared messages could not be copied, so no new conversation was kept.' (apps/web/app/chat/from-share/[token]/ContinueSharedSession.tsx).",
                 "Copy errors: 'A chat was created, but saving this copy could not be confirmed...' (PublishedArtifactView.tsx:187-196).",
                 "History errors: 'Failed to load the publish history' and the unconfirmed put-live message (PublishedArtifactsSection.tsx:375-380, 425-430).",
                 "Audit event share_link_updated with status version_restored (versions/[version]/route.ts:110-118)."
@@ -144665,7 +144662,7 @@
                 "'Put live' on version N makes the public page show version N's content and adds a new version; the older versions remain.",
                 "Unpublish asks for confirmation, then the link stops working.",
                 "A signed-out viewer pressing 'Save a copy to my chats' is sent to sign in; a signed-in viewer ends in a new chat containing the artifact.",
-                "Opening /chat/from-share/<token> signed in creates a new conversation with the shared messages; an expired share shows 'This shared conversation has expired.'",
+                "Opening /chat/from-share/<token> signed in creates a new conversation with the shared messages; an expired, revoked or missing share shows 'This shared conversation could not be found.'",
                 "Sharing a project with the organization as read-only is visible to members; 'Stop sharing' removes it.",
                 "An artifact that uses connected apps cannot be published at 'Anyone with the link' and shows the public-share message."
               ],
@@ -145225,7 +145222,7 @@
       "tokens": 187214,
       "toolCalls": 61,
       "durationMs": 460719,
-      "resultPreview": "{\"features\":[{\"id\":\"F086-01\",\"aliases\":[\"Sign-in methods panel\",\"Authentication methods\",\"Password management\",\"Change password\",\"Set a password\",\"Add or remove a sign-in method\",\"S86.01\",\"S86.02\"],\"summary\":\"Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password chan…"
+      "resultPreview": "{\"features\":[{\"id\":\"F086-01\",\"aliases\":[\"Sign-in methods panel\",\"Authentication methods\",\"Password management\",\"Change password\",\"Set a password\",\"Add or remove a sign-in method\",\"S86.01\",\"S86.02\"],\"summary\":\"Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password chan…"
     },
     {
       "type": "workflow_agent",

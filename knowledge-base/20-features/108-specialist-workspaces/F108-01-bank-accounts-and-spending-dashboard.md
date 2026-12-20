@@ -8,7 +8,7 @@ available_on: ["web", "desktop", "mobile"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "n/a", vscode: "n/a", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S108.01", "S108.02", "S108.03"]
-depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:basic", "plan:pro", "plan:max", "plan:max_15x", "plan:team", "plan:team_premium", "plan:enterprise", "file:apps/web/lib/connectors/bank-accounts.ts", "file:apps/web/lib/connectors/plaid-config.ts", "api:GET /api/finance/overview", "api:POST /api/connectors/bank-accounts/link", "api:POST /api/connectors/bank-accounts/exchange", "api:GET /api/connectors/bank-accounts/items", "table:bank_account_items", "SYS-subscriptions-entitlements-and-usage", "SYS-connectors-plugins-and-skills", "SYS-security-and-privacy", "SYS-execution-boundaries", "SYS-data-model-and-migrations", "SYS-chat-turn-pipeline"]
+depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:free", "plan:basic", "plan:premium", "plan:max", "plan:ultra", "plan:team", "plan:team_premium", "plan:enterprise", "file:apps/web/lib/connectors/bank-accounts.ts", "file:apps/web/lib/connectors/plaid-config.ts", "api:GET /api/finance/overview", "api:POST /api/connectors/bank-accounts/link", "api:POST /api/connectors/bank-accounts/exchange", "api:GET /api/connectors/bank-accounts/items", "table:bank_account_items", "SYS-subscriptions-entitlements-and-usage", "SYS-connectors-plugins-and-skills", "SYS-security-and-privacy", "SYS-execution-boundaries", "SYS-data-model-and-migrations", "SYS-chat-turn-pipeline"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
@@ -42,7 +42,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Why it exists.** The founder decision D-2026-09-28-08 says bank accounts connect read-only like the leaders' personal finance experience, opt-in, US only, never used for training, and stay off until the owner signs the vendor agreement and a lawyer confirms the rules (doc: docs/decisions/2026-09-27-founder-decisions.md:198-215).
 
-**Who uses it.** A person on a paid plan, in the United States, on the web app (and the Desktop window that shows the hosted web app, per doc: AGENTS.md section 5).
+**Who uses it.** A person on any cloud plan, Free included, in the United States, on the web app (and the Desktop window that shows the hosted web app, per doc: AGENTS.md section 5).
 
 **Problems it solves**
 
@@ -71,10 +71,10 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Before you start**
 
 - Signed in with a confirmed email (apps/web/lib/services/connector-policy-gate.ts:118-137,155-158).
-- A plan that includes Connectors: any paid tier, not Free (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:179-186).
+- A plan that includes Connectors: every cloud tier, Free included; not own-key or local-only (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:182-189).
 - Request from the United States (apps/web/lib/connectors/sensitive-data-connectors.ts:23-25,46-55).
 - Deployment configured with PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV (apps/web/lib/connectors/plaid-config.ts:52-58).
-- Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:147-154).
+- Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:148-155).
 
 **Screens and controls**
 
@@ -137,7 +137,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector release state is 'coming_soon' and the released list holds 13 other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).
+- Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:148-155; link/route.ts:42-50).
 - Chat bank tools are never added to a turn while bank-accounts is unreleased (apps/web/lib/user-connector-tools.ts:2478-2485).
 - Plaid is also unconfigured until the owner sets the three variables; the brief says the owner has said bank stays off for now (brief S108.01; docs/development/connectors-setup.md:597-632).
 - Mobile: bank code exists (apps/mobile/services/connectors.ts:317-358; apps/mobile/src/features/settings/cloud-connectors/LinkedBanks.tsx) but FEATURES.bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30), and the server removes bank tools from mobile turns (plaid-config.ts:13-19).
@@ -161,12 +161,12 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With Plaid sandbox set, connectors released for bank-accounts, a paid account in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.
+1. With Plaid sandbox set, connectors released for bank-accounts, a cloud account (Free or paid) in the US: linking a sandbox bank adds it to 'Linked banks' and shows its accounts.
 2. With no bank linked, /chat/finance shows 'Connect a bank account to see your balances and spending here.'
 3. Switching period changes the totals and the date range returned by /api/finance/overview?period=30d|90d|12m; any other period is refused.
 4. Unticking an account removes it from totals, from the accounts list and from chat tool results.
 5. Remove bank asks for confirmation and, once confirmed, the bank disappears and Plaid item removal is called; a Plaid failure keeps the bank and shows the removal-failed message.
-6. A Free account, or a request from outside the US, cannot start linking and sees a refusal message.
+6. A request from outside the US, or from a plan without the connectors capability (own-key, local-only), cannot start linking and sees a refusal message; a Free account is not refused for its plan.
 7. A mobile-started chat turn never receives the bank tools.
 8. After a bank tool returns data in a turn, save_memory is refused in that turn.
 
@@ -242,7 +242,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed in with an active account; confirmed email required to link (overview/route.ts:21-22; connector-policy-gate.ts:155-158). |
 | Permissions | Workspace connector policy can block bank-accounts at link time (link/route.ts:42-50; tests link route test 177-198). Linking is refused inside no organisation rule specifically beyond that policy. Bank rows are per user with row-level security (0350 migration). |
-| Subscription | Connectors capability, paid tiers only: basic, pro, max, max_15x, team, team_premium, enterprise (billing-catalog.ts:351; connector-policy-gate.ts:179-186). Overview and items reads do not check the plan (overview/route.ts:20-36). |
+| Subscription | Connectors capability on every cloud tier: free, basic, premium, max, ultra, team, team_premium, enterprise (billing-catalog.ts:315-324, 351; connector-policy-gate.ts:182-189). Overview and items reads do not check the plan (overview/route.ts:20-36). |
 | Limits and metering | Rate limit bucket 'chat-conversation' for link, exchange and items; 'finance-overview' per user for the overview (link/route.ts:28,33; overview/route.ts:23). Up to 20 account ids and 500 transactions per tool call; overview reads at most 2,000 transactions (bank-accounts.ts:51-53,828-829). Plaid bills the balance call per use (doc: docs/development/connectors-setup.md:610-615). No credit or quota counter found in the code for this feature. |
 | Feature flags | Connector release state (connector-release.ts:14), env PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV, kill switch canUseConnectors read by connectorsAllowedWithoutRequest (connector-capability.ts:29-93), mobile FEATURES.bankLinking false. |
 | Model compatibility | Any model that can call tools; models flagged without tools get none. No model identifier is named in the code for this feature. |
@@ -287,12 +287,12 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Empty state**
-  1. Sign in as a paid account with no bank
+  1. Sign in as a cloud account (Free or paid) with no bank
   2. Open /chat/finance
   - Expected: Notice 'Connect a bank account to see your balances and spending here.' with the connect link, or the setup message if Plaid is not configured
 - **Release refusal**
   1. Configure Plaid sandbox variables
-  2. Sign in as a paid US account
+  2. Sign in as a cloud account (Free or paid) in the US
   3. POST /api/connectors/bank-accounts/link
   - Expected: Refusal 'Connectors are coming soon.' while the release state is unchanged
 - **Link and read (needs release state changed in a test build)**
@@ -330,7 +330,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Linking and bank chat tools are refused by the connector release state** Affects: Web and Desktop, all users. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:147-154; user-connector-tools.ts:2478-2485. Work needed: Owner steps (Plaid agreement, production access, compliance, legal review, env) then add bank-accounts to the released list or release connectors
+- **Linking and bank chat tools are refused by the connector release state** Affects: Web and Desktop, all users. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:148-155; user-connector-tools.ts:2478-2485. Work needed: Owner steps (Plaid agreement, production access, compliance, legal review, env) then add bank-accounts to the released list or release connectors
 - **Overview and items reads skip plan, region and release checks** Affects: Web and Desktop users with already linked banks. Evidence: overview/route.ts:20-36; items/route.ts:14-22. Work needed: Apply the connector policy gate or document the intent
 - **No rail or Settings entry for Finances** Affects: Web and Desktop. Evidence: app-nav-items.ts:90-170 has no finance item. Work needed: Add an entry once released
 - **Mobile has no finance view and linking is flagged off** Affects: Mobile. Evidence: v1FeatureFlags.ts:30; plaid-config.ts:15; docs: audit/registers/mobile-store-feature-justification.md (C9 row). Work needed: Store declarations and a mobile finance screen, if wanted
@@ -344,10 +344,11 @@ What has actually been seen by a person is in the Status table above. This secti
 - surface:desktop
 - surface:mobile
 - mode:cloud
+- plan:free
 - plan:basic
-- plan:pro
+- plan:premium
 - plan:max
-- plan:max_15x
+- plan:ultra
 - plan:team
 - plan:team_premium
 - plan:enterprise

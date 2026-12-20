@@ -1,33 +1,85 @@
-export function hasClerkSessionCookie(): boolean {
-  if (typeof document === 'undefined') return false;
-  const match = document.cookie.match(/(?:^|;\s*)__client_uat=([^;]*)/);
-  if (!match) return false;
-  const value = Number(match[1]);
-  return Number.isFinite(value) && value > 0;
+function cookieValues(pattern: RegExp): string[] {
+  if (typeof document === 'undefined') return [];
+  return Array.from(document.cookie.matchAll(pattern), (match) => match[1] ?? '');
 }
 
-export function hasUsableClerkSessionToken(): boolean {
+// Clerk writes each cookie twice, plain and with a suffix of the instance; either one counts.
+const ANY_CLIENT_UAT = /(?:^|;\s*)__client_uat(?:_[^=;]*)?=([^;]*)/g;
+const ANY_SESSION_TOKEN = /(?:^|;\s*)__session(?:_[^=;]*)?=([^;]*)/g;
+
+function isLiveClientUat(value: string): boolean {
+  const updatedAt = Number(value);
+  return Number.isFinite(updatedAt) && updatedAt > 0;
+}
+
+/**
+ * True when a client cookie says a session is signed in: the plain
+ * `__client_uat` or one with an instance suffix above zero. Clerk prefers the
+ * suffixed one and may leave the plain one at 0 next to it. The suffix of this
+ * instance is a hash of its publishable key, which cannot be worked out
+ * synchronously here, so another Clerk instance on the same site counts too;
+ * the session lookup then answers signed out for this one.
+ */
+export function hasClerkSessionCookie(): boolean {
+  return cookieValues(ANY_CLIENT_UAT).some(isLiveClientUat);
+}
+
+/**
+ * True only in the state Clerk itself treats as signed out: no client cookie
+ * above zero and no session token. A session token without a live client
+ * cookie is resolved by a handshake, not signed out, so it is false then.
+ */
+export function clerkSessionEnded(): boolean {
   if (typeof document === 'undefined') return false;
-  const match = document.cookie.match(/(?:^|;\s*)__session=([^;]*)/);
-  const token = match?.[1];
-  if (!token) return false;
-  const payload = token.split('.')[1];
-  if (!payload) return false;
+  const liveClient = hasClerkSessionCookie();
+  const sessionToken = cookieValues(ANY_SESSION_TOKEN).some((value) => value !== '');
+  return !liveClient && !sessionToken;
+}
+
+/** The claims of the `__session` token, read without verification: a change signal, never an authority. */
+function sessionTokenClaims(): { readable: boolean; claims: unknown } {
+  if (typeof document === 'undefined') return { readable: false, claims: null };
+  const token = document.cookie.match(/(?:^|;\s*)__session=([^;]*)/)?.[1];
+  const payload = token?.split('.')[1];
+  if (!payload) return { readable: false, claims: null };
   try {
-    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    const exp = (claims as { exp?: unknown })?.exp;
-    if (typeof exp !== 'number') return true;
-    return exp * 1000 > Date.now();
+    return {
+      readable: true,
+      claims: JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as unknown,
+    };
   } catch {
-    return false;
+    return { readable: false, claims: null };
   }
 }
 
+export function hasUsableClerkSessionToken(): boolean {
+  const { readable, claims } = sessionTokenClaims();
+  if (!readable) return false;
+  const exp = (claims as { exp?: unknown } | null)?.exp;
+  if (typeof exp !== 'number') return true;
+  return exp * 1000 > Date.now();
+}
+
+/**
+ * The account the session cookie names: the `sub` claim of `__session`, which is
+ * what every cookie-authenticated request is answered for. Null when there is no
+ * readable session token.
+ */
+export function clerkSessionSubject(): string | null {
+  const { claims } = sessionTokenClaims();
+  const subject = (claims as { sub?: unknown } | null)?.sub;
+  return typeof subject === 'string' && subject !== '' ? subject : null;
+}
+
+/**
+ * Changes when the session is renewed, becomes usable, names another account,
+ * or reaches the signed-out state. Null only in that state.
+ */
 export function clerkSessionCookieValue(): string | null {
-  if (typeof document === 'undefined') return null;
-  const uat = document.cookie.match(/(?:^|;\s*)__client_uat=([^;]*)/)?.[1] ?? '';
+  if (typeof document === 'undefined' || clerkSessionEnded()) return null;
+  const uat = cookieValues(ANY_CLIENT_UAT).join(',');
   const ready = hasUsableClerkSessionToken() ? '1' : '0';
-  return uat || ready === '1' ? `${uat}.${ready}` : null;
+  return `${uat}.${ready}.${clerkSessionSubject() ?? ''}`;
 }
 
 type ClerkSessionListener = () => void;

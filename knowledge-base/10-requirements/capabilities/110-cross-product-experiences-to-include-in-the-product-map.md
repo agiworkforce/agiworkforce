@@ -204,7 +204,7 @@ revision: "f51d16e747"
 
 **Disconnected integration → reconnect and resume.** When a connected integration expires mid-task, the user is prompted to reconnect and the interrupted turn or run continues from where it stopped once reauthorized.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI missing, VS Code done
 - Feature: [F110-11 Usage limit recovery and reconnecting a connected account](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-11-usage-limit-recovery-and-reconnecting-a-connected.md)
 
 ## S110.28

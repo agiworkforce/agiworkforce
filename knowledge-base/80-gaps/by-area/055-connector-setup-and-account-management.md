@@ -76,7 +76,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Mobile
 - Features: [F055-01](../../20-features/055-connector-setup-and-account-management/F055-01-browse-the-connector-catalogue.md), [F055-02](../../20-features/055-connector-setup-and-account-management/F055-02-connector-detail-page.md), [F098-01](../../20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md)
-- Detail: Free plan cannot connect any Settings, Connectors (and Customize) lists connected and available apps with search and category filters; Free plan cannot connect any.
+- Detail: Free plan could not connect any on 2026-11-22 (superseded by D-2026-12-07-04; needs a mobile re-check) Settings, Connectors (and Customize) lists connected and available apps with search and category filters; on 2026-11-22 the Free plan could not connect any, which D-2026-12-07-04 has since opened to Free for released connectors.
 - Evidence: apps/mobile/src/features/settings/cloud-connectors/index.tsx:834; apps/mobile/app/(app)/connectors/index.tsx:3; packages/contracts/types/src/billing-catalog.ts:351
 
 ## CMP-MP70
@@ -286,7 +286,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-connectors-apps-and-extensions-03
 
-**Connect an outside app with the user's own sign-in: Gmail, Drive, Calendar, Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine). Reconnect shown as partial on web and desktop. Owner-signed vendor items pending.**
+**Connect an outside app with the user's own sign-in: Microsoft 365 and GitHub are gated or unconfigured (GitHub App missing on the test machine); Gmail, Drive and Calendar are released in the code since 2026-12-19 and seen only on a local web build. Reconnect shown as partial on web and desktop. Owne**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F055-03](../../20-features/055-connector-setup-and-account-management/F055-03-connect-with-sign-in-or-api-key.md), [F055-05](../../20-features/055-connector-setup-and-account-management/F055-05-account-name-identity-and-granted-permissions.md), [F055-06](../../20-features/055-connector-setup-and-account-management/F055-06-connection-health-test-and-reconnect.md), [F055-07](../../20-features/055-connector-setup-and-account-management/F055-07-disconnect-and-revoke.md), [F098-01](../../20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md), [F098-02](../../20-features/098-integration-and-extensibility-components/F098-02-keep-connections-working.md)
@@ -340,7 +340,7 @@ revision: "f51d16e747"
 
 ## GAP-F055-01-01
 
-**All connectors except 13 are coming soon because the release state constant is coming_soon.**
+**All connectors except the selectively released ones are coming soon because the release state constant is coming_soon.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-01](../../20-features/055-connector-setup-and-account-management/F055-01-browse-the-connector-catalogue.md)
@@ -441,12 +441,12 @@ revision: "f51d16e747"
 
 ## GAP-F055-03-01
 
-**Connect is refused for all but 13 connectors by the release constant, so most of the flow cannot be used in the current build.**
+**Connect is refused for all but the selectively released connectors by the release constant, so most of the flow cannot be used in the current build.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-03](../../20-features/055-connector-setup-and-account-management/F055-03-connect-with-sign-in-or-api-key.md)
 - Detail: Affects: All apps. Work needed: Owner decision to release; per connector live checks.
-- Evidence: connector-release.ts:14-30; connector-policy-gate.ts:146-153
+- Evidence: connector-release.ts:14-30; connector-policy-gate.ts:148-155
 
 ## GAP-F055-03-02
 
@@ -486,12 +486,12 @@ revision: "f51d16e747"
 
 ## GAP-F055-04-01
 
-**Share is refused while the whole-connector release state is coming_soon, even for the 13 selectively released.**
+**Share is refused while the whole-connector release state is coming_soon, even for the selectively released ones.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F055-04](../../20-features/055-connector-setup-and-account-management/F055-04-organization-shared-connectors.md)
 - Detail: Affects: Admins on Web and Desktop. Work needed: Decide whether selective release should allow sharing.
-- Evidence: [connectorId]/route.ts:48; connector-capability.ts:28-30
+- Evidence: [connectorId]/route.ts:48; connector-capability.ts:33-35
 
 ## GAP-F055-04-02
 

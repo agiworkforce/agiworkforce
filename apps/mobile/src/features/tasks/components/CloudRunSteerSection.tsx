@@ -68,8 +68,6 @@ export function CloudRunSteerSection({ run }: { run: CloudAgentRun }) {
           color: colors.textMuted,
           fontSize: typeScale.caption,
           fontWeight: '700',
-          textTransform: 'uppercase',
-          letterSpacing: 0.6,
         }}
       >
         Message the agent

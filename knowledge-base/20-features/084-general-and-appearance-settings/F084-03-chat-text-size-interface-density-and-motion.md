@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Appearance, row 'Chat text size' (a drop-down with Small, Default, Large) and row 'Motion' (buttons System, Reduced) (apps/web/features/settings/sections/AppearanceSection.tsx:116-150, 210-228).
+- Web and Desktop: Settings, General, Appearance, row 'Chat text size' (a drop-down with Small, Default, Large) and row 'Motion' (buttons System, Reduced) (apps/web/features/settings/sections/AppearanceSection.tsx:116-150, 210-228).
 - CLI: config key reduced-motion or ui.reduced-motion (apps/cli/src/config.rs:1572-1578), or plain mode (flag --plain or environment AGI_PLAIN, apps/cli/src/output.rs:30-52).
 - Chrome: no control; the pages follow the device preference (apps/extension/src/side_panel.ts:4622; apps/extension/src/options.ts:246, 1214-1218).
 - Mobile: no control. The decision says text size and reduced motion follow the device (doc: docs/decisions/2026-11-13-founder-decisions.md D-2026-11-13-04; docs/decisions/2026-09-27-founder-decisions.md S84.05, S84.07).
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Appearance.
+1. Open Settings, General, Appearance.
 2. Choose a text size or a motion value.
 3. The change shows at once: text resizes; animations drop to near zero.
 4. It is saved on the device and, when signed in on Web, to the account.
@@ -234,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Large text**
   1. Open a chat with code.
-  2. Settings, Appearance, Chat text size, Large.
+  2. Settings, General, Appearance, Chat text size, Large.
   - Expected: Message and code text grow; <html> has data-chat-text-size=large; Default removes it.
 - **Reduced motion in app**
   1. Set Motion to Reduced.

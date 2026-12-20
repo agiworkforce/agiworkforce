@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { CONNECTOR_SETUP_KIND_GOOGLE_ACCOUNT_CAP } from '@agiworkforce/cloud-contracts';
+
 import { getConnectorCapability, isDeviceLocalConnector } from '@/lib/connectors/catalog';
 import { getMcpEndpoint, isSelfServiceConnector } from '@/lib/connectors/mcp-endpoints';
 import {
@@ -26,6 +28,7 @@ export type ConnectorSetupKind =
   | 'token-storage'
   | 'vendor-credentials'
   | 'region'
+  | typeof CONNECTOR_SETUP_KIND_GOOGLE_ACCOUNT_CAP
   | 'no-remote'
   | 'device-local';
 
@@ -129,6 +132,13 @@ function plaidRequirement(displayName: string): ConnectorSetupRequirement | null
 
 export function regionRequirement(connectorId: string, message: string): ConnectorSetupRequirement {
   return requirement(connectorId, 'region', [], message);
+}
+
+export function googleAccountCapRequirement(
+  connectorId: string,
+  message: string,
+): ConnectorSetupRequirement {
+  return requirement(connectorId, CONNECTOR_SETUP_KIND_GOOGLE_ACCOUNT_CAP, [], message);
 }
 
 function noRemoteRequirement(connectorId: string, displayName: string): ConnectorSetupRequirement {

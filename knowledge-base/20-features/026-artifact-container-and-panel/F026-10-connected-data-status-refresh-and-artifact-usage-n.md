@@ -63,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Web viewer: when an artifact is live, a strip under the toolbar shows a 'Live' pill (link to the Live artifacts page), text 'Updated <relative time>' or 'Not refreshed yet' or 'Connect <apps> to refresh', a 'Refresh data' button and a 'Live options' menu with 'Refresh when opened' or 'Refresh only when I ask' and 'Stop live updates' (apps/web/app/chat/live-artifacts/LiveArtifactControls.tsx:27-125; ArtifactPreview.tsx:3105).
 - Web page 'Live artifacts' (sidebar item 'Live artifacts', route /chat/live-artifacts) lists live artifacts with 'Artifacts that refresh with data from your connected apps.' and 'New live artifact' (apps/web/shared/components/layout/app-nav-items.ts:162-169; apps/web/app/chat/live-artifacts/LiveArtifactsView.tsx:205-264).
-- Consent card 'AI permission' (on a published app and on a live artifact): per connected app, checkboxes for each tool, notes 'Not connected. Connect it in Settings, Connectors, to use this part of the app.', 'Blocked in your settings.', buttons 'Allow' and "Don't allow" (apps/web/app/shared-artifact/[token]/ArtifactConnectorConsent.tsx).
+- Consent card 'AI permission' (on a published app and on a live artifact): per connected app, checkboxes for each tool, notes 'Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.', 'Blocked in your settings.', buttons 'Allow' and "Don't allow" (apps/web/app/shared-artifact/[token]/ArtifactConnectorConsent.tsx).
 - Usage: no per-artifact usage screen on any app [searched apps/web, apps/mobile, apps/cli for artifact_subject and artifact usage display; only the server migration, a policy function and tests matched].
 - Desktop (Electron) follows web [inferred]. Matrix doc says desktop, mobile, CLI, VS Code and Chrome do not render published apps (doc: docs/product/surface-feature-matrix.md:402-410).
 
@@ -98,7 +98,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Refresh policy per artifact: 'on_open' or 'manual' (live-artifact-contract.ts:14-15).
 - Connector tool allow list per artifact.
-- Settings, Connectors (to connect apps).
+- Settings, Plugins, Connectors (to connect apps).
 
 ## 3. Current implementation
 
@@ -268,7 +268,7 @@ What has actually been seen by a person is in the Status table above. This secti
   3. Press Refresh data.
   - Expected: Strip updates to 'Updated just now' and the page shows fresh data.
 - **Disconnected app**
-  1. Disconnect the app in Settings, Connectors.
+  1. Disconnect the app in Settings, Plugins, Connectors.
   2. Open the live artifact.
   - Expected: Strip says 'Connect <app> to refresh'.
 - **Manual policy**

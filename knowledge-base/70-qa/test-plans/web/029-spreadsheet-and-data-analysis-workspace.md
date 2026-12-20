@@ -63,7 +63,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Results of a query or analysis appear in a sortable result table.
 - **Code:** done. Evidence present: apps/web/lib/server/container-files.ts:197
-- **Where to find it:** Chat > table artifact > click a column heading to sort (labels found in the code)
+- **Where to find it:** Chat > table artifact > click a column heading to sort (path not confirmed in the code; trust the screen)
 - **Needs:** none beyond a chat that returns a table
 - **Steps:**
   1. Ask chat for a result as a table or spreadsheet, then open the table artifact.
@@ -96,7 +96,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can export a chart as an image or file.
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx:39; packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx:169
-- **Where to find it:** Chart artifact > PNG (labels found in the code)
+- **Where to find it:** Chart artifact > PNG (path not confirmed in the code; trust the screen)
 - **Needs:** a chart artifact
 - **Steps:**
   1. Ask chat for a chart, then open the chart artifact.

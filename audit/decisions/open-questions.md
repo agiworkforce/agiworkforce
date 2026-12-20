@@ -167,12 +167,13 @@ Founder business decisions:
     plan includes no ad spend (`audit/plan/first-customer-validation.md`). Options: (A) organic only,
     no cost; (B) a capped launch budget, a new recurring cost that should wait until the Free stop
     and throughput risks (LR-01, LR-02) are settled.
-27. **The Fast pill's costlier tier.** On paid plans the Fast pill asks Anthropic for its faster,
-    costlier tier and bills it to usage credits (`docs/architecture/model-selection.md`, gap 12),
-    while D-2026-11-28-14 says Fast never implies a provider's premium tier. Options: (A) keep it as
-    an explicit, labelled choice billed to credits, as Claude does, and amend the decision; (B) rename
-    it so "Fast" stays free of a premium tier, which also frees the word for the planned Auto and
-    Fast picker; (C) remove it.
+27. **The Fast mode pill's costlier tier.** On paid plans the pill, now labelled Fast mode, asks
+    Anthropic for its faster, costlier tier and bills it to usage credits
+    (`docs/architecture/model-selection.md`, gap 12), while D-2026-11-28-14 says Fast never implies
+    a provider's premium tier. The picker's own Fast row (D-2026-12-02-25) is the economy routing
+    choice and costs nothing extra. Options: (A) keep the pill as an explicit, labelled choice
+    billed to credits, as Claude does, and amend the decision; (B) give the pill a name with no
+    "Fast" in it; (C) remove it.
 28. **Repricing at or before launch.** Is any price change planned? D-2026-12-02-21 makes a price
     change take effect only at renewal with notice by email and in the product, so yes makes the
     subscriber notice work (CM-08 and CM-12 in `docs/compliance/compliance-matrix.md`) launch-blocking;
@@ -290,3 +291,32 @@ Legal and compliance review:
     captures only text revisions, so a reader of the archive cannot see a runtime
     change. Options: (A) the audit record suffices (today's behaviour); (B) each
     change of one of these settings also adds a published archive entry.
+
+## From the MCP runtime upgrade of 2026-12-19
+
+Founder business decisions:
+
+41. **A model turn started by a finished background task.** When a connector
+    tool call that ran as an MCP background task finishes after its chat turn
+    ended, the host retrieves and stores the result and hands it to the
+    conversation's next turn (`docs/specs/mcp-runtime-upgrade/README.md`,
+    `apps/web/lib/connectors/mcp-background-tasks.ts`). It does not start a
+    model turn by itself, because that turn is paid for with nobody present.
+    Options: (A) keep today's behaviour, the default until this is answered;
+    (B) start a turn when a result arrives, within the person's plan and with a
+    notification, at the cost of model spend the person did not ask for in that
+    moment.
+
+42. **Google data that arrives through another vendor's connector.** Notion's
+    hosted MCP server documents that `notion-fetch` opens results from a
+    workspace's connected sources, Gmail and Google Drive among them, by id or
+    address, through that person's own Notion connection
+    (developers.notion.com, tools reference, read 2026-12-20). Such content
+    reaches a turn under the `notion` connector id, so the rules keyed on
+    Google connector ids (Code Mode's exclusion, the Google-routed turn hold in
+    `docs/security/security.md`) do not see it. The data is fetched under
+    Notion's integration and Notion's Google verification, not this product's
+    Google OAuth client. Options: (A) treat it as the vendor's data, today's
+    behaviour, with `notion-fetch` already asking once outside content and a
+    private source are in reach; (B) apply the Google user data handling to any
+    connector result whose source the vendor labels as Gmail or Drive.

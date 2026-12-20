@@ -73,6 +73,7 @@ import {
   formatUsageResetIn,
   managedUsageBucketLabel,
   modelDisplayNameById,
+  resolveProviderDisplayId,
   type AgentEventApprovalRiskLevel,
   type AgentEventEnvelope,
   type AgentEventSource,
@@ -157,8 +158,21 @@ import {
   getAccountAuthState,
   getAccountToken,
   getCloudWebOrigin,
+  recheckAccountStanding,
   type AccountIdentity,
 } from '../../utils/api';
+import {
+  accountNoticePayload,
+  accountNoticeRecoveryUrl,
+  type AccountNoticePayload,
+} from '../account-notice/accountNotice';
+import {
+  accountStandingFromFailureText,
+  clearAccountStanding,
+  currentAccountStanding,
+  onDidChangeAccountStanding,
+  reportAccountStanding,
+} from '../account-notice/accountStanding';
 import {
   CliCapabilityAdapter,
   commandForSurface,
@@ -207,6 +221,12 @@ import {
   resolveAccountPresence,
 } from '../surfaces/accountAccess';
 import {
+  pausedProjectReason,
+  resolveTurnAccountContext,
+  turnMemoryFacts,
+  type TurnAccountContext,
+} from '../surfaces/turnAccountContext';
+import {
   cancelPendingSignIn,
   currentPendingSignIn,
   onDidChangePendingSignIn,
@@ -214,7 +234,7 @@ import {
 } from '../account-auth/deviceCodeActions';
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
-import { runTurnMemoryCommand } from '../../memory/memoryCommands';
+import { declineTurnMemoryCommand, runTurnMemoryCommand } from '../../memory/memoryCommands';
 import {
   enforceAgentModeConsent,
   allowedAgentEffort,
@@ -268,7 +288,7 @@ import { t, tPlural } from '../../l10n';
 import { hasUnsavedNotebook, openTurnChanges, writtenFilePath } from './turnChanges';
 import { openPathReference, openWorkspaceFileDiff, type PathReferenceTarget } from '../path-links';
 import { buildCustomInstructionInput } from '../instructions';
-import { clearActiveCloudProject, getActiveCloudProject } from '../projects/activeProject';
+import { clearActiveCloudProject } from '../projects/activeProject';
 import { OPEN_PROJECT_COMMAND } from '../projects/projectsTree';
 import { resolveStartSuggestions, type StartSuggestions } from './startSuggestions';
 import type { SessionReceipt } from './sessionReceipt';
@@ -424,6 +444,7 @@ export type WebviewToExtMessage =
   | { type: 'attachContext'; payload: { kind: ContextAttachmentKind } }
   | { type: 'dismissEditorContext'; payload: { id: string } }
   | { type: 'openToolDiff'; payload: { path: string } }
+  | { type: 'resolveAccountNotice'; payload: { kind: 'primary' | 'dismiss' } }
   | { type: 'reviewTurnChanges'; payload: { turnId: string } }
   | {
       type: 'resolveTurnFailure';
@@ -565,7 +586,10 @@ export type ExtToWebviewMessage =
   | { type: 'conversationCleared' }
   | { type: 'sessionBinding'; payload: { epoch: number; composerThreadId?: string | null } }
   | { type: 'composerThreadStarted'; payload: { threadId: string } }
-  | { type: 'activeProject'; payload: { name: string | null } }
+  | {
+      type: 'activeProject';
+      payload: { name: string | null; paused: { label: string; reason: string } | null };
+    }
   | { type: 'startSuggestions'; payload: StartSuggestions }
   | { type: 'webSearchSetup'; payload: { needsKey: boolean } }
   | { type: 'mcpAuthRequired'; payload: { server: string } }
@@ -701,6 +725,7 @@ export type ExtToWebviewMessage =
       };
     }
   | { type: 'usageMeter'; payload: UsageMeterWebviewPayload }
+  | { type: 'accountNotice'; payload: AccountNoticePayload | null }
   | { type: 'contextWarningPreference'; payload: { percent: number } }
   | { type: 'focusViewChanged'; payload: { enabled: boolean } }
   | {
@@ -1136,6 +1161,9 @@ export class ChatStateManager {
   private _meterCollapsed = false;
   private _activeModel: string;
   private _accountPresentationSeq = 0;
+  private _activeProjectSeq = 0;
+  /** The accounts the project strip last named as the reason it is paused; '' when not paused. */
+  private _projectPausedFor = '';
   private _lastMeterBoundary: string | undefined;
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
@@ -1229,6 +1257,7 @@ export class ChatStateManager {
     this._activeModel = Config.model();
     this._cliCapabilities = new CliCapabilityAdapter(this._localRuntimes);
     this._editorContextListeners.push(
+      onDidChangeAccountStanding(() => this._postAccountNotice()),
       onApprovalAnsweredOnPhone((answer) => this._approvalAnsweredOnPhone(answer)),
       // A device sign-in waiting for approval shows in the chat, with its code and Cancel
       // (VSCODE-SIGNIN-SIDEBAR-NO-PROGRESS-01).
@@ -1478,6 +1507,7 @@ export class ChatStateManager {
       }
       case 'ready': {
         const runningTurn = this._activeTurn;
+        this._postAccountNotice();
         this._postContextWarningPreference();
         this._postFocusView();
         if (this._nextEffort) {
@@ -2000,6 +2030,23 @@ export class ChatStateManager {
         break;
       }
 
+      case 'resolveAccountNotice': {
+        const standing = currentAccountStanding();
+        if (standing === undefined) break;
+        if (msg.payload.kind === 'dismiss') {
+          clearAccountStanding();
+          break;
+        }
+        const notice = accountNoticePayload(standing);
+        const recovery = accountNoticeRecoveryUrl(standing, getCloudWebOrigin());
+        if (notice.action === 'sign-out' || recovery === undefined) {
+          await vscode.commands.executeCommand('agi-workforce.signOut');
+        } else {
+          await vscode.env.openExternal(vscode.Uri.parse(recovery));
+        }
+        break;
+      }
+
       case 'resolveTurnFailure': {
         if (msg.payload.kind === 'sign-in-provider') {
           await vscode.commands.executeCommand(
@@ -2303,6 +2350,8 @@ export class ChatStateManager {
     // First, so a session borrowed from a CLI that no longer holds it is dropped before the state
     // is read: otherwise the header keeps an account no chat can run on.
     const cli = await resolveAccountPresence(this._secrets, this._cliCapabilities);
+    // Which account runs the chats decides whether the applied project reaches them.
+    this.pushActiveProject();
     const state = await getAccountAuthState(this._secrets);
     // Signed in as different accounts: chats run and bill as the agent's, so only that one shows
     // (VSCODE-EDITOR-CLI-ACCOUNT-MISMATCH-01).
@@ -2410,10 +2459,111 @@ export class ChatStateManager {
     this._post({ type: 'showOnboarding' });
   }
 
+  private _postAccountNotice(): void {
+    const standing = currentAccountStanding();
+    this._post({
+      type: 'accountNotice',
+      payload: standing === undefined ? null : accountNoticePayload(standing),
+    });
+  }
+
+  /** Called when the view is shown again: an appeal or reset may have lifted the refusal. */
+  public recheckAccountStanding(): void {
+    void recheckAccountStanding(this._secrets);
+  }
+
+  /**
+   * A turn runs in the CLI, which reduces a refusal to its sentence and the
+   * page that resolves it, so the reason comes from the text when the body
+   * survived and otherwise from the account itself. The account read is the
+   * authority: a plan or policy refusal shares the 403 and leaves no notice. The
+   * CLI's own account refusal names no provider and carries a recovery address,
+   * which is what marks it for the read.
+   */
+  private async _noteAccountRefusal(failure: {
+    code?: string;
+    message: string;
+    provider?: string;
+    recoveryHref?: string;
+  }): Promise<boolean> {
+    const fromText = accountStandingFromFailureText(failure.message);
+    if (fromText !== undefined) {
+      reportAccountStanding(fromText);
+      return true;
+    }
+    const cloudRefusal =
+      failure.provider === undefined
+        ? failure.code === 'invalid_request' && safeRecoveryHref(failure.recoveryHref) !== undefined
+        : resolveProviderDisplayId(failure.provider) === 'agi-cloud' &&
+          (failure.code === 'invalid_request' ||
+            failure.code === 'provider_auth_invalid' ||
+            failure.code === 'account_signed_out');
+    if (!cloudRefusal) return false;
+    await fetchAccountIdentity(this._secrets).catch(() => undefined);
+    return currentAccountStanding() !== undefined;
+  }
+
+  /** The transcript keeps a one-line record; the notice carries the sentence and the action. */
+  private _postAccountRefusalRow(): void {
+    const standing = currentAccountStanding();
+    if (standing === undefined) return;
+    this._post({
+      type: 'error',
+      payload: {
+        category: 'permission',
+        headline: accountNoticePayload(standing).title,
+        retryable: false,
+      },
+    });
+  }
+
   public pushActiveProject(): void {
-    const active =
-      this._workspaceState === undefined ? undefined : getActiveCloudProject(this._workspaceState);
-    this._post({ type: 'activeProject', payload: { name: active?.name ?? null } });
+    void this._pushActiveProject();
+  }
+
+  private async _pushActiveProject(): Promise<void> {
+    const attempt = ++this._activeProjectSeq;
+    if (this._workspaceState === undefined) {
+      this._post({ type: 'activeProject', payload: { name: null, paused: null } });
+      return;
+    }
+    const turn = await resolveTurnAccountContext(
+      this._workspaceState,
+      this._secrets,
+      this._cliCapabilities,
+    );
+    if (attempt === this._activeProjectSeq) this._postActiveProject(turn);
+  }
+
+  /**
+   * The strip names the applied project and says when turns do not carry it, so it never shows a
+   * project as applied while another account runs the chats (VSCODE-MISMATCH-PROJECT-RIDES-01).
+   * Returns whether the reason it is paused changed.
+   */
+  private _postActiveProject(turn: TurnAccountContext): boolean {
+    const applied = turn.appliedProject;
+    const withheld = turn.withheldFor;
+    const accounts = withheld?.accounts;
+    const pausedFor =
+      withheld === undefined
+        ? ''
+        : accounts === undefined
+          ? 'unconfirmed'
+          : `${accounts.editor}\n${accounts.cli}`;
+    const reason = applied === undefined ? undefined : pausedProjectReason(applied.name, withheld);
+    const changed = pausedFor !== this._projectPausedFor;
+    this._projectPausedFor = pausedFor;
+    this._post({
+      type: 'activeProject',
+      payload: {
+        name: applied?.name ?? null,
+        paused:
+          applied === undefined || reason === undefined
+            ? null
+            : { label: t('project.paused'), reason },
+      },
+    });
+    return changed;
   }
 
   private async _reconnectMcpServer(server: string): Promise<void> {
@@ -2975,7 +3125,7 @@ export class ChatStateManager {
           : group.boundary === 'cloud'
             ? 'Prompts are sent to AGI infrastructure under your plan'
             : tier === 'local'
-              ? 'Sign in or add a provider key to unlock these models'
+              ? 'Sign in or add a provider key to use these models'
               : managedModelUnlockText();
     }
 
@@ -4678,7 +4828,7 @@ export class ChatStateManager {
             run: () => vscode.env.clipboard.writeText(thread.id),
           },
       {
-        label: '$(sparkle) Model',
+        label: '$(chip) Model',
         description: modelDisplayLabel(model),
         run: () => vscode.commands.executeCommand('agi-workforce.selectModel'),
       },
@@ -5889,22 +6039,34 @@ export class ChatStateManager {
       try {
         const attachmentEntries = [...request.attachments];
         const admittedAttachments = await this._admittedAttachments(attachmentEntries);
-        const activeProject = getActiveCloudProject(this._context.workspaceState);
+        // What belongs to the editor's account stays out of a turn that another account runs, on
+        // managed, Local and own-key turns alike (VSCODE-MISMATCH-PROJECT-RIDES-01).
+        const turnAccount = await resolveTurnAccountContext(
+          this._context.workspaceState,
+          this._secrets,
+          this._cliCapabilities,
+        );
+        const activeProject = turnAccount.project;
+        this._activeProjectSeq += 1;
+        if (this._postActiveProject(turnAccount)) void this.refreshAccountPresentation();
         const styleInput = outputStyleInput(this._context.globalState);
         const customInstructionInput = buildCustomInstructionInput(this._context, {
           project: activeProject ?? null,
           projectAppliedByServer: activeProject !== undefined && thread.trustMode === 'managed',
         });
         const memoryInput = buildMemoryContextInput(
-          (await getAccountMemoryStore()?.turnFacts()) ?? [],
+          await turnMemoryFacts(turnAccount, getAccountMemoryStore()),
         );
         // A typed "remember …" or "forget …" runs before the turn, and the server's note on
         // what it did goes in with the prompt (MEMORY-COMMANDS-VSCODE-01).
-        const memoryCommandInput = await runTurnMemoryCommand(
-          request.text,
-          getAccountMemoryStore(),
-          { projectId: activeProject?.id },
-        );
+        let memoryCommandInput: UserInput | undefined;
+        if (turnAccount.withheldFor === undefined) {
+          memoryCommandInput = await runTurnMemoryCommand(request.text, getAccountMemoryStore(), {
+            projectId: activeProject?.id,
+          });
+        } else {
+          declineTurnMemoryCommand(request.text, turnAccount.withheldFor);
+        }
         // A file active in another root of the window goes in with its contents, as an @mention
         // of it would, instead of being dropped (VSCODE-CROSS-ROOT-ACTIVE-FILE-DROPPED-01).
         const editorContext = await editorContextForSession(
@@ -7550,15 +7712,24 @@ export class ChatStateManager {
     this._clearTurnWrites(event.turnId);
     if (event.failure !== undefined && event.failure !== null) {
       this._recoveryHref = safeRecoveryHref(event.failure.recoveryHref);
-      const failedOnDevice =
-        this._thread?.id === event.threadId && this._thread.trustMode === 'local';
-      this._post({
-        type: 'error',
-        payload: withOnDeviceAlternative(
-          presentTurnFailure(event.failure),
-          failedOnDevice ? [] : [...this._localModelProviders.keys()],
-        ),
-      });
+      if (await this._noteAccountRefusal(event.failure)) {
+        this._postAccountRefusalRow();
+      } else {
+        const failedOnDevice =
+          this._thread?.id === event.threadId && this._thread.trustMode === 'local';
+        this._post({
+          type: 'error',
+          payload: withOnDeviceAlternative(
+            presentTurnFailure(event.failure),
+            failedOnDevice ? [] : [...this._localModelProviders.keys()],
+          ),
+        });
+      }
+    } else if (
+      typeof event.error === 'string' &&
+      (await this._noteAccountRefusal({ message: event.error }))
+    ) {
+      this._postAccountRefusalRow();
     } else {
       // A runtime too old to send `failure` says nothing about the cause, so the
       // category stays unknown; resending is still the only move the user has.

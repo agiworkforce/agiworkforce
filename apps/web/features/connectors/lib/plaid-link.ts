@@ -2,6 +2,7 @@ import {
   BankAccountsExchangeResponseSchema,
   BankAccountsLinkResponseSchema,
 } from '@agiworkforce/cloud-contracts';
+import { isInAppPath } from '@agiworkforce/types';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { PLAID_LINK_SCRIPT_URL } from '@/lib/connectors/plaid-config';
 
@@ -52,7 +53,7 @@ let plaidLoading: Promise<PlaidLinkFactory> | null = null;
 const passHeaders: HeaderBuilder = async (base) => base;
 
 function isSameOriginPath(value: unknown): value is string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//');
+  return typeof value === 'string' && isInAppPath(value);
 }
 
 export function plaidLinkRoutesOf(body: unknown): PlaidLinkRoutes | null {

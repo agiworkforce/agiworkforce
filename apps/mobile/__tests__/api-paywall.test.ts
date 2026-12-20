@@ -29,11 +29,6 @@ jest.mock('../lib/constants', () => ({
   TIMEOUTS: { DEFAULT: 10_000, UPLOAD: 30_000 },
 }));
 
-const mockOpenWebContentPage = jest.fn();
-jest.mock('../src/platform/webContentPage', () => ({
-  openWebContentPage: (...args: unknown[]) => mockOpenWebContentPage(...args),
-}));
-
 jest.mock('../lib/abortSignal', () => ({
   combineAbortSignals: (signals: AbortSignal[]) => signals[0],
 }));
@@ -89,7 +84,12 @@ import {
   ApiPaywallError,
   resetApiAccountState,
   recoverStreamSession,
+  streamAuthRefusal,
 } from '../services/api';
+import {
+  clearAccountAccessNotice,
+  useAccountAccessNoticeStore,
+} from '../src/features/auth/services/accountAccessNotice';
 import { BILLING_PLAN_CAPABILITY_TIERS } from '@agiworkforce/types';
 import { CloudCredentialUnavailableError } from '../services/apiErrors';
 import { Alert } from 'react-native';
@@ -350,6 +350,7 @@ describe('explicit caller-owned 401 recovery', () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  clearAccountAccessNotice();
   mockSignedAppTransaction.mockReset().mockResolvedValue('signed-app-transaction-jws');
   resetApiAccountState();
   mockGetAuthToken.mockResolvedValue('test-token');
@@ -506,50 +507,124 @@ describe('Cloud account request isolation', () => {
     expect(mockInvalidateCloudAccount).not.toHaveBeenCalled();
   });
 
-  it('preserves a same-owner account refusal even when cleanup resets API ownership', async () => {
-    mockClearLocalCloudAccountState.mockImplementationOnce(resetApiAccountState);
-    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      makeResponse(403, {
-        error: { code: 'ACCOUNT_UNAVAILABLE', message: 'Account unavailable' },
-      }),
-    );
+  const SUSPENDED_REFUSAL = {
+    error: {
+      code: 'ACCOUNT_UNAVAILABLE',
+      message: 'Your account has been suspended.',
+      details: { reason: 'suspended', recoveryPath: '/appeal' },
+    },
+  };
 
-    await expect(api.get('/api/me')).rejects.toThrow('HTTP 403: Account unavailable');
-    expect(mockInvalidateCloudAccount).toHaveBeenCalledTimes(1);
-    expect(mockClearLocalCloudAccountState).toHaveBeenCalledTimes(1);
-    expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
-  });
+  function expectSessionKept(): void {
+    expect(mockInvalidateCloudAccount).not.toHaveBeenCalled();
+    expect(mockClearLocalCloudAccountState).not.toHaveBeenCalled();
+    expect(mockClearAuthSession).not.toHaveBeenCalled();
+    expect(mockForgetRememberedAccount).not.toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  }
 
-  it('forgets the remembered account when the server says the account is unavailable', async () => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      makeResponse(403, {
-        error: { code: 'ACCOUNT_UNAVAILABLE', message: 'Account unavailable' },
-      }),
-    );
+  it.each(requests)(
+    'raises the account notice for a %s refusal and keeps the session',
+    async (_, run) => {
+      const response = makeResponse(403, SUSPENDED_REFUSAL);
+      response.arrayBuffer = jest.fn().mockResolvedValue(new ArrayBuffer(0));
+      jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(response);
 
-    await expect(api.get('/api/me')).rejects.toThrow('HTTP 403: Account unavailable');
-    expect(mockForgetRememberedAccount).toHaveBeenCalledTimes(1);
-  });
+      await expect(run('/api/me')).rejects.toThrow('HTTP 403: Your account has been suspended.');
 
-  it('opens the recovery page it names as the marked page in the in-app sheet', async () => {
-    const { Alert } = jest.requireMock('react-native') as { Alert: { alert: jest.Mock } };
-    Alert.alert.mockClear();
-    mockOpenWebContentPage.mockReset().mockResolvedValue(true);
+      expect(useAccountAccessNoticeStore.getState().denial).toEqual({
+        reason: 'suspended',
+        message: 'Your account has been suspended.',
+        recoveryPath: '/appeal',
+      });
+      expectSessionKept();
+    },
+  );
+
+  it('raises the notice for a refusal the chat gateway sends in lower case', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       makeResponse(403, {
         error: {
-          code: 'ACCOUNT_UNAVAILABLE',
+          code: 'account_unavailable',
           message: 'Your account is locked.',
-          details: { recoveryPath: '/auth/reset-password' },
+          details: { reason: 'locked', recoveryPath: '/auth/reset-password' },
         },
       }),
     );
 
     await expect(api.get('/api/me')).rejects.toThrow('HTTP 403: Your account is locked.');
-    const buttons = Alert.alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[];
-    buttons.find((button) => button.text === 'Open on the web')!.onPress!();
+    expect(useAccountAccessNoticeStore.getState().denial).toMatchObject({
+      reason: 'locked',
+      recoveryPath: '/auth/reset-password',
+    });
+  });
 
-    expect(mockOpenWebContentPage).toHaveBeenCalledWith('/auth/reset-password');
+  it('raises the notice for a refused stream without signing out', () => {
+    const error = streamAuthRefusal(403, JSON.stringify(SUSPENDED_REFUSAL));
+
+    expect(error?.message).toBe('HTTP 403: Your account has been suspended.');
+    expect(useAccountAccessNoticeStore.getState().denial?.reason).toBe('suspended');
+    expectSessionKept();
+  });
+
+  it('clears the notice when a later call to the refused route succeeds', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(makeResponse(403, SUSPENDED_REFUSAL))
+      .mockResolvedValueOnce(makeResponse(200, { ok: true }));
+
+    await expect(api.get('/api/me')).rejects.toThrow('HTTP 403');
+    expect(useAccountAccessNoticeStore.getState().denial).not.toBeNull();
+    await api.get('/api/me');
+
+    expect(useAccountAccessNoticeStore.getState().denial).toBeNull();
+  });
+
+  it('keeps the notice through a public route that answers a suspended account', async () => {
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(makeResponse(403, SUSPENDED_REFUSAL))
+      .mockResolvedValueOnce(makeResponse(200, { models: [] }));
+
+    await expect(api.get('/api/me')).rejects.toThrow('HTTP 403');
+    await api.get('/api/models');
+
+    expect(useAccountAccessNoticeStore.getState().denial).not.toBeNull();
+  });
+
+  it('keeps the notice when the call that succeeds started before the refusal', async () => {
+    let answerEarlier!: () => void;
+    const gate = new Promise<void>((done) => {
+      answerEarlier = done;
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(async () => {
+        await gate;
+        return makeResponse(200, {});
+      })
+      .mockResolvedValueOnce(makeResponse(403, SUSPENDED_REFUSAL));
+
+    const earlier = apiFetch('/api/me');
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+    await expect(api.get('/api/me')).rejects.toThrow('HTTP 403');
+    answerEarlier();
+    await earlier;
+
+    expect(useAccountAccessNoticeStore.getState().denial).not.toBeNull();
+  });
+
+  it('keeps the notice for an unauthenticated success on the refused route', async () => {
+    mockGetAuthHeaders.mockResolvedValue({});
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(makeResponse(403, SUSPENDED_REFUSAL))
+      .mockResolvedValueOnce(makeResponse(200, {}));
+
+    await expect(api.get('/api/me')).rejects.toThrow('HTTP 403');
+    await api.get('/api/me');
+
+    expect(useAccountAccessNoticeStore.getState().denial).not.toBeNull();
   });
 
   it('returns same-owner binary bytes and preserves bodyless responses', async () => {

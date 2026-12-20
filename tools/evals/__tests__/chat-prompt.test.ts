@@ -143,7 +143,7 @@ describe('rendering version 7 for a web chat turn', () => {
     expect(free).not.toContain('- generate images');
     expect(pro).toContain('- generate images');
     expect(pro).toContain('- run Deep Research');
-    expect(free).not.toContain('- work with apps the user has connected');
+    expect(free).toContain('- work with apps the user has connected');
     expect(pro).toContain('- work with apps the user has connected');
     expect(pro).not.toContain('window.agi.complete(prompt, { connectors:');
     expect(v7.render(row('chat-prompt/make-a-calculator'))).not.toContain('- generate images');
@@ -206,7 +206,8 @@ describe('rendering version 11 for a web chat turn', () => {
       "What is set up for this chat right now:\n- This chat is saved in the user's chat history.\n- Memory is off,",
     );
     expect(rendered).toContain('- Search past chats is off');
-    expect(rendered).toContain('- Connected apps are not available on this turn');
+    expect(rendered).not.toContain('- Connected apps are not available on this turn');
+    expect(rendered).toContain('- Apps the user has connected and left on for this chat');
     expect(rendered).toContain('- Skills the user has installed');
     expect(rendered).not.toContain('Under your answer, the app shows the user the sources');
   });
@@ -336,14 +337,15 @@ describe('rendering the product facts a version defines', () => {
     expect(v31.render(gmail('free'))).not.toContain('Facts about this product');
   });
 
-  it('renders Gmail as coming soon on every plan, and the connectable apps by plan', async () => {
+  it('renders Gmail as coming soon on every plan, and the apps every plan can connect now', async () => {
     const v33 = await loadChatPromptRenderer(33, '2026-12-09');
     const free = v33.render(gmail('free'));
     const pro = v33.render(gmail('premium'));
 
     expect(free).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);
     expect(pro).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);
-    expect(free).toContain('Apps a paid plan can connect');
+    expect(free).toContain('Apps the user can connect now');
+    expect(free).not.toContain('Apps a paid plan can connect');
     expect(pro).toContain('Apps the user can connect now');
   });
 });

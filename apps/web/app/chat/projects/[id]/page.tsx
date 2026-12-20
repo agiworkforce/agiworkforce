@@ -1,5 +1,6 @@
 'use client';
 
+import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import {
   useMenuKeyboard,
   confirmNavigation,
@@ -63,11 +64,9 @@ import {
   restoreUnsentComposerHandover,
 } from '@/features/chat/components/Composer/composer-scope-handover';
 import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-chat-defaults';
+import { projectComposerScope } from '@/features/projects/lib/project-chat-defaults';
 
 type Tab = 'chats' | 'artifacts' | 'work' | 'sources' | 'scheduled';
-
-/** The project page composer keeps its own mode and tools, apart from the home composer's. */
-const projectComposerScope = (projectId: string): string => `project-new-chat:${projectId}`;
 
 const TAB_ORDER: readonly Tab[] = ['chats', 'artifacts', 'work', 'sources', 'scheduled'];
 
@@ -117,6 +116,7 @@ const MAX_CONVERSATIONS_WARN = 80;
 const HEALTH_RECORDS_HREF = '/settings/connections';
 
 export default function ProjectDetailPage() {
+  useDefaultRoutingProfile();
   const router = useRouter();
   const upgradeRouter = useGuardedRouter();
   const params = useParams<{ id: string }>();

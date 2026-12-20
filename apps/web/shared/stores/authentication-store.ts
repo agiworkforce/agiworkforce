@@ -7,16 +7,23 @@ import { logger } from '@shared/lib/logger';
 import { useMediaStore } from './media-store';
 import {
   clerkSessionCookieValue,
+  clerkSessionEnded,
+  clerkSessionSubject,
   hasClerkSessionCookie,
   subscribeToClerkSessionChange,
 } from '@/lib/clerk-session';
 
+interface PersistHandle {
+  getOptions: () => { name?: string; partialize?: (state: unknown) => unknown; version?: number };
+  clearStorage: () => void;
+  rehydrate?: () => unknown;
+}
+
 interface ZustandStoreHandle {
   getState: () => unknown;
-  persist?: {
-    getOptions: () => { name?: string };
-    clearStorage: () => void;
-  };
+  getInitialState?: () => unknown;
+  setState?: (state: unknown, replace?: boolean) => unknown;
+  persist?: PersistHandle;
 }
 
 function asZustandStore(value: unknown): ZustandStoreHandle | null {
@@ -36,6 +43,11 @@ function hasPersistApi(handle: ZustandStoreHandle): boolean {
   );
 }
 
+function rehydratablePersist(handle: ZustandStoreHandle): PersistHandle | null {
+  const api = handle.persist;
+  return api && hasPersistApi(handle) && typeof api.rehydrate === 'function' ? api : null;
+}
+
 function invokeStateMethod(state: unknown, method: string): boolean {
   if (!state || typeof state !== 'object') return false;
   const fn = (state as Record<string, unknown>)[method];
@@ -45,17 +57,34 @@ function invokeStateMethod(state: unknown, method: string): boolean {
 }
 
 const STORE_RESET_METHODS = ['resetOnLogout', 'reset', 'clearAll', 'clear'] as const;
+/** Called after an in-memory reset when the shared storage already holds the next account's state. */
+const STORE_RELOAD_METHODS = ['reloadFromStorage'] as const;
 const MODULE_ACCOUNT_CLEANUP_METHODS = new Set([
   'invalidateModelFavouritesCache',
   'invalidateConnectorsCache',
   'invalidateConnectorCapabilityCatalog',
   'invalidatePreferencesSnapshot',
+  'forgetPreferencesAccount',
+  'resetMemoryCapabilityCache',
+  'forgetSupportMessengerAccount',
+  'forgetManagedUsageAccount',
+  'forgetFreeModelPromotionAccount',
 ]);
+
+/** Called once the next account has resolved after the account cleanups above ran. */
+const MODULE_ACCOUNT_RESOLVED_METHODS = new Set(['readManagedUsageForAccount']);
 
 const MODULE_WORKSPACE_CLEANUP_METHODS = new Set([
   'invalidateConnectorsCache',
   'invalidateConnectorCapabilityCatalog',
 ]);
+
+/**
+ * Persisted stores the generic reset leaves alone. The chat UI store holds this
+ * device's sidebar, theme and panel width, not an account's, and setting it back
+ * rewrites the desktop shell's saved layout.
+ */
+const NO_GENERIC_RESET_STORES: ReadonlySet<string> = new Set(['chat-ui-store']);
 
 function resetStoreState(
   handle: ZustandStoreHandle,
@@ -64,6 +93,17 @@ function resetStoreState(
   const state = handle.getState();
   for (const method of methods) {
     if (invokeStateMethod(state, method)) return;
+  }
+  // A persisted account store without a reset method would keep the leaving
+  // account in memory after its saved entry is gone: it goes back to its start.
+  if (
+    methods === STORE_RESET_METHODS &&
+    hasPersistApi(handle) &&
+    !NO_GENERIC_RESET_STORES.has(handle.persist?.getOptions().name ?? '') &&
+    typeof handle.getInitialState === 'function' &&
+    typeof handle.setState === 'function'
+  ) {
+    handle.setState(handle.getInitialState(), true);
   }
 }
 
@@ -102,6 +142,37 @@ const USER_SCOPED_STORE_MODULES: ReadonlyArray<{ label: string; load: () => Prom
     label: 'preferences-snapshot',
     load: () => import('@/app/settings/_lib/preferences-client'),
   },
+  { label: 'memory-capability-cache', load: () => import('@/lib/runtime/memory-capability') },
+  {
+    label: 'unread-conversations-store',
+    load: () => import('./unread-conversations-store'),
+  },
+  { label: 'cowork-folder-store', load: () => import('./cowork-folder-store') },
+  {
+    label: 'image-transcript-recovery-store',
+    load: () => import('@/features/chat/stores/image-transcript-recovery-store'),
+  },
+  {
+    label: 'support-messenger-store',
+    load: () => import('@/features/support/lib/messenger-store'),
+  },
+  {
+    label: 'agent-roster-store',
+    load: () => import('@/features/agents/stores/agent-roster-store'),
+  },
+  {
+    label: 'research-panel-store',
+    load: () => import('@/features/chat/stores/research-panel-store'),
+  },
+  {
+    label: 'managed-usage-summary',
+    load: () => import('@/lib/hooks/useManagedUsageSummary'),
+  },
+  {
+    label: 'free-model-promotion',
+    load: () => import('@/features/chat/hooks/use-free-model-promotion'),
+  },
+  { label: 'free-trial-store', load: () => import('@/features/chat/stores/freeTrialStore') },
 ];
 
 const WORKSPACE_SCOPED_STORE_LABELS = new Set([
@@ -110,6 +181,7 @@ const WORKSPACE_SCOPED_STORE_LABELS = new Set([
   'artifacts-store',
   'connectors-cache',
   'connector-capabilities-cache',
+  'unread-conversations-store',
 ]);
 
 const WORKSPACE_SCOPED_STORE_MODULES = USER_SCOPED_STORE_MODULES.filter(({ label }) =>
@@ -216,6 +288,7 @@ function purgeStorageKeys(area: Storage | undefined, patterns: readonly RegExp[]
  */
 export async function cleanupAllStores(options: { isCurrent?: () => boolean } = {}): Promise<void> {
   const isCurrent = options.isCurrent ?? (() => true);
+  _moduleCachesForgotten = true;
   // This fences publication work across common cleanup, not cookie/session identity.
   const finishPublicationCleanup = beginPublicationCleanup();
   try {
@@ -248,6 +321,8 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
     if (typeof window !== 'undefined' && isCurrent()) {
       purgeAppOwnedStorage(window.localStorage);
       purgeAppOwnedStorage(window.sessionStorage);
+      // What other tabs wrote before this purge is gone; nothing may put it back.
+      forgetOtherTabWrites();
     }
 
     if (!isCurrent()) {
@@ -265,6 +340,272 @@ export async function cleanupAllStores(options: { isCurrent?: () => boolean } = 
 }
 
 const CACHE_SCOPE_STORAGE_KEY = 'agi.cache-scope';
+
+/**
+ * The value each app-owned key last got from another tab, as told by its
+ * storage events. A tab gets no event for its own writes, so a key whose value
+ * is not the one recorded here was last written by this tab.
+ */
+const otherTabWrites = new Map<string, string>();
+/** When each of those writes arrived, in the order the storage events came. */
+const otherTabWriteOrder = new Map<string, number>();
+let otherTabWriteCount = 0;
+/**
+ * The account another tab last recorded in the cache scope, and when the scope
+ * started naming it. A workspace change within that account keeps the time.
+ */
+let otherTabScopeAccount: { account: string | null; since: number } | null = null;
+
+function forgetOtherTabWrites(): void {
+  otherTabWrites.clear();
+  otherTabWriteOrder.clear();
+  otherTabScopeAccount = null;
+}
+
+function recordOtherTabWrite(event: StorageEvent): void {
+  if (event.storageArea !== window.localStorage) return;
+  if (event.key === null) {
+    forgetOtherTabWrites();
+    return;
+  }
+  if (!isClearedOnSignOut(event.key)) return;
+  otherTabWriteCount += 1;
+  if (event.newValue === null) {
+    otherTabWrites.delete(event.key);
+    otherTabWriteOrder.delete(event.key);
+  } else {
+    otherTabWrites.set(event.key, event.newValue);
+    otherTabWriteOrder.set(event.key, otherTabWriteCount);
+  }
+  if (event.key === CACHE_SCOPE_STORAGE_KEY) {
+    const account = event.newValue === null ? null : cacheScopeSegments(event.newValue).account;
+    if (otherTabScopeAccount?.account !== account) {
+      otherTabScopeAccount = { account, since: otherTabWriteCount };
+    }
+  }
+}
+
+function appOwnedLocalKeys(): string[] {
+  const keys: string[] = [];
+  try {
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (key !== null && isClearedOnSignOut(key)) keys.push(key);
+    }
+  } catch {
+    logger.debug('Could not list the saved entries before an account change');
+  }
+  return keys;
+}
+
+/**
+ * The entry persist last wrote for this store from this tab: what the store
+ * holds, in the form `createJSONStorage` writes it. No account store passes a
+ * replacer; one that does is never recognized here, so its entry is not kept.
+ */
+function ownPersistedEntry(handle: ZustandStoreHandle, api: PersistHandle): string | null {
+  try {
+    const { partialize = (state: unknown) => state, version = 0 } = api.getOptions();
+    return JSON.stringify({ state: partialize({ ...(handle.getState() as object) }), version });
+  } catch {
+    return null;
+  }
+}
+
+type OwnEntries = ReadonlyMap<string, string>;
+
+const NO_OWN_ENTRIES: OwnEntries = new Map();
+
+/**
+ * What each account store of this tab would write, read before this tab stops
+ * its work. Another tab still on the leaving account may have put back this
+ * tab's own entry, taking it for a visitor's: an entry equal to one of these
+ * is this tab's, whichever tab wrote it last.
+ */
+async function readOwnStoreEntries(): Promise<OwnEntries> {
+  const loaded = await Promise.allSettled(USER_SCOPED_STORE_MODULES.map(({ load }) => load()));
+  const entries = new Map<string, string>();
+  for (const result of loaded) {
+    if (result.status !== 'fulfilled' || !result.value || typeof result.value !== 'object') {
+      continue;
+    }
+    for (const exported of Object.values(result.value as Record<string, unknown>)) {
+      const handle = asZustandStore(exported);
+      const api = handle ? rehydratablePersist(handle) : null;
+      const name = api?.getOptions().name;
+      const own = handle && api ? ownPersistedEntry(handle, api) : null;
+      if (name && own !== null) entries.set(name, own);
+    }
+  }
+  return entries;
+}
+
+/** The latest entry another tab wrote under `name`, unless it is this tab's own. */
+function otherTabEntry(name: string, ownEntries: OwnEntries, ownNow: string | null): string | null {
+  const entry = otherTabWrites.get(name);
+  if (entry === undefined || entry === ownNow || entry === ownEntries.get(name)) return null;
+  return entry;
+}
+
+/**
+ * Resets the store and puts back the latest entry another tab wrote for it, if
+ * any: whatever else the shared storage holds under its name is this tab's own
+ * state, written for the leaving account. Returns whether an entry was put back.
+ */
+function resetKeepingOtherTabEntry(
+  handle: ZustandStoreHandle,
+  api: PersistHandle,
+  ownEntries: OwnEntries,
+): boolean {
+  const { name } = api.getOptions();
+  const ownNow = ownPersistedEntry(handle, api);
+  resetStoreState(handle);
+  const entry = name ? otherTabEntry(name, ownEntries, ownNow) : null;
+  if (!name || entry === null) return false;
+  try {
+    window.localStorage.setItem(name, entry);
+    return true;
+  } catch {
+    logger.debug(`Could not put back the saved entry of ${name}`);
+    return false;
+  }
+}
+
+/**
+ * Reads the store in from the entry another tab wrote after `since`, the
+ * latest one, which may have come in after the reset.
+ */
+async function loadOtherTabEntry(
+  api: PersistHandle,
+  ownEntries: OwnEntries,
+  since: number,
+): Promise<void> {
+  const { name } = api.getOptions();
+  const entry = name ? otherTabEntry(name, ownEntries, null) : null;
+  if (!name || entry === null || (otherTabWriteOrder.get(name) ?? 0) <= since) return;
+  try {
+    window.localStorage.setItem(name, entry);
+  } catch {
+    logger.debug(`Could not put back the saved entry of ${name}`);
+    return;
+  }
+  await api.rehydrate?.();
+}
+
+/**
+ * Leaves in the shared storage only what other tabs wrote and this tab has not
+ * written over: anything else holds the leaving account's state.
+ */
+function keepOnlyOtherTabEntries(): void {
+  for (const key of appOwnedLocalKeys()) {
+    try {
+      const value = window.localStorage.getItem(key);
+      if (value === null || otherTabWrites.get(key) !== value) window.localStorage.removeItem(key);
+    } catch {
+      logger.debug(`Could not remove the saved entry of ${key}`);
+    }
+  }
+}
+
+/**
+ * When another tab recorded an account other than the leaving one, or null
+ * when the shared storage is not known to have moved on to one. What other
+ * tabs wrote after that time is the next account's and is loaded; what they
+ * wrote before may be a visitor's or the leaving account's and stays unloaded.
+ * A tab still on the leaving account that writes after that time is not told
+ * apart: it drops its own writes when it sees the change.
+ */
+function nextAccountRecordedSince(leavingAccountId: string | null): number | null {
+  const scope = otherTabScopeAccount;
+  if (
+    leavingAccountId === null ||
+    scope === null ||
+    scope.account === null ||
+    scope.account === leavingAccountId ||
+    scope.account === ANONYMOUS_ACCOUNT_SEGMENT ||
+    readRecordedCacheScope() !== otherTabWrites.get(CACHE_SCOPE_STORAGE_KEY)
+  ) {
+    return null;
+  }
+  return scope.since;
+}
+
+/** True when every saved entry outside the account stores came from another tab after `since`. */
+function rawEntriesWrittenSince(since: number, storeNames: ReadonlySet<string>): boolean {
+  return appOwnedLocalKeys().every(
+    (key) =>
+      key === CACHE_SCOPE_STORAGE_KEY ||
+      storeNames.has(key) ||
+      (otherTabWriteOrder.get(key) ?? 0) > since,
+  );
+}
+
+/**
+ * The account change when another tab has already moved the shared storage
+ * on. This tab's memory goes back to defaults and the shared storage keeps
+ * only what other tabs wrote, never what this tab wrote for the leaving
+ * account. After a switch (`leavingAccountId` given), those entries are loaded
+ * when they are the next account's (`otherTabsMovedStorageOnFrom`); after a
+ * session end they never are.
+ */
+interface InMemoryReset {
+  ownEntries: OwnEntries;
+  leavingAccountId: string | null;
+  loadNextAccount: boolean;
+}
+
+async function resetAccountStoresInMemory(reset: InMemoryReset): Promise<void> {
+  const finishPublicationCleanup = beginPublicationCleanup();
+  try {
+    await resetAccountStoreModulesInMemory(reset);
+  } finally {
+    finishPublicationCleanup();
+  }
+}
+
+async function resetAccountStoreModulesInMemory(reset: InMemoryReset): Promise<void> {
+  _moduleCachesForgotten = true;
+  if (typeof window !== 'undefined') purgeAppOwnedStorage(window.sessionStorage);
+  const storeLoads: Array<(since: number) => Promise<void>> = [];
+  const rawLoads: Array<() => void> = [];
+  const storeNames = new Set<string>();
+  await Promise.allSettled(
+    USER_SCOPED_STORE_MODULES.map(async ({ label, load }) => {
+      try {
+        const mod = await load();
+        if (!mod || typeof mod !== 'object') return;
+        for (const exported of Object.values(mod as Record<string, unknown>)) {
+          const handle = asZustandStore(exported);
+          if (!handle) continue;
+          const api = rehydratablePersist(handle);
+          const name = api?.getOptions().name;
+          if (api) {
+            if (name) storeNames.add(name);
+            if (resetKeepingOtherTabEntry(handle, api, reset.ownEntries)) {
+              storeLoads.push((since) => loadOtherTabEntry(api, reset.ownEntries, since));
+            }
+          } else {
+            resetStoreState(handle);
+            rawLoads.push(() => resetStoreState(handle, STORE_RELOAD_METHODS));
+          }
+        }
+        for (const [exportName, exported] of Object.entries(mod as Record<string, unknown>)) {
+          if (MODULE_ACCOUNT_CLEANUP_METHODS.has(exportName) && typeof exported === 'function') {
+            (exported as () => void)();
+          }
+        }
+      } catch (error) {
+        logger.error(`Error resetting ${label} on account change:`, error);
+      }
+    }),
+  );
+  keepOnlyOtherTabEntries();
+  const since = reset.loadNextAccount ? nextAccountRecordedSince(reset.leavingAccountId) : null;
+  if (since === null) return;
+  if (rawEntriesWrittenSince(since, storeNames)) for (const reload of rawLoads) reload();
+  await Promise.allSettled(storeLoads.map((loadEntry) => loadEntry(since)));
+}
+
 const ANONYMOUS_ACCOUNT_SEGMENT = 'anonymous';
 const PERSONAL_WORKSPACE_SEGMENT = 'personal';
 
@@ -307,6 +648,120 @@ function recordCacheScope(id: string): void {
   } catch {
     logger.debug('Could not record the active cache scope');
   }
+}
+
+function recordedScopeNamesAnAccount(recorded: string | null): boolean {
+  return recorded !== null && cacheScopeSegments(recorded).account !== ANONYMOUS_ACCOUNT_SEGMENT;
+}
+
+function forgetCacheScope(): void {
+  try {
+    window.localStorage.removeItem(CACHE_SCOPE_STORAGE_KEY);
+  } catch {
+    logger.debug('Could not forget the active cache scope');
+  }
+}
+
+/**
+ * First on an account change: a mutation of the previous account sends no new
+ * attempt, and its option callbacks are skipped.
+ */
+async function retireAccountMutationsNow(): Promise<void> {
+  try {
+    const { retireAccountMutations } = await import('./query-client');
+    retireAccountMutations();
+  } catch (error) {
+    logger.error('Error retiring mutations on account change:', error);
+  }
+}
+
+/**
+ * Set when the cache was emptied with no account signed in. The next account
+ * to resolve may be the same one, which is not a switch, so the queries
+ * emptied for the sign-out are read again then.
+ */
+let _queriesForgotten = false;
+
+/** Server data fetched for one account is not shown to the next: active queries go back to loading. */
+async function resetQueryCache(): Promise<void> {
+  _queriesForgotten = false;
+  try {
+    const { queryClient } = await import('./query-client');
+    await queryClient.cancelQueries();
+    void queryClient.resetQueries().catch(() => undefined);
+  } catch (error) {
+    logger.error('Error resetting the query cache on account change:', error);
+  }
+}
+
+/** No account is signed in any more: the cache keeps nothing of the last one and asks for nothing. */
+async function forgetQueryCache(): Promise<void> {
+  try {
+    const { forgetAccountQueries } = await import('./query-client');
+    await forgetAccountQueries();
+    _queriesForgotten = true;
+  } catch (error) {
+    logger.error('Error clearing the query cache on sign-out:', error);
+  }
+}
+
+async function refetchForgottenQueries(): Promise<void> {
+  if (!_queriesForgotten) return;
+  _queriesForgotten = false;
+  try {
+    const { queryClient } = await import('./query-client');
+    void queryClient.refetchQueries({ type: 'active' }).catch(() => undefined);
+  } catch (error) {
+    logger.error('Error reading the queries again after sign-in:', error);
+  }
+}
+
+/**
+ * Set when the module caches were forgotten. They start no read then, so no
+ * read is made as a visitor; a mounted reader reads again once the next
+ * account has resolved.
+ */
+let _moduleCachesForgotten = false;
+
+async function rereadForgottenModuleCaches(): Promise<void> {
+  if (!_moduleCachesForgotten) return;
+  _moduleCachesForgotten = false;
+  await Promise.allSettled(
+    USER_SCOPED_STORE_MODULES.map(async ({ label, load }) => {
+      try {
+        const mod = await load();
+        if (!mod || typeof mod !== 'object') return;
+        for (const [exportName, exported] of Object.entries(mod as Record<string, unknown>)) {
+          if (MODULE_ACCOUNT_RESOLVED_METHODS.has(exportName) && typeof exported === 'function') {
+            (exported as () => void)();
+          }
+        }
+      } catch (error) {
+        logger.error(`Error reading ${label} again after sign-in:`, error);
+      }
+    }),
+  );
+}
+
+/**
+ * Every resolved account, a visitor's first sign-in included (no cleanup ran
+ * then): a promotion reader that got no answer for this account reads again.
+ */
+async function readPromotionForResolvedAccount(): Promise<void> {
+  try {
+    const { readFreeModelPromotionForAccount } =
+      await import('@/features/chat/hooks/use-free-model-promotion');
+    readFreeModelPromotionForAccount();
+  } catch (error) {
+    logger.error('Error reading the free model promotion after sign-in:', error);
+  }
+}
+
+/** Runs once an account has resolved and is shown. */
+async function readAgainForResolvedAccount(): Promise<void> {
+  await refetchForgottenQueries();
+  await rereadForgottenModuleCaches();
+  await readPromotionForResolvedAccount();
 }
 
 async function cancelWorkspaceBoundOperations(isCurrent: () => boolean): Promise<void> {
@@ -393,10 +848,15 @@ export async function applyCacheScope(
   if (ownerIsCurrent && previous.account !== next.account) {
     throw new Error('Account cache scope is still resolving. Reload the page.');
   }
+  if (previous.account !== next.account) await retireAccountMutationsNow();
   await cancelWorkspaceBoundOperations(isCurrent);
   if (!isCurrent()) return false;
-  if (previous.account === next.account) await cleanupWorkspaceStores(isCurrent);
-  else await cleanupAllStores();
+  if (previous.account === next.account) {
+    await cleanupWorkspaceStores(isCurrent);
+  } else {
+    await cleanupAllStores();
+    await resetQueryCache();
+  }
   if (!isCurrent()) return false;
   recordCacheScope(nextId);
   logger.auth(`Cache scope changed from ${recorded} to ${nextId}; local caches dropped`);
@@ -446,6 +906,153 @@ function takeUnfinishedCleanup(resolvedAccountId: string | null): boolean {
   if (!pending) return false;
   return pending.accountId === null || pending.accountId !== resolvedAccountId;
 }
+
+/**
+ * Moves on whenever the account changes (a sign-out, a reset, or the session
+ * naming another account). A resolution keeps the epoch it started under and
+ * writes nothing once the epoch has moved, so a late answer for one account
+ * never lands on the next.
+ */
+let _accountEpoch = 0;
+let _seenSubject: string | null = null;
+/**
+ * The account cache work of this tab (dropping the previous account on a
+ * switch, sweeping an ended session) runs one piece at a time, in the order
+ * the changes were seen. A sweep started while a switch is still putting the
+ * next account's entries back and reading them in therefore comes after it
+ * and removes them, whatever the timing. A resolution reads nothing before
+ * the work queued ahead of it is done.
+ */
+let _accountCacheWork: Promise<void> = Promise.resolve();
+let _accountCacheWorkQueued = 0;
+
+function queueAccountCacheWork(work: () => Promise<void>, failure: string): Promise<void> {
+  _accountCacheWorkQueued += 1;
+  const run = _accountCacheWork
+    .then(work)
+    .catch((error: unknown) => {
+      logger.error(failure, error);
+    })
+    .finally(() => {
+      _accountCacheWorkQueued -= 1;
+    });
+  _accountCacheWork = run;
+  return run;
+}
+/**
+ * A sign-out seen while the cookies are not yet the ones Clerk treats as signed
+ * out. The tab shows no account, but what it saved stays until they are. The
+ * recorded cache scope carries the same debt across a reload.
+ */
+let _endedSessionSweepOwed = false;
+
+/**
+ * The shared storage is wiped only by the first tab to see the change, the one
+ * that still finds the leaving account recorded. A tab that sees it later would
+ * otherwise delete what the next account has saved from the first one since.
+ */
+async function dropPreviousAccountCaches(
+  leavingAccountId: string | null,
+  isCurrent: () => boolean,
+): Promise<void> {
+  const recorded = readRecordedCacheScope();
+  const storageHoldsLeavingAccount =
+    leavingAccountId !== null &&
+    recorded !== null &&
+    cacheScopeSegments(recorded).account === leavingAccountId;
+  // Read before this tab stops its work: the cancel step below writes its state.
+  const ownEntries = storageHoldsLeavingAccount ? NO_OWN_ENTRIES : await readOwnStoreEntries();
+  await retireAccountMutationsNow();
+  await cancelWorkspaceBoundOperations(() => true);
+  if (storageHoldsLeavingAccount) {
+    await cleanupAllStores();
+    // The next resolution adopts its account as a first observation instead of
+    // treating it as a change and dropping what that account has loaded since.
+    forgetCacheScope();
+  } else {
+    // Whose the shared storage is, when this tab cannot tell, is settled by
+    // `applyCacheScope` once the next account resolves.
+    await resetAccountStoresInMemory({ ownEntries, leavingAccountId, loadNextAccount: true });
+  }
+  // The account moved on meanwhile, possibly to no session: a reset here would
+  // read the queries again without one, so they are forgotten until the next
+  // account resolves.
+  if (!isCurrent()) {
+    await forgetQueryCache();
+    return;
+  }
+  _unfinishedCleanup = null;
+  await resetQueryCache();
+}
+
+/**
+ * The session ended outside this tab. The shared storage is swept only while
+ * it is still recorded for an account: a tab that signed out first has swept
+ * it already, and what a visitor has saved there since stays.
+ */
+async function dropEndedSessionCaches(isCurrent: () => boolean): Promise<void> {
+  const recorded = readRecordedCacheScope();
+  const storageHoldsAnAccount = recordedScopeNamesAnAccount(recorded);
+  const ownEntries = storageHoldsAnAccount ? NO_OWN_ENTRIES : await readOwnStoreEntries();
+  await retireAccountMutationsNow();
+  await cancelWorkspaceBoundOperations(isCurrent);
+  if (!isCurrent()) return;
+  if (storageHoldsAnAccount) {
+    await cleanupAllStores({ isCurrent });
+  } else {
+    await resetAccountStoresInMemory({
+      ownEntries,
+      leavingAccountId: null,
+      loadNextAccount: false,
+    });
+  }
+  if (!isCurrent()) return;
+  await forgetQueryCache();
+}
+
+/**
+ * True when the session now names a different account than the one last seen.
+ * The previous account's resolution state goes at once, and its caches are
+ * dropped before the next resolution may read anything.
+ */
+function adoptSessionSubject(): boolean {
+  const subject = clerkSessionSubject();
+  if (subject === null || subject === _seenSubject) return false;
+  const previous = _seenSubject;
+  _seenSubject = subject;
+  if (previous === null) return false;
+  const leavingAccountId = useAuthStore.getState().user?.id ?? null;
+  _accountEpoch += 1;
+  const epoch = _accountEpoch;
+  _initializingPromise = null;
+  clearSessionResolution();
+  void queueAccountCacheWork(
+    () => dropPreviousAccountCaches(leavingAccountId, () => epoch === _accountEpoch),
+    'Error dropping the previous account caches:',
+  );
+  return true;
+}
+
+/** Resolves the session for `epoch`, or null when the account changed before it could. */
+async function resolveSessionForEpoch(epoch: number): Promise<SessionResolution | null> {
+  if (_accountCacheWorkQueued > 0) await _accountCacheWork;
+  if (epoch !== _accountEpoch) return null;
+  const resolution = await resolveSession();
+  return epoch === _accountEpoch ? resolution : null;
+}
+
+function retireAccountEpoch(): void {
+  _accountEpoch += 1;
+  _initializingPromise = null;
+}
+
+/** The boot state, which every consumer already treats as loading rather than signed out. */
+const SWITCHING_ACCOUNT_STATE = {
+  user: null,
+  isAuthenticated: false,
+  isLoading: true,
+  initialized: false,
+} as const;
 
 function clearSessionResolution(): void {
   _resolvedFromSessionToken = null;
@@ -513,9 +1120,49 @@ export const useAuthStore = create<AuthState>()(
       resyncSession: async () => {
         if (typeof window === 'undefined') return;
 
+        if (adoptSessionSubject()) set(SWITCHING_ACCOUNT_STATE);
         const token = clerkSessionCookieValue();
 
         if (get().initialized && _sessionSettled && _resolvedFromSessionToken === token) return;
+
+        if (!hasClerkSessionCookie()) {
+          // The session ended outside this store (another tab, expiry): a
+          // lookup still in flight for it must not sign it back in.
+          // A visitor tab, and one that signed out itself, held no account here.
+          // What an account saved, before this tab resolved it or before a
+          // reload, is still recorded as its. A session token left behind is
+          // not: it names the account again after a sign-out.
+          const heldAccount =
+            takeUnfinishedCleanup(null) ||
+            _endedSessionSweepOwed ||
+            get().user !== null ||
+            recordedScopeNamesAnAccount(readRecordedCacheScope());
+          const ended = clerkSessionEnded();
+          if (get().user) void retireAccountMutationsNow();
+          clearSessionResolution();
+          retireAccountEpoch();
+          _lastResolveAttemptAt = Date.now();
+          _resolvedFromSessionToken = token;
+          _sessionSettled = true;
+          useMediaStore.getState().reset();
+          set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
+          if (!ended) {
+            // Clerk resolves a session token without a live client cookie with
+            // a handshake: the session may still be alive, so nothing is erased.
+            _endedSessionSweepOwed ||= heldAccount;
+            return;
+          }
+          _endedSessionSweepOwed = false;
+          _seenSubject = null;
+          if (!heldAccount) return;
+          const epoch = _accountEpoch;
+          // A sign-in during the sweep resolves only after it.
+          await queueAccountCacheWork(
+            () => dropEndedSessionCaches(() => epoch === _accountEpoch),
+            'Error dropping the caches of an ended session:',
+          );
+          return;
+        }
 
         if (
           !_sessionSettled &&
@@ -529,20 +1176,19 @@ export const useAuthStore = create<AuthState>()(
 
         _lastResolveAttemptAt = Date.now();
 
-        if (!hasClerkSessionCookie()) {
-          _resolvedFromSessionToken = token;
-          _sessionSettled = true;
-          if (takeUnfinishedCleanup(null)) await cleanupAllStores();
-          useMediaStore.getState().reset();
-          set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
-          return;
-        }
-
-        _initializingPromise = (async () => {
+        const epoch = _accountEpoch;
+        const resolution: Promise<void> = (async () => {
           logger.auth('Resolving auth state...');
           set({ isLoading: true });
 
-          const { user, error, settled } = await resolveSession();
+          const resolved = await resolveSessionForEpoch(epoch);
+          if (!resolved) return;
+          if (adoptSessionSubject()) {
+            set(SWITCHING_ACCOUNT_STATE);
+            void get().resyncSession();
+            return;
+          }
+          const { user, error, settled } = resolved;
 
           if (error) {
             logger.debug('No existing session:', error);
@@ -550,6 +1196,7 @@ export const useAuthStore = create<AuthState>()(
             // and its user go even when this attempt could not settle.
             const droppedLeftovers = takeUnfinishedCleanup(null);
             if (droppedLeftovers) await cleanupAllStores();
+            if (epoch !== _accountEpoch) return;
             if (settled) {
               clearStaleAuthStorage();
               set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
@@ -560,17 +1207,26 @@ export const useAuthStore = create<AuthState>()(
             }
           } else {
             logger.auth('Restored user session:', user?.email);
+            const shownUserId = get().user?.id;
+            if (shownUserId !== undefined && shownUserId !== user?.id) {
+              set(SWITCHING_ACCOUNT_STATE);
+            }
             if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
+            if (epoch !== _accountEpoch) return;
             await applyCacheScope({ accountId: user?.id ?? null });
+            if (epoch !== _accountEpoch) return;
+            if (user) _endedSessionSweepOwed = false;
             set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
+            if (user) await readAgainForResolvedAccount();
           }
 
           _sessionSettled = settled;
           _resolvedFromSessionToken = settled ? token : null;
         })().finally(() => {
-          _initializingPromise = null;
+          if (_initializingPromise === resolution) _initializingPromise = null;
         });
-        return _initializingPromise;
+        _initializingPromise = resolution;
+        return resolution;
       },
 
       logout: async (scope) => {
@@ -621,6 +1277,7 @@ export const useAuthStore = create<AuthState>()(
           return;
         }
 
+        await retireAccountMutationsNow();
         await cleanupAllStores(scope ? { isCurrent: () => !superseded() } : {});
 
         if (superseded()) {
@@ -628,8 +1285,19 @@ export const useAuthStore = create<AuthState>()(
           return;
         }
 
+        await forgetQueryCache();
+
+        if (superseded()) {
+          abandon();
+          return;
+        }
+
         _unfinishedCleanup = null;
+        _endedSessionSweepOwed = false;
+        // The session change that follows finds no account left to clean up.
+        _seenSubject = null;
         clearSessionResolution();
+        retireAccountEpoch();
 
         set({
           user: null,
@@ -642,10 +1310,19 @@ export const useAuthStore = create<AuthState>()(
       },
 
       fetchUser: async () => {
+        if (adoptSessionSubject()) set(SWITCHING_ACCOUNT_STATE);
+        const epoch = _accountEpoch;
         set({ isLoading: true });
         const token = clerkSessionCookieValue();
         _lastResolveAttemptAt = Date.now();
-        const { user, error, settled } = await resolveSession();
+        const resolved = await resolveSessionForEpoch(epoch);
+        if (!resolved) return;
+        if (adoptSessionSubject()) {
+          set(SWITCHING_ACCOUNT_STATE);
+          void get().resyncSession();
+          return;
+        }
+        const { user, error, settled } = resolved;
         if (error) {
           // A failed refetch (a rate limit, a dropped connection) is not proof
           // the session ended: only replace a previously resolved user with
@@ -653,6 +1330,7 @@ export const useAuthStore = create<AuthState>()(
           // when that user belongs to a sign-out a replacement session cut short.
           const droppedLeftovers = takeUnfinishedCleanup(null);
           if (droppedLeftovers) await cleanupAllStores();
+          if (epoch !== _accountEpoch) return;
           set((state) => ({
             user: settled || droppedLeftovers ? null : state.user,
             isAuthenticated: settled || droppedLeftovers ? false : state.isAuthenticated,
@@ -660,9 +1338,17 @@ export const useAuthStore = create<AuthState>()(
             initialized: true,
           }));
         } else {
+          const shownUserId = get().user?.id;
+          if (shownUserId !== undefined && shownUserId !== user?.id) {
+            set(SWITCHING_ACCOUNT_STATE);
+          }
           if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
+          if (epoch !== _accountEpoch) return;
           await applyCacheScope({ accountId: user?.id ?? null });
+          if (epoch !== _accountEpoch) return;
+          if (user) _endedSessionSweepOwed = false;
           set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
+          if (user) await readAgainForResolvedAccount();
         }
         _sessionSettled = settled;
         _resolvedFromSessionToken = settled ? token : null;
@@ -674,6 +1360,7 @@ export const useAuthStore = create<AuthState>()(
 
       reset: () => {
         clearSessionResolution();
+        retireAccountEpoch();
         set({
           user: null,
           isAuthenticated: false,
@@ -687,6 +1374,8 @@ export const useAuthStore = create<AuthState>()(
 );
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('storage', recordOtherTabWrite);
+  _seenSubject = clerkSessionSubject();
   void useAuthStore.getState().initialize();
   subscribeToClerkSessionChange(() => {
     void useAuthStore.getState().resyncSession();

@@ -75,11 +75,32 @@ function applyDocumentLanguage(code: string): void {
   document.documentElement.dir = languageFor(code)?.rtl ? 'rtl' : 'ltr';
 }
 
-if (typeof window !== 'undefined') {
-  i18n.on('languageChanged', applyDocumentLanguage);
-  window.setTimeout(() => {
-    void i18n.changeLanguage(selectableLanguageOrDefault(cachedLanguageAtLoad));
-  }, 0);
+function restoreCachedLanguageAfterHydration(): Promise<void> {
+  if (typeof window !== 'undefined') {
+    i18n.on('languageChanged', applyDocumentLanguage);
+    let changeRequestedSinceLoad = false;
+    const noteChangeRequest = () => {
+      changeRequestedSinceLoad = true;
+    };
+    i18n.on('languageChanging', noteChangeRequest);
+    return new Promise((resolve) => {
+      window.setTimeout(() => {
+        i18n.off('languageChanging', noteChangeRequest);
+        // i18next applies only the latest of overlapping changes, so restoring the cache now
+        // would cancel or undo a language someone asked for after this module loaded.
+        if (changeRequestedSinceLoad) {
+          resolve();
+          return;
+        }
+        void i18n
+          .changeLanguage(selectableLanguageOrDefault(cachedLanguageAtLoad))
+          .finally(() => resolve());
+      }, 0);
+    });
+  }
+  return Promise.resolve();
 }
+
+export const startupLanguageSettled = restoreCachedLanguageAfterHydration();
 
 export default i18n;

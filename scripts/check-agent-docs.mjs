@@ -87,6 +87,41 @@ for (const file of scoped) {
   );
 }
 
+// commands.json tells an agent which wrapper a command needs (AGENTS.md section 12). A command
+// with no entry gets run bare, which on a small machine is the contention the wrappers prevent.
+const COMMANDS = 'docs/agent-context/commands.json';
+const WRAPPER_KINDS = new Set(['heavy', 'light']);
+
+function commandKeys(node, prefix, keys) {
+  for (const [key, value] of Object.entries(node)) {
+    if (!prefix && key === 'wrappers') continue;
+    if (prefix && typeof value === 'string') keys.push(`${prefix}${key}`);
+    else if (value && typeof value === 'object' && !Array.isArray(value)) {
+      commandKeys(value, `${prefix}${key}.`, keys);
+    }
+  }
+  return keys;
+}
+
+if (fs.existsSync(path.join(root, COMMANDS))) {
+  const commands = JSON.parse(read(COMMANDS));
+  const wrappers = commands.wrappers ?? {};
+  const keys = commandKeys(commands, '', []);
+  const known = new Set(keys);
+  for (const key of keys) {
+    if (!WRAPPER_KINDS.has(wrappers[key])) {
+      errors.push(`${COMMANDS} ${key} needs a wrappers entry of "heavy" or "light"`);
+    }
+  }
+  for (const key of Object.keys(wrappers)) {
+    if (!known.has(key)) errors.push(`${COMMANDS} wrappers names ${key}, which is not a command`);
+  }
+  for (const key of commands.spendsMoney ?? []) {
+    if (!known.has(key))
+      errors.push(`${COMMANDS} spendsMoney names ${key}, which is not a command`);
+  }
+}
+
 if (errors.length > 0) {
   console.error('Agent documentation check failed:');
   for (const error of errors) console.error(`- ${error}`);

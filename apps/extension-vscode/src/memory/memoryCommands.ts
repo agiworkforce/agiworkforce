@@ -5,6 +5,7 @@ import {
   type ManagedMemoryCommandResponse,
   type UserInput,
 } from '@agiworkforce/types';
+import { t } from '../l10n';
 import { Config } from '../platform/config';
 import type { AccountMemoryStore } from './accountMemoryStore';
 
@@ -89,4 +90,23 @@ export async function runTurnMemoryCommand(
     );
   }
   return noteInput(response);
+}
+
+/**
+ * A typed "remember …" or "forget …" changes the editor account's memory. While
+ * another account runs the chat it does not run, and the person is told that
+ * nothing was saved or deleted and why.
+ */
+export function declineTurnMemoryCommand(
+  text: string,
+  withheld: { accounts?: { editor: string; cli: string } },
+  ui: MemoryCommandUi = vscodeMemoryCommandUi,
+): void {
+  if (!Config.memoryEnabled() || parseExplicitMemoryCommand(text) === null) return;
+  ui.notify(
+    withheld.accounts === undefined
+      ? t('memory.pausedUntilConfirmed')
+      : t('memory.pausedForAccounts', withheld.accounts),
+    'warning',
+  );
 }

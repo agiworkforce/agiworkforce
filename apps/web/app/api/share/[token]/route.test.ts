@@ -55,6 +55,10 @@ const { DELETE, GET } = await import('./route');
 
 const TOKEN = 'a'.repeat(24);
 const ORG = '11111111-1111-4111-8111-111111111111';
+const HOLD_ORG = '22222222-2222-4222-8222-222222222222';
+const DELETED = { id: 'share-1', deleted: true, kept: false, workspace_id: null };
+const KEPT = { id: 'share-1', deleted: false, kept: true, workspace_id: HOLD_ORG };
+const UNCHANGED = { id: 'share-1', deleted: false, kept: false, workspace_id: HOLD_ORG };
 const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
 
 function context(token = TOKEN) {
@@ -79,6 +83,12 @@ async function writeAuditRowsForReal(): Promise<void> {
   );
 }
 
+function withoutRequestId(body: unknown): unknown {
+  return JSON.parse(JSON.stringify(body), (key, value: unknown) =>
+    key === 'requestId' ? undefined : value,
+  );
+}
+
 function storedAuditRows(): unknown[][] {
   return mocks.execute.mock.calls
     .filter(([sql]) => /insert into security_audit_logs/i.test(String(sql)))
@@ -93,7 +103,7 @@ describe('DELETE /api/share/[token], revocation', () => {
   });
 
   it('revokes the owners own link and scopes the delete to that owner', async () => {
-    mocks.query.mockResolvedValue([{ id: 'share-1' }]);
+    mocks.query.mockResolvedValue([DELETED]);
 
     const response = await del();
 
@@ -105,7 +115,7 @@ describe('DELETE /api/share/[token], revocation', () => {
   });
 
   it('records the revoked link by id only, never its token', async () => {
-    mocks.query.mockResolvedValue([{ id: 'share-1' }]);
+    mocks.query.mockResolvedValue([DELETED]);
 
     await del();
 
@@ -121,7 +131,7 @@ describe('DELETE /api/share/[token], revocation', () => {
 
   it('stores the route pattern as the audit endpoint, so the row never holds the live link', async () => {
     await writeAuditRowsForReal();
-    mocks.query.mockResolvedValue([{ id: 'share-1' }]);
+    mocks.query.mockResolvedValue([DELETED]);
     mocks.execute.mockResolvedValue(1);
 
     await del();
@@ -135,7 +145,7 @@ describe('DELETE /api/share/[token], revocation', () => {
   it('records the revocation in the active workspace audit log, as creation does', async () => {
     await writeAuditRowsForReal();
     mocks.query.mockImplementation(async (sql: unknown) =>
-      String(sql).includes('user_settings') ? [{ organization_id: ORG }] : [{ id: 'share-1' }],
+      String(sql).includes('user_settings') ? [{ organization_id: ORG }] : [DELETED],
     );
     mocks.execute.mockResolvedValue(1);
 
@@ -148,6 +158,53 @@ describe('DELETE /api/share/[token], revocation', () => {
     expect(workspaceRows[0]![0]).toBe(ORG);
     expect(workspaceRows[0]![3]).toBe('share_link_revoked');
     expect(JSON.stringify(workspaceRows[0])).not.toContain(TOKEN);
+  });
+
+  // WEB-SHARE-REVOKE-LEGAL-HOLD-01
+  it('records a copy a legal hold kept, in the log of the workspace whose hold kept it', async () => {
+    await writeAuditRowsForReal();
+    mocks.query.mockImplementation(async (sql: unknown) =>
+      String(sql).includes('user_settings') ? [{ organization_id: ORG }] : [KEPT],
+    );
+    mocks.execute.mockResolvedValue(1);
+
+    const response = await del();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true });
+    const [event] = mocks.recordAuditEvent.mock.calls[0] as [Record<string, unknown>];
+    expect(event).toMatchObject({
+      organizationId: HOLD_ORG,
+      eventType: 'share_link_revoked',
+      detail: { resourceType: 'share_link', resourceId: 'share-1', reason: 'legal_hold', held: 1 },
+    });
+    const stored = storedAuditRows();
+    expect(stored).toHaveLength(1);
+    expect(JSON.parse(String(stored[0]![6]))).toMatchObject({ reason: 'legal_hold', held: 1 });
+    const workspaceRows = mocks.query.mock.calls
+      .filter(([sql]) => String(sql).includes('record_enterprise_audit_event'))
+      .map(([, params]) => params as unknown[]);
+    expect(workspaceRows).toHaveLength(1);
+    expect(workspaceRows[0]![0]).toBe(HOLD_ORG);
+  });
+
+  it('records a deleted copy without a hold reason', async () => {
+    mocks.query.mockResolvedValue([DELETED]);
+
+    await del();
+
+    const [event] = mocks.recordAuditEvent.mock.calls[0] as [Record<string, unknown>];
+    expect(event['detail']).toEqual({ resourceType: 'share_link', resourceId: 'share-1' });
+  });
+
+  it('answers a repeat revoke of a link a hold keeps as done, and records no second success', async () => {
+    mocks.query.mockResolvedValue([UNCHANGED]);
+
+    const response = await del();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true });
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('does not confirm a revocation to someone who only holds the link', async () => {
@@ -228,6 +285,34 @@ describe('GET /api/share/[token] after revocation', () => {
     const response = await get();
 
     expect(response.status).toBe(500);
+  });
+
+  // WEB-SHARE-REVOKE-LEGAL-HOLD-01: a revoked link a hold keeps is an expired row;
+  // anyone holding the link must not tell it from one that was deleted.
+  it('answers an expired row exactly as a missing token', async () => {
+    const past = new Date(Date.now() - 1_000).toISOString();
+    mocks.query.mockResolvedValue([
+      {
+        token: TOKEN,
+        title: 'Planning',
+        messages: [{ role: 'user', content: 'held words' }],
+        total_messages: 1,
+        expires_at: past,
+      },
+    ]);
+    const expired = await get();
+    mocks.query.mockResolvedValue([]);
+    const missing = await get();
+
+    expect(expired.status).toBe(404);
+    expect(expired.status).toBe(missing.status);
+    const expiredText = await expired.text();
+    expect(withoutRequestId(JSON.parse(expiredText))).toEqual(
+      withoutRequestId(await missing.json()),
+    );
+    expect(expiredText).not.toContain('held words');
+    expect(expiredText).not.toContain(past);
+    expect(expiredText).not.toContain('SHARE_EXPIRED');
   });
 
   it('404s once the row is gone, so a revoked link reads nothing', async () => {

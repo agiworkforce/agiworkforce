@@ -29,11 +29,21 @@ vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
   resolveOrganizationEntitlementPlan: vi.fn(async () => 'enterprise'),
 }));
 
-const { getDb } = vi.hoisted(() => ({ getDb: { current: null as unknown } }));
+const { getDb, getServiceDb } = vi.hoisted(() => ({
+  getDb: { current: null as unknown },
+  getServiceDb: { current: null as unknown },
+}));
 
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getUserScopedDb: async () => ({ db: getDb.current, userId: 'owner-user', organizationId: null }),
+}));
+
+// The service connection sees the same rows as the owner's handle but is a different object, so
+// a test can tell which of the two a write went through.
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getNeonDb: () => getServiceDb.current,
 }));
 
 vi.mock('@/lib/server/identity', async (importOriginal) => ({
@@ -143,6 +153,7 @@ function world(active: boolean) {
   };
   routeDb.transaction = async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(routeDb);
   getDb.current = routeDb;
+  getServiceDb.current = { ...adapter };
   return state;
 }
 
@@ -192,6 +203,7 @@ describe('a group role mapping change that re-reconciles a deactivated member', 
     expect(isMember(state, LEAVER)).toBe(false);
     expect(deprovisionMember).toHaveBeenCalledTimes(1);
     expect(deprovisionMember.mock.calls[0]?.[2]).toEqual({ userId: LEAVER, organizationId: ORG });
+    expect(deprovisionMember.mock.calls[0]?.[0]).toBe(getServiceDb.current);
     expect(mappingEvent(state)).toMatchObject({
       membersReconciled: 1,
       membershipsRevoked: 1,

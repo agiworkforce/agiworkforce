@@ -4,7 +4,7 @@ title: Privacy controls in Settings
 path: /privacy
 category: privacy
 tags: privacy, data controls, telemetry, crash reports, training, retention, where is my data, encryption, sell data, anonymized usage
-updated: 2026-11-16
+updated: 2026-12-19
 description: What is stored where, how diagnostics and temporary chats work and how to manage your data and sessions.
 scope: public
 ---
@@ -51,8 +51,10 @@ the JSON export, and the privacy requests page for consent and rights requests.
 
 ## Where managed cloud data is hosted
 
-Hosted data lives in the United States. EU and UK residency hosting is on the
-roadmap and is not available today. Local conversations never leave your device
+Our primary database and sign-in service are in the United States. The other
+providers that handle hosted data, and the region each one gives, are listed on
+[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK
+residency hosting is on the roadmap and is not available today. Local conversations never leave your device
 in the first place.
 
 ## Sessions and devices

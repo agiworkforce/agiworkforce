@@ -224,7 +224,7 @@ From reading the code. Not a test result.
 | Subscription | Free plan has a monthly dictation allowance in seconds; paid plans use a voice_minutes unit allowance; refusals show 'Upgrade' when upgradable (free-voice-allowance.ts:47; transcriptions/route.ts:594-600; use-dictation.ts:55-62). |
 | Limits and metering | Reservation and settlement per request, rate limit 'audio-transcription' (transcriptions/route.ts:294); CLI recording max 120 seconds (voice.rs MAX_RECORDING_SECS). |
 | Feature flags | Dictation kill switch capability (kill-switches DICTATION_CAPABILITY) with reason text; per-version disable (route.kill-switch.test.ts). |
-| Model compatibility | Output needs a tools-capable model (ChatComposerNew.tsx:1643-1645); Free restricted chats disable it. |
+| Model compatibility | Output needs a tools-capable model (ChatComposerNew.tsx:1900-1902); a provider-funded free chat model (the restricted text-only chat, not the Free plan) disables it (ChatComposerNew.tsx:1710). The Free plan itself makes office files (D-2026-12-07-04). |
 | Provider restrictions | Transcription provider must pass the privacy rule: a privacy setting can refuse a provider that may train on content (transcriptions/route.ts:506-512). |
 | Local mode | Web: dictation and voice are unavailable when an on-device or own-key model is selected (ChatComposerNew.tsx:2052-2054; WebChatPage.tsx:5907). Mobile: dictation is on-device and live voice is refused in Local mode with a stated reason (liveVoiceAvailability.ts:25). CLI: Local privacy mode blocks cloud speech unless explicitly allowed (voice.rs:131-135). |
 

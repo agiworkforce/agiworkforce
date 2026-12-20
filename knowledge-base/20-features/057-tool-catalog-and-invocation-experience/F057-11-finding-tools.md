@@ -186,7 +186,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Hosted: signed in. CLI: none. |
 | Permissions | Only tools the person's connectors and policies allow are in the pool. |
-| Subscription | none found in the code for the search itself; connectors are paid (see F057-09). |
+| Subscription | none found in the code for the search itself; connectors are on every cloud plan, Free included (see F057-09). |
 | Limits and metering | 24,000 byte default schema budget; Always mode allows four times that; On demand allows zero up front (tool-schema-loader.ts:14-45). Search returns 8; CLI default 10. |
 | Feature flags | Account setting tool access mode. |
 | Model compatibility | Any tool-capable model. |

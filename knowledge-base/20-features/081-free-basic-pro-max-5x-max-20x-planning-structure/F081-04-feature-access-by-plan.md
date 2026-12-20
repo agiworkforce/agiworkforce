@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F081-04 Feature access by plan
 
-Plans differ in named capabilities: connectors, Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.
+Plans differ in named capabilities: Remote Control, Deep Research, AGI Work, image and video generation, Cloud API access, Cloud in CLI and VS Code, team and enterprise controls. One table lists which plans include each. The server checks them. Apps hide or show controls, and a locked feature names the plans that unlock it.
 
 Area: [81. Free / Basic / Pro / Max 5x / Max 20x planning structure](README.md). Requirement items: [S81.09](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8109), [S81.26](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8126), [S81.27](../../10-requirements/capabilities/081-free-basic-pro-max-5x-max-20x-planning-structure.md#s8127).
 
@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A Free user taps Connectors and is told which plans include it
+- A Free user asks for Remote Control and is told which plans include it
 - A Premium user creates an API key and calls the Cloud API
 - A Basic user signs in to the CLI with Cloud and is refused with 'Cloud in the CLI and VS Code' needing Premium or higher
 - The same account shows the same plan on web, mobile and CLI
@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Message 'Your plan does not include Connectors. Upgrade to Basic, Premium, Max, Ultra, or Team to use it.' pattern from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:424-437)
+- Message 'Your plan does not include Remote Control. Upgrade to Basic, Premium, Max, Ultra, Team, or Enterprise to use it.' from billingPlanCapabilityUpgradeMessage (billing-catalog.ts:468-477; the string is asserted in packages/contracts/types/src/__tests__/billing-catalog.test.ts:284-286)
 - 'Managed API access requires Premium or higher.' (request-surface.ts:62-66)
 - 'Managed Cloud chat is not available on this plan.' (request-surface.ts:68-70)
 - Card flag kind plan_capability shows no reset time (billing-catalog.ts:869-875,913-921)
@@ -104,7 +104,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Capability table: chat, tools, projects, memory, skills, sync on every Cloud plan; Connectors and Remote Control on Basic and above; AGI Work, Deep Research, image generation, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:343-364)
+- Capability table: chat, tools, projects, memory, skills, connectors and sync on every Cloud plan, Free included; Remote Control, Deep Research and image generation on Basic and above; AGI Work, Cloud API access, Cloud in CLI and VS Code, Slack app, connected apps in published apps on Premium and above; video generation only Ultra and Enterprise; team admin on Team, Team Premium, Enterprise; SSO, SCIM and admin controls on Enterprise only (billing-catalog.ts:346-363)
 - Chat surface gate: web, mobile, desktop and Chrome need managed_chat; CLI and VS Code need developer_surfaces; an API key needs managed_api; an unbound token is refused (free-chat-surface-policy.ts:97-122; request-surface.ts:38-80)
 - Surface is decided from signed token claims, not from a header the caller sets (request-surface.ts:20-36; free-chat-surface-policy.ts:60-95)
 - Server gates found: video generation route, image generation, Remote Control gate, connector capability, API keys, Slack, team admin, SSO and SCIM access, capability handshake (apps/web/app/api/media/video/generate/route.ts:46; apps/web/lib/feature-flags/remote-control-gate.ts:8; apps/web/lib/connectors/connector-capability.ts:5; apps/web/app/api/settings/api-keys/route.ts:23; apps/web/lib/services/capability-handshake-service.ts:51)
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connectors are in state coming_soon, so pricing and plan views label them 'Coming soon' even though Basic and above include them in the table (packages/contracts/types/src/connector-release.ts:14; apps/web/app/pricing/page.tsx:96-110)
+- The connector release state is coming_soon with 17 connectors released one by one, so the pricing comparison says 'For the apps available now' for Connectors rather than included, although every Cloud plan, Free included, has them in the table, and an unreleased connector says 'Coming soon' on every plan (packages/contracts/types/src/connector-release.ts:14-34; apps/web/app/pricing/page.tsx:227-228)
 - Only the Web surface is labelled 'Available now'; desktop, CLI, mobile, VS Code and Chrome are labelled 'Coming soon' in pricing (apps/web/lib/surface-status.ts:6-13)
 - Mobile hides managed_api, developer_surfaces, Slack, connected apps, team and enterprise controls and gates Remote Control and video generation behind app flags set to false (apps/mobile/src/features/settings/plans/index.tsx:35-55; apps/mobile/lib/v1FeatureFlags.ts:16,28)
 
@@ -142,7 +142,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Free: Connectors and Remote Control are locked and the message names Basic, Premium, Max, Ultra or Team
+1. Free: a released connector connects and its tools are offered, up to 25 a turn; Remote Control is locked and the message names Basic, Premium, Max, Ultra, Team or Enterprise
 2. Basic: Deep Research, image generation and Cloud API access are locked; Premium unlocks them
 3. A video generation request on Premium is refused; Ultra succeeds
 4. A CLI Cloud request on Basic returns 403 developer_surface_plan_required; on Premium it passes
@@ -239,7 +239,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `packages/contracts/types/src/__tests__/billing-catalog.test.ts`: Capability tiers: chat tools on Free, images from Premium, video Ultra and Enterprise, Remote Control and connectors paid, plan labels in messages (test titles lines 247-290)
+- `packages/contracts/types/src/__tests__/billing-catalog.test.ts`: Capability tiers: chat tools on Free, images from Premium, video Ultra and Enterprise, Remote Control paid while connectors, skills and memory are on every plan, Free included, plan labels in messages (test titles lines 246-289)
 - `apps/web/lib/free-chat-surface-policy.test.ts`: Surface policy; contents not read
 - `apps/web/app/api/llm/v1/chat/completions/__tests__/auth-gate-free-surfaces.test.ts`: Free surfaces at the gate; contents not read
 - `apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.test.ts`: Gate incl. billing notice header for lapsed plans (lines 298-312)
@@ -248,14 +248,14 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/__tests__/PaywallBottomSheet.test.tsx`: Paywall sheet; contents not read
 - `apps/extension-vscode/src/__tests__/planComparison.test.ts`: VS Code comparison; contents not read
 - `apps/web/features/billing/lib/plan-capability-release.test.ts`: Release-state labels; contents not read
-- `apps/cli/src/plans.rs`: Remote Control and connectors need paid plan; labels exist for every capability (lines 273-285,445-454)
+- `apps/cli/src/plans.rs`: Remote Control needs a paid plan while connectors, skills and memory stay on Free (table lines 173-192, test lines 455-466); labels exist for every capability (lines 194-216)
 
 **Test scenarios**
 
-- **Locked connector message**
+- **Connectors on Free**
   1. Sign in on a Free account
   2. Try to open Connectors
-  - Expected: Locked or labelled coming soon; the message names plans that include it
+  - Expected: A released connector offers Connect and an unreleased one says Coming soon; no plan message is shown
 - **API key on Basic**
   1. Create an API key on a Basic test account if allowed
   2. Call the chat endpoint with it
@@ -288,7 +288,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Connectors are included on paid plans in the table but are 'coming soon' in the release state, so the plan lists disagree with the capability table** Affects: All apps that list connectors. Evidence: packages/contracts/types/src/connector-release.ts:14; packages/contracts/types/src/billing-catalog.ts:343-353. Work needed: Release the connectors or document the label as the intended presentation
+- **Connectors are on every Cloud plan in the table, Free included, but only 17 are released, so the pricing comparison says 'For the apps available now' rather than included** Affects: All apps that list connectors. Evidence: packages/contracts/types/src/connector-release.ts:14-34; packages/contracts/types/src/billing-catalog.ts:351; apps/web/app/pricing/page.tsx:227-228. Work needed: Release the remaining connectors or record that label as the intended presentation
 - **Capabilities such as agi_work, deep_research and memory have no direct server gate found by grep** Affects: Premium-only features if the UI is the only guard. Evidence: grep of canUseBillingPlanCapability under apps/web/app/api and apps/web/lib (24 files; none for these). Work needed: Trace each feature's server route and add a gate test
 - **CLI keeps its own copy of the capability table and labels** Affects: CLI plan view. Evidence: apps/cli/src/plans.rs:91-140; guarded by conformance test at plans.rs:456. Work needed: Generate the Rust table from the TypeScript source
 - **Chrome feature explanations unverified; no plan list in the extension** Affects: Chrome users. Evidence: brief S81.28; apps/extension/src/side_panel.ts:12083. Work needed: Verify and decide design

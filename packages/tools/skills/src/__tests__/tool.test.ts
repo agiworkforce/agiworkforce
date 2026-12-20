@@ -345,6 +345,29 @@ describe('model-facing Skill tool', () => {
       expect(result.content).not.toContain(`references/file-${SKILL_FILE_INVENTORY_LIMIT}.md`);
     });
 
+    it('tags a file a connected server published with that server, as its body is tagged', async () => {
+      const served = {
+        ...skill(),
+        source: 'mcp' as const,
+        filePath: 'crm:skill://crm/documents/SKILL.md',
+      };
+      const result = await executeSkillToolWithFiles(
+        [served],
+        { action: 'read', name: 'documents', path: 'references/frameworks.md' },
+        {},
+        fileAccess(),
+      );
+
+      expect(result.content).toContain('origin="crm:skill://crm/documents/SKILL.md"');
+      const local = await executeSkillToolWithFiles(
+        [skill()],
+        { action: 'read', name: 'documents', path: 'references/frameworks.md' },
+        {},
+        fileAccess(),
+      );
+      expect(local.content).not.toContain(' origin="');
+    });
+
     it('reads a listed file and fences it as untrusted', async () => {
       const result = await executeSkillToolWithFiles(
         [skill()],

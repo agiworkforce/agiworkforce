@@ -557,7 +557,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-08](../../20-features/057-tool-catalog-and-invocation-experience/F057-08-memory-and-scheduled-tasks.md)
 - Detail: Affects: Web, Desktop, Mobile, Chrome. Work needed: Add a test that forget_memory asks under every policy.
-- Evidence: tool-metadata.ts:290-295; tool-metadata.ts:1083-1100
+- Evidence: tool-metadata.ts:378-383; tool-metadata.ts:1364-1385
 
 ## GAP-F057-09-01
 
@@ -566,25 +566,25 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-09](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
 - Detail: Affects: All six apps and the API. Work needed: Release the connector ids or correct the brief and tests.
-- Evidence: connector-release.ts:14-30; user-connector-tools.ts:2537
+- Evidence: connector-release.ts:22-40; user-connector-tools.ts:2738
 
 ## GAP-F057-09-02
 
-**Google Calendar OAuth client is not created.**
+**Google Calendar is seen only on a local web build with an unverified Google OAuth app.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-09](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
-- Detail: Affects: All apps. Work needed: Owner creates the client and sets CONNECTOR_OAUTH_PROVIDERS_JSON.
+- Detail: Affects: All apps. Work needed: Owner completes Google verification; record a production run.
 - Evidence: doc: area brief S57.22 Unfinished
 
 ## GAP-F057-09-03
 
-**Google Calendar and Slack tools have no risk metadata.**
+**Slack tools have no risk metadata, so even reads ask; Google Calendar declares it for every tool but delete_event.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-09](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
-- Detail: Affects: All apps after release. Work needed: Declare per-tool metadata.
-- Evidence: tool-metadata.ts:859-868,876-882
+- Detail: Affects: All apps (Slack once it is released; Google Calendar's delete_event). Work needed: Declare per-tool metadata for Slack.
+- Evidence: tool-metadata.ts:877-891, 1010-1023
 
 ## GAP-F057-09-04
 
@@ -593,7 +593,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F057-09](../../20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md)
 - Detail: Affects: All apps. Work needed: Design and add if wanted.
-- Evidence: tool-metadata.ts:853-858
+- Evidence: tool-metadata.ts:1003-1008
 
 ## GAP-F057-09-PARTLY
 

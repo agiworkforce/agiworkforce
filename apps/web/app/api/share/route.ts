@@ -54,7 +54,10 @@ import {
   type SharedSessionVisibility,
 } from '@/lib/services/org-shared-session-service';
 import { resolveOrgMembershipForOrganization } from '@/lib/services/org-sharing-service';
-import { revokeConversationShares } from '@/lib/services/shared-session-revocation';
+import {
+  LEGAL_HOLD_KEPT_COPY,
+  revokeConversationShares,
+} from '@/lib/services/shared-session-revocation';
 import {
   requireOrganizationPermission,
   SHARE_INTO_WORKSPACE_DENIED_MESSAGE,
@@ -594,12 +597,14 @@ async function recordShareLinkEvents(
   eventType: ShareLinkEvent,
   shareIds: string[],
   conversationId: string | undefined,
+  /** Links a legal hold kept, by id, each recorded in the log of the workspace whose hold kept it. */
+  keptByHold: ReadonlyMap<string, string | null> = new Map(),
 ): Promise<void> {
   await Promise.all(
     shareIds.map((resourceId) =>
       recordAuditEvent({
         userId,
-        organizationId,
+        organizationId: keptByHold.get(resourceId) ?? organizationId,
         eventType,
         request,
         outcome: 'success',
@@ -608,6 +613,7 @@ async function recordShareLinkEvents(
           resourceType: 'share_link',
           resourceId,
           ...(conversationId ? { conversationId } : {}),
+          ...(keptByHold.has(resourceId) ? LEGAL_HOLD_KEPT_COPY : {}),
         },
       }).catch((error) => {
         logger.error({ error, userId }, 'Failed to record share-link audit event');
@@ -952,6 +958,8 @@ type SharedSessionListRow = {
   visibility: string;
   expires_at: string;
   created_at: string;
+  /** Asked of the database clock, which wrote `expires_at` when the link was revoked. */
+  expired: boolean;
 };
 
 async function handleListShares(request: NextRequest) {
@@ -969,7 +977,8 @@ async function handleListShares(request: NextRequest) {
   const db = getNeonDb();
 
   const rows = await db.query<SharedSessionListRow>(
-    `select token, title, model_id, provider, total_messages, visibility, expires_at, created_at
+    `select token, title, model_id, provider, total_messages, visibility, expires_at, created_at,
+            expires_at <= now() as expired
      from shared_sessions
      where owner_id = $1
      ${conversationId ? 'and conversation_id = $2' : ''}
@@ -977,8 +986,6 @@ async function handleListShares(request: NextRequest) {
      limit ${SHARE_LIST_LIMIT + 1}`,
     conversationId ? [userId, conversationId] : [userId],
   );
-
-  const now = Date.now();
 
   const listed: ConversationShareListResponse = {
     complete: rows.length <= SHARE_LIST_LIMIT,
@@ -992,7 +999,7 @@ async function handleListShares(request: NextRequest) {
       visibility: toSharedSessionVisibility(row.visibility) satisfies SharedSessionVisibility,
       createdAt: row.created_at,
       expiresAt: row.expires_at,
-      expired: new Date(row.expires_at).getTime() <= now,
+      expired: row.expired === true,
     })),
     ...(conversationId
       ? {
@@ -1030,6 +1037,11 @@ async function handleRevokeConversationShares(request: NextRequest) {
     'share_link_revoked',
     revoked.map((share) => share.id),
     conversationId,
+    new Map(
+      revoked
+        .filter((share) => share.kept)
+        .map((share) => [share.id, share.legal_hold_organization_id] as const),
+    ),
   );
 
   const answer: ConversationSharesRevoked = { success: true, revoked: revoked.length };

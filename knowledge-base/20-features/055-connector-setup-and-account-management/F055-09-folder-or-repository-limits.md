@@ -108,7 +108,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connectors are in coming_soon state with 13 released ids (packages/contracts/types/src/connector-release.ts:12-27); GitHub and Google Drive are not in that list, so they cannot be newly connected in the current release state.
+- Connectors are in coming_soon state with a selective list of released ids (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34); GitHub is not in that list, so it cannot be newly connected in the current release state. Google Drive is in it.
 
 **Not available**
 
@@ -188,7 +188,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account required; GitHub link needs a verified ownership step. |
 | Permissions | Limited by what the linking GitHub person can see, and by the Google scope ceiling. |
-| Subscription | Repository listing for Code needs a plan that includes managed Code sessions (apps/web/app/api/github/repositories/route.ts:37-38 message). Connectors capability: plan:basic, plan:pro, plan:max, plan:max_15x, plan:team, plan:team_premium, plan:enterprise (billing-catalog.ts:332-351). |
+| Subscription | Repository listing for Code needs a plan that includes managed Code sessions (apps/web/app/api/github/repositories/route.ts:37-38 message). Connectors capability: every cloud plan, Free included (CLOUD_CHAT_TIERS: free, basic, premium, max, ultra, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts:315-324, 351)); not own-key or local-only. |
 | Limits and metering | Catalogue capped at 500 repositories, 20 pages of 100; cached 60 seconds (repositories/route.ts:25-30). |
 | Feature flags | Connector release state coming_soon; GitHub install availability depends on deployment configuration (isGitHubInstallationLinkingAvailable). |
 | Model compatibility | none found in the code |

@@ -61,7 +61,10 @@ describe('the map fence', () => {
     expect(container.querySelector('[data-map-attribution]')?.textContent).toBe(
       'Tiles by Example Maps',
     );
-    expect(container.querySelector('[data-map-link]')).toBeNull();
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('[data-map-link]')];
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Open Springfield in Maps',
+    ]);
     expect(container.textContent).toContain('Springfield');
   });
 

@@ -274,12 +274,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** From the artifact viewer the user can attach the artifact to a chosen project, and it then shows up in that project.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1528 (quoted code not found in the file now); apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1473; apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:358; apps/web/features/projects/services/project-knowledge-upload.ts:33 (quoted code not found in the file now)
-- **Where to find it:** Artifact viewer > click "More artifact actions" > under the group "Save to project" click a project name > look for "In project" under the header (labels found in the code)
+- **Where to find it:** Artifact viewer > click "More artifact actions" > under the heading "Save" click "Save to project: <project name>" > look for "In project" under the header (labels found in the code)
 - **Needs:** a project in the account
 - **Steps:**
   1. Make sure the account has at least one project.
   2. Open an artifact and click "More artifact actions".
-  3. Under "Save to project", click a project name.
+  3. Under "Save", click "Save to project: <project name>".
   4. Look: a bar with "In project" and the project link appears under the header.
   5. Open that project and check the artifact is listed.
 

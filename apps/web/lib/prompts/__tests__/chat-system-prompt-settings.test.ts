@@ -8,6 +8,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/capability-preamble';
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
+  WEB_SETTINGS_FOOTER_LINKS,
   WEB_SETTINGS_NAV_GROUPS,
 } from '@/features/settings/components/web-settings-navigation';
 
@@ -16,6 +17,7 @@ import {
   CHAT_SYSTEM_PROMPT_VERSIONS,
   chatSystemPromptSections,
 } from '../chat-system-prompt';
+import { promptReleaseChannel } from '../prompt-release';
 
 const APPS_DIR = path.resolve(import.meta.dirname, '..', '..', '..', '..');
 const MOBILE_SETTINGS_FILE = path.join(
@@ -70,28 +72,29 @@ function mobileTitles(name: string): readonly string[] {
 type SettingsMenu = 'web' | 'desktop' | 'mobile' | 'chrome';
 
 const SECTION_LABELS: Readonly<Record<string, readonly string[]>> = {
-  settings_help_web: [
-    'Personalization',
-    'General',
-    'Connectors',
-    'Skills',
-    'Plugins',
-    'Capabilities',
-    'Privacy',
-  ],
+  settings_help_web: ['Personalization', 'General', 'Plugins', 'Capabilities', 'Privacy'],
   account_help_web: ['Usage', 'Billing', 'Help'],
-  settings_help_account: ['Personalization', 'General', 'Connectors', 'Privacy'],
+  settings_help_account: ['Personalization', 'General', 'Plugins', 'Privacy'],
   account_help_account: ['Usage', 'Billing', 'Help'],
   settings_help_mobile: ['Memory', 'Personalization', 'Connectors', 'Capabilities', 'Privacy'],
   account_help_mobile: ['Usage', ...mobileTitles('SUBSCRIPTION_SCREEN_TITLE'), 'Help Center'],
 };
 
 /**
+ * Names that were web Settings entries and are now kinds inside Plugins. No
+ * version is asked to name them, and any version that still does is held to
+ * the menu it sends the user to, so a new version naming one fails unless it is
+ * listed in PROMPT_NAMES_WITHOUT_AN_ENTRY.
+ */
+const ENTRIES_REMOVED_FROM_WEB: readonly string[] = ['Connectors', 'Skills'];
+
+/**
  * A label a served version does not name yet, each an open row in
  * audit/registers/known-flaws.md. chat.system@26 is pinned and was published
- * before the phone titled its plan section Plan, and a published version is
- * never rewritten; the gap closes when the pin moves to a version that names
- * both titles, and this entry must go with it.
+ * before the phone titled its plan section Plan, and before connected apps and
+ * skills moved into Plugins; a published version is never rewritten, so each
+ * gap closes when the pin moves to a version that names the label, and its
+ * entry must go with it.
  */
 const KNOWN_GAPS: readonly {
   readonly flaw: string;
@@ -105,7 +108,54 @@ const KNOWN_GAPS: readonly {
     key: 'account_help_mobile',
     label: 'Plan',
   },
+  {
+    flaw: 'WEB-SETTINGS-PROMPT-NAMES-01',
+    version: 26,
+    key: 'settings_help_account',
+    label: 'Plugins',
+  },
 ];
+
+/**
+ * A Settings name a served prompt version still sends people to although the
+ * web rail has no entry of that name: Skills and Connectors are now kinds inside
+ * Plugins. chat.system@38 names Plugins instead and is on internal; the pinned
+ * version is never rewritten, so it stays here, tied to a row in
+ * audit/registers/known-flaws.md, until the pin moves past it. A version that is
+ * not listed is held to the rail, so a served version that still names
+ * Connectors or Skills fails the guard.
+ */
+const PROMPT_NAMES_WITHOUT_AN_ENTRY: readonly {
+  readonly flaw: string;
+  readonly versions: readonly number[];
+  readonly key: string;
+  readonly label: string;
+}[] = [
+  {
+    flaw: 'WEB-SETTINGS-PROMPT-NAMES-01',
+    versions: [26],
+    key: 'settings_help_web',
+    label: 'Connectors',
+  },
+  {
+    flaw: 'WEB-SETTINGS-PROMPT-NAMES-01',
+    versions: [26],
+    key: 'settings_help_web',
+    label: 'Skills',
+  },
+  {
+    flaw: 'WEB-SETTINGS-PROMPT-NAMES-01',
+    versions: [26],
+    key: 'settings_help_account',
+    label: 'Connectors',
+  },
+];
+
+function namesNoEntry(version: number, key: string, label: string): boolean {
+  return PROMPT_NAMES_WITHOUT_AN_ENTRY.some(
+    (gap) => gap.key === key && gap.label === label && gap.versions.includes(version),
+  );
+}
 
 function knownGap(version: number, key: string, label: string): boolean {
   return KNOWN_GAPS.some(
@@ -130,10 +180,14 @@ interface MenuItem {
   readonly label: string;
 }
 
+/** What web Settings lists by name: the rail entries and the Help link under the rail. */
 function navItems(groups: typeof WEB_SETTINGS_NAV_GROUPS): MenuItem[] {
-  return groups.flatMap((group) =>
-    group.items.map((item) => ({ group: group.label, label: item.label })),
-  );
+  return [
+    ...groups.flatMap((group) =>
+      group.items.map((item) => ({ group: group.label, label: item.label })),
+    ),
+    ...WEB_SETTINGS_FOOTER_LINKS.map((link) => ({ group: undefined, label: link.label })),
+  ];
 }
 
 function sourceItems(file: string, pattern: RegExp): MenuItem[] {
@@ -188,12 +242,19 @@ const KNOWN_LABEL: Readonly<Record<SettingsMenu, string>> = {
   chrome: 'Permissions',
 };
 
+const NEWEST_VERSION = Math.max(...CHAT_SYSTEM_PROMPT_VERSIONS.map((entry) => entry.version));
+
+/** The pinned version, any version released to customers, and the newest, which is next to pin. */
 const SERVABLE_VERSIONS = [
   ...new Set([
     CHAT_SYSTEM_PROMPT_PINNED_VERSION,
-    Math.max(...CHAT_SYSTEM_PROMPT_VERSIONS.map((entry) => entry.version)),
+    ...CHAT_SYSTEM_PROMPT_VERSIONS.map((entry) => entry.version).filter((version) => {
+      const channel = promptReleaseChannel('chat.system', version);
+      return channel === 'canary' || channel === 'stable';
+    }),
+    NEWEST_VERSION,
   ]),
-];
+].sort((a, b) => a - b);
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
@@ -204,6 +265,23 @@ function menuNamedBy(surface: PreambleSurface): SettingsMenu {
   const menu = OWN_SETTINGS_MENU[surface];
   if (!menu) throw new Error(`${surface} has no Settings of its own to send the user to`);
   return menu;
+}
+
+/**
+ * The Settings names `key` in `version` sends the user to that `menu` has no
+ * entry for, less the ones PROMPT_NAMES_WITHOUT_AN_ENTRY lists. A version is
+ * held only to the names it uses: one that names Plugins instead of Connectors
+ * is not asked for a Connectors entry.
+ */
+function namesMissingFrom(menu: SettingsMenu, version: number, key: string): string[] {
+  const text = chatSystemPromptSections(version)[key];
+  if (text === undefined) return [];
+  return [...new Set([...(SECTION_LABELS[key] ?? []), ...ENTRIES_REMOVED_FROM_WEB])].filter(
+    (label) =>
+      !namesNoEntry(version, key, label) &&
+      new RegExp(`\\b${escapeRegExp(label)}\\b`, 'u').test(text) &&
+      !MENU_LABELS[menu].includes(label),
+  );
 }
 
 describe('Settings sections the chat system prompt names', () => {
@@ -255,11 +333,59 @@ describe('Settings sections the chat system prompt names', () => {
     (surface) => {
       const guidance = settingsGuidanceFor(surface);
       const menu = menuNamedBy(surface);
-      for (const key of [`settings_help_${guidance}`, `account_help_${guidance}`]) {
-        for (const label of SECTION_LABELS[key] ?? []) {
-          expect(MENU_LABELS[menu], `${surface} is sent to ${label} by ${key}`).toContain(label);
+      for (const version of SERVABLE_VERSIONS) {
+        for (const key of [`settings_help_${guidance}`, `account_help_${guidance}`]) {
+          expect(
+            namesMissingFrom(menu, version, key),
+            `v${version} sends ${surface} users by ${key} to entries ${menu} Settings does not have`,
+          ).toEqual([]);
         }
       }
+    },
+  );
+
+  it('holds a version that is not listed as exempt to the rail: v37 names Connectors and Skills and would fail', () => {
+    expect(namesNoEntry(26, 'settings_help_web', 'Connectors')).toBe(true);
+    expect(namesNoEntry(37, 'settings_help_web', 'Connectors')).toBe(false);
+    expect(namesNoEntry(26, 'settings_help_web', 'Plugins')).toBe(false);
+    expect(MENU_LABELS.web).not.toContain('Connectors');
+    expect(MENU_LABELS.web).not.toContain('Skills');
+    expect(namesMissingFrom('web', 37, 'settings_help_web')).toEqual(['Connectors', 'Skills']);
+    expect(namesMissingFrom('web', 37, 'settings_help_account')).toEqual(['Connectors']);
+    expect(namesMissingFrom('web', 26, 'settings_help_web')).toEqual([]);
+  });
+
+  it('serves a newest version that sends every surface only to entries its Settings has', () => {
+    expect(NEWEST_VERSION).toBeGreaterThanOrEqual(38);
+    expect(PROMPT_NAMES_WITHOUT_AN_ENTRY.some((gap) => gap.versions.includes(NEWEST_VERSION))).toBe(
+      false,
+    );
+    for (const surface of Object.keys(OWN_SETTINGS_MENU) as PreambleSurface[]) {
+      const guidance = settingsGuidanceFor(surface);
+      for (const key of [`settings_help_${guidance}`, `account_help_${guidance}`]) {
+        expect(
+          namesMissingFrom(menuNamedBy(surface), NEWEST_VERSION, key),
+          `${surface} ${key}`,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it.each(
+    PROMPT_NAMES_WITHOUT_AN_ENTRY.flatMap((gap) =>
+      gap.versions.map((version) => ({ ...gap, version })),
+    ),
+  )(
+    '$flaw: v$version still names $label in $key, which web Settings has no entry for',
+    ({ key, label, version }) => {
+      expect(
+        SERVABLE_VERSIONS,
+        `v${version} is no longer served: take it out of the entry for ${label}`,
+      ).toContain(version);
+      expect(chatSystemPromptSections(version)[key]).toMatch(
+        new RegExp(`\\b${escapeRegExp(label)}\\b`, 'u'),
+      );
+      expect(MENU_LABELS.web, `${label} is an entry again: remove this entry`).not.toContain(label);
     },
   );
 

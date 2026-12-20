@@ -710,7 +710,7 @@ function ToolTimeline({
                         >
                           <div className="flex items-center gap-1 mb-0.5">
                             <GitBranch className="w-2.5 h-2.5 text-info-text shrink-0" />
-                            <span className="text-caption text-info-text font-mono">parallel</span>
+                            <span className="text-caption text-info-text">Parallel</span>
                           </div>
                           {group.entries.map((tool, ti) => {
                             const id = stableId(tool, gi * 100 + ti);

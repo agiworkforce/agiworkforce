@@ -15,7 +15,16 @@ function useSonnerTheme(): 'light' | 'dark' | 'system' {
 
 function AppToaster() {
   const sonnerTheme = useSonnerTheme();
-  return <SonnerToaster richColors position="bottom-right" theme={sonnerTheme} />;
+  return (
+    <SonnerToaster
+      richColors
+      position="bottom-right"
+      theme={sonnerTheme}
+      // A modal dialog sets `pointer-events: none` on <body>; without this a
+      // toast shown over a dialog cannot be closed or acted on.
+      toastOptions={{ className: 'pointer-events-auto' }}
+    />
+  );
 }
 
 export default function NormalApplication() {

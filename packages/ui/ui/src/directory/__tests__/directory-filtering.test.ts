@@ -45,6 +45,27 @@ describe('matchesDirectorySearch', () => {
     expect(matchesDirectorySearch(alpha, 'docs')).toBe(false);
   });
 
+  it('matches the entry id too, so a skill shown by its title is still found by its command name', () => {
+    const titled = entry({
+      id: 'ab-testing',
+      name: 'A/B testing',
+      description: 'Plan an experiment.',
+    });
+    expect(matchesDirectorySearch(titled, 'ab-testing')).toBe(true);
+    expect(matchesDirectorySearch(titled, 'a/b')).toBe(true);
+    expect(matchesDirectorySearch(titled, 'seo')).toBe(false);
+  });
+
+  it('matches search text the card does not show', () => {
+    const skill = entry({
+      id: 'cold-email',
+      name: 'Cold email',
+      searchText: 'Outbound prospecting sequences.',
+    });
+    expect(matchesDirectorySearch(skill, 'prospecting')).toBe(true);
+    expect(matchesDirectorySearch(skill, 'invoice')).toBe(false);
+  });
+
   it('treats a blank query as a match', () => {
     expect(matchesDirectorySearch(gamma, '   ')).toBe(true);
   });

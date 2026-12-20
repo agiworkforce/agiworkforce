@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { ACCOUNT_DENIAL_REASONS } from './account-standing';
+
 export const DEVICE_AUTHORIZATION_CODE_PATH = '/api/auth/device/code';
 export const DEVICE_AUTHORIZATION_TOKEN_PATH = '/api/auth/device/token';
 export const DEVICE_AUTHORIZATION_REFRESH_PATH = '/api/auth/device/refresh';
@@ -61,6 +63,7 @@ export const DeviceTokenErrorSchema = z.discriminatedUnion('error', [
   z.object({
     error: z.literal('account_unavailable'),
     error_description: z.string(),
+    reason: z.enum(ACCOUNT_DENIAL_REASONS).optional(),
     recovery_url: z.string().url().optional(),
   }),
   z.object({

@@ -177,11 +177,11 @@
   "note": "The app control offers Small, Default and Large only; the 200% OS text setting is not part of this control.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Set Chat text size to Large.",
    "Look at the chat text and check it grows without being cut off, compared with Expected."
   ],
-  "where": "Settings > Appearance > Chat text size"
+  "where": "Settings > General > Appearance > Chat text size"
  },
  "S11.13": {
   "labels": [],
@@ -209,11 +209,11 @@
   "note": "The OS setting also applies through System, per the code comment.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Under Motion, choose Reduced.",
    "Send a chat message and watch the reply animations and any looping indicators, compared with Expected."
   ],
-  "where": "Settings > Appearance > Motion > Reduced"
+  "where": "Settings > General > Appearance > Motion > Reduced"
  },
  "S11.15": {
   "labels": [

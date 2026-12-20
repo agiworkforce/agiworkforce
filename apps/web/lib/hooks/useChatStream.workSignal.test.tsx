@@ -19,6 +19,7 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 }));
 
 import { useChatStream } from './useChatStream';
+import { CONNECTOR_OFFER_HEADER } from '@agiworkforce/cloud-contracts';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import {
   WORK_MODE_DELTA_KEY,
@@ -216,5 +217,34 @@ describe('useChatStream, the server deciding chat or Work', () => {
 
     expect(completionBody()['work_mode']).toBe('agiwork');
     expect(useChatStore.getState().workModeByConversation['conv-1']).toBe('agiwork');
+  });
+});
+
+describe('useChatStream, the server offering to connect an app', () => {
+  it('keeps the offered apps on the reply so the card survives a reload', async () => {
+    const offer = [{ id: 'notion', state: 'connect' }];
+    installFetch([contentDelta('Notion is not connected yet.')], {
+      [CONNECTOR_OFFER_HEADER]: JSON.stringify(offer),
+    });
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('use my Notion workspace');
+    });
+
+    expect(assistantMessage()?.metadata?.connectorOffer).toEqual(offer);
+  });
+
+  it('ignores a malformed offer header', async () => {
+    installFetch([contentDelta('Hello')], {
+      [CONNECTOR_OFFER_HEADER]: JSON.stringify([{ id: 'notion', state: 'send' }]),
+    });
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('hi');
+    });
+
+    expect(assistantMessage()?.metadata?.connectorOffer).toBeUndefined();
   });
 });

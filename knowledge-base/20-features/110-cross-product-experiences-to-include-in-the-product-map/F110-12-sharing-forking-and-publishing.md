@@ -94,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Fork errors: 'This shared conversation has expired.', 'This shared conversation could not be found.', 'The shared messages could not be copied, so no new conversation was kept.' (ContinueSharedSession.tsx:147-155, 201-212, 217-221).
+- Fork errors: 'This shared conversation could not be found.' (for an expired, revoked or missing link alike) and 'The shared messages could not be copied, so no new conversation was kept.' (apps/web/app/chat/from-share/[token]/ContinueSharedSession.tsx).
 - Copy errors: 'A chat was created, but saving this copy could not be confirmed...' (PublishedArtifactView.tsx:187-196).
 - History errors: 'Failed to load the publish history' and the unconfirmed put-live message (PublishedArtifactsSection.tsx:375-380, 425-430).
 - Audit event share_link_updated with status version_restored (versions/[version]/route.ts:110-118).
@@ -153,7 +153,7 @@ From reading the code. Not a test result.
 3. 'Put live' on version N makes the public page show version N's content and adds a new version; the older versions remain.
 4. Unpublish asks for confirmation, then the link stops working.
 5. A signed-out viewer pressing 'Save a copy to my chats' is sent to sign in; a signed-in viewer ends in a new chat containing the artifact.
-6. Opening /chat/from-share/<token> signed in creates a new conversation with the shared messages; an expired share shows 'This shared conversation has expired.'
+6. Opening /chat/from-share/<token> signed in creates a new conversation with the shared messages; an expired, revoked or missing share shows 'This shared conversation could not be found.'
 7. Sharing a project with the organization as read-only is visible to members; 'Stop sharing' removes it.
 8. An artifact that uses connected apps cannot be published at 'Anyone with the link' and shows the public-share message.
 

@@ -18,9 +18,9 @@ use crate::errors::CliError;
 #[allow(dead_code)]
 #[derive(Default)]
 pub enum FallbackOn {
-    /// Only rotate on rate-limit responses. Default.
+    /// Only rotate on rate-limit responses.
     RateLimit,
-    /// Rotate on rate-limit + network + server errors.
+    /// Rotate on rate-limit + network + server errors. Default.
     #[default]
     Transient,
     /// Rotate on every error. Use sparingly, masks bugs.
@@ -101,6 +101,11 @@ impl FallbackChain {
 
     /// Whether the supplied error should trigger rotation.
     pub fn should_rotate(&self, err: &CliError) -> bool {
+        // A refused account is refused on every managed model, so the next one
+        // in the chain meets the same refusal; the turn stops and says why.
+        if matches!(err, CliError::AccountUnavailable(_)) {
+            return false;
+        }
         match self.on {
             FallbackOn::Any => true,
             FallbackOn::RateLimit => matches!(err, CliError::RateLimited { .. }),

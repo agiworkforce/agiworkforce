@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web (and Desktop, which shows the hosted web chat per AGENTS.md section 5): the header bar of every fenced code block in an assistant message. Label text comes from the fence (packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx:178).
-- Web theme choice: Settings, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).
+- Web theme choice: Settings, General, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).
 - Mobile: header row of the code card, language name in lower case or 'Plain text' (apps/mobile/src/features/chat/components/CodeCard.tsx:385).
 - CLI: header line '┌─ <language> ─' above the block, '┌─ code ─' when no language (apps/cli/src/tui/markdown_renderer.rs:185-193).
 - Chrome side panel: small bar above the block with the language and a copy button (apps/extension/src/features/side-panel/markdown.ts:314-347).
@@ -83,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. Ask a question whose answer has code.
 2. While the reply streams, the last open block shows plain uncoloured text on web.
 3. When the closing fence arrives, the block is coloured (web).
-4. Optional: open Settings, Appearance, and pick another code theme; blocks recolour.
+4. Optional: open Settings, General, Appearance, and pick another code theme; blocks recolour.
 
 **What the person sees and gets**
 
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Ask for a block with no language word, on web, mobile and CLI.
   - Expected: 'text', 'Plain text' and 'code' labels respectively; no colours.
 - **Theme switch**
-  1. Open web Settings, Appearance.
+  1. Open web Settings, General, Appearance.
   2. Choose Catppuccin.
   3. Return to a chat with code.
   - Expected: Block colours change without reload; reload keeps the choice.

@@ -190,7 +190,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Authenticated owner required (tool-loop.ts:2565-2567). |
 | Permissions | None found beyond the account. |
-| Subscription | Restricted Free chat has office creation off (free-quota.ts:126). Whether code execution entitlement also gates the sandbox on paid plans: not read for web; mobile requires it (chatExecutionStore.ts:3273-3277). |
+| Subscription | The provider-funded free chat (a free-quota model, not the Free plan) has office creation off (packages/contracts/cloud-contracts/src/free-quota.ts:194); the Free plan itself makes office files (D-2026-12-07-04). Whether code execution entitlement also gates the sandbox on paid plans: not read for web; mobile requires it (chatExecutionStore.ts:3273-3277). |
 | Limits and metering | Sandbox compute metering exists in compute-metering.ts but its link to this path is unconfirmed. Function allowlist is the main limit. |
 | Feature flags | Mobile code-execution flag (chatExecutionStore.ts:3273). |
 | Model compatibility | A model that can write the formulas through a tool call. |

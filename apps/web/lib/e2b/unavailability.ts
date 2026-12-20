@@ -12,6 +12,7 @@ export const E2B_UNAVAILABLE_CAUSES = [
   'policy',
   'over-quota',
   'provider-error',
+  'sandbox-ended',
 ] as const;
 
 export type E2BUnavailableCause = (typeof E2B_UNAVAILABLE_CAUSES)[number];
@@ -29,6 +30,10 @@ const CAUSE_SENTENCE: Record<E2BUnavailableCause, string> = {
   // cause, so the sentence says whose problem it is before anything else.
   'provider-error':
     'the sandbox service could not start a sandbox; this is not a limit on this account',
+  // Only a Code session meets this: its sandbox held the clone, so an empty one
+  // in its place would only look like the session still worked.
+  'sandbox-ended':
+    'the sandbox this session ran in has ended and its files are gone; a new session starts a fresh one',
 };
 
 export const GENERIC_CODE_EXECUTION_UNAVAILABLE = 'Code execution is unavailable for this request.';

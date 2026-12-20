@@ -325,6 +325,41 @@
       "file": "apps/web/app/api/user/export/route.ts",
       "migration": 475,
       "reason": "the data export names mobile_push_session_lifetimes as withheld session state and reads nothing from it; migration 0475 is applied before the web build that carries this export reaches production (deploy order: migration, web, phone)"
+    },
+    {
+      "file": "apps/web/lib/connectors/mcp-background-tasks.ts",
+      "migration": 486,
+      "reason": "the background task service records, polls, cancels and delivers tasks in mcp_background_tasks; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
+    },
+    {
+      "file": "apps/web/lib/connectors/mcp-background-task-recovery.ts",
+      "migration": 486,
+      "reason": "the queue-drain recovery sweep reads overdue running tasks from mcp_background_tasks and prunes finished ones; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 486,
+      "reason": "account erasure deletes the account's mcp_background_tasks rows, and fails closed with nothing deleted while the table is missing; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
+    },
+    {
+      "file": "apps/web/lib/server/organization-erasure.ts",
+      "migration": 486,
+      "reason": "workspace erasure deletes the workspace's mcp_background_tasks rows, and reports the erasure incomplete while the table is missing; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 486,
+      "reason": "the deletion manifest names mcp_background_tasks with its erasure and its retention prune; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
+    },
+    {
+      "file": "apps/web/lib/server/workspace-scope/switch-surfaces.ts",
+      "migration": 486,
+      "reason": "names mcp_background_tasks among the connectors surface tables for the workspace switch classification tests and runs no query against it; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 486,
+      "reason": "the account export reads the person's mcp_background_tasks rows; while the table is missing that one section is reported unavailable and the export is marked partial, with every other section unaffected; migration 0486 is applied to production before the web build that carries it deploys; see docs/specs/mcp-runtime-upgrade/README.md, Limitations (wave 1), Release order"
     }
   ]
 }

@@ -47,7 +47,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Icon-only buttons exist in shipped UI and each carries an accessible name (aria-label or equivalent).
 - **Code:** done. Evidence present: packages/ui/ui/src/primitives/Button.tsx:28; apps/web/features/chat/components/messages/MessageBubble.tsx:3713; apps/web/features/chat/components/messages/MessageBubble.tsx:3733
-- **Where to find it:** Chat > hover your sent message > icon button Retry this message (labels found in the code)
+- **Where to find it:** Chat > hover your sent message > icon button Retry this message (some labels not found in the code; trust the screen)
 - **Needs:** a chat with a sent message
 - **Steps:**
   1. Open a chat and hover over a message you sent.
@@ -134,7 +134,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Checkboxes (independent on/off choices in a list, with checked state exposed) are used in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/chat/components/dialogs/EnhancedExportDialog.tsx:237; apps/web/features/chat/components/dialogs/EnhancedExportDialog.tsx:239
-- **Where to find it:** Chat title menu > Export (opens Export Chat History) > Include metadata checkbox (labels found in the code)
+- **Where to find it:** Chat title menu > Export (opens Export Chat History) > Include metadata checkbox (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open a chat and open its title menu.
   2. Choose Export.
@@ -180,7 +180,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A single-select menu (choose one value from a list) is used in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx:561; apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx:563
-- **Where to find it:** Global search dialog > Message Type (labels found in the code)
+- **Where to find it:** Global search dialog > Message Type (path not confirmed in the code; trust the screen)
 - **Needs:** some conversations to search
 - **Steps:**
   1. Open global search from the app.
@@ -217,7 +217,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A numeric stepper (number field with increment/decrement) is used in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:346; apps/web/features/schedules/components/ScheduleForm.tsx:352
-- **Where to find it:** Schedules > new schedule form > Repeat Every field (labels found in the code)
+- **Where to find it:** Schedules > new schedule form > Repeat Every field (path not confirmed in the code; trust the screen)
 - **Needs:** a Free or paid account with Schedules
 - **Steps:**
   1. Open the Schedules page and start a new schedule.
@@ -252,7 +252,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A time picker (native or custom time control) is used where a time is entered in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:391; apps/web/features/schedules/components/ScheduleForm.tsx:394
-- **Where to find it:** Schedules > new schedule form > Local Time field (labels found in the code)
+- **Where to find it:** Schedules > new schedule form > Local Time field (path not confirmed in the code; trust the screen)
 - **Needs:** a schedule form that shows Local Time
 - **Steps:**
   1. Open the new schedule form and choose a daily, weekly or monthly repeat.
@@ -264,7 +264,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A time zone picker (searchable list of zones, defaulting to the device zone) is used where schedules take a zone.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:64; apps/web/features/schedules/components/ScheduleForm.tsx:122; apps/web/features/schedules/components/ScheduleForm.tsx:514; apps/web/features/schedules/components/ScheduleForm.tsx:523; apps/web/features/schedules/lib/schedule-form.ts:77
-- **Where to find it:** Schedules > new schedule form > Time Zone field (labels found in the code)
+- **Where to find it:** Schedules > new schedule form > Time Zone field (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open the new schedule form.
   2. Click the Time Zone field and type a city or region.
@@ -275,9 +275,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A colour picker (swatches or a colour input) is used where the user chooses a colour.
 - **Code:** done. Evidence present: apps/web/app/chat/projects/[id]/page.tsx:891; apps/web/app/chat/projects/[id]/page.tsx:893
-- **Where to find it:** Settings > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog) (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog) (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Scroll to the Themes heading and click Create Theme.
   3. In Create Custom Theme, click the small colour square next to Background.
   4. Look for a colour chooser that opens and changes the swatch and the hex text beside it.

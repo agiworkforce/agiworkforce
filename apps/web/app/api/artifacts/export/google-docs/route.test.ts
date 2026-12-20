@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
 }));
 
+const memberPolicy = vi.hoisted(() => ({ assert: vi.fn(async (): Promise<void> => undefined) }));
+vi.mock('@/lib/connectors/member-connector-policy', () => ({
+  assertMemberConnectorAllowed: memberPolicy.assert,
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: async () => null }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: async () => null }));

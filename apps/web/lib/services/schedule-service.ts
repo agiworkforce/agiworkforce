@@ -38,6 +38,9 @@ import {
   microusdFromCredits,
 } from '@agiworkforce/types';
 import { scheduleSweepIntervalMs } from '@/lib/schedules/schedule-sweep-cadence';
+import type { AutoFallbackRoute } from '@agiworkforce/routing';
+import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
+import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   createClaimedUserScopedDb,
@@ -76,6 +79,7 @@ import { enqueueJob } from '@/lib/jobs/job-service';
 import { buildPage, keysetSql, type KeysetCursor } from '@/lib/identity/pagination';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { executeScheduledAgent } from './scheduled-agent-executor';
+import { scheduleHoldsPlanPlaceSql } from './schedule-service-plan-allowance';
 import { loadAgentTurnConfig } from '@/lib/agents/agent-turn-config';
 import { postAgentThreadCard } from '@/lib/agents/agent-thread-cards';
 import { runWithinScheduleRun } from '@/lib/schedules/schedule-run-scope';
@@ -221,6 +225,21 @@ export interface ScheduledRunRoute {
   providerModelId: string;
   modelKey: string;
   routeId: string;
+  /**
+   * The routes admission ranked behind this one and the account rules and
+   * switches it admitted them under, for the run it was admitted for. A
+   * checkpoint never stores it: a stale policy must not admit a hop days later,
+   * so a run resumed from an approval continues on its stored route alone.
+   */
+  failover?: ScheduledRunFailover;
+}
+
+export interface ScheduledRunFailover {
+  routes: readonly AutoFallbackRoute[];
+  policy: ManagedCloudPolicySnapshot;
+  harnessId: string;
+  /** What was switched off for this account when the run was admitted. */
+  switchedOff?: InferenceSwitchedOff;
 }
 
 export type ScheduledRunApprovalCheckpoint = Pick<
@@ -260,6 +279,7 @@ export interface ScheduledExecutionResult {
 const SCHEDULED_EXECUTION_REFUSAL_REASONS = [
   'managed_compute_access_denied',
   'secret_handling_blocked',
+  'plan_schedule_limit',
 ] as const;
 
 export type ScheduledExecutionRefusalReason = (typeof SCHEDULED_EXECUTION_REFUSAL_REASONS)[number];
@@ -943,10 +963,8 @@ export async function lockScheduleAllowance(db: DatabaseAdapter, userId: string)
 }
 
 /**
- * `active` counts the schedules that hold a place in the plan: the ones that
- * will run. A run that stopped to wait for approval keeps its place, because
- * approving it turns the schedule back on without asking the plan. Completed,
- * expired and paused schedules hold none
+ * `active` counts the schedules that hold a place in the plan, by
+ * `scheduleHoldsPlanPlaceSql`, the predicate the run-time check shares
  * (WEB-INACTIVE-SCHEDULES-COUNT-TOWARD-CAP-01). `stored` counts every schedule
  * that is not finished, for MAX_STORED_SCHEDULES_PER_USER.
  */
@@ -956,10 +974,7 @@ async function scheduleCounts(
   exceptTaskId: string | null,
 ): Promise<{ active: number; stored: number }> {
   const [row] = await db.query<{ count: string; stored: string }>(
-    `select count(*) filter (
-              where status = 'active'
-                 or (status = 'paused' and paused_reason = 'approval_required')
-            )::text as count,
+    `select count(*) filter (where ${scheduleHoldsPlanPlaceSql()})::text as count,
             count(*) filter (where status not in ('completed', 'expired'))::text as stored
        from scheduled_tasks
       where user_id = $1
@@ -2480,6 +2495,24 @@ async function auditMissedExecution(
   });
 }
 
+/**
+ * A schedule past the plan's allowance stops coming due. No pause reason is
+ * stored, because the run it refused carries the plan's answer and turning the
+ * schedule back on asks the allowance again.
+ */
+async function pauseOverPlanAllowance(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+): Promise<void> {
+  await db.execute(
+    `update scheduled_tasks
+        set status = 'paused', is_enabled = false, next_execution_at = null,
+            paused_reason = null, updated_at = now()
+      where id = $1 and user_id = $2 and status = 'active'`,
+    [claim.task.id, claim.task.userId],
+  );
+}
+
 async function pauseForCreditCap(db: DatabaseAdapter, claim: ClaimedScheduleRun): Promise<void> {
   await db.execute(
     `update scheduled_tasks
@@ -2696,6 +2729,10 @@ async function runClaimedSchedule(
         },
         now(),
       );
+    }
+    if (executed.cancellation?.reason === 'plan_schedule_limit') {
+      await pauseOverPlanAllowance(db, claim);
+      await releaseExecutionSlot(db, claim);
     }
     const result =
       missedExecution || conditionCheck

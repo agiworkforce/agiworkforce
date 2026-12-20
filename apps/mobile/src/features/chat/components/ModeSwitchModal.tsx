@@ -3,7 +3,7 @@ import { Modal, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { useThemeColors, dialogPadding } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { radii, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 export type AppMode = 'chat' | 'agent' | 'voice' | 'cloud' | 'local';
@@ -78,7 +78,7 @@ export function ModeSwitchModal({
           style={{
             ...contentColumn('form'),
             maxHeight: '86%',
-            borderRadius: 24,
+            borderRadius: radii['2xl'],
             borderWidth: 1,
             borderColor: colors.border,
             backgroundColor: colors.surfaceBase,

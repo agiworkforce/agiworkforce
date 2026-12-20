@@ -248,7 +248,7 @@ export function LocalByokHandoffDialog({
                         <div className="mt-2 break-all text-xs text-muted-foreground">
                           {finding.location}
                         </div>
-                        <pre className="mt-2 max-h-20 overflow-auto whitespace-pre-wrap break-words rounded-compact bg-black/30 p-2 text-xs">
+                        <pre className="mt-2 max-h-20 overflow-auto whitespace-pre-wrap break-words rounded-compact bg-muted p-2 text-xs">
                           {finding.redactedPreview}
                         </pre>
                       </div>
@@ -278,7 +278,7 @@ export function LocalByokHandoffDialog({
                     </span>
                   )}
                 </div>
-                <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-black/30 p-3 font-mono text-xs leading-relaxed">
+                <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border/60 bg-muted p-3 font-mono text-xs leading-relaxed">
                   {isBuilding
                     ? `Building redacted ${targetLabel} preview...`
                     : preview?.redactedPayload}

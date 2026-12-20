@@ -14,7 +14,7 @@ import {
 import { Header } from '@shared/components/layout/Header';
 import { SuccessState } from '@shared/components/SuccessState';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Eyebrow, Prose, Stack } from '@/features/marketing/components/system';
+import { Prose, Stack } from '@/features/marketing/components/system';
 import { webEntryHref, webSignInHref } from '@/features/marketing/components/system/nav';
 import { useCurrentUser } from '@/lib/identity/client';
 import {
@@ -153,7 +153,6 @@ function SlackLinkForm() {
       <section aria-labelledby="slack-link-title" style={cardStyle}>
         <Stack gap="loose">
           <div>
-            <Eyebrow>Slack</Eyebrow>
             <h1 className="agi-ds-h1" id="slack-link-title">
               Slack was not connected
             </h1>
@@ -179,7 +178,6 @@ function SlackLinkForm() {
     >
       <Stack gap="loose">
         <div>
-          <Eyebrow>Slack</Eyebrow>
           <h1 className="agi-ds-h1" id="slack-link-title">
             Connect Slack to AGI
           </h1>

@@ -609,9 +609,12 @@ function bindingResetAt(
       resetAt: toIsoTimestamp(snapshot.account_period_end),
     },
   ];
+  // Every spent window must reopen before a send is admitted, so the wait is
+  // the latest of their resets even when a shorter one is overspent by more.
+  // With none spent, the tightest window (or windows) is the one that binds.
+  const spent = windows.filter((window) => window.remaining <= 0);
   const least = Math.min(...windows.map((window) => window.remaining));
-  return windows
-    .filter((window) => window.remaining === least)
+  return (spent.length > 0 ? spent : windows.filter((window) => window.remaining === least))
     .map((window) => window.resetAt)
     .filter((reset): reset is string => reset !== null)
     .reduce<string | null>(

@@ -185,7 +185,6 @@ export default function CustomersPage() {
           id="agi-customers-title"
           eyebrow="Customers"
           title="Only written permission puts a name on this page."
-          em="puts a name on this page."
           lede={`Nobody has given us that permission yet, so there are no logos here, no testimonials, and no anonymised "a leading bank". What stands in their place is three situations built entirely out of what the CLI does in the repository, with the part AGI declines to do written next to the part it does. ${CLI_AVAILABILITY_NOTE}`}
           ctas={[
             { href: WEB_ENTRY_HREF, label: 'Try chat' },
@@ -202,15 +201,14 @@ export default function CustomersPage() {
 
         <Section id="scenarios" labelledBy="agi-customers-scenarios-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Worked scenarios</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-customers-scenarios-title">
                 Example workflows
               </h2>
               <Prose>
                 {`None of these is a customer. Each is a configuration we have built, named down to the command that proves it: the surface it runs on, the mechanics underneath, the plan limit it meets, and the work it hands back to you. All three run on the CLI. ${CLI_AVAILABILITY_NOTE} The link under each scenario goes to the page that describes the behaviour in full.`}
               </Prose>
-            </div>
+            </Stack>
 
             {SCENARIOS.map((scenario) => (
               <Stack gap="base" key={scenario.title}>
@@ -236,7 +234,6 @@ export default function CustomersPage() {
 
         <Section id="names-policy" labelledBy="agi-customers-policy-title" rule ground="2">
           <Stack gap="loose">
-            <Eyebrow>Our policy on names</Eyebrow>
             <h2 className="agi-ds-h2" id="agi-customers-policy-title">
               A name appears here only after someone has put it in writing.
             </h2>
@@ -251,8 +248,7 @@ export default function CustomersPage() {
 
         <Section id="customers-close" labelledBy="agi-customers-close-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Permission</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-customers-close-title">
                 We will ask you before your name ever appears here.
               </h2>
@@ -260,7 +256,7 @@ export default function CustomersPage() {
                 {`Chat is ${SURFACE_STATUS.web.toLowerCase()}. ${CLI_AVAILABILITY_NOTE} The download page shows what is published. If AGI earns a place in how you work and you are willing to say so in writing, this page will finally carry something other than worked examples.`}
               </Prose>
               <Prose size="sm">Nothing on this page is a customer reference.</Prose>
-            </div>
+            </Stack>
             <ButtonRow>
               <Button href={contactMailto(REFERENCE_PERMISSION_SUBJECT)}>
                 Tell us we can use your name

@@ -88,7 +88,7 @@ export class ModelMetricsPanel {
 
     const panel = vscode.window.createWebviewPanel(
       ModelMetricsPanel.viewType,
-      'Model Performance Dashboard',
+      'Model performance',
       vscode.ViewColumn.One,
       { enableScripts: true, retainContextWhenHidden: false },
     );
@@ -160,7 +160,7 @@ export class ModelMetricsPanel {
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Model Performance Dashboard</title>
+  <title>Model performance</title>
   <style nonce="${nonce}">
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -179,7 +179,6 @@ export class ModelMetricsPanel {
       border: none;
       border-radius: 4px;
       cursor: pointer;
-      font-size: 12px;
     }
     .actions button:hover { background: var(--vscode-button-hoverBackground); }
     .actions button.secondary {
@@ -189,20 +188,20 @@ export class ModelMetricsPanel {
     .actions button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--vscode-panel-border); }
-    th { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--vscode-descriptionForeground); }
-    td { font-family: var(--vscode-editor-font-family, monospace); font-size: 12px; }
+    th { font-weight: 600; color: var(--vscode-descriptionForeground); }
+    td { font-family: var(--vscode-editor-font-family, monospace); }
     tr:hover { background: var(--vscode-list-hoverBackground); }
   </style>
 </head>
 <body>
-  <h1>Model Performance Dashboard</h1>
+  <h1>Model performance</h1>
   <div class="actions">
     <button id="refreshBtn">Refresh</button>
-    <button id="resetBtn" class="secondary">Reset Metrics</button>
+    <button id="resetBtn" class="secondary">Reset metrics</button>
   </div>
   <table>
     <thead>
-      <tr><th>Model</th><th>Requests</th><th>Avg Latency</th></tr>
+      <tr><th>Model</th><th>Requests</th><th>Average latency</th></tr>
     </thead>
     <tbody>${rows}</tbody>
   </table>
