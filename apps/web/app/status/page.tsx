@@ -532,7 +532,7 @@ export default async function StatusPage() {
                 {
                   label: 'Notification',
                   value:
-                    'For a confirmed security incident involving customer personal data, we will notify affected account holders by email at the address on the account, and will do so without undue delay once we have confirmed scope. Where a data protection regulator requires notification, we will meet that obligation.',
+                    'For a confirmed security incident involving customer personal data, we will tell affected account holders without undue delay once we have confirmed scope, in an in-product message and at a dated public address, with direct email only where we hold the address and a person sends it by hand. Neither that in-product notice nor that public page exists as a built feature today; they would be put up during the incident. Where a data protection regulator requires notification, we will meet that obligation.',
                 },
                 {
                   label: 'On-call',

@@ -61,6 +61,7 @@ import trust_2026_10_08 from './trust/2026-10-08.json';
 import trust_2026_10_18 from './trust/2026-10-18.json';
 import trust_2026_11_10 from './trust/2026-11-10.json';
 import trust_2026_11_13 from './trust/2026-11-13.json';
+import trust_2026_11_21 from './trust/2026-11-21.json';
 import euRepresentative_2026_08_05 from './euRepresentative/2026-08-05.json';
 import mobile_2026_08_13 from './mobile/2026-08-13.json';
 import mobile_2026_09_21 from './mobile/2026-09-21.json';
@@ -76,6 +77,7 @@ import indiaPrivacy_2026_11_10 from './indiaPrivacy/2026-11-10.json';
 import indiaPrivacy_2026_11_11 from './indiaPrivacy/2026-11-11.json';
 import indiaPrivacy_2026_11_13 from './indiaPrivacy/2026-11-13.json';
 import indiaPrivacy_2026_11_21 from './indiaPrivacy/2026-11-21.json';
+import indiaPrivacy_2026_12_04 from './indiaPrivacy/2026-12-04.json';
 import dataRights_2026_08_13 from './dataRights/2026-08-13.json';
 import dataRights_2026_10_08 from './dataRights/2026-10-08.json';
 import dataRights_2026_11_11 from './dataRights/2026-11-11.json';
@@ -182,6 +184,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-10-18': trust_2026_10_18,
     '2026-11-10': trust_2026_11_10,
     '2026-11-13': trust_2026_11_13,
+    '2026-11-21': trust_2026_11_21,
   },
   euRepresentative: {
     '2026-08-05': euRepresentative_2026_08_05,
@@ -207,6 +210,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-11': indiaPrivacy_2026_11_11,
     '2026-11-13': indiaPrivacy_2026_11_13,
     '2026-11-21': indiaPrivacy_2026_11_21,
+    '2026-12-04': indiaPrivacy_2026_12_04,
   },
   dataRights: {
     '2026-08-13': dataRights_2026_08_13,

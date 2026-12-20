@@ -514,13 +514,19 @@
     "trust": {
       "route": "/trust",
       "slug": "trust",
-      "current": "2026-11-21",
+      "current": "2026-12-19",
       "versions": [
+        {
+          "date": "2026-12-19",
+          "summary": "Records the review of thirty-one rows and corrects seven; the other eight rows were not re-checked and keep their earlier review dates. Incident handling says the severity ladder is on /status and that no postmortem has been published. Security mechanisms names the five subjects docs/security/security.md covers. DPDP consent says one-click withdrawal is for consent held against an account, and consent given without one is withdrawn by a request. DPDP data residency says the primary database and sign-in service are in the United States and points to /subprocessors for the regions of the other providers, several of them Global edge. Database row-level isolation says the count reads only the four connection helpers a route file names, so a route that reaches the database through a shared helper or another helper is missed. Rate limiting says about half of all limits fail open and an operator setting can open the rest. Release signing says the app in each disk image is signed and each image is notarized, and that /download offers no Windows installer.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "Corrects the DPDP parental consent row, with no review of the rest of the page. AGI is now for adults only, so parental consent is not sought; the row says how the age is checked, that the server keeps only the decision, and that the remaining gap is that the age is self-declared and not verified.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-13",
@@ -663,13 +669,19 @@
     "indiaPrivacy": {
       "route": "/privacy/india",
       "slug": "privacy-india",
-      "current": "2026-12-04",
+      "current": "2026-12-19",
       "versions": [
+        {
+          "date": "2026-12-19",
+          "summary": "We correct three statements. Sections 00 and 06 said your data is hosted, processed and stored in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer data residency in India. Section 10 said the breach procedure has been rehearsed; it is written down and runs against a 72-hour clock, but it has not yet been rehearsed.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",
