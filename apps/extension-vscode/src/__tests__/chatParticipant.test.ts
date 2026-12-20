@@ -504,6 +504,12 @@ describe('chat participant approval lifecycle', () => {
     await response;
 
     expect(stream.markdown).toHaveBeenCalledWith('\n\nThis project is a task list.');
+    // The session's real boundary closes the reply, after the answer, where
+    // VS Code does not fold it into the collapsed steps.
+    const streamed = vi.mocked(stream.markdown).mock.calls.map(([text]) => String(text));
+    expect(streamed.at(-1)).toBe(
+      '\n\n*Auto · Your Anthropic key. Prompts go straight to Anthropic.*',
+    );
   });
 
   it('renders update_plan events as a native Chat checklist', async () => {

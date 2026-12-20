@@ -22,12 +22,44 @@ import { type LocalRuntimePool } from '../integrations/localRuntimePool';
 import { resolveTierSync } from '../integrations/tierResolver';
 import { type DiffDecorationProvider } from './diffDecorationProvider';
 
-const PANEL_TITLE_PATTERN = new RegExp(`^${PRODUCT_NAMES.chat}(?: (\\d+))?$`, 'u');
+// Editor chats carried the web app's name before VSCODE-EDITOR-TAB-NAME-01; a tab VS Code saved
+// under that name still restores, renamed, with the conversation it showed.
+const LEGACY_PANEL_NAME = PRODUCT_NAMES.chat;
+const PANEL_TITLE_PATTERN = new RegExp(
+  `^(?:${[PRODUCT_NAMES.code, LEGACY_PANEL_NAME].map(escapeForPattern).join('|')})(?: (\\d+))?$`,
+  'u',
+);
+const OPEN_THREAD_KEY_PREFIX = 'agiWorkforce.openThread.';
+
+function escapeForPattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
 
 function panelNumberFromTitle(title: string): number {
   const match = PANEL_TITLE_PATTERN.exec(title.trim());
   if (match === null) return 0;
   return match[1] === undefined ? 1 : Number(match[1]);
+}
+
+export function panelTitle(panelNumber: number): string {
+  return panelNumber === 1 ? PRODUCT_NAMES.code : `${PRODUCT_NAMES.code} ${panelNumber}`;
+}
+
+/** The key a tab's open conversation is remembered under, the same for its old and new title. */
+export function panelRestoreKey(title: string): string {
+  const panelNumber = panelNumberFromTitle(title);
+  return `panel:${panelNumber === 0 ? title : panelTitle(panelNumber)}`;
+}
+
+/** Moves the conversation a tab saved under its old title to the key its new title uses. */
+export function migrateLegacyRestoreKey(state: vscode.Memento, title: string): void {
+  const legacy = `${OPEN_THREAD_KEY_PREFIX}panel:${title}`;
+  const current = `${OPEN_THREAD_KEY_PREFIX}${panelRestoreKey(title)}`;
+  if (legacy === current) return;
+  const saved = state.get<string>(legacy);
+  if (saved === undefined) return;
+  if (state.get<string>(current) === undefined) void state.update(current, saved);
+  void state.update(legacy, undefined);
 }
 
 export class ChatEditorPanel {
@@ -67,7 +99,7 @@ export class ChatEditorPanel {
       ? ChatEditorPanel.chatGroupColumn()
       : (vscode.window.activeTextEditor?.viewColumn ?? vscode.ViewColumn.One);
     const panelNumber = ChatEditorPanel.nextPanelNumber++;
-    const title = panelNumber === 1 ? PRODUCT_NAMES.chat : `${PRODUCT_NAMES.chat} ${panelNumber}`;
+    const title = panelTitle(panelNumber);
     const panel = vscode.window.createWebviewPanel(ChatEditorPanel.viewType, title, column, {
       enableScripts: true,
       retainContextWhenHidden: true,
@@ -81,7 +113,7 @@ export class ChatEditorPanel {
       localRuntimes,
       conversationTreeProvider,
       diffDecorationProvider,
-      false,
+      { title, restore: false },
     );
     ChatEditorPanel.instances.add(instance);
     ChatEditorPanel.mostRecent = instance;
@@ -152,7 +184,7 @@ export class ChatEditorPanel {
           localRuntimes,
           conversationTreeProvider,
           diffDecorationProvider,
-          true,
+          { title: panel.title, restore: true },
         );
         ChatEditorPanel.instances.add(restored);
         ChatEditorPanel.mostRecent = restored;
@@ -195,7 +227,7 @@ export class ChatEditorPanel {
     localRuntimes: LocalRuntimePool,
     conversationTreeProvider: ConversationTreeProvider,
     diffDecorationProvider: DiffDecorationProvider,
-    restore: boolean,
+    opened: { title: string; restore: boolean },
   ) {
     this.stateManager = new ChatStateManager(
       secrets,
@@ -216,12 +248,13 @@ export class ChatEditorPanel {
       localRuntimes,
       diffDecorationProvider,
     );
-    this.stateManager.bindRestoreKey(`panel:${panel.title}`, restore);
+    if (opened.restore) {
+      migrateLegacyRestoreKey(context.workspaceState, opened.title);
+      const panelNumber = panelNumberFromTitle(opened.title);
+      if (panelNumber > 0) panel.title = panelTitle(panelNumber);
+    }
+    this.stateManager.bindRestoreKey(panelRestoreKey(opened.title), opened.restore);
     const model = normalizeConfiguredModelId(Config.model());
-    this.panel.webview.options = {
-      enableScripts: true,
-      localResourceRoots: webviewResourceRoots(extensionUri),
-    };
     this.panel.webview.html = getWebviewContent(
       this.panel.webview,
       extensionUri,
@@ -235,6 +268,12 @@ export class ChatEditorPanel {
       Config.composerFollowUpBehavior(),
       { origin: this.origin, epoch: this.stateManager.conversationEpoch() },
     );
+    // After the document: setting options re-renders whatever html the panel holds, and the
+    // empty one a panel starts with has no Content-Security-Policy.
+    this.panel.webview.options = {
+      enableScripts: true,
+      localResourceRoots: webviewResourceRoots(extensionUri),
+    };
     this.disposables.push(
       this.panel.webview.onDidReceiveMessage(async (message) => {
         const binding = { origin: this.origin, epoch: this.stateManager.conversationEpoch() };
@@ -267,6 +306,29 @@ export class ChatEditorPanel {
       }),
     );
     this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
+  }
+
+  compactConversation(): Promise<void> {
+    return this.stateManager.compactConversation();
+  }
+
+  showSessionStatus(): Promise<void> {
+    return this.stateManager.showSessionStatus();
+  }
+
+  exportConversation(): Promise<void> {
+    return this.stateManager.exportConversation();
+  }
+
+  editsAutomatically(): boolean {
+    return this.stateManager.editsAutomatically();
+  }
+
+  chooseAgentMode(
+    mode: 'ask' | 'auto' | 'plan' | 'bypass',
+    editAutomatically: boolean,
+  ): Promise<void> {
+    return this.stateManager.chooseAgentMode(mode, editAutomatically);
   }
 
   resetConversation(): void {

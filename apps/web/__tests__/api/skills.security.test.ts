@@ -145,6 +145,7 @@ describe('skills API security contract', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('access-control-allow-origin')).toBe('https://tauri.localhost');
     expect(json.skills).toContainEqual({
+      installedBy: 'default',
       name: 'design-review',
       description: 'Review UI for release polish.',
       source: 'personal',

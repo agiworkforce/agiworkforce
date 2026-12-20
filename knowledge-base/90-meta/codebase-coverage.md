@@ -25,7 +25,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `packages/ai/provider-runtime` | 5 | 3 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md), [troubleshooting](../60-engineering/troubleshooting.md) |
 | `packages/ai/routing` | 28 | 3 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md), [model-catalog-and-routing](../40-systems/model-catalog-and-routing.md) |
 | `packages/ai/search` | 2 | 2 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md) |
-| `packages/client/client-runtime` | 26 | 4 | [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [authentication-and-identity](../40-systems/authentication-and-identity.md), [connectors-plugins-and-skills](../40-systems/connectors-plugins-and-skills.md) |
+| `packages/client/client-runtime` | 26 | 3 | [system-architecture](../00-start/system-architecture.md), [authentication-and-identity](../40-systems/authentication-and-identity.md), [connectors-plugins-and-skills](../40-systems/connectors-plugins-and-skills.md) |
 | `packages/client/desktop-command-client` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/ide-runtime` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/sync` | 2 | 1 | [system-architecture](../00-start/system-architecture.md) |
@@ -33,7 +33,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `packages/contracts/compliance` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/contracts/context` | 9 | 3 | [system-architecture](../00-start/system-architecture.md), [api-and-contracts](../40-systems/api-and-contracts.md), [memory-projects-and-context](../40-systems/memory-projects-and-context.md) |
 | `packages/contracts/licensing` | 0 | 2 | [system-architecture](../00-start/system-architecture.md), [subscriptions-entitlements-and-usage](../40-systems/subscriptions-entitlements-and-usage.md) |
-| `packages/contracts/local-runtime` | 51 | 8 | [system-architecture](../00-start/system-architecture.md), [desktop](../30-surfaces/desktop.md), [web](../30-surfaces/web.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
+| `packages/contracts/local-runtime` | 51 | 9 | [system-architecture](../00-start/system-architecture.md), [desktop](../30-surfaces/desktop.md), [vscode](../30-surfaces/vscode.md), [web](../30-surfaces/web.md) |
 | `packages/contracts/trust-boundaries` | 1 | 4 | [system-architecture](../00-start/system-architecture.md), [api-and-contracts](../40-systems/api-and-contracts.md), [execution-boundaries](../40-systems/execution-boundaries.md), [security-and-privacy](../40-systems/security-and-privacy.md) |
 | `packages/contracts/types` | 303 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [cli](../30-surfaces/cli.md) |
 | `packages/guardian/core` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
@@ -87,7 +87,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `crates/agiworkforce-mcp` | 7 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [connectors-plugins-and-skills](../40-systems/connectors-plugins-and-skills.md) |
 | `crates/agiworkforce-model-registry` | 6 | 3 | [system-architecture](../00-start/system-architecture.md), [inference-providers](../40-systems/inference-providers.md), [model-catalog-and-routing](../40-systems/model-catalog-and-routing.md) |
 | `crates/agiworkforce-protocol` | 13 | 5 | [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [api-and-contracts](../40-systems/api-and-contracts.md), [model-catalog-and-routing](../40-systems/model-catalog-and-routing.md) |
-| `crates/agiworkforce-sandbox-policy` | 1 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
+| `crates/agiworkforce-sandbox-policy` | 1 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md) |
 | `crates/agiworkforce-utils-absolute-path` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-utils-image` | 4 | 1 | [system-architecture](../00-start/system-architecture.md) |
-| `crates/agiworkforce-worktree` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
+| `crates/agiworkforce-worktree` | 0 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md) |
