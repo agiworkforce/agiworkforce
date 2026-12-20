@@ -1465,7 +1465,9 @@ function assertGitHubResponseAuthorized(status: number): void {
 
 function githubNumberSegment(value: number, label: string): string {
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`Invalid ${label}`);
-  return String(value);
+  // Encoded as well as checked: a webhook supplies this number, and code scanning
+  // accepts only the encoding as proof that it cannot add a path segment.
+  return encodeURIComponent(String(value));
 }
 
 const gitHubPullRequestStatusSchema = z.object({
