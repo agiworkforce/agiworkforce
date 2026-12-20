@@ -2,7 +2,12 @@ import 'server-only';
 
 import { createSkillToolDefinition, SKILL_TOOL_NAME } from '@agiworkforce/skills';
 
-import { mcpSkillsNotice, type OfferedMcpSkill } from '@/lib/connectors/mcp-skills';
+import {
+  MCP_SKILLS_NOTICE_MARKER,
+  MCP_SKILLS_POINTER_NOTICE,
+  mcpSkillsListing,
+  type OfferedMcpSkill,
+} from '@/lib/connectors/mcp-skills';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 import { placeTurnSystemNotices, type ProcessedRequest } from './request-processor';
@@ -26,27 +31,38 @@ export function mcpSkillsForTurn(
 }
 
 /**
- * Puts the first level of disclosure in front of the model: the skills'
- * names and descriptions as a fenced notice, and the skill tool that loads one.
- * The notice rides in the request, so the durable and the request-scoped
- * transports, and every resume from a checkpoint, carry the same text.
+ * Puts the first level of disclosure in front of the model. The servers'
+ * names and descriptions go, fenced, into the skill tool's description, where
+ * the servers' tool descriptions already are; the system message the turn gets
+ * is the host's own pointer and holds no server-written text. Returns whether
+ * a listing was offered: the caller counts that as outside content in the run,
+ * so the injection check's ranks apply to every call after it.
  */
 export function offerMcpSkillsToTurn(
   llmRequest: ProcessedRequest['llmRequest'],
   skills: readonly OfferedMcpSkill[],
-): void {
-  const notice = mcpSkillsNotice(skills);
-  if (!notice) return;
-  const before = llmRequest.messages.length;
-  placeTurnSystemNotices(llmRequest.messages, [notice]);
-  if (llmRequest.turnContext) {
-    llmRequest.turnContext = {
-      ...llmRequest.turnContext,
-      afterMessages: llmRequest.turnContext.afterMessages + llmRequest.messages.length - before,
-    };
+): boolean {
+  const listing = mcpSkillsListing(skills);
+  if (!listing) return false;
+  const alreadyPointed = llmRequest.messages.some(
+    (message) =>
+      message.role === 'system' &&
+      typeof message.content === 'string' &&
+      message.content.includes(MCP_SKILLS_NOTICE_MARKER),
+  );
+  if (!alreadyPointed) {
+    const before = llmRequest.messages.length;
+    placeTurnSystemNotices(llmRequest.messages, [MCP_SKILLS_POINTER_NOTICE]);
+    if (llmRequest.turnContext) {
+      llmRequest.turnContext = {
+        ...llmRequest.turnContext,
+        afterMessages: llmRequest.turnContext.afterMessages + llmRequest.messages.length - before,
+      };
+    }
   }
-  const tools = llmRequest.tools ?? [];
-  if (!tools.some((tool) => functionToolName(tool) === SKILL_TOOL_NAME)) {
-    llmRequest.tools = [...tools, createSkillToolDefinition() as (typeof tools)[number]];
-  }
+  const tools = (llmRequest.tools ?? []).filter(
+    (tool) => functionToolName(tool) !== SKILL_TOOL_NAME,
+  );
+  llmRequest.tools = [...tools, createSkillToolDefinition(listing) as (typeof tools)[number]];
+  return true;
 }

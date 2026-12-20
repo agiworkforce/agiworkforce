@@ -18,7 +18,7 @@ import {
   MCP_SKILL_LOAD_FAILURES,
   loadMcpSkill,
   mcpSkillHandle,
-  mcpSkillsNotice,
+  mcpSkillsListing,
   parseMcpSkillHandle,
 } from '../mcp-skills';
 
@@ -89,7 +89,7 @@ describe('Skills over MCP handles and notice', () => {
   it(
     'fences the servers' + "'" + ' descriptions as data in the first level of disclosure',
     async () => {
-      const notice = mcpSkillsNotice([
+      const notice = mcpSkillsListing([
         {
           connectorId: 'crm',
           connectorLabel: 'Fixture CRM',
@@ -100,7 +100,7 @@ describe('Skills over MCP handles and notice', () => {
       expect(notice).toContain('mcp__crm__deal-review (from Fixture CRM)');
       expect(notice).toContain('<connector_skills>');
       expect(notice?.match(/<\/connector_skills>/g)).toHaveLength(1);
-      expect(mcpSkillsNotice([])).toBeNull();
+      expect(mcpSkillsListing([])).toBeNull();
     },
   );
 });

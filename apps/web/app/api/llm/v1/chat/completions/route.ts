@@ -959,10 +959,20 @@ async function dispatchChatCompletions(
     const mcpTools = [...operatorTools, ...connectorTools];
     // Skills over MCP: what the offered connectors publish, told to the model
     // before either transport starts so both carry the same request.
-    offerMcpSkillsToTurn(
-      processed.llmRequest,
-      mcpSkillsForTurn(connectorCatalog.skills, connectorTools, processed.googleUserData === true),
-    );
+    // The listing is server-written text, so a turn that carries it has outside
+    // content in the run from the start.
+    if (
+      offerMcpSkillsToTurn(
+        processed.llmRequest,
+        mcpSkillsForTurn(
+          connectorCatalog.skills,
+          connectorTools,
+          processed.googleUserData === true,
+        ),
+      )
+    ) {
+      processed.untrustedContextPresent = true;
+    }
 
     // A provider-native search runs inside the provider's own turn, so it never
     // reaches the tool loop as a call and cannot be gated there. When the

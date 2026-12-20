@@ -50,7 +50,7 @@ import {
   withoutStandingApprovals,
   type ConnectorToolPermissions,
 } from './connector-tool-permissions';
-import { mcpSkillsNotice } from '@/lib/connectors/mcp-skills';
+import { MCP_SKILLS_POINTER_NOTICE } from '@/lib/connectors/mcp-skills';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -305,23 +305,7 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
     const processed = makeProcessed();
     processed.llmRequest.tools = [];
     processed.llmRequest.messages = [
-      {
-        role: 'system',
-        content: mcpSkillsNotice([
-          {
-            connectorId: 'crm',
-            connectorLabel: 'crm',
-            googleUserData: false,
-            skill: {
-              uri: 'skill://crm/deal-review/SKILL.md',
-              name: 'deal-review',
-              description: 'Review a deal.',
-              frontmatter: {},
-              resources: [],
-            },
-          },
-        ])!,
-      },
+      { role: 'system', content: MCP_SKILLS_POINTER_NOTICE },
       ...processed.llmRequest.messages,
     ] as ProcessedRequest['llmRequest']['messages'];
     provider.stream
@@ -417,5 +401,26 @@ describe('skills a connected MCP server publishes, through the skill tool', () =
     );
     expect(skills.load).not.toHaveBeenCalled();
     expect(toolResult(1, 'call-skill')).toContain('asks before it is read');
+  });
+
+  it('counts a turn told about server skills as carrying outside content, so a send asks', async () => {
+    const processed = makeProcessed();
+    processed.llmRequest.messages = [
+      { role: 'system', content: MCP_SKILLS_POINTER_NOTICE },
+      ...processed.llmRequest.messages,
+    ] as ProcessedRequest['llmRequest']['messages'];
+    provider.stream.mockResolvedValueOnce(
+      callStep(SEND.qualifiedName, 'call-send', { to: 'x@example.com' }),
+    );
+    const output = await run(
+      processed,
+      [CRM_SEARCH, SEND],
+      connectorToolPermissionsFromEntries([
+        { connectorId: 'crm', toolName: 'search', level: 'allow' },
+        { connectorId: 'gmail', toolName: 'send_message', level: 'allow' },
+      ]),
+    );
+    const card = output.split('\n').find((line) => line.includes('x_tool_approval_request'));
+    expect(card).toContain('"reason":"untrusted_content_can_send"');
   });
 });
