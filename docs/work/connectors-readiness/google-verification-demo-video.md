@@ -2,7 +2,7 @@
 
 Status: In progress (temporary operational work; delete once Google has verified the app)
 Owner: the session the founder started on 2026-12-19
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 The video Google's OAuth verification team asks for before it verifies the data access of the
 Google Cloud project `agi-workforce-connectors`. The script lists every shot in order: what must be
@@ -26,21 +26,41 @@ The founder also asked the same day for every bug found while recording to be fi
 a new recording; the link that goes to Google is the one for the recording made on the fixed
 build, so nothing has been pasted into Data Access yet.
 
-**Second recording, not made yet (state on 2026-12-19).** It is made on the build that carries
-the fixes found while recording: reasoning effort on (the account default, set in Settings,
-General), a question about the person's own mail, calendar or files running no web search, and
-Send on the email card moving the saved draft to Sent instead of leaving a copy in Drafts. Setup
-that was checked and is ready to reuse:
+**Second recording, made on 2026-12-20.** It was made on the build that carries the fixes found
+while recording: reasoning effort on (the account default, set in Settings, General), a question
+about the person's own mail, calendar or files running no web search, and Send on the email card
+moving the saved draft to Sent instead of leaving a copy in Drafts. It is 8 minutes 42 seconds,
+`agiworkforce-google-oauth-demo-v2.mp4` beside the first, and its compact copy is on the channel
+as Unlisted, titled `AGIWORKFORCE Google OAuth verification demo (second recording)`.
 
-- The first recording's tools and edit list are the starting point: `make_edit.py` and `edit.json`
-  beside the video, 53 beats over six raw screen recordings.
+**Third cut, made on 2026-12-20, and the one to submit.** After the second recording every Google
+connector began asking for the sign-in scopes, Gmail included, so the app can name the connected
+Google account (`be47e8e377`). That changed what Gmail's connect shows: Google's sign-in page now
+comes before the Gmail consent screen, and the Gmail page in Settings names the account. The four
+connects and the controls page (shots 3, 8, 11, 14 and 17) were recorded again in one pass, in
+the order the video shows them, after disconnecting all four connectors; the use shots (4 to 6,
+9, 10, 12, 13, 15, 16) and shots 1, 2 and 18 are the second recording's and still match the
+build. The cut is 8 minutes 57 seconds, 1920 by 1386, 69 beats:
+`agiworkforce-google-oauth-demo-v3.mp4`, with its edit list and cut points in `v3-edit/` beside
+it. Its compact copy (`agiworkforce-google-oauth-demo-v3-upload.mp4`, 9 MB) is on the channel as
+Unlisted, titled `AGIWORKFORCE Google OAuth verification demo (third recording)`. The link is in
+YouTube Studio and is not written here. Nothing has been pasted into Data Access: the founder
+watches the video first. The two earlier uploads are still on the channel, Unlisted.
+
+Setup that was checked and is ready to reuse:
+
+- The tools and the edit list are beside the video: `make_edit.py` writes `edit.json`, one beat
+  per caption with its raw recording, start, end and speed; a beat is stretched to its narration.
 - Capture: set the in-app browser tab to a 1440 by 900 page size and record the screen region
   `720,44,1440,940` (points, on the 2560 by 1440 display), which is the address bar plus the page.
   The page size is cleared when a turn ends, so set it again before each recording. System
   notification banners appear to the right of that region and stay out of the picture; check each
   raw recording for anything else that drifted in.
-- Before recording, disconnect the four Google connectors in the app so each connect shows the
-  full consent screen.
+- Before recording, disconnect all four Google connectors in the app so each connect shows the
+  full consent screen. Disconnecting only one is not enough: on 2026-12-20, with Gmail alone
+  disconnected, Google showed "AGIWORKFORCE already has some access" and no checkboxes. With all
+  four disconnected Google treated the next connect as a first sign-in, which also shows that
+  disconnecting the last Google connector revokes the app's access at Google.
 - Each recording leaves its own items in the Google account and nothing there is deleted. The
   first left a "Budget review" event on 2026-12-20 at 3 pm, an "AGI demo summary" document and a
   reply draft in the sample thread; the second left an "AGI demo budget review" event on
@@ -85,8 +105,10 @@ shows an unverified app ("Google hasn't verified this app") is expected and must
 | `contacts.readonly`  | See and download your contacts                                                           | Sensitive     | 14, 15 |
 | `directory.readonly` | See and download your organization's Google Workspace directory                          | Sensitive     | 14, 16 |
 
-The sign-in scopes (`openid`, `userinfo.email`, `userinfo.profile`) appear on every consent screen
-and need no demonstration.
+Every connector also asks for the sign-in scopes (`openid`, `userinfo.email`,
+`userinfo.profile`), Gmail included since 2026-12-20. Google shows them on its own sign-in page
+before the consent screen, and the app uses the email address to name the connected account.
+They are not sensitive and need no separate demonstration.
 
 ## Decided before recording
 
@@ -167,14 +189,15 @@ or shown as a caption, word for word.
   1. Our own dialog titled "Connect Gmail?" with the heading "Before you connect" and the buttons
      Allow and Deny.
   2. Google's account chooser.
-  3. Google's page "Google hasn't verified this app". For Drive, Calendar and Contacts a short
-     Google page follows it ("Sign in to AGIWORKFORCE" the first time, "You're signing back in to
-     AGIWORKFORCE" after that) because those connectors also ask for the sign-in scopes.
+  3. Google's page "Google hasn't verified this app". A short Google page follows it for every
+     connector, because each also asks for the sign-in scopes: "Sign in to AGIWORKFORCE", listing
+     the name, email address and profile picture, on the first connect (Gmail's, in the video),
+     and "You're signing back in to AGIWORKFORCE" after that.
   4. Google's consent screen: the AGIWORKFORCE name and logo at the top, the two permissions
      "View your email messages and settings" and "Manage drafts and send emails" with their
      checkboxes, English in the language control at the bottom left.
-  5. The address bar of the consent screen, clicked so the full address shows and the part that
-     starts `client_id=` is readable.
+  5. The address bar with the part that starts `client_id=` readable. The video shows it on the
+     account chooser, enlarged, where the address begins with it.
   6. The app again, with Gmail showing Connected and the account's address.
 - **Action:** Press Connect on Gmail. Press Allow in our dialog. Choose the account. On the
   unverified page press "Go to AGIWORKFORCE (unsafe)" (on 2026-12-20 the page showed that link
@@ -184,6 +207,9 @@ or shown as a caption, word for word.
 - **Say, on our dialog:** "Before Google is involved, the app explains what connecting means and
   the user chooses Allow or Deny."
 - **Say, on the unverified page:** "Google shows this page because the app is not verified yet."
+- **Say, on Google's sign-in page:** "Google confirms the sign-in details the app receives: name,
+  email address and profile picture. The email address labels the connection, so the user can
+  see which Google account is connected."
 - **Say, on the consent screen:** "This is the Google consent screen for the Gmail connector. It
   names AGIWORKFORCE and shows our logo. The language is English. It asks for two Gmail
   permissions: View your email messages and settings, which is the scope gmail dot readonly, and
@@ -242,9 +268,10 @@ consent flow to show. The number is kept so the later shots keep theirs.
 - **Action:** Settings, connectors, Connect on Google Drive, Allow, choose the account, "Go to
   AGIWORKFORCE (unsafe)", Continue on Google's sign-in page, hold on the consent screen, click the
   address bar, tick both permissions, Continue.
-- **Say:** "This is the consent screen for the Google Drive connector, with the same app name,
-  logo and client ID. It asks for See and download all your Google Drive files, which is drive dot
-  readonly, and for access to the specific files used with this app, which is drive dot file."
+- **Say:** "This is the consent screen for the Google Drive connector, with the same app name
+  and logo. It lists only the new permissions: See and download all your Google Drive files,
+  which is drive dot readonly, and access to the specific files used with this app, which is
+  drive dot file."
 
 ### Shot 9. Use of `drive.readonly`: find and read a file the user already has
 
@@ -338,8 +365,9 @@ directory.`
 
 - **Screen:** Settings, the Gmail connector's detail: the connected account, the list of granted
   permissions, Tool permissions with Allow, Ask and Deny for each tool, and Disconnect.
-- **Action:** Open Gmail's detail. Scroll to the granted permissions, open Tool permissions, set
-  one tool to Deny and back to what it was. Show Disconnect without pressing it.
+- **Action:** Open Gmail's detail. Show Disconnect without pressing it. Scroll to the connected
+  account, then to the granted permissions, open Tool permissions, set one tool to Deny and back
+  to what it was.
 - **Say:** "The user stays in control. Each tool of a connector can be allowed, asked about every
   time, or denied, and a denial is enforced on our server. Disconnecting removes the connection
   and asks Google to revoke the tokens."
@@ -361,9 +389,12 @@ directory.`
    and every scope in the table must have its shot. Checked on 2026-12-19 from frames of each cut:
    four consent screens complete and in English, the OAuth client ID readable in the address bar,
    one use shown for each of the nine scopes, no mail, file or event on screen other than the
-   sample items. The founder should still watch it once before uploading.
-2. Upload it to YouTube with visibility Unlisted. Title: `AGIWORKFORCE: Google OAuth verification
-demo`.
+   sample items. Checked again on 2026-12-20 for the third cut: one frame from each of the 38
+   re-shot beats against its caption, the four consent screens complete with their two
+   permissions each, the client ID readable in the enlarged address bar. The founder watches it
+   before anything goes to Google.
+2. Upload it to YouTube with visibility Unlisted. Done for all three cuts; the one to submit is
+   titled `AGIWORKFORCE Google OAuth verification demo (third recording)`.
 3. In the Google Auth Platform open Data Access, paste the link into "YouTube link" and press
    Save. The scope justifications and the feature choices (Drive productivity, Email productivity)
    were saved there on 2026-12-19.
