@@ -89,7 +89,7 @@
       "versions": [
         {
           "date": "2026-12-19",
-          "summary": "We correct two statements. Section 08 said AGI data is hosted in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer EU or UK data residency, so European data is transferred to and processed in the United States and by those providers. Section 06 said consent is withdrawn in one click; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form at /privacy/requests.",
+          "summary": "We correct two statements. Section 08 said AGI data is hosted in the United States. Our primary database and sign-in service are there; the other providers that receive your data are listed on /subprocessors with their regions, several of them Global edge and some outside the United States. We still do not offer EU or UK data residency, so European data is transferred to and processed in the United States and by those providers. Section 06 said consent is withdrawn in one click; that is so for consent held against your account, while consent you gave without an account, as on an early-access form, is withdrawn by a request on the form at /privacy/requests. Two sentences about connectors also change. They said connectors are coming soon and none can be connected yet, which does not hold wherever a connector is offered. The Google user data section now says which connectors you can connect depends on what is offered to your account, and that it applies wherever a Google connector is offered and you connect it; the health paragraph in section 07 describes the limits HealthEx has wherever it is offered. How Google data is handled, including the Limited Use statement, is unchanged.",
           "status": "current",
           "published": null
         },
@@ -223,7 +223,7 @@
       "versions": [
         {
           "date": "2026-12-19",
-          "summary": "We correct where personal data is processed. Section 06 said AGI hosts data in the United States, and the DPDP annex said personal data is processed and stored there. AGI's primary database and sign-in service are in the United States; the other vendors in Annex III give their own regions, several of them Global edge. Personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States and by those vendors in the regions they give. The transfer mechanisms are unchanged, and AGI still offers no European, United Kingdom or Indian data residency.",
+          "summary": "We correct where personal data is processed. Section 06 said AGI hosts data in the United States, and the DPDP annex said personal data is processed and stored there. AGI's primary database and sign-in service are in the United States; the other vendors in Annex III give their own regions, several of them Global edge. Personal data of EU, UK and Swiss data subjects is transferred to and processed in the United States and by those vendors in the regions they give. The transfer mechanisms are unchanged, and AGI still offers no European, United Kingdom or Indian data residency. Annex I also said the HealthEx connector, like every connector, is coming soon and cannot be connected yet, which does not hold wherever a connector is offered. It now says an individual may connect HealthEx where it is offered, and that it is offered only in the United States and not inside an organisation workspace, so it stays outside the DPA.",
           "status": "current",
           "published": null
         },
@@ -913,7 +913,7 @@
       "versions": [
         {
           "date": "2026-12-19",
-          "summary": "We correct where your data is kept. The page said our hosting is in the United States. Our primary database and sign-in service are there; the model providers and other companies that handle data for us are listed at /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India.",
+          "summary": "We correct where your data is kept. The page said our hosting is in the United States. Our primary database and sign-in service are there; the model providers and other companies that handle data for us are listed at /subprocessors with their regions, several of them Global edge. We still do not offer data residency in the EU, the UK or India. The Connectors row also changes. It said connectors are coming soon and cannot be connected yet in any country, which does not hold wherever a connector is offered. It now says which connectors you can connect depends on what is offered to your account, and that HealthEx and Bank accounts are limited to the United States wherever they are offered.",
           "status": "current",
           "published": null
         },

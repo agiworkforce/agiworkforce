@@ -72,7 +72,7 @@ const BY_PLACE: readonly LedgerRow[] = [
   {
     label: 'Connectors',
     value:
-      'Connectors are coming soon and cannot be connected yet, in any country. When they open, two are limited to the United States: HealthEx, which reads your own health records, and Bank accounts, which reads your own balances and transactions. A request to connect either from another country is refused with a message that says so.',
+      'Which connectors you can connect depends on what is offered to your account, and two are limited to the United States wherever they are offered: HealthEx, which reads your own health records, and Bank accounts, which reads your own balances and transactions. Where either is offered, a request to connect it from another country is refused with a message that says so.',
   },
   {
     label: 'Where your data is kept',
