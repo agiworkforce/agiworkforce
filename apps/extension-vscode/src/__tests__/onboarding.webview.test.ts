@@ -64,7 +64,41 @@ function reportRuntime(status: string, cliMissing = false): void {
   );
 }
 
-describe('VS Code first-run onboarding', () => {
+function signedOut(): void {
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      data: { type: 'accountStatus', payload: { status: 'signed-out' } },
+    }),
+  );
+}
+
+function signedIn(): void {
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      data: {
+        type: 'accountStatus',
+        payload: {
+          status: 'signed-in',
+          identity: {
+            displayName: 'Ada',
+            email: 'ada@example.com',
+            accountType: 'Personal account',
+            planName: 'Premium',
+            tier: 'premium',
+          },
+        },
+      },
+    }),
+  );
+}
+
+const card = (): HTMLElement => document.getElementById('onboarding') as HTMLElement;
+const item = (name: string): HTMLElement =>
+  card().querySelector(`[data-check="${name}"]`) as HTMLElement;
+
+// VSCODE-FOUR-STEP-INTRO-01, decision E43: the four-screen modal intro is one
+// dismissible checklist card in the empty state, and the composer is never gated.
+describe('VS Code first run: Getting started card', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
     document.body.innerHTML = '';
@@ -75,80 +109,118 @@ describe('VS Code first-run onboarding', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders four keyboard-readable steps with Back disabled on step one', () => {
+  it('is one card inside the empty state, not a modal with steps', () => {
     executeOnboarding();
-
-    const onboarding = document.getElementById('onboarding');
-    const back = document.getElementById('onboardingBack') as HTMLButtonElement;
-    expect(onboarding?.hidden).toBe(false);
-    expect(onboarding?.getAttribute('aria-hidden')).toBe('false');
-    expect(back.disabled).toBe(true);
-    expect((document.querySelector('.input-area') as HTMLElement & { inert: boolean }).inert).toBe(
-      true,
-    );
-    expect(document.getElementById('onboardingProgress')?.textContent).toBe('Setup · 1 of 4');
-    expect(document.querySelector('[data-onboarding-step="0"]')?.hasAttribute('hidden')).toBe(
-      false,
-    );
-    expect(document.querySelector('[data-onboarding-step="1"]')?.hasAttribute('hidden')).toBe(true);
+    const el = card();
+    expect(el.hidden).toBe(false);
+    expect(el.closest('#emptyState')).not.toBeNull();
+    expect(el.getAttribute('role')).toBeNull();
+    expect(el.getAttribute('aria-modal')).toBeNull();
+    expect(document.querySelectorAll('[data-onboarding-step]')).toHaveLength(0);
+    expect(document.getElementById('onboardingNext')).toBeNull();
+    expect(document.body.textContent).not.toContain('Setup · ');
+    expect(
+      (document.querySelector('.input-area') as HTMLElement & { inert?: boolean }).inert,
+    ).not.toBe(true);
+    expect((document.getElementById('userInput') as HTMLTextAreaElement).disabled).toBe(false);
   });
 
-  it('gives every step one title and one sentence, with no card or disclosure list', () => {
-    executeOnboarding();
-
-    for (let step = 0; step < 4; step += 1) {
-      const article = document.querySelector(`[data-onboarding-step="${step}"]`);
-      expect(article?.querySelectorAll('h2')).toHaveLength(1);
-      expect(article?.querySelectorAll('p.onboarding-lede')).toHaveLength(1);
-      expect(article?.querySelector('.onboarding-card')).toBeNull();
-      expect(article?.querySelector('.onboarding-disclosures')).toBeNull();
-      if (step < 3) click('onboardingNext');
+  it('names no palette command and keeps the privacy and help links', () => {
+    const { postMessage } = executeOnboarding();
+    expect(card().textContent).not.toMatch(/AGI Code: /);
+    click('onboardingPrivacySettings');
+    click('onboardingPermissionDocs');
+    click('onboardingGetHelp');
+    for (const type of ['openPrivacySettings', 'openPermissionDocs', 'openHelp']) {
+      expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type }));
     }
   });
 
-  it('names task handoff on step two without a second entry point to Cloud Tasks', () => {
-    executeOnboarding();
-    click('onboardingNext');
-
-    expect(document.getElementById('onboardingProgress')?.textContent).toBe('Setup · 2 of 4');
-    expect(document.body.textContent).toContain('AGI Code: Show Cloud Tasks');
-    expect(document.getElementById('onboardingTasks')).toBeNull();
-  });
-
-  it('places autonomy and the privacy links before completion', () => {
+  it('ticks the workspace item once the runtime is ready and offers the recovery action until then', () => {
     const { postMessage } = executeOnboarding();
-    click('onboardingNext');
-    click('onboardingNext');
-    click('onboardingNext');
-
-    expect(document.getElementById('onboardingProgress')?.textContent).toBe('Setup · 4 of 4');
-    expect(document.body.textContent).toContain(
-      'The mode menu controls which actions need your approval',
+    reportRuntime('workspace-untrusted');
+    expect(item('workspace').dataset.done).toBe('false');
+    const action = document.getElementById('onboardingWorkspaceAction') as HTMLButtonElement;
+    expect(action.hidden).toBe(false);
+    expect(action.textContent).toBe('Manage trust');
+    click('onboardingWorkspaceAction');
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'manageWorkspaceTrust' }),
     );
-    expect(document.getElementById('onboardingBoundary')).toBeNull();
 
-    click('onboardingPermissionDocs');
-    click('onboardingPrivacySettings');
-    expect(postMessage).toHaveBeenCalledWith({
-      origin: 'chat',
-      epoch: 0,
-      type: 'openPermissionDocs',
-    });
-    expect(postMessage).toHaveBeenCalledWith({
-      origin: 'chat',
-      epoch: 0,
-      type: 'openPrivacySettings',
-    });
+    reportRuntime('unavailable', true);
+    expect(action.textContent).toBe('Install AGI CLI');
+
+    reportRuntime('ready');
+    expect(item('workspace').dataset.done).toBe('true');
+    expect(item('workspace').querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+      'Done',
+    );
+    expect(action.hidden).toBe(true);
   });
 
-  it('persists completion, hides the intro, and supports host-triggered replay', () => {
+  it('ticks the account item once signed in', () => {
+    executeOnboarding();
+    signedOut();
+    expect(item('account').dataset.done).toBe('false');
+    signedIn();
+    expect(item('account').dataset.done).toBe('true');
+  });
+
+  it('opens the mode menu from its item', async () => {
+    executeOnboarding();
+    click('onboardingModeAction');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.getElementById('controlsPopover')?.classList.contains('open')).toBe(true);
+  });
+
+  it('keeps its state and working controls after New chat re-mounts the empty state', async () => {
     const { postMessage } = executeOnboarding();
+    reportRuntime('ready');
+    signedIn();
+    document.getElementById('newChatBtn')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(card().hidden).toBe(false);
+    expect(item('workspace').dataset.done).toBe('true');
+    expect(item('account').dataset.done).toBe('true');
+    click('onboardingGetHelp');
+    expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'openHelp' }));
+    click('onboardingSkip');
+    expect(card().hidden).toBe(true);
+
+    document.getElementById('newChatBtn')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(card().hidden).toBe(true);
+  });
+
+  it('leaves Cmd+Esc and Ctrl+Esc to VS Code (Open Chat) instead of dismissing the card', () => {
+    const { postMessage } = executeOnboarding();
+    const title = document.getElementById('onboardingTitle')!;
+    for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+      title.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+          ...modifier,
+        }),
+      );
+    }
+    expect(card().hidden).toBe(false);
+    expect(postMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'completeOnboarding' }),
+    );
+  });
+
+  it('persists dismissal, returns focus to the composer, and supports host-triggered replay', () => {
+    const { postMessage } = executeOnboarding();
+    reportRuntime('ready');
+    document.getElementById('onboardingSkip')?.focus();
     click('onboardingSkip');
 
-    expect(document.getElementById('onboarding')?.hidden).toBe(true);
-    expect((document.querySelector('.input-area') as HTMLElement & { inert: boolean }).inert).toBe(
-      false,
-    );
+    expect(card().hidden).toBe(true);
+    expect(document.activeElement?.id).toBe('userInput');
     expect(postMessage).toHaveBeenCalledWith({
       origin: 'chat',
       epoch: 0,
@@ -156,113 +228,173 @@ describe('VS Code first-run onboarding', () => {
     });
 
     window.dispatchEvent(new MessageEvent('message', { data: { type: 'showOnboarding' } }));
-    expect(document.getElementById('onboarding')?.hidden).toBe(false);
-    expect(document.getElementById('onboardingProgress')?.textContent).toBe('Setup · 1 of 4');
+    expect(card().hidden).toBe(false);
+    expect(document.activeElement?.id).toBe('onboardingTitle');
 
     window.dispatchEvent(new MessageEvent('message', { data: { type: 'hideOnboarding' } }));
-    expect(document.getElementById('onboarding')?.hidden).toBe(true);
-    expect((document.querySelector('.input-area') as HTMLElement & { inert: boolean }).inert).toBe(
-      false,
-    );
+    expect(card().hidden).toBe(true);
+  });
+});
+
+describe('VS Code first run: Show Getting Started with a chat on screen', () => {
+  beforeEach(() => {
+    document.head.innerHTML = '';
+    document.body.innerHTML = '';
   });
 
-  it.each([
-    ['workspace-required', false, 'Open folder', 'openWorkspace'],
-    ['workspace-untrusted', false, 'Manage trust', 'manageWorkspaceTrust'],
-    ['unavailable', true, 'Install CLI', 'installCli'],
-  ])(
-    'focuses the actionable recovery control when skipping intro with %s',
-    (state, cliMissing, label, message) => {
-      const { postMessage } = executeOnboarding();
-      reportRuntime(state, cliMissing);
-      click('onboardingSkip');
-
-      const recovery = document.getElementById('runtimeSettingsBtn');
-      expect(recovery?.textContent).toBe(label);
-      expect(document.activeElement).toBe(recovery);
-      expect((document.getElementById('userInput') as HTMLTextAreaElement).disabled).toBe(true);
-      expect(postMessage.mock.calls.some(([entry]) => entry.type === message)).toBe(false);
-      click('runtimeSettingsBtn');
-      expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: message }));
-    },
-  );
-
-  it('keeps exit focus on startup progress and moves to the composer when it is ready', () => {
-    executeOnboarding();
-    reportRuntime('probing');
-    expect(document.querySelector('[data-onboarding-step="0"] h2')?.textContent).toBe(
-      'Checking the developer runtime…',
-    );
-    click('onboardingNext');
-    click('onboardingNext');
-    click('onboardingNext');
-    expect(document.getElementById('onboardingNext')?.textContent).toBe('Done');
-    click('onboardingNext');
-    expect(document.activeElement?.id).toBe('runtimeStatusTitle');
-
-    reportRuntime('ready');
-    expect(document.activeElement?.id).toBe('userInput');
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'acquireVsCodeApi');
+    vi.restoreAllMocks();
   });
 
-  it('keeps Tab and Shift+Tab inside the intro when focus starts on the heading', () => {
-    executeOnboarding();
-    const heading = document.activeElement;
-    expect(heading?.tagName).toBe('H2');
-    const backward = new KeyboardEvent('keydown', {
-      key: 'Tab',
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    heading?.dispatchEvent(backward);
-    expect(backward.defaultPrevented).toBe(true);
-    expect(document.activeElement?.id).toBe('onboardingNext');
-
-    const forward = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    document.activeElement?.dispatchEvent(forward);
-    expect(forward.defaultPrevented).toBe(true);
-    expect(document.activeElement?.id).toBe('onboardingSkip');
-  });
-
-  it('offers a sign-in on the first view and in the empty state once the account is signed out', () => {
+  it('opens a new chat and shows the card there, keeping the open chat in history', () => {
     const { postMessage } = executeOnboarding();
-    const prompts = Array.from(document.querySelectorAll<HTMLButtonElement>('.signin-prompt'));
-    expect(prompts).toHaveLength(2);
-    expect(prompts.every((prompt) => prompt.hidden)).toBe(true);
-
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        data: { type: 'accountStatus', payload: { status: 'signed-out' } },
-      }),
-    );
-
-    expect(prompts.every((prompt) => !prompt.hidden)).toBe(true);
-    expect(prompts.map((prompt) => prompt.textContent)).toEqual([
-      'Sign in to AGI',
-      'Sign in to AGI',
-    ]);
-    prompts[0]?.click();
-    expect(postMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'openSurface', payload: { surfaceId: 'signIn' } }),
-    );
-
+    reportRuntime('ready');
+    click('onboardingSkip');
     window.dispatchEvent(
       new MessageEvent('message', {
         data: {
-          type: 'accountStatus',
+          type: 'conversationLoaded',
           payload: {
-            status: 'signed-in',
-            identity: {
-              displayName: 'Ada',
-              email: 'ada@example.com',
-              accountType: 'Personal account',
-              planName: 'Premium',
-              tier: 'premium',
-            },
+            threadId: 't-open',
+            title: 'Open chat',
+            trustMode: 'managed',
+            transcriptTruncated: false,
+            messages: [
+              { role: 'user', text: 'Hello' },
+              { role: 'assistant', text: 'Hi' },
+            ],
           },
         },
       }),
     );
-    expect(prompts.every((prompt) => prompt.hidden)).toBe(true);
+    expect(document.getElementById('onboarding')).toBeNull();
+
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'showOnboarding' } }));
+    expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'newChat' }));
+
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'conversationCleared' } }));
+    expect(card().hidden).toBe(false);
+    expect(document.activeElement?.id).toBe('onboardingTitle');
+  });
+});
+
+describe('VS Code first run: three ways in when signed out', () => {
+  beforeEach(() => {
+    document.head.innerHTML = '';
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'acquireVsCodeApi');
+    vi.restoreAllMocks();
+  });
+
+  const ways = () =>
+    Array.from(
+      document.querySelectorAll<HTMLButtonElement>(
+        '.empty-state-ways > button, .empty-state-ways > .empty-state-ways__more > button',
+      ),
+    );
+
+  it('offers Sign in, your own key and a local model, and hides them once signed in', async () => {
+    const { postMessage } = executeOnboarding();
+    reportRuntime('ready');
+    expect(ways().every((way) => way.hidden)).toBe(true);
+
+    signedOut();
+    expect(
+      ways()
+        .filter((way) => !way.hidden)
+        .map((way) => way.textContent),
+    ).toEqual(['Sign in to AGI', 'Use your own key', 'Use a local model']);
+    ways()[0]?.click();
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'openSurface', payload: { surfaceId: 'signIn' } }),
+    );
+    ways()[1]?.click();
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'openSurface', payload: { surfaceId: 'providerKeys' } }),
+    );
+    ways()[2]?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'openModelPopover' }));
+    expect(document.getElementById('modelPopover')?.classList.contains('open')).toBe(true);
+
+    signedIn();
+    expect(ways().every((way) => way.hidden)).toBe(true);
+  });
+
+  it('keeps Install AGI CLI first while the CLI is missing', () => {
+    executeOnboarding();
+    reportRuntime('unavailable', true);
+    signedOut();
+    const visible = ways()
+      .filter((way) => !way.hidden)
+      .map((way) => way.textContent);
+    expect(visible).not.toContain('Use your own key');
+    expect(visible).not.toContain('Use a local model');
+    expect(document.getElementById('runtimeSettingsBtn')?.textContent).toBe('Install CLI');
+  });
+});
+
+describe('VS Code first run: a sign-in waiting for approval', () => {
+  beforeEach(() => {
+    document.head.innerHTML = '';
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'acquireVsCodeApi');
+    vi.restoreAllMocks();
+  });
+
+  const pending = (payload: unknown) =>
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'signInPending', payload } }));
+
+  it('shows the code with Copy, Open and Cancel instead of offering Sign in again', () => {
+    const { postMessage } = executeOnboarding();
+    reportRuntime('ready');
+    signedOut();
+    pending({ userCode: 'ABCD-1234', verificationUrl: 'https://example.test/auth/device' });
+
+    const row = document.getElementById('signInPending') as HTMLElement;
+    expect(row.hidden).toBe(false);
+    expect(document.getElementById('signInPendingText')?.textContent).toBe(
+      'Waiting for approval · code ABCD-1234',
+    );
+    expect(
+      (document.querySelector('#emptyState .signin-prompt--primary') as HTMLElement).hidden,
+    ).toBe(true);
+    expect((document.querySelector('[data-action="own-key"]') as HTMLElement).hidden).toBe(true);
+    expect(document.getElementById('signInPendingOpen')?.getAttribute('href')).toBe(
+      'https://example.test/auth/device',
+    );
+
+    click('signInPendingCopy');
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'openSurface', payload: { surfaceId: 'copySignInCode' } }),
+    );
+    (document.querySelector('[data-action="cancel-signin"]') as HTMLElement).click();
+    expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'cancelSignIn' }));
+
+    pending(null);
+    expect(row.hidden).toBe(true);
+    expect(
+      (document.querySelector('#emptyState .signin-prompt--primary') as HTMLElement).hidden,
+    ).toBe(false);
+  });
+
+  it('says only that it is waiting when the CLI login returned no code, and never links a non-web URL', () => {
+    executeOnboarding();
+    reportRuntime('ready');
+    signedOut();
+    pending({ userCode: null, verificationUrl: 'javascript:alert(1)' });
+
+    expect(document.getElementById('signInPendingText')?.textContent).toBe(
+      'Waiting for approval in your browser',
+    );
+    expect((document.getElementById('signInPendingCopy') as HTMLElement).hidden).toBe(true);
+    expect((document.getElementById('signInPendingOpen') as HTMLElement).hidden).toBe(true);
   });
 });

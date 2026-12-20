@@ -271,7 +271,8 @@
       "./network-error": "universal",
       "./search-shortcut": "universal",
       "./settings-nav": "universal",
-      "./translate": "universal"
+      "./translate": "universal",
+      "./provider-marks": "universal"
     },
     "packages/ui/unified-chat": {
       ".": "universal",
@@ -280,6 +281,7 @@
       "./clipboard": "universal",
       "./model-picker": "universal",
       "./network-error": "universal",
+      "./provider-marks": "universal",
       "./tabular": "universal",
       "./markdown-document": "universal",
       "./math-markup": "universal",

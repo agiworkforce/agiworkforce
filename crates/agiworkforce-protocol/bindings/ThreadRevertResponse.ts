@@ -5,10 +5,30 @@ export type ThreadRevertResponse = {
   turnId: string;
   preview: boolean;
   /**
-   * Every file whose current content the rewind replaces or deletes,
-   * whoever last changed it.
+   * Every file whose current content the rewind replaces or deletes (with
+   * `preview`, would).
    */
   files: Array<string>;
+  /**
+   * Files this conversation's own tools wrote, unchanged since. Always
+   * restored.
+   */
+  writtenFiles?: Array<string>;
+  /**
+   * Files that changed while one of its turns ran a command, by the
+   * command or a person. Restored unless `alsoRestore` leaves one out.
+   */
+  changedDuringFiles?: Array<string>;
+  /**
+   * Files this conversation changed that changed again afterwards. Left
+   * alone unless `alsoRestore` names them.
+   */
+  changedSinceFiles?: Array<string>;
+  /**
+   * Files another conversation or a person changed. Left alone unless
+   * `alsoRestore` names them.
+   */
+  outsideFiles?: Array<string>;
   /**
    * Untracked files too large to snapshot, which the rewind leaves as they
    * are.
