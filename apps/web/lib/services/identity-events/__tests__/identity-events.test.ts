@@ -10,6 +10,23 @@ const mocks = vi.hoisted(() => ({
   finishIntent: vi.fn(),
 }));
 
+/**
+ * The service connection the compromise ledger and risk observations are
+ * written on. Its statements reach the same fixture as `db`, so a test sees
+ * what was written and, through `ledgerSql`, on which handle.
+ */
+const ledger = vi.hoisted(() => {
+  const ledgerSql: string[] = [];
+  const route = { query: null as null | ((sql: string, params?: unknown[]) => unknown) };
+  const adapter = {
+    query: async (sql: string, params?: unknown[]) => {
+      ledgerSql.push(sql);
+      return route.query!(sql, params);
+    },
+  };
+  return { ledgerSql, route, adapter };
+});
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -25,6 +42,12 @@ vi.mock('@/lib/server/session-revocation', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   revokeEveryOtherSession: (...args: unknown[]) => mocks.revoke(...args),
   finishIntentRevocation: (...args: unknown[]) => mocks.finishIntent(...args),
+}));
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ledger.adapter,
 }));
 vi.mock('@/lib/services/account-activity-notifications', () => ({
   notifyIdentitySecurityEvent: (...args: unknown[]) => mocks.notify(...args),
@@ -44,6 +67,7 @@ import {
 const query = vi.fn();
 const execute = vi.fn();
 const db = { query, execute } as never;
+ledger.route.query = (sql, params) => query(sql, params);
 const identity = {} as never;
 
 function auditTypes(): string[] {
@@ -52,6 +76,7 @@ function auditTypes(): string[] {
 
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
+  ledger.ledgerSql.length = 0;
   query.mockReset().mockImplementation(async (sql: string) => {
     if (sql.includes('update public.account_compromise_responses')) {
       return [{ id: 'resp-1', user_id: 'user-1', sessions_revoked: 2, sessions_failed: 0 }];
@@ -71,6 +96,24 @@ beforeEach(() => {
     currentSession: undefined,
     incomplete: false,
     targetCount: 2,
+  });
+});
+
+describe('the rows app_rls may only read', () => {
+  it('writes the observation, the report and its counters on the service connection', async () => {
+    await emitIdentitySecurityEvent(db, { userId: 'user-1', event: 'password_changed' });
+    expect(mocks.observe).toHaveBeenCalledWith(
+      ledger.adapter,
+      expect.objectContaining({ userId: 'user-1' }),
+    );
+
+    await respondToAccountCompromise(db, identity, { userId: 'user-1', trigger: 'reported' });
+
+    expect(ledger.ledgerSql).toEqual([
+      expect.stringContaining('insert into public.account_compromise_responses'),
+      expect.stringContaining('update public.account_compromise_responses'),
+    ]);
+    expect(mocks.compromiseNotice).toHaveBeenCalledWith(db, expect.anything());
   });
 });
 
@@ -654,7 +697,7 @@ describe('handleIdentitySecurityEvent', () => {
       ['resp-1', 'product-account', 2, 0],
     );
     expect(mocks.observe).toHaveBeenCalledWith(
-      db,
+      ledger.adapter,
       expect.objectContaining({ userId: 'product-account' }),
     );
     expect(mocks.notify).toHaveBeenCalledWith(
@@ -785,6 +828,7 @@ describe('resolveCompromiseResponse', () => {
     });
     expect(query.mock.calls[1]?.[0]).toContain('password_reset_required = false');
     expect(query.mock.calls[1]?.[1]).toEqual(['resp-1', 'user-1']);
+    expect(ledger.ledgerSql).toEqual([expect.stringContaining('password_reset_required = false')]);
     expect(mocks.audit).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: 'account_compromise_resolved',
