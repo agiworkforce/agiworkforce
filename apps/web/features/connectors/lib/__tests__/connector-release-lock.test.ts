@@ -13,13 +13,13 @@ const DETAILS: Record<string, DirectoryDetail> = {
     name: 'Notion',
     summary: 'Documents',
     connectableMode: 'connect',
-    related: [{ id: 'gmail', name: 'Gmail', description: 'Mail', connectableMode: 'connect' }],
+    related: [{ id: 'slack', name: 'Slack', description: 'Chat', connectableMode: 'connect' }],
   },
-  gmail: {
+  slack: {
     kind: 'connector',
-    id: 'gmail',
-    name: 'Gmail',
-    summary: 'Mail',
+    id: 'slack',
+    name: 'Slack',
+    summary: 'Chat',
     connectableMode: 'connect',
     related: [
       { id: 'drive', name: 'Google Drive', description: 'Files', connectableMode: 'connect' },
@@ -53,7 +53,19 @@ const DETAILS: Record<string, DirectoryDetail> = {
     name: 'Needs',
     description: 'Needs a directory connector',
     examplePrompts: [],
-    connectors: [{ id: 'gmail', name: 'Gmail', connected: false, status: 'not-added' }],
+    connectors: [{ id: 'slack', name: 'Slack', connected: false, status: 'not-added' }],
+  },
+  mixed: {
+    kind: 'plugin',
+    id: 'mixed',
+    name: 'Mixed',
+    description: 'Needs one released and one unreleased connector, and ships a server',
+    examplePrompts: [],
+    connectors: [
+      { id: 'notion', name: 'Notion', connected: false, status: 'not-added' },
+      { id: 'slack', name: 'Slack', connected: false, status: 'not-added' },
+      { id: 'bundled:notion', name: 'notion', connected: false, bundled: true },
+    ],
   },
 };
 
@@ -64,9 +76,9 @@ function adapter(): DirectoryAdapter {
       installable: true,
       entries: [
         {
-          id: 'gmail',
-          name: 'Gmail',
-          description: 'Mail',
+          id: 'slack',
+          name: 'Slack',
+          description: 'Chat',
           connectableMode: 'connect',
           statusLabel: 'Connectors are unavailable right now',
           installNotice: 'Grants read access',
@@ -94,7 +106,7 @@ describe('lockConnectorDirectory', () => {
 
     expect(locked.connectors?.locked).toBeUndefined();
     expect(locked.connectors?.entries).toEqual([
-      { id: 'gmail', name: 'Gmail', description: 'Mail', connectableMode: 'coming-soon' },
+      { id: 'slack', name: 'Slack', description: 'Chat', connectableMode: 'coming-soon' },
       {
         id: 'notion',
         name: 'Notion',
@@ -109,10 +121,10 @@ describe('lockConnectorDirectory', () => {
     const source = adapter();
     const locked = lockConnectorDirectory(source);
 
-    await expect(locked.install?.('connectors', 'gmail')).resolves.toBe(
+    await expect(locked.install?.('connectors', 'slack')).resolves.toBe(
       'Connectors are coming soon.',
     );
-    locked.requestCredentials?.('connectors', 'gmail');
+    locked.requestCredentials?.('connectors', 'slack');
     locked.createEntry?.('connectors');
     expect(source.install).not.toHaveBeenCalled();
     expect(source.requestCredentials).not.toHaveBeenCalled();
@@ -125,12 +137,12 @@ describe('lockConnectorDirectory', () => {
   });
 
   it('locks a connector detail and the related connectors it suggests', async () => {
-    const detail = await lockConnectorDirectory(adapter()).loadDetail?.('connectors', 'gmail');
+    const detail = await lockConnectorDirectory(adapter()).loadDetail?.('connectors', 'slack');
 
     expect(detail).toMatchObject({
       kind: 'connector',
       connectableMode: 'coming-soon',
-      setupNotice: 'Connecting Gmail, Google Drive, Calendar and other apps is coming soon.',
+      setupNotice: 'This connector is coming soon.',
       related: [{ id: 'drive', connectableMode: 'coming-soon' }],
     });
   });
@@ -154,11 +166,25 @@ describe('lockConnectorDirectory', () => {
     expect(lockConnectorDirectory({ ...source, loadDetail: vi.fn() }).loadDetail).not.toBe(first);
   });
 
-  it('locks every connector a plugin lists, and leaves a plugin with none untouched', async () => {
+  it('opens a released connector on a plugin and locks the rest row by row', async () => {
+    const detail = await lockConnectorDirectory(adapter()).loadDetail?.('plugins', 'mixed');
+
+    expect(detail).not.toHaveProperty('connectorsLocked');
+    expect(detail).toMatchObject({
+      connectors: [
+        { id: 'notion', status: 'not-added' },
+        { id: 'slack', lockedLabel: 'Coming soon' },
+        { id: 'bundled:notion', lockedLabel: 'Coming soon' },
+      ],
+    });
+    expect(detail).not.toHaveProperty('connectors.0.lockedLabel');
+  });
+
+  it('locks a plugin whose connectors are all unreleased, and leaves a plugin with none untouched', async () => {
     const locked = lockConnectorDirectory(adapter());
     const lock = {
       label: 'Coming soon',
-      message: 'Connecting Gmail, Google Drive, Calendar and other apps is coming soon.',
+      message: 'Some apps connect today. More connectors are coming soon.',
     };
 
     await expect(locked.loadDetail?.('plugins', 'needs')).resolves.toMatchObject({
@@ -186,7 +212,7 @@ describe('selective connector directory actions', () => {
       kind: 'connector',
       id: 'notion',
       connectableMode: 'connect',
-      related: [{ id: 'gmail', connectableMode: 'coming-soon' }],
+      related: [{ id: 'slack', connectableMode: 'coming-soon' }],
     });
     locked.requestCredentials?.('connectors', 'notion');
     locked.createEntry?.('connectors');
