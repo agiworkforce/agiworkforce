@@ -24,6 +24,23 @@ waiting on the founder; it closes when the action named beside it is done.
 Its undecided calls were answered on 2026-11-28 in
 [`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
+## [Trust] Two facts the 2026-12-19 /trust review could not settle (2026-12-19)
+
+- Severity 1 record. The /trust Incident handling row said no postmortem was published "because
+  no severity 1 has been declared". The repository keeps no incident record that could prove it
+  either way, so the row now says only that no postmortem has been published
+  (`apps/web/app/trust/page.tsx`, `docs/compliance/trust-claims.json` row 3).
+  Action: say whether any incident was declared severity 1 under the ladder on /status
+  (`apps/web/app/status/page.tsx`), and if one was, whether a postmortem from
+  `docs/runbooks/incident-postmortem-template.md` should be published.
+  Verify: the answer is recorded here and the row is reworded to it, with a new review date.
+- Storage and cache regions. /subprocessors lists Cloudflare R2 and Upstash as "Global edge", so
+  the /trust data residency row and the India notice (sections 00 and 06) no longer say all data is
+  in the United States. Action: read the R2 bucket locations or jurisdictions and the Upstash
+  database region from their consoles and report them. Verify: the regions are recorded here, and
+  /subprocessors, the /trust row and the India notice state them as a dated policy version.
+- Impact: NON-BLOCKING (the published rows are true without either answer).
+
 ## [Free quota] Renew the terms review before 2026-12-31 (2026-12-05)
 
 - The terms review recorded in `apps/web/config/free-pools.json` (`inventory.termsReview`) ends on
