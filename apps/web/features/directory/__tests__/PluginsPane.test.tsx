@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DirectoryActionNotice } from '@agiworkforce/ui';
 import type { DirectoryAdapter, DirectoryEntry } from '@agiworkforce/ui';
 
+import {
+  pluginsFilterFor,
+  type PluginsFilter,
+} from '@/features/settings/lib/web-settings-sections';
+
 import { CONNECTOR_REAUTHORIZATION_COPY } from '../constants';
 import { PluginsPane } from '../components/PluginsPane';
+import { parseSettingsHash } from '../routing';
 import {
   DEFAULT_DIRECTORY_QUERY,
   isDefaultConnectorRequest,
@@ -615,4 +623,52 @@ describe('Browse plugins search', () => {
       expect(screen.queryByText('Nothing in your list matches that.')).toBeNull();
     },
   );
+});
+
+/**
+ * Settings as the pane meets it: a hashchange listener registered before the
+ * pane's own, which commits a new `initialFilter` while the event is still
+ * being dispatched.
+ */
+function SettingsHost({ adapter }: { adapter: DirectoryAdapter }) {
+  const [filter, setFilter] = useState<PluginsFilter>('connectors');
+  useLayoutEffect(() => {
+    const sync = () => {
+      const section = parseSettingsHash(window.location.hash)?.section;
+      flushSync(() => setFilter((section ? pluginsFilterFor(section) : null) ?? 'all'));
+    };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  return <PluginsPane directoryAdapter={adapter} initialFilter={filter} gates={{}} />;
+}
+
+describe('PluginsPane following the address', () => {
+  function changeHash(hash: string) {
+    window.history.replaceState(null, '', `/chat${hash}`);
+    fireEvent(window, new HashChangeEvent('hashchange'));
+  }
+
+  it('leaves a detail for the list when the address moves to another kind', async () => {
+    window.history.replaceState(null, '', '/chat#settings/customize-connectors/browse/github');
+    const adapter = adapterWith({
+      loadDetail: vi.fn().mockResolvedValue({
+        kind: 'connector',
+        id: 'github',
+        name: 'GitHub',
+        summary: 'Repos.',
+      }),
+    });
+    render(<SettingsHost adapter={adapter} />);
+    expect(await screen.findByRole('heading', { name: 'Browse plugins' })).toBeTruthy();
+
+    changeHash('#settings/customize-skills');
+
+    expect(screen.queryByRole('heading', { name: 'Browse plugins' })).toBeNull();
+    expect(names()).toEqual(['skills:pdf', 'skills:xlsx']);
+
+    changeHash('#settings/customize-connectors/browse/github');
+
+    expect(screen.getByRole('heading', { name: 'Browse plugins' })).toBeTruthy();
+  });
 });
