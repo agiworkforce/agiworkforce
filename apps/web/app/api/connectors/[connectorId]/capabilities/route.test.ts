@@ -3,6 +3,8 @@ import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
   loadCatalog: vi.fn(),
+  logError: vi.fn(),
+  recordFailure: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -15,10 +17,20 @@ vi.mock('@/lib/user-connector-tools', () => ({
   withUserConnectorMcpHandle: vi.fn(),
 }));
 vi.mock('@/lib/logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+  logger: { info: vi.fn(), warn: vi.fn(), error: mocks.logError, debug: vi.fn() },
+}));
+vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/observability/metrics')>()),
+  recordFailure: mocks.recordFailure,
 }));
 
 import { ConnectorUnreachableError } from '@/lib/connectors/oauth-access';
+import {
+  CONNECTOR_NEEDS_UPDATE_COPY,
+  ConnectorNeedsUpdateError,
+  classifyMcpEndpointFailure,
+  type PermanentMcpEndpointFailure,
+} from '@/lib/connectors/mcp-endpoint-failure';
 import { GET } from './route';
 
 const CONNECTOR_REF = 'dir-abc123def456';
@@ -124,6 +136,81 @@ describe('GET /api/connectors/<ref>/capabilities when the token refresh failed f
     const response = await GET(request(), context());
 
     expect(response.status).toBe(404);
+  });
+});
+
+// CONNECTOR-RETIRED-ENDPOINT-SAID-TEMPORARY-01
+describe('GET /api/connectors/<ref>/capabilities tells a retired endpoint from an outage', () => {
+  function needsUpdate(failure: unknown) {
+    const verdict = classifyMcpEndpointFailure(failure);
+    expect(verdict.kind).toBe('permanent');
+    return new ConnectorNeedsUpdateError(verdict as PermanentMcpEndpointFailure);
+  }
+
+  async function errorBody(response: Response) {
+    return (await response.json()) as {
+      error: { code: string; message: string; details?: { reason?: string } };
+    };
+  }
+
+  it.each([
+    [
+      'HTTP 404',
+      { name: 'SdkHttpError', code: 'CLIENT_HTTP_NOT_IMPLEMENTED', data: { status: 404 } },
+    ],
+    [
+      'HTTP 410',
+      { name: 'SdkHttpError', code: 'CLIENT_HTTP_NOT_IMPLEMENTED', data: { status: 410 } },
+    ],
+    ['JSON-RPC -32000', { name: 'ProtocolError', code: -32000 }],
+  ])('answers %s as a connector that needs an update, not a retry', async (_label, failure) => {
+    mocks.loadCatalog.mockRejectedValue(needsUpdate(failure));
+
+    const response = await GET(request(), context());
+    const body = await errorBody(response);
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Retry-After')).toBeNull();
+    expect(body.error.code).toBe('CAPABILITY_UNAVAILABLE');
+    expect(body.error.details?.reason).toBe('connector_needs_update');
+    expect(body.error.message).toBe(CONNECTOR_NEEDS_UPDATE_COPY);
+    expect(body.error.message).not.toMatch(/try again/i);
+  });
+
+  it('logs the retired endpoint at error level under a stable event and counts it', async () => {
+    mocks.loadCatalog.mockRejectedValue(needsUpdate({ name: 'ProtocolError', code: -32000 }));
+
+    await GET(request(), context());
+
+    expect(mocks.logError).toHaveBeenCalledWith(
+      {
+        event: 'connector_endpoint_needs_update',
+        connectorRef: CONNECTOR_REF,
+        httpStatus: undefined,
+        rpcCode: -32000,
+      },
+      expect.any(String),
+    );
+    expect(mocks.recordFailure).toHaveBeenCalledWith('connector', 'connector_needs_update');
+  });
+
+  it('keeps a timeout reading as temporarily unreachable, with no needs-update event', async () => {
+    expect(classifyMcpEndpointFailure(new Error('mcp.connect timed out after 10000ms')).kind).toBe(
+      'temporary',
+    );
+    mocks.loadCatalog.mockRejectedValue(new ConnectorUnreachableError('Microsoft Learn'));
+
+    const response = await GET(request(), context());
+    const body = await errorBody(response);
+
+    expect(response.status).toBe(503);
+    expect(body.error.code).toBe('SERVICE_UNAVAILABLE');
+    expect(body.error.details).toBeUndefined();
+    expect(mocks.logError).not.toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'connector_endpoint_needs_update' }),
+      expect.anything(),
+    );
+    expect(mocks.recordFailure).not.toHaveBeenCalledWith('connector', 'connector_needs_update');
   });
 });
 

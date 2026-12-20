@@ -124,3 +124,65 @@ describe('connector capability cache across a reconnect', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+// CONNECTOR-RETIRED-ENDPOINT-SAID-TEMPORARY-01
+describe('connector capability discovery that the server refused for good', () => {
+  beforeEach(() => {
+    invalidateConnectorCapabilityCatalog();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('says the connector needs an update when the route names that reason', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: async () => ({
+          error: {
+            code: 'CAPABILITY_UNAVAILABLE',
+            message: 'Datadog changed how it connects.',
+            details: { reason: 'connector_needs_update' },
+          },
+        }),
+      }),
+    );
+
+    const view = renderHook(() => useConnectorCapabilities('retired-ref'));
+
+    await waitFor(() => expect(view.result.current.error).not.toBeNull());
+    expect(view.result.current.needsUpdate).toBe(true);
+    expect(view.result.current.catalog).toBeNull();
+  });
+
+  it('keeps an outage, or an unreadable error body, as a plain failure', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+          json: async () => ({ error: { code: 'SERVICE_UNAVAILABLE', message: 'later' } }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 502,
+          json: async () => {
+            throw new SyntaxError('not json');
+          },
+        }),
+    );
+
+    const outage = renderHook(() => useConnectorCapabilities('busy-ref'));
+    await waitFor(() => expect(outage.result.current.error).not.toBeNull());
+    expect(outage.result.current.needsUpdate).toBe(false);
+
+    const garbled = renderHook(() => useConnectorCapabilities('garbled-ref'));
+    await waitFor(() => expect(garbled.result.current.error).not.toBeNull());
+    expect(garbled.result.current.needsUpdate).toBe(false);
+  });
+});
