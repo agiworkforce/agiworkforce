@@ -5,12 +5,22 @@ import path from 'node:path';
 import os from 'node:os';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
+import { constants as bufferConstants } from 'node:buffer';
 import { fileURLToPath, URL } from 'node:url';
 import { parse } from 'yaml';
-import { runnerLine, summarizeSemgrepReport } from './summarize-semgrep-report.mjs';
+import {
+  kernelMemoryKills,
+  memoryLine,
+  REPORT_LIMIT_BYTES,
+  runnerLine,
+  scanMemoryLine,
+  summarizeSemgrepReport,
+} from './summarize-semgrep-report.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PRODUCER = path.join(ROOT, 'scripts/run-semgrep.py');
+const sizeLine = (bytes) =>
+  `Report size: ${bytes} bytes, ${(bytes / REPORT_LIMIT_BYTES).toFixed(2)} of the ${REPORT_LIMIT_BYTES}-byte limit.`;
 
 function validate(body) {
   const code = `import importlib.util,sys\nsys.dont_write_bytecode=True\nspec=importlib.util.spec_from_file_location('producer',${JSON.stringify(PRODUCER)})\np=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(p)\n${body}\n`;
@@ -392,7 +402,7 @@ test('a failed run gets a summary of its report in counts, paths and times', () 
   };
   const summary = summarizeSemgrepReport(Buffer.from(JSON.stringify(report)));
   assert.deepEqual(summary, [
-    `Report size: ${Buffer.byteLength(JSON.stringify(report))} bytes.`,
+    sizeLine(Buffer.byteLength(JSON.stringify(report))),
     'Engine version in the report: 1.0.0.',
     'Results: 2.',
     'Paths scanned: 3.',
@@ -420,11 +430,11 @@ test('a failed run gets a summary of its report in counts, paths and times', () 
 
 test('the report summary survives a truncated report and cannot issue workflow commands', () => {
   assert.deepEqual(summarizeSemgrepReport(Buffer.from('{"version":"1.0.0","results":[')), [
-    'Report size: 30 bytes.',
+    sizeLine(30),
     'Report is not JSON.',
   ]);
   assert.deepEqual(summarizeSemgrepReport(Buffer.from('[]')), [
-    'Report size: 2 bytes.',
+    sizeLine(2),
     'Report is not a JSON object.',
   ]);
   const hostile = '::error file=x::injected\n::add-mask::secret %0A';
@@ -462,7 +472,217 @@ test('the report summary survives a truncated report and cannot issue workflow c
   assert.ok(summarizeSemgrepReport(Buffer.from(JSON.stringify(many))).length <= 80);
 });
 
-test('the summary runs only after a failed scan, before the upload, and never fails the job', () => {
+test('the wrapper samples memory while the scanner runs and records integers only', () => {
+  const read = (fixture) =>
+    JSON.parse(fs.readFileSync(path.join(fixture.directory, 'state', 'scan-memory.json'), 'utf8'));
+  const meminfo = (available, swapFree) =>
+    `MemTotal:       16000000 kB\nMemAvailable:   ${available} kB\nSwapTotal:       4000000 kB\nSwapFree:       ${swapFree} kB\n`;
+  const written = 'output.write_text(json.dumps(report))';
+  {
+    const fixture = sdkFixture();
+    try {
+      const file = path.join(fixture.directory, 'meminfo');
+      fs.writeFileSync(file, meminfo(8000000, 4000000));
+      const dip = `pathlib.Path(${JSON.stringify(file)}).write_text(${JSON.stringify(meminfo(1000, 1000000))})\ntime.sleep(0.6)\npathlib.Path(${JSON.stringify(file)}).write_text(${JSON.stringify(meminfo(9000000, 4000000))})\ntime.sleep(0.4)\n${written}`;
+      fs.writeFileSync(
+        path.join(fixture.installed, 'console_scripts', 'entrypoint.py'),
+        scannerEntrypoint(dip),
+      );
+      const result = fixture.run(
+        `p.MEMINFO=pathlib.Path(${JSON.stringify(file)})\np.MEMORY_SAMPLE_SECONDS=0`,
+        true,
+      );
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      const sampled = read(fixture);
+      assert.deepEqual(Object.keys(sampled).sort(), [
+        'highestSwapUsedKib',
+        'largestChildPeakKib',
+        'lowestAvailableKib',
+        'samples',
+      ]);
+      for (const value of Object.values(sampled)) assert.ok(Number.isSafeInteger(value));
+      assert.equal(sampled.lowestAvailableKib, 1000);
+      assert.equal(sampled.highestSwapUsedKib, 3000000);
+      assert.ok(sampled.samples >= 3);
+      assert.ok(sampled.largestChildPeakKib > 1024);
+    } finally {
+      fs.rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }
+  // A failed scan still records what it saw, and a slow sampler takes one sample.
+  {
+    const fixture = sdkFixture();
+    try {
+      const file = path.join(fixture.directory, 'meminfo');
+      fs.writeFileSync(file, meminfo(5000000, 3999000));
+      fs.writeFileSync(
+        path.join(fixture.installed, 'console_scripts', 'entrypoint.py'),
+        scannerEntrypoint(`${written}\nsys.exit(2)`),
+      );
+      const result = fixture.run(`p.MEMINFO=pathlib.Path(${JSON.stringify(file)})`, true);
+      assert.equal(result.status, 1);
+      assert.equal(
+        result.stderr,
+        `Semgrep failed at scanner-report (scanner exit status 2). ${BROKEN_SCANNER}\n`,
+      );
+      const sampled = read(fixture);
+      assert.equal(sampled.samples, 1);
+      assert.equal(sampled.lowestAvailableKib, 5000000);
+      assert.equal(sampled.highestSwapUsedKib, 1000);
+    } finally {
+      fs.rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }
+  // A scan stopped inside the polling loop records its samples too.
+  {
+    const fixture = sdkFixture();
+    try {
+      const file = path.join(fixture.directory, 'meminfo');
+      fs.writeFileSync(file, meminfo(700000, 0));
+      fs.writeFileSync(
+        path.join(fixture.installed, 'console_scripts', 'entrypoint.py'),
+        scannerEntrypoint('time.sleep(30)'),
+      );
+      const result = fixture.run(
+        `p.MEMINFO=pathlib.Path(${JSON.stringify(file)})\np.SCAN_DEADLINE_SECONDS=1\np.MEMORY_SAMPLE_SECONDS=0`,
+        true,
+      );
+      assert.equal(result.status, 1);
+      assert.equal(
+        result.stderr,
+        `Semgrep failed at scanner-execution (deadline of 1 s exceeded). ${BROKEN_SCANNER}\n`,
+      );
+      const sampled = read(fixture);
+      assert.ok(sampled.samples >= 2);
+      assert.equal(sampled.lowestAvailableKib, 700000);
+      assert.equal(sampled.highestSwapUsedKib, 4000000);
+    } finally {
+      fs.rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }
+  // No memory source, an unreadable one or one without the fields: zero samples,
+  // and the scan is unaffected.
+  for (const source of ['missing', 'directory', 'garbage']) {
+    const fixture = sdkFixture();
+    try {
+      const file = path.join(fixture.directory, 'meminfo');
+      if (source === 'directory') fs.mkdirSync(file);
+      if (source === 'garbage') fs.writeFileSync(file, 'MemAvailable: many kB\n\u0000\n: :\n');
+      const result = fixture.run(
+        `p.MEMINFO=pathlib.Path(${JSON.stringify(file)})\np.MEMORY_SAMPLE_SECONDS=0`,
+        true,
+      );
+      assert.equal(result.status, 0, source + result.stdout + result.stderr);
+      const sampled = read(fixture);
+      assert.equal(sampled.samples, 0, source);
+      assert.deepEqual(Object.keys(sampled).sort(), ['largestChildPeakKib', 'samples'], source);
+    } finally {
+      fs.rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }
+});
+
+test('the summary states the lowest memory and highest swap seen during the scan', () => {
+  assert.equal(
+    scanMemoryLine(
+      '{"samples":88,"lowestAvailableKib":262144,"highestSwapUsedKib":5242880,"largestChildPeakKib":13631488}',
+    ),
+    'Memory during the scan: lowest available 0.3 GiB, highest swap in use 5.0 GiB, 88 sample(s). Largest scanner process: 13.0 GiB.',
+  );
+  assert.equal(
+    scanMemoryLine('{"samples":0,"largestChildPeakKib":1048576}'),
+    'Memory during the scan: no samples. Largest scanner process: 1.0 GiB.',
+  );
+  assert.equal(scanMemoryLine('{"samples":0}'), 'Memory during the scan: no samples.');
+  for (const text of [
+    '',
+    'null',
+    '[]',
+    '{"samples":"::error::x"}',
+    '{"samples":-1}',
+    '{"samples":1.5}',
+    '{"lowestAvailableKib":1}',
+  ])
+    assert.equal(scanMemoryLine(text), 'Memory during the scan: not recorded.', text);
+  assert.equal(
+    scanMemoryLine('{"samples":2,"lowestAvailableKib":"::error::x","highestSwapUsedKib":1}'),
+    'Memory during the scan: no samples.',
+  );
+});
+
+test('the memory diagnostics print totals and the names the kernel killed, nothing else', () => {
+  assert.equal(
+    memoryLine(
+      'MemTotal:       16374284 kB\nMemFree:          204800 kB\nMemAvailable:    1048576 kB\nSwapTotal:       4194304 kB\nSwapFree:              0 kB\n',
+    ),
+    'Memory now: 1.0 GiB available of 15.6 GiB, swap 0.0 GiB free of 4.0 GiB.',
+  );
+  assert.equal(memoryLine('MemTotal: 1 kB\n'), 'Memory detail: not available on this system.');
+  const kernelLog = [
+    '[ 100.1] semgrep-core invoked oom-killer: gfp_mask=0x140cca, order=0, oom_score_adj=0',
+    '[ 100.2] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),task=semgrep-core,pid=4321,uid=1001',
+    '[ 100.3] Out of memory: Killed process 4321 (semgrep-core) total-vm:15000000kB, anon-rss:14000000kB',
+    '[ 200.3] Out of memory: Killed process 5000 (semgrep-core) total-vm:15000000kB',
+    '[ 300.3] Memory cgroup out of memory: Killed process 6000 (node) total-vm:1kB',
+    '[ 400.0] Out of memory: Killed process 7000 (::error::x%0A) total-vm:1kB',
+    '[ 500.0] audit: type=1400 apparmor="DENIED" name="/home/runner/fixture-private-url"',
+  ].join('\n');
+  assert.deepEqual(kernelMemoryKills(kernelLog), [
+    'Kernel memory kills since boot: 4.',
+    '  2 x semgrep-core',
+    '  1 x ??error??x?0A',
+    '  1 x node',
+  ]);
+  assert.deepEqual(kernelMemoryKills('[ 1.0] Linux version 6.8.0\n'), [
+    'Kernel memory kills since boot: 0.',
+  ]);
+});
+
+test('the scan keeps per-pair times, because the coverage gate reads fixpoint timeouts from them', () => {
+  // Semgrep writes time.fixpoint_timeouts only with --time, and the same flag
+  // writes a time for every (rule, target) pair, which is most of the report.
+  // Dropping the flag fails the gate; the report limit is what has to fit.
+  const producer = fs.readFileSync(PRODUCER, 'utf8');
+  assert.match(producer, /f'--jobs=\{args\.jobs\}', '--time', '--json', '--output', str\(output\)/);
+  const coverage = fs.readFileSync(path.join(ROOT, 'scripts/lib/semgrep-coverage.mjs'), 'utf8');
+  assert.match(
+    coverage,
+    /record\(report\.time\) && Array\.isArray\(report\.time\.fixpoint_timeouts\)/,
+  );
+});
+
+test('one report limit holds for the wrapper and the summary, below what the gate can read', () => {
+  const producer = fs.readFileSync(PRODUCER, 'utf8');
+  const [, mebibytes] = /^REPORT_LIMIT_BYTES = (\d+)\*1024\*1024$/m.exec(producer);
+  assert.equal(Number(mebibytes) * 1024 * 1024, REPORT_LIMIT_BYTES);
+  // The gate and the summary read the report as one string.
+  assert.ok(REPORT_LIMIT_BYTES < bufferConstants.MAX_STRING_LENGTH);
+});
+
+test('the summary states the share of the limit and warns within a tenth of it', () => {
+  const limit = 1000;
+  const report = (bytes) => {
+    const shell = '{"version":"1.0.0","results":[],"pad":""}';
+    return Buffer.from(shell.replace('""}', `"${'x'.repeat(bytes - shell.length)}"}`));
+  };
+  const warning =
+    '::warning::The Semgrep report is within a tenth of its size limit; the scan fails when it passes it (CI-SEMGREP-REPORT-SIZE-GROWS-01).';
+  assert.ok(!summarizeSemgrepReport(report(899), limit).includes(warning));
+  assert.deepEqual(summarizeSemgrepReport(report(900), limit).slice(0, 3), [
+    'Report size: 900 bytes, 0.90 of the 1000-byte limit.',
+    warning,
+    'Engine version in the report: 1.0.0.',
+  ]);
+  assert.equal(summarizeSemgrepReport(report(1000), limit)[1], warning);
+  assert.deepEqual(summarizeSemgrepReport(report(1001), limit), [
+    'Report size: 1001 bytes, 1.00 of the 1000-byte limit.',
+    'Report is over the size limit and was not read.',
+  ]);
+  // Without a limit the summary uses the wrapper's.
+  assert.equal(summarizeSemgrepReport(report(100))[0], sizeLine(100));
+});
+
+test('the summary runs after every finished scan, before the upload, and never fails the job', () => {
   const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
   const steps = workflow.jobs.security.steps;
   const scan = steps.findIndex((step) => step.id === 'semgrep');
@@ -470,8 +690,20 @@ test('the summary runs only after a failed scan, before the upload, and never fa
     step.run?.includes('scripts/summarize-semgrep-report.mjs'),
   );
   assert.equal(summary, scan + 1);
-  assert.equal(steps[summary].if, "failure() && steps.semgrep.outcome == 'failure'");
-  assert.match(steps[summary].run, /semgrep-results\.json \|\|\n\s*echo /);
+  assert.equal(
+    steps[summary].if,
+    "always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')",
+  );
+  assert.match(steps[summary].run, /^kernel_log="\$RUNNER_TEMP\/semgrep-kernel\.log"\n/);
+  assert.match(steps[summary].run, /\nsudo -n dmesg > "\$kernel_log" 2>\/dev\/null \|\| true\n/);
+  assert.match(
+    steps[summary].run,
+    /semgrep-results\.json "\$kernel_log" \\\n\s*"\$RUNNER_TEMP\/semgrep-analysis\/scan-memory\.json" \|\|\n\s*echo /,
+  );
+  assert.ok(
+    steps[scan].run.includes('--state-dir "$RUNNER_TEMP/semgrep-analysis"'),
+    'the summary reads the scan memory from the wrapper state directory',
+  );
   assert.ok(steps[summary + 1].name.startsWith('Upload Semgrep findings'));
   const result = spawnSync(
     process.execPath,
@@ -479,7 +711,7 @@ test('the summary runs only after a failed scan, before the upload, and never fa
     { encoding: 'utf8' },
   );
   assert.equal(result.status, 0);
-  assert.match(result.stdout, /^Runner: .*\nThe scanner left no report\.\n$/);
+  assert.match(result.stdout, /^Runner: .*\n(Memory .*\n)?The scanner left no report\.\n$/);
   const imported = spawnSync(
     process.execPath,
     ['--input-type=module', '-e', "await import('./scripts/summarize-semgrep-report.mjs')"],
@@ -497,14 +729,64 @@ test('the summary runs only after a failed scan, before the upload, and never fa
       { encoding: 'utf8' },
     );
     assert.equal(partial.status, 0);
-    assert.match(partial.stdout, /^Runner: .*\nReport size: 30 bytes\.\nReport is not JSON\.\n$/);
+    assert.match(
+      partial.stdout,
+      new RegExp(
+        `^Runner: .*\n(Memory .*\n)?Report size: 30 bytes, 0\\.00 of the ${REPORT_LIMIT_BYTES}-byte limit\\.\nReport is not JSON\\.\n$`,
+      ),
+    );
     const unreadable = spawnSync(
       process.execPath,
       [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), directory],
       { encoding: 'utf8' },
     );
     assert.equal(unreadable.status, 0);
-    assert.match(unreadable.stdout, /^Runner: .*\nThe report could not be read\.\n$/);
+    assert.match(unreadable.stdout, /^Runner: .*\n(Memory .*\n)?The report could not be read\.\n$/);
+    const kernelLog = path.join(directory, 'kernel.log');
+    fs.writeFileSync(
+      kernelLog,
+      '[ 1.0] Out of memory: Killed process 7 (semgrep-core) total-vm:1kB\n',
+    );
+    for (const [log, expected] of [
+      [kernelLog, 'Kernel memory kills since boot: 1\\.\n  1 x semgrep-core'],
+      [path.join(directory, 'absent.log'), 'Kernel log: not readable\\.'],
+    ]) {
+      const withKernel = spawnSync(
+        process.execPath,
+        [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), truncated, log],
+        { encoding: 'utf8' },
+      );
+      assert.equal(withKernel.status, 0);
+      assert.match(
+        withKernel.stdout,
+        new RegExp(
+          `^Runner: .*\n(Memory .*\n)?${expected}\nReport size: 30 bytes, 0\\.00 of the ${REPORT_LIMIT_BYTES}-byte limit\\.\n`,
+        ),
+      );
+    }
+    const scanMemory = path.join(directory, 'scan-memory.json');
+    fs.writeFileSync(
+      scanMemory,
+      '{"samples":4,"lowestAvailableKib":2097152,"highestSwapUsedKib":0}',
+    );
+    for (const [file, expected] of [
+      [scanMemory, 'lowest available 2\\.0 GiB, highest swap in use 0\\.0 GiB, 4 sample\\(s\\)\\.'],
+      [path.join(directory, 'absent.json'), 'not recorded\\.'],
+      [directory, 'not recorded\\.'],
+    ]) {
+      const withMemory = spawnSync(
+        process.execPath,
+        [path.join(ROOT, 'scripts/summarize-semgrep-report.mjs'), truncated, kernelLog, file],
+        { encoding: 'utf8' },
+      );
+      assert.equal(withMemory.status, 0);
+      assert.match(
+        withMemory.stdout,
+        new RegExp(
+          `^Runner: .*\n(Memory (now|detail).*\n)?Memory during the scan: ${expected}\nKernel memory kills since boot: 1\\.\n`,
+        ),
+      );
+    }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

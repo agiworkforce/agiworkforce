@@ -145,6 +145,14 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           components: rustfmt,clippy
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       # The CLI tests run sandboxed commands through bubblewrap, so they get
       # the host of the CI lane that keeps them green (ci.yml rust-desktop-cli):
       # bubblewrap with its AppArmor profile, and a virtual display.
