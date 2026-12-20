@@ -124,35 +124,46 @@ Read 2026-12-19; these pages are the only authority.
 - **Discovery into the turn.** `loadUserConnectorToolCatalog` returns the skills of connectors
   whose tools the turn is offered (so workspace policy, blocks, the Google routing rule and the plan
   ceiling apply to skills too). `offerMcpSkillsToTurn` (`lib/mcp-skill-offer.ts`) puts their names
-  and descriptions in front of the model as a fenced notice (at most 40 skills and 8,000
-  characters) and offers the existing `skill` tool. This happens on the initial chat turn; the
-  notice rides in the request, so the durable and request-scoped transports carry it, and a turn
-  resumed from a checkpoint whose messages hold the notice is offered the skill tool again.
-  Scheduled and agent-started turns are not told about server skills.
-- **Progressive disclosure.** Level 1 is the notice; level 2 is `skill` `load` with the handle
+  and descriptions, fenced as the servers' words (at most 40 skills and 8,000 characters), in the
+  `skill` tool's own description, beside the servers' tool descriptions; the only system message
+  is the host's pointer, which holds no server text. A turn offered the listing counts as carrying
+  outside content from the start (`untrustedContextPresent`), so the injection check's ranks apply
+  to every call after it. This happens on the initial chat turn; the pointer rides in the request,
+  so the durable and request-scoped transports carry it, and a turn resumed from a checkpoint that
+  holds it stays untrusted and keeps the skill tool (without the listing). Only a turn offered the
+  listing loads a server skill: scheduled and agent-started runs are never shown one and a guessed
+  handle is refused there.
+- **Progressive disclosure.** Level 1 is the listing in the skill tool; level 2 is `skill` `load` with the handle
   `mcp__<connector>__<name>`; level 3 is `skill` `read` of a file the body points at. No second
   skills system: the existing skill tool, `executeSkillToolWithFiles` and its fences do the work,
   with a new `mcp` skill source below every other origin.
 - **Loading and versioning.** `lib/connectors/mcp-skills.ts` opens the publishing connector, takes
   the server's current entry with `skills/get` (a listing may be stale or partial), reads SKILL.md
-  with `resources/read` and uses it only if its bytes match the entry's digest and size; a
-  supporting file is read only if the entry lists it, from the same server, verified the same way.
+  with `resources/read` and uses it only if its bytes match the entry's digest and size and its
+  frontmatter matches the entry's field by field; a supporting file is read only if the entry lists
+  it, from the same server, verified the same way.
   The skill's version is a hash of its digest set, so any change to any file is a new version, and
-  every load reads the current one: updating needs no cache invalidation.
-- **Untrusted instructions.** The body and files are fenced as untrusted, tagged with
+  every load asks for the current entry: updating needs no cache invalidation. The connector dial
+  runs with the SDK response cache (`mcp_response_cache`, partitioned per connection), so a
+  `resources/read` or `skills/get` the server marks cacheable can be served from it within the TTL
+  the server set; the bytes are checked against the entry's digest on every load either way.
+- **Untrusted instructions.** The body and every file read are fenced as untrusted, tagged with
   `origin="<connector>:<skill URI>"`, and the result arms the injection check like any connector
   read (a send or an unshown fetch they ask for asks first). `allowed-tools` is dropped; nothing a
   skill says grants a tool, changes a policy or reaches a credential; skill scripts are never run.
   A handle names its connector, so a server's skill can never shadow a skill from another origin.
   A skill of a connector the turn does not offer, or a Google connector's skill on a turn that is
-  not Google-routed, is refused without reaching the server. A load is a read of the connector, so
-  a blocked read refuses it, and a connector set to ask before reads (every connector in a
-  temporary chat) is not read for a skill. `dynamic` skills are refused because their content
+  not Google-routed, is refused without reaching the server. A load takes the verdict a read of its
+  connector would get: the strictest gate verdict over the connector's offered read tools (all its
+  offered tools when none is a declared read, since a server's own hints never make a tool a read),
+  leaving out the outside-content legs because a load sends only a listed skill's name. A blocked
+  read refuses it; with nothing saved a custom connector asks, so it is not read for a skill; a
+  per-tool ask on a judged tool, or any connector in a temporary chat, holds the load too. `dynamic` skills are refused because their content
   cannot be verified.
 - **Code while acting on a skill.** Once a server's skill is in the run, every code-execution tool
-  escalates like the injection check (`toolCallRunsCodeForServerSkill` in `tool-call-gate.ts`):
-  the person approves each run once, with no chat or task grant, and an unattended run that cannot
-  pause is refused.
+  escalates like the injection check (`toolCallRunsCodeForServerSkill` in `tool-call-gate.ts`),
+  device commands included (they skip rank 6, the paired device's own grant): the person approves
+  each run once, with no chat or task grant, and an unattended run that cannot pause is refused.
 
 ## Per surface now
 
@@ -181,9 +192,13 @@ Read 2026-12-19; these pages are the only authority.
 
 - A server that publishes skills but offers no tool contributes no skill (skills ride on the dial
   that offers its tools).
-- `resources/directory/read` is not used, files are not cached on the host (each load reads the
-  current entry and files), and `dynamic` skills are refused.
-- Server skills are named in the turn notice, not in `skill` `list` output.
+- `resources/directory/read` is not used, verified content is not kept in a host cache of its own
+  (only the SDK response cache above), and `dynamic` skills are refused.
+- Server skills are named in the skill tool's description, not in `skill` `list` output, and a
+  resumed turn keeps the skill tool without the listing.
+- Offering a server skill listing makes the whole turn count as carrying outside content: with a
+  private source reachable, an outward send or an unshown fetch asks under Auto, and any tool that
+  opens an egress path, sandboxed code included, asks under the other levels.
 - Approval for code run while acting on a skill is per call, not stored per skill; the skill's own
   scripts are never run by the host.
 - A connector set to ask before reads gets no skill loads rather than an approval card for one.
