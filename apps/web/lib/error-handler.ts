@@ -122,7 +122,7 @@ export function handleError(caught: unknown, requestId?: string): NextResponse {
       {
         status: error.statusCode,
         ...(error.code === ErrorCode.SERVICE_UNAVAILABLE
-          ? { headers: serviceUnavailableRetryHeaders() }
+          ? { headers: serviceUnavailableRetryHeaders(error) }
           : {}),
       },
     );

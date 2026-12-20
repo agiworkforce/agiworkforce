@@ -14,7 +14,7 @@ import {
   isCloudCodeTurnMode,
   isFlagshipModel,
 } from '@agiworkforce/types';
-import { getE2BExecutor, revokeE2BSessionCredentials } from '@/lib/e2b/runtime';
+import { revokeE2BSessionCredentials } from '@/lib/e2b/runtime';
 import {
   MANAGED_CLOUD_E2B_TENANT_ID,
   managedCloudCodeSessionScope,
@@ -86,10 +86,13 @@ import {
   CloudCodeNotFoundError,
   type CloudCodeOwner,
   CloudCodeUnavailableError,
+  CLOUD_CODE_SESSION_FAILURES,
   CloudCodeValidationError,
   agentStepLabel,
+  attachCloudCodeSessionSandbox,
   claimCloudCodeSessionForRun,
   cloudCodeSessionBaseBranch,
+  endCloudCodeSessionWithEndedEnvironment,
   getCloudCodeSession,
   parseGitPorcelainStatus,
   releaseCloudCodeSessionAfterRun,
@@ -751,7 +754,7 @@ export async function executePersistedAgentTurn(
     throw new CloudCodeSessionBusyError();
   }
   try {
-    return await runClaimedAgentTurn(input);
+    return await runClaimedAgentTurn(input, claimed.leaseToken);
   } finally {
     await releaseCloudCodeSessionAfterRun(
       input.db,
@@ -790,6 +793,7 @@ export function executeDetachedAgentTurn(
 
 async function runClaimedAgentTurn(
   input: PersistedAgentTurnExecution,
+  sessionLeaseToken: string,
 ): Promise<CloudCodeAgentTurnOutcome> {
   const { db, owner, session, sessionId, turnId, goal, model, provider, planTier, idempotencyKey } =
     input;
@@ -864,9 +868,21 @@ async function runClaimedAgentTurn(
     ),
     releaseByMs: Date.now() + CLOUD_CODE_AGENT_TURN_SANDBOX_HOLD_MS,
   };
-  const executor = await getE2BExecutor(scope);
+  const { executor, ended } = await attachCloudCodeSessionSandbox(scope);
   if (!executor) {
     await settleReservationQuietly(reservation, { outcome: 'failed', actualCostCents: 0 });
+    if (ended) {
+      // Its clone went with the sandbox, so every later turn would be refused
+      // the same way: the session ends, as every other operation's does.
+      await markTurnFailed(
+        db,
+        owner,
+        turnId,
+        CLOUD_CODE_SESSION_FAILURES.environmentEnded,
+        'error',
+      );
+      return endCloudCodeSessionWithEndedEnvironment(db, owner, sessionId, sessionLeaseToken);
+    }
     await markTurnFailed(
       db,
       owner,

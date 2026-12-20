@@ -95,6 +95,7 @@ interface TestScope {
   templateId?: string | null;
   explicitCredential?: { envVar: string; value: string } | null;
   releaseByMs?: number;
+  provisionsCodeSession?: boolean;
 }
 
 function scope(conversationId: string, userId = 'user-1', planTier = 'premium'): TestScope {
@@ -112,6 +113,8 @@ function scopeKey(value: TestScope): string {
   return `${value.tenantId}:${value.userId}:${resource}`;
 }
 
+// These cases create the session's sandbox, so they are the provisioning call:
+// every later call on a Code session only attaches to the sandbox it made.
 function codeScope(
   codeSessionId: string,
   networkAccess: 'none' | 'trusted' | 'full' = 'none',
@@ -123,8 +126,14 @@ function codeScope(
     resource: { kind: 'code_session', id: codeSessionId },
     networkAccess,
     planTier: 'premium',
+    provisionsCodeSession: true,
     ...extra,
   };
+}
+
+function attachedCodeScope(codeSessionId: string): TestScope {
+  const { provisionsCodeSession: _provisions, ...attached } = codeScope(codeSessionId, 'trusted');
+  return attached;
 }
 
 interface TestSession {
@@ -142,6 +151,10 @@ vi.mock('../session-store', async (importOriginal) => ({
   ...(await importOriginal<SessionStoreModule>()),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
   getE2BSession: vi.fn(async (value: TestScope) => sessions.get(scopeKey(value)) ?? null),
+  lookupE2BSession: vi.fn(async (value: TestScope) => {
+    const session = sessions.get(scopeKey(value));
+    return session ? { status: 'found', session } : { status: 'missing' };
+  }),
   saveE2BSession: vi.fn(async (value: TestScope, session: unknown) => {
     sessions.set(scopeKey(value), session as TestSession);
   }),
@@ -657,6 +670,161 @@ describe('getE2BExecutor, managed Code session', () => {
     const { getE2BExecutor } = await import('../runtime');
     await expect(getE2BExecutor(codeScope('code-2', 'none'))).resolves.toBeNull();
     expect(staticPause).toHaveBeenCalledWith('sbx-network-error');
+  });
+});
+
+describe('getE2BExecutor, a Code session whose sandbox is gone', () => {
+  beforeEach(() => {
+    sessions.clear();
+    vi.clearAllMocks();
+    sandboxCounter = 0;
+    listedSandboxes = [];
+  });
+
+  // The sandbox holds the session's clone and its commits. An empty sandbox put
+  // in its place answers every git step with "not a git repository", which read
+  // as git refusing the step and kept the session asking for another try.
+  it('refuses rather than creating an empty sandbox when the session has none', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-reclaimed'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['sandbox-ended']);
+    expect(create).not.toHaveBeenCalled();
+    expect(reserveSandboxComputeInterval).not.toHaveBeenCalled();
+    expect(sessions.has(scopeKey(attachedCodeScope('code-reclaimed')))).toBe(false);
+  });
+
+  it('refuses rather than replacing a sandbox the provider says is gone, and holds no compute', async () => {
+    sessions.set(scopeKey(attachedCodeScope('code-unreachable')), {
+      sandboxId: 'sbx-unreachable',
+      contexts: {},
+    });
+    // The SDK's answer to connecting a sandbox that no longer exists.
+    connect.mockRejectedValueOnce(
+      Object.assign(new Error('Paused sandbox sbx-unreachable not found'), {
+        name: 'SandboxNotFoundError',
+      }),
+    );
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-unreachable'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['sandbox-ended']);
+    expect(create).not.toHaveBeenCalled();
+    expect(releaseSandboxComputeReservation).toHaveBeenCalledTimes(
+      reserveSandboxComputeInterval.mock.calls.length,
+    );
+    expect(sessions.has(scopeKey(attachedCodeScope('code-unreachable')))).toBe(false);
+  });
+
+  it('keeps the sandbox and its mapping when the connection to it only failed', async () => {
+    sessions.set(scopeKey(attachedCodeScope('code-blip')), {
+      sandboxId: 'sbx-blip',
+      contexts: {},
+    });
+    connect.mockRejectedValueOnce(new Error('ECONNRESET'));
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-blip'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['provider-error']);
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(sessions.get(scopeKey(attachedCodeScope('code-blip')))?.sandboxId).toBe('sbx-blip');
+    expect(releaseSandboxComputeReservation).toHaveBeenCalledTimes(
+      reserveSandboxComputeInterval.mock.calls.length,
+    );
+  });
+
+  it('answers a mapping it cannot read as unavailable, not as a session whose sandbox ended', async () => {
+    const { lookupE2BSession } = await import('../session-store');
+    vi.mocked(lookupE2BSession).mockResolvedValueOnce({ status: 'unreadable' });
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-store-down'), (cause) =>
+      causes.push(cause),
+    );
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['provider-error']);
+    expect(create).not.toHaveBeenCalled();
+    expect(reserveSandboxComputeInterval).not.toHaveBeenCalled();
+  });
+
+  // Settling a spent interval re-reads the mapping. A store that fails on that
+  // second read must not read as a gone sandbox: the mapping and sandbox exist.
+  it('answers a mapping it cannot read again after settling a spent interval as unavailable', async () => {
+    const rate = getSandboxComputeMicrousdPerSecond();
+    sessions.set(scopeKey(attachedCodeScope('code-reread-down')), {
+      sandboxId: 'sbx-reread-down',
+      contexts: {},
+      activeSinceMs: Date.now() - 290_000,
+      computeMicrousdPerSecond: rate,
+      computeReservation: { ...COMPUTE_RESERVATION, estimatedCostMicrousd: rate * 300 },
+    });
+    const { lookupE2BSession, getE2BSession } = await import('../session-store');
+    const lookup = vi.mocked(lookupE2BSession);
+    const get = vi.mocked(getE2BSession);
+    const lookupStore = lookup.getMockImplementation()!;
+    const getStore = get.getMockImplementation()!;
+    // The first read answers; every read after it fails, whichever reader asks.
+    let reads = 0;
+    lookup.mockImplementation(async (value) =>
+      ++reads > 1 ? { status: 'unreadable' } : lookupStore(value),
+    );
+    get.mockImplementation(async (value) => (++reads > 1 ? null : getStore(value)));
+    const { getE2BExecutor } = await import('../runtime');
+    const causes: string[] = [];
+
+    let executor: Awaited<ReturnType<typeof getE2BExecutor>>;
+    try {
+      executor = await getE2BExecutor(attachedCodeScope('code-reread-down'), (cause) =>
+        causes.push(cause),
+      );
+    } finally {
+      lookup.mockImplementation(lookupStore);
+      get.mockImplementation(getStore);
+    }
+
+    expect(executor).toBeNull();
+    expect(causes).toEqual(['provider-error']);
+    expect(connect).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(sessions.get(scopeKey(attachedCodeScope('code-reread-down')))?.sandboxId).toBe(
+      'sbx-reread-down',
+    );
+    expect(releaseSandboxComputeReservation).toHaveBeenCalledTimes(
+      reserveSandboxComputeInterval.mock.calls.length,
+    );
+  });
+
+  it('still attaches to the sandbox the session made', async () => {
+    sessions.set(scopeKey(attachedCodeScope('code-live')), {
+      sandboxId: 'sbx-live',
+      contexts: {},
+    });
+    const { getE2BExecutor } = await import('../runtime');
+
+    const executor = await getE2BExecutor(attachedCodeScope('code-live'));
+
+    expect(executor).not.toBeNull();
+    expect(connect).toHaveBeenCalledWith('sbx-live', expect.any(Object));
+    expect(create).not.toHaveBeenCalled();
   });
 });
 

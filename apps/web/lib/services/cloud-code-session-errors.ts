@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createError } from '@/lib/errors';
 import { githubAccessRefusalError } from '@/lib/github-installation-access';
+import { withRetryAfter } from '@/lib/service-unavailable-retry';
 import {
   CloudCodeConflictError,
   CloudCodeGithubAccessError,
@@ -23,7 +24,10 @@ export function rethrowCloudCodeError(error: unknown): never {
   if (error instanceof CloudCodeConflictError) throw createError.conflict(error.message);
   if (error instanceof CloudCodeLimitError) throw createError.forbidden(error.message);
   if (error instanceof CloudCodeUnavailableError) {
-    const unavailable = createError.serviceUnavailable(error.message);
+    const unavailable = withRetryAfter(
+      createError.serviceUnavailable(error.message),
+      error.retryAfterSeconds,
+    );
     throw error.userSafe ? unavailable.asUserSafe() : unavailable;
   }
   throw error;
