@@ -64,9 +64,12 @@ refuses an unescaped `{`, `}`, `@` or `(` at the start of a name, and accepts an
 attribute name with an unescaped colon, such as `[xlink:href]`, which `6.2.2`
 refused. The consumers are `@vscode/vsce`, `webdriverio` and the
 `react-native-svg/css` entry, which the mobile app does not import, so Jest and Metro
-do not load it today. Jest could not: its module loader does not run ES module
-syntax, and under the mobile configuration `react-native-svg/css` fails on `8.1.0`
-with `Unexpected token 'export'`. The Metro bundle path was not run. After the
+do not load it today. Jest's module loader does not run ES module syntax, so the
+mobile Jest configuration transforms `css-what`; without that,
+`react-native-svg/css` fails on `8.1.0` with `Unexpected token 'export'`.
+`apps/mobile/__tests__/SvgStylesheetInlining.test.ts` loads that entry and matches a
+stylesheet through it, with the same result as on `6.2.2`. The Metro bundle path was
+not run. After the
 install, `cheerio` under `@vscode/vsce` and under `webdriverio` returns the same
 nodes for 24 selectors as it did on `6.2.2`, through its CommonJS and its ES module
 entry. Two malformed selectors differ: `@media` is now refused where it matched
