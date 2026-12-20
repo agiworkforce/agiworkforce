@@ -475,7 +475,10 @@ jobs:
         # migrated Postgres above inside transactions they roll back. The
         # share-revocation, restricted-role write and file-storage lock live
         # tests commit rows under ids they make up, since they read them back
-        # on a second connection, and delete them after.
+        # on a second connection, and delete them after. The support live
+        # tests are of both kinds: the action, tool and refund-event files
+        # roll back, the rest commit rows under ids they make up and delete
+        # them after.
         # turbo.json's test env lists every name, or strict env mode drops them.
         #
         # Every lane is the same affected run narrowed to its packages, so a
@@ -489,6 +492,7 @@ jobs:
           AGI_TEST_LIVE_FILE_STORAGE_LOCK: '1'
           AGI_TEST_LIVE_RLS_WRITE_PATHS: '1'
           AGI_TEST_LIVE_SHARE_REVOCATION: '1'
+          AGI_TEST_LIVE_SUPPORT: '1'
           NODE_OPTIONS: --max-old-space-size=8192
           TURBO_LOG_ORDER: stream
           TEST_LANE: ${{ matrix.lane }}
