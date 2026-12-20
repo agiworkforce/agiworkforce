@@ -215,7 +215,10 @@ dev account, the in-app browser.
    The thirteen self-registering connectors are released but unproven: for each, the founder
    signs in at the vendor in the in-app browser, then engineering completes the connect, runs one
    read-only tool call, disconnects and records the run; one that fails comes off the release
-   list in that change (D-2026-12-20-02).
+   list in that change (D-2026-12-20-02). The session runs on the local app and
+   needs nothing from production (all thirteen vendors accepted the local callback on
+   2026-12-20), so it can come before the production token key is set; holding a connector
+   back is a code change and no setting does it (the founder action for the token key).
 7. Open web defects in `audit/registers/known-flaws.md`:
    `WEB-CONNECTOR-CONNECT-409-CONSOLE-ERROR-01`, `CONNECTOR-CAPABILITIES-TRANSIENT-403-01`. Mobile
    still shows Allow, Ask and Deny for tools a connection cannot run (recorded in

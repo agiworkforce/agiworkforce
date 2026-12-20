@@ -134,17 +134,34 @@ before the deploy would open Google sign-ins with nothing counting them against 
   PostHog, Sentry and Todoist: built and tested, the connect start and each vendor's sign-in or
   authorization page seen, never connected end to end (D-2026-12-20-02,
   `CONNECTOR-SELF-REGISTERING-UNPROVEN-01`). A connect that fails stores nothing and shows an
-  error. If you would rather not release these thirteen with the key, say so first and they are
-  held back like the registered-app connectors.
+  error.
 
-**Then, for the thirteen** Sign in at each vendor once in the in-app browser when asked;
-engineering completes each connect, runs one read-only tool call, disconnects and records it.
+**Holding the thirteen back: what it takes** There is no setting for it. Taking one connector or
+all thirteen off release is a code change (their ids come off the release list in
+`packages/contracts/types/src/connector-release.ts`, with the tests and texts that follow the
+list), then review, merge and deploy. Asked for before #714 has its final head, it goes in #714
+at no extra deploy; after that it is a separate change and deploy. Without a deploy only all
+seventeen can be stopped together: by leaving the key unset, or, once it is set, by the
+connectors kill switch in the admin console (Kill switches panel, `capability.can_use_connectors`,
+platform admin with step-up; not operated by engineering), which also stops Gmail, Calendar,
+Contacts and Drive for everyone. Do not remove the key to stop connectors: stored grants could
+no longer be read.
+**Recommended order, so nothing unseen goes live** (1) #714 is deployed. (2) Before the key is
+set, the proving session on the local app: you sign in at each of the thirteen vendors once in
+the in-app browser when asked; engineering completes each connect, runs one read-only tool call,
+disconnects and records it. All thirteen vendors accepted the local server as the callback on
+2026-12-20, so this needs nothing from production. (3) A connector that fails comes off the list
+in that change. (4) You set the key. If you set the key before the session instead, the thirteen
+are live to every plan from that moment at the level above; then sit down for the session the
+same day.
 **Where** Vercel, the `agiworkforce` project, Production environment variables.
 **Needed input** Nothing but the key you generate; no cost.
 **How to verify completion** Settings, Connectors in production offers Connect for the seventeen
 instead of saying each needs setup, and one Google connector completes consent there.
-**What remains after founder action** The proof run for the thirteen; Google verification (the
-entry "[Connectors] Google verification for Gmail").
+**What remains after founder action** The first production connect of each of the thirteen,
+which shows production's own registration with the vendor and the callback on the production
+host (a local proof cannot); the proof run itself if the key was set first; Google verification
+(the entry "[Connectors] Google verification for Gmail").
 **Impact** FEATURE-BLOCKING (no connector can be connected in production until it is set)
 **Status** WAITING ON THE DEPLOY OF #714, THEN FOUNDER ACTION REQUIRED
 
