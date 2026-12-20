@@ -12,7 +12,9 @@ import {
   githubEnvWrites,
   neverRuns,
   PENDING_CI_ROW,
+  regexFromSource,
   registerHasRow,
+  tsPathTarget,
 } from './check-env-gated-tests.mjs';
 
 const roots = [];
@@ -1409,5 +1411,23 @@ describe('declaration checks', () => {
     assert.ok(
       date.problems.some((p) => p.includes('key "expiresAt" is not one of _description, entries')),
     );
+  });
+});
+
+describe('path and pattern helpers', () => {
+  it('puts what the star matched in place of a tsconfig target star, and keeps a target with none', () => {
+    assert.equal(tsPathTarget('./src/*', 'lib/a'), './src/lib/a');
+    assert.equal(tsPathTarget('./src/*/index.ts', 'pkg'), './src/pkg/index.ts');
+    assert.equal(tsPathTarget('./src/index.ts', 'ignored'), './src/index.ts');
+  });
+
+  it('compiles a Jest ignore pattern from its source, slashes and backslash escapes included', () => {
+    const slash = regexFromSource('/fixtures/');
+    assert.ok(slash?.test('/src/fixtures/a.test.ts'));
+    assert.ok(!slash?.test('/src/a.test.ts'));
+    const escaped = regexFromSource('\\.snap$');
+    assert.ok(escaped?.test('/src/__snapshots__/a.test.ts.snap'));
+    assert.ok(!escaped?.test('/src/asnap'));
+    assert.equal(regexFromSource('('), null);
   });
 });
