@@ -332,6 +332,70 @@ describe('one local session', () => {
     expect(result.current.approvals).toEqual([]);
   });
 
+  it('keeps a refused answer with its request, and drops it once the request stops waiting', async () => {
+    const { result } = renderHook(() => useLocalSession(session));
+    await waitFor(() => expect(readDeveloperSession).toHaveBeenCalled());
+    send(APPROVAL);
+    answerDeveloperApproval.mockRejectedValueOnce(
+      new Error('You chose Cancel for this request at this computer.'),
+    );
+
+    await act(async () => {
+      await result.current.decideApproval(result.current.approvals[0]!, 'approve_once');
+    });
+    expect(result.current.approvalError).toEqual({
+      requestId: 'ask-1',
+      message: 'You chose Cancel for this request at this computer.',
+    });
+    expect(result.current.error).toBeNull();
+
+    send({
+      type: 'turn-finished',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      outcome: 'interrupted',
+      response: '',
+      failure: null,
+      inputTokens: 0,
+      outputTokens: 0,
+    });
+    expect(result.current.approvalError).toBeNull();
+  });
+
+  it('says nothing about an answer that lost the race with its request ending', async () => {
+    const { result } = renderHook(() => useLocalSession(session));
+    await waitFor(() => expect(readDeveloperSession).toHaveBeenCalled());
+    send(APPROVAL);
+    const pending = result.current.approvals[0]!;
+    let refuse: (error: Error) => void = () => undefined;
+    answerDeveloperApproval.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          refuse = reject;
+        }),
+    );
+
+    let answered: Promise<void> = Promise.resolve();
+    act(() => {
+      answered = result.current.decideApproval(pending, 'approve_once');
+    });
+    send({
+      type: 'approval-answered',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'ask-1',
+      decision: 'deny_and_stop',
+      approved: false,
+    });
+    await act(async () => {
+      refuse(new Error('That approval is no longer waiting for an answer.'));
+      await answered;
+    });
+
+    expect(result.current.approvalError).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
   it('sends the rule the CLI proposed with an always-allow decision', async () => {
     const { result } = renderHook(() => useLocalSession(session));
     await waitFor(() => expect(readDeveloperSession).toHaveBeenCalled());
