@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  publicCssModuleImports,
   scanPublicComponentTypography,
   scanPublicStylesheetTypography,
 } from './lib/public-typography-source';
@@ -101,6 +102,57 @@ test('fixture permits static token references while detecting cva variants reuse
       (finding) => finding.kind === 'raw-font-class',
     ),
   ).toEqual([expect.objectContaining({ value: 'text-[12px]' })]);
+});
+
+test('fixture hands CSS module classes to the stylesheet scan and keeps every other import unknown', () => {
+  const page =
+    'import styles from "./page.module.css"; import shared from "../shared.module.css"; const View = ({ active }) => <main className={styles.page}><h1 className={`title ${styles["heroTitle"]}`}/><p className={cn(shared.lede, active && styles["on"])}/></main>;';
+  expect(scanPublicComponentTypography(page, '/site/app/chrome/page.tsx')).toEqual([]);
+  expect(publicCssModuleImports(page, '/site/app/chrome/page.tsx')).toEqual([
+    '/site/app/chrome/page.module.css',
+    '/site/app/shared.module.css',
+  ]);
+  expect(
+    scanPublicStylesheetTypography('.heroTitle { font-size: 19px; }', 'page.module.css').map(
+      (finding) => finding.kind,
+    ),
+  ).toEqual(['raw-font-size']);
+  expect(
+    scanPublicStylesheetTypography(
+      '@import "./other.css"; .a { composes: b c; } .d { composes: e from "./other.module.css"; } .f { composes: g from global; }',
+      'page.module.css',
+    ),
+  ).toEqual([
+    { line: 1, value: '@import "./other.css"', kind: 'unresolved-stylesheet-source' },
+    { line: 1, value: 'e from "./other.module.css"', kind: 'unresolved-stylesheet-source' },
+    { line: 1, value: 'g from global', kind: 'unresolved-stylesheet-source' },
+  ]);
+
+  const unknown = [
+    'import styles from "./page.module.css"; const View = ({ name }) => <p className={styles[name]}/>;',
+    'import styles from "./page.module.css"; const View = () => <p className={styles}/>;',
+    'import styles from "./page.module.css"; const View = ({ styles }) => <p className={styles.title}/>;',
+    'import styles from "./page.module.css"; const View = () => <p className={styles.title.small}/>;',
+    'import * as styles from "./page.module.css"; const View = () => <p className={styles.title}/>;',
+    'import { title } from "./page.module.css"; const View = () => <p className={title}/>;',
+    'import styles from "./classes"; const View = () => <p className={styles.title}/>;',
+    'import styles from "./page.css"; const View = () => <p className={styles.title}/>;',
+    'import styles from "kit/page.module.css"; const View = () => <p className={styles.title}/>;',
+  ];
+  for (const source of unknown) {
+    expect(
+      scanPublicComponentTypography(source, '/site/app/chrome/page.tsx').map(
+        (finding) => finding.kind,
+      ),
+      source,
+    ).toEqual(['unresolved-font-class']);
+  }
+  expect(
+    publicCssModuleImports(
+      'import { title } from "./named.module.css"; import "./side-effect.module.css"; import styles from "kit/page.module.css"; import plain from "./page.css";',
+      '/site/app/chrome/page.tsx',
+    ),
+  ).toEqual([]);
 });
 
 test('fixture rejects raw font shorthand lengths, keywords, zero and inline forms', () => {

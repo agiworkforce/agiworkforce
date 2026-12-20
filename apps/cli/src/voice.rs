@@ -284,17 +284,11 @@ pub async fn run_voice_mode(
         match result {
             Ok(turn) => {
                 output::print_assistant_end();
-                if turn.via_subscription {
-                    output::print_subscription_cost(turn.input_tokens, turn.output_tokens);
-                } else {
-                    output::print_recorded_cost(
-                        turn.input_tokens,
-                        turn.output_tokens,
-                        turn.cost_usd,
-                        crate::design_system::AccessMode::for_provider(&session.provider),
-                    );
-                }
-                output::print_billed_turn(&turn.managed_request_ids).await;
+                output::print_turn_receipt(
+                    &turn,
+                    crate::design_system::AccessMode::for_provider(&session.provider),
+                )
+                .await;
             }
             Err(e) => {
                 output::print_error(&format!("{:#}", e));

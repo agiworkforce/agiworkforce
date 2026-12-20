@@ -1303,11 +1303,7 @@ pub async fn interactive_api_key_login_choice() -> Result<Option<&'static str>> 
         .collect();
     choices.push("Cancel".to_string());
 
-    let selection = dialoguer::Select::new()
-        .with_prompt("Select provider for API key")
-        .items(&choices)
-        .default(0)
-        .interact()
+    let selection = crate::output::choose_required("Select provider for API key", &choices, 0)
         .context("Failed to display provider menu")?;
 
     let Some(provider) = API_KEY_PROVIDERS.get(selection) else {

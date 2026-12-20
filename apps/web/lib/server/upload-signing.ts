@@ -39,6 +39,12 @@ async function uploadSigningKey(purpose: string): Promise<Buffer> {
   if (storageSecret) {
     return Buffer.from(hkdfSync('sha256', storageSecret, '', purpose, SIGNING_KEY_BYTES));
   }
+  // A secret on a serverless instance's disk is neither shared between instances
+  // nor durable, so outside development an absent storage secret is a refusal to
+  // sign, not a reason to invent a key.
+  if (process.env['NODE_ENV'] !== 'development') {
+    throw new Error('Upload signing needs the object-storage secret outside development');
+  }
   return localSigningSecret();
 }
 

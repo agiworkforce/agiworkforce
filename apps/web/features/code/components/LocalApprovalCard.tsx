@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useConfirmAction } from '@agiworkforce/ui';
-import type { DeveloperApprovalDecision } from '@agiworkforce/local-runtime-contract';
+import {
+  developerApprovalAllows,
+  type DeveloperApprovalDecision,
+} from '@agiworkforce/local-runtime-contract';
 import {
   LOCAL_APPROVAL_DECISION_LABELS,
   LOCAL_APPROVAL_RISK_LABELS,
@@ -18,8 +21,16 @@ export interface LocalApprovalCardProps {
   waiting: number;
   /** False on a shell that reads only allow or deny, which would downgrade any other answer. */
   allDecisions: boolean;
+  /** Why the last answer to this request was not sent, if it was not. */
+  error?: string | null;
   onDecide: (approval: LocalApproval, decision: DeveloperApprovalDecision) => Promise<void>;
 }
+
+/**
+ * How long an allow may be on its way before the card says it is waiting on
+ * the desktop's own dialog. Shorter waits are the ones no dialog was raised for.
+ */
+export const LOCAL_APPROVAL_CONFIRM_HINT_MS = 600;
 
 /**
  * One pending approval: what the agent wants to run, where, how risky the CLI
@@ -33,18 +44,34 @@ export function LocalApprovalCard({
   folder,
   waiting,
   allDecisions,
+  error = null,
   onDecide,
 }: LocalApprovalCardProps) {
-  const [answering, setAnswering] = useState(false);
+  // An allow can wait on a native dialog for as long as the person takes, so
+  // it holds only the allow buttons: a denial is always one press away, and a
+  // denial in flight holds every button, since nothing is left to choose.
+  const [answering, setAnswering] = useState<DeveloperApprovalDecision | null>(null);
+  const [confirmingHere, setConfirmingHere] = useState(false);
   const { confirm, dialog } = useConfirmAction();
   const prefix = approval.proposedCommandPrefix?.length ? approval.proposedCommandPrefix : null;
+  const allowing = answering !== null && developerApprovalAllows(answering);
+  const denying = answering !== null && !developerApprovalAllows(answering);
+
+  useEffect(() => {
+    if (!allowing) {
+      setConfirmingHere(false);
+      return;
+    }
+    const timer = setTimeout(() => setConfirmingHere(true), LOCAL_APPROVAL_CONFIRM_HINT_MS);
+    return () => clearTimeout(timer);
+  }, [allowing]);
 
   const answer = async (decision: DeveloperApprovalDecision) => {
-    setAnswering(true);
+    setAnswering(decision);
     try {
       await onDecide(approval, decision);
     } finally {
-      setAnswering(false);
+      setAnswering((current) => (current === decision ? null : current));
     }
   };
 
@@ -64,7 +91,7 @@ export function LocalApprovalCard({
   const cardRef = useRef<HTMLDivElement>(null);
   const denyRef = useRef<() => void>(() => {});
   denyRef.current = () => {
-    if (!answering) choose('deny');
+    if (!denying) choose('deny');
   };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -117,7 +144,7 @@ export function LocalApprovalCard({
               className={
                 decision === 'approve_once' ? styles['primaryButton'] : styles['secondaryButton']
               }
-              disabled={answering}
+              disabled={denying || (allowing && developerApprovalAllows(decision))}
               onClick={() => choose(decision)}
             >
               {decision === 'deny'
@@ -126,6 +153,8 @@ export function LocalApprovalCard({
             </button>
           ))}
       </div>
+      {confirmingHere && <span role="status">{LOCAL_CODE_COPY.approvalConfirmHere}</span>}
+      {error && <span role="alert">{error}</span>}
       {waiting > 0 && <span>{LOCAL_CODE_COPY.approvalMore(waiting)}</span>}
       {dialog}
     </div>

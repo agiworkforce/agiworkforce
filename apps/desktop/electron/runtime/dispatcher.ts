@@ -261,6 +261,8 @@ import {
   type PendingApprovalReview,
 } from './approvalReview';
 import {
+  answerApprovalOnce,
+  approvalConfirmationSignal,
   approvalWasDeclined,
   beginApprovalConfirmation,
   endApprovalConfirmation,
@@ -274,6 +276,7 @@ import {
 } from './mcpApprovalReview';
 import {
   DeveloperAgentNotAllowedError,
+  DeveloperCliRequestError,
   DeveloperMcpApprovalChanged,
   DeveloperMcpApprovalRefused,
   DeveloperRuntimeUnavailableError,
@@ -1690,6 +1693,74 @@ async function confirmAlwaysAllow(
   return prefix;
 }
 
+/** A page asking again while the dialog is up is shown the dialog it is waiting on. */
+function presentApprovalDialog(window: BrowserWindow | null): void {
+  if (!window || window.isDestroyed()) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+}
+
+/**
+ * An answer from the page. A denial goes straight to the agent. An allow is
+ * read back from the CLI first, and one that `approvalNeedsMain` reserves is
+ * sent only after the person at this computer confirms it in a native dialog.
+ * That dialog closes by itself if the request stops waiting meanwhile.
+ */
+async function answerApprovalFromPage(
+  window: BrowserWindow | null,
+  root: () => WorkspaceRoot,
+  pending: { rootId: string; threadId: string; turnId: string; requestId: string },
+  decision: DeveloperApprovalDecision,
+  requested: ReturnType<typeof optionalStringList>,
+  note: string,
+): Promise<boolean> {
+  if (!developerApprovalAllows(decision)) {
+    return answerDeveloperApproval({ ...pending, decision, ...(note === '' ? {} : { note }) });
+  }
+  const review = await readPendingApproval(pending);
+  if (!review) throw new InvalidArguments(NO_LONGER_WAITING);
+  let commandPrefix: readonly string[] | undefined;
+  if (decision === 'always_allow_command' || approvalNeedsMain(review, decision)) {
+    if (approvalWasDeclined(pending, 'page')) {
+      throw new InvalidArguments(DECLINED_AT_THIS_COMPUTER);
+    }
+    if (!beginApprovalConfirmation(pending)) {
+      presentApprovalDialog(window);
+      throw new InvalidArguments(DIALOG_ALREADY_OPEN);
+    }
+    const closed = approvalConfirmationSignal(pending);
+    try {
+      if (decision === 'always_allow_command') {
+        commandPrefix = await confirmAlwaysAllow(
+          window,
+          review.request.proposedCommandPrefix ?? null,
+          requested,
+          pending,
+        );
+      } else {
+        await confirmApprovalInMain(window, root(), review, decision, closed);
+      }
+    } catch (error) {
+      if (closed?.aborted) throw new InvalidArguments(NO_LONGER_WAITING);
+      if (error instanceof Cancelled) noteApprovalDeclined(pending, 'page');
+      throw error;
+    } finally {
+      endApprovalConfirmation(pending);
+    }
+  }
+  return answerDeveloperApproval({
+    ...pending,
+    decision,
+    ...(commandPrefix ? { commandPrefix: [...commandPrefix] } : {}),
+    ...(note === '' ? {} : { note }),
+  });
+}
+
+const NO_LONGER_WAITING = 'That approval is no longer waiting for an answer.';
+
+const DIALOG_ALREADY_OPEN = `${PRODUCT_NAMES.desktop} is already asking about this request in a dialog with a different answer. Answer that dialog first.`;
+
 const DECLINED_AT_THIS_COMPUTER =
   'You chose Cancel for this request at this computer, so it was not sent. Deny it and the agent can ask again.';
 
@@ -1698,9 +1769,14 @@ async function confirmApprovalInMain(
   root: WorkspaceRoot,
   review: PendingApprovalReview,
   decision: DeveloperApprovalDecision,
+  closed?: AbortSignal,
 ): Promise<void> {
   const subject = { group: `approval ${root.id}`, key: review.request.requestId };
-  if (!(await confirmInMain(window, subject, approvalConfirmation(root, review, decision)))) {
+  const options = {
+    ...approvalConfirmation(root, review, decision),
+    ...(closed ? { signal: closed } : {}),
+  };
+  if (!(await confirmInMain(window, subject, options))) {
     throw new Cancelled('The approval was not sent. The agent is still waiting for an answer.');
   }
 }
@@ -3011,57 +3087,27 @@ async function execute(
     case 'developer_approval_answer': {
       const decision = requireApprovalDecision(args);
       const note = optionalString(args, 'note', '');
+      const requested = optionalStringList(args, 'commandPrefix');
       const pending = {
         rootId: requireString(args, 'rootId'),
         threadId: requireString(args, 'threadId'),
         turnId: requireString(args, 'turnId'),
         requestId: requireString(args, 'requestId'),
       };
-      if (!developerApprovalAllows(decision)) {
-        return answerDeveloperApproval({ ...pending, decision, ...(note === '' ? {} : { note }) });
-      }
-      const review = await readPendingApproval(pending);
-      if (!review) {
-        throw new InvalidArguments('That approval is no longer waiting for an answer.');
-      }
-      const requested = optionalStringList(args, 'commandPrefix');
-      let commandPrefix: readonly string[] | undefined;
-      if (decision === 'always_allow_command' || approvalNeedsMain(review, decision)) {
-        if (approvalWasDeclined(pending, 'page')) {
-          throw new InvalidArguments(DECLINED_AT_THIS_COMPUTER);
-        }
-        if (!beginApprovalConfirmation(pending)) {
-          throw new InvalidArguments('That approval is already waiting for your answer.');
-        }
-        try {
-          if (decision === 'always_allow_command') {
-            commandPrefix = await confirmAlwaysAllow(
-              window,
-              review.request.proposedCommandPrefix ?? null,
-              requested,
-              pending,
-            );
-          } else {
-            await confirmApprovalInMain(
-              window,
-              getRoot(pending.rootId) ?? resolveGateRoot(command, args),
-              review,
-              decision,
-            );
-          }
-        } catch (error) {
-          if (error instanceof Cancelled) noteApprovalDeclined(pending, 'page');
-          throw error;
-        } finally {
-          endApprovalConfirmation(pending);
-        }
-      }
-      return answerDeveloperApproval({
-        ...pending,
+      return answerApprovalOnce(
+        pending,
         decision,
-        ...(commandPrefix ? { commandPrefix: [...commandPrefix] } : {}),
-        ...(note === '' ? {} : { note }),
-      });
+        () =>
+          answerApprovalFromPage(
+            window,
+            () => getRoot(pending.rootId) ?? resolveGateRoot(command, args),
+            pending,
+            decision,
+            requested,
+            note,
+          ),
+        () => presentApprovalDialog(window),
+      );
     }
     case 'developer_branches_list':
       return listLocalBranches(resolveRoot(args).path);
@@ -3188,6 +3234,13 @@ function toFailure(error: unknown): DesktopRuntimeResponse<never> {
   }
   if (error instanceof DeveloperRuntimeUnavailableError) {
     return runtimeFailure('runtime-unavailable', `${error.message} ${error.hint}`);
+  }
+  if (error instanceof DeveloperCliRequestError) {
+    return runtimeFailure(
+      'io-error',
+      error.message,
+      error.failure ? { failure: error.failure } : {},
+    );
   }
   if (error instanceof WorkspaceGrantRefused) {
     return runtimeFailure('permission-denied', error.message);
