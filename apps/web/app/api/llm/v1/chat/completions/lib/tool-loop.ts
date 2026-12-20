@@ -7269,7 +7269,16 @@ export async function* runToolLoop(
     };
     const firstOfTurn = messages.findIndex((message) => !earlierTurns.has(message));
     const person = (firstOfTurn === -1 ? messages.length : firstOfTurn) - 1;
-    const before = person >= 0 && messages[person]?.role === 'user' ? person : messages.length;
+    // A run with no person message (a trigger or an agent's own run) has no
+    // earlier turn: the pair opens the conversation, ahead of every step of the
+    // run, so no step (one paused for approval included) is ever changed.
+    const before =
+      person >= 0 && messages[person]?.role === 'user'
+        ? person
+        : Math.max(
+            0,
+            messages.findIndex((message) => message.role !== 'system'),
+          );
     const target = messages
       .slice(0, before)
       .findLastIndex((message) => message.role === 'assistant');

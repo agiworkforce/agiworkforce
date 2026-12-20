@@ -563,4 +563,42 @@ describe('MCP background tasks in the tool loop', () => {
       );
     }
   });
+
+  it('opens the conversation with the pair on a run with no person message, changing no step', async () => {
+    tasks.has.mockResolvedValue(true);
+    tasks.take
+      .mockResolvedValueOnce([row({ status: 'completed', result_text: 'Report ready.' })])
+      .mockResolvedValue([]);
+    const processed = makeProcessed();
+    processed.llmRequest.messages = [
+      { role: 'system', content: 'You run on a schedule.' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id: 'call-step',
+            type: 'function',
+            function: { name: SEND.qualifiedName, arguments: '{}' },
+          },
+        ],
+      },
+      { role: 'tool', tool_call_id: 'call-step', content: 'Sent.' },
+    ] as ProcessedRequest['llmRequest']['messages'];
+    provider.stream.mockResolvedValueOnce(answerStep('ok'));
+    await run(vi.fn<ConnectorToolExecutor>(), processed);
+    const sent = sentMessages(0) as {
+      role: string;
+      tool_call_id?: string;
+      tool_calls?: { id: string }[];
+    }[];
+    const step = sent.find((message) =>
+      message.tool_calls?.some((call) => call.id === 'call-step'),
+    );
+    expect(step?.tool_calls?.map((call) => call.id)).toEqual(['call-step']);
+    const own = sent.findIndex((message) => message.tool_call_id?.startsWith('mcp-task-'));
+    const stepIndex = sent.indexOf(step!);
+    expect(own).toBeGreaterThan(-1);
+    expect(own).toBeLessThan(stepIndex);
+  });
 });
