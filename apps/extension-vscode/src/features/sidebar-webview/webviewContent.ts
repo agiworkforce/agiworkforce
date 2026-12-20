@@ -3464,6 +3464,7 @@ export function getWebviewContent(
     }
     .browse-context-strip[hidden] { display: none; }
     .browse-context-strip .attachment-chip { max-width: 100%; }
+    .browse-context-strip.is-paused .attachment-chip__name { color: var(--text-secondary); }
   </style>
 </head>
 <body>
@@ -3816,6 +3817,8 @@ export function getWebviewContent(
         <span class="attachment-chip" role="listitem">
           <span class="codicon codicon-folder" aria-hidden="true"></span>
           <span class="attachment-chip__name" id="projectContextName"></span>
+          <span class="attachment-chip__size" id="projectContextPaused" hidden></span>
+          <span class="visually-hidden" id="projectContextPausedReason"></span>
           <button
             type="button"
             class="attachment-chip__remove"
@@ -4088,6 +4091,8 @@ export function getWebviewContent(
     const browseContextStrip = document.getElementById('browseContextStrip');
     const projectContextStrip = document.getElementById('projectContextStrip');
     const projectContextName = document.getElementById('projectContextName');
+    const projectContextPaused = document.getElementById('projectContextPaused');
+    const projectContextPausedReason = document.getElementById('projectContextPausedReason');
     const projectContextRemove = document.getElementById('projectContextRemove');
     const browseContextRemove = document.getElementById('browseContextRemove');
     const actionsBtn = document.getElementById('actionsBtn');
@@ -5672,10 +5677,22 @@ export function getWebviewContent(
       if (browseContextStrip) browseContextStrip.hidden = !browseWebEnabled;
     }
 
-    function setActiveProject(name) {
+    function setActiveProject(name, paused) {
       var label = typeof name === 'string' ? name.trim() : '';
+      var pausedLabel = label !== '' && paused && typeof paused.label === 'string' ? paused.label : '';
+      var pausedReason = pausedLabel !== '' && typeof paused.reason === 'string' ? paused.reason : '';
       if (projectContextName) projectContextName.textContent = label;
-      if (projectContextStrip) projectContextStrip.hidden = label === '';
+      if (projectContextPaused) {
+        projectContextPaused.textContent = pausedLabel;
+        projectContextPaused.hidden = pausedLabel === '';
+      }
+      if (projectContextPausedReason) projectContextPausedReason.textContent = pausedReason;
+      if (projectContextStrip) {
+        projectContextStrip.hidden = label === '';
+        projectContextStrip.classList.toggle('is-paused', pausedLabel !== '');
+        if (pausedReason !== '') projectContextStrip.title = pausedReason;
+        else projectContextStrip.removeAttribute('title');
+      }
     }
 
     function showTyping() {
@@ -9643,7 +9660,7 @@ export function getWebviewContent(
       }
 
       else if (msg.type === 'activeProject') {
-        setActiveProject(msg.payload && msg.payload.name);
+        setActiveProject(msg.payload && msg.payload.name, msg.payload && msg.payload.paused);
       }
 
       else if (msg.type === 'conversationCleared') {

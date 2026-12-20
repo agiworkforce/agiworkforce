@@ -79,6 +79,7 @@ import {
   resolveProjectsWorkspace,
   showProjectDetail,
   applyProjectToChat,
+  type ActiveCloudProject,
   type ProjectsWorkspace,
 } from '../features/projects';
 import {
@@ -165,8 +166,10 @@ import {
   openWorkSurface,
 } from '../features/surfaces';
 import {
+  presentAccountChoice,
   resolveAccountPresence,
   signIn as signInPreferringCli,
+  standingAccountMismatch,
 } from '../features/surfaces/accountAccess';
 import { rememberForRepository } from '../features/surfaces/repositoryMemory';
 import { browseAccountMarketplace } from '../features/surfaces/accountMarketplace';
@@ -939,6 +942,23 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       projectsTreeProvider.refresh();
       sidebarProvider.pushActiveProject();
       void settleProjectOwner('bind');
+    },
+    // A project applied while chats run as another account is kept but paused: say so, with the
+    // two ways out, instead of claiming turns use it (VSCODE-MISMATCH-PROJECT-RIDES-01).
+    explainIfPaused: async (applied: ActiveCloudProject) => {
+      const accounts = await standingAccountMismatch(context.secrets, cliCapabilities);
+      if (accounts === undefined) return false;
+      presentAccountChoice(
+        context.secrets,
+        cliCapabilities,
+        accounts,
+        `${PRODUCT_NAMES.code}: ${t('project.pausedForAccounts', {
+          project: applied.name,
+          editor: accounts.editor,
+          cli: accounts.cli,
+        })}`,
+      );
+      return true;
     },
   };
   /** Asks before a signed-out person is sent to sign in, as personalization and the marketplace do. */

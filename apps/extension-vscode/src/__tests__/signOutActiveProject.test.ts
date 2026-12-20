@@ -75,13 +75,17 @@ describe('sign-out and the applied project (VSCODE-PROJECT-SELECTION-ACCOUNT-ISO
       name: 'Account A launch plan',
       instructions: 'Quote the confidential roadmap.',
     });
-    expect(buildTurnPrelude(context as never)).toContain('confidential roadmap');
+    const prelude = () =>
+      buildTurnPrelude(context as never, {
+        project: getActiveCloudProject(context.workspaceState) ?? null,
+      });
+    expect(prelude()).toContain('confidential roadmap');
     const { handlers, sidebarProvider, projectsTreeProvider } = register(context);
 
     await handlers.get('agi-workforce.signOut')?.();
 
     expect(getActiveCloudProject(context.workspaceState)).toBeUndefined();
-    expect(buildTurnPrelude(context as never)).not.toContain('confidential roadmap');
+    expect(prelude()).not.toContain('confidential roadmap');
     expect(projectsTreeProvider.refresh).toHaveBeenCalled();
     expect(sidebarProvider.pushActiveProject).toHaveBeenCalled();
   });
