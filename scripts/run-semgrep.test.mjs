@@ -270,6 +270,17 @@ test('failure diagnostics identify reached boundaries without exception contents
   }
 });
 
+test('the scan deadline leaves the rest of the security job inside its timeout', () => {
+  const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
+  const jobSeconds = workflow.jobs.security['timeout-minutes'] * 60;
+  const result = validate('print(p.SCAN_DEADLINE_SECONDS)');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const deadline = Number(result.stdout.trim());
+  const setupUploadAndGateSeconds = 420;
+  assert.ok(Number.isSafeInteger(deadline) && deadline > 1800);
+  assert.ok(deadline + setupUploadAndGateSeconds <= jobSeconds);
+});
+
 test('actual workflow bootstrap and coverage gate use one fresh owned scanner', () => {
   const fixture = sdkFixture();
   try {

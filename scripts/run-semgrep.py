@@ -14,6 +14,12 @@ import time
 
 failure_stage = 'configuration'
 
+# The scan of the whole tree at one worker takes 20 to 26 minutes on the hosted
+# runner and has passed 30 on the largest tree, so a 30-minute deadline killed
+# healthy scans. 45 minutes leaves 15 of the job's 60 for the setup before the
+# scan, the report upload and the findings gate, which together take about five.
+SCAN_DEADLINE_SECONDS = 2700
+
 
 def require(value, message):
     if not value:
@@ -181,7 +187,7 @@ def main():
     try:
         with (state/'scanner.stdout.private').open('wb') as stdout, (state/'scanner.stderr.private').open('wb') as stderr:
             child = subprocess.Popen(['python', '-I', '-B', '-m', 'semgrep.console_scripts.entrypoint', 'scan', '--config', str(bundle), '--no-rewrite-rule-ids', '--metrics=off', f'--timeout={args.timeout}', f'--jobs={args.jobs}', '--time', '--json', '--output', str(output), '.'], executable=sys.executable, env=child_environment, cwd=cwd, stdout=stdout, stderr=stderr, start_new_session=True)
-            deadline = time.monotonic() + 1800
+            deadline = time.monotonic() + SCAN_DEADLINE_SECONDS
             while child.poll() is None:
                 require(time.monotonic() < deadline, 'Scanner execution deadline exceeded.')
                 require(stdout.tell() + stderr.tell() <= 64*1024*1024, 'Scanner stream limit exceeded.')
