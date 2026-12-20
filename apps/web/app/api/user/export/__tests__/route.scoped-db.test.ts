@@ -145,6 +145,66 @@ describe('GET /api/user/export scoped db binding', () => {
     );
   });
 
+  it('exports background connector tasks from the personal space and every workspace', async () => {
+    const ORGANIZATION = '22222222-2222-4222-8222-222222222222';
+    let boundOrganizationId = '';
+    const task = (id: string, organizationId: string | null) => ({
+      id,
+      organization_id: organizationId,
+      conversation_id: null,
+      connector_id: 'linear',
+      tool_name: 'list_issues',
+      task_id: `task-${id}`,
+      status: 'completed',
+      status_message: null,
+      result_text: 'Done.',
+      result_is_error: false,
+      error_text: null,
+      google_user_data: false,
+      cancel_requested_at: null,
+      delivered_at: null,
+      created_at: '2026-12-20T10:00:00.000Z',
+      updated_at: '2026-12-20T10:01:00.000Z',
+    });
+    mockQuery.mockImplementation(async (sql: string, params: unknown[] = []) => {
+      if (sql.includes("set_config('request.jwt.claim.org_id'")) {
+        boundOrganizationId = String(params[1] ?? '');
+        return [];
+      }
+      if (sql.includes('from organization_members')) {
+        return [
+          {
+            organization_id: ORGANIZATION,
+            role: 'member',
+            provisioning_source: null,
+            provisioned_at: null,
+            joined_at: '2026-01-01T00:00:00.000Z',
+          },
+        ];
+      }
+      // Row security returns a task only while the session is bound to its workspace.
+      if (sql.includes('from mcp_background_tasks')) {
+        return boundOrganizationId === ORGANIZATION
+          ? [task('workspace-task', ORGANIZATION)]
+          : boundOrganizationId === ''
+            ? [task('personal-task', null)]
+            : [];
+      }
+      return [];
+    });
+
+    const response = await GET(exportRequest());
+    const body = (await response.json()) as {
+      data: { mcp_background_tasks?: { id: string }[] };
+    };
+
+    expect(response.status).toBe(200);
+    expect(body.data.mcp_background_tasks?.map((row) => row.id).sort()).toEqual([
+      'personal-task',
+      'workspace-task',
+    ]);
+  });
+
   it('ignores an identity smuggled into the query string and exports the session user only', async () => {
     const response = await GET(
       exportRequest('https://agiworkforce.com/api/user/export?userId=victim-user'),
