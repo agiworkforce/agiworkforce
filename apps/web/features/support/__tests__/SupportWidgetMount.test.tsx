@@ -95,6 +95,8 @@ describe('SupportWidgetMount', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    // A case that fails before its own last line would otherwise leave its address behind.
+    window.history.pushState({}, '', '/');
   });
 
   it('exposes a labelled launcher with dialog semantics', () => {
@@ -284,12 +286,11 @@ describe('SupportWidgetMount', () => {
     await waitFor(() => {
       expect(readsOfTheConversation().length).toBeGreaterThan(0);
     });
+    await screen.findByRole('textbox', { name: 'Message support' });
     for (const read of readsOfTheConversation()) {
       expect(read.headers['x-support-access']).toBeUndefined();
     }
-    await screen.findByRole('textbox', { name: 'Message support' });
     expect(screen.queryByText(/opened from an email link/i)).not.toBeInTheDocument();
-    window.history.pushState({}, '', '/');
   });
 
   it('opens an email link from the fragment, sends its token only as a header, clears the address and allows only reading and replying', async () => {
