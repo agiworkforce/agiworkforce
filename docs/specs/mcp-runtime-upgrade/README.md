@@ -236,10 +236,16 @@ the next and returns only what it needs; each call is checked like a direct call
   note to call the tool directly, where the person gets the usual card; a script never pauses for
   or batches past an approval. Writes, deletes and sends are refused the same way.
 - **Limits.** 20 calls, 4 at a time, 90 seconds (below the 120-second tool deadline), 20,000
-  returned characters including console output; each cap ends with a plain error. Intermediate
-  results stay in the sandbox directory, which is removed after the run.
+  returned characters including console output; each cap ends with a plain error. At the time
+  limit every running call is told to stop and the host waits at most two seconds for it. A
+  request file over the argument limit, or a result file over 1 MB, is refused by its listed size
+  before it is read, and more than three times the call limit of requests stops the run. A failure
+  of the host itself (not a refused or failed call) ends the run and is raised to the loop. The
+  runner exits on its own past the limit or when its directory is removed; cleanup kills it and
+  removes the directory with the intermediate results.
 - **What reaches the model and the timeline.** Only the returned value and console output, fenced
-  as `tool_script_result` and counted as outside content when any call returned outside content.
+  as `tool_script_result` whenever any call returned outside content, failed runs included. Each
+  call's result is noted as outside content in the turn when it arrives, as a direct call's is.
   The timeline shows each call as a progress row with name and outcome, never its result.
 - **Server skills.** The tool is `execute`, so a server skill in the run makes it ask with Allow
   once only (`toolCallRunsCodeForServerSkill`).
@@ -247,9 +253,10 @@ the next and returns only what it needs; each call is checked like a direct call
 ## Limitations (wave 3)
 
 - Not seen working against a live sandbox: the runner and protocol are tested with a real Node
-  process on a temporary directory, not in E2B. The chat template is assumed to carry Node, as
-  the E2B code-interpreter base does (Node 20); a custom template without `node` fails the run
-  with the runner's error.
+  process on a temporary directory, not in E2B. Node comes from the base the office chat template
+  builds on (`code-interpreter-v1` in `scripts/build-e2b-office-template.mjs`, whose published
+  definition installs Node 20); that was not run. A template without `node` fails the run with the
+  runner's error and withdraws only `run_tool_script` for the turn.
 - Only declared connector reads are callable. Custom connectors' tools are undeclared, so none of
   them can be called from a script.
 - A connector call that becomes a background task inside a script is recorded and delivered at a
@@ -257,6 +264,8 @@ the next and returns only what it needs; each call is checked like a direct call
 - A long script does not run as a background task; it is bounded at 90 seconds.
 - The request file is polled (100 ms backing off to 500 ms), one sandbox file call per poll.
 - A resumed turn keeps Code Mode only when its rebuilt request offers it again.
+- The description lists every declared read; one the person set to ask is still listed and is
+  refused inside the script.
 
 ## Per surface now (wave 3)
 
