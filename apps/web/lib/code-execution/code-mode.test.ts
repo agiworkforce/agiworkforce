@@ -1,11 +1,10 @@
 // @vitest-environment node
-import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { CommandExecutionResult } from '@/lib/e2b/types';
+import { localSandbox } from './__fixtures__/local-sandbox';
 
 import {
   CODE_MODE_LIMITS,
@@ -36,50 +35,7 @@ afterEach(async () => {
 const local = (path: string) => join(root, path);
 
 function localExecutor(): CodeModeExecutor {
-  return {
-    async writeFile({ path, content }) {
-      await mkdir(dirname(local(path)), { recursive: true });
-      await writeFile(local(path), content);
-      return { ok: true, output: '' };
-    },
-    async listFiles(path) {
-      try {
-        const names = await readdir(local(path));
-        return Promise.all(
-          names.map(async (name) => ({
-            path: `${path}/${name}`,
-            name,
-            isDir: false,
-            byteSize: (await stat(local(`${path}/${name}`))).size,
-          })),
-        );
-      } catch {
-        return null;
-      }
-    },
-    async readFileBytes(path) {
-      try {
-        return new Uint8Array(await readFile(local(path)));
-      } catch {
-        return null;
-      }
-    },
-    runCommand({ command, signal }) {
-      commands.push(command);
-      const rooted = command.replaceAll('/tmp/agi-tool-script-', `${root}/tmp/agi-tool-script-`);
-      return new Promise<CommandExecutionResult>((resolve) => {
-        const child = spawn('bash', ['-c', rooted], signal ? { signal } : {});
-        let stderr = '';
-        child.stderr.on('data', (chunk: Buffer) => {
-          stderr += chunk.toString();
-        });
-        const done = (exitCode: number) =>
-          resolve({ ok: exitCode === 0, output: '', stdout: '', stderr, exitCode });
-        child.on('error', () => done(1));
-        child.on('close', (code) => done(code ?? 1));
-      });
-    },
-  };
+  return localSandbox(root, commands);
 }
 
 function echoTool(seen: string[]) {
@@ -302,10 +258,10 @@ describe('runToolScript against a real Node runner', () => {
   it('refuses a request file over the argument limit without reading it', async () => {
     const executor = localExecutor();
     const reads: string[] = [];
-    const readFileBytes = executor.readFileBytes!.bind(executor);
-    executor.readFileBytes = async (path) => {
+    const readFileBounded = executor.readFileBounded!.bind(executor);
+    executor.readFileBounded = async (path, options) => {
       reads.push(path);
-      return readFileBytes(path);
+      return readFileBounded(path, options);
     };
     const result = await runToolScript({
       executor,
@@ -352,5 +308,61 @@ describe('runToolScript against a real Node runner', () => {
       code: "return (await tools.call('t__ask', {})).error;",
     });
     expect(refused.untrustedContent).toBe(false);
+  });
+
+  it('reads a request with a byte cap even when the listing said it was small', async () => {
+    const executor = localExecutor();
+    const listFiles = executor.listFiles!.bind(executor);
+    executor.listFiles = async (path) =>
+      (await listFiles(path))?.map((entry) => ({ ...entry, byteSize: 10 })) ?? null;
+    const result = await runToolScript({
+      executor,
+      runId: 'run-16',
+      limits: { maxArgsChars: 100, wallMs: 3_000 },
+      callTool: echoTool([]),
+      code: "const r = await tools.call('t__big', { q: 'x'.repeat(50000) }); return r.error;",
+    });
+    expect(result.content).toContain('argument limit');
+  });
+
+  it('refuses a request path that is not a regular file, such as a FIFO', async () => {
+    const started = Date.now();
+    const result = await runToolScript({
+      executor: localExecutor(),
+      runId: 'run-17',
+      limits: { wallMs: 3_000 },
+      callTool: echoTool([]),
+      code: [
+        "const { execSync } = await import('node:child_process');",
+        "execSync('mkfifo ' + process.argv[2] + '/out/1.json');",
+        'await new Promise((resolve) => setTimeout(resolve, 500));',
+        "return 'bye';",
+      ].join('\n'),
+    });
+    expect(Date.now() - started).toBeLessThan(10_000);
+    expect(result.content).toContain('bye');
+  });
+
+  it('stops at the wall time while a read hangs, because every read takes the stop signal', async () => {
+    const executor = localExecutor();
+    const readFileBounded = executor.readFileBounded!.bind(executor);
+    executor.readFileBounded = (path, options) =>
+      path.endsWith('/out/1.json')
+        ? new Promise((resolve) =>
+            options.signal.addEventListener('abort', () =>
+              resolve({ ok: false, reason: 'stopped' }),
+            ),
+          )
+        : readFileBounded(path, options);
+    const started = Date.now();
+    const result = await runToolScript({
+      executor,
+      runId: 'run-18',
+      limits: { wallMs: 800 },
+      callTool: echoTool([]),
+      code: "await tools.call('t__a', {}); return 1;",
+    });
+    expect(result.content).toContain('stopped');
+    expect(Date.now() - started).toBeLessThan(10_000);
   });
 });

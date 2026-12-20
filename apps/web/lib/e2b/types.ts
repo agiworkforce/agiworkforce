@@ -90,6 +90,11 @@ export interface StagedStorageMemory {
   save(record: StagedStorageRecord, forget?: readonly string[]): Promise<void>;
 }
 
+/** A read that never takes more than its cap, a non-regular file or past its signal. */
+export type BoundedFileRead =
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; reason: 'missing' | 'not_regular' | 'too_large' | 'stopped' };
+
 export interface E2BExecutor {
   runCode(input: {
     language: string;
@@ -118,6 +123,10 @@ export interface E2BExecutor {
   git?: E2BGitExecutor;
   listFiles?(path: string): Promise<SandboxFileEntry[] | null>;
   readFileBytes?(path: string): Promise<Uint8Array | null>;
+  readFileBounded?(
+    path: string,
+    options: { maxBytes: number; signal: AbortSignal },
+  ): Promise<BoundedFileRead>;
   pause?(): Promise<void>;
   dispose(): Promise<void>;
 }

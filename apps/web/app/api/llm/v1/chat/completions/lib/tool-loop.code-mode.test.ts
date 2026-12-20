@@ -1,13 +1,13 @@
 // @vitest-environment node
-import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { codeModeToolDef } from '@/lib/code-execution/code-mode';
 import { e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
-import type { CommandExecutionResult, E2BExecutor } from '@/lib/e2b/types';
+import { localSandbox } from '@/lib/code-execution/__fixtures__/local-sandbox';
+import type { E2BExecutor } from '@/lib/e2b/types';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 vi.mock('server-only', () => ({}));
@@ -71,53 +71,8 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const local = (path: string) => join(root, path);
-
 function localExecutor(): E2BExecutor {
-  return {
-    runCode: vi.fn(async () => ({ ok: true, output: '' })),
-    createFolder: vi.fn(async () => ({ ok: true, output: '' })),
-    dispose: vi.fn(async () => undefined),
-    pause: vi.fn(async () => undefined),
-    async writeFile({ path, content }) {
-      await mkdir(dirname(local(path)), { recursive: true });
-      await writeFile(local(path), content);
-      return { ok: true, output: '' };
-    },
-    async listFiles(path) {
-      try {
-        return (await readdir(local(path))).map((name) => ({
-          path: `${path}/${name}`,
-          name,
-          isDir: false,
-          byteSize: 0,
-        }));
-      } catch {
-        return null;
-      }
-    },
-    async readFileBytes(path) {
-      try {
-        return new Uint8Array(await readFile(local(path)));
-      } catch {
-        return null;
-      }
-    },
-    runCommand({ command, signal }) {
-      const rooted = command.replaceAll('/tmp/agi-tool-script-', `${root}/tmp/agi-tool-script-`);
-      return new Promise<CommandExecutionResult>((resolve) => {
-        const child = spawn('bash', ['-c', rooted], signal ? { signal } : {});
-        let stderr = '';
-        child.stderr.on('data', (chunk: Buffer) => {
-          stderr += chunk.toString();
-        });
-        const done = (exitCode: number) =>
-          resolve({ ok: exitCode === 0, output: '', stdout: '', stderr, exitCode });
-        child.on('error', () => done(1));
-        child.on('close', (code) => done(code ?? 1));
-      });
-    },
-  };
+  return localSandbox(root);
 }
 
 function connectorTool(serverId: string, toolName: string): WebMcpToolDef {

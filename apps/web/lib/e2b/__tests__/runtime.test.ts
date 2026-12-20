@@ -1004,6 +1004,41 @@ describe('getE2BExecutor, egress allowlist', () => {
     expect(createOptions.network?.allowOut).toEqual(['app.agiworkforce.test']);
   });
 
+  it('reads a file only when it is regular, and never past the cap', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor(scope('conv-bounded-read'));
+    const instance = (await (create.mock.results[0] as { value: Promise<unknown> }).value) as {
+      files: Record<string, unknown>;
+    };
+    const signal = new AbortController().signal;
+    const streamOf = (bytes: number) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(bytes).fill(1));
+          controller.close();
+        },
+      });
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 4, mode: 0o100644 }));
+    instance.files['read'] = vi.fn(async () => streamOf(4));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: true,
+      bytes: new Uint8Array(4).fill(1),
+    });
+    // A FIFO's mode carries its own type bits.
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 0, mode: 0o010644 }));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: false,
+      reason: 'not_regular',
+    });
+    // The size said small; the bytes that arrive are not.
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 2, mode: 0o100644 }));
+    instance.files['read'] = vi.fn(async () => streamOf(64));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: false,
+      reason: 'too_large',
+    });
+  });
+
   it('persists extra hosts so a later resumed call still enforces them', async () => {
     const { getE2BExecutor } = await import('../runtime');
     await getE2BExecutor({
