@@ -1451,7 +1451,8 @@
         "properties": {
           "billedSeconds": {
             "type": "integer",
-            "description": "Seconds the session was billed for, from the server's own record."
+            "nullable": true,
+            "description": "Seconds the session was billed for, from the server's own record. Null when another request had already closed the session and its settlement has not run yet; the figure is never measured at this call."
           }
         }
       },
@@ -3467,7 +3468,7 @@
     "/voice/live/sessions/{sessionId}/close": {
       "post": {
         "summary": "Close and settle a live voice session",
-        "description": "Reports how long the session ran and settles its reservation. Billed seconds are the reported seconds rounded up, capped at the ceiling the reservation covers, so a lost or exaggerated report never bills above the reserved block. Reported backend spend is recorded against cost of goods separately from the per-minute session rate.",
+        "description": "Closes the session and settles its reservation. Billed seconds are the session's own span, from the server's start to its close, rounded up to the whole second and capped at the ceiling the reservation covers, so a lost or exaggerated report never changes the bill. Reported backend spend is recorded against cost of goods separately from the per-minute session rate. When another request already closed the session, the reply carries what that settlement billed.",
         "tags": ["Voice"],
         "security": [
           {
