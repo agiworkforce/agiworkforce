@@ -6762,7 +6762,7 @@
                 "kind": "service",
                 "name": "Gmail actions",
                 "path": "apps/web/lib/connectors/gmail-actions.ts",
-                "role": "send_draft, read_attachments and create_draft_with_attachments, calling the Gmail API with the user's grant."
+                "role": "send_draft, send_composed_email and create_draft_with_attachments, calling Google's Gmail MCP server through the connector dial path (since 2026-12-20); read_attachments, calling the Gmail API with the user's grant."
               },
               {
                 "kind": "service",
@@ -6931,9 +6931,9 @@
                   "evidence": "apps/cli/src/models/managed_approvals.rs:109-150; apps/web/app/api/llm/v1/chat/completions/approve/route.ts"
                 },
                 {
-                  "what_happens": "Google's hosted tools run on Google's server with the user's token; the three AGI tools call the Gmail API directly with a 20 second timeout and no redirects.",
+                  "what_happens": "Google's hosted tools run on Google's server with the user's token; send_draft, send_composed_email and create_draft_with_attachments call that same server through the connector dial path, and read_attachments calls the Gmail API directly with a 20 second timeout and no redirects.",
                   "runs_on": "outside service",
-                  "evidence": "apps/web/lib/connectors/gmail-actions.ts:36, 176-197"
+                  "evidence": "apps/web/lib/connectors/gmail-actions.ts:44, 70-73, 312-334, 705"
                 },
                 {
                   "what_happens": "The result is fenced as untrusted, returned to the model, the conversation is marked as holding Google data, and the step shows on the device.",
