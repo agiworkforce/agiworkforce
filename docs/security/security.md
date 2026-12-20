@@ -296,6 +296,18 @@ conversation or always. The three GitHub built-ins are declared, so
 while `post_issue_comment` and `post_pull_request_review` ask under every
 policy.
 
+Six tools of released connectors are declared reads, each classified from the
+vendor's documented tool list (`NOTION_TOOL_METADATA`, `JIRA_TOOL_METADATA` and
+`CONFLUENCE_TOOL_METADATA` in `tool-metadata.ts`). Notion `notion-search`, Jira
+`getJiraIssue` and `searchJiraIssuesUsingJql`, and Confluence `getConfluenceContent`
+and `searchConfluence` open no egress path, so they run under
+`auto_approve_read_only` and `autonomous`. Notion `notion-fetch` is a declared read
+that keeps the egress leg, because it also opens items in the person's other
+connected sources by an id or URL and Notion does not document which addresses it
+refuses: it asks under `auto_approve_read_only`, and once outside content and a
+private source are in the run it asks under every level but `autonomous`, even
+after a saved allow. Every other tool of those connectors stays undeclared.
+
 A send is rated high, not critical, so its card offers Always allow and a saved
 Always allow is honoured wherever `decisionTimeConnectorLevel` decides: the
 tool loop (also when an approval or resume re-enters it), research, voice and
