@@ -535,16 +535,18 @@ export async function readVoiceSessionFundingClock(input: {
     deadline_ms: string;
     remaining_ms: string;
   }>(
-    `select session.status, session.funded_seconds,
+    `with due as (
+       select session.status, session.funded_seconds,
+              session.started_at + make_interval(
+                secs => coalesce($3::int, session.funded_seconds, $4::int) + $5::int
+              ) as deadline
+         from public.voice_sessions session
+        where session.user_id = $1 and session.id = $2
+     )
+     select due.status, due.funded_seconds,
             ceil(extract(epoch from due.deadline) * 1000)::text as deadline_ms,
             ceil(extract(epoch from due.deadline - now()) * 1000)::text as remaining_ms
-       from public.voice_sessions session
-       cross join lateral (
-         select session.started_at + make_interval(
-                  secs => coalesce($3::int, session.funded_seconds, $4::int) + $5::int
-                ) as deadline
-       ) due
-      where session.user_id = $1 and session.id = $2`,
+       from due`,
     [
       input.userId,
       input.voiceSessionId,
