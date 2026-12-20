@@ -71,10 +71,10 @@ export function contactMailto(subject?: string, body?: string): string {
 }
 
 export const POLICY_LAST_UPDATED = {
-  terms: '2026-12-04',
-  privacy: '2026-12-08',
+  terms: '2026-12-19',
+  privacy: '2026-12-19',
   acceptableUse: '2026-10-08',
-  dpa: '2026-11-21',
+  dpa: '2026-12-19',
   cookies: '2026-12-04',
   subprocessors: '2026-12-04',
   security: '2026-12-08',
@@ -88,12 +88,12 @@ export const POLICY_LAST_UPDATED = {
   copyright: '2026-10-08',
   indiaPrivacy: '2026-12-19',
   dataRights: '2026-11-13',
-  dataUse: '2026-12-04',
+  dataUse: '2026-12-19',
   disclaimer: '2026-10-08',
   agentPermissions: '2026-12-04',
   modelLicenses: '2026-10-08',
-  supportedCountries: '2026-10-08',
-  governmentRequests: '2026-10-08',
+  supportedCountries: '2026-12-19',
+  governmentRequests: '2026-12-19',
 } as const;
 
 export const CANONICAL_POLICY_ROUTES = {
