@@ -128,11 +128,14 @@ Its undecided calls were answered on 2026-11-28 in
 - Action now, for Google to verify the app's data access: the demo video is recorded and, at your
   request, uploaded to your `agiworkforce` YouTube channel as Unlisted on 2026-12-19 (notes in
   `docs/work/connectors-readiness/google-verification-demo-video.md`). You also asked for the bugs
-  found while recording to be fixed and allowed a new recording. Once that recording is uploaded:
-  watch it, then approve pasting its link into Data Access and submitting. Google then asks for a yearly security assessment of the restricted Gmail
-  and Drive scopes by an assessor it authorises; Google charges nothing, the assessor's price is
-  agreed with the assessor. Until verified, Google warns every user before consent and caps the
-  project at 100 users for its lifetime (2 used).
+  found while recording to be fixed and allowed a new recording: the third recording was uploaded
+  Unlisted on 2026-12-20 and is the one to submit. Action: watch it, then approve pasting its link
+  into Data Access and submitting. Google then asks for a yearly security assessment of the
+  restricted Gmail and Drive scopes by an assessor it authorises; Google charges nothing, the
+  assessor's price is agreed with the assessor. Until verified, Google warns every user before
+  consent and caps the project at 100 users for its lifetime (2 used on 2026-12-19); the product
+  stops starting new Google sign-ins at 80 accounts until then (D-2026-12-20-01). After Google
+  verifies the app, ask for `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` in production to lift that.
 - Gmail and Outlook (2026-12-07): Google's verification video and reviewer need Gmail reachable,
   and the OAuth callback refuses an unreleased connector (`finish-authorization.ts:65`). Choose
   between releasing `gmail` and `outlook` to paid plans, or engineering a gate that admits named
