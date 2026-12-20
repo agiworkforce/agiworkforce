@@ -696,7 +696,7 @@ describe('selective OAuth connector discovery', () => {
   });
 
   it('discovers the canonical released IDs while withholding all other grants before refresh', async () => {
-    const blocked = ['gmail', 'huggingface', 'stripe', 'io.notion/mcp'];
+    const blocked = ['slack', 'huggingface', 'stripe', 'io.notion/mcp'];
     const ids = [...SELECTIVELY_RELEASED_CONNECTOR_IDS, ...blocked];
     mockConfiguredIds.mockReturnValue(new Set(ids));
     mockGrantSummaries.mockResolvedValue(ids.map((connectorId) => ({ connectorId })));
@@ -716,7 +716,8 @@ describe('selective OAuth connector discovery', () => {
       allowSelective: true,
     });
 
-    expect(tools.map((tool) => tool.serverId).sort()).toEqual(
+    // Gmail carries AGI's own tools beside the server's, so it lists more than one.
+    expect([...new Set(tools.map((tool) => tool.serverId))].sort()).toEqual(
       [...SELECTIVELY_RELEASED_CONNECTOR_IDS].sort(),
     );
     expect(mockResolveAccessToken.mock.calls.map((call) => call[1]).sort()).toEqual(

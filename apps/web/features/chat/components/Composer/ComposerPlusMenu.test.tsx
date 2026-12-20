@@ -869,17 +869,35 @@ describe('ComposerPlusMenu with selective release', () => {
     connectorRelease.released = true;
     connectorRelease.selective = false;
   });
+  const withUnreleased = [
+    {
+      id: 'slack',
+      label: 'Slack',
+      name: 'Slack',
+      iconBg: 'from-neutral-500 to-neutral-600',
+      iconText: 'S',
+      description: 'message posting and channel reads',
+    },
+    {
+      id: 'notion',
+      label: 'Notion',
+      name: 'Notion',
+      iconBg: 'from-neutral-500 to-neutral-600',
+      iconText: 'N',
+      description: 'page and database reads and writes',
+    },
+  ];
   it('offers only the released connector while keeping custom setup locked', () => {
-    const { props } = renderMenu({ connectorsSubmenuOpen: true });
-    expect(screen.queryByRole('menuitemcheckbox', { name: 'Gmail' })).toBeNull();
+    const { props } = renderMenu({ connectorsSubmenuOpen: true, connectors: withUnreleased });
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Slack' })).toBeNull();
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Notion' }));
     expect(props.onSetConnectorEnabled).toHaveBeenCalledWith('notion', false);
     expect(screen.getByRole('menuitem', { name: 'Manage connectors' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
   });
   it('filters unreleased connectors out of the work palette', () => {
-    renderMenu({ workPalette: true });
-    expect(screen.queryByTestId('composer-palette-connector-gmail')).toBeNull();
+    renderMenu({ workPalette: true, connectors: withUnreleased });
+    expect(screen.queryByTestId('composer-palette-connector-slack')).toBeNull();
     expect(screen.getByTestId('composer-palette-connector-notion')).toBeTruthy();
     expect(within(palette()).getByRole('menuitem', { name: 'Manage in Settings' })).toBeTruthy();
   });
