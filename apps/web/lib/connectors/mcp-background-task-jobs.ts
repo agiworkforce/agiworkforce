@@ -27,6 +27,7 @@ import {
   type McpBackgroundTaskRow,
   type McpTaskPollDeps,
   type McpTaskPollOutcome,
+  McpTaskServerTooSlowError,
 } from './mcp-background-tasks';
 
 // The side of the background-task runtime that reaches outside one account's
@@ -53,11 +54,35 @@ export const MCP_TASK_POLL_ROUND_MS = 20_000;
 export const MCP_TASK_POLLS_PER_OWNER = 2;
 const MCP_TASK_OWNER_BUSY_DELAY_MS = 10_000;
 
-function pollRoundSignal(signal?: AbortSignal, withinMs = MCP_TASK_POLL_ROUND_MS): AbortSignal {
-  const round = new AbortController();
-  const timer: unknown = setTimeout(() => round.abort(), Math.max(0, withinMs));
+function timerSignal(ms: number, reason: () => unknown): AbortSignal {
+  const controller = new AbortController();
+  const timer: unknown = setTimeout(() => controller.abort(reason()), Math.max(0, ms));
   (timer as { unref?: () => void }).unref?.();
-  return signal ? AbortSignal.any([signal, round.signal]) : round.signal;
+  return controller.signal;
+}
+
+/**
+ * The signal one poll or cancel round runs under. `serverMs` is how long the
+ * server may take, and running past it counts against the task; the caller's
+ * own signal and `callerMs` (what is left of a live wait) end the round too,
+ * without counting.
+ */
+function pollRoundSignal(
+  caller?: AbortSignal,
+  options: { serverMs?: number; callerMs?: number } = {},
+): AbortSignal {
+  const serverMs = options.serverMs ?? MCP_TASK_POLL_ROUND_MS;
+  const signals = [timerSignal(serverMs, () => new McpTaskServerTooSlowError())];
+  if (options.callerMs !== undefined && options.callerMs < serverMs) {
+    signals.push(
+      timerSignal(
+        options.callerMs,
+        () => new DOMException('The wait for this poll ended.', 'AbortError'),
+      ),
+    );
+  }
+  if (caller) signals.push(caller);
+  return signals.length === 1 ? signals[0]! : AbortSignal.any(signals);
 }
 
 /**
@@ -234,7 +259,7 @@ export async function trackMcpBackgroundTask(
   // left running with nobody to read its result.
   // Bounded like any immediate cancel, so a slow server cannot hold the turn.
   const cancelUntracked = () => {
-    const signal = pollRoundSignal(undefined, MCP_TASK_IMMEDIATE_CANCEL_MS);
+    const signal = pollRoundSignal(undefined, { serverMs: MCP_TASK_IMMEDIATE_CANCEL_MS });
     return mcpTaskPollDeps(owner, signal)
       .withTaskServer(
         { connector_id: input.connectorId, tool_name: input.toolName } as McpBackgroundTaskRow,
@@ -290,13 +315,12 @@ export async function pollMcpTasksForTurn(
       break;
     }
     const batch = rows.slice(start, start + MCP_TASK_POLLS_PER_OWNER);
-    const roundMs = Math.min(MCP_TASK_POLL_ROUND_MS, left);
     const outcomes = await Promise.all(
       batch.map((row) =>
         pollMcpTaskAndSchedule(
           owner,
           { taskRowId: row.id },
-          pollRoundSignal(signal, roundMs),
+          pollRoundSignal(signal, { callerMs: left }),
         ).catch((error: unknown) => {
           logger.warn({ error, taskRowId: row.id }, '[mcp-tasks] live poll failed');
           return { kind: 'skipped' } as const;
@@ -397,7 +421,7 @@ export async function cancelMcpBackgroundTasks(
   await Promise.all(
     marked.map(async (row) => {
       if (options.immediate) {
-        const signal = pollRoundSignal(undefined, MCP_TASK_IMMEDIATE_CANCEL_MS);
+        const signal = pollRoundSignal(undefined, { serverMs: MCP_TASK_IMMEDIATE_CANCEL_MS });
         const outcome = await pollMcpTaskAndSchedule(
           owner,
           { taskRowId: row.id, ignoreSchedule: true },
