@@ -41,6 +41,7 @@ import { initSubsystemHealth, runBoot, recordFailure } from './core/subsystemHea
 import { validateAdvancedFeatureFlags } from './core/advancedFeatures';
 import { buildExtensionStatusBarText } from './core/statusBar';
 import { setupChat, type ChatState } from './core/chatSetup';
+import { keepAccountComparisonsIn } from './features/surfaces/accountAccess';
 import {
   setupProviders,
   createDegradedProviderState,
@@ -82,6 +83,7 @@ function reportBootFailure(subsystem: string, err: unknown, impact: string): voi
 
 export function activate(context: vscode.ExtensionContext): void {
   initializeAgentModeConsent(context);
+  keepAccountComparisonsIn(context.globalState);
 
   initSubsystemHealth(context);
 
