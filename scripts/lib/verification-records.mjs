@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -150,6 +151,71 @@ export function currentEnvironment(extra = {}) {
   };
 }
 
+export const EVIDENCE_TAG_PREFIX = 'refs/tags/evidence/';
+
+/**
+ * Whether a fresh clone holds a record's build: the commit is in the history of
+ * the checked-out commit, or a tag under refs/tags/evidence/ named for it (its
+ * first characters) holds it. Asking only whether the object exists is not
+ * enough: a commit amended or rebased away stays in the object store every local
+ * worktree shares, so such a record passed here and failed in CI (2026-12-20).
+ * A tag is the one way to keep a build that is not on the branch, and it holds
+ * only once it is pushed; audit/README.md says which tag origin keeps and why.
+ */
+export function buildInClone(root) {
+  const succeeds = (args) => {
+    try {
+      execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  let tags;
+  const evidenceTags = () => {
+    tags ??= execFileSync(
+      'git',
+      ['for-each-ref', '--format=%(refname) %(objectname) %(*objectname)', EVIDENCE_TAG_PREFIX],
+      { cwd: root, encoding: 'utf8' },
+    )
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [ref, object, peeled] = line.split(' ');
+        return { name: ref.slice(EVIDENCE_TAG_PREFIX.length), commit: peeled || object };
+      });
+    return tags;
+  };
+  const answers = new Map();
+  return (sha) => {
+    if (!answers.has(sha)) {
+      let held = succeeds(['merge-base', '--is-ancestor', sha, 'HEAD']);
+      if (!held) {
+        let full = '';
+        try {
+          full = execFileSync('git', ['rev-parse', '--verify', '--quiet', `${sha}^{commit}`], {
+            cwd: root,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+          }).trim();
+        } catch {
+          full = '';
+        }
+        held =
+          full !== '' &&
+          evidenceTags().some(
+            (tag) =>
+              /^[0-9a-f]{7,40}$/.test(tag.name) &&
+              full.startsWith(tag.name) &&
+              succeeds(['merge-base', '--is-ancestor', full, tag.commit]),
+          );
+      }
+      answers.set(sha, held);
+    }
+    return answers.get(sha);
+  };
+}
+
 export function recordProblems(record, { ledgerIds, fileExists, commitExists }) {
   const problems = [];
   for (const field of REQUIRED) {
@@ -167,7 +233,10 @@ export function recordProblems(record, { ledgerIds, fileExists, commitExists }) 
   if (!OUTCOMES.includes(record.outcome)) problems.push(`outcome ${record.outcome} is unknown`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(record.tested_on)) problems.push('tested_on is not YYYY-MM-DD');
   if (!/^[0-9a-f]{7,40}$/.test(record.build_tested) || !commitExists(record.build_tested)) {
-    problems.push(`build_tested ${record.build_tested} is not a commit in this repository`);
+    problems.push(
+      `build_tested ${record.build_tested} is neither in this branch's history nor held by a ` +
+        `${EVIDENCE_TAG_PREFIX}<commit> tag, so a fresh clone does not have it`,
+    );
   }
   if (typeof record.worktree_clean !== 'boolean')
     problems.push('worktree_clean is not true or false');

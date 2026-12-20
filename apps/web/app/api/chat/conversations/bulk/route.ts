@@ -11,6 +11,7 @@ import { unpublishArtifactsForConversations } from '@/lib/services/published-art
 import { revokeSharesOfDeletedConversations } from '@/lib/services/shared-session-revocation';
 import { managedCloudE2BSessionScope } from '@/lib/e2b/session-store';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
+import { endMcpBackgroundTasksForConversation } from '@/lib/connectors/mcp-background-task-jobs';
 
 const PENDING_REVOCATION_SQL = `
   select c.id
@@ -127,6 +128,11 @@ async function handleBulkConversationAction(request: NextRequest) {
             '[e2b] failed to release sandbox after bulk conversation delete',
           );
         }
+        // Queued rather than awaited: a bulk delete can name many chats.
+        await endMcpBackgroundTasksForConversation(
+          { userId, organizationId: organizationId ?? null },
+          id,
+        );
       }),
     );
   }

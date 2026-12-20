@@ -10170,8 +10170,8 @@
    "name": "Notebook and knowledge-workspace product",
    "app": "",
    "ledger_says": "",
-   "page_says": "Brief says Google Drive is partial on web because of the picker, but the Drive card is hard-coded to Coming soon because the connector is not released and Google is not in the released list.",
-   "quote": "apps/web/features/projects/components/AddSourcesModal.tsx:34, :298-313, :527; packages/contracts/types/src/connector-release.ts:14",
+   "page_says": "Brief says Google Drive is partial on web because of the picker, but the Drive card shows Coming soon: it follows the global connector release state, which is coming soon, so google-drive being in the selective release list does not open it.",
+   "quote": "apps/web/features/projects/components/AddSourcesModal.tsx:33, :280-285, :524; packages/contracts/types/src/connector-release.ts:14",
    "items": []
   },
   {
@@ -10881,8 +10881,8 @@
    "name": "Connector setup and account management",
    "app": "",
    "ledger_says": "",
-   "page_says": "Connectors are gated: the release state defaults to coming_soon and only 13 IDs are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
-   "quote": "packages/contracts/types/src/connector-release.ts:14-32; apps/web/lib/connectors/finish-authorization.ts:65",
+   "page_says": "Connectors are gated: the release state defaults to coming_soon and only the seventeen ids in the selective release list are released, enforced at connect finish and capability checks. The brief marks catalogue and connect as done without noting this gate.",
+   "quote": "packages/contracts/types/src/connector-release.ts:14-40; apps/web/lib/connectors/finish-authorization.ts:65",
    "items": []
   },
   {
@@ -10908,8 +10908,8 @@
    "name": "Concrete integration families",
    "app": "",
    "ledger_says": "",
-   "page_says": "The release state is coming soon and the released list does not include gmail, google-calendar, google-drive, google-contacts, slack, github-mcp, outlook, or healthex. The gate refuses any connector outside the list. The brief marks many of these as partial or done, so those statuses are not reachable as written. The coming-soon text also names Gmail, Google Drive and Calendar.",
-   "quote": "packages/contracts/types/src/connector-release.ts:14, :16-31, :43-44; apps/web/lib/user-connector-tools.ts:2083, :2276",
+   "page_says": "The release state is coming soon, so only the seventeen ids in the selective release list pass the gate. Gmail, Google Calendar, Google Drive and Google Contacts are in that list; Slack, GitHub MCP, Outlook and HealthEx are not, and the gate refuses them before use, so the brief's partial or done statuses for those are not reachable as written. The list describes the code: a deployment offers a released connector only where it holds what that connector needs, and whether production does was not read.",
+   "quote": "packages/contracts/types/src/connector-release.ts:14, :22-40, :79-85; apps/web/lib/user-connector-tools.ts:2283, :2477; apps/web/lib/connectors/offered-connectors.ts:28-48",
    "items": []
   },
   {
@@ -10917,8 +10917,8 @@
    "name": "Concrete integration families",
    "app": "",
    "ledger_says": "",
-   "page_says": "Brief statuses for cloud files (S56.13 to S56.20) say done on every app, but the Google Drive entry is not released and the brief itself says create needs the Drive entry to be added.",
-   "quote": "packages/contracts/types/src/connector-release.ts:16-31; brief S56.15",
+   "page_says": "Brief statuses for cloud files (S56.13 to S56.20) say done on every app. Google Drive is in the selective release list, but its create and copy tools carry no declared metadata and ask as unknown writes, and the Drive routes outside chat (artifact save, picker, project import) still refuse while the global release state is coming soon.",
+   "quote": "packages/contracts/types/src/connector-release.ts:22-40; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:861-875; apps/web/lib/connectors/connector-capability.ts:33-35; brief S56.15",
    "items": []
   },
   {

@@ -1172,6 +1172,54 @@ describe('getE2BExecutor, egress allowlist', () => {
     expect(createOptions.network?.allowOut).toEqual(['app.agiworkforce.test']);
   });
 
+  it('reads a file only when it is regular, and never past the cap', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor(scope('conv-bounded-read'));
+    const instance = (await (create.mock.results[0] as { value: Promise<unknown> }).value) as {
+      files: Record<string, unknown>;
+    };
+    const signal = new AbortController().signal;
+    const streamOf = (bytes: number) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(bytes).fill(1));
+          controller.close();
+        },
+      });
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 4, mode: 0o100644 }));
+    instance.files['read'] = vi.fn(async () => streamOf(4));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: true,
+      bytes: new Uint8Array(4).fill(1),
+    });
+    // A FIFO's mode carries its own type bits.
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 0, mode: 0o010644 }));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: false,
+      reason: 'not_regular',
+    });
+    // The size said small; the bytes that arrive are not.
+    instance.files['getInfo'] = vi.fn(async () => ({ type: 'file', size: 2, mode: 0o100644 }));
+    instance.files['read'] = vi.fn(async () => streamOf(64));
+    expect(await executor!.readFileBounded!('/a', { maxBytes: 8, signal })).toEqual({
+      ok: false,
+      reason: 'too_large',
+    });
+  });
+
+  it('gives an isolated sandbox no egress at all, not even the proxy host', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    await getE2BExecutor({ ...codeScope('code-isolated', 'none'), isolated: true });
+
+    const createOptions = (create.mock.calls[0] as unknown[])[0] as {
+      network?: { allowOut: string[] };
+      allowInternetAccess?: boolean;
+      envs?: Record<string, string>;
+    };
+    expect(createOptions.allowInternetAccess).toBe(false);
+    expect(createOptions.network).toBeUndefined();
+  });
+
   it('persists extra hosts so a later resumed call still enforces them', async () => {
     const { getE2BExecutor } = await import('../runtime');
     await getE2BExecutor({
@@ -1380,6 +1428,44 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(staticKill).not.toHaveBeenCalledWith('sbx-warm');
     expect(executor).not.toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('never frees a slot for an isolated sandbox: it is refused instead', async () => {
+    listedSandboxes = [
+      ...liveSandboxesFor('user-script', getPlanMaxSandboxes('premium') - 1, 'running'),
+      {
+        metadata: { userId: 'user-script', codeSessionId: 'session-cold' },
+        sandboxId: 'sbx-session',
+        startedAt: new Date(1),
+        state: 'paused',
+      },
+    ];
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor({
+      ...runScope('script-1', 'user-script'),
+      networkAccess: 'none',
+      isolated: true,
+      isolatedLifetimeMs: 150_000,
+    });
+    expect(executor).toBeNull();
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('gives an isolated sandbox a short life that ends in a kill, not a pause', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    await getE2BExecutor({
+      ...runScope('script-2'),
+      networkAccess: 'none',
+      isolated: true,
+      isolatedLifetimeMs: 150_000,
+    });
+    const createOptions = (create.mock.calls[0] as unknown[])[0] as {
+      timeoutMs: number;
+      lifecycle: { onTimeout: string };
+    };
+    expect(createOptions.timeoutMs).toBeLessThanOrEqual(150_000);
+    expect(createOptions.lifecycle.onTimeout).toBe('kill');
   });
 
   it('never frees a slot by killing the paused agent home, even when it is the coldest', async () => {
@@ -2255,6 +2341,21 @@ describe('getE2BExecutor, one hold per admitted sandbox lifetime', () => {
       userId: 'user-started',
       reservation: COMPUTE_RESERVATION,
     });
+  });
+
+  it('kills, not pauses, an isolated sandbox whose start cannot be recorded', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    markSandboxComputeStarted.mockRejectedValueOnce(new Error('ledger down'));
+    await expect(
+      getE2BExecutor({
+        ...runScope('script-unrecorded', 'user-script-unrecorded'),
+        networkAccess: 'none',
+        isolated: true,
+        isolatedLifetimeMs: 150_000,
+      } as never),
+    ).resolves.toBeNull();
+    expect(staticKill).toHaveBeenCalledWith('sbx-' + sandboxCounter);
+    expect(staticPause).not.toHaveBeenCalled();
   });
 
   it('refuses the executor, pauses the sandbox and releases its hold when the start cannot be recorded', async () => {

@@ -66,6 +66,7 @@ const cloudModules = [
   'tool-approval-presentation',
   'caller-tool-handoff',
   'mcp-elicitation',
+  'mcp-background-tasks',
   'cloud-code-sessions',
   'github-repository-url',
   'cloud-code-handoff',

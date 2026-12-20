@@ -9,6 +9,7 @@ import {
 import {
   GENERATED_FILE_SURFACES,
   GENERATED_FIGURE_IDENTITY_PATTERN,
+  MCP_BACKGROUND_TASK_STATUSES,
   parseInteractiveCardDelta,
 } from '@agiworkforce/cloud-contracts';
 import type { InteractiveCard, RedactedThinkingBlock, ThinkingBlock } from '@agiworkforce/types';
@@ -420,6 +421,25 @@ const ToolResultSchema = z
         requestState: z.string().optional(),
       })
       .optional(),
+    backgroundTask: z
+      .object({
+        id: z.string().uuid(),
+        status: z.enum(MCP_BACKGROUND_TASK_STATUSES),
+        statusMessage: z.string().nullable(),
+      })
+      .strict()
+      .optional(),
+    scriptCalls: z
+      .array(
+        z
+          .object({
+            name: z.string(),
+            status: z.enum(['completed', 'failed', 'refused']),
+            elapsedMs: z.number().nonnegative(),
+          })
+          .strict(),
+      )
+      .optional(),
     freeTrialSpendMicrousd: z.number().nonnegative().optional(),
     untrustedContent: z.boolean().optional(),
     deviceScreenshot: z
@@ -780,6 +800,7 @@ async function runCloudAgentWorkflowInvocation(
       mcpTools: input.mcpTools,
       approvalMode: input.approvalMode,
       toolApprovalPolicy: input.toolApprovalPolicy,
+      agentRunId: input.runId,
       connectorPermissions: currentConnectorPermissions,
       sessionGrantRefusal: (name, risk) => toolPermissionGate.refusalFor(name, risk),
       userId: input.userId,

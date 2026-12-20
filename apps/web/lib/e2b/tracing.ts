@@ -74,6 +74,15 @@ export function traceSandboxExecutor(executor: E2BExecutor, scope: SandboxSpanSc
     ...(executor.readFileBytes
       ? { readFileBytes: traced('read_file_bytes', scope, executor.readFileBytes.bind(executor)) }
       : {}),
+    ...(executor.readFileBounded
+      ? {
+          readFileBounded: traced(
+            'read_file_bounded',
+            scope,
+            executor.readFileBounded.bind(executor),
+          ),
+        }
+      : {}),
     ...(executor.listFilesOutcome
       ? { listFilesOutcome: traced('list_files', scope, executor.listFilesOutcome.bind(executor)) }
       : {}),

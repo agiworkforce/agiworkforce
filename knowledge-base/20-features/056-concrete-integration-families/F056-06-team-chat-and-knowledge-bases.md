@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:16-30; connector-release-lock.ts:19-24)
+- Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:22-40; connector-release-lock.ts:19-24)
 - Desktop: hosted web app. [doc: AGENTS.md section 5]
 - Mobile: Settings 'Connectors'; it lists a connector only when it is released or already connected, with no release label. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710)
 - CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2788, availability())
@@ -102,20 +102,20 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Notion and Confluence are in the released list; Notion is self-service and Confluence/Jira share the Atlassian server by metadata client. [code] (connector-release.ts:16-30; mcp-endpoints.ts:29-47)
+- Notion and Confluence are in the released list; Notion is self-service and Confluence/Jira share the Atlassian server by metadata client. [code] (connector-release.ts:22-40; mcp-endpoints.ts:29-47)
 - Slack search scopes search:read.public, .private, .im, .mpim and chat:write are in the ceiling. [code] (connector-scopes.ts:96-109)
-- Teams adapter reads chats, teams and channels; results fenced as untrusted. [code] (microsoft-graph.ts:645-740; tool-metadata.ts:856-861)
+- Teams adapter reads chats, teams and channels; results fenced as untrusted. [code] (microsoft-graph.ts:645-740; tool-metadata.ts:1003-1008)
 
 **Incomplete**
 
-- All Slack, Notion and Confluence tools are undeclared in metadata, so every call asks, reads included. [code] (tool-metadata.ts:863-883)
+- All Slack, Notion and Confluence tools are undeclared in metadata, so every call asks, reads included. [code] (tool-metadata.ts:1010-1032)
 - Slack tools are discovered at run time; this repository does not list them, so a post tool's exact name is unknown. [code] (first-party.json Slack entry has empty toolNames)
 - Teams: no search and no posting; the ceiling admits ChatMessage.Send but no adapter tool uses it, and channel message reading is not admitted. [code] (connector-scopes.ts:73-83; catalog.ts:183-186; docs/development/connectors-setup.md)
 - Brief says CLI knowledge-base search is missing and VS Code team search is missing; the code gives both the same account tool list, so those splits are unverified. [inferred]
 
 **Present but disconnected or switched off**
 
-- slack, teams and microsoft-365 are not released. [code] (connector-release.ts:16-30)
+- slack, teams and microsoft-365 are not released. [code] (connector-release.ts:22-40)
 - Slack needs a pre-registered client and entry. [code] (mcp-endpoints.ts:113-117)
 - Microsoft Teams MCP: no verified hosted server, out of scope. [doc: knowledge-base/data/area-briefs/056-concrete-integration-families.md]
 
@@ -180,8 +180,8 @@ From reading the code. Not a test result.
 |---|---|---|
 | Person asks in chat; turn goes to our servers. | device | route.ts:792-800 |
 | Server checks release (exact id), plan, kill switch; only ordinary chat for selected ids. | our servers | connector-capability.ts:44-67 |
-| Server connects to Notion's, Confluence's or Slack's hosted MCP server with the user's token and lists tools. | our servers | user-connector-tools.ts:2536-2565 |
-| Gate asks for each undeclared tool; the app shows the prompt. | device and our servers | tool-metadata.ts:876-883 |
+| Server connects to Notion's, Confluence's or Slack's hosted MCP server with the user's token and lists tools. | our servers | user-connector-tools.ts:2737-2770 |
+| Gate asks for each undeclared tool; the app shows the prompt. | device and our servers | tool-metadata.ts:1025-1032 |
 | The vendor server performs the search or write. | outside service | mcp-endpoints.ts:37-42, 113-117 |
 | Result returns, fenced as untrusted text, to model and person. | our servers | mcp-untrusted-text.ts |
 
@@ -202,7 +202,7 @@ From reading the code. Not a test result.
 | Account | Signed-in account. |
 | Permissions | Slack scopes in the ceiling; Notion none; Confluence agent-interface scopes. [code] (connector-scopes.ts:96-110, 139-145) |
 | Subscription | Every cloud plan, Free included. [code] (billing-catalog.ts:315-324, 351) |
-| Limits and metering | none found in the code beyond the connector tool-count ceiling. [code] (user-connector-tools.ts:2441) |
+| Limits and metering | none found in the code beyond the connector tool-count ceiling. [code] (user-connector-tools.ts:2642) |
 | Feature flags | Release state, kill switch, workspace policy (an admin can block a connector). [code] (apps/cli/src/claude_parity.rs:4272-4277) |
 | Model compatibility | Tool support required. |
 | Provider restrictions | none found in the code for these connectors. |
@@ -212,11 +212,11 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Slack not released | Tool calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label. | user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810 |
+| Slack not released | Tool calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label. | user-connector-tools.ts:2975-2977; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810 |
 | Blocked by workspace admin | Message 'Your workspace administrator has blocked the connector.' | apps/cli/src/claude_parity.rs:4277; apps/web/lib/services/connector-policy-gate.ts:147 |
 | Expired authorization | Reconnect card or CLI notice. | connect-required.ts; apps/cli/src/cloud/connectors.rs:29-41 |
 | Approval refused | Declined step; nothing posted. | connector-step-sentence.ts:100-107 |
-| Injected text in a page or message | Content fenced; with private data and an egress tool the gate escalates to ask even for saved allow. | tool-call-gate.ts:82-90, 112-130 |
+| Injected text in a page or message | Content fenced; with private data and an egress tool the gate escalates to ask even for saved allow. | tool-call-gate.ts:187-191, 218-235 |
 | Timeout, offline, retry | not handled in the code beyond an error result. | not found |
 
 ## 9. Verification
@@ -254,7 +254,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - connector_call_events
-- '[connector-policy]' log lines. [code] (user-connector-tools.ts:2616)
+- '[connector-policy]' log lines. [code] (user-connector-tools.ts:2135, 2151, 2166, 2193, 2814)
 - Tool result 'Connectors are coming soon.'
 
 **Hands-on test plans**
@@ -268,8 +268,8 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Slack and Teams not released; Slack not set up.** Affects: All apps. Evidence: connector-release.ts:16-30; mcp-endpoints.ts:113-117. Work needed: Owner setup and release.
-- **No tool metadata for Slack, Notion, Confluence, so searches ask.** Affects: All apps. Evidence: tool-metadata.ts:863-883. Work needed: Declare metadata.
+- **Slack and Teams not released; Slack not set up.** Affects: All apps. Evidence: connector-release.ts:22-40; mcp-endpoints.ts:113-117. Work needed: Owner setup and release.
+- **No tool metadata for Slack, Notion, Confluence, so searches ask.** Affects: All apps. Evidence: tool-metadata.ts:1010-1032. Work needed: Declare metadata.
 - **Slack posting tool name and behaviour unknown from the repository.** Affects: Slack users. Evidence: first-party.json Slack entry. Work needed: Inspect Slack's tool list at run time and declare posts as external sends.
 - **Teams cannot search or post.** Affects: Teams users. Evidence: catalog.ts:183-186. Work needed: Out of scope per brief; confirm.
 - **No live verification recorded for Notion or Confluence though released.** Affects: All apps. Evidence: none found. Work needed: Record a run.

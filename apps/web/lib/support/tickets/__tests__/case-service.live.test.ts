@@ -134,8 +134,27 @@ describe.skipIf(!connectionString)(
       }
     });
 
+    // The fixture commits what it makes and other files run beside it on this database, so it
+    // takes its rows out again. A case holds its conversation in place, so cases go first; the
+    // conversation then takes its messages and notifications with it.
     afterAll(async () => {
-      await db?.dispose();
+      if (!db) return;
+      await db.execute(`delete from public.billing_refund_requests where user_id = $1`, [CUSTOMER]);
+      await db.execute(
+        `delete from public.support_tickets where handoff_session_id in (
+           select id from public.support_handoff_sessions where owner_session_key = $1)`,
+        [CUSTOMER],
+      );
+      await db.execute(`delete from public.support_handoff_sessions where owner_session_key = $1`, [
+        CUSTOMER,
+      ]);
+      await db.execute(`delete from public.staff_roles where user_id = any($1::text[])`, [
+        [STAFF, OTHER_STAFF],
+      ]);
+      await db.execute(`delete from public.profiles where id = any($1::text[])`, [
+        [CUSTOMER, STAFF, OTHER_STAFF],
+      ]);
+      await db.dispose();
     });
 
     beforeEach(() => {

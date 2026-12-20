@@ -18,7 +18,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 8154,
+   "words": 8182,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -598,7 +598,7 @@
    "type": "requirements",
    "title": "Requirement items: Concrete integration families",
    "path": "10-requirements/capabilities/056-concrete-integration-families.md",
-   "words": 2634,
+   "words": 2690,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -608,7 +608,7 @@
    "type": "requirements",
    "title": "Requirement items: Tool catalog and invocation experience",
    "path": "10-requirements/capabilities/057-tool-catalog-and-invocation-experience.md",
-   "words": 2262,
+   "words": 2270,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1138,7 +1138,7 @@
    "type": "requirements",
    "title": "Open product choices",
    "path": "10-requirements/open-product-choices.md",
-   "words": 13533,
+   "words": 13537,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5468,7 +5468,7 @@
    "type": "area",
    "title": "Notebook and knowledge-workspace product",
    "path": "20-features/037-notebook-and-knowledge-workspace-product/README.md",
-   "words": 2032,
+   "words": 2039,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7698,7 +7698,7 @@
    "type": "area",
    "title": "Connector setup and account management",
    "path": "20-features/055-connector-setup-and-account-management/README.md",
-   "words": 2089,
+   "words": 2095,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7708,7 +7708,7 @@
    "type": "feature",
    "title": "Email (search, read, draft, attach, send)",
    "path": "20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md",
-   "words": 4577,
+   "words": 4639,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7718,7 +7718,7 @@
    "type": "feature",
    "title": "Calendar (search, free/busy, create, edit, invitations)",
    "path": "20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md",
-   "words": 2966,
+   "words": 2985,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7728,7 +7728,7 @@
    "type": "feature",
    "title": "Contacts lookup",
    "path": "20-features/056-concrete-integration-families/F056-03-contacts-lookup.md",
-   "words": 2219,
+   "words": 2206,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7738,7 +7738,7 @@
    "type": "feature",
    "title": "Cloud files (search, download, create, edit, folders and sharing)",
    "path": "20-features/056-concrete-integration-families/F056-04-cloud-files-search-download-create-edit-folders-an.md",
-   "words": 2330,
+   "words": 2475,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7758,7 +7758,7 @@
    "type": "feature",
    "title": "Team chat and knowledge bases",
    "path": "20-features/056-concrete-integration-families/F056-06-team-chat-and-knowledge-bases.md",
-   "words": 2424,
+   "words": 2428,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7768,7 +7768,7 @@
    "type": "feature",
    "title": "Tickets, issues, boards and CRM records",
    "path": "20-features/056-concrete-integration-families/F056-07-tickets-issues-boards-and-crm-records.md",
-   "words": 4443,
+   "words": 4442,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7818,7 +7818,7 @@
    "type": "area",
    "title": "Concrete integration families",
    "path": "20-features/056-concrete-integration-families/README.md",
-   "words": 1769,
+   "words": 1823,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7908,7 +7908,7 @@
    "type": "feature",
    "title": "Connected services: calendar and messages",
    "path": "20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md",
-   "words": 2841,
+   "words": 2874,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8538,7 +8538,7 @@
    "type": "feature",
    "title": "What a run may use: sources, connectors, agent, model",
    "path": "20-features/063-routines-schedules-and-triggers/F063-03-what-a-run-may-use-sources-connectors-agent-model.md",
-   "words": 3012,
+   "words": 3023,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14058,7 +14058,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 8006,
+   "words": 8020,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14158,7 +14158,7 @@
    "type": "competitor-trace",
    "title": "Build now: capabilities all three leaders have",
    "path": "50-competitors/build-now.md",
-   "words": 3497,
+   "words": 3582,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14178,7 +14178,7 @@
    "type": "competitor-trace",
    "title": "Connectors, apps, plugins and skills",
    "path": "50-competitors/connectors-apps-and-extensions.md",
-   "words": 15448,
+   "words": 15669,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14348,7 +14348,7 @@
    "type": "competitor-trace",
    "title": "Deep research",
    "path": "50-competitors/research.md",
-   "words": 12835,
+   "words": 12847,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20238,7 +20238,7 @@
    "type": "gap-list",
    "title": "Gaps: Connector setup and account management",
    "path": "80-gaps/by-area/055-connector-setup-and-account-management.md",
-   "words": 5709,
+   "words": 5722,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20248,7 +20248,7 @@
    "type": "gap-list",
    "title": "Gaps: Concrete integration families",
    "path": "80-gaps/by-area/056-concrete-integration-families.md",
-   "words": 6611,
+   "words": 6768,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20258,7 +20258,7 @@
    "type": "gap-list",
    "title": "Gaps: Tool catalog and invocation experience",
    "path": "80-gaps/by-area/057-tool-catalog-and-invocation-experience.md",
-   "words": 4509,
+   "words": 4502,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20638,7 +20638,7 @@
    "type": "gap-list",
    "title": "Gaps: Integration and extensibility components",
    "path": "80-gaps/by-area/098-integration-and-extensibility-components.md",
-   "words": 6194,
+   "words": 6215,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20798,7 +20798,7 @@
    "type": "meta",
    "title": "Where the capability ledger and the feature pages disagree",
    "path": "90-meta/ledger-corrections.md",
-   "words": 27262,
+   "words": 27329,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

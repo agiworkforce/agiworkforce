@@ -473,27 +473,6 @@
     }
    ]
   },
-  "20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md": {
-   "why": "Gate ranks as the code orders them now",
-   "hunks": [
-    {
-     "from": [
-      "5. A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 8)."
-     ],
-     "to": [
-      "5. A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 10)."
-     ]
-    },
-    {
-     "from": [
-      "- [inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 3)."
-     ],
-     "to": [
-      "- [inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 5)."
-     ]
-    }
-   ]
-  },
   "20-features/092-tool-calling-and-agent-loop-components/F092-05-approvals-and-pauses.md": {
    "why": "Gate ranks as the code orders them now",
    "hunks": [

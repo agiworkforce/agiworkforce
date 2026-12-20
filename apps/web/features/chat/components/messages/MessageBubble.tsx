@@ -144,11 +144,16 @@ import {
   useVoiceSessionStore,
 } from '@/features/chat/stores/voice-session-store';
 import { TranscriptNotice } from './TranscriptNotice';
-import { ASSISTANT_CONTENT_CHANGED_MESSAGE } from '@agiworkforce/cloud-contracts';
+import {
+  ASSISTANT_CONTENT_CHANGED_MESSAGE,
+  createMcpBackgroundTasksClient,
+} from '@agiworkforce/cloud-contracts';
+import { getCsrfToken } from '@/lib/client/csrf';
 import { StreamPhaseNotice } from './StreamPhaseNotice';
 import { CitationPastChats } from './CitationPastChats';
 import {
   AgentActivityTimeline,
+  BackgroundTaskRows,
   WaitingActivityLabel,
   BranchNavigator,
   CodeBlockEditorContext,
@@ -352,6 +357,12 @@ import {
   imageResourceKey,
   type AssistantFenceEdit,
 } from '@agiworkforce/unified-chat/assistant-fence-edits';
+
+// Same-origin: the hosted app reads and cancels background tasks for the signed-in person.
+const MCP_BACKGROUND_TASKS_CLIENT = createMcpBackgroundTasksClient({
+  fetch: (input, init) => fetch(input, init),
+  headers: async () => ({ 'x-csrf-token': await getCsrfToken() }),
+});
 
 /**
  * Inline user-message editing.
@@ -2701,6 +2712,13 @@ const MessageBubbleComponent = function MessageBubble({
     !message.isStreaming &&
     buildStreamAnnouncement(message) === RESPONSE_STOPPED_MESSAGE;
   const chatConversationId = message.sessionId ?? activeConversationId;
+  const loadBackgroundTasks = useCallback(
+    (signal: AbortSignal) =>
+      chatConversationId
+        ? MCP_BACKGROUND_TASKS_CLIENT.list(chatConversationId, signal)
+        : Promise.resolve([]),
+    [chatConversationId],
+  );
   const toolsAllowedForChat = useToolsAllowedForChat(chatConversationId);
   const allowForChat = useChatToolAllowanceStore((state) => state.allowForChat);
   const handleApproveToolForChat = useCallback(
@@ -3140,6 +3158,15 @@ const MessageBubbleComponent = function MessageBubble({
                 {...connectRetryHandler}
               />
             )}
+
+          {!isUser && activityTimeline && chatConversationId ? (
+            <BackgroundTaskRows
+              className="mb-3"
+              activity={activityTimeline}
+              loadTasks={loadBackgroundTasks}
+              cancelTask={MCP_BACKGROUND_TASKS_CLIENT.cancel}
+            />
+          ) : null}
 
           {/* A turn that failed before it produced any activity has no run
               spine to hang the reason on, so it gets the same single row on

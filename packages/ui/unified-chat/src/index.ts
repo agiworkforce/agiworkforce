@@ -567,6 +567,8 @@ export {
   settledActivityStatus,
   buildAgentActivitySummary,
 } from './components/AgentActivityTimeline';
+export { BackgroundTaskRows, BACKGROUND_TASK_REFRESH_MS } from './components/BackgroundTaskRows';
+export type { BackgroundTaskRowsProps } from './components/BackgroundTaskRows';
 export type {
   AgentActivityReasoning,
   AgentActivityTimelineProps,

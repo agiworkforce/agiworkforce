@@ -15,7 +15,9 @@ import {
   connectMcpServer,
   type McpCallToolOptions,
   type McpCallToolResult,
+  type McpCreateTaskResult,
   type McpInputRequiredState,
+  type McpSkill,
   type McpServerConfig,
   type McpServerHandle,
   type McpToolCatalog,
@@ -118,6 +120,7 @@ import {
   scopesToRequestForConnectorTool,
   withheldToolsDescription,
 } from '@/lib/connectors/tool-scope-requirements';
+import type { OfferedMcpSkill } from '@/lib/connectors/mcp-skills';
 import {
   GMAIL_CONNECTOR_ID,
   executeGmailAction,
@@ -174,6 +177,35 @@ export interface UserConnectorToolCatalog {
   tools: WebMcpToolDef[];
   dropped: DroppedConnectorTools[];
   limit: number | null;
+  /** Skills the offered connectors publish (Skills over MCP); absent when none do. */
+  skills?: OfferedMcpSkill[];
+}
+
+/**
+ * The skills of servers whose tools this turn is offered: a server the
+ * workspace policy, a block, the Google routing rule or the plan ceiling left
+ * out contributes no skill either.
+ */
+export function offeredConnectorSkills(
+  skillsByServer: ReadonlyMap<string, { label: string; skills: McpSkill[] }>,
+  offeredTools: readonly WebMcpToolDef[],
+): OfferedMcpSkill[] {
+  const offered: OfferedMcpSkill[] = [];
+  for (const [serverId, { label, skills }] of skillsByServer) {
+    const tools = offeredTools.filter((tool) => tool.serverId === serverId);
+    if (tools.length === 0) continue;
+    const googleUserData =
+      isGoogleUserDataConnector(serverId) || tools.some((tool) => tool.googleUserData === true);
+    for (const skill of skills) {
+      offered.push({
+        connectorId: serverId,
+        connectorLabel: tools[0]?.serverLabel ?? label,
+        skill,
+        googleUserData,
+      });
+    }
+  }
+  return offered;
 }
 
 export interface UserConnectorCapabilityCatalog {
@@ -203,6 +235,12 @@ export interface ConnectorExecResult {
    * completed; it suspends and collects the bounded, UNTRUSTED input requests.
    */
   inputRequired?: McpInputRequiredState;
+  /**
+   * Present when the remote server answered with a task instead of a result
+   * (MCP Tasks extension). The call has not finished; its caller tracks the
+   * task until the result can reach the conversation.
+   */
+  task?: McpCreateTaskResult;
 }
 
 export interface ConnectorExecOptions {
@@ -730,7 +768,7 @@ async function buildRemoteConnectorCatalog(
   }
 }
 
-function mcpResultToText(result: { content: McpCallToolResult['content'] }): string {
+export function mcpResultToText(result: { content: McpCallToolResult['content'] }): string {
   return result.content
     .map((block) => {
       if (block.type === 'text') return block.text;
@@ -818,6 +856,7 @@ async function mcpResultToConnectorExec(params: {
       (params.result.task ? `MCP task started: ${params.result.task.taskId}` : '(no output)'),
     isError: params.result.isError === true,
     ...(interactiveCard ? { interactiveCard } : {}),
+    ...(params.result.task ? { task: params.result.task } : {}),
   };
 }
 
@@ -2469,6 +2508,8 @@ export async function withUserConnectorMcpHandle<T>(
   options: Pick<LoadUserConnectorToolOptions, 'organizationId' | 'request' | 'allowSelective'> & {
     /** Throw ConnectorUnreachableError instead of answering null when a refresh failed transiently. */
     reportUnreachable?: boolean;
+    /** Bounds connect and discovery; an abort ends the dial and runs no operation. */
+    signal?: AbortSignal;
   } = {},
 ): Promise<T | null> {
   if (
@@ -2623,6 +2664,7 @@ export async function withUserConnectorMcpHandle<T>(
     serverName: descriptor.connectorId,
     config: descriptor.config,
     ...(await getMcpStatelessRuntime(descriptor.url, descriptor.authorizationContext)),
+    ...(options.signal ? { signal: options.signal } : {}),
   });
   try {
     return await operation({
@@ -2648,6 +2690,21 @@ export async function loadUserConnectorToolCatalog(
   }
   try {
     const defs: WebMcpToolDef[] = [];
+    // Skills a server publishes ride on the same dial as its tools, so they
+    // are offered only through the paths that already passed every connector
+    // check above and below.
+    const skillsByServer = new Map<string, { label: string; skills: McpSkill[] }>();
+    const defsOf = (catalog: McpToolCatalog, label?: string): WebMcpToolDef[] => {
+      for (const server of Object.values(catalog.servers)) {
+        if (server.skills && server.skills.length > 0) {
+          skillsByServer.set(server.serverName, {
+            label: label ?? server.serverName,
+            skills: server.skills,
+          });
+        }
+      }
+      return catalogToConnectorToolDefs(catalog, label);
+    };
 
     const installations = connectorReleased(GITHUB_SERVER_ID)
       ? await getUserGithubInstallations(userId)
@@ -2724,12 +2781,12 @@ export async function loadUserConnectorToolCatalog(
           isGoogleUserDataConnector(entry.connectorId) || !isGoogleApiUrl(entry.url)
             ? async () => {
                 const catalog = await buildRemoteConnectorCatalog(entry);
-                return catalog ? catalogToConnectorToolDefs(catalog) : [];
+                return catalog ? defsOf(catalog) : [];
               }
             : () =>
                 googleHosted(entry.url, async () => {
                   const catalog = await buildRemoteConnectorCatalog(entry);
-                  return catalog ? catalogToConnectorToolDefs(catalog) : [];
+                  return catalog ? defsOf(catalog) : [];
                 }),
       });
     }
@@ -2762,8 +2819,8 @@ export async function loadUserConnectorToolCatalog(
           if (!catalog) return [];
           const defs =
             connectorId === GMAIL_CONNECTOR_ID
-              ? [...catalogToConnectorToolDefs(catalog, label), ...gmailActionToolDefs(label)]
-              : catalogToConnectorToolDefs(catalog, label).filter((def) =>
+              ? [...defsOf(catalog, label), ...gmailActionToolDefs(label)]
+              : defsOf(catalog, label).filter((def) =>
                   isSensitiveDataToolOffered(connectorId, def.toolName),
                 );
           return offeredWithinGrantedScopes(
@@ -2797,7 +2854,7 @@ export async function loadUserConnectorToolCatalog(
             }
             if (access.status !== 'ready') return [];
             const catalog = await buildOAuthConnectorCatalog(userId, target, access);
-            return catalog ? catalogToConnectorToolDefs(catalog, target.displayName) : [];
+            return catalog ? defsOf(catalog, target.displayName) : [];
           });
         },
       });
@@ -2817,7 +2874,7 @@ export async function loadUserConnectorToolCatalog(
           }
           return googleHosted(row.url, async () => {
             const catalog = await buildCustomConnectorCatalog(userId, row);
-            return catalog ? catalogToConnectorToolDefs(catalog, row.name) : [];
+            return catalog ? defsOf(catalog, row.name) : [];
           });
         },
       });
@@ -2831,7 +2888,7 @@ export async function loadUserConnectorToolCatalog(
           if (!mcpHostPermitted(dialPolicy, row.url)) return [];
           return googleHosted(row.url, async () => {
             const catalog = await buildOrgSharedConnectorCatalog(row);
-            return catalog ? catalogToConnectorToolDefs(catalog, row.name) : [];
+            return catalog ? defsOf(catalog, row.name) : [];
           });
         },
       });
@@ -2896,9 +2953,14 @@ export async function loadUserConnectorToolCatalog(
         { userId, total: allowed.length, cap: limit, planTier: options.planTier, dropped },
         '[user-connector] per-plan connector-tool ceiling truncated the offered catalog',
       );
-      return { tools: kept, dropped, limit };
+      return { tools: kept, dropped, limit, skills: offeredConnectorSkills(skillsByServer, kept) };
     }
-    return { tools: allowed, dropped: [], limit };
+    return {
+      tools: allowed,
+      dropped: [],
+      limit,
+      skills: offeredConnectorSkills(skillsByServer, allowed),
+    };
   } catch (err) {
     logger.warn(
       { userId, error: err instanceof Error ? err.message : err },
