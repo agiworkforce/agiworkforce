@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   BILLING_PLAN_PRICING,
+  CONNECTORS_COMING_SOON_DETAIL,
+  CONNECTORS_COMING_SOON_MESSAGE,
   MANAGED_USAGE_LIMITS,
   isByokPlanTier,
   isLocalOnlyPlanTier,
@@ -492,9 +494,16 @@ describe('/desktop and /web state connectors by the release switch', () => {
 
   it('branches the Desktop account sentence on the switch instead of typing connectors in', () => {
     const page = collapsed('app/desktop/page.tsx');
+    expect(page).toMatch(
+      /import \{[^}]*\bconnectorsAvailabilityNote\b[^}]*\} from '@agiworkforce\/types';/u,
+    );
     expect(page).toMatch(/const ACCOUNT_CARRIES = connectorsReleased\(\) \?/u);
-    expect(page).toMatch(/\$\{CONNECTORS_COMING_SOON_MESSAGE\}/u);
+    expect(page).toMatch(/\$\{connectorsAvailabilityNote\(\)\}/u);
     expect(page).toMatch(/body: ACCOUNT_CARRIES/u);
+    for (const sentence of [CONNECTORS_COMING_SOON_MESSAGE, CONNECTORS_COMING_SOON_DETAIL]) {
+      expect(page).not.toContain(sentence);
+    }
+    expect(page).not.toMatch(/connectors are coming soon|apps connect today/iu);
   });
 
   it('does not list connectors among what Desktop adds on /web', () => {
