@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@shared/components/ThemeProvider';
 import { useAppTheme } from '@shared/hooks/useAppTheme';
 
+type LanguagesModule = typeof import('@agiworkforce/i18n/languages');
+
 const session = { isLoaded: true, isSignedIn: true, userId: 'user-1' };
 const preferences = {
   fetchStoredPreferenceNamespace: vi.fn(async (namespace: string) =>
@@ -32,9 +34,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/app/i18n/index', async () => ({
   SUPPORTED_LANGUAGES: [{ code: 'en' }],
   selectableLanguageOrDefault: (
-    await vi.importActual<typeof import('@agiworkforce/i18n/languages')>(
-      '@agiworkforce/i18n/languages',
-    )
+    await vi.importActual<LanguagesModule>('@agiworkforce/i18n/languages')
   ).selectableLanguageOrDefault,
   startupLanguageSettled: Promise.resolve(),
 }));
