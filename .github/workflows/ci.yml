@@ -735,11 +735,12 @@ jobs:
           echo "count=$findings" >> "$GITHUB_OUTPUT"
           echo "Semgrep ran successfully and reported $findings finding(s)."
 
-      # Counts, paths and times only. It turns a broken-scanner failure into
-      # something the job log can explain without downloading the report, and
-      # it never fails by itself: the Semgrep step has already failed the job.
-      - name: Summarize the report of a failed Semgrep run
-        if: failure() && steps.semgrep.outcome == 'failure'
+      # Counts, paths and times only. After a failure it lets the job log
+      # explain a broken scanner without downloading the report; after a pass
+      # it shows how close the scan came to the runner's limits. It runs once
+      # the Semgrep step has finished either way and never fails by itself.
+      - name: Summarize the Semgrep report
+        if: always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')
         shell: bash
         run: |
           node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json ||

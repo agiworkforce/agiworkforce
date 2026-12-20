@@ -462,7 +462,7 @@ test('the report summary survives a truncated report and cannot issue workflow c
   assert.ok(summarizeSemgrepReport(Buffer.from(JSON.stringify(many))).length <= 80);
 });
 
-test('the summary runs only after a failed scan, before the upload, and never fails the job', () => {
+test('the summary runs after every finished scan, before the upload, and never fails the job', () => {
   const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
   const steps = workflow.jobs.security.steps;
   const scan = steps.findIndex((step) => step.id === 'semgrep');
@@ -470,7 +470,10 @@ test('the summary runs only after a failed scan, before the upload, and never fa
     step.run?.includes('scripts/summarize-semgrep-report.mjs'),
   );
   assert.equal(summary, scan + 1);
-  assert.equal(steps[summary].if, "failure() && steps.semgrep.outcome == 'failure'");
+  assert.equal(
+    steps[summary].if,
+    "always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')",
+  );
   assert.match(steps[summary].run, /semgrep-results\.json \|\|\n\s*echo /);
   assert.ok(steps[summary + 1].name.startsWith('Upload Semgrep findings'));
   const result = spawnSync(
