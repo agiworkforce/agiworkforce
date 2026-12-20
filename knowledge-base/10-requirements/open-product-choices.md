@@ -814,7 +814,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Routines and Operator: the Routines nav label and the /operator page exist; I did not trace what they do or whether they are wired.
 - Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (20, 50, 100, 250, 1000); I did not check whether that is intended.
 - Cloud availability on Desktop strings: v3.json says Cloud is available on Desktop and Local runs in the CLI; whether this copy matches shipped behaviour was not tested.
-- Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (pro and up) can disagree for a plan; not traced which one each screen uses.
+- Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (premium and up) can disagree for a plan; not traced which one each screen uses.
 - Verification status of every row is unknown; no run records were found.
 
 ### [Established product requirements and decisions](../10-requirements/established-requirements.md)

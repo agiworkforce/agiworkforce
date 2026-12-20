@@ -63,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Web: the Connectors page (apps/web/app/connectors/page.tsx) and the Connectors section of the settings modal (packages/ui/ui/src/settings-modal/SettingsModal.tsx); an unreleased connector shows 'Coming soon' (packages/contracts/types/src/connector-release.ts:38).
 - Desktop: the public Electron Desktop shows the hosted web app, so it uses the same screens (doc: AGENTS.md section 5; doc: docs/product/surface-feature-matrix.md:385). The retained Tauri code has its own connector files (apps/desktop/src/features/connectors/) that the public Desktop does not show (doc: AGENTS.md section 5).
-- Mobile: Settings, Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx). Rows of unreleased connectors read 'Coming soon' (index.tsx:162-164). It needs a signed-in account and Cloud mode (index.tsx:519).
+- Mobile: Settings, Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx). An unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (index.tsx:601-607, 705-710). It needs a signed-in account and Cloud mode (index.tsx:524).
 - CLI: `agi connectors` lists connected connectors and `agi connectors disconnect <id>` removes one (apps/cli/src/lib.rs:7375-7410). Connecting is done in a browser through a link (apps/cli/src/cloud/connectors.rs:169-173 area, function connect_url).
 - VS Code: the Connectors tree with a 'Manage Connectors' item that opens the web app (apps/extension-vscode/src/features/connectors/connectorsTree.ts:15-16, :123-135).
 - Chrome: no connector screen of its own. The side panel shows the approval and input forms of a Cloud turn and a coming-soon lock (apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80; apps/extension/src/features/side-panel/bubbles.ts:1142).
@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 
 1. With a Jira connection on any cloud plan (Free included), asking for a new issue shows an approval card, and no issue exists in Jira until Allow is chosen.
 2. After Deny, the vendor server receives no create call and the assistant says it did not run.
-3. With HubSpot not released, the HubSpot card reads 'Coming soon' on web and mobile and no HubSpot tool is offered to the model.
+3. With HubSpot not released, the HubSpot card reads 'Coming soon' on web, mobile does not list HubSpot unless it is already connected, and no HubSpot tool is offered to the model.
 4. On the Free plan, the tools of connected, released connectors are offered, up to 25 a turn (maxConnectorTools 25, billing-catalog.ts:860).
 5. A tool set to 'Never run this tool' is not offered to the model.
 6. Vendor error text reaches the model fenced as untrusted data.
@@ -194,7 +194,7 @@ From reading the code. Not a test result.
 | endpoint | /api/connectors/permissions | `apps/web/app/api/connectors/permissions/` | Reads and saves per-tool permission levels. |
 | component | ToolPermissionsPanel | `apps/web/features/connectors/components/ToolPermissionsPanel.tsx` | Per-tool allow/ask/deny UI on web and the hosted Desktop. |
 | component | ToolApprovalCard | `apps/web/features/chat/components/approvals/ToolApprovalCard.tsx` | Approval card in web chat. |
-| screen | Connectors screen (mobile) | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Mobile list, connect, 'Coming soon' labels (line 162). |
+| screen | Connectors screen (mobile) | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Mobile list (released or already connected connectors only) and connect (listingShown, lines 705-710). |
 | component | AgentActivityTimeline | `apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx` | Mobile tool step and approval display. |
 | component | Side panel bubbles | `apps/extension/src/features/side-panel/bubbles.ts` | Chrome approval actions and connector input form (lines 1129-1143). |
 | component | connectorsTree | `apps/extension-vscode/src/features/connectors/connectorsTree.ts` | VS Code connector list and Manage Connectors command. |
@@ -287,7 +287,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Unreleased CRM**
   1. Open Connectors on web and mobile.
   2. Find HubSpot and Intercom.
-  - Expected: Both read 'Coming soon' and cannot be connected; asking the assistant for a deal returns no HubSpot tool call.
+  - Expected: On web the HubSpot card reads 'Coming soon' and cannot be connected; on mobile HubSpot is not listed; asking the assistant for a deal returns no HubSpot tool call.
 - **Free plan**
   1. Sign in on the Free plan.
   2. Open Connectors.

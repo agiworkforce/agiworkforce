@@ -7827,7 +7827,7 @@
             "access_and_usage": {
               "account": "Authenticated file owner required (tool-loop.ts:2566-2568).",
               "permissions": "Tool approval policy not found for the Office tool in the lines read; unknown.",
-              "subscription": "No plan refuses Office creation: every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). The one plan difference is that the server turns on the code sandbox by itself for an office turn, where the document skill builds, renders and checks the file (apps/web/lib/e2b/chat-template.ts:8-15), only on a plan that is not free of charge, which among cloud plans means it does not do so for a Free turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227). Provider-funded free-offering requests (a free-quota model, not the Free plan) are barred (free-quota.ts:194).",
+              "subscription": "No plan refuses Office creation: every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). There are two plan-keyed differences, both about the code sandbox where the document skill builds, renders and checks the file (apps/web/lib/e2b/chat-template.ts:8-15): only on a plan that is not free of charge does the server turn that sandbox on by itself for an office turn (applyImplicitManagedToolIntent, apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227), and only off Free, the free lane and the free trial does the tool loop hold the file tool back at first on a turn that also has execute_code, render_pages and the skill tool, so the file is built in the sandbox (officeFileToolHidden, apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4989-5001). On a Free turn neither happens. Provider-funded free-offering requests (a free-quota model, not the Free plan) are barred (free-quota.ts:194).",
               "limits_and_metering": "1000 edits, 20 sheets, 20,000 rows by 200 columns for new sheets, 2,000 characters per cell, 20 MB package (managed-office-file-service.ts:96-108, edits max 1000; generated-file-persist.ts:17). Metering of the tool itself: none found.",
               "flags": "Formula recalculation and render checks need sandbox execution (gate.ts:6-24).",
               "model_compatibility": "Needs tool support; otherwise HTTP 422 'The selected model cannot create Office files. Choose a tool-capable model.' (request-processor.ts:5477-5493). Needs a streaming request (422 office_creation_stream_required, lines 5461-5475).",
@@ -8420,7 +8420,7 @@
             "access_and_usage": {
               "account": "Signed-in account; owner required (tool-loop.ts:2566).",
               "permissions": "Tool approval for the Office tool not found in the lines read; unknown.",
-              "subscription": "No plan refuses an Office export: every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). The one plan difference is that the server turns on the code sandbox by itself for an office turn, where the document skill builds, renders and checks the file (apps/web/lib/e2b/chat-template.ts:8-15), only on a plan that is not free of charge, which among cloud plans means it does not do so for a Free turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227). Provider-funded free-offering requests (a free-quota model, not the Free plan) carry office_creation false (free-quota.ts:194).",
+              "subscription": "No plan refuses an Office export: every cloud plan, Free included, gets the Office file tool (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts:842-859). There are two plan-keyed differences, both about the code sandbox where the document skill builds, renders and checks the file (apps/web/lib/e2b/chat-template.ts:8-15): only on a plan that is not free of charge does the server turn that sandbox on by itself for an office turn (applyImplicitManagedToolIntent, apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1217-1227), and only off Free, the free lane and the free trial does the tool loop hold the file tool back at first on a turn that also has execute_code, render_pages and the skill tool, so the file is built in the sandbox (officeFileToolHidden, apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:4989-5001). On a Free turn neither happens. Provider-funded free-offering requests (a free-quota model, not the Free plan) carry office_creation false (free-quota.ts:194).",
               "limits_and_metering": "Sheets 20; rows 20,000; columns 200; cell text 2,000 characters; slides 40; docx and pdf content 100,000 characters; file name 120; edits 1000; 20 MB per stored file (managed-office-file-service.ts:73-108, 126-207; generated-file-persist.ts:17). Metering for building files: none found.",
               "flags": "Sandbox for formulas and render: AGI_E2B_EXECUTION and E2B_API_KEY (gate.ts:6-8).",
               "model_compatibility": "Needs tools support (request-processor.ts:5477).",
@@ -18624,7 +18624,7 @@
               "where_to_find_it": [
                 "Web: connectors page, Docusign entry (apps/web/features/connectors/data/connectors.ts:917). While connectors are coming soon the product shows the label 'Coming soon' (packages/contracts/types/src/connector-release.ts:40-46). Exact visible label for the entry is 'Docusign' per the directory name (apps/web/lib/connectors/directory/sources/first-party.json:500).",
                 "Desktop: the public Desktop shows the hosted web app (doc: AGENTS.md section 5). The desktop's own catalog entry for Docusign is marked comingSoon and filtered out of the live directory (apps/desktop/src/features/connectors/connectorDefinitions.ts:729-741,940).",
-                "Mobile: a cloud-connectors settings screen exists and marks unreleased connectors with the 'Coming soon' label (apps/mobile/src/features/settings/cloud-connectors/index.tsx:162; label from packages/contracts/types/src/connector-release.ts:40-46). Whether the Docusign row shows there depends on the directory returned by the server; not traced.",
+                "Mobile: a cloud-connectors settings screen exists; it lists a connector only when it is released or already connected and draws no 'Coming soon' label, so Docusign, which is not released, is not listed there unless the person already holds a connection to it (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).",
                 "CLI, VS Code, Chrome: not available."
               ],
               "prerequisites": [
@@ -18639,7 +18639,7 @@
                 "Per-tool permission prompts: 'Always allow' on first use of a tool (apps/web/content/support/connectors-and-mcp.md)."
               ],
               "journey": [
-                "1. Open the connectors page on web and choose Docusign (blocked today with a 'Connectors are coming soon.' refusal, apps/web/lib/services/connector-policy-gate.ts:147-153).",
+                "1. Open the connectors page on web and choose Docusign (blocked today with a 'Connectors are coming soon.' refusal, apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser).",
                 "2. Read the consent dialog and choose Allow.",
                 "3. The app starts sign-in at /api/connectors/oauth/start and the person signs in at Docusign (packages/contracts/cloud-contracts/src/connectors.ts:241-243).",
                 "4. Back in the app, ask in chat to send a document for signature.",
@@ -18671,7 +18671,7 @@
                 "No signing-specific flow was written: sending relies on Docusign's own tools discovered at run time (apps/web/lib/connectors/catalog.ts:105-123)."
               ],
               "disconnected_or_disabled": [
-                "Connectors are globally 'coming_soon' (packages/contracts/types/src/connector-release.ts:14) and Docusign is not in the selective list (lines 16-30). Connection is refused with code 'connectors_coming_soon' (apps/web/lib/services/connector-policy-gate.ts:147-153). So the brief's 'partial' for web is narrower than it reads: even with credentials set, release is off.",
+                "Connectors are globally 'coming_soon' (packages/contracts/types/src/connector-release.ts:14) and Docusign is not in the selective list (lines 16-34). Connection is refused with code 'connectors_coming_soon' (apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser). So the brief's 'partial' for web is narrower than it reads: even with credentials set, release is off.",
                 "Desktop catalog entry has comingSoon: true and is filtered from the live list (apps/desktop/src/features/connectors/connectorDefinitions.ts:738,940; test apps/desktop/src/features/connectors/__tests__/connectorDefinitions.test.ts:8-12)."
               ],
               "not_available": [
@@ -18824,7 +18824,7 @@
                 "kind": "component",
                 "name": "Mobile cloud connectors screen",
                 "path": "apps/mobile/src/features/settings/cloud-connectors/index.tsx",
-                "role": "Lists server directory and shows the coming soon label for unreleased connectors (line 162)."
+                "role": "Lists the server directory, keeping only connectors that are released or already connected (listingShown, lines 705-710)."
               },
               {
                 "kind": "other",
@@ -18920,7 +18920,7 @@
               {
                 "state": "Connectors coming soon",
                 "behaviour": "Connect refused with 'Connectors are coming soon.'",
-                "evidence": "apps/web/lib/services/connector-policy-gate.ts:147-153"
+                "evidence": "apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser"
               },
               {
                 "state": "No OAuth app configured on the deployment",
@@ -19062,7 +19062,7 @@
               {
                 "gap": "Docusign is not released: global state is coming soon and Docusign is not on the selective list.",
                 "affects": "All users on web, desktop (hosted app) and mobile.",
-                "evidence": "packages/contracts/types/src/connector-release.ts:14-30; apps/web/lib/services/connector-policy-gate.ts:147-153",
+                "evidence": "packages/contracts/types/src/connector-release.ts:14-34; apps/web/lib/services/connector-policy-gate.ts:148-155, in evaluateConnectorPolicyForUser",
                 "work_needed": "Owner decision to release, after a live test."
               },
               {
@@ -31897,7 +31897,7 @@
               "feedback_and_outputs": [
                 "Tool call activity in the chat.",
                 "The Cloud turn adds header X-AGI-Connector-Tools-Dropped naming connectors cut by the plan limit (route.ts:930-933); no client was found that reads it.",
-                "Coming-soon text 'Connectors are coming soon.' when not released (packages/contracts/types/src/connector-release.ts:44)."
+                "Coming-soon text 'Connectors are coming soon.' when not released (CONNECTORS_COMING_SOON_MESSAGE, packages/contracts/types/src/connector-release.ts:45)."
               ],
               "settings": [
                 "Connector permissions (allow, ask, deny) saved per user.",
@@ -32109,7 +32109,7 @@
               {
                 "state": "Connectors not released",
                 "behaviour": "No tools; message 'Connectors are coming soon.' in connector flows.",
-                "evidence": "connector-release.ts:44; connector-capability.ts:19-21"
+                "evidence": "connector-release.ts:45 (CONNECTORS_COMING_SOON_MESSAGE); connector-capability.ts:19-21"
               },
               {
                 "state": "Plan lacks connectors",
@@ -32178,7 +32178,7 @@
                   "steps": [
                     "On web, open Slack in the connectors directory, then ask the assistant to search Slack."
                   ],
-                  "expected": "Slack's card is greyed out and its page shows 'Coming soon' where Connect would be, with no Connect action; no Slack tool is called."
+                  "expected": "Slack's card shows a greyed icon and, where the add control would be, a disabled lock button reading 'Coming soon' (packages/ui/ui/src/directory/DirectoryGrid.tsx:117-119, 139-142, 186-197); its page shows 'Coming soon' with a lock where Connect would be, with no Connect action; no Slack tool is called."
                 },
                 {
                   "name": "Per-chat off",
@@ -134130,7 +134130,7 @@
               ],
               "incomplete": [
                 "Mobile detail shows version and a plugin note but no 'Source' or 'Added' rows, so provenance is not shown there (apps/mobile/src/features/skills/SkillDetailScreen.tsx:215-228).",
-                "Mobile connector rows say 'coming soon' for unreleased connectors instead of Connect (apps/mobile/src/features/skills/SkillDetailScreen.tsx:285-300).",
+                "Mobile leaves an unreleased connector out of the skill's Needs card unless it is already connected, shows no 'coming soon' text, and offers Connect for a released one that is not connected (apps/mobile/src/features/skills/SkillDetailScreen.tsx:228-233, 284-300).",
                 "A personal skill never reports requirements or a version because only name, description and body are stored (apps/web/lib/services/user-skill-service.ts:156-166)."
               ],
               "disconnected_or_disabled": [

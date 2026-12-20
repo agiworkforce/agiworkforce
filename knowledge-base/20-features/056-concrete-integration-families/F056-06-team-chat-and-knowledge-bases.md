@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: Settings 'Connectors' and directory; Notion and Confluence connectable, Slack 'Coming soon'. [code] (connector-release.ts:16-30; connector-release-lock.ts:19-24)
 - Desktop: hosted web app. [doc: AGENTS.md section 5]
-- Mobile: Settings 'Connectors' with release labels. [code] (index.tsx:156-166)
+- Mobile: Settings 'Connectors'; it lists a connector only when it is released or already connected, with no release label. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710)
 - CLI: 'agi connectors'; its text names Google Drive, Slack and Notion as examples. [code] (apps/cli/src/claude_parity.rs:2788, availability())
 - VS Code: 'Connectors' tree. [code] (connectorsTree.ts)
 - Chrome: 'Connectors' attach menu. [code] (side_panel.ts:14811)
@@ -212,7 +212,7 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Slack not released | 'Connectors are coming soon.' / 'Coming soon' label. | user-connector-tools.ts:2771-2773 |
+| Slack not released | Tool calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label. | user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810 |
 | Blocked by workspace admin | Message 'Your workspace administrator has blocked the connector.' | apps/cli/src/claude_parity.rs:4277; apps/web/lib/services/connector-policy-gate.ts:147 |
 | Expired authorization | Reconnect card or CLI notice. | connect-required.ts; apps/cli/src/cloud/connectors.rs:29-41 |
 | Approval refused | Declined step; nothing posted. | connector-step-sentence.ts:100-107 |

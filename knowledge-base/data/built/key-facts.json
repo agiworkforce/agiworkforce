@@ -1441,10 +1441,11 @@
  },
  {
   "page": "SYS-subscriptions-entitlements-and-usage",
-  "fact": "Apps with their own plan logic include the CLI tier enum, the VS Code alias map and mobile direct free comparisons. The retained Tauri code (not the public Desktop) derives subscription status locally and uses a free/basic/hobby budget-plan routing hint, which is not an entitlement check.",
+  "fact": "Apps with their own plan logic include the CLI tier enum, the VS Code tier list (`VALID_TIERS` in tierResolver.ts, which reads each key through the shared parser) and mobile direct free comparisons. The retained Tauri code (not the public Desktop) derives subscription status locally and uses a free/basic/hobby budget-plan routing hint, which is not an entitlement check.",
   "basis": "code",
   "evidence": [
    "apps/cli/src/tier_cache.rs:184-252",
+   "apps/extension-vscode/src/integrations/tierResolver.ts:22-42",
    "apps/desktop/src/stores/auth.ts:796",
    "apps/desktop/src-tauri/src/core/llm/llm_router.rs:757",
    "apps/mobile/src/features/settings/cloud-billing/index.tsx:155",
@@ -8376,22 +8377,23 @@
  },
  {
   "page": "REF-glossary",
-  "fact": "Plan tier ids differ from labels: pro is Premium, max_15x is Ultra, team_premium is Team Premium. The retired ids hobby and pro_plus are no longer read as a plan: migration 0442 rewrote them in every stored row (to basic and max), and any key outside the catalog reads as unrecognized.",
+  "fact": "Plan tier ids differ from labels: local-only is Local Mode, byok is Local Mode + BYOK, team_premium is Team Premium. The catalog ids premium and ultra match their labels; pro and max_15x are the renamed keys, still read as premium and ultra. The retired ids hobby and pro_plus are no longer read as a plan: migration 0442 rewrote them in every stored row (to basic and max), and any key that is neither a catalog key nor a renamed key reads as unrecognized.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:166-232",
+   "packages/contracts/types/src/billing-catalog.ts:165-224",
    "packages/contracts/types/src/billing-catalog.ts:1558-1574",
+   "packages/contracts/types/src/renamed-plan-keys.ts:8-11",
    "apps/web/db/neon/0442_canonical_plan_keys.sql:78-86",
    "packages/ui/i18n/locales/en/pricing.json:5"
   ]
  },
  {
   "page": "REF-glossary",
-  "fact": "Ten tiers exist: local-only, byok, free, basic, pro, max, max_15x, team, team_premium, enterprise. Unknown values normalise to free.",
+  "fact": "Ten tiers exist: local-only, byok, free, basic, premium, max, ultra, team, team_premium, enterprise. normalizeBillingPlanTier turns an absent or unrecognized key into free, for input nothing is granted on; requireBillingPlanTier, used for account decisions, throws on an unrecognized key.",
   "basis": "code",
   "evidence": [
-   "packages/contracts/types/src/billing-catalog.ts:5-15",
-   "packages/contracts/types/src/billing-catalog.ts:1035-1041"
+   "packages/contracts/types/src/billing-catalog.ts:6-16",
+   "packages/contracts/types/src/billing-catalog.ts:1609-1629"
   ]
  },
  {

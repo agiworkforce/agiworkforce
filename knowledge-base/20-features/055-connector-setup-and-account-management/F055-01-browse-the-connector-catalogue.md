@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F055-01 Browse the connector catalogue
 
-Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector shows as coming soon except the selectively released ones.
+Lets a person browse the connectors they could add to AGI Workforce (Gmail-style apps and MCP servers), with name, publisher and state, then narrow the list by search text or category. Works on Web, the Electron Desktop (same hosted web UI) and Mobile. CLI has no catalogue. Today every connector except the selectively released ones shows as coming soon on web and desktop; mobile does not list those unless already connected.
 
 Area: [55. Connector setup and account management](README.md). Requirement items: [S55.01](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5501), [S55.02](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5502), [S55.03](../../10-requirements/capabilities/055-connector-setup-and-account-management.md#s5503).
 
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector release state is the constant coming_soon, so on every app all connectors except the selectively released ids show as coming soon. (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34)
+- Connector release state is the constant coming_soon, so on web and desktop all connectors except the selectively released ids show as coming soon, and mobile leaves them out unless already connected (apps/mobile/src/features/settings/cloud-connectors/index.tsx:705-710). (packages/contracts/types/src/connector-release.ts:14; SELECTIVELY_RELEASED_CONNECTOR_IDS, packages/contracts/types/src/connector-release.ts:16-34)
 - Mobile shows a waitlist placeholder when the connectors feature flag is off; the flag is currently true. (apps/mobile/src/features/settings/cloud-connectors/index.tsx:859; apps/mobile/lib/v1FeatureFlags.ts:18)
 
 **Not available**

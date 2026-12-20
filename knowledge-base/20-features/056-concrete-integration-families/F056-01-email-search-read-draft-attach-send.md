@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: Settings, 'Connectors' tab (label 'Connectors'), and the page /connectors. [code] (packages/ui/ui/src/settings-modal/SettingsModal.tsx:193; apps/web/app/connectors/page.tsx)
 - Desktop (public Electron app): shows the hosted web app, so the same screens as Web. [doc: AGENTS.md section 5] The retained internal Tauri build has its own Connectors gallery with a Gmail card. [code] (apps/desktop/src/features/connectors/connectorDefinitions.ts:62)
-- Mobile: Settings, 'Connectors'; header text 'Connect your tools to AGI Cloud'; an unreleased row shows the label 'Coming soon'; screen needs Cloud mode. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:156-166, 832-836)
+- Mobile: Settings, 'Connectors'; header text 'Connect your tools to AGI Cloud'; an unreleased connector is not listed unless the person already holds a connection to it, and no row shows a 'Coming soon' label; screen needs Cloud mode. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 832-836)
 - CLI: command 'agi connectors' lists and disconnects; connecting happens in the browser at a link the CLI prints. [code] (apps/cli/src/cloud/connectors.rs:116, 169-174, 176-230)
 - VS Code: 'Connectors' tree view with commands 'Code: Show Connectors', 'Code: Refresh Connectors', 'Code: Manage Connectors'; Manage opens the web page. [code] (apps/extension-vscode/package.json:723-734; apps/extension-vscode/src/features/connectors/connectorsTree.ts:25-27)
 - Chrome: the attach menu item 'Connectors' opens the web connectors page; it carries a 'Coming soon' tag while the server holds connectors back. [code] (apps/extension/src/side_panel.ts:14811-14830; apps/extension/_locales/en/messages.json:796)
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 | endpoint | Chat completions | `apps/web/app/api/llm/v1/chat/completions/route.ts` | The turn route that offers connector tools and runs the tool loop (api:POST /api/llm/v1/chat/completions). |
 | endpoint | OAuth start and callback | `apps/web/app/api/connectors/oauth/start/route.ts` | Starts and finishes the connector sign-in (also callback and complete routes). |
 | table | connector_oauth_grants | `apps/web/lib/connectors/oauth-store.ts` | Stores each user's sealed connector grant. |
-| screen | Mobile Connectors screen | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Mobile list, release label and cloud-mode gate. |
+| screen | Mobile Connectors screen | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Mobile list (released or already connected connectors only) and cloud-mode gate. |
 | component | Mobile connect card | `apps/mobile/src/features/chat/components/ConnectorConnectCard.tsx` | Connect or Reconnect card in chat. |
 | command | CLI connectors | `apps/cli/src/cloud/connectors.rs` | agi connectors list, disconnect, reconnect notices. |
 | service | CLI managed approvals | `apps/cli/src/models/managed_approvals.rs` | Collects paused connector calls and asks the user to approve. |
@@ -299,8 +299,8 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: The chat shows a Reconnect card; no success is claimed.
 - **Unreleased state**
   1. Use the current release state with Outlook not released.
-  2. Open Connectors on web, mobile and Chrome.
-  - Expected: Outlook is marked 'Coming soon' and cannot be connected; a direct tool call returns 'Connectors are coming soon.'
+  2. Without an Outlook connection, open Connectors on web and on mobile.
+  - Expected: On web Outlook is marked 'Coming soon' and cannot be connected; on mobile Outlook is not listed; a direct tool call returns 'Connectors are coming soon.'
 - **Model that may train**
   1. Pick a model whose provider may train on inputs and turn Gmail on for the chat.
   - Expected: The chat asks for another model; Gmail tools do not run.

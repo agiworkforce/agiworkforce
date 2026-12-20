@@ -19852,7 +19852,7 @@
 {"id": "GAP-F056-01-07", "type": "gap", "title": "No guarantee the assistant offers to connect a mailbox when none is connected.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-NOTBUILT", "type": "gap", "title": "Calendar (search, free/busy, create, edit, invitations): not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-PARTLY", "type": "gap", "title": "Calendar (search, free/busy, create, edit, invitations): partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-02-01", "type": "gap", "title": "Calendar is not released.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-02-01", "type": "gap", "title": "Outlook calendar is not released (google-calendar is in the selective release list).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-02", "type": "gap", "title": "Calendar read tools ask for approval because no metadata is declared.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-03", "type": "gap", "title": "No evidence the Google Calendar OAuth client and descriptor exist in production.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-02-04", "type": "gap", "title": "Outlook lacks free/busy, edit, cancel and invitation responses.", "path": "80-gaps/gaps.jsonl"}
@@ -19860,7 +19860,7 @@
 {"id": "GAP-F056-02-06", "type": "gap", "title": "No recorded live run of any calendar journey.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-NOTBUILT", "type": "gap", "title": "Contacts lookup: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-PARTLY", "type": "gap", "title": "Contacts lookup: partly built on Web, Desktop, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F056-03-01", "type": "gap", "title": "Not released.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F056-03-01", "type": "gap", "title": "Released in the code but never seen working: no run of Google Contacts has been recorded, and whether production has its sign-in client configured was not read.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-02", "type": "gap", "title": "Brief cites mobile index.tsx:44 as listing Contacts; that line is an import.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-03", "type": "gap", "title": "People MCP is a Developer Preview and may not be usable in public apps.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F056-03-04", "type": "gap", "title": "No evidence of descriptor and client in production, and no live run.", "path": "80-gaps/gaps.jsonl"}
@@ -21940,7 +21940,7 @@
 {"id": "GAP-F096-03-04", "type": "gap", "title": "No live multi-user editing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-05", "type": "gap", "title": "Comments and selection edit absent outside web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-06", "type": "gap", "title": "Assistant-authored comments have no writer", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F096-04-01", "type": "gap", "title": "No plan refuses file creation: every cloud plan, Free included, gets the Office file tool (D-2026-12-07-04). The one plan difference is that the server does not turn on the code sandbox by itself for an office turn on a free-of-charge plan (among cloud plans, Free), the sandbox in which the document", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F096-04-01", "type": "gap", "title": "Every cloud plan, Free included, gets the Office file tool and no plan refusal (D-2026-12-07-04). Two plan-keyed differences skip Free: the server turns the sandbox on by itself, and a sandbox turn holds the file tool back at first. Free-offering requests and tool-refusing turns get no file tool.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-02", "type": "gap", "title": "Voice cannot do formulas, render checks or attached-file edits", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-03", "type": "gap", "title": "Three distinct persist failures share one message", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-04", "type": "gap", "title": "Brief says voice path only wired; chat loop is the main path", "path": "80-gaps/gaps.jsonl"}
