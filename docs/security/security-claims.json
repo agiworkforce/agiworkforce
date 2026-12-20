@@ -3818,7 +3818,7 @@
       "id": "notion-fetch-keeps-the-egress-leg",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "Notion `notion-fetch` is a declared read that keeps the egress leg, because it also opens items in the person's other connected sources by an id or URL and Notion does not document which addresses it refuses: it asks under `auto_approve_read_only`, and once outside content and a private source are in the run it asks under every level but `autonomous`, even after a saved allow.",
+      "sentence": "Notion `notion-fetch` is a declared read that keeps the egress leg and counts as a fetch by a model-built address (`fetchesUrl`), because it also opens items in the person's other connected sources by an id or URL and Notion does not document which addresses it refuses: it asks under `auto_approve_read_only`, and once outside content and a private source are in the run it asks under every level, `autonomous` included, even after a saved allow, so a Code Mode script cannot call it.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#DOCUMENTED_CONNECTOR_READ_REACHING_OTHER_SOURCES"
       ],
@@ -3826,7 +3826,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
-          "name": "is a declared read with an egress path"
+          "name": "is a declared read with an egress path that fetches by address"
         },
         {
           "kind": "test",
@@ -3841,7 +3841,12 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/connector-read-declarations.test.ts",
-          "name": "stays a read under autonomous, where only an outward call completes the triple"
+          "name": "asks under autonomous too once outside content is in the run, and runs before that"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.code-mode.test.ts",
+          "name": "refuses notion-fetch inside a script under Auto, because it fetches by a model-built address"
         }
       ]
     },

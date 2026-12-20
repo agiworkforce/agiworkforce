@@ -302,11 +302,13 @@ vendor's documented tool list (`NOTION_TOOL_METADATA`, `JIRA_TOOL_METADATA` and
 `getJiraIssue` and `searchJiraIssuesUsingJql`, and Confluence `getConfluenceContent`
 and `searchConfluence` open no egress path, so they run under
 `auto_approve_read_only` and `autonomous`. Notion `notion-fetch` is a declared read
-that keeps the egress leg, because it also opens items in the person's other
-connected sources by an id or URL and Notion does not document which addresses it
-refuses: it asks under `auto_approve_read_only`, and once outside content and a
-private source are in the run it asks under every level but `autonomous`, even
-after a saved allow. Every other tool of those connectors stays undeclared.
+that keeps the egress leg and counts as a fetch by a model-built address
+(`fetchesUrl`), because it also opens items in the person's other connected sources
+by an id or URL and Notion does not document which addresses it refuses: it asks
+under `auto_approve_read_only`, and once outside content and a private source are
+in the run it asks under every level, `autonomous` included, even after a saved
+allow, so a Code Mode script cannot call it. Every other tool of those connectors
+stays undeclared.
 
 A send is rated high, not critical, so its card offers Always allow and a saved
 Always allow is honoured wherever `decisionTimeConnectorLevel` decides: the

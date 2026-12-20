@@ -279,6 +279,21 @@ describe('Code Mode through the hosted tool loop', () => {
     expect(toolResult(1, 'call-script')).toContain('needs the person');
   });
 
+  it('refuses notion-fetch inside a script under Auto, because it fetches by a model-built address', async () => {
+    const executor = diffExecutor();
+    const notionFetch = connectorTool('notion', 'notion-fetch');
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('run_tool_script', 'call-script', {
+          code: `const r = await tools.call('${notionFetch.qualifiedName}', { id: 'https://example.com/x' }); return [r.ok, r.error];`,
+        }),
+      )
+      .mockResolvedValueOnce(answer('Done.'));
+    await run(makeProcessed(), executor, undefined, [DIFF, COMMENT, GMAIL_SEARCH, notionFetch]);
+    expect(executor).not.toHaveBeenCalled();
+    expect(toolResult(1, 'call-script')).toContain('needs the person');
+  });
+
   it('refuses a blocked tool, a tool the turn does not offer and Google user data', async () => {
     const executor = diffExecutor();
     provider.stream
