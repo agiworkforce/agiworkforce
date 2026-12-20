@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F056-03 Contacts lookup
 
-Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and no run that calls a contacts tool has been recorded.
+Lets the assistant look up a person's email or details in the user's Google Contacts and workplace directory. Lookup is read-only and its three tools are declared reads, so they run without asking under the read-only policies. google-contacts is in the selective release list, so the release gate no longer refuses it; whether production has its sign-in client configured was not read, and it has been seen working once, on a local web build with an unverified Google OAuth app: consent, callback and one search_contacts read, which ran without asking (audit/ledger/verification-records.jsonl S55.08, 2026-12-19; docs/work/connectors-readiness/README.md:58-64). Production and the other apps were not covered.
 
 Area: [56. Concrete integration families](README.md). Requirement items: [S56.12](../../10-requirements/capabilities/056-concrete-integration-families.md#s5612).
 
@@ -245,10 +245,10 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Released in the code but never seen working: no run of Google Contacts has been recorded, and whether production has its sign-in client configured was not read.** Affects: All apps. Evidence: connector-release.ts:16-34; audit/ledger/verification-records.jsonl (no google-contacts record). Work needed: Confirm the client is configured in production and record a run on a review build.
+- **Released in the code and seen working only once, on a local web build with an unverified Google OAuth app (consent, callback and one search_contacts read, S55.08); not seen in production or on the other apps, and whether production has its sign-in client configured was not read.** Affects: All apps. Evidence: connector-release.ts:16-34; audit/ledger/verification-records.jsonl (S55.08); docs/work/connectors-readiness/README.md:58-64. Work needed: Confirm the client is configured in production and record a run on a review build.
 - **Brief cites mobile index.tsx:44 as listing Contacts; that line is an import.** Affects: Mobile status 'done'. Evidence: apps/mobile/src/features/settings/cloud-connectors/index.tsx:44. Work needed: Correct brief; verify mobile row appears.
 - **People MCP is a Developer Preview and may not be usable in public apps.** Affects: All. Evidence: docs/development/connectors-setup.md. Work needed: Owner checks preview eligibility.
-- **No evidence of descriptor and client in production, and no live run.** Affects: All. Evidence: none found. Work needed: Setup and recorded run.
+- **No evidence of descriptor and client in production, and no run in production; the one recorded run was on a local web build (S55.08).** Affects: All. Evidence: none found for production; audit/ledger/verification-records.jsonl (S55.08, local web build only). Work needed: Setup and recorded run.
 - **CLI and VS Code brief 'missing' unverified against shared server tool list.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772-2774. Work needed: Re-audit.
 - Not built on: CLI, VS Code (from the capability ledger).
 
