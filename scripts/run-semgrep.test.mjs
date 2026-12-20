@@ -5,11 +5,13 @@ import path from 'node:path';
 import os from 'node:os';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
+import { constants as bufferConstants } from 'node:buffer';
 import { fileURLToPath, URL } from 'node:url';
 import { parse } from 'yaml';
 import {
   kernelMemoryKills,
   memoryLine,
+  REPORT_LIMIT_BYTES,
   runnerLine,
   scanMemoryLine,
   summarizeSemgrepReport,
@@ -17,6 +19,8 @@ import {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PRODUCER = path.join(ROOT, 'scripts/run-semgrep.py');
+const sizeLine = (bytes) =>
+  `Report size: ${bytes} bytes, ${(bytes / REPORT_LIMIT_BYTES).toFixed(2)} of the ${REPORT_LIMIT_BYTES}-byte limit.`;
 
 function validate(body) {
   const code = `import importlib.util,sys\nsys.dont_write_bytecode=True\nspec=importlib.util.spec_from_file_location('producer',${JSON.stringify(PRODUCER)})\np=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(p)\n${body}\n`;
@@ -398,7 +402,7 @@ test('a failed run gets a summary of its report in counts, paths and times', () 
   };
   const summary = summarizeSemgrepReport(Buffer.from(JSON.stringify(report)));
   assert.deepEqual(summary, [
-    `Report size: ${Buffer.byteLength(JSON.stringify(report))} bytes.`,
+    sizeLine(Buffer.byteLength(JSON.stringify(report))),
     'Engine version in the report: 1.0.0.',
     'Results: 2.',
     'Paths scanned: 3.',
@@ -426,11 +430,11 @@ test('a failed run gets a summary of its report in counts, paths and times', () 
 
 test('the report summary survives a truncated report and cannot issue workflow commands', () => {
   assert.deepEqual(summarizeSemgrepReport(Buffer.from('{"version":"1.0.0","results":[')), [
-    'Report size: 30 bytes.',
+    sizeLine(30),
     'Report is not JSON.',
   ]);
   assert.deepEqual(summarizeSemgrepReport(Buffer.from('[]')), [
-    'Report size: 2 bytes.',
+    sizeLine(2),
     'Report is not a JSON object.',
   ]);
   const hostile = '::error file=x::injected\n::add-mask::secret %0A';
@@ -634,39 +638,44 @@ test('the memory diagnostics print totals and the names the kernel killed, nothi
   ]);
 });
 
-test('the scan gets swap from the shared script in a step that cannot fail the job', () => {
-  const workflow = parse(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
-  const steps = workflow.jobs.security.steps;
-  const scan = steps.findIndex((step) => step.id === 'semgrep');
-  const swap = steps[scan - 1];
-  assert.equal(swap.name, 'Add swap before the Semgrep scan');
-  assert.equal(swap.if, undefined);
-  assert.equal(swap.uses, undefined);
-  assert.deepEqual(swap.env, { AGI_SWAP_GIB: '8', AGI_MIN_FREE_GIB: '6' });
+test('the scan keeps per-pair times, because the coverage gate reads fixpoint timeouts from them', () => {
+  // Semgrep writes time.fixpoint_timeouts only with --time, and the same flag
+  // writes a time for every (rule, target) pair, which is most of the report.
+  // Dropping the flag fails the gate; the report limit is what has to fit.
+  const producer = fs.readFileSync(PRODUCER, 'utf8');
+  assert.match(producer, /f'--jobs=\{args\.jobs\}', '--time', '--json', '--output', str\(output\)/);
+  const coverage = fs.readFileSync(path.join(ROOT, 'scripts/lib/semgrep-coverage.mjs'), 'utf8');
   assert.match(
-    swap.run,
-    /^bash \.github\/actions\/prepare-runner-memory\/prepare\.sh \|\|\n\s*echo "::warning::Swap was not added; the Semgrep scan runs without it\."\n$/,
+    coverage,
+    /record\(report\.time\) && Array\.isArray\(report\.time\.fixpoint_timeouts\)/,
   );
-  assert.ok(fs.existsSync(path.join(ROOT, '.github/actions/prepare-runner-memory/prepare.sh')));
-  const install = steps.findIndex((step) => step.run === 'pnpm install --frozen-lockfile');
-  assert.ok(install >= 0 && install < scan - 1);
-  // Off a hosted Linux runner the script refuses before it touches anything,
-  // and the step still succeeds.
-  const result = spawnSync('bash', ['-eo', 'pipefail', '-c', swap.run], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    env: {
-      PATH: process.env.PATH,
-      RUNNER_OS: 'macOS',
-      RUNNER_ENVIRONMENT: 'self-hosted',
-      ...swap.env,
-    },
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(
-    result.stdout,
-    /::warning::Swap was not added; the Semgrep scan runs without it\.\n$/,
-  );
+});
+
+test('one report limit holds for the wrapper and the summary, below what the gate can read', () => {
+  const producer = fs.readFileSync(PRODUCER, 'utf8');
+  const [, mebibytes] = /^REPORT_LIMIT_BYTES = (\d+)\*1024\*1024$/m.exec(producer);
+  assert.equal(Number(mebibytes) * 1024 * 1024, REPORT_LIMIT_BYTES);
+  // The gate and the summary read the report as one string.
+  assert.ok(REPORT_LIMIT_BYTES < bufferConstants.MAX_STRING_LENGTH);
+});
+
+test('the summary states the share of the limit and warns within a tenth of it', () => {
+  const report = (bytes) => {
+    const shell = '{"version":"1.0.0","results":[],"pad":""}';
+    return Buffer.from(shell.replace('""}', `"${'x'.repeat(bytes - shell.length)}"}`));
+  };
+  const warning =
+    '::warning::The Semgrep report is within a tenth of its size limit; the scan fails when it passes it (CI-SEMGREP-REPORT-SIZE-GROWS-01).';
+  const below = Math.floor(REPORT_LIMIT_BYTES * 0.9) - 1;
+  assert.ok(!summarizeSemgrepReport(report(below)).includes(warning));
+  const near = summarizeSemgrepReport(report(Math.ceil(REPORT_LIMIT_BYTES * 0.9)));
+  assert.equal(near[0], sizeLine(Math.ceil(REPORT_LIMIT_BYTES * 0.9)));
+  assert.equal(near[1], warning);
+  assert.equal(near[2], 'Engine version in the report: 1.0.0.');
+  assert.deepEqual(summarizeSemgrepReport(Buffer.alloc(REPORT_LIMIT_BYTES + 1, 0x20)), [
+    sizeLine(REPORT_LIMIT_BYTES + 1),
+    'Report is over the size limit and was not read.',
+  ]);
 });
 
 test('the summary runs after every finished scan, before the upload, and never fails the job', () => {
@@ -718,7 +727,7 @@ test('the summary runs after every finished scan, before the upload, and never f
     assert.equal(partial.status, 0);
     assert.match(
       partial.stdout,
-      /^Runner: .*\n(Memory .*\n)?Report size: 30 bytes\.\nReport is not JSON\.\n$/,
+      /^Runner: .*\n(Memory .*\n)?Report size: 30 bytes, 0\.00 of the \d+-byte limit\.\nReport is not JSON\.\n$/,
     );
     const unreadable = spawnSync(
       process.execPath,
@@ -744,7 +753,7 @@ test('the summary runs after every finished scan, before the upload, and never f
       assert.equal(withKernel.status, 0);
       assert.match(
         withKernel.stdout,
-        new RegExp(`^Runner: .*\n(Memory .*\n)?${expected}\nReport size: 30 bytes\\.\n`),
+        new RegExp(`^Runner: .*\n(Memory .*\n)?${expected}\nReport size: 30 bytes, `),
       );
     }
     const scanMemory = path.join(directory, 'scan-memory.json');
