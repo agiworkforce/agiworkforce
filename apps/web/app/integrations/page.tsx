@@ -11,7 +11,7 @@ import {
 import {
   BROWSER_BRIDGE_DEFAULT_PORT,
   CONNECTORS_COMING_SOON_DETAIL,
-  CONNECTORS_COMING_SOON_MESSAGE,
+  connectorsAvailabilityNote,
   connectorsReleased,
 } from '@agiworkforce/types';
 import { byokProviderLabels } from '@/app/byok/byok-providers';
@@ -27,7 +27,7 @@ const BYOK_PROVIDER_LIST = new Intl.ListFormat('en', { type: 'conjunction' }).fo
 );
 
 const CONNECTORS_RELEASED = connectorsReleased();
-const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${connectorsAvailabilityNote()}`;
 
 const BRIDGE_SURFACE_STATES = `Chrome is ${SURFACE_STATUS.chrome.toLowerCase()}. Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}.`;
 

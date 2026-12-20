@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {
   BILLING_PLAN_PRICING,
-  CONNECTORS_COMING_SOON_MESSAGE,
+  connectorsAvailabilityNote,
   connectorsReleased,
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
@@ -28,7 +28,7 @@ export const metadata = buildMetadata({
   path: '/features/ai-chat',
 });
 
-const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;
 
 const IDS = {
   hero: 'agi-features-ai-chat-title',

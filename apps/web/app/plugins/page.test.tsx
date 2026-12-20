@@ -16,7 +16,9 @@ vi.mock('@/lib/identity/client', () => ({ useCurrentUser: useCurrentUserMock }))
 
 import {
   CONNECTORS_COMING_SOON_MESSAGE,
+  connectorsAvailabilityNote,
   connectorsReleased,
+  hasReleasedConnectors,
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
 import {
@@ -230,7 +232,10 @@ describe('PluginsPage connector wording', () => {
     } else {
       expect(screen.queryByText(/Connect once/)).not.toBeInTheDocument();
       expect(screen.queryByText(/wired once/)).not.toBeInTheDocument();
-      expect(pluginConnectorWiringNote()).toContain(CONNECTORS_COMING_SOON_MESSAGE);
+      expect(pluginConnectorWiringNote()).toContain(connectorsAvailabilityNote());
+      if (hasReleasedConnectors()) {
+        expect(pluginConnectorWiringNote()).not.toContain(CONNECTORS_COMING_SOON_MESSAGE);
+      }
     }
   });
 });

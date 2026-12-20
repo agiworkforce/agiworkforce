@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import {
-  CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_LABEL,
-  CONNECTORS_COMING_SOON_MESSAGE,
   TOOL_APPROVAL_ACTION_LABELS,
   TOOL_APPROVAL_HIGH_RISK_NOTICE,
-  connectorsReleased,
+  connectorsAvailabilityNote,
+  hasReleasedConnectors,
 } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { CLI_AVAILABILITY_NOTE } from '@/lib/surface-status';
@@ -42,9 +41,11 @@ const IDS = {
   close: 'agi-features-tools-close-title',
 } as const;
 
-const CONNECTORS_RELEASED = connectorsReleased();
-const CONNECTORS_STATUS_LABEL = `Connectors: ${CONNECTORS_COMING_SOON_LABEL.toLowerCase()}`;
-const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_STATUS_LABEL = hasReleasedConnectors()
+  ? ''
+  : `Connectors: ${CONNECTORS_COMING_SOON_LABEL.toLowerCase()}`;
+const CONNECTORS_AVAILABILITY = connectorsAvailabilityNote();
+const CONNECTORS_NOTE = CONNECTORS_AVAILABILITY ? ` ${CONNECTORS_AVAILABILITY}` : '';
 const CLI_NOTE = CLI_AVAILABILITY_NOTE ? ` ${CLI_AVAILABILITY_NOTE}` : '';
 
 const ACCOUNT_DEFAULT = toolApprovalPolicyOption(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY);
@@ -64,7 +65,7 @@ export default function FeaturesToolsPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">
                 Features &middot; Tool permissions
-                {CONNECTORS_RELEASED ? null : <> &middot; {CONNECTORS_STATUS_LABEL}</>}
+                {CONNECTORS_STATUS_LABEL ? <> &middot; {CONNECTORS_STATUS_LABEL}</> : null}
               </p>
               <h1 className="sr-only" id={IDS.hero}>
                 On the website the default is {ACCOUNT_DEFAULT.label}. {ACCOUNT_DEFAULT.hint}
@@ -93,14 +94,14 @@ export default function FeaturesToolsPage() {
               Under {ACCOUNT_DEFAULT.label}, reads, searches and changes inside AGI run on their
               own. Sends, changes in connected apps, unknown tools, spending money and deletes that
               cannot be undone ask.
-              {CONNECTORS_RELEASED ? null : ` ${CONNECTORS_COMING_SOON_DETAIL}`}
+              {CONNECTORS_NOTE}
             </Prose>
             <Ledger
               caption="Tool approval gate order"
               rows={[
                 {
                   label: deny,
-                  value: `A connector tool you set to ${deny} is refused first, before any other rule is read.${CONNECTORS_NOTE}`,
+                  value: `A connector tool you set to ${deny} is refused first, before any other rule is read.`,
                 },
                 {
                   label: alwaysAllow,
