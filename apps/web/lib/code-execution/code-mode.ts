@@ -53,6 +53,10 @@ const POLL_FIRST_MS = 100;
 const POLL_IDLE_MS = 500;
 const TOOL_NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,160}$/;
 const REQUEST_FILE = /^(\d{1,6})\.json$/;
+/** Request files read past the call limit before the run is stopped as a flood. */
+const REQUEST_FLOOD_FACTOR = 3;
+const REQUEST_ENVELOPE_BYTES = 1_024;
+const STOP_GRACE_MS = 2_000;
 
 export interface CodeModeCallableTool {
   name: string;
@@ -102,10 +106,12 @@ export function codeModeToolDef(callable: readonly CodeModeCallableTool[]): {
  * outcome to result.json. It decides nothing: names, sizes and counts are
  * checked by the host.
  */
-export const CODE_MODE_RUNNER_SOURCE = String.raw`import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+export const CODE_MODE_RUNNER_SOURCE = String.raw`import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const dir = process.argv[2];
+// Ends on its own past the host's limit, whether or not the host's stop reached it.
+setTimeout(() => process.exit(124), Number(process.argv[3]) || 100000).unref();
 const MAX_LOG = ${MAX_LOG_CHARS};
 await mkdir(dir + '/out', { recursive: true });
 await mkdir(dir + '/in', { recursive: true });
@@ -128,8 +134,11 @@ async function call(name, args) {
   await rename(target + '.part', target);
   for (;;) {
     let text = null;
-    // No reply yet: the host has not written it.
+    // No reply yet: the host has not written it. A removed directory means the host is done.
     try { text = await readFile(dir + '/in/' + id + '.json', 'utf8'); } catch { text = null; }
+    if (text === null) {
+      try { await access(dir); } catch { process.exit(1); }
+    }
     if (text !== null) {
       let reply = null;
       // A reply still being written does not parse yet; read it again.
@@ -177,8 +186,8 @@ export function codeModeRunDirectory(runId: string): string {
 }
 
 /** An emptied environment: nothing the sandbox process was started with reaches the script. */
-export function codeModeRunnerCommand(dir: string): string {
-  return `env -i PATH="$PATH" HOME=/tmp node ${dir}/runner.mjs ${dir}`;
+export function codeModeRunnerCommand(dir: string, wallMs: number): string {
+  return `env -i PATH="$PATH" HOME=/tmp node ${dir}/runner.mjs ${dir} ${Math.ceil(wallMs) + 5_000}`;
 }
 
 export interface CodeModeToolReply {
@@ -206,11 +215,11 @@ export interface RunToolScriptInput {
   executor: CodeModeExecutor;
   code: string;
   runId: string;
-  callTool: (call: {
-    seq: number;
-    name: string;
-    args: Record<string, unknown>;
-  }) => Promise<CodeModeToolReply>;
+  /** `signal` aborts when the script stops, so a call still running is cut short. */
+  callTool: (
+    call: { seq: number; name: string; args: Record<string, unknown> },
+    signal: AbortSignal,
+  ) => Promise<CodeModeToolReply>;
   signal?: AbortSignal;
   limits?: Partial<CodeModeLimits>;
   now?: () => number;
@@ -330,7 +339,7 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   input.signal?.addEventListener('abort', onOuterAbort, { once: true });
   let finished: Awaited<ReturnType<NonNullable<E2BExecutor['runCommand']>>> | null = null;
   const run = runCommand({
-    command: codeModeRunnerCommand(dir),
+    command: codeModeRunnerCommand(dir, limits.wallMs),
     timeoutMs: limits.wallMs + 5_000,
     signal: stop.signal,
   }).then((result) => {
@@ -340,7 +349,10 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   const seen = new Set<number>();
   const waiting: ParsedRequest[] = [];
   const inFlight = new Set<Promise<void>>();
-  let stopReason: 'time' | 'stopped' | null = null;
+  let stopReason: 'time' | 'stopped' | 'flood' | null = null;
+  // A failure of the host itself (not a refused or failed call) ends the run
+  // and is raised to the loop once the sandbox is cleaned up.
+  let hostFailure: { error: unknown } | null = null;
 
   const reply = async (seq: number, body: CodeModeToolReply): Promise<void> => {
     const text = boundedText(body.text ?? '', limits.maxReplyChars);
@@ -358,8 +370,10 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
     const task = (async () => {
       let outcome: CodeModeToolReply;
       try {
-        outcome = await input.callTool(request);
-      } catch {
+        outcome = await input.callTool(request, stop.signal);
+      } catch (error) {
+        hostFailure ??= { error };
+        stop.abort();
         outcome = { ok: false, error: `${request.name} failed before it returned a result.` };
       }
       if (outcome.ok && outcome.untrustedContent === true) untrustedContent = true;
@@ -396,8 +410,23 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
       .map(Number)
       .filter((seq) => !seen.has(seq))
       .sort((a, b) => a - b);
+    if (seen.size + fresh.length > limits.maxCalls * REQUEST_FLOOD_FACTOR) {
+      stopReason = 'flood';
+      stop.abort();
+      break;
+    }
+    const sizes = new Map(entries.map((entry) => [entry.name, entry.byteSize]));
     for (const seq of fresh) {
       seen.add(seq);
+      if ((sizes.get(`${seq}.json`) ?? 0) > limits.maxArgsChars + REQUEST_ENVELOPE_BYTES) {
+        calls.push({ name: 'unknown', status: 'refused', elapsedMs: 0 });
+        await reply(seq, {
+          ok: false,
+          refused: true,
+          error: `The call request is over the ${limits.maxArgsChars}-character argument limit.`,
+        });
+        continue;
+      }
       const bytes = await readFileBytes(`${dir}/out/${seq}.json`);
       const parsed = parseCodeModeRequest(
         bytes ? Buffer.from(bytes).toString('utf8') : '',
@@ -427,12 +456,34 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
   }
   input.signal?.removeEventListener('abort', onOuterAbort);
   waiting.length = 0;
-  await Promise.allSettled([...inFlight]);
-  await run.catch(() => undefined);
+  if (stopReason !== null) stop.abort();
+  // Calls still running were told to stop; their results are no longer read.
+  await Promise.race([
+    Promise.allSettled([...inFlight]),
+    new Promise((resolve) => setTimeout(resolve, STOP_GRACE_MS)),
+  ]);
+  await Promise.race([
+    run.catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, STOP_GRACE_MS)),
+  ]);
 
   const cleanUp = () =>
-    runCommand({ command: `rm -rf ${dir}`, timeoutMs: 15_000 }).catch(() => undefined);
+    runCommand({
+      // The bracket keeps the pattern from matching this command's own shell.
+      command: `pkill -f '[/]${dir.slice(1)}/runner.mjs' ; rm -rf ${dir}`,
+      timeoutMs: 15_000,
+    }).catch(() => undefined);
 
+  if (hostFailure) {
+    await cleanUp();
+    throw (hostFailure as { error: unknown }).error;
+  }
+  if (stopReason === 'flood') {
+    await cleanUp();
+    return fail(
+      `The script wrote more call requests than its limit of ${limits.maxCalls} calls allows, so it was stopped.`,
+    );
+  }
   if (stopReason === 'time') {
     await cleanUp();
     return fail(
@@ -445,6 +496,15 @@ export async function runToolScript(input: RunToolScriptInput): Promise<RunToolS
     return fail('The script was stopped before it finished.');
   }
 
+  const resultSize =
+    (await listFiles(dir))?.find((entry) => entry.name === 'result.json')?.byteSize ?? 0;
+  if (resultSize > MAX_RESULT_FILE_BYTES) {
+    await cleanUp();
+    return fail(
+      `The script returned about ${resultSize} bytes, over the ${limits.maxResultChars}-character limit. ` +
+        'Return only what you need, such as a summary or the matching items.',
+    );
+  }
   const resultBytes = await readFileBytes(`${dir}/result.json`);
   await cleanUp();
   if (!resultBytes) {
