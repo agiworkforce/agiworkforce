@@ -13,6 +13,7 @@ import { formatDateTime, type ScheduleRun, type ScheduleTask } from '@/features/
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatRelativeTime } from '@shared/utils/format';
 import type { AgentsApi } from '../services/agents-client';
+import { currentRosterAccount } from '../stores/agent-roster-store';
 
 const RECENT_RUN_COUNT = 10;
 const SECTION = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5';
@@ -281,11 +282,15 @@ export function AgentDeploymentsPanel({
     );
 
   const runNow = async (deployment: Deployment) => {
+    const account = currentRosterAccount();
+    const accountHolds = () => currentRosterAccount() === account;
     setBusyId(deployment.schedule.id);
     try {
       await schedules.runNow(deployment.schedule.id, globalThis.crypto.randomUUID());
+      if (!accountHolds()) return;
       toast.success(`Started ${deployment.schedule.name}.`);
-      replaceDeployment(await loadDeployment(schedules, deployment.schedule.id));
+      const next = await loadDeployment(schedules, deployment.schedule.id);
+      if (accountHolds()) replaceDeployment(next);
     } catch (reason) {
       toast.error(toUserMessage(reason, `${deployment.schedule.name} could not be started.`));
     } finally {
