@@ -36,7 +36,7 @@ export const dynamic = 'force-dynamic';
 
 const CONNECT_STEPS = CONNECTORS_RELEASED
   ? 'After you sign in and choose Connect, the provider asks for its own sign-in or key where it needs one, and every tool stays behind your per-tool permission.'
-  : `${CONNECTORS_RELEASE_NOTE} When they open, you sign in and choose Connect, the provider asks for its own sign-in or key where it needs one, and every tool stays behind your per-tool permission.`;
+  : `${CONNECTORS_RELEASE_NOTE} Where a connector is open, you sign in and choose Connect, the provider asks for its own sign-in or key where it needs one, and every tool stays behind your per-tool permission.`;
 
 interface PageProps {
   params: Promise<{ id: string[] }>;

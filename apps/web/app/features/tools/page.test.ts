@@ -224,3 +224,12 @@ describe('/features/tools, the CLI rows', () => {
     expect(page).toContain('Inside Local mode the CLI will only open a stdio MCP server');
   });
 });
+
+describe('/features/tools, what it says about connectors being open', () => {
+  it('reads the connector note from the release registry instead of the blanket sentence', () => {
+    expect(page).toContain('const CONNECTORS_AVAILABILITY = connectorsAvailabilityNote();');
+    expect(page).toContain('const CONNECTORS_STATUS_LABEL = hasReleasedConnectors() ?');
+    expect(page).not.toContain('CONNECTORS_COMING_SOON_MESSAGE');
+    expect(page).not.toContain('CONNECTORS_COMING_SOON_DETAIL');
+  });
+});

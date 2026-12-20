@@ -1,7 +1,7 @@
 import {
-  CONNECTORS_COMING_SOON_MESSAGE,
   PRODUCT_NAMES,
   PRODUCT_BRAND,
+  connectorsAvailabilityNote,
   connectorsReleased,
 } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
@@ -38,7 +38,7 @@ import {
   surfaceCta,
 } from '@/lib/marketing-constants';
 
-const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;
 const LATEST_ENTRY_COUNT = 3;
 const LATEST_ENTRIES = RELEASES.slice(0, LATEST_ENTRY_COUNT).map((release) => ({
   date: release.date,

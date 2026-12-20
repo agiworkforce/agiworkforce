@@ -9,8 +9,8 @@ import {
 } from '@/features/marketing/components/SurfaceSections';
 import {
   BILLING_PLAN_PRICING,
-  CONNECTORS_COMING_SOON_MESSAGE,
   ENTERPRISE_SSO_COMING_SOON_LABEL,
+  connectorsAvailabilityNote,
   connectorsReleased,
 } from '@agiworkforce/types';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
@@ -28,7 +28,7 @@ import {
   surfaceCta,
 } from '../../lib/marketing-constants';
 
-const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
+const CONNECTORS_NOTE = connectorsReleased() ? '' : ` ${connectorsAvailabilityNote()}`;
 const ALL_SURFACE_NAMES = joinSurfaceNames(SURFACE_IDS.map((surface) => SURFACE_NAMES[surface]));
 const AGI_CODE_SURFACES = `the CLI (${SURFACE_STATUS.cli.toLowerCase()}) and VS Code (${SURFACE_STATUS.vscode.toLowerCase()})`;
 

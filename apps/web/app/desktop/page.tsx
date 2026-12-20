@@ -1,11 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { COMPUTER_USE_STOP_SHORTCUT } from '@agiworkforce/local-runtime-contract';
-import {
-  CONNECTORS_COMING_SOON_MESSAGE,
-  PRODUCT_NAMES,
-  connectorsReleased,
-} from '@agiworkforce/types';
+import { PRODUCT_NAMES, connectorsAvailabilityNote, connectorsReleased } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -21,7 +17,7 @@ import { DesktopDownloadAvailability } from '../download/DesktopDownloadAvailabi
 
 const ACCOUNT_CARRIES = connectorsReleased()
   ? 'Chats, projects, memory and connectors are the ones you have on the web.'
-  : `Chats, projects and memory are the ones you have on the web. ${CONNECTORS_COMING_SOON_MESSAGE}`;
+  : `Chats, projects and memory are the ones you have on the web. ${connectorsAvailabilityNote()}`;
 
 export const metadata = buildMetadata({
   title: 'Desktop | Your account, on your Mac',

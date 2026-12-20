@@ -1,6 +1,6 @@
 import {
   CONNECTOR_RELEASE_STATE,
-  CONNECTORS_COMING_SOON_MESSAGE,
+  connectorsAvailabilityNote,
   connectorsReleased,
   isPluginEntryInstallable,
   isPluginEntryWebInstallable,
@@ -157,7 +157,7 @@ export function pluginConnectorWiringNote(
 ): string {
   return connectorsReleased(state)
     ? `${CONNECTORS_DECLARED_SENTENCE} Connect once, and every skill in the pack can use it, inside the permission boundary you chose.`
-    : `${CONNECTORS_DECLARED_SENTENCE} ${CONNECTORS_COMING_SOON_MESSAGE}`;
+    : `${CONNECTORS_DECLARED_SENTENCE} ${connectorsAvailabilityNote(state)}`;
 }
 
 export function pluginRequiredConnectorsHeading(

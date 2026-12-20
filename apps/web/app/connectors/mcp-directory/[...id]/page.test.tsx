@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CONNECTOR_RELEASE_STATE,
   CONNECTORS_COMING_SOON_MESSAGE,
+  connectorsAvailabilityNote,
   connectorsReleased,
+  hasReleasedConnectors,
   type ConnectorReleaseState,
 } from '@agiworkforce/types';
 
@@ -126,9 +128,12 @@ describe('public connector details', () => {
     expect(screen.getByText('list_issues')).toBeInTheDocument();
     expect(screen.getByText('create_issue')).toBeInTheDocument();
     expect(document.body.textContent).toContain('Reading this page connects nothing.');
-    expect(document.body.textContent?.includes(CONNECTORS_COMING_SOON_MESSAGE)).toBe(
-      !connectorsReleased(),
-    );
+    const note = connectorsAvailabilityNote();
+    if (note) expect(document.body.textContent).toContain(note);
+    expect(document.body.textContent).not.toMatch(/When they open/u);
+    if (hasReleasedConnectors()) {
+      expect(document.body.textContent).not.toContain(CONNECTORS_COMING_SOON_MESSAGE);
+    }
     if (!connectorsReleased()) {
       expect(document.body.textContent).not.toMatch(/sign in to connect|After you sign in/iu);
     }
