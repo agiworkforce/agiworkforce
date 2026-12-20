@@ -65542,7 +65542,7 @@
               "prerequisites": [
                 "Signed in (tool refuses without an owner: tool-loop.ts:2567)",
                 "A streaming request and a model that supports tools; otherwise HTTP 422 'Office file creation requires a streaming chat request.' or 'The selected model cannot create Office files. Choose a tool-capable model.' (request-processor.ts:5465-5490)",
-                "Composer disables the row when the model has no tools or for restricted free chat: title 'Office file creation isn't available for this model.' (ChatComposerNew.tsx:1643-1646,6123-6127)",
+                "Composer disables the row when the model has no tools or on a provider-funded free chat model (the restricted text-only chat, not the Free plan): title 'Office file creation isn't available for this model.' (ChatComposerNew.tsx:1710, 1900-1902, 6716-6721)",
                 "File storage configured (generated-file-persist.ts:236)"
               ],
               "screens_and_controls": [
@@ -65581,7 +65581,7 @@
                 "Composer Output offers only docx, pptx, xlsx; pdf and csv are model-chosen (skills.ts:20)"
               ],
               "disconnected_or_disabled": [
-                "The two free-offering completion routes pin office_creation to false in their request schema (packages/contracts/cloud-contracts/src/free-quota.ts:126; apps/web/app/api/models/free-quota/completions/route.ts:30)",
+                "The provider-funded free-offering completion route (a free-quota model, not the Free plan) pins office_creation to false in its request schema (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194; apps/web/app/api/models/free-quota/completions/route.ts:30)",
                 "Turn tool prohibition can switch it off per turn (apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-prohibition.ts:90)"
               ],
               "not_available": [
@@ -65721,7 +65721,7 @@
                 "kind": "schema",
                 "name": "FreeOfferingRequestSchema",
                 "path": "packages/contracts/cloud-contracts/src/free-quota.ts",
-                "role": "Pins office_creation false for free-offering routes"
+                "role": "Pins office_creation false on the provider-funded free-offering route (not the Free plan)"
               },
               {
                 "kind": "component",
@@ -65793,10 +65793,10 @@
             "access_and_usage": {
               "account": "Signed-in owner required: 'An authenticated file owner is required.' (tool-loop.ts:2567)",
               "permissions": "Voice tool needs approval (live-voice-tools.ts:143); chat approval gate noted in its reason text. Workspace policy: none found here.",
-              "subscription": "Plan limits for this feature: none found in the code. Free-offering routes cannot enable it (free-quota.ts:126). Composer disables it for restricted free chat (ChatComposerNew.tsx:1643). Whether a plan tier gates the normal route: unknown.",
+              "subscription": "Plan limits for this feature: none found in the code. The provider-funded free chat (a free-quota model, not the Free plan) cannot enable it (FreeOfferingRequestSchema, packages/contracts/cloud-contracts/src/free-quota.ts:194), and the composer disables it in that restricted chat (ChatComposerNew.tsx:1710, 1900-1902). The Free plan itself makes office files (D-2026-12-07-04). The normal chat route has no plan gate: it checks only for a streaming request and a tool-capable model (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6981-7013).",
               "limits_and_metering": "20 MB stored file cap (generated-file-persist.ts:17); input limits: content 100,000 chars, 40 slides, 20 sheets, 20,000 rows, 200 columns, file name 120 chars (service lines 62-205); no separate metering found",
               "flags": "office_creation request field; e2b provisioning readiness affects voice rendering tools (live-voice-tools.ts:400-403)",
-              "model_compatibility": "Needs a streaming chat request and a model with tool support, or Auto (ChatComposerNew.tsx:1643-1646).",
+              "model_compatibility": "Needs a streaming chat request and a model with tool support, or Auto (ChatComposerNew.tsx:1900-1902; request-processor.ts:6981-7013).",
               "provider_restrictions": "none found in the code",
               "local_mode": "Generation runs on our servers, so it is a Cloud capability. No on-device generator was found for web chat; Local-model chats cannot reach this server tool [inferred]."
             },
@@ -65896,7 +65896,7 @@
                   "expected": "Error 'Use a file name only...' and no file"
                 },
                 {
-                  "name": "Free model",
+                  "name": "Provider-funded free chat model",
                   "steps": [
                     "Use the restricted free chat model"
                   ],
@@ -65926,10 +65926,10 @@
             },
             "gaps": [
               {
-                "gap": "No plan or quota rule for file creation found; Free routes block it by schema",
+                "gap": "No plan or quota rule specific to file creation: every plan, Free included, makes these files (D-2026-12-07-04), and only the provider-funded free-offering request schema switches it off",
                 "affects": "Free and paid users on web and phone",
-                "evidence": "free-quota.ts:126; no entitlement check in tool-loop.ts:2562-2606",
-                "work_needed": "Confirm with the entitlement owner and wire a documented rule"
+                "evidence": "free-quota.ts:194; no plan check on the normal route (request-processor.ts:6981-7013)",
+                "work_needed": "Confirm that file-creation turns are counted by the usage windows, the meter under D-2026-12-07-04"
               },
               {
                 "gap": "Voice cannot do formulas, render checks or attached-file edits",
@@ -66001,7 +66001,7 @@
               {
                 "rel": "depends_on",
                 "to": "mode:cloud",
-                "evidence": "Runs on server; free-offering routes block it"
+                "evidence": "Runs on server; the provider-funded free-offering route blocks it (not the Free plan)"
               },
               {
                 "rel": "depends_on",
@@ -66011,7 +66011,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "SYS-subscriptions-entitlements-and-usage",
-                "evidence": "free-quota.ts:126; ChatComposerNew.tsx:1643 (rule source not found)"
+                "evidence": "No plan rule: free-quota.ts:194 switches it off on the provider-funded free chat only (ChatComposerNew.tsx:1900-1902); request-processor.ts:6981-7013 checks only streaming and model tool support"
               },
               {
                 "rel": "depends_on",
@@ -66036,7 +66036,6 @@
             ],
             "unknowns": [
               "Name and retention of the media catalog table for generated files",
-              "Whether plan tiers gate file creation on the normal chat route",
               "Phone control that sets office_format",
               "Voice session plan limits (route not read: apps/web/app/api/voice/live/sessions/route.ts)",
               "Whether e2b recalculation is enabled in production"
@@ -71604,7 +71603,7 @@
                 "The executor and the tool list always use the default grant; no account choice (oauth-access.ts:84-97)."
               ],
               "disconnected_or_disabled": [
-                "All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2083, 2492, 2537).",
+                "All of this is off by release state: outlook, onedrive, sharepoint, teams, slack, github and others are not in the selective release list (gmail is in it) (connector-release.ts:14-34; user-connector-tools.ts:2088-2089, 2497, 2542).",
                 "Microsoft adapter also stays off until the owner's Entra app settings exist (.env.example:413-417).",
                 "Own-key and local-only plans, and a plan that cannot be read: connector tools withheld; Free is included (connector-capability.ts:23-31, 84)."
               ],
@@ -71864,7 +71863,7 @@
               {
                 "state": "Empty",
                 "behaviour": "No connected connector: no tools; unreleased connector: the executor returns 'Connectors are coming soon.'",
-                "evidence": "user-connector-tools.ts:2765-2768; connector-release.ts:41"
+                "evidence": "user-connector-tools.ts:2771-2773; connector-release.ts:41"
               },
               {
                 "state": "Approval pending",
@@ -72077,7 +72076,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "user-connector-tools.ts:2083"
+                "evidence": "user-connector-tools.ts:2088-2089"
               },
               {
                 "rel": "configured_by",
@@ -125705,7 +125704,7 @@
                 "A plan that includes Connectors: every cloud tier, Free included; not own-key or local-only (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:182-189).",
                 "Request from the United States (apps/web/lib/connectors/sensitive-data-connectors.ts:23-25,46-55).",
                 "Deployment configured with PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV (apps/web/lib/connectors/plaid-config.ts:52-58).",
-                "Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:147-154)."
+                "Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:148-155)."
               ],
               "screens_and_controls": [
                 "Header 'Finances' and the line 'A read-only view of your banks through Plaid. Nothing here can move money.' (FinanceDashboard.tsx:356-359).",
@@ -125759,7 +125758,7 @@
                 "The setup doc says linking again replaces the previous item, but the code keeps several banks (doc: docs/development/connectors-setup.md:597-632 versus bank-accounts.ts:433-454)."
               ],
               "disconnected_or_disabled": [
-                "Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).",
+                "Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:148-155; link/route.ts:42-50).",
                 "Chat bank tools are never added to a turn while bank-accounts is unreleased (apps/web/lib/user-connector-tools.ts:2478-2485).",
                 "Plaid is also unconfigured until the owner sets the three variables; the brief says the owner has said bank stays off for now (brief S108.01; docs/development/connectors-setup.md:597-632).",
                 "Mobile: bank code exists (apps/mobile/services/connectors.ts:317-358; apps/mobile/src/features/settings/cloud-connectors/LinkedBanks.tsx) but FEATURES.bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30), and the server removes bank tools from mobile turns (plaid-config.ts:13-19)."
@@ -126226,7 +126225,7 @@
               {
                 "gap": "Linking and bank chat tools are refused by the connector release state",
                 "affects": "Web and Desktop, all users",
-                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:147-154; user-connector-tools.ts:2478-2485",
+                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:148-155; user-connector-tools.ts:2478-2485",
                 "work_needed": "Owner steps (Plaid agreement, production access, compliance, legal review, env) then add bank-accounts to the released list or release connectors"
               },
               {
@@ -126326,7 +126325,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:147-154"
+                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:148-155"
               },
               {
                 "rel": "configured_by",

@@ -303,7 +303,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Connect is refused for all but the selectively released connectors by the release constant, so most of the flow cannot be used in the current build.** Affects: All apps. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:146-153. Work needed: Owner decision to release; per connector live checks.
+- **Connect is refused for all but the selectively released connectors by the release constant, so most of the flow cannot be used in the current build.** Affects: All apps. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:148-155. Work needed: Owner decision to release; per connector live checks.
 - **CLI does not run cloud connector authorization; it prints a link.** Affects: CLI users. Evidence: cloud/connectors.rs:169-176. Work needed: Device sign-in flow or update the brief.
 - **501 device-local connectors say 'connect from the CLI' but no CLI path for them was found.** Affects: Web users of local connectors. Evidence: route.ts:585-595. Work needed: Verify or reword.
 - **Cancel inside Electron's external browser is not detected; list reloads only on focus.** Affects: Desktop users. Evidence: open-connector-authorization.ts:44. Work needed: Optional pending-state hint.

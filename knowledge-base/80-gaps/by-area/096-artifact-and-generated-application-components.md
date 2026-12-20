@@ -511,12 +511,12 @@ revision: "f51d16e747"
 
 ## GAP-F096-04-01
 
-**No plan or quota rule for file creation found; Free routes block it by schema**
+**No plan or quota rule specific to file creation: every plan, Free included, makes these files (D-2026-12-07-04), and only the provider-funded free-offering request schema switches it off**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F096-04](../../20-features/096-artifact-and-generated-application-components/F096-04-office-and-pdf-file-generation.md)
-- Detail: Affects: Free and paid users on web and phone. Work needed: Confirm with the entitlement owner and wire a documented rule
-- Evidence: free-quota.ts:126; no entitlement check in tool-loop.ts:2562-2606
+- Detail: Affects: Free and paid users on web and phone. Work needed: Confirm that file-creation turns are counted by the usage windows, the meter under D-2026-12-07-04
+- Evidence: free-quota.ts:194; no plan check on the normal route (request-processor.ts:6981-7013)
 
 ## GAP-F096-04-02
 

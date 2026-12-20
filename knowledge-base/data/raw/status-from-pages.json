@@ -7643,19 +7643,19 @@
             "app": "Desktop",
             "table_says": "built",
             "page_says": "partly built",
-            "quote": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps."
+            "quote": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps."
           },
           {
             "app": "Mobile",
             "table_says": "built",
             "page_says": "partly built",
-            "quote": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps."
+            "quote": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps."
           },
           {
             "app": "CLI",
             "table_says": "built",
             "page_says": "partly built",
-            "quote": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps."
+            "quote": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps."
           },
           {
             "app": "VS Code",

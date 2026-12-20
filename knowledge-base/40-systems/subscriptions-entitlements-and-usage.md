@@ -25,7 +25,7 @@ What it does not govern: local inference and BYOK (the user's own provider key).
 
 A plan tier existing is not the same as a mode being available on an app. See "Rules: access, plans, modes".
 
-Each stored id is the name the plan is sold under; keys written before the 2026-12-12 rename (`pro`, `max_15x`) are read as `premium` and `ultra`. [code] (renamed-plan-keys.ts:8-11). Old ids `hobby` and `pro_plus` fold to `basic` and `max`. [code] (billing-catalog.ts:1029-1041)
+Each stored id is the name the plan is sold under; keys written before the 2026-12-12 rename (`pro`, `max_15x`) are read as `premium` and `ultra`. [code] (renamed-plan-keys.ts:8-11). Nothing else is folded into a plan: the retired ids `hobby`, `pro_plus` and `max_20x` were rewritten in every stored row by migration 0442 (to `basic`, `max` and `max_15x`), and any other key reads as unrecognized. [code] (billing-catalog.ts:1558-1574; apps/web/db/neon/0442_canonical_plan_keys.sql:78-86)
 
 ## How it works today
 

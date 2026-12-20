@@ -1600,7 +1600,7 @@
               {
                 "gap": "Connect is refused for all but the selectively released connectors by the release constant, so most of the flow cannot be used in the current build.",
                 "affects": "All apps",
-                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:146-153",
+                "evidence": "connector-release.ts:14-30; connector-policy-gate.ts:148-155",
                 "work_needed": "Owner decision to release; per connector live checks."
               },
               {
@@ -1684,7 +1684,7 @@
               {
                 "rel": "blocked_by",
                 "to": "file:packages/contracts/types/src/connector-release.ts",
-                "evidence": "connector-policy-gate.ts:146-153"
+                "evidence": "connector-policy-gate.ts:148-155"
               },
               {
                 "rel": "governed_by_subscription",
@@ -1791,7 +1791,7 @@
                 "Member visibility in the member's own Settings list was not found; members get the tools in chat (user-connector-tools.ts:2123-2130)."
               ],
               "disconnected_or_disabled": [
-                "The share route calls assertConnectorsReleased, which needs the whole-connector release, not the selective list; with the constant coming_soon, sharing is refused for everyone. (route.ts:48; apps/web/lib/connectors/connector-capability.ts:28-30; connector-release.ts:14)"
+                "The share route calls assertConnectorsReleased, which needs the whole-connector release, not the selective list; with the constant coming_soon, sharing is refused for everyone. (route.ts:48; apps/web/lib/connectors/connector-capability.ts:33-35; connector-release.ts:14)"
               ],
               "not_available": [
                 "Mobile, CLI, VS Code and Chrome have no sharing control found.",
@@ -2102,7 +2102,7 @@
               {
                 "gap": "Share is refused while the whole-connector release state is coming_soon, even for the selectively released ones.",
                 "affects": "Admins on Web and Desktop",
-                "evidence": "[connectorId]/route.ts:48; connector-capability.ts:28-30",
+                "evidence": "[connectorId]/route.ts:48; connector-capability.ts:33-35",
                 "work_needed": "Decide whether selective release should allow sharing."
               },
               {
@@ -6690,7 +6690,7 @@
                 "The brief marks CLI 'reading missing' and VS Code 'send missing'. The code shows CLI and VS Code have no mail tools of their own; they use the same server tool list, so both would have get_message and send_draft once released. The brief's per-app split could not be reproduced from code. [code] (apps/cli/src/claude_parity.rs:2788, availability()) [inferred]"
               ],
               "disconnected_or_disabled": [
-                "All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2492, 2537, 2766-2768; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:187)",
+                "All app surfaces: CONNECTOR_RELEASE_STATE is 'coming_soon' and outlook is not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, listing, tool catalog and tool execution all refuse it with 'Connectors are coming soon.' gmail is in that list. [code] (connector-release.ts:14-34, 52-58; apps/web/lib/user-connector-tools.ts:2497, 2542, 2771-2773; apps/web/lib/connectors/finish-authorization.ts:65; apps/web/app/api/connectors/route.ts:187)",
                 "Gmail also needs its descriptor and client pair in CONNECTOR_OAUTH_PROVIDERS_JSON, and Google verification for the restricted and sensitive scopes. [doc: docs/runbooks/connector-oauth-apps.md]; whether production has them is unknown."
               ],
               "not_available": [
@@ -6989,7 +6989,7 @@
               {
                 "state": "Connectors not released",
                 "behaviour": "Connect is refused; tool execution returns 'Connectors are coming soon.'; mobile row shows 'Coming soon'; Chrome item is locked.",
-                "evidence": "apps/web/lib/user-connector-tools.ts:2766-2768; apps/mobile/src/features/settings/cloud-connectors/index.tsx:156-166; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85"
+                "evidence": "apps/web/lib/user-connector-tools.ts:2771-2773; apps/mobile/src/features/settings/cloud-connectors/index.tsx:156-166; apps/extension/src/features/cloud-bridge/capabilityDocument.ts:80-85"
               },
               {
                 "state": "Not connected",
@@ -9840,7 +9840,7 @@
                 "No test was found that drives an issue create, a CRM lookup or a ticket action end to end."
               ],
               "disconnected_or_disabled": [
-                "CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2491-2493, :2537, :2572). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:187).",
+                "CONNECTOR_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/connector-release.ts:14). HubSpot, Asana, Intercom, Salesforce, Zendesk, Freshdesk and Pipedrive are not in the selective release list, so connectorReleased returns false and their tools never reach a turn (user-connector-tools.ts:2497, :2542, :2577). GET /api/connectors drops them from the available list (apps/web/app/api/connectors/route.ts:187).",
                 "The test packages/contracts/types/src/__tests__/connector-release.test.ts lists gmail, github, paypal, plaid, stripe, bank-accounts, slack, vercel as not released; the same logic holds for the CRM and help-desk ids [inferred].",
                 "The capability handshake removes canUseConnectors only when no connector at all is released (apps/web/lib/services/capability-handshake-service.ts:99-111); the tier layer keeps it for every plan that has the connectors capability, Free included (capability-handshake-service.ts:110) [inferred].",
                 "Pre-registered vendors need an operator client pair. The runbook says Asana, Intercom and others still need a vendor-side step (doc: docs/runbooks/connector-oauth-apps.md, section 'Vendors that advertise registration and refuse it')."
@@ -10136,7 +10136,7 @@
               {
                 "state": "Connector not released",
                 "behaviour": "Card reads 'Coming soon'; its tools are not offered.",
-                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:162-164; user-connector-tools.ts:2537"
+                "evidence": "apps/mobile/src/features/settings/cloud-connectors/index.tsx:162-164; user-connector-tools.ts:2542"
               },
               {
                 "state": "Free plan",

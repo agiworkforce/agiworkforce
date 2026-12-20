@@ -18494,7 +18494,7 @@
 {"id": "GAP-F034-04-04", "type": "gap", "title": "Mobile and Desktop Local modes have no web search route.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-04-05", "type": "gap", "title": "Brief says Chrome shows no freshness; the side panel renders publishedDate.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-NOTBUILT", "type": "gap", "title": "Search connected company sources: not built on VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F034-05-01", "type": "gap", "title": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F034-05-01", "type": "gap", "title": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-02", "type": "gap", "title": "Dropped-tool header has no client reader.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-03", "type": "gap", "title": "Agent turns get no connectors in the coarse path.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F034-05-04", "type": "gap", "title": "VS Code and Chrome connector UI not confirmed.", "path": "80-gaps/gaps.jsonl"}
@@ -21940,7 +21940,7 @@
 {"id": "GAP-F096-03-04", "type": "gap", "title": "No live multi-user editing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-05", "type": "gap", "title": "Comments and selection edit absent outside web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-03-06", "type": "gap", "title": "Assistant-authored comments have no writer", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F096-04-01", "type": "gap", "title": "No plan or quota rule for file creation found; Free routes block it by schema", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F096-04-01", "type": "gap", "title": "No plan or quota rule specific to file creation: every plan, Free included, makes these files (D-2026-12-07-04), and only the provider-funded free-offering request schema switches it off", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-02", "type": "gap", "title": "Voice cannot do formulas, render checks or attached-file edits", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-03", "type": "gap", "title": "Three distinct persist failures share one message", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F096-04-04", "type": "gap", "title": "Brief says voice path only wired; chat loop is the main path", "path": "80-gaps/gaps.jsonl"}

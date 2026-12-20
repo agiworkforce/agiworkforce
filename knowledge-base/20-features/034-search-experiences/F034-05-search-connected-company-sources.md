@@ -149,7 +149,7 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Update the brief to say Drive, Gmail and Slack are not released.
+- [proposed] Update the brief to say Slack is not released; Google Drive and Gmail are in the selective release list (connector-release.ts:23, 26).
 - [proposed] Show a notice in each app when the dropped-tools header arrives.
 - [proposed] Verify VS Code and Chrome connector flows before listing them as built.
 
@@ -265,7 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Release state is coming soon; Drive, Gmail, Slack not released although the brief says done.** Affects: All apps. Evidence: packages/contracts/types/src/connector-release.ts:14-30. Work needed: Release decision by the owner; update the brief.
+- **Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done.** Affects: All apps. Evidence: packages/contracts/types/src/connector-release.ts:14-34 (gmail :23, google-drive :26, no slack). Work needed: Release decision by the owner; update the brief.
 - **Dropped-tool header has no client reader.** Affects: Web, Mobile, CLI, VS Code, Chrome. Evidence: Only route.ts:930 mentions it. Work needed: Read and show it in each app.
 - **Agent turns get no connectors in the coarse path.** Affects: Agent users. Evidence: route.ts:795-805. Work needed: Confirm intent.
 - **VS Code and Chrome connector UI not confirmed.** Affects: VS Code and Chrome. Evidence: ChatStateManager.ts:2469 only; managedChatHandler.ts has no connector code. Work needed: Verify and, if absent, mark partial.

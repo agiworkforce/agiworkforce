@@ -74,7 +74,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - A plan that includes Connectors: every cloud tier, Free included; not own-key or local-only (packages/contracts/types/src/billing-catalog.ts:351; connector-policy-gate.ts:182-189).
 - Request from the United States (apps/web/lib/connectors/sensitive-data-connectors.ts:23-25,46-55).
 - Deployment configured with PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV (apps/web/lib/connectors/plaid-config.ts:52-58).
-- Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:147-154).
+- Connectors released for bank-accounts. Today the release state is 'coming_soon' and bank-accounts is not in the released list, so linking is refused (packages/contracts/types/src/connector-release.ts:14-30; connector-policy-gate.ts:148-155).
 
 **Screens and controls**
 
@@ -137,7 +137,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:147-154; link/route.ts:42-50).
+- Connector release state is 'coming_soon' and the selective release list holds other connectors; bank-accounts is not in it and a test names it as not released (packages/contracts/types/src/connector-release.ts:14-30; packages/contracts/types/src/__tests__/connector-release.test.ts:36-48). So the link and exchange endpoints refuse with 'Connectors are coming soon.' even with Plaid configured (connector-policy-gate.ts:148-155; link/route.ts:42-50).
 - Chat bank tools are never added to a turn while bank-accounts is unreleased (apps/web/lib/user-connector-tools.ts:2478-2485).
 - Plaid is also unconfigured until the owner sets the three variables; the brief says the owner has said bank stays off for now (brief S108.01; docs/development/connectors-setup.md:597-632).
 - Mobile: bank code exists (apps/mobile/services/connectors.ts:317-358; apps/mobile/src/features/settings/cloud-connectors/LinkedBanks.tsx) but FEATURES.bankLinking is false (apps/mobile/lib/v1FeatureFlags.ts:30), and the server removes bank tools from mobile turns (plaid-config.ts:13-19).
@@ -330,7 +330,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Linking and bank chat tools are refused by the connector release state** Affects: Web and Desktop, all users. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:147-154; user-connector-tools.ts:2478-2485. Work needed: Owner steps (Plaid agreement, production access, compliance, legal review, env) then add bank-accounts to the released list or release connectors
+- **Linking and bank chat tools are refused by the connector release state** Affects: Web and Desktop, all users. Evidence: connector-release.ts:14-30; connector-policy-gate.ts:148-155; user-connector-tools.ts:2478-2485. Work needed: Owner steps (Plaid agreement, production access, compliance, legal review, env) then add bank-accounts to the released list or release connectors
 - **Overview and items reads skip plan, region and release checks** Affects: Web and Desktop users with already linked banks. Evidence: overview/route.ts:20-36; items/route.ts:14-22. Work needed: Apply the connector policy gate or document the intent
 - **No rail or Settings entry for Finances** Affects: Web and Desktop. Evidence: app-nav-items.ts:90-170 has no finance item. Work needed: Add an entry once released
 - **Mobile has no finance view and linking is flagged off** Affects: Mobile. Evidence: v1FeatureFlags.ts:30; plaid-config.ts:15; docs: audit/registers/mobile-store-feature-justification.md (C9 row). Work needed: Store declarations and a mobile finance screen, if wanted

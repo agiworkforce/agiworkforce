@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Cloud mode, signed in, a streaming request, and a model with tool support (request-processor.ts:5460-5493).
 - An attached .xlsx under the size limit with a name that is a plain file name (managed-office-file-service.ts:237-247).
-- Not a free-offering request (packages/contracts/cloud-contracts/src/free-quota.ts:126).
+- Not a free-offering request (packages/contracts/cloud-contracts/src/free-quota.ts:194).
 
 **Screens and controls**
 
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Authenticated file owner required (tool-loop.ts:2566-2568). |
 | Permissions | Tool approval policy not found for the Office tool in the lines read; unknown. |
-| Subscription | No plan check on Office creation found in the sections read; free-offering requests are barred (free-quota.ts:126). Whether paid plans differ: unknown. |
+| Subscription | No plan check on Office creation found in the sections read; free-offering requests are barred (free-quota.ts:194). Whether paid plans differ: unknown. |
 | Limits and metering | 1000 edits, 20 sheets, 20,000 rows by 200 columns for new sheets, 2,000 characters per cell, 20 MB package (managed-office-file-service.ts:96-108, edits max 1000; generated-file-persist.ts:17). Metering of the tool itself: none found. |
 | Feature flags | Formula recalculation and render checks need sandbox execution (gate.ts:6-24). |
 | Model compatibility | Needs tool support; otherwise HTTP 422 'The selected model cannot create Office files. Choose a tool-capable model.' (request-processor.ts:5477-5493). Needs a streaming request (422 office_creation_stream_required, lines 5461-5475). |
