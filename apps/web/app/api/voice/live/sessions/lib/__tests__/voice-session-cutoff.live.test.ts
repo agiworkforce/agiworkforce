@@ -9,6 +9,11 @@ import {
   getRoutingSlotModel,
   getVoiceLiveBackendModel,
 } from '@agiworkforce/types';
+import {
+  removeVoiceTestAccounts,
+  voiceLiveDatabaseEnabled,
+  voiceLiveDatabaseUrl,
+} from './voice-live-database';
 type AutoReloadServiceModule = typeof import('@/lib/services/auto-reload-service');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 
@@ -19,15 +24,6 @@ type NeonDbModule = typeof import('@/lib/server/neon-db');
  * server closes it over the sideband. The fixture database holds the chain
  * through 0433; each case uses a fresh account.
  */
-const connectionString = process.env['AGI_VOICE_CUTOFF_TEST_DATABASE_URL'];
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-if (connectionString) {
-  const address = new URL(connectionString);
-  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
-    throw new Error('The voice cutoff fixture runs only against a local database ending in _test.');
-  }
-}
-
 const mocks = vi.hoisted(() => ({ db: undefined as DatabaseAdapter | undefined }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
@@ -58,6 +54,7 @@ const {
   LIVE_VOICE_LEASE_SECONDS,
   liveSessionChargeMicrousd,
   liveSessionProviderCostMicrousd,
+  liveVoiceBackendAllowanceMicrousd,
   liveVoiceBlockChargeMicrousd,
 } = await import('@/lib/voice/live-voice-billing');
 const { endProviderLiveSession } = await import('@/lib/voice/live-voice-provider-session');
@@ -72,6 +69,19 @@ const API_KEY = 'sk-test-voice-cutoff';
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 let control: DatabaseAdapter;
+const accounts: string[] = [];
+
+/**
+ * What settling `seconds` on the plan's backend charges against one reserved
+ * block: the live seconds and the backend allowance those seconds carry.
+ */
+function settledChargeMicrousd(seconds: number): number {
+  return Math.min(
+    (liveSessionChargeMicrousd(seconds, LIVE_MODEL) ?? 0) +
+      chargeMicrousdForProviderCost(liveVoiceBackendAllowanceMicrousd(seconds, BACKEND_MODEL)),
+    liveVoiceBlockChargeMicrousd(LIVE_MODEL, BACKEND_MODEL) ?? 0,
+  );
+}
 
 /**
  * The provider: a session bills from its start until a sideband `session.close`
@@ -220,6 +230,7 @@ async function startSession(input: {
   db?: DatabaseAdapter;
 }): Promise<Fixture> {
   const userId = `voice-cutoff-${randomUUID()}`;
+  accounts.push(userId);
   const conversationId = randomUUID();
   const voiceSessionId = randomUUID();
   const providerSessionId = `sess_${randomUUID().replaceAll('-', '')}`;
@@ -327,12 +338,12 @@ const reconcile = (
     ...extra,
   });
 
-// llm-guardrail-allow: requires a local disposable _test database holding the chain through 0433; commits rows under fresh accounts.
-describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL', () => {
+// llm-guardrail-allow: needs AGI_TEST_LIVE_VOICE_CLOCK=1 and a loopback AGI_LIVE_DATABASE_URL ending in _test, which ci.yml js-verify sets for its migrated Postgres; commits rows under fresh accounts and removes them.
+describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded cutoff against PostgreSQL', () => {
   beforeAll(async () => {
     control = createDatabaseClient({
       provider: 'postgres',
-      connectionString: connectionString!,
+      connectionString: voiceLiveDatabaseUrl,
       poolSize: 4,
       statementTimeoutMs: 30_000,
     });
@@ -342,7 +353,10 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
 
   afterAll(async () => {
     provider.server?.close();
-    await control?.dispose();
+    if (control) {
+      await removeVoiceTestAccounts(control, accounts);
+      await control.dispose();
+    }
   });
 
   it('ends a session whose tab kept talking past its funded minute and bills only that minute', async () => {
@@ -376,7 +390,7 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
     const settled = await reservation(fixture.userId);
     expect(settled.status).toBe('completed');
     expect(Number(settled.actual_cost_microusd)).toBe(
-      liveSessionChargeMicrousd(LIVE_VOICE_BLOCK_SECONDS, LIVE_MODEL),
+      settledChargeMicrousd(LIVE_VOICE_BLOCK_SECONDS),
     );
 
     const events = await costEvents(fixture.userId);
@@ -496,7 +510,7 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
     });
     // The charge still follows the metered seconds; the split is evidence only.
     const billed = Number((await sessionRow(fixture.voiceSessionId))['billed_seconds']);
-    expect(Number(settlement?.charged)).toBe(liveSessionChargeMicrousd(billed, LIVE_MODEL));
+    expect(Number(settlement?.charged)).toBe(settledChargeMicrousd(billed));
   });
 
   it('ends a silent session at the provider once its lease lapses, billing it to its last check-in', async () => {

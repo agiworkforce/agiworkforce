@@ -8,11 +8,34 @@ export class SandboxEndedError extends Error {
   }
 }
 
-const GONE_MESSAGE = /sandbox was not found|killed or reached its timeout/i;
+/**
+ * The proxy's sentence for a sandbox that no longer exists, whichever error
+ * class carries it. The client's SandboxUnreachableError also says a sandbox
+ * "may have been killed or reached its timeout" when it only lost the
+ * connection, so that wording confirms nothing: releasing on it kills a
+ * sandbox that may still be running, with the work in it.
+ */
+const NOT_FOUND_MESSAGE = /\bsandbox(?:\s+["'`]?[\w.:-]+["'`]?)?\s+was not found/i;
+
+const sandboxEndProbes = new WeakMap<object, () => boolean>();
+
+/**
+ * A read that finds nothing returns null whether the path is missing or the
+ * sandbox is gone, so the tool router asks this instead of trusting the null.
+ * Keyed on the executor object the router is handed, not on any copy of it.
+ */
+export function trackExecutorSandboxEnd(executor: object, hasEnded: () => boolean): void {
+  sandboxEndProbes.set(executor, hasEnded);
+}
+
+export function executorSandboxHasEnded(executor: object): boolean {
+  return sandboxEndProbes.get(executor)?.() ?? false;
+}
 
 export function isSandboxGone(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
-  return err.name === 'SandboxNotRunningError' || GONE_MESSAGE.test(err.message);
+  if (err.name === 'FileNotFoundError') return false;
+  return err.name === 'SandboxNotRunningError' || NOT_FOUND_MESSAGE.test(err.message);
 }
 
 /**

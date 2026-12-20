@@ -16,6 +16,7 @@ import {
   getGitHubIssue,
   getGitHubPullRequestForTask,
   getInstallationAccessToken,
+  GitHubTemporarilyUnavailableError,
   githubActorCanWrite,
   listGitHubFailedChecks,
   postIssueComment,
@@ -36,6 +37,7 @@ import {
   CloudCodeValidationError,
   commitAndPushCloudCodeSession,
   createCloudCodeSession,
+  gitStepFailureSentence,
   openCloudCodeSessionPullRequest,
   readCloudCodeSessionChanges,
   type CloudCodeOwner,
@@ -93,15 +95,34 @@ const TASK_COPY = {
   failedGitHubBusy: 'GitHub was not answering. Ask again in a few minutes.',
 } as const;
 
+const SECONDS_PER_MINUTE = 60;
+
+/** The busy sentence, with GitHub's wait when it asked for more than a minute. */
+function gitHubBusy(retryAfterSeconds: number | null): string {
+  const minutes = retryAfterSeconds ? Math.ceil(retryAfterSeconds / SECONDS_PER_MINUTE) : 0;
+  return minutes > 1
+    ? `GitHub was not answering. Ask again in about ${minutes} minutes.`
+    : TASK_COPY.failedGitHubBusy;
+}
+
 /**
  * A fixed sentence for each failure a reader can act on. Never the error's own
  * message: a session or turn error can carry an operator's kill-switch or
  * lockdown wording, a plan's session count or a provider's refusal, and this
- * thread may be public. The session link carries the detail to its owner.
+ * thread may be public. The session link carries the detail to its owner. A
+ * git step's sentence is the one exception, because the session service builds
+ * it only from fixed sentences and hands it out only for a git step error.
  */
 function userFacingFailure(error: unknown): string | null {
   if (error instanceof CloudCodeGithubAccessError) return TASK_COPY.failedGitHubAccess;
-  if (error instanceof CloudCodeGithubUnavailableError) return TASK_COPY.failedGitHubBusy;
+  if (
+    error instanceof CloudCodeGithubUnavailableError ||
+    error instanceof GitHubTemporarilyUnavailableError
+  ) {
+    return gitHubBusy(error.retryAfterSeconds);
+  }
+  const gitStep = gitStepFailureSentence(error);
+  if (gitStep) return gitStep;
   if (error instanceof CloudCodeLimitError) return TASK_COPY.failedLimit;
   if (error instanceof CloudCodeConflictError) return TASK_COPY.failedBusy;
   if (error instanceof CloudCodeValidationError) return TASK_COPY.failedRequest;

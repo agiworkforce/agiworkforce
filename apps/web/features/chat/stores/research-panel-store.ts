@@ -52,19 +52,24 @@ interface ResearchPanelActions {
     query?: string;
     memories: ManagedMemoryCitations | null;
   };
+  reset: () => void;
 }
+
+const CLOSED_PANEL: ResearchPanelState = {
+  panelOpen: false,
+  messageId: null,
+  cited: [],
+  more: [],
+  query: undefined,
+  memories: null,
+  conversationId: null,
+  view: 'sources',
+  researchMessageId: null,
+};
 
 export const useResearchPanelStore = create<ResearchPanelState & ResearchPanelActions>()(
   (set, get) => ({
-    panelOpen: false,
-    messageId: null,
-    cited: [],
-    more: [],
-    query: undefined,
-    memories: null,
-    conversationId: null,
-    view: 'sources',
-    researchMessageId: null,
+    ...CLOSED_PANEL,
 
     openResearchView: (conversationId, messageId, view) =>
       set({ panelOpen: true, conversationId, researchMessageId: messageId, view }),
@@ -101,5 +106,6 @@ export const useResearchPanelStore = create<ResearchPanelState & ResearchPanelAc
         memories: state.memories,
       };
     },
+    reset: () => set(CLOSED_PANEL),
   }),
 );

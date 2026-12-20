@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
-import { Settings2 } from 'lucide-react';
+import { Lock, Settings2 } from 'lucide-react';
 import { Button, Skeleton, Spinner } from '@agiworkforce/ui';
 import {
   AGENT_CATALOG,
@@ -19,26 +19,27 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { AgentStatusPill } from '@agiworkforce/unified-chat';
 
+import { webSignInHref } from '@/features/marketing/components/system/nav';
 import { toUserMessage } from '@/lib/user-error-message';
 import { agentsApi, type AgentsApi } from '../services/agents-client';
 import {
+  AGENTS_HREF,
   NEW_AGENT_HREF,
   agentEditHref,
   agentStateLabel,
   agentThreadHref,
   isAssistant,
 } from '../lib/agent-display';
-import { useAgentRosterStore } from '../stores/agent-roster-store';
+import {
+  currentRosterAccount,
+  useAgentRosterStore,
+  useRosterSession,
+} from '../stores/agent-roster-store';
 import { AgentAvatar } from './AgentAvatar';
 
 const IMPORT_ACCEPT = '.md,text/markdown';
 /** Templates stay under the roster until the person has this many agents of their own. */
 const TEMPLATES_SHOWN_BELOW = 4;
-
-type ListState =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; agents: ManagedCloudAgent[] };
 
 function runName(run: CloudAgentRun): string {
   return run.conversationPreview ?? run.conversationTitle ?? 'A task';
@@ -209,42 +210,58 @@ function TemplateGrid({
   );
 }
 
+/** A visitor has no roster, and a skeleton would wait for one that never comes. */
+function AgentsSignInRequired() {
+  return (
+    <section
+      aria-labelledby="agents-signed-out"
+      className="flex flex-col items-center gap-3 rounded-2xl border border-border px-5 py-12 text-center"
+    >
+      <Lock className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+      <h2 id="agents-signed-out" className="text-base font-medium text-foreground">
+        Sign in to see your agents
+      </h2>
+      <p className="max-w-sm text-sm text-muted-foreground">
+        Your agents and their threads are safe. Sign in to see them.
+      </p>
+      <Button asChild size="sm" className="pointer-coarse:min-h-11">
+        <a href={webSignInHref(AGENTS_HREF)}>Sign in</a>
+      </Button>
+    </section>
+  );
+}
+
 export function AgentsPage({ api = agentsApi }: { api?: AgentsApi }) {
   const router = useRouter();
-  const [state, setState] = useState<ListState>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
   const [creatingAssistant, setCreatingAssistant] = useState(false);
   const [startingTemplate, setStartingTemplate] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const importInput = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setState({ status: 'loading' });
+  const roster = useAgentRosterStore((store) => store.agents);
+  const readError = useAgentRosterStore((store) =>
+    store.agents === null && !store.inFlight ? store.error : null,
+  );
+  const forgotten = useAgentRosterStore((store) => store.loadedAt === 0 && !store.inFlight);
+  const session = useRosterSession();
+  const signedIn = session === 'signed-in';
+
+  const readRoster = useCallback(() => {
     useAgentRosterStore
       .getState()
       .refresh(api)
-      .then((agents) => {
-        if (!cancelled) setState({ status: 'ready', agents });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setState({
-            status: 'error',
-            message: toUserMessage(error, 'Your agents could not be loaded.'),
-          });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [api, attempt]);
+      .catch(() => undefined);
+  }, [api]);
 
-  const roster = useAgentRosterStore((store) => store.agents);
-  const agents = useMemo(
-    () => (state.status === 'ready' ? (roster ?? state.agents) : []),
-    [roster, state],
-  );
+  useEffect(() => {
+    if (session !== 'signed-out') readRoster();
+  }, [readRoster, session]);
+
+  useEffect(() => {
+    if (forgotten && signedIn) readRoster();
+  }, [forgotten, readRoster, signedIn]);
+
+  const agents = useMemo(() => roster ?? [], [roster]);
   const assistant = agents.find(isAssistant) ?? null;
   const owned = useMemo(
     () =>
@@ -255,46 +272,56 @@ export function AgentsPage({ api = agentsApi }: { api?: AgentsApi }) {
   );
   const shared = agents.filter((agent) => !agent.isOwner);
 
+  /** Opens the agent's thread; false when the account changed since `account` was taken. */
   const openThread = useCallback(
-    async (agent: ManagedCloudAgent) => {
+    async (agent: ManagedCloudAgent, account: number): Promise<boolean> => {
       const thread = await api.openThread(agent.id);
+      if (currentRosterAccount() !== account) return false;
       useAgentRosterStore
         .getState()
         .upsert({ ...agent, threadConversationId: thread.conversationId });
       router.push(`/chat/${thread.conversationId}`);
+      return true;
     },
     [api, router],
   );
 
   const createAssistant = async () => {
+    const account = currentRosterAccount();
     setCreatingAssistant(true);
     try {
-      await openThread(await api.createAssistant());
+      const created = await api.createAssistant();
+      if (currentRosterAccount() === account && (await openThread(created, account))) return;
     } catch (error) {
       toast.error(toUserMessage(error, 'Your assistant could not be created.'));
-      setCreatingAssistant(false);
     }
+    setCreatingAssistant(false);
   };
 
   const startTemplate = async (entry: AgentCatalogEntry) => {
+    const account = currentRosterAccount();
     setStartingTemplate(entry.id);
     try {
       const existing = findAgentCatalogCopy(entry, agents);
-      await openThread(existing ?? (await api.create(agentCatalogCreateRequest(entry))));
+      const agent = existing ?? (await api.create(agentCatalogCreateRequest(entry)));
+      if (currentRosterAccount() === account && (await openThread(agent, account))) return;
     } catch (error) {
       toast.error(toUserMessage(error, `${entry.name} could not be started.`));
-      setStartingTemplate(null);
     }
+    setStartingTemplate(null);
   };
 
   const importFile = async (file: File | undefined) => {
     if (!file) return;
+    const account = currentRosterAccount();
     setImporting(true);
     try {
       const agent = await api.importMarkdown(await file.text());
-      useAgentRosterStore.getState().upsert(agent);
-      toast.success(`Imported ${agent.name} as a draft.`);
-      router.push(agentEditHref(agent.id));
+      if (currentRosterAccount() === account) {
+        useAgentRosterStore.getState().upsert(agent);
+        toast.success(`Imported ${agent.name} as a draft.`);
+        router.push(agentEditHref(agent.id));
+      }
     } catch (error) {
       toast.error(toUserMessage(error, 'That file could not be imported.'));
     } finally {
@@ -315,47 +342,35 @@ export function AgentsPage({ api = agentsApi }: { api?: AgentsApi }) {
               Agents remember your work, take on tasks and report back.
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <input
-              ref={importInput}
-              type="file"
-              accept={IMPORT_ACCEPT}
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => void importFile(event.target.files?.[0])}
-            />
-            <Button
-              variant="outline"
-              className="pointer-coarse:min-h-11"
-              disabled={importing}
-              aria-busy={importing}
-              onClick={() => importInput.current?.click()}
-            >
-              {importing ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
-              Import
-            </Button>
-            <Button asChild className="pointer-coarse:min-h-11">
-              <Link href={NEW_AGENT_HREF}>New agent</Link>
-            </Button>
-          </div>
+          {session === 'signed-out' && !roster ? null : (
+            <div className="flex shrink-0 items-center gap-2">
+              <input
+                ref={importInput}
+                type="file"
+                accept={IMPORT_ACCEPT}
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => void importFile(event.target.files?.[0])}
+              />
+              <Button
+                variant="outline"
+                className="pointer-coarse:min-h-11"
+                disabled={importing}
+                aria-busy={importing}
+                onClick={() => importInput.current?.click()}
+              >
+                {importing ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+                Import
+              </Button>
+              <Button asChild className="pointer-coarse:min-h-11">
+                <Link href={NEW_AGENT_HREF}>New agent</Link>
+              </Button>
+            </div>
+          )}
         </header>
 
-        {state.status === 'loading' ? (
-          <div role="status" aria-label="Loading agents" className="flex flex-col gap-2">
-            <Skeleton className="h-16 w-full rounded-xl" />
-            <Skeleton className="h-16 w-full rounded-xl" />
-          </div>
-        ) : state.status === 'error' ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4">
-            <p role="alert" className="text-sm text-danger-text">
-              {state.message}
-            </p>
-            <Button variant="outline" size="sm" onClick={() => setAttempt((value) => value + 1)}>
-              Try again
-            </Button>
-          </div>
-        ) : (
+        {roster ? (
           <>
             {assistant ? null : (
               <AssistantOffer
@@ -372,6 +387,22 @@ export function AgentsPage({ api = agentsApi }: { api?: AgentsApi }) {
               />
             ) : null}
           </>
+        ) : session === 'signed-out' ? (
+          <AgentsSignInRequired />
+        ) : readError ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4">
+            <p role="alert" className="text-sm text-danger-text">
+              {toUserMessage(readError, 'Your agents could not be loaded.')}
+            </p>
+            <Button variant="outline" size="sm" onClick={readRoster}>
+              Try again
+            </Button>
+          </div>
+        ) : (
+          <div role="status" aria-label="Loading agents" className="flex flex-col gap-2">
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+          </div>
         )}
       </div>
     </div>

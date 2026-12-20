@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  GitHubAuthorizationRevokedError,
   GitHubPullRequestError,
   createGitHubPullRequest,
   describeGitHubTokenFailure,
@@ -10,6 +11,11 @@ import {
   type GitHubChecksState,
   type GitHubTokenScope,
 } from '@/lib/github-app';
+import {
+  GitHubInstallationAccessError,
+  describeGitHubInstallationRefusal,
+  type GitHubAccessRefusal,
+} from '@/lib/github-installation-access';
 import { GitHubWriteAccessError, assertRepositoryIsWritable } from '@/lib/github-write-access';
 import { logger } from '@/lib/logger';
 import { getUserGithubInstallations } from '@/lib/user-connector-tools';
@@ -28,10 +34,16 @@ export class LocalPullRequestError extends Error {
   constructor(
     message: string,
     readonly reason?: string,
+    /** GitHub refused the connection: the route answers it as every GitHub refusal is answered. */
+    readonly refusal: GitHubAccessRefusal | null = null,
   ) {
     super(message);
     this.name = 'LocalPullRequestError';
   }
+}
+
+function refusedBy(refusal: GitHubAccessRefusal): LocalPullRequestError {
+  return new LocalPullRequestError(refusal.message, refusal.reason, refusal);
 }
 
 export interface LocalPullRequestState {
@@ -84,10 +96,40 @@ async function installationToken(
     return await getInstallationAccessToken(installationId, scope);
   } catch (error) {
     const failure = describeGitHubTokenFailure(error, repo, access);
-    if (failure?.kind === 'refused') {
-      throw new LocalPullRequestError(failure.refusal.message, failure.refusal.reason);
-    }
+    if (failure?.kind === 'refused') throw refusedBy(failure.refusal);
     throw error;
+  }
+}
+
+/**
+ * A read of the pull request or its checks, with GitHub refusing the token it
+ * had just issued raised as the reader's reconnect refusal, as the session
+ * service answers the same read. An outage or a rate limit stays typed, so the
+ * route answers it with GitHub's wait.
+ */
+async function readPullRequest<T>(
+  read: Promise<T>,
+  target: { installationId: number; owner: string; repo: string },
+): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (!(error instanceof GitHubAuthorizationRevokedError)) throw error;
+    logger.warn(
+      {
+        installationId: target.installationId,
+        repository: `${target.owner}/${target.repo}`,
+        status: error.status,
+      },
+      '[code] GitHub refused the credential for a local pull request read',
+    );
+    throw refusedBy(
+      describeGitHubInstallationRefusal(
+        new GitHubInstallationAccessError(error.status, 'repositories'),
+        target.repo,
+        'read',
+      ),
+    );
   }
 }
 
@@ -141,11 +183,10 @@ async function describe(
   repo: string,
   pullRequest: { number: number; url: string },
 ): Promise<LocalPullRequestState> {
-  const status = await getGitHubPullRequestStatus(
-    await installationToken(installationId, repo, 'read'),
-    owner,
-    repo,
-    pullRequest.number,
+  const token = await installationToken(installationId, repo, 'read');
+  const status = await readPullRequest(
+    getGitHubPullRequestStatus(token, owner, repo, pullRequest.number),
+    { installationId, owner, repo },
   );
   return {
     number: pullRequest.number,
@@ -196,7 +237,11 @@ export async function readLocalPullRequest(
   if (!token || installationId === null) {
     return { connected: false, compareUrl: link, pullRequest: null };
   }
-  const open = await findOpenGitHubPullRequest(token, owner, repo, head);
+  const open = await readPullRequest(findOpenGitHubPullRequest(token, owner, repo, head), {
+    installationId,
+    owner,
+    repo,
+  });
   return {
     connected: true,
     compareUrl: link,
@@ -241,7 +286,11 @@ export async function openLocalPullRequest(
       throw error;
     const detail = error.detail.toLowerCase();
     if (detail.includes(ALREADY_EXISTS_MARKER)) {
-      const existing = await findOpenGitHubPullRequest(token, owner, repo, head);
+      const existing = await readPullRequest(findOpenGitHubPullRequest(token, owner, repo, head), {
+        installationId,
+        owner,
+        repo,
+      });
       if (existing) return describe(installationId, owner, repo, existing);
     }
     if (detail.includes(NO_COMMITS_MARKER)) {

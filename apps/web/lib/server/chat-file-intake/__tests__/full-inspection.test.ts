@@ -291,7 +291,7 @@ describe('the credential scan of a large text file', () => {
 
   it("reads a PDF's own bytes through ranges from its first byte, since the head reads none of them", async () => {
     const openRange = vi.fn(openPrivateObjectRange);
-    // The scan reads every byte, so the PDF is a few heads long and not the default 40 MiB.
+    // The scan reads every byte, so the PDF is a few heads long and not the helper's default.
     const byteCount = 4 * UPLOAD_INSPECTION_BYTES;
     const base = intakeRow({
       byteCount,

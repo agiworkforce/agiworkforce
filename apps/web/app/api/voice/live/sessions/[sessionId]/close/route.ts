@@ -19,9 +19,32 @@ import { voiceSessionSettlementBackend } from '@/app/api/voice/live/sessions/lib
 import {
   closeVoiceSession,
   getVoiceSessionByProviderId,
-  meteredVoiceSessionSeconds,
+  type VoiceSessionDb,
   type VoiceSessionRecord,
 } from '../../lib/voice-session-store';
+
+/**
+ * What the settlement of a session another path closed stored, or null until
+ * it has run. A span measured here would have no charge behind it.
+ */
+async function settledVoiceSeconds(
+  db: VoiceSessionDb,
+  userId: string,
+  providerSessionId: string,
+  read: VoiceSessionRecord,
+): Promise<number | null> {
+  if (read.status === 'closed' && read.billedSeconds !== null) return read.billedSeconds;
+  try {
+    const current = await getVoiceSessionByProviderId(db, userId, providerSessionId);
+    return current?.status === 'closed' ? current.billedSeconds : null;
+  } catch (error) {
+    logger.warn(
+      { error, userId, sessionId: providerSessionId },
+      'The settled seconds of a voice session closed elsewhere could not be read',
+    );
+    return null;
+  }
+}
 
 async function handleCloseLiveSession(
   request: NextRequest,
@@ -98,7 +121,7 @@ async function handleCloseLiveSession(
   }
   if (!closedRecord) {
     return NextResponse.json(
-      { billedSeconds: meteredVoiceSessionSeconds(record, 0, Date.now()) },
+      { billedSeconds: await settledVoiceSeconds(scoped.db, userId, sessionId, record) },
       { headers },
     );
   }

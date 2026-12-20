@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { CloudCodeApiError } from '@agiworkforce/cloud-contracts';
 import type { CloudCodeSession } from '@agiworkforce/types';
 import { CodeChangesPanel, type CodeChangesPanelProps } from './CodeChangesPanel';
 
@@ -152,5 +153,86 @@ describe('CodeChangesPanel session sections', () => {
     expect(
       screen.getByText('Files this session creates or changes appear here.'),
     ).toBeInTheDocument();
+  });
+});
+
+// WEB-CODE-PR-CHECKS-UNTYPED-01: every checks failure showed one fixed line, so a
+// removed installation got no reconnect action and an outage no retry advice.
+describe('CodeChangesPanel when the pull request checks cannot be read', () => {
+  const withPullRequest = {
+    ...session,
+    repositoryUrl: 'https://github.com/acme/widgets',
+    workingBranch: 'agi/fix',
+    pullRequestUrl: 'https://github.com/acme/widgets/pull/7',
+    pullRequestNumber: 7,
+  } as CloudCodeSession;
+
+  it('offers to reconnect GitHub when the installation is gone', async () => {
+    renderPanel({
+      session: withPullRequest,
+      onLoadPullRequestStatus: vi.fn(async () => {
+        throw new CloudCodeApiError(
+          'The AGI app is no longer installed on GitHub for widgets. Reconnect GitHub to continue.',
+          422,
+          'github_reconnect_required',
+        );
+      }),
+    });
+
+    expect(
+      await screen.findByText(
+        'The AGI app is no longer installed on GitHub for widgets. Reconnect GitHub to continue.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reconnect GitHub' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/api\/github\/install\/start\?/),
+    );
+  });
+
+  it('opens the GitHub access page beside the session when access needs review', async () => {
+    renderPanel({
+      session: withPullRequest,
+      onLoadPullRequestStatus: vi.fn(async () => {
+        throw new CloudCodeApiError(
+          "GitHub has not given AGI access to read widgets. Review the AGI app's access on GitHub.",
+          422,
+          'github_access_review_required',
+        );
+      }),
+    });
+
+    const link = await screen.findByRole('link', { name: 'Review GitHub access' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  it('passes on the wait GitHub asked for during an outage, with no reconnect action', async () => {
+    renderPanel({
+      session: withPullRequest,
+      onLoadPullRequestStatus: vi.fn(async () => {
+        throw new CloudCodeApiError(
+          'GitHub is not answering right now. Try again in about 3 minutes.',
+          503,
+          'SERVICE_UNAVAILABLE',
+        );
+      }),
+    });
+
+    expect(
+      await screen.findByText('GitHub is not answering right now. Try again in about 3 minutes.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reconnect GitHub' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the fixed line when the failure carries no sentence for the reader', async () => {
+    renderPanel({
+      session: withPullRequest,
+      onLoadPullRequestStatus: vi.fn(async () => {
+        throw new CloudCodeApiError('Request failed (500).', 500);
+      }),
+    });
+
+    expect(await screen.findByText('Check status is unavailable')).toBeInTheDocument();
   });
 });
