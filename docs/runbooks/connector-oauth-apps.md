@@ -379,10 +379,10 @@ Google connector.
   `CONNECTOR_GOOGLE_OAUTH_APP_VERIFIED=1` in Vercel Production and redeploy. The
   gate then reads nothing. Update the known-flaws row
   CONNECTOR-GOOGLE-OAUTH-APP-UNVERIFIED-01 in the same change.
-- **See it locally.** With the Gmail descriptor and client pair already in
-  `apps/web/.env.local` (otherwise Gmail is not offered at all), add
-  `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT=0` and restart the dev server. Sign in as a
-  seeded account that holds no Google grant, such as `premium` from
+- **See it locally.** With the Gmail descriptor and client pair already in the
+  untracked `.env.local` file in `apps/web` (otherwise Gmail is not offered at
+  all), add `CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT=0` and restart the dev server.
+  Sign in as a seeded account that holds no Google grant, such as `premium` from
   `pnpm dev:accounts` (`docs/development/local-test-accounts.md`): Settings,
   Connectors shows the Google connectors as unavailable with the limit wording,
   and `/api/connectors/oauth/start?connectorId=gmail&mode=json` answers 403 with
