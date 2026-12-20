@@ -54,6 +54,7 @@ impl Fixture {
                 files: vec![FileSnapshot {
                     path: path.to_path_buf(),
                     before: FileState::Contents(digest),
+                    after: None,
                 }],
             }],
         };
@@ -387,6 +388,7 @@ fn checkpoint_missing_grant_refuses_capture_and_both_restore_states() {
     log.checkpoints[0].files = vec![FileSnapshot {
         path: path.clone(),
         before: FileState::Contents(digest),
+        after: None,
     }];
     let contents = log.restore_files(0, None);
     assert_eq!(contents.skipped.len(), 1);
@@ -1207,5 +1209,41 @@ fn checkpoint_restore_does_not_mark_an_untracked_file_retryable() {
         let report = log.restore_files(0, Some(&authority));
         assert!(!report.retryable);
         assert!(report.restored.is_empty());
+    });
+}
+
+/// G2: a restore never overwrites a file someone changed after this
+/// conversation's edit; one nobody touched since is restored.
+#[test]
+fn a_file_changed_after_this_chats_edit_is_skipped_and_named() {
+    let fixture = Fixture::new();
+    let kept = fixture.workspace.join("kept.txt");
+    let plain = fixture.workspace.join("plain.txt");
+    std::fs::write(&kept, b"before\n").unwrap();
+    std::fs::write(&plain, b"before\n").unwrap();
+    fixture.in_workspace(|| {
+        let authority = fixture.authority();
+        let mut log = CheckpointLog::in_memory();
+        log.push(0, "synthetic checkpoint prompt".to_string());
+        assert!(log.capture(&kept, Some(&authority)));
+        assert!(log.capture(&plain, Some(&authority)));
+        std::fs::write(&kept, b"agent\n").unwrap();
+        std::fs::write(&plain, b"agent\n").unwrap();
+        log.note_written(&[kept.clone(), plain.clone()], Some(&authority));
+        std::fs::write(&kept, b"agent\nthe person's line after\n").unwrap();
+
+        let report = log.restore_files(0, Some(&authority));
+
+        assert_eq!(report.restored, vec![plain.clone()]);
+        assert_eq!(std::fs::read(&plain).unwrap(), b"before\n");
+        assert_eq!(
+            std::fs::read(&kept).unwrap(),
+            b"agent\nthe person's line after\n",
+            "never overwritten unseen"
+        );
+        assert!(report
+            .skipped
+            .iter()
+            .any(|(path, reason)| path == &kept && reason.contains("changed after this chat")));
     });
 }

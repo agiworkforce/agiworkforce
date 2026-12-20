@@ -59,6 +59,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-13-extension-cross-origin-frames.md` (D-2026-12-13-06 to 10: frames follow the page's site rules with a card per origin; a frame card's yes lasts for the task only; the stricter of frame and page decides and a purchase is never softened; an instruction-like frame is withheld; an upload into a frame names the frame as recipient)
 - `2026-12-12-model-picker-like-mobile.md` (D-2026-12-12-05 to 08: web, desktop and Chrome use AGI Mobile's picker layout with a title, search and collapsed Filters; models only, Auto alone with Quick as a filter; names only on rows; the Free plan keeps its short list)
 - `2026-12-13-chat-and-work-are-one.md` (D-2026-12-13-01: no surface has a separate Chat/Work switch; one composer sends `work_mode` auto and offers Run as task in the + menu, as web does)
+- `2026-12-13-vscode-readiness-decisions.md` (E55-E63: approval mode names, command read scope with ask rules, turn-attributed changes and three-group restore, the panel shows the billed account, Stop holds queued follow-ups, AGI Code text and code-block presentation, Open Chat keybindings, budgeted skill index, VS Code turns labelled cli until the server offers coding tools)
 - `wire-or-cut.md`
 
 Archived source material:

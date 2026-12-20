@@ -5,7 +5,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-import { searchMentionTargets } from '../data/mentionSearch';
+import { queryGlob, searchMentionTargets } from '../data/mentionSearch';
 
 function symbol(
   name: string,
@@ -115,6 +115,125 @@ describe('what @ offers in the composer', () => {
     );
 
     expect(await searchMentionTargets('build')).toEqual([]);
+  });
+
+  it('offers a folder by its own policy, not by the first file found in it', async () => {
+    await fs.mkdir(path.join(root, 'odd'));
+    await fs.writeFile(path.join(root, 'odd/plain.js'), 'ordinary code');
+    await fs.symlink('/etc/hosts', path.join(root, 'odd/escape-hosts'));
+    vi.mocked(vscode.workspace.findFiles).mockImplementation(async (include: unknown) =>
+      String(include).endsWith('*/**')
+        ? [
+            vscode.Uri.file(path.join(root, 'odd/escape-hosts')),
+            vscode.Uri.file(path.join(root, 'odd/plain.js')),
+          ]
+        : [],
+    );
+
+    expect(await searchMentionTargets('odd')).toEqual([{ path: 'odd/', label: 'odd/ · folder' }]);
+  });
+
+  it('matches regardless of case and never reads the query as glob syntax', async () => {
+    await fs.mkdir(path.join(root, 'odd'));
+    await fs.writeFile(path.join(root, 'odd/weird name [v2].js'), 'ordinary code');
+    await fs.writeFile(path.join(root, 'odd/{brace}.js'), 'ordinary code');
+    const files = [
+      vscode.Uri.file(path.join(root, 'odd/weird name [v2].js')),
+      vscode.Uri.file(path.join(root, 'odd/{brace}.js')),
+      vscode.Uri.file(path.join(root, 'src/tier.ts')),
+    ];
+    vi.mocked(vscode.workspace.findFiles).mockImplementation(async (include: unknown) =>
+      String(include).endsWith('*/**') ? [] : files,
+    );
+
+    expect(queryGlob('Fo[1]{a,b}*')).toBe('[fF][oO]?1??[aA]?[bB]??');
+    expect((await searchMentionTargets('[V2')).map((target) => target.path)).toEqual([
+      'odd/weird name [v2].js',
+    ]);
+    expect((await searchMentionTargets('{brace')).map((target) => target.path)).toEqual([
+      'odd/{brace}.js',
+    ]);
+    expect((await searchMentionTargets('TIER')).map((target) => target.path)).toEqual([
+      'src/tier.ts',
+    ]);
+  });
+
+  it('searches the named folder when a multi-root query starts with its name', async () => {
+    const ledger = path.join(root, 'ledger');
+    await fs.mkdir(path.join(ledger, 'src'), { recursive: true });
+    await fs.writeFile(path.join(ledger, 'src/format.js'), 'ledger code');
+    execFileSync('git', ['-c', 'init.templateDir=', 'init', '-q'], { cwd: ledger });
+    const folders = [
+      { name: 'workspace', index: 0, uri: vscode.Uri.file(root) },
+      { name: 'ledger', index: 1, uri: vscode.Uri.file(ledger) },
+    ];
+    vscode.workspace.workspaceFolders = folders;
+    vi.mocked(vscode.workspace.getWorkspaceFolder).mockImplementation((uri) =>
+      uri.fsPath.startsWith(`${ledger}${path.sep}`) ? folders[1] : folders[0],
+    );
+    vi.mocked(vscode.workspace.asRelativePath).mockImplementation((target: unknown) => {
+      const fsPath = String((target as { fsPath?: string }).fsPath ?? target);
+      return fsPath.startsWith(`${ledger}${path.sep}`)
+        ? `ledger/${path.relative(ledger, fsPath)}`
+        : `workspace/${path.relative(root, fsPath)}`;
+    });
+    const searched: unknown[] = [];
+    vi.mocked(vscode.workspace.findFiles).mockImplementation(async (include: unknown) => {
+      searched.push(include);
+      const relative = include as { base?: { name?: string }; pattern?: string };
+      return relative.base?.name === 'ledger' && relative.pattern?.endsWith('*') === true
+        ? [vscode.Uri.file(path.join(ledger, 'src/format.js'))]
+        : [];
+    });
+
+    const targets = await searchMentionTargets('ledger/src/form');
+
+    expect(targets.map((target) => target.path)).toEqual(['ledger/src/format.js']);
+    expect(searched[0]).toMatchObject({ base: { name: 'ledger' } });
+  });
+
+  it('cancels the previous search when the next keystroke starts one', async () => {
+    const tokens: vscode.CancellationToken[] = [];
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    vi.mocked(vscode.workspace.findFiles).mockImplementation((async (
+      _include: unknown,
+      _exclude: unknown,
+      _max: unknown,
+      token: vscode.CancellationToken,
+    ) => {
+      tokens.push(token);
+      if (tokens.length <= 2) await held;
+      return [vscode.Uri.file(path.join(root, 'src/tier.ts'))];
+    }) as never);
+
+    const first = searchMentionTargets('ti');
+    await Promise.resolve();
+    const second = searchMentionTargets('tier');
+    release();
+
+    expect(await first).toEqual([]);
+    expect(tokens[0]?.isCancellationRequested).toBe(true);
+    expect((await second).map((target) => target.path)).toEqual(['src/tier.ts']);
+  });
+
+  it('a cancelled search for the same query answers with the newer results', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let calls = 0;
+    vi.mocked(vscode.workspace.findFiles).mockImplementation((async () => {
+      calls += 1;
+      if (calls <= 2) await held;
+      return [vscode.Uri.file(path.join(root, 'src/tier.ts'))];
+    }) as never);
+
+    const first = searchMentionTargets('tier');
+    await Promise.resolve();
+    const retyped = searchMentionTargets('tier');
+    release();
+
+    expect((await retyped).map((target) => target.path)).toEqual(['src/tier.ts']);
+    expect((await first).map((target) => target.path)).toEqual(['src/tier.ts']);
   });
 
   it('puts symbols above plain file matches', async () => {

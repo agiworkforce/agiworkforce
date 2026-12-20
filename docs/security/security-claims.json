@@ -3812,6 +3812,33 @@
       ]
     },
     {
+      "id": "cli-command-scratch-is-private-and-swept",
+      "section": "1.6b Local command sandbox",
+      "kind": "prose",
+      "sentence": "Each command's scratch is a folder under the user cache folder that only that command can read or write; other commands' scratch is denied and stale folders are swept after a day.",
+      "implementation": [
+        "apps/cli/src/sandbox.rs#command_scratch_dir",
+        "apps/cli/src/sandbox.rs#sweep_stale_scratch"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "a_writable_root_over_the_cache_folder_cannot_reach_another_commands_scratch"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "sandbox_refuses_private_sibling_reads"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/sandbox.rs",
+          "name": "scratch_folders_a_killed_cli_left_are_swept_and_nothing_else_is"
+        }
+      ]
+    },
+    {
       "id": "named-sites-clear-search-links-clear-only-their-address",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",

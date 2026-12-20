@@ -60,6 +60,30 @@ function codiconForProvider(providerId: ProviderId): string {
 
 export const MODEL_LOCKED_HINT = 'Sign in or add a provider key';
 
+/** The provider a model's own-key route needs a key for, in the CLI's key-list ids. */
+export function modelKeyProvider(modelId: string): string | undefined {
+  const provider = getModelMetadataById(modelId)?.provider;
+  return provider === undefined ? undefined : String(provider).toLowerCase();
+}
+
+export interface LocalPickerModel {
+  id: string;
+  provider: 'ollama' | 'lmstudio';
+}
+
+export const ON_DEVICE_GROUP_LABEL = 'On this device';
+
+/** One row per model the CLI found on this machine, worded the same in every picker. */
+export function localModelPickerRows(
+  models: readonly LocalPickerModel[],
+): Array<{ id: string; label: string; description: string }> {
+  return models.map((model) => ({
+    id: model.id,
+    label: model.id,
+    description: `${PROVIDER_DISPLAY[model.provider].label} · On device`,
+  }));
+}
+
 /**
  * Auto is reachable when the canonical resolver can actually resolve it for
  * this tier, not when some representative model happens to be tier-allowed.
@@ -190,15 +214,21 @@ export function managedAutoUnlockText(): string {
     : `Upgrade to ${getBillingPlanPricing(DEVELOPER_ACCESS_TIER).label} or above to use Auto here`;
 }
 
-function getPickerCapabilityLabel(modelId: string, ownKey = false): string {
-  const plan = ownKey ? null : editorMinimumTier(modelId);
+/**
+ * The short facts a picker row carries. A plan is named only on a row the
+ * account cannot use yet, where it says what unlocks it; a row the plan
+ * already includes keeps to what tells models apart, so a narrow sheet is not
+ * filled with the same plan name on every line.
+ */
+function getPickerCapabilityLabel(modelId: string, lock: ModelLock | undefined): string {
+  const plan = lock?.kind === 'upgrade' ? editorMinimumTier(modelId) : null;
   const planLabel =
     plan === null
       ? undefined
       : plan === 'max'
         ? `${getBillingPlanPricing(plan).label} plan`
         : `${getBillingPlanPricing(plan).label} plan and up`;
-  const bestFor = getModelMetadataById(modelId)?.bestFor.slice(0, 2).join(', ') ?? '';
+  const bestFor = getModelMetadataById(modelId)?.bestFor[0] ?? '';
   return [planLabel, bestFor].filter((part) => part !== undefined && part !== '').join(' · ');
 }
 
@@ -365,10 +395,7 @@ export function buildGroupedQuickPickItems(
       }
 
       const lock = modelLockForRoute(opt.id, provider, tier, route, hostRunnable);
-      // An unlocked row on a plan without managed editor models runs on the
-      // user's own key, so no AGI plan applies to it.
-      const ownKey = lock === undefined && isManagedModelAccessBlocked(tier);
-      const capability = getPickerCapabilityLabel(opt.id, ownKey);
+      const capability = getPickerCapabilityLabel(opt.id, lock);
       // One line per row: the plan or route, then how fast it is. Model ids and
       // token limits belong to the catalog, not to a picker that is read at a glance.
       const descriptionParts: string[] = capability === '' ? [] : [capability];
