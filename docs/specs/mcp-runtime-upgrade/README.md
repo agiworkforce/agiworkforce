@@ -206,10 +206,63 @@ Read 2026-12-19; these pages are the only authority.
 - CLI, desktop local MCP, mobile, Chrome and VS Code native clients get server skills only where
   they show the hosted chat.
 
-## Wave 3 (plan)
+## Wave 3: Code Mode
 
-- **Wave 3, Code Mode.** A `run_code_mode` tool whose JavaScript runs in the E2B sandbox with a
-  host bridge: each tool call the script makes is sent back to the loop and passes the same gate,
-  approvals, egress and injection rules as a direct call; the script returns one value; limits
-  on calls, time and output. Files: `apps/web/lib/code-execution/code-mode*.ts`,
-  `apps/web/lib/e2b` bridge, `tool-loop.ts`, tool metadata, a cloud-contracts file.
+Built from code.claude.com/docs/en/code-mode (read 2026-12-19): the model writes JavaScript that
+makes several tool calls in one step, runs independent ones in parallel, feeds one result into
+the next and returns only what it needs; each call is checked like a direct call.
+
+- **Tool.** `run_tool_script` (`lib/code-execution/code-mode.ts`), declared in `tool-metadata.ts`
+  as `execute`, `acceptsUntrustedContent`, `createsEgressPath`, `autoInReadOnlyMode`, and listed in
+  `EXECUTION_TOOLS`, so the cloud-execution kill switch, account code-execution setting, cutover,
+  turn prohibition and execution-family withdrawal apply unchanged. It is an ordinary function
+  tool, so every provider route that calls tools sees the same definition.
+- **Offer and fallback.** `offerCodeModeToTurn` (`lib/code-mode-offer.ts`, called in `route.ts`)
+  adds it only when the turn already offers the sandbox's `execute_code` and at least one declared
+  connector read is callable. Otherwise nothing is added and the model calls tools one at a time.
+  The description names the callable tools and the limits.
+- **Sandbox seam.** The existing E2B executor only: the host writes a Node runner and the script
+  to `/tmp/agi-tool-script-<id>` and starts `env -i PATH="$PATH" HOME=/tmp node runner.mjs`, so
+  nothing the sandbox process was started with reaches the script. `tools.call` writes a request
+  file; the host polls, validates it (id, name pattern, object arguments, 16,000-character cap),
+  runs it and writes the reply. The script never holds a credential or dials a connector, and the
+  sandbox's egress stays the chat sandbox's allowlist. No new provider and no new recurring cost.
+- **Gate.** Each call goes through `callToolFromScript` in `tool-loop.ts`: not ruled out this turn,
+  offered as a connector tool, not Google user data or health and bank records, a declared read,
+  valid arguments, and `resolveToolCallGate` with the script counted as outside content in reach.
+  It then runs through the loop's `executeTool`, so grants, the turn's call cap, timeouts,
+  auditing and the secret policy apply, without an input pause and without a stored-result stub.
+- **Ask, write and delete.** A call that would ask is refused to the script with `ok: false` and a
+  note to call the tool directly, where the person gets the usual card; a script never pauses for
+  or batches past an approval. Writes, deletes and sends are refused the same way.
+- **Limits.** 20 calls, 4 at a time, 90 seconds (below the 120-second tool deadline), 20,000
+  returned characters including console output; each cap ends with a plain error. Intermediate
+  results stay in the sandbox directory, which is removed after the run.
+- **What reaches the model and the timeline.** Only the returned value and console output, fenced
+  as `tool_script_result` and counted as outside content when any call returned outside content.
+  The timeline shows each call as a progress row with name and outcome, never its result.
+- **Server skills.** The tool is `execute`, so a server skill in the run makes it ask with Allow
+  once only (`toolCallRunsCodeForServerSkill`).
+
+## Limitations (wave 3)
+
+- Not seen working against a live sandbox: the runner and protocol are tested with a real Node
+  process on a temporary directory, not in E2B. The chat template is assumed to carry Node, as
+  the E2B code-interpreter base does (Node 20); a custom template without `node` fails the run
+  with the runner's error.
+- Only declared connector reads are callable. Custom connectors' tools are undeclared, so none of
+  them can be called from a script.
+- A connector call that becomes a background task inside a script is recorded and delivered at a
+  later step, but gets no task row and does not hold the end of the turn.
+- A long script does not run as a background task; it is bounded at 90 seconds.
+- The request file is polled (100 ms backing off to 500 ms), one sandbox file call per poll.
+- A resumed turn keeps Code Mode only when its rebuilt request offers it again.
+
+## Per surface now (wave 3)
+
+| Surface                 | Code Mode today                                             | Still needs                                                         |
+| ----------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------- |
+| Web                     | Hosted turns with the sandbox and a declared connector read | Seen working in a live sandbox                                      |
+| Desktop                 | Same as web for hosted chats                                | Local MCP: a local runner on the desktop's sandbox seam             |
+| Mobile, Chrome, VS Code | Hosted chats get it; calls show as progress rows            | A native label for script rows                                      |
+| CLI                     | None                                                        | Code Mode over the Rust MCP client and local sandbox (cli-engineer) |
