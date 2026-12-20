@@ -30476,7 +30476,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. Since 2026-12-20 the selective release list holds seventeen ids, the four Google connectors among them.",
+                "by_app": "Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. Since 2026-12-19 the selective release list holds seventeen ids, the four Google connectors among them.",
                 "ledger_ids": [
                   "S98.01"
                 ],
@@ -30561,7 +30561,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Web, Desktop, Mobile, CLI done in code for the 13 released connectors; others coming soon. Since 2026-12-20 the list holds seventeen, the four Google connectors among them.",
+                "by_app": "Web, Desktop, Mobile, CLI done in code for the 13 released connectors; others coming soon. Since 2026-12-19 the list holds seventeen, the four Google connectors among them.",
                 "ledger_ids": [
                   "S55.07",
                   "S55.08",
@@ -30677,7 +30677,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "Code exists for web, desktop and mobile; connectors are Coming soon on every plan. Since 2026-12-20 gmail, google-calendar and google-drive are in the selective release list.",
+                "by_app": "Code exists for web, desktop and mobile; connectors are Coming soon on every plan. Since 2026-12-19 gmail, google-calendar and google-drive are in the selective release list.",
                 "ledger_ids": [
                   "S56.01",
                   "S56.03",
@@ -30743,7 +30743,7 @@
                   "apps/web/features/projects/components/AddSourcesModal.tsx:33"
                 ],
                 "entry_point": "Settings > Connectors > Connect on Gmail, Google Calendar or Google Drive",
-                "size": "medium",
+                "size": "large",
                 "changed_since_study": true
               },
               "leaders_all_three": true
@@ -30874,7 +30874,7 @@
               },
               "current": {
                 "status": "partly built",
-                "by_app": "13 selectively released connectors (Notion, Linear, Jira and others) show Needs setup; GitHub App not configured on the tested deployment. Since 2026-12-20 the list holds seventeen.",
+                "by_app": "13 selectively released connectors (Notion, Linear, Jira and others) show Needs setup; GitHub App not configured on the tested deployment. Since 2026-12-19 the list holds seventeen.",
                 "ledger_ids": [
                   "S56.25",
                   "S56.26",

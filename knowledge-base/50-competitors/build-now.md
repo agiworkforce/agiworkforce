@@ -18,7 +18,7 @@ The owner's rule of 2026-12-12: a capability is not required just because some l
 | off by decision | 5 |
 | partly built | 77 |
 
-Size of the build-now work (from the re-trace): large 16, medium 35, small 28.
+Size of the build-now work (from the re-trace): large 17, medium 34, small 28.
 
 Each row links to the capability, where the three sets of evidence, what is missing and where the code stands are given. "Built" capabilities are not listed here. Capabilities that AGI has off by decision need the owner to confirm or change the decision. Capabilities added by the study that all three leaders have, and whose AGI code has not been traced, are listed last.
 
@@ -62,7 +62,7 @@ Each row links to the capability, where the three sets of evidence, what is miss
 |---|---|---|---|---|
 | [CAP-connectors-apps-and-extensions-01](connectors-apps-and-extensions.md#cap-connectors-apps-and-extensions-01) | Connector directory with search, categories and detail | partly built | medium | Only the connectors in the selective release list can be connected (13 at this trace; seventeen since 2026-12-19, adding Gmail, Google Calendar, Google Drive and Google Contacts); the rest show Coming soon. |
 | [CAP-connectors-apps-and-extensions-03](connectors-apps-and-extensions.md#cap-connectors-apps-and-extensions-03) | Connect an outside app with the user's own sign-in | partly built | large | A person can sign in only to the apps in the selective release list (seventeen since 2026-12-19: Notion, Linear, Jira and similar, plus the four Google connectors, the only ones seen connecting end to end, on a local web build); Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action. |
-| [CAP-connectors-apps-and-extensions-04](connectors-apps-and-extensions.md#cap-connectors-apps-and-extensions-04) | Google Workspace connectors | partly built | medium | Google has not verified the OAuth app and no production run is recorded; Drive as a project source and connectors in scheduled runs stay on the global release state, which is coming soon. |
+| [CAP-connectors-apps-and-extensions-04](connectors-apps-and-extensions.md#cap-connectors-apps-and-extensions-04) | Google Workspace connectors | partly built | large | Google has not verified the OAuth app and no production run is recorded; Drive as a project source and connectors in scheduled runs stay on the global release state, which is coming soon. |
 | [CAP-connectors-apps-and-extensions-06](connectors-apps-and-extensions.md#cap-connectors-apps-and-extensions-06) | GitHub and developer-tool connectors | partly built | large | GitHub as a chat connector is Coming soon; GitHub Enterprise hosts and repo sync into projects are missing. |
 | [CAP-connectors-apps-and-extensions-15](connectors-apps-and-extensions.md#cap-connectors-apps-and-extensions-15) | @ mention and proactive suggestion of connected apps | partly built | medium | Suggestion cards for plugins are missing and unprompted suggestions (CAP-026) are partial-unwired. |
 | [CAP-connectors-apps-and-extensions-16](connectors-apps-and-extensions.md#cap-connectors-apps-and-extensions-16) | Connected apps inside other features | partly built | medium | Published-app (artifact) connectors are blocked while connectors are Coming soon; the earlier 'schedule choice missing' note was wrong. |

@@ -7698,7 +7698,7 @@
    "type": "area",
    "title": "Connector setup and account management",
    "path": "20-features/055-connector-setup-and-account-management/README.md",
-   "words": 2089,
+   "words": 2095,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20798,7 +20798,7 @@
    "type": "meta",
    "title": "Where the capability ledger and the feature pages disagree",
    "path": "90-meta/ledger-corrections.md",
-   "words": 27323,
+   "words": 27329,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

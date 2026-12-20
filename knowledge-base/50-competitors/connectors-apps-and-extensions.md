@@ -129,7 +129,7 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 **With different models, providers and the one subscription.** Gate is read from the AGI Subscription entitlement, never from the model or provider. Same decision on every app. Local mode unaffected by plan because no connector call happens.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. Since 2026-12-20 the selective release list holds seventeen ids, the four Google connectors among them. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web gates: Free sees plan message; paid sees 74 of 87 connectors 'Coming soon' and 13 'Needs setup'. Mobile and Desktop share the contract. The Free plan message is superseded by D-2026-12-07-04: released connectors are on every cloud plan, Free included. Since 2026-12-19 the selective release list holds seventeen ids, the four Google connectors among them. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S98.01
 - Comparison list ids: WP180
@@ -182,7 +182,7 @@ Entry point: Settings > Plugins > Connectors > Connect on a released app Size of
 
 **With different models, providers and the one subscription.** Grant is per account, not per model. Calls count against the AGI Subscription. Local mode never receives or uses the token; a move to Cloud is an explicit fork.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Web, Desktop, Mobile, CLI done in code for the 13 released connectors; others coming soon. Since 2026-12-20 the list holds seventeen, the four Google connectors among them. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Web, Desktop, Mobile, CLI done in code for the 13 released connectors; others coming soon. Since 2026-12-19 the list holds seventeen, the four Google connectors among them. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S55.07, S55.08, S55.09, S55.17, S55.18, S55.20, S55.22, S55.23, S98.03, S98.04, S98.05, S98.06
 - Comparison list ids: W211, W212, WP164
@@ -219,7 +219,7 @@ Gmail, Calendar and Drive connected for search, drafting and actions with citati
 
 Missing: Google has not verified the OAuth app and no production run is recorded; Drive as a project source and connectors in scheduled runs stay on the global release state, which is coming soon.
 
-Entry point: Settings > Connectors > Connect on Gmail, Google Calendar or Google Drive Size of the work: medium.
+Entry point: Settings > Connectors > Connect on Gmail, Google Calendar or Google Drive Size of the work: large.
 
 - web: gmail, google-calendar and google-drive are in SELECTIVELY_RELEASED_CONNECTOR_IDS, so connect, the tool catalog and tool calls accept them; seen connecting and calling tools on a local web build with an unverified Google OAuth app (records S55.08, S56.03, S56.04)
 - mobile: not checked
@@ -234,7 +234,7 @@ Entry point: Settings > Connectors > Connect on Gmail, Google Calendar or Google
 
 **With different models, providers and the one subscription.** Works with any model that can call tools; calls metered under the one subscription. Not available in Local mode.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** Code exists for web, desktop and mobile; connectors are Coming soon on every plan. Since 2026-12-20 gmail, google-calendar and google-drive are in the selective release list. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** Code exists for web, desktop and mobile; connectors are Coming soon on every plan. Since 2026-12-19 gmail, google-calendar and google-drive are in the selective release list. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S56.01, S56.03, S56.04, S56.07, S56.09, S56.13, S56.16
 - Comparison list ids: W211
@@ -320,7 +320,7 @@ Entry point: Code surface > Connect GitHub; Jira, Linear and similar in Settings
 
 **With different models, providers and the one subscription.** Any model with tool calling; metered under subscription; code-surface sessions follow the host developer domain, not the cloud connector.
 
-**Current implementation, as this trace read it on 2026-11-24: partly built.** 13 selectively released connectors (Notion, Linear, Jira and others) show Needs setup; GitHub App not configured on the tested deployment. Since 2026-12-20 the list holds seventeen. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: partly built.** 13 selectively released connectors (Notion, Linear, Jira and others) show Needs setup; GitHub App not configured on the tested deployment. Since 2026-12-19 the list holds seventeen. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S56.25, S56.26, S56.31, S56.32, S56.33
 - Comparison list ids: W210, W230, W258, WP164
