@@ -10,6 +10,7 @@ import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-respo
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { creditsFromCents, creditsFromMicrousd } from '@agiworkforce/types';
 import { usageSubjectLabel } from '@/lib/billing/usage-labels';
+import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 
 const DEFAULT_LIMIT = 50;
@@ -46,16 +47,17 @@ const BOUGHT_OR_GIVEN_ADJUSTMENT = `(${BOUGHT_OR_GIVEN_ADJUSTMENT_KEYS.map(
  * A restoration records no purchased share of its own, so a restoration row is
  * given the share its dispute's revocation recorded, and the two entries net.
  */
-const DISPUTE_SHARE_METADATA = `case
-                  when transaction_type = 'adjustment' and description like 'Dispute restoration %'
-                  then metadata || jsonb_build_object('revoked_top_up_microusd', (
+const REVOKED_SHARE_PATCH = `jsonb_build_object('revoked_top_up_microusd', (
                     select revoked.metadata->>'top_up_microusd'
                       from public.credit_transactions revoked
                      where revoked.user_id = credit_transactions.user_id
                        and revoked.transaction_type = 'adjustment'
                        and revoked.description like 'Dispute revocation %'
                        and revoked.metadata->>'dispute_id' = credit_transactions.metadata->>'dispute_id'
-                     limit 1))
+                     limit 1))`;
+const DISPUTE_SHARE_METADATA = `case
+                  when transaction_type = 'adjustment' and description like 'Dispute restoration %'
+                  then ${mergeJsonbObjectSql('metadata', REVOKED_SHARE_PATCH)}
                   else metadata
                 end`;
 
