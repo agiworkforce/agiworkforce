@@ -14,7 +14,7 @@ import {
   Plus,
   X,
   Clock,
-  Sparkles,
+  BookOpen,
   ChevronRight,
   ChevronDown,
   Check,
@@ -37,16 +37,14 @@ import {
 } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
+import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { SlashCommandMenu, type SlashCommandMenuHandle } from './SlashCommandMenu';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
-import {
-  agiWorkLowestPlan,
-  agiWorkNeedsPlan,
-  agiWorkUpgradeReason,
-} from '@features/chat/lib/agiwork-access';
+import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
+import { useAgiWorkAccess } from '@features/chat/lib/use-agi-work-access';
 import type {
   UpgradeContext,
   UpgradeTarget,
@@ -56,7 +54,7 @@ import { ComposerInput } from './ComposerInput';
 import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { ImageMaskDialog, type ImageMaskResult } from './ImageMaskDialog';
 import { ComposerFooter } from './ComposerFooter';
-import { StyleSelector } from './StyleSelector';
+import { StyleMenu, useActiveStyleName } from './StyleMenu';
 import { PHONE_TOUCH_HIT_AREA_CLASS } from './touchHitArea';
 import { WorkUsageCard } from '../WorkUsageCard';
 import { freeQuotaSelection } from '../../lib/free-quota-selection';
@@ -122,10 +120,15 @@ import {
 import {
   ComposerApprovalModeControl,
   ComposerPlusMenu,
+  attachmentUnavailableNotice,
   connectorToggleId,
   onLocalFolderAttachRequest,
   type ComposerPlusMenuConnector,
 } from './ComposerPlusMenu';
+import {
+  useConnectorsNeedUpgrade,
+  useImageGenerationAllowed,
+} from '@features/chat/hooks/use-home-starter-eligibility';
 import {
   COMPOSER_FILES_ATTACH_FAILED_COPY,
   COMPOSER_FILES_LOADING_LABEL,
@@ -148,7 +151,10 @@ import { useMediaModelAvailability } from '@features/chat/hooks/use-media-model-
 import { usePromotionalMediaModels } from '@features/chat/hooks/use-promotional-media-models';
 import { useWorkspacePolicy } from '@shared/hooks/use-workspace-policy';
 import { freeMediaAccess, freeMediaOfferNote } from '@/features/models/lib/free-media';
-import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
+import {
+  planCapabilityEntitlementHint,
+  planCapabilityUpgradeRequest,
+} from '@/features/billing/lib/plan-capability-release';
 import { useSearchAllowance } from '@features/chat/hooks/use-search-allowance';
 import {
   useChatStore,
@@ -178,6 +184,7 @@ import {
   resolveThinkingSendPolicy,
   type Effort,
 } from '@agiworkforce/types';
+import { useAccountResponseStyles } from '@features/chat/hooks/useAccountResponseStyles';
 import { useStyleStore, getStyleInstruction } from '@features/chat/stores/style-store';
 import { containsSecrets } from '@/lib/security/secrets-audit';
 import {
@@ -203,6 +210,7 @@ import {
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
   AGI_WORK_MODE,
+  PRODUCT_NAMES,
   CLOUD_WORK_MODE_AUTO,
   type CloudWorkMode,
   type CloudWorkModeRequest,
@@ -220,6 +228,7 @@ import {
   COMPOSER_FOLLOW_UP_INVERT_SHORTCUT,
   decideComposerPaste,
   findShortcut,
+  largePasteToFile,
   matchMentionQuery,
   matchesShortcut,
   pastedCodeFence,
@@ -332,6 +341,11 @@ const COMPOSER_MAX_CHARS = MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH;
 const COMPOSER_COUNTER_THRESHOLD = Math.floor(COMPOSER_MAX_CHARS * 0.75);
 
 export type ComposerWorkMode = CloudWorkMode;
+
+export interface ComposerStarterRequest {
+  id: number;
+  kind: 'image' | 'attach';
+}
 
 type ComposerSendArgs = Parameters<ChatComposerProps['onSend']>;
 
@@ -464,6 +478,12 @@ interface ChatComposerProps {
    * this id and restored per conversation.
    */
   conversationId?: string | null;
+  /**
+   * Where a new-chat composer keeps its mode and tool choices when it is not
+   * the home composer (a project page's, for one). Without it every new-chat
+   * composer shares the home composer's choices, Work included.
+   */
+  toggleScope?: string;
   projectId?: string | null;
   isLoading?: boolean;
   awaitingApproval?: boolean;
@@ -479,6 +499,8 @@ interface ChatComposerProps {
   prefillText?: string;
   /** Callback fired after prefillText has been consumed and applied. */
   onPrefillConsumed?: () => void;
+  /** A one-shot request from the empty home's starters; each new `id` is handled once. */
+  starterRequest?: ComposerStarterRequest;
   draftReplacement?: DraftReplacement | null;
   onDraftReplacementApplied?: (nonce: number) => void;
   /** Files dropped onto the message area that should be added as attachments. */
@@ -718,33 +740,20 @@ const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 /** Reset times this page saw while they were still ahead, until they lift. */
 const resetsSeenAhead = new Set<string>();
 const FREE_LIMIT_NOTICE = 'Free limit reached.';
-const FREE_LIMIT_WEEKDAY_SPAN_MS = 6 * 24 * 60 * 60 * 1000;
-const FREE_LIMIT_TIME_ONLY_SPAN_MS = 12 * 60 * 60 * 1000;
+const FREE_LIMIT_LEAD = 'Limit reached. ';
 
 /**
- * When a Free limit lifts, on the reader's own clock and formatted as Settings
- * > Usage formats the same reset: the time alone today, the short weekday
- * within the coming week, the date beyond it.
+ * When the Free limit lifts, on the reader's own clock, from the reset time the
+ * refusal carried (Settings > Usage writes the same moment the same way, in
+ * full). One line has to hold it beside Upgrade at 320 px, so a reset beyond
+ * the coming week is the day alone, and non-breaking spaces keep the moment
+ * from splitting. Null when the refusal named no usable time.
  */
-function freeLimitResetNotice(resetAt: string, nowMs: number): string | null {
-  const reset = new Date(resetAt);
-  const resetMs = reset.getTime();
-  if (!Number.isFinite(resetMs) || resetMs <= nowMs) return null;
-  const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
-  const unbroken = (options: Intl.DateTimeFormatOptions) =>
-    reset.toLocaleString(undefined, options).replace(/\s/g, '\u00a0');
-  if (
-    reset.toDateString() === new Date(nowMs).toDateString() ||
-    resetMs - nowMs < FREE_LIMIT_TIME_ONLY_SPAN_MS
-  ) {
-    return `Limit reached. Resets ${unbroken(time)}`;
-  }
-  const day: Intl.DateTimeFormatOptions =
-    resetMs - nowMs < FREE_LIMIT_WEEKDAY_SPAN_MS
-      ? { weekday: 'short' }
-      : { weekday: 'short', month: 'short', day: 'numeric' };
-  return `Limit reached. Resets ${unbroken({ ...day, ...time })}`;
+function freeLimitResetMoment(resetAt: string, nowMs: number): string | null {
+  const moment = formatUsageResetMoment(resetAt, nowMs, { brief: true });
+  return moment ? moment.replace(/\s/g, '\u00a0') : null;
 }
+
 const RESTORED_DRAFT_NOTICE = "Couldn't send. Restored here so you can try again.";
 /**
  * A draft's files stay with the page that attached them, so they can only be
@@ -829,6 +838,12 @@ function composerRestingHeightPx(emptyState: boolean): number {
  * here; and the undo copy is only worth what the read returns, so a failed
  * read degrades to an empty banner rather than throwing inside a paste.
  */
+/** Where in the message a paste landed, as character offsets. */
+interface PasteSelection {
+  start: number;
+  end: number;
+}
+
 function readPastedText(file: File): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -900,12 +915,14 @@ function restoredDraftNotice(): string {
 const ChatComposerNewComponent = ({
   onSend,
   conversationId = null,
+  toggleScope,
   isLoading = false,
   isGenerating = false,
   placeholder = 'Ask anything. Type / for commands',
   disabled = false,
   prefillText,
   onPrefillConsumed,
+  starterRequest,
   draftReplacement = null,
   onDraftReplacementApplied,
   droppedFiles,
@@ -977,6 +994,11 @@ const ChatComposerNewComponent = ({
   }, [online]);
   const [statusLines, setStatusLines] = useState<readonly ChatStatusLine[] | null>(null);
   const [pastedTextUndo, setPastedTextUndo] = useState<{ file: File; text: string } | null>(null);
+  /**
+   * A paste that would take the message past its limit, kept whole instead of
+   * truncated or dropped, for the conversation it was pasted into.
+   */
+  const [heldPaste, setHeldPaste] = useState<{ text: string; owner: string | null } | null>(null);
   const [pastedCodeUndo, setPastedCodeUndo] = useState<{ fenced: string; raw: string } | null>(
     null,
   );
@@ -990,6 +1012,7 @@ const ChatComposerNewComponent = ({
   const [agiWorkFieldsOpen, setAgiWorkFieldsOpen] = useState(false);
   const { t: tAgiWork } = useTranslation('v3');
   const { t: tChat } = useTranslation('chat');
+  const activeStyleName = useActiveStyleName();
   /**
    * Mirror of `message` readable from effects without adding
    * it to their dependency arrays -- used to park the outgoing conversation's
@@ -1049,6 +1072,7 @@ const ChatComposerNewComponent = ({
     preparing: preparingAttachments,
     addFiles,
     admitFiles,
+    admitRecoverableFile,
     removeFile,
     clearAll: clearAttachmentDraft,
   } = useAttachments({
@@ -1169,26 +1193,13 @@ const ChatComposerNewComponent = ({
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
   const billingPolicyError = useBillingStore((s) => s.error);
   const refreshBillingPolicy = useBillingStore((s) => s.refreshUser);
-  const canUseImages = useCapability('canUseImages');
-  const agiWorkCapability = useCapability('canUseAgiWork');
   const videoCapability = useCapability('canUseVideoGeneration');
   const imageDecision = useCapabilityDecision('canUseImages');
   const videoDecision = useCapabilityDecision('canUseVideoGeneration');
-  const agiWorkDecision = useCapabilityDecision('canUseAgiWork');
-  const connectorsDecision = useCapabilityDecision('canUseConnectors');
-  const connectorsNeedUpgrade =
-    connectorsDecision?.allowed === false && connectorsDecision.reason === 'requires_upgrade';
-  const canUseAgiWork =
-    billingPolicyReady &&
-    !isFreeTrial &&
-    agiWorkCapability &&
-    (agiWorkDecision !== null || canUseBillingPlanCapability(subscriptionTier, 'agi_work'));
-  const agiWorkNeedsUpgrade = agiWorkNeedsPlan({
-    policyReady: billingPolicyReady,
-    granted: canUseAgiWork,
-    tier: entitlementTier,
-  });
-  const canUseImageGeneration = billingPolicyReady && !isFreeTrial && canUseImages;
+  const connectorsNeedUpgrade = useConnectorsNeedUpgrade();
+  const { canUse: canUseAgiWork, needsUpgrade: agiWorkNeedsUpgrade } =
+    useAgiWorkAccess(isFreeTrial);
+  const canUseImageGeneration = useImageGenerationAllowed(isFreeTrial);
   const canUseVideoGeneration =
     billingPolicyReady &&
     !isFreeTrial &&
@@ -1201,7 +1212,11 @@ const ChatComposerNewComponent = ({
   const hostCanGenerateImage = typeof onGenerateImage === 'function';
   const hostCanGenerateVideo = typeof onGenerateVideo === 'function';
 
-  const toggleBucketKey = conversationId ?? PENDING_CONVERSATION_KEY;
+  // One key for every per-chat choice this composer keeps (toggles, connector
+  // opt-outs, Memory, style, thinking), so a scoped composer shares none of
+  // them with the home composer.
+  const composerToggleKey = conversationId ?? toggleScope ?? null;
+  const toggleBucketKey = composerToggleKey ?? PENDING_CONVERSATION_KEY;
   const storedComposerToggles = useChatStore(
     (s) => s.composerTogglesByConversation[toggleBucketKey],
   );
@@ -1214,9 +1229,9 @@ const ChatComposerNewComponent = ({
   );
   const setComposerToggles = useCallback(
     (updates: Partial<ComposerToggleState>) => {
-      setComposerTogglesInStore(updates, conversationId);
+      setComposerTogglesInStore(updates, composerToggleKey);
     },
-    [setComposerTogglesInStore, conversationId],
+    [setComposerTogglesInStore, composerToggleKey],
   );
   const {
     workMode,
@@ -1303,8 +1318,8 @@ const ChatComposerNewComponent = ({
   const setConnectorEnabledInStore = useChatStore((s) => s.setConnectorEnabled);
   const setConnectorEnabled = useCallback(
     (connectorId: string, enabled: boolean) =>
-      setConnectorEnabledInStore(connectorId, enabled, conversationId),
-    [setConnectorEnabledInStore, conversationId],
+      setConnectorEnabledInStore(connectorId, enabled, composerToggleKey),
+    [setConnectorEnabledInStore, composerToggleKey],
   );
 
   // Per-conversation Memory opt-out (persisted, mirrors the connector opt-out
@@ -1316,8 +1331,8 @@ const ChatComposerNewComponent = ({
   );
   const setMemoryEnabledInStore = useChatStore((s) => s.setMemoryEnabled);
   const setMemoryEnabledForChat = useCallback(
-    (enabled: boolean) => setMemoryEnabledInStore(enabled, conversationId),
-    [setMemoryEnabledInStore, conversationId],
+    (enabled: boolean) => setMemoryEnabledInStore(enabled, composerToggleKey),
+    [setMemoryEnabledInStore, composerToggleKey],
   );
   const [memoryCapabilityEnabled, setMemoryCapabilityEnabled] = useState(false);
   useEffect(() => {
@@ -1820,6 +1835,10 @@ const ChatComposerNewComponent = ({
     (videoMode && videoInputLimit === 0) ||
     (imageMode && !imageModelSupportsEdit) ||
     (restrictedFreeChat && !promotionalVisionChat);
+  const attachmentUnavailableTitle =
+    restrictedFreeChat && !promotionalVisionChat
+      ? 'This free model accepts text only. Choose Free Auto to attach files.'
+      : undefined;
   const mediaAttachmentConflict =
     videoMode && attachments.length > 0 && (videoInputLimit === 0 || videoInputUnusable);
   const imageEditConflict = imageMode && attachments.length > 0 && !imageModelSupportsEdit;
@@ -2077,11 +2096,8 @@ const ChatComposerNewComponent = ({
   // Thinking / effort store
   // Styles and response length live on the account, not just in localStorage,
   // so they follow the user to another device. The store renders immediately
-  // from its local cache and reconciles here once per mount.
-  const hydrateStylesFromServer = useStyleStore((s) => s.hydrateFromServer);
-  useEffect(() => {
-    void hydrateStylesFromServer();
-  }, [hydrateStylesFromServer]);
+  // from its local cache and reconciles with the signed-in account here.
+  useAccountResponseStyles(billingUserId);
 
   const bindStyleConversation = useStyleStore((s) => s.bindConversation);
   useLayoutEffect(() => {
@@ -2131,6 +2147,10 @@ const ChatComposerNewComponent = ({
   const [composerNarrow, setComposerNarrow] = useState(false);
   const narrowStackedAtRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Set only by the Summarize starter and cleared by every other path that
+  // opens the chooser, so a cancelled chooser cannot leak into a later attach.
+  const starterAttachArmedRef = useRef(false);
+  const [showStylePanel, setShowStylePanel] = useState(false);
   const overflowRef = useRef<HTMLDivElement>(null);
   // The "+" trigger and its portaled menu. The menu is not a DOM
   // descendant of `overflowRef` (see AnchoredComposerMenu), so the
@@ -2450,6 +2470,21 @@ const ChatComposerNewComponent = ({
     if (!suppressAutoFocus) takeIdleFocus();
   }, [clearComposerState, clearSignal, suppressAutoFocus, takeIdleFocus]);
 
+  /**
+   * Whether the current mode takes this file at all. Image mode, video mode and
+   * a text-only free model take pictures or nothing, so a long paste that would
+   * become a text file is left as text instead of being refused.
+   */
+  const modeAdmitsFile = useCallback(
+    (file: File): boolean => {
+      if (videoMode) return videoInputLimit > 0 && isVideoInputImage(file);
+      if (imageMode) return isChatImageMimeType(file.type);
+      if (restrictedFreeChat) return promotionalVisionChat && isChatImageMimeType(file.type);
+      return true;
+    },
+    [imageMode, promotionalVisionChat, restrictedFreeChat, videoInputLimit, videoMode],
+  );
+
   const addChatAttachments = useCallback(
     (files: File[]): Promise<File[]> => {
       if (files.length === 0) return Promise.resolve([]);
@@ -2464,7 +2499,7 @@ const ChatComposerNewComponent = ({
         return Promise.resolve([]);
       }
       if (videoMode) {
-        const images = files.filter(isVideoInputImage);
+        const images = files.filter(modeAdmitsFile);
         if (images.length === 0) {
           setLocalNotice(
             'Video takes PNG, JPEG or WebP images only. Leave video mode to send this file to the chat model.',
@@ -2480,7 +2515,7 @@ const ChatComposerNewComponent = ({
         return accepted.length > 0 ? admitFiles(accepted) : Promise.resolve([]);
       }
       if (imageMode) {
-        const images = files.filter((file) => isChatImageMimeType(file.type));
+        const images = files.filter(modeAdmitsFile);
         if (images.length === 0) {
           setLocalNotice(
             'Image mode takes images only. Attach a picture to edit it, or leave image mode to send this file to the chat model.',
@@ -2499,7 +2534,7 @@ const ChatComposerNewComponent = ({
           setLocalNotice('This free model accepts text only. Choose Free Auto to attach files.');
           return Promise.resolve([]);
         }
-        const images = files.filter((file) => isChatImageMimeType(file.type));
+        const images = files.filter(modeAdmitsFile);
         if (images.length === 0) {
           setLocalNotice(
             'This free model accepts images, but not this file type. Choose Free Auto for other files.',
@@ -2520,6 +2555,7 @@ const ChatComposerNewComponent = ({
       admitFiles,
       attachments.length,
       imageMode,
+      modeAdmitsFile,
       plural,
       restrictedFreeChat,
       promotionalVisionChat,
@@ -2575,6 +2611,56 @@ const ChatComposerNewComponent = ({
 
   const attachmentNames = useMemo(() => attachments.map((file) => file.name), [attachments]);
 
+  const holdPaste = useCallback(
+    (text: string) => {
+      if (text.length > 0) setHeldPaste({ text, owner: conversationId });
+    },
+    [conversationId],
+  );
+
+  /**
+   * Puts pasted text into the message only when all of it fits, and keeps it
+   * whole otherwise, because both arms enforce the limit by losing text: the
+   * textarea drops whatever runs past it and the editor refuses the whole
+   * insert. `at` is where the paste happened, the caret as it is now, or the
+   * end of the message.
+   */
+  const putBackPastedText = useCallback(
+    (text: string, at: PasteSelection | 'caret' | 'end') => {
+      if (text.length === 0) return;
+      const base = messageRef.current;
+      const editor = composerEditorRef.current;
+      if (editor) {
+        if (base.length + text.length > COMPOSER_MAX_CHARS) {
+          holdPaste(text);
+          return;
+        }
+        if (at === 'end') editor.appendText(text);
+        else editor.insertText(text);
+        return;
+      }
+      const node = textareaRef.current;
+      const where =
+        at === 'end'
+          ? { start: base.length, end: base.length }
+          : at === 'caret'
+            ? {
+                start: node?.selectionStart ?? base.length,
+                end: node?.selectionEnd ?? base.length,
+              }
+            : at;
+      const start = Math.min(where.start, base.length);
+      const end = Math.min(Math.max(where.end, start), base.length);
+      const next = `${base.slice(0, start)}${text}${base.slice(end)}`;
+      if (next.length > COMPOSER_MAX_CHARS) {
+        holdPaste(text);
+        return;
+      }
+      writeComposerMessage(next);
+    },
+    [holdPaste, writeComposerMessage],
+  );
+
   /**
    * A long paste turning into a file is a reasonable default and a surprising
    * one: the composer emptied and a chip appeared, with Remove as the only
@@ -2584,58 +2670,120 @@ const ChatComposerNewComponent = ({
    * The editor arm cannot hand over the clipboard; ProseMirror owns the event
    * and reports only the decision; but the attachment IS the pasted text, so
    * the undo copy is recovered from the file itself.
+   *
+   * Returns false when the mode takes no text file, so the paste lands in the
+   * message box as text. When the draft has no room for the file the text goes
+   * back where it was pasted, with no refusal on record, since nothing is
+   * missing from the message; and a draft sent or cleared while the file
+   * waited gets nothing back.
    */
   const applyComposerPasteDecision = useCallback(
-    (decision: ComposerAttachmentPasteDecision, plainText?: string) => {
-      addChatAttachments(decision.kind === 'files' ? decision.files : [decision.file]);
-      if (decision.kind !== 'attachment') return;
-      const { file } = decision;
-      if (plainText !== undefined) {
-        setPastedTextUndo({ file, text: plainText });
-        return;
+    (
+      decision: ComposerAttachmentPasteDecision,
+      plainText?: string,
+      selection?: PasteSelection,
+    ): boolean => {
+      if (decision.kind === 'files') {
+        void addChatAttachments(decision.files);
+        return true;
       }
-      void readPastedText(file).then((text) => setPastedTextUndo({ file, text }));
+      const { file } = decision;
+      if (!modeAdmitsFile(file)) return false;
+      setLocalNotice(null);
+      const text = plainText !== undefined ? Promise.resolve(plainText) : readPastedText(file);
+      void Promise.all([admitRecoverableFile(file), text]).then(([outcome, pasted]) => {
+        if (outcome === 'taken') setPastedTextUndo({ file, text: pasted });
+        else if (outcome === 'refused') putBackPastedText(pasted, selection ?? 'caret');
+      });
+      return true;
     },
-    [addChatAttachments],
+    [addChatAttachments, admitRecoverableFile, modeAdmitsFile, putBackPastedText],
   );
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-      if (disabled || trialExhausted) return;
+      if (disabled) return;
+      const plain = e.clipboardData.getData('text/plain');
+      const node = e.currentTarget;
+      const base = messageRef.current;
+      const start = node.selectionStart ?? base.length;
+      const end = node.selectionEnd ?? start;
       // The paste decision itself is shared, so the same
       // clipboard produces the same attachment on web, the unified composer and
       // the extension. `text` leaves the event alone so ordinary text still
       // inserts as text.
-      const decision = decideComposerPaste(e.clipboardData, {
-        existingFileNames: attachmentNames,
-      });
-      if (decision.kind === 'text') {
-        const fenced = pastedCodeFence(e.clipboardData);
-        if (!fenced) return;
+      if (!trialExhausted) {
+        const decision = decideComposerPaste(e.clipboardData, {
+          existingFileNames: attachmentNames,
+        });
+        if (
+          decision.kind !== 'text' &&
+          applyComposerPasteDecision(decision, plain, { start, end })
+        ) {
+          e.preventDefault();
+          return;
+        }
+      }
+      const fenced = trialExhausted ? null : pastedCodeFence(e.clipboardData);
+      const leading = fenced && start > 0 && !base.slice(0, start).endsWith('\n') ? '\n' : '';
+      const inserted = fenced ? `${leading}${fenced.text}` : plain;
+      if (base.length - (end - start) + inserted.length > COMPOSER_MAX_CHARS) {
         e.preventDefault();
-        const node = e.currentTarget;
-        const start = node.selectionStart ?? messageRef.current.length;
-        const end = node.selectionEnd ?? start;
-        const base = messageRef.current;
-        const leading = start > 0 && !base.slice(0, start).endsWith('\n') ? '\n' : '';
-        const inserted = `${leading}${fenced.text}`;
-        writeComposerMessage(`${base.slice(0, start)}${inserted}${base.slice(end)}`);
-        setPastedCodeUndo({ fenced: inserted, raw: e.clipboardData.getData('text/plain') });
+        holdPaste(plain);
         return;
       }
+      if (!fenced) return;
       e.preventDefault();
-      applyComposerPasteDecision(decision, e.clipboardData.getData('text/plain'));
+      writeComposerMessage(`${base.slice(0, start)}${inserted}${base.slice(end)}`);
+      setPastedCodeUndo({ fenced: inserted, raw: plain });
     },
-    [applyComposerPasteDecision, attachmentNames, disabled, trialExhausted, writeComposerMessage],
+    [
+      applyComposerPasteDecision,
+      attachmentNames,
+      disabled,
+      holdPaste,
+      trialExhausted,
+      writeComposerMessage,
+    ],
   );
 
   const handleEditorPasteDecision = useCallback(
-    (decision: ComposerAttachmentPasteDecision) => {
-      if (disabled || trialExhausted) return;
-      applyComposerPasteDecision(decision);
+    (decision: ComposerAttachmentPasteDecision): boolean => {
+      if (disabled || trialExhausted) return false;
+      return applyComposerPasteDecision(decision);
     },
     [applyComposerPasteDecision, disabled, trialExhausted],
   );
+
+  const visibleHeldPaste = heldPaste && heldPaste.owner === conversationId ? heldPaste.text : null;
+  const heldPasteAttachable = useMemo(
+    () =>
+      visibleHeldPaste !== null &&
+      modeAdmitsFile(new File([], 'held-paste.txt', { type: 'text/plain' })),
+    [modeAdmitsFile, visibleHeldPaste],
+  );
+  const attachHeldPaste = useCallback(() => {
+    if (visibleHeldPaste === null) return;
+    const text = visibleHeldPaste;
+    const file = largePasteToFile(text, { threshold: 0, existingFileNames: attachmentNames });
+    if (!file || !modeAdmitsFile(file)) return;
+    // The text stays held until the file is in, so a refusal records nothing
+    // against the message and only says why.
+    void admitRecoverableFile(file).then((outcome) => {
+      if (outcome === 'taken') {
+        setHeldPaste((current) => (current?.text === text ? null : current));
+        setPastedTextUndo({ file, text });
+        return;
+      }
+      if (outcome === 'refused') {
+        setLocalNotice(
+          tChat('composerPaste.noRoom', {
+            defaultValue: 'This message has no room for another file. Remove one, then attach it.',
+          }),
+        );
+      }
+    });
+  }, [admitRecoverableFile, attachmentNames, modeAdmitsFile, tChat, visibleHeldPaste]);
 
   const handleEditorPasteCode = useCallback((paste: ComposerCodePaste) => {
     setPastedCodeUndo({ fenced: paste.text, raw: paste.text.split('\n').slice(1, -1).join('\n') });
@@ -2814,6 +2962,7 @@ const ChatComposerNewComponent = ({
   const closeMenu = useCallback(() => {
     setShowOverflowMenu(false);
   }, []);
+  const closeStylePanel = useCallback(() => setShowStylePanel(false), []);
 
   const handleCreateImageFromMenu = useCallback(() => {
     closeMenu();
@@ -2862,7 +3011,8 @@ const ChatComposerNewComponent = ({
       if (reason && reason !== 'requires_upgrade') {
         setLocalNotice(describeCapabilityDenial(reason).message);
       } else {
-        onUpgradeRequest?.();
+        const upgrade = planCapabilityUpgradeRequest('image_generation');
+        onUpgradeRequest?.(upgrade.target, upgrade.context);
       }
       return;
     }
@@ -2937,7 +3087,8 @@ const ChatComposerNewComponent = ({
       if (reason && reason !== 'requires_upgrade') {
         setLocalNotice(describeCapabilityDenial(reason).message);
       } else {
-        onUpgradeRequest?.();
+        const upgrade = planCapabilityUpgradeRequest('video_generation');
+        onUpgradeRequest?.(upgrade.target, upgrade.context);
       }
       return;
     }
@@ -4496,15 +4647,62 @@ const ChatComposerNewComponent = ({
   // rendering a different component" warning (the recurring dev-overlay "1 Issue").
   const consumedPrefillRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!prefillText || prefillText.length === 0 || prefillText === consumedPrefillRef.current) {
+    if (!prefillText || prefillText.length === 0) {
+      consumedPrefillRef.current = undefined;
       return;
     }
+    if (prefillText === consumedPrefillRef.current) return;
     consumedPrefillRef.current = prefillText;
     retireClipboardDraft();
     writeComposerMessage(composerTextWithIncoming(messageRef.current, prefillText));
     onPrefillConsumed?.();
     setSendPendingFlag(false);
-  }, [prefillText, onPrefillConsumed, writeComposerMessage, retireClipboardDraft]);
+    if (!suppressAutoFocus) setTimeout(focusComposerEnd, FOCUS_AFTER_COMMIT_MS);
+  }, [
+    prefillText,
+    onPrefillConsumed,
+    writeComposerMessage,
+    retireClipboardDraft,
+    suppressAutoFocus,
+    focusComposerEnd,
+  ]);
+
+  const lastStarterRequestIdRef = useRef(starterRequest?.id);
+  useEffect(() => {
+    if (!starterRequest || starterRequest.id === lastStarterRequestIdRef.current) return;
+    lastStarterRequestIdRef.current = starterRequest.id;
+    if (starterRequest.kind === 'image') {
+      handleCreateImageFromMenu();
+      return;
+    }
+    if (attachmentsUnavailable) {
+      setLocalNotice(
+        attachmentUnavailableNotice({
+          attachmentUnavailableTitle,
+          mediaModeNoun,
+        }),
+      );
+      return;
+    }
+    starterAttachArmedRef.current = true;
+    fileInputRef.current?.click();
+  }, [
+    starterRequest,
+    handleCreateImageFromMenu,
+    attachmentsUnavailable,
+    attachmentUnavailableTitle,
+    mediaModeNoun,
+  ]);
+
+  const insertSummarizeStarterPrompt = useCallback(
+    (accepted: File[]) => {
+      if (accepted.length === 0 || messageRef.current.trim().length > 0) return;
+      retireClipboardDraft();
+      writeComposerMessage(tChat('homeStarters.summarize.prompt'));
+      setTimeout(focusComposerEnd, FOCUS_AFTER_COMMIT_MS);
+    },
+    [focusComposerEnd, retireClipboardDraft, tChat, writeComposerMessage],
+  );
 
   /**
    * A draft can also be parked while this composer is on screen; a send that
@@ -4927,7 +5125,10 @@ const ChatComposerNewComponent = ({
       if (!composing && !showSlashMenu) {
         if (matchesComposerShortcut(e, 'composer-add-files')) {
           e.preventDefault();
-          if (!attachmentsUnavailable) fileInputRef.current?.click();
+          if (!attachmentsUnavailable) {
+            starterAttachArmedRef.current = false;
+            fileInputRef.current?.click();
+          }
           return;
         }
         if (matchesComposerShortcut(e, 'composer-toggle-dictation')) {
@@ -5033,9 +5234,18 @@ const ChatComposerNewComponent = ({
   const usageBlockResetLabel = usageBlockResetAt
     ? formatUsageResetIn(usageBlockResetAt, usageBlockNowMs)
     : null;
-  const freeLimitNotice =
-    (usageBlockResetAt ? freeLimitResetNotice(usageBlockResetAt, usageBlockNowMs) : null) ??
-    FREE_LIMIT_NOTICE;
+  const freeLimitResetAtMoment = usageBlockResetAt
+    ? freeLimitResetMoment(usageBlockResetAt, usageBlockNowMs)
+    : null;
+  const freeLimitNotice = freeLimitResetAtMoment ? (
+    <>
+      {/* Below 22rem the lead is read aloud but not shown, so the reset stays on one line beside Upgrade. */}
+      <span className="sr-only @[22rem]:not-sr-only">{FREE_LIMIT_LEAD}</span>
+      Resets {freeLimitResetAtMoment}
+    </>
+  ) : (
+    FREE_LIMIT_NOTICE
+  );
   const [usageResetReminder, setUsageResetReminder] = useState<
     UsageResetReminderOutcome | 'pending' | null
   >(null);
@@ -5148,8 +5358,14 @@ const ChatComposerNewComponent = ({
    * count here because neither is a + menu setting.
    */
   const overflowActiveOptions: Array<{ label: string; Icon: React.ElementType }> = [];
+  // Work is a + menu setting too. Elsewhere the Work greeting or the chat says
+  // it is on; a scoped new-chat composer (a project page's) has neither, so
+  // this is the only place it shows.
+  if (toggleScope && !conversationId && agiWorkActive && !mediaModeActive) {
+    overflowActiveOptions.push({ label: PRODUCT_NAMES.work, Icon: ListChecks });
+  }
   if (selectedSkillName) {
-    overflowActiveOptions.push({ label: `Skill: ${selectedSkillName}`, Icon: Sparkles });
+    overflowActiveOptions.push({ label: `Skill: ${selectedSkillName}`, Icon: BookOpen });
   }
   if (codeExecutionEnabled) {
     overflowActiveOptions.push({ label: 'Run code', Icon: Terminal });
@@ -5160,9 +5376,15 @@ const ChatComposerNewComponent = ({
       Icon: FileText,
     });
   }
-  // Temporary chat deliberately does not join this chip: the founder keeps
-  // the composer face to plus, mode pill, Style, model trigger, mic, send,
-  // and the state already surfaces in the page header instead.
+  if (activeStyleName) {
+    overflowActiveOptions.push({
+      label: `${tChat('composer.style', { defaultValue: 'Style' })}: ${activeStyleName}`,
+      Icon: Palette,
+    });
+  }
+  // Temporary chat deliberately does not join this chip: the composer face
+  // keeps plus, mode pill, model trigger, mic and send, and the state already
+  // surfaces in the page header instead.
   const overflowActiveCount = overflowActiveOptions.length;
   const hasOverflowActive = overflowActiveCount > 0;
   const primaryOverflowActive = overflowActiveOptions[0];
@@ -5176,7 +5398,7 @@ const ChatComposerNewComponent = ({
     <div
       data-testid="chat-composer"
       data-composer-empty={emptyState ? 'true' : undefined}
-      className="chat-composer-container @container/composer relative w-full pb-4 safe-area-bottom-additive sticky bottom-0 z-[var(--z-content-sticky)] bg-[var(--chat-bg)] backdrop-blur-sm md:static md:bg-transparent md:backdrop-blur-none"
+      className="chat-composer-container @container/composer relative w-full pb-4 safe-area-bottom-additive sticky bottom-0 z-[var(--z-content-sticky)] bg-[var(--chat-bg)] md:static md:bg-transparent"
       style={
         softKeyboardInset > 0 ? { transform: `translateY(-${softKeyboardInset}px)` } : undefined
       }
@@ -5256,7 +5478,7 @@ const ChatComposerNewComponent = ({
             onClick={() => {
               const index = attachments.indexOf(pastedTextUndo.file);
               if (index >= 0) removeDraftFile(index);
-              appendComposerMessage(pastedTextUndo.text);
+              putBackPastedText(pastedTextUndo.text, 'end');
               setPastedTextUndo(null);
               focusComposer();
             }}
@@ -5268,6 +5490,59 @@ const ChatComposerNewComponent = ({
             aria-label="Dismiss paste notice"
             className="ms-auto text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => setPastedTextUndo(null)}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {visibleHeldPaste !== null && (
+        <div
+          role="alert"
+          data-testid="held-paste-notice"
+          className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-warning-fill/30 bg-warning-fill/10 px-3 py-2 text-xs text-warning-text"
+        >
+          <span>
+            {tChat('composerPaste.tooLong', {
+              count: visibleHeldPaste.length.toLocaleString(),
+              limit: COMPOSER_MAX_CHARS.toLocaleString(),
+              defaultValue:
+                'This paste has {{count}} characters, more than the {{limit}} a message can hold, so it was kept out of the message.',
+            })}{' '}
+            {heldPasteAttachable
+              ? tChat('composerPaste.attachInstead', {
+                  defaultValue: 'Attach it as a file to send all of it.',
+                })
+              : videoMode
+                ? tChat('composerPaste.leaveVideoMode', {
+                    defaultValue:
+                      'Video mode cannot take it as a file. Leave video mode to attach it.',
+                  })
+                : imageMode
+                  ? tChat('composerPaste.leaveImageMode', {
+                      defaultValue:
+                        'Image mode cannot take it as a file. Leave image mode to attach it.',
+                    })
+                  : tChat('composerPaste.textOnlyModel', {
+                      defaultValue:
+                        'This model takes text only. Choose Free Auto to attach it as a file.',
+                    })}
+          </span>
+          {heldPasteAttachable && (
+            <button
+              type="button"
+              data-testid="held-paste-attach"
+              className="font-medium text-foreground underline underline-offset-2 transition-colors hover:no-underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={attachHeldPaste}
+            >
+              {tChat('composerPaste.attach', { defaultValue: 'Attach as a file' })}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={tChat('composerPaste.discard', { defaultValue: 'Discard this paste' })}
+            className="ms-auto text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => setHeldPaste(null)}
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -5733,7 +6008,7 @@ const ChatComposerNewComponent = ({
           role="alert"
           tone="danger"
           icon={CircleAlert}
-          className="mb-2"
+          className="@container mb-2"
           message={freeLimitNotice}
           {...(onUpgradeRequest
             ? { action: { label: 'Upgrade', onClick: () => onUpgradeRequest() } }
@@ -6074,7 +6349,7 @@ const ChatComposerNewComponent = ({
               <button
                 type="button"
                 onClick={handleMakeVideoFromAttachments}
-                className="flex h-8 items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                className="flex h-8 items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                 aria-label={
                   attachments.length === 1
                     ? 'Make a video from the attached image'
@@ -6147,6 +6422,7 @@ const ChatComposerNewComponent = ({
                 onPaste={handlePaste}
                 onPasteDecision={handleEditorPasteDecision}
                 onPasteCode={handleEditorPasteCode}
+                onPasteOverflow={holdPaste}
                 onDropFiles={handleEditorDropFiles}
                 onSubmit={handleSubmit}
                 onAlternateSubmit={handleSubmitInverted}
@@ -6281,9 +6557,18 @@ const ChatComposerNewComponent = ({
                   closeMenu={closeMenu}
                   workPalette={workScopeBarVisible}
                   onAddFiles={() => {
+                    starterAttachArmedRef.current = false;
                     fileInputRef.current?.click();
                     closeMenu();
                   }}
+                  {...(!imageMode && !videoMode
+                    ? {
+                        onOpenStyle: () => {
+                          closeMenu();
+                          setShowStylePanel(true);
+                        },
+                      }
+                    : {})}
                   onAttachLibraryFile={(file) =>
                     handleFileDrop([file]).then((taken) => taken.length > 0)
                   }
@@ -6312,11 +6597,7 @@ const ChatComposerNewComponent = ({
                   }
                   mediaModeActive={mediaModeActive}
                   attachmentsUnavailable={attachmentsUnavailable}
-                  attachmentUnavailableTitle={
-                    restrictedFreeChat && !promotionalVisionChat
-                      ? 'This free model accepts text only. Choose Free Auto to attach files.'
-                      : undefined
-                  }
+                  attachmentUnavailableTitle={attachmentUnavailableTitle}
                   attachLimitNote={attachLimitNote}
                   mediaModeNoun={mediaModeNoun}
                   billingPolicyReady={billingPolicyReady}
@@ -6404,7 +6685,8 @@ const ChatComposerNewComponent = ({
                     ? {
                         onResearchUpgrade: () => {
                           closeMenu();
-                          onUpgradeRequest();
+                          const upgrade = planCapabilityUpgradeRequest('deep_research');
+                          onUpgradeRequest(upgrade.target, upgrade.context);
                         },
                       }
                     : {})}
@@ -6472,6 +6754,11 @@ const ChatComposerNewComponent = ({
                   folders={projectPicker?.projects ?? EMPTY_PALETTE_FOLDERS}
                   onSelectFolder={handlePickProject}
                 />
+                <StyleMenu
+                  open={showStylePanel}
+                  anchorRef={overflowTriggerRef}
+                  onClose={closeStylePanel}
+                />
               </div>
             </div>
             <span className="min-w-0 flex-1" />
@@ -6494,6 +6781,7 @@ const ChatComposerNewComponent = ({
             {!imageMode && !videoMode && (
               <ComposerFooter
                 conversationId={conversationId}
+                thinkingScope={toggleScope}
                 inline
                 className="min-w-0 shrink"
                 showModelSelector
@@ -6514,7 +6802,7 @@ const ChatComposerNewComponent = ({
                     setShowImageModelMenu((p) => !p);
                     setShowImageAspectMenu(false);
                   }}
-                  className="flex h-8 max-w-full items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                  className="flex h-8 max-w-full items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                   aria-label="Select image model"
                   title="Image model"
                 >
@@ -6735,7 +7023,10 @@ const ChatComposerNewComponent = ({
           className="hidden"
           onChange={(e) => {
             const files = Array.from(e.target.files || []);
-            handleFileDrop(files);
+            const summarize = starterAttachArmedRef.current;
+            starterAttachArmedRef.current = false;
+            const taken = handleFileDrop(files);
+            if (summarize) void taken.then(insertSummarizeStarterPrompt);
             e.target.value = '';
           }}
           aria-label="File upload"
@@ -6772,16 +7063,16 @@ const ChatComposerNewComponent = ({
           <div
             className={cn(
               'chat-composer-leading-end flex min-w-0 flex-row items-center gap-1 sm:gap-2',
-              videoMode ? 'max-sm:me-0' : 'shrink-0',
+              videoMode ? 'max-sm:me-0' : 'shrink',
             )}
           >
             {/* Chat | Work sits on the face at every width and in an
             existing chat, so the "+" menu carries no Mode row. */}
             {projectPicker && !videoMode && (
-              <div className="relative -ms-1.5 shrink-0" ref={projectPickerRef}>
+              <div className="relative -ms-1.5 min-w-0 shrink" ref={projectPickerRef}>
                 <div
                   data-testid={workScopeBarVisible ? 'composer-work-bar' : 'composer-project-tab'}
-                  className="flex w-fit max-w-full items-center gap-0.5"
+                  className="flex w-fit min-w-0 max-w-full items-center gap-0.5"
                 >
                   <button
                     ref={projectPickerTriggerRef}
@@ -6793,6 +7084,7 @@ const ChatComposerNewComponent = ({
                     disabled={isTurnActive || composerDisabled}
                     className={cn(
                       WORK_BAR_ITEM_CLASS,
+                      'min-w-0 shrink',
                       pickerHasSelection && WORK_BAR_ITEM_ACTIVE_CLASS,
                     )}
                     aria-label={
@@ -6806,7 +7098,7 @@ const ChatComposerNewComponent = ({
                     ) : (
                       <Folder className={WORK_BAR_GLYPH_CLASS} />
                     )}
-                    <span className="max-w-[180px] truncate @max-md/composer:hidden">
+                    <span className="max-w-[180px] truncate">
                       {pickerHasSelection ? pickerLabel : WORK_BAR_LABELS.project}
                     </span>
                   </button>
@@ -6914,11 +7206,6 @@ const ChatComposerNewComponent = ({
                 </AnchoredComposerMenu>
               </div>
             )}
-            {!imageMode && !videoMode && (
-              <div className="chat-composer-style-selector shrink-0">
-                <StyleSelector />
-              </div>
-            )}
             {/* Image-mode chips: below the card, after Project; each one shrinks to its symbol before the row can wrap. */}
             {imageMode && (
               <div className="flex min-w-0 shrink-0 items-center gap-1">
@@ -6931,7 +7218,7 @@ const ChatComposerNewComponent = ({
                     setExplicitImageModel(IMAGE_MODEL_AUTOMATIC);
                     setImageModelId(IMAGE_MODEL_AUTOMATIC);
                   }}
-                  className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
+                  className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-colors hover:bg-primary/25"
                   aria-label="Exit image generation mode"
                   title="Click to exit image generation mode"
                 >
@@ -6951,7 +7238,7 @@ const ChatComposerNewComponent = ({
                         setShowImageStyleMenu(false);
                         setShowImageModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                       aria-label={`Select aspect ratio: ${imageAspectLabel}`}
                       title={`Aspect ratio: ${imageAspectLabel}`}
                     >
@@ -7003,7 +7290,7 @@ const ChatComposerNewComponent = ({
                       setShowImageAspectMenu(false);
                       setShowImageModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                     aria-label="Add a style to the prompt"
                     title="Add a style to the prompt"
                   >
@@ -7051,7 +7338,7 @@ const ChatComposerNewComponent = ({
                         setShowImageAspectMenu(false);
                         setShowImageModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                       aria-label={`What to do with the attached image: ${imageOperationLabel}`}
                       title={`Attached image: ${imageOperationLabel}`}
                     >
@@ -7123,7 +7410,7 @@ const ChatComposerNewComponent = ({
                     aria-pressed={imageTransparentBackground}
                     onClick={() => setImageTransparentBackground((current) => !current)}
                     className={cn(
-                      'flex h-8 items-center rounded-full border px-2.5 text-xs font-medium sm:text-sm transition-all',
+                      'flex h-8 items-center rounded-full border px-2.5 text-xs font-medium sm:text-sm transition-colors',
                       imageTransparentBackground
                         ? 'border-primary/30 bg-primary/15 text-primary'
                         : 'border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -7205,7 +7492,7 @@ const ChatComposerNewComponent = ({
                   setShowVideoAspectMenu(false);
                   setShowVideoQualityMenu(false);
                 }}
-                className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
+                className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-colors hover:bg-primary/25"
                 aria-label="Exit video generation mode"
                 title="Click to exit video generation mode"
               >
@@ -7229,7 +7516,7 @@ const ChatComposerNewComponent = ({
                         setShowVideoDurationMenu(false);
                         setShowVideoModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                       aria-label="How the attached image is used"
                     >
                       {
@@ -7291,7 +7578,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoQualityMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                     aria-label="Select video aspect ratio"
                   >
                     {effectiveVideoAspectRatio}
@@ -7344,7 +7631,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoAspectMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                     aria-label="Select video quality"
                   >
                     {videoQualityOptions.find((o) => o.id === effectiveVideoResolution)?.label ??
@@ -7398,7 +7685,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoAspectMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                     aria-label="Select video length"
                   >
                     {effectiveVideoDurationSecs}s
@@ -7460,7 +7747,7 @@ const ChatComposerNewComponent = ({
                 ref={videoModelTriggerRef}
                 type="button"
                 onClick={() => setShowVideoModelMenu((p) => !p)}
-                className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                 aria-label="Select video model"
               >
                 {/* Same contract as the image label: the catalog is the only
@@ -7637,6 +7924,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.disabled === next.disabled &&
     prev.prefillText === next.prefillText &&
     prev.onPrefillConsumed === next.onPrefillConsumed &&
+    prev.starterRequest === next.starterRequest &&
     prev.draftReplacement === next.draftReplacement &&
     prev.onDraftReplacementApplied === next.onDraftReplacementApplied &&
     prev.onSteerQueuedMessage === next.onSteerQueuedMessage &&

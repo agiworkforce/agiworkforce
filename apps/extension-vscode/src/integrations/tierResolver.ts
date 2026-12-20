@@ -67,10 +67,38 @@ export async function markAccountTierStale(context: vscode.ExtensionContext): Pr
   if (cachedAtMs(context) !== 0) await context.globalState.update(CACHED_AT_KEY, undefined);
 }
 
-export function watchAccountTierInvalidation(context: vscode.ExtensionContext): void {
+/**
+ * A plan bought or changed in the browser is checked when the person comes back
+ * to the editor, at most this often, so the editor follows the backend without a
+ * reload and without polling.
+ */
+export const FOCUS_REVALIDATION_AFTER_MS = 30_000;
+
+const accountTierChanged = new vscode.EventEmitter<Tier | undefined>();
+
+/**
+ * Fires with the new tier whenever the cached plan tier changes (or is cleared),
+ * so surfaces that show the plan (the sidebar header, the model picker) redraw
+ * from the backend's answer instead of keeping the one they started with.
+ */
+export const onDidChangeAccountTier = accountTierChanged.event;
+
+export function watchAccountTierInvalidation(
+  context: vscode.ExtensionContext,
+  loadTier: AccountTierLoader = fetchTierInfo,
+): void {
   onAccountTierMayHaveChanged(() => {
     void markAccountTierStale(context);
   });
+  context.subscriptions.push(
+    vscode.window.onDidChangeWindowState((state) => {
+      if (!state.focused) return;
+      if (Date.now() - cachedAtMs(context) < FOCUS_REVALIDATION_AFTER_MS) return;
+      void markAccountTierStale(context)
+        .then(() => revalidateAccountTier(context, loadTier))
+        .catch(() => undefined);
+    }),
+  );
 }
 
 const inFlight = new WeakMap<vscode.ExtensionContext, Promise<Tier | undefined>>();
@@ -111,11 +139,13 @@ export async function revalidateAccountTier(
 
 async function writeAccountTier(context: vscode.ExtensionContext, tier: Tier): Promise<void> {
   const updates: Thenable<void>[] = [];
-  if (context.globalState.get<string>(CACHED_TIER_KEY) !== tier) {
+  const changed = context.globalState.get<string>(CACHED_TIER_KEY) !== tier;
+  if (changed) {
     updates.push(context.globalState.update(CACHED_TIER_KEY, tier));
   }
   updates.push(context.globalState.update(CACHED_AT_KEY, Date.now()));
   await Promise.all(updates);
+  if (changed) accountTierChanged.fire(tier);
 }
 
 export function cachedAccountTier(context: vscode.ExtensionContext): Tier | undefined {
@@ -158,7 +188,8 @@ export function accountCapabilityDecision(
 
 export async function clearAccountTierCache(context: vscode.ExtensionContext): Promise<void> {
   const updates: Thenable<void>[] = [];
-  if (context.globalState.get<string>(CACHED_TIER_KEY) !== undefined) {
+  const hadTier = context.globalState.get<string>(CACHED_TIER_KEY) !== undefined;
+  if (hadTier) {
     updates.push(context.globalState.update(CACHED_TIER_KEY, undefined));
   }
   if (context.globalState.get<unknown>(CAPABILITY_DOCUMENT_KEY) !== undefined) {
@@ -166,6 +197,7 @@ export async function clearAccountTierCache(context: vscode.ExtensionContext): P
   }
   if (cachedAtMs(context) !== 0) updates.push(context.globalState.update(CACHED_AT_KEY, undefined));
   await Promise.all(updates);
+  if (hadTier) accountTierChanged.fire(undefined);
 }
 
 /**

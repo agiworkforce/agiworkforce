@@ -355,7 +355,7 @@ async function markTurnFailed(
     await db.query(
       `update cloud_code_agent_turns
           set state = 'failed', stop_reason = $4, error_message = $2, updated_at = now()
-        where id = $1 and user_id = $3`,
+        where id = $1 and user_id = $3 and state in ('running', 'awaiting_approval')`,
       [turnId, errorMessage.slice(0, 2000), owner.userId, stopReason],
     );
   } catch (error) {
@@ -721,12 +721,34 @@ async function readTurnControls(
   };
 }
 
+/** The session's run lease was held by another turn, so this one never started. */
+export class CloudCodeSessionBusyError extends CloudCodeConflictError {
+  constructor() {
+    super('Code session is busy; wait and try again');
+  }
+}
+
+/** Ends a turn row that was opened but never ran, so it does not read as running. */
+export async function failUnstartedCloudCodeTurn(
+  db: DatabaseAdapter,
+  owner: CloudCodeOwner,
+  turnId: string,
+): Promise<void> {
+  await markTurnFailed(
+    db,
+    owner,
+    turnId,
+    'This turn did not start because the session was busy. Send it again when the session is free.',
+    'error',
+  );
+}
+
 export async function executePersistedAgentTurn(
   input: PersistedAgentTurnExecution,
 ): Promise<CloudCodeAgentTurnOutcome> {
   const claimed = await claimCloudCodeSessionForRun(input.db, input.owner, input.sessionId);
   if (!claimed) {
-    throw new CloudCodeConflictError('Code session is busy; wait and try again');
+    throw new CloudCodeSessionBusyError();
   }
   try {
     return await runClaimedAgentTurn(input);
@@ -1225,6 +1247,8 @@ export interface PreparedCloudCodeAgentTurn {
   session: CloudCodeSession;
   turnId: string;
   provider: string;
+  /** The key already named a turn: it is followed, never run a second time. */
+  replayed: boolean;
 }
 
 export class CloudCodeModelMayTrainError extends Error {
@@ -1325,7 +1349,7 @@ export async function prepareCloudCodeAgentTurn(
        (session_id, user_id, organization_id, goal, idempotency_key, model, provider, state,
         max_steps, mode)
      values ($1, $2, $3, $4, $5, $6, $7, 'running', $8, $9)
-     on conflict (user_id, idempotency_key) do update set updated_at = now()
+     on conflict (user_id, idempotency_key) do nothing
      returning id`,
     [
       sessionId,
@@ -1339,8 +1363,19 @@ export async function prepareCloudCodeAgentTurn(
       input.mode ?? CLOUD_CODE_DEFAULT_TURN_MODE,
     ],
   );
-  const turnId = turnRows[0]?.id;
-  if (!turnId) throw new CloudCodeUnavailableError('Could not open an agent turn');
+  const insertedId = turnRows[0]?.id;
+  if (insertedId) return { session, turnId: insertedId, provider, replayed: false };
 
-  return { session, turnId, provider };
+  const existing = await db.query<{ id: string; session_id: string }>(
+    `select id, session_id from cloud_code_agent_turns
+      where user_id = $1 and idempotency_key = $2
+      limit 1`,
+    [owner.userId, idempotencyKey],
+  );
+  const replay = existing[0];
+  if (!replay) throw new CloudCodeUnavailableError('Could not open an agent turn');
+  if (replay.session_id !== sessionId) {
+    throw new CloudCodeConflictError('This request key already started a turn in another session');
+  }
+  return { session, turnId: replay.id, provider, replayed: true };
 }

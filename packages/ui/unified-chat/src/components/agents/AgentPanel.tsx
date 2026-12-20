@@ -2,6 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { formatDistanceToNow } from 'date-fns';
 import type { CloudAgentRun, ManagedCloudScheduleTask } from '@agiworkforce/cloud-contracts';
 import { agentRunLabelOfRun, agentRunLabelTextOfRun } from '@agiworkforce/cloud-contracts';
+import { safeLinkTarget } from '@agiworkforce/types';
 import { Spinner, useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '../../lib/utils';
 import type { MemoryFact } from '../../stores/memoryStore';
@@ -344,28 +345,40 @@ function OutputsTab({ section }: { section: AgentPanelSection<AgentPanelOutput> 
     <SectionState section={section} empty={t('agent.panel.outputsEmpty', 'No files yet.')}>
       {(files) => (
         <ul className="flex flex-col gap-2">
-          {files.map((file) => (
-            <li key={file.id} className={cn(ROW_CLASS, 'items-center')}>
-              <a
-                href={file.href}
-                className={cn(
-                  'min-w-0 flex-1 break-words rounded-md text-sm font-medium text-foreground underline underline-offset-4',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  'pointer-coarse:min-h-11',
+          {files.map((file) => {
+            const href = safeLinkTarget(file.href);
+            return (
+              <li key={file.id} className={cn(ROW_CLASS, 'items-center')}>
+                {href ? (
+                  <a
+                    href={href}
+                    className={cn(
+                      'min-w-0 flex-1 break-words rounded-md text-sm font-medium text-foreground underline underline-offset-4',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'pointer-coarse:min-h-11',
+                    )}
+                  >
+                    {file.name}
+                  </a>
+                ) : (
+                  <span className="min-w-0 flex-1 break-words text-sm font-medium text-foreground">
+                    {file.name}
+                  </span>
                 )}
-              >
-                {file.name}
-              </a>
-              {file.createdAt ? (
-                <time dateTime={file.createdAt} className="shrink-0 text-sm text-muted-foreground">
-                  {formatDistanceToNow(new Date(file.createdAt), { addSuffix: true })}
-                </time>
-              ) : null}
-              {file.sizeLabel ? (
-                <span className="shrink-0 text-sm text-muted-foreground">{file.sizeLabel}</span>
-              ) : null}
-            </li>
-          ))}
+                {file.createdAt ? (
+                  <time
+                    dateTime={file.createdAt}
+                    className="shrink-0 text-sm text-muted-foreground"
+                  >
+                    {formatDistanceToNow(new Date(file.createdAt), { addSuffix: true })}
+                  </time>
+                ) : null}
+                {file.sizeLabel ? (
+                  <span className="shrink-0 text-sm text-muted-foreground">{file.sizeLabel}</span>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
     </SectionState>

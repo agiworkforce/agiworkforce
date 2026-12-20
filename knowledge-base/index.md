@@ -1,13 +1,15 @@
 ---
-id: "INDEX"
-type: "index"
-title: "Index of every page"
-last_reviewed: "2026-11-24"
-revision: "f51d16e747"
+id: INDEX
+type: index
+title: Index of every page
+last_reviewed: 2026-11-24
+revision: f51d16e747
 ---
 # Index of every page
 
-2088 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
+<!-- Generated from the knowledge-base pages by scripts/generate-knowledge-base-index.mjs (pnpm generate:knowledge-base-index); pnpm check:knowledge-base-index compares the bytes. -->
+
+2087 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
 
 ## area (106)
 
@@ -318,7 +320,7 @@ revision: "f51d16e747"
 
 - [Glossary](00-start/glossary.md) `REF-glossary`
 
-## index (7)
+## index (6)
 
 - [Requirements](10-requirements/README.md) `REQ-README`
 - [Requirement items by area](10-requirements/capability-index.md) `REQ-INDEX`
@@ -326,7 +328,6 @@ revision: "f51d16e747"
 - [Systems](40-systems/README.md) `INDEX-40-systems`
 - [Competitors to requirements](50-competitors/README.md) `INDEX-50-competitors`
 - [Engineering](60-engineering/README.md) `INDEX-60-engineering`
-- [Index of every page](index.md) `INDEX`
 
 ## meta (6)
 

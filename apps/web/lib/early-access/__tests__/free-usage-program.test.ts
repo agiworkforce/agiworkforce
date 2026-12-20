@@ -5,10 +5,14 @@ vi.mock('server-only', () => ({}));
 const {
   FREE_USAGE_REFUSAL_REASONS,
   OUTSIDE_COHORT_DEFAULT_MODE,
+  freeUsageRefusalError,
   freeUsageRefusalMessage,
   freeUsageRefusalResetAt,
   parseAdmissionRow,
+  previewFreeUsageStop,
 } = await import('../free-usage-program');
+const { createManagedUsageErrorBody } =
+  await import('@/lib/services/managed-usage-request-service');
 
 const ADMIT = {
   decision: 'admit',
@@ -99,11 +103,87 @@ describe('Free usage program configuration', () => {
     );
   });
 
+  it('sends the reason and its reset beside the Free limit code clients already read', () => {
+    const at = '2026-12-03T00:00:00.000Z';
+    for (const reason of FREE_USAGE_REFUSAL_REASONS) {
+      const error = freeUsageRefusalError(reason, at, 'voice');
+      expect(error.status).toBe(429);
+      expect(createManagedUsageErrorBody(error, 'insufficient_quota').error).toMatchObject({
+        code: 'free_trial_token_budget_reached',
+        message: freeUsageRefusalMessage(reason, at, 'voice'),
+        free_reason: reason,
+      });
+    }
+    const shared = createManagedUsageErrorBody(
+      freeUsageRefusalError('public_budget_exhausted', at),
+      'insufficient_quota',
+    );
+    expect(shared.error).toMatchObject({ resets_at: at });
+    const ended = createManagedUsageErrorBody(
+      freeUsageRefusalError('cohort_ended', at),
+      'insufficient_quota',
+    );
+    expect(ended.error).not.toHaveProperty('resets_at');
+  });
+
   it('offers a reset countdown only for refusals that end by themselves', () => {
     const at = '2026-11-30T00:00:00.000Z';
     expect(freeUsageRefusalResetAt('budget_exhausted', at)).toBe(at);
     expect(freeUsageRefusalResetAt('public_budget_exhausted', at)).toBe(at);
     expect(freeUsageRefusalResetAt('cohort_ended', at)).toBeNull();
     expect(freeUsageRefusalResetAt('waitlist', at)).toBeNull();
+  });
+});
+
+describe('previewFreeUsageStop', () => {
+  const input = { userId: 'user-free', provider: 'openai', feature: 'chat' as const };
+  const dbAnswering = (rows: unknown[] | Error) =>
+    ({
+      query: vi.fn(async () => {
+        if (rows instanceof Error) throw rows;
+        return rows;
+      }),
+    }) as never;
+
+  it('reads the stop the next turn would meet, with the reset a refusal would name', async () => {
+    const db = dbAnswering([
+      {
+        decision: 'refuse',
+        reason: 'public_budget_exhausted',
+        reset_at: new Date('2026-12-14T00:00:00Z'),
+      },
+    ]);
+    await expect(previewFreeUsageStop(db, input)).resolves.toEqual({
+      reason: 'public_budget_exhausted',
+      resetAt: '2026-12-14T00:00:00.000Z',
+    });
+    expect((db as { query: ReturnType<typeof vi.fn> }).query).toHaveBeenCalledWith(
+      'select * from public.free_usage_admission_preview($1, $2, $3, $4)',
+      ['user-free', 'openai', 'chat', 'provisional_free'],
+    );
+  });
+
+  it('names no reset for a stop that does not lift by itself', async () => {
+    await expect(
+      previewFreeUsageStop(
+        dbAnswering([{ decision: 'refuse', reason: 'feature_paused', reset_at: null }]),
+        input,
+      ),
+    ).resolves.toEqual({ reason: 'feature_paused', resetAt: null });
+  });
+
+  it('answers nothing for a turn that would be admitted', async () => {
+    await expect(
+      previewFreeUsageStop(
+        dbAnswering([{ decision: 'admit', reason: null, reset_at: null }]),
+        input,
+      ),
+    ).resolves.toBeNull();
+  });
+
+  it('answers nothing when the preview cannot be read; admission still decides the turn', async () => {
+    await expect(
+      previewFreeUsageStop(dbAnswering(new Error('no such function')), input),
+    ).resolves.toBeNull();
   });
 });

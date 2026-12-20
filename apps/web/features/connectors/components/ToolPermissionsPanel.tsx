@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Ban, HelpCircle, RotateCcw } from 'lucide-react';
 import {
   Button,
@@ -15,24 +15,29 @@ import {
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import {
+  ConnectorToolUnsavedLevelsResponseSchema,
   connectorCategoryToolName,
+  connectorToolAvailability,
+  connectorToolUnsavedLevelsPath,
+  unsavedConnectorToolLevel,
   type ConnectorToolCategory,
+  type ConnectorToolUnsavedLevelsResponse,
 } from '@agiworkforce/cloud-contracts';
 import { getDeclaredConnectorActions } from '@/lib/connectors/catalog';
 import { describeConnectorActions } from '../data/connectors';
 import { ConnectorCallLog } from './ConnectorCallLog';
 import { OfficialConnectorLogo } from './OfficialConnectorLogo';
-import {
-  useToolPermissionsStore,
-  DEFAULT_PERMISSION_LEVEL,
-  type PermissionLevel,
-} from '../stores/tool-permissions-store';
+import { useToolPermissionsStore, type PermissionLevel } from '../stores/tool-permissions-store';
 import { useConnectorCapabilities } from '../hooks/use-connector-capabilities';
+import {
+  WithheldConnectorTools,
+  hasWithheldTools,
+  type ReconnectConnector,
+} from './WithheldConnectorTools';
 
 interface ConnectorInfo {
   id: string;
   name: string;
-  iconEmoji?: string;
   iconText: string;
   iconBg: string;
 }
@@ -41,6 +46,9 @@ interface ToolPermissionsPanelProps {
   connector: ConnectorInfo | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  inline?: boolean;
+  onReconnect?: ReconnectConnector;
+  grantRevision?: string;
 }
 
 const TITLE_SUFFIX = 'Tool Permissions';
@@ -101,20 +109,54 @@ function shownLevel(level: PermissionLevel, critical: boolean): PermissionLevel 
   return critical && level === 'allow' ? 'ask' : level;
 }
 
+/**
+ * What each tool with no saved verdict does: the workspace's rule or the
+ * account's approval level, as the gate applies them. Until it loads, or if it
+ * cannot, every such tool reads as Ask, which never overstates what runs.
+ */
+function useUnsavedLevels(
+  connectorId: string,
+  toolNames: readonly string[],
+  enabled: boolean,
+): ConnectorToolUnsavedLevelsResponse | null {
+  const [levels, setLevels] = useState<ConnectorToolUnsavedLevelsResponse | null>(null);
+  const path =
+    enabled && toolNames.length > 0 ? connectorToolUnsavedLevelsPath(connectorId, toolNames) : null;
+  useEffect(() => {
+    if (!path) return;
+    let cancelled = false;
+    fetch(path, { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (response) =>
+        response.ok
+          ? ConnectorToolUnsavedLevelsResponseSchema.safeParse(await response.json())
+          : null,
+      )
+      .then((parsed) => {
+        if (!cancelled && parsed?.success) setLevels(parsed.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [path]);
+  return levels;
+}
+
 interface ToolRowProps {
   connectorId: string;
   toolName: string;
   critical: boolean;
+  unsaved: PermissionLevel;
   category?: ConnectorToolCategory;
 }
 
-function ToolRow({ connectorId, toolName, critical, category }: ToolRowProps) {
+function ToolRow({ connectorId, toolName, critical, unsaved, category }: ToolRowProps) {
   const setToolPermission = useToolPermissionsStore((s) => s.setToolPermission);
   const current = useToolPermissionsStore(
     (s) =>
       s.permissions[connectorId]?.[toolName] ??
       (category ? s.permissions[connectorId]?.[connectorCategoryToolName(category)] : undefined) ??
-      DEFAULT_PERMISSION_LEVEL,
+      unsaved,
   );
   const saving = useToolPermissionsStore((s) => s.saving[connectorId]?.includes(toolName) ?? false);
   const shown = shownLevel(current, critical);
@@ -145,7 +187,7 @@ function ToolRow({ connectorId, toolName, critical, category }: ToolRowProps) {
               disabled={refused}
               title={refused ? CRITICAL_ALLOW_REASON : label}
               className={cn(
-                'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-all duration-quick disabled:cursor-not-allowed disabled:opacity-50',
+                'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick disabled:cursor-not-allowed disabled:opacity-50',
                 shown === level ? activeClass : INACTIVE_CLASS,
               )}
             >
@@ -169,19 +211,18 @@ function CategoryRow({
   connectorId,
   category,
   criticalTools,
+  unsavedFor,
 }: {
   connectorId: string;
   category: ToolCategory;
   criticalTools: ReadonlySet<string>;
+  unsavedFor: (toolName: string) => PermissionLevel;
 }) {
   const setToolsPermission = useToolPermissionsStore((s) => s.setToolsPermission);
   const permissions = useToolPermissionsStore((s) => s.permissions[connectorId]);
   const groupLevel = permissions?.[connectorCategoryToolName(category.id)];
   const levels = category.tools.map((name) =>
-    shownLevel(
-      permissions?.[name] ?? groupLevel ?? DEFAULT_PERMISSION_LEVEL,
-      criticalTools.has(name),
-    ),
+    shownLevel(permissions?.[name] ?? groupLevel ?? unsavedFor(name), criticalTools.has(name)),
   );
   const shared = levels.every((level) => level === levels[0]) ? levels[0] : null;
   const toolsFor = (level: PermissionLevel) =>
@@ -206,7 +247,7 @@ function CategoryRow({
             aria-label={`${label} all ${category.label.toLowerCase()}`}
             title={`${label} all ${category.label.toLowerCase()}`}
             className={cn(
-              'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-all duration-quick',
+              'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick',
               shared === level ? activeClass : INACTIVE_CLASS,
             )}
           >
@@ -243,58 +284,111 @@ function PermissionLegend() {
   );
 }
 
-export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPermissionsPanelProps) {
+function PanelFrame({
+  inline,
+  open,
+  onOpenChange,
+  children,
+}: Pick<ToolPermissionsPanelProps, 'inline' | 'open' | 'onOpenChange'> & {
+  children: React.ReactNode;
+}) {
+  if (inline) return <>{children}</>;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {children}
+    </Dialog>
+  );
+}
+
+function PanelSurface({
+  inline,
+  connector,
+  children,
+}: {
+  inline?: boolean;
+  connector: ConnectorInfo;
+  children: React.ReactNode;
+}) {
+  if (inline) return <>{children}</>;
+  return (
+    <DialogContent className="border-border bg-popover sm:max-w-lg">
+      <DialogHeader>
+        <div className="flex items-center gap-3">
+          <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-lg" />
+          <div>
+            <DialogTitle className="text-base font-semibold text-foreground">
+              {connector.name} - {TITLE_SUFFIX}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {PANEL_DESCRIPTION}
+            </DialogDescription>
+          </div>
+        </div>
+      </DialogHeader>
+      {children}
+    </DialogContent>
+  );
+}
+
+export function ToolPermissionsPanel({
+  connector,
+  open,
+  onOpenChange,
+  inline,
+  onReconnect,
+  grantRevision,
+}: ToolPermissionsPanelProps) {
   const resetConnectorPermissions = useToolPermissionsStore((s) => s.resetConnectorPermissions);
   const { confirm, dialog } = useConfirmAction();
   const { catalog, loading, error, retry } = useConnectorCapabilities(
     connector?.id ?? null,
     open && connector !== null,
+    grantRevision,
   );
   const permissionConnectorId = catalog?.connectorId ?? connector?.id ?? '';
   const saveError = useToolPermissionsStore((s) => s.saveError[permissionConnectorId] ?? null);
+  const runnableTools =
+    catalog?.tools.filter((tool) => connectorToolAvailability(tool) === 'available') ?? [];
+  const tools: readonly string[] = connector
+    ? catalog
+      ? runnableTools.map((tool) => tool.name)
+      : getDeclaredConnectorActions(connector.id)
+    : [];
+  const unsavedLevels = useUnsavedLevels(
+    permissionConnectorId,
+    tools,
+    open && connector !== null && !loading,
+  );
+  const unsavedFor = (toolName: string): PermissionLevel =>
+    unsavedConnectorToolLevel(unsavedLevels, permissionConnectorId, toolName);
 
   if (!connector) return null;
 
-  const tools: readonly string[] =
-    catalog?.tools.map((tool) => tool.name) ?? getDeclaredConnectorActions(connector.id);
   const criticalTools: ReadonlySet<string> = new Set(
-    catalog?.tools.filter((tool) => tool.riskTier === 'critical').map((tool) => tool.name) ?? [],
+    runnableTools.filter((tool) => tool.riskTier === 'critical').map((tool) => tool.name),
   );
   const categories: readonly ToolCategory[] = catalog
     ? [
         {
           id: 'read_only' as const,
           label: READ_ONLY_CATEGORY,
-          tools: catalog.tools.filter((tool) => tool.readOnly).map((tool) => tool.name),
+          tools: runnableTools.filter((tool) => tool.readOnly).map((tool) => tool.name),
         },
         {
           id: 'write' as const,
           label: WRITE_CATEGORY,
-          tools: catalog.tools.filter((tool) => !tool.readOnly).map((tool) => tool.name),
+          tools: runnableTools.filter((tool) => !tool.readOnly).map((tool) => tool.name),
         },
       ].filter((category) => category.tools.length > 0)
     : [];
+  const withheld = catalog !== null && hasWithheldTools(catalog.tools);
   const discovering = loading && tools.length === 0;
   const discoveryFailed = error !== null && tools.length === 0;
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="border-border bg-popover sm:max-w-lg">
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-              <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-lg" />
-              <div>
-                <DialogTitle className="text-base font-semibold text-foreground">
-                  {connector.name} - {TITLE_SUFFIX}
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
-                  {PANEL_DESCRIPTION}
-                </DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
-
+      <PanelFrame inline={inline} open={open} onOpenChange={onOpenChange}>
+        <PanelSurface inline={inline} connector={connector}>
           <div className="space-y-3">
             <PermissionLegend />
 
@@ -324,7 +418,7 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
                 </button>
               </div>
             ) : tools.length > 0 ? (
-              <div className="max-h-80 space-y-1.5 overflow-y-auto pe-0.5">
+              <div className={cn('space-y-1.5 pe-0.5', !inline && 'max-h-80 overflow-y-auto')}>
                 {error ? (
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                     <span>{DISCOVERY_DEGRADED_COPY}</span>
@@ -344,6 +438,7 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
                           connectorId={permissionConnectorId}
                           category={category}
                           criticalTools={criticalTools}
+                          unsavedFor={unsavedFor}
                         />
                         {category.tools.map((toolName) => (
                           <ToolRow
@@ -351,6 +446,7 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
                             connectorId={permissionConnectorId}
                             toolName={toolName}
                             critical={criticalTools.has(toolName)}
+                            unsaved={unsavedFor(toolName)}
                             category={category.id}
                           />
                         ))}
@@ -362,16 +458,25 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
                         connectorId={permissionConnectorId}
                         toolName={toolName}
                         critical={criticalTools.has(toolName)}
+                        unsaved={unsavedFor(toolName)}
                       />
                     ))}
               </div>
-            ) : (
+            ) : withheld ? null : (
               <div className="rounded-lg border border-border bg-muted/50 px-4 py-6">
                 <p className="text-xs text-muted-foreground">
                   {describeConnectorActions(connector.id)}
                 </p>
               </div>
             )}
+
+            {catalog && !discovering && !discoveryFailed ? (
+              <WithheldConnectorTools
+                connectorName={connector.name}
+                tools={catalog.tools}
+                onReconnect={onReconnect}
+              />
+            ) : null}
 
             <div className="border-t border-border pt-3">
               <ConnectorCallLog connectorId={permissionConnectorId} />
@@ -396,8 +501,8 @@ export function ToolPermissionsPanel({ connector, open, onOpenChange }: ToolPerm
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </PanelSurface>
+      </PanelFrame>
       {dialog}
     </>
   );

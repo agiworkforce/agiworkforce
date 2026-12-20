@@ -38,7 +38,12 @@ vi.mock('@/lib/github-app', async (importOriginal) => {
   };
 });
 
-import { GitHubAuthorizationRevokedError } from '@/lib/github-app';
+import {
+  GitHubAuthorizationRevokedError,
+  GitHubInstallationNotLinkedError,
+  GitHubTemporarilyUnavailableError,
+} from '@/lib/github-app';
+import { GitHubInstallationAccessError } from '@/lib/github-installation-access';
 import { GET, POST } from './route';
 
 function listRequest(query = 'owner=acme&repo=widgets'): NextRequest {
@@ -121,6 +126,47 @@ describe('GET /api/github/issues', () => {
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'github_reauthorization_required', installUrl: 'https://install' },
     });
+  });
+});
+
+describe('a GitHub token the issues route could not get', () => {
+  it('answers a removed installation with the reconnect reason, not a server error', async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubInstallationAccessError(404, 'token'));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as {
+      error: { message: string; details?: { reason?: string } };
+    };
+    expect(body.error.message).toBe(
+      'The AGI app is no longer installed on GitHub for widgets. Reconnect GitHub to continue.',
+    );
+    expect(body.error.details?.reason).toBe('github_reconnect_required');
+  });
+
+  it('answers a lost link on a comment with the reconnect reason', async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubInstallationNotLinkedError(5));
+
+    const response = await POST(
+      commentRequest({ owner: 'acme', repo: 'widgets', issueNumber: 42, body: 'Looking.' }),
+    );
+
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as { error: { details?: { reason?: string } } };
+    expect(body.error.details?.reason).toBe('github_reconnect_required');
+    expect(mockPostIssueComment).not.toHaveBeenCalled();
+  });
+
+  it('answers a GitHub outage with 503, Retry-After and retry advice', async () => {
+    mockInstallationToken.mockRejectedValue(new GitHubTemporarilyUnavailableError(503));
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).not.toBeNull();
+    const body = (await response.json()) as { error: { message: string } };
+    expect(body.error.message).toBe('GitHub is not answering right now. Try again shortly.');
   });
 });
 

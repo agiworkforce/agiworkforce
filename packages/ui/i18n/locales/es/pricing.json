@@ -135,6 +135,8 @@
   "freeFeature1": "Chat con un modelo que elige AGI o con otro modelo incluido en tu plan",
   "freeFeature2": "No requiere tarjeta de crédito",
   "freeCta": "Empezar gratis",
+  "freeCtaPaid": "Gestionar plan en facturación",
+  "checkoutFailed": "No se pudo iniciar el pago. No se cobró nada. Inténtalo de nuevo en un momento.",
   "basicTierBody": "El plan inicial de pago en la nube para trabajo ligero habitual en Web, Mobile y Desktop.",
   "basicFeature2": "Enrutamiento de modelos multi-proveedor",
   "basicFeature3": "Soporte estándar",
@@ -276,5 +278,14 @@
   "faqSeatsQuestion": "¿Cómo funcionan los puestos de {{team}}?",
   "faqSeatsAnswer": "Un plan {{team}} requiere al menos {{seats}} puestos. Un mismo equipo puede combinar puestos Standard y Premium, y un propietario o administrador asigna el puesto de cada miembro.",
   "faqTrainingQuestion": "¿Entrenan sus modelos con mi contenido?",
-  "faqTrainingAnswer": "No. AGI no entrena sus modelos con tu contenido. El proveedor de cada modelo sigue sus propias condiciones; para usar solo proveedores que no entrenan con los chats, actívalo en Configuración, Privacidad."
+  "faqTrainingAnswer": "No. AGI no entrena sus modelos con tu contenido. El proveedor de cada modelo sigue sus propias condiciones; para usar solo proveedores que no entrenan con los chats, actívalo en Configuración, Privacidad.",
+  "cardFreeMemory": "Memoria que se mantiene entre tus chats",
+  "cardFreeVoice": "Conversaciones de voz",
+  "cardFreeSkillsAndFiles": "Skills y archivos de Word, Excel, PowerPoint, PDF y texto",
+  "cardFreeConnectors": "Conectores para las apps disponibles ahora",
+  "cardFreeSandbox": "Código que se ejecuta en un sandbox",
+  "compareRowOfficeFiles": "Archivos de Word, Excel, PowerPoint, PDF y texto",
+  "compareRowVoice": "Conversaciones de voz",
+  "compareVoiceMinutes": "{{minutes}} min al mes",
+  "compareConnectorsSomeApps": "Para las apps disponibles ahora"
 }

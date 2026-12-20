@@ -237,7 +237,7 @@ describe('password editor admission and lifetime', () => {
     submit();
     await waitFor(() => expect(fixture.success).toHaveBeenCalledOnce());
     expect(screen.getByPlaceholderText('Enter current password')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Change Password' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change password' })).toBeInTheDocument();
     fill('Replacement2!');
     submit();
     await waitFor(() => expect(fixture.success).toHaveBeenCalledTimes(2));
@@ -528,7 +528,7 @@ describe('password editor admission and lifetime', () => {
       old.resolve(json(receipt));
     });
     expect(newInput()).toHaveValue('Replacement2!');
-    expect(screen.getByRole('button', { name: 'Change Password' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Change password' })).toBeDisabled();
     expect(fixture.success).not.toHaveBeenCalled();
     await act(async () => {
       fresh.resolve(json(receipt));
@@ -672,7 +672,7 @@ describe('password editor results and proof ownership', () => {
     fireEvent.blur(screen.getByPlaceholderText('Enter current password'));
     fireEvent.blur(newInput());
     fireEvent.blur(screen.getByPlaceholderText('Confirm new password'));
-    const save = screen.getByRole('button', { name: 'Change Password' });
+    const save = screen.getByRole('button', { name: 'Change password' });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     const dialog = await screen.findByRole('dialog', { name: 'Confirm it is you' });
@@ -680,7 +680,7 @@ describe('password editor results and proof ownership', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(newInput()).toHaveValue('Submitted1!');
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Change Password' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Change password' })).toBeEnabled(),
     );
     expect(screen.queryByText(/could not confirm/)).toBeNull();
     expect(fixture.success).not.toHaveBeenCalled();

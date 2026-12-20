@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill.test.ts`: Pick handling in the request processor.
 - `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts`: Implicit offer rules.
-- `apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.test.ts`: Index order, byte stability and budget; which skills a text-files-only plan is offered.
+- `apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.test.ts`: Index order, byte stability and budget.
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.skill.test.ts`: Skill tool execution in the tool loop.
 - `packages/tools/skills/src/__tests__/relevance.test.ts`: Relevance scoring.
 - `packages/tools/skills/src/__tests__/tool.test.ts`: Skill tool actions and requirement checks.

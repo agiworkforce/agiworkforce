@@ -26,6 +26,14 @@ import { translatePlural } from '@/src/i18n/plural';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 type ReflectRecapOngoingWork = NonNullable<ReflectRecap['ongoingWork']>[number];
+type ReflectInsightDimension = ReflectRecap['insights'][number]['dimension'];
+
+const INSIGHT_DIMENSION_LABELS: Record<ReflectInsightDimension, string> = {
+  delegation: 'Delegation',
+  description: 'Description',
+  discernment: 'Discernment',
+  diligence: 'Diligence',
+};
 
 type LoadState =
   | { kind: 'loading' }
@@ -320,8 +328,6 @@ export default function ReflectScreen() {
                   style={{
                     fontSize: typeScale.caption,
                     fontWeight: '600',
-                    letterSpacing: 0.6,
-                    textTransform: 'uppercase',
                     color: c.textMuted,
                   }}
                 >
@@ -557,12 +563,10 @@ export default function ReflectScreen() {
                         style={{
                           fontSize: typeScale.caption,
                           fontWeight: '600',
-                          letterSpacing: 0.6,
-                          textTransform: 'uppercase',
                           color: c.textMuted,
                         }}
                       >
-                        {insight.dimension}
+                        {INSIGHT_DIMENSION_LABELS[insight.dimension]}
                       </Text>
                       <Text
                         style={{

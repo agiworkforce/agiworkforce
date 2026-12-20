@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F056-02 Calendar (search, free/busy, create, edit, invitations)
 
-Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. Calendar is not released, so no app can use it until it is.
+Lets the assistant search calendar events, find open time, and create, edit, cancel or answer events on a connected Google Calendar (Outlook can list and create only). All calls currently ask for approval, reads included. google-calendar is in the selective release list, so the release gate no longer refuses it; Outlook is not released. Whether production has the Google Calendar sign-in client configured was not read, and no run that calls a calendar tool has been recorded.
 
 Area: [56. Concrete integration families](README.md). Requirement items: [S56.07](../../10-requirements/capabilities/056-concrete-integration-families.md#s5607), [S56.08](../../10-requirements/capabilities/056-concrete-integration-families.md#s5608), [S56.09](../../10-requirements/capabilities/056-concrete-integration-families.md#s5609), [S56.10](../../10-requirements/capabilities/056-concrete-integration-families.md#s5610), [S56.11](../../10-requirements/capabilities/056-concrete-integration-families.md#s5611).
 
@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Scheduling is a core assistant job and both leaders connect to Google Calendar. [doc: docs/runbooks/connector-oauth-apps.md]
 
-**Who uses it.** Paid-plan users who connect a calendar on the web app and ask about schedules in chat on any app.
+**Who uses it.** Cloud-plan users, Free included, who connect a calendar on the web app and ask about schedules in chat on any app.
 
 **Problems it solves**
 
@@ -70,8 +70,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed in, paid plan, Cloud mode. [code] (billing-catalog.ts:332-351; apps/cli/src/claude_parity.rs:2772-2779)
-- google-calendar released and configured (not true today). [code] (connector-release.ts:14-30)
+- Signed in, a cloud plan (Free included), Cloud mode. [code] (billing-catalog.ts:315-324, 351; apps/cli/src/claude_parity.rs:2786-2795, availability())
+- google-calendar released (it is in the selective release list) and its sign-in client configured in production (not read). [code] (connector-release.ts:16-34)
 - Connected Google account with calendar.readonly and calendar.events. [code] (connector-scopes.ts:42-45)
 
 **Screens and controls**
@@ -118,13 +118,13 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- google-calendar and outlook are not in the released list; connect and execution are refused on every app. [code] (connector-release.ts:14-30; user-connector-tools.ts:2766-2768)
+- outlook is not in the released list, so connecting it and running its calendar tools are refused on every app; google-calendar is in that list and passes the release gate. [code] (connector-release.ts:16-34; user-connector-tools.ts:2771-2773)
 - Needs descriptor and client pair for google-calendar. [doc: docs/runbooks/connector-oauth-apps.md]
 
 **Not available**
 
-- Local and own-key modes. [code] (apps/cli/src/claude_parity.rs:2775-2779)
-- Free plan. [code] (billing-catalog.ts:332-351)
+- Local and own-key modes. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability())
+- Own-key and local-only plans. [code] (billing-catalog.ts:315-324, 351)
 - Brief says CLI 'invitations missing' and VS Code 'create/edit missing'; the code shows no per-app calendar tools, so those splits are unverified. [inferred]
 
 ## 4. Required behaviour
@@ -141,7 +141,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With calendar released and connected, 'what is free Thursday afternoon' returns open slots matching the real calendar.
+1. With Google Calendar connected, 'what is free Thursday afternoon' returns open slots matching the real calendar.
 2. Creating an event shows an approval prompt with title, time and attendees; Deny creates nothing.
 3. Editing or cancelling an event also asks and changes only the named event.
 4. Responding to an invite asks and updates the real invite.
@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | config | Directory entry | `apps/web/lib/connectors/directory/sources/first-party.json` | Calendar MCP url and nine tool names. |
 | config | Scope ceiling | `packages/contracts/cloud-contracts/src/connector-scopes.ts` | Calendar scopes admitted; full calendar scope forbidden. |
-| config | Release gate | `packages/contracts/types/src/connector-release.ts` | Calendar not released. |
+| config | Release gate | `packages/contracts/types/src/connector-release.ts` | google-calendar is in the selective release list; outlook is not. |
 | config | Catalog | `apps/web/lib/connectors/catalog.ts` | google-calendar and outlook records with personal source 'calendar'. |
 | service | Tool catalog builder | `apps/web/lib/user-connector-tools.ts` | Dials Google Calendar MCP server with the user's token and builds tool defs. |
 | config | Tool metadata | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | No google-calendar entry; Outlook entries present; phone calendar tools declared. |
@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 | service | Google data rules | `apps/web/lib/connectors/google-user-data.ts` | Calendar listed as Google user data connector. |
 | service | Phone device steps | `apps/mobile/src/features/integrations/services/phoneDeviceSteps.ts` | Phone calendar read, availability and create on the device (separate source). |
 | endpoint | Calendar webhook | `apps/web/app/api/webhooks/google-calendar` | Inbound calendar trigger events for routines. |
-| screen | Mobile Connectors | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Mobile list and release label. |
+| screen | Mobile Connectors | `apps/mobile/src/features/settings/cloud-connectors/index.tsx` | Mobile list; shows a connector only when it is released or already connected, with no release label. |
 | command | CLI connectors | `apps/cli/src/cloud/connectors.rs` | List, disconnect, reconnect notice. |
 | component | VS Code connectors tree | `apps/extension-vscode/src/features/connectors/connectorsTree.ts` | Account connector list. |
 | component | Chrome side panel | `apps/extension/src/side_panel.ts` | Connectors menu item and lock. |
@@ -185,7 +185,7 @@ From reading the code. Not a test result.
 | Server checks release, plan, kill switch. | our servers | connector-capability.ts:44-67 |
 | Server connects to Google's hosted calendar server with the user's token and lists tools, withheld on turns that may train. | our servers | user-connector-tools.ts:2536-2565 |
 | Gate asks because the tools are undeclared; the app shows the approval prompt. | device and our servers | tool-metadata.ts:876-883; tool-call-gate.ts:62-130 |
-| After approval the call runs on Google's server and the answer returns through our server to the model and device. | outside service | user-connector-tools.ts:2766-2830 |
+| After approval the call runs on Google's server and the answer returns through our server to the model and device. | outside service | user-connector-tools.ts:2768-2820 (guarded, in makeUserConnectorExecutor) |
 
 **Data**
 
@@ -203,18 +203,18 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in AGI account. |
 | Permissions | calendar.readonly, calendar.calendarlist.readonly, calendar.events (Outlook: Calendars.Read, Calendars.ReadWrite). [code] (connector-scopes.ts:42-45, 63-67) |
-| Subscription | Paid plans only (basic and above). [code] (billing-catalog.ts:332-351) |
+| Subscription | Every cloud plan, Free included; not own-key or local-only. [code] (billing-catalog.ts:315-324, 351) |
 | Limits and metering | none found in the code beyond the connector tool-count ceiling per plan. [code] (user-connector-tools.ts:2441) |
 | Feature flags | coming_soon release state; kill switch canUseConnectors; workspace policy; per-chat off switch. [code] (connector-capability.ts:31-67) |
 | Model compatibility | Tool-capable model; no-training provider for Google data. |
 | Provider restrictions | Google data only to no-training providers. [code] (google-user-data.ts:16-18) |
-| Local mode | Not offered in Local or own-key sessions (CLI text; plan table; mobile Cloud-only screen). The phone's own calendar tools run on the phone and need calendar permission on the device. [code] (apps/cli/src/claude_parity.rs:2775-2779; phoneDeviceSteps.ts:254-262) |
+| Local mode | Not offered in Local or own-key sessions (CLI text; plan table; mobile Cloud-only screen). The phone's own calendar tools run on the phone and need calendar permission on the device. [code] (apps/cli/src/claude_parity.rs:2789-2792, availability(); phoneDeviceSteps.ts:254-262) |
 
 ## 8. States and edge cases
 
 | State | Behaviour | Source |
 |---|---|---|
-| Not released | 'Connectors are coming soon.' on execution; 'Coming soon' label on mobile and Chrome. | user-connector-tools.ts:2766-2768; index.tsx:156-166 |
+| Not released (Outlook calendar) | Outlook calendar calls return 'Connectors are coming soon.'; the web card shows 'Coming soon'; mobile does not list an unreleased connector unless the person already holds a connection to it, which then shows as a connected row with its connection status and no 'Coming soon' label. | user-connector-tools.ts:2771-2773; apps/web/features/connectors/lib/connector-release-lock.ts:23-28; apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 802-810 |
 | Not connected | Calendar tools are not offered. | user-connector-tools.ts:2536-2540 |
 | Grant needs reauthorization | A reconnect tool is offered in place of the real tools. | user-connector-tools.ts:2551-2556 |
 | Approval refused | Step shows declined; nothing changes. | connector-step-sentence.ts:100-107 |
@@ -253,8 +253,8 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Ask for a calendar search.
   - Expected: Records whether a prompt appears; the current code predicts it asks.
 - **Unreleased state**
-  1. Open Connectors on mobile and Chrome.
-  - Expected: Calendar shows 'Coming soon'.
+  1. Without an Outlook connection, open Connectors on web and on mobile.
+  - Expected: On web the Outlook card shows a greyed icon and, where the add control would be, a disabled lock button reading 'Coming soon', while Google Calendar keeps its add control; on mobile Outlook is not listed.
 
 **Where to look when it fails**
 
@@ -273,11 +273,11 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Calendar is not released.** Affects: All apps. Evidence: connector-release.ts:14-30. Work needed: Owner release decision after verification.
+- **Outlook calendar is not released (google-calendar is in the selective release list).** Affects: All apps. Evidence: connector-release.ts:16-34. Work needed: Owner release decision for outlook after verification.
 - **Calendar read tools ask for approval because no metadata is declared.** Affects: All apps. Evidence: tool-metadata.ts:863-883. Work needed: Declare reads and writes for each Google Calendar tool and add tests.
 - **No evidence the Google Calendar OAuth client and descriptor exist in production.** Affects: All. Evidence: docs/runbooks/connector-oauth-apps.md. Work needed: Owner setup.
 - **Outlook lacks free/busy, edit, cancel and invitation responses.** Affects: Outlook users. Evidence: catalog.ts:179-181. Work needed: Extend the adapter.
-- **Brief per-app statuses (cli done, vscode missing) cannot be reproduced from code.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2772-2774. Work needed: Re-audit.
+- **Brief per-app statuses (cli done, vscode missing) cannot be reproduced from code.** Affects: CLI, VS Code. Evidence: claude_parity.rs:2788, availability(). Work needed: Re-audit.
 - **No recorded live run of any calendar journey.** Affects: All. Evidence: none found. Work needed: Record a run on a review build.
 
 **Depends on**

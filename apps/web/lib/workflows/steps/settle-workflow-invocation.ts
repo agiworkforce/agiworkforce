@@ -28,6 +28,7 @@ import {
   type PersistedTurnStreamError,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
+import { unfinishedStepCopy } from '@/app/api/llm/v1/chat/completions/lib/upstream-error-copy';
 import {
   buildPersistedTurnResearch,
   type PersistedTurnResearch,
@@ -87,16 +88,23 @@ export function terminalState(outcome: WorkflowTerminalOutcome): AgentTaskState 
 export const PARTIAL_COMPLETION_HEADING = 'Some steps of this run did not finish:';
 
 /**
- * The per-step reasons the durable receipts already hold. Without this the user
- * is told the run ended and never which parts of it did not.
+ * What did not land, in the product's words. The receipts' own reasons are a
+ * provider's or a tool's text and stay there for staff; a provider attempt the
+ * loop retried or rotated past is not a step that failed and never gets here.
  */
 function partialCompletionNote(failures: readonly CloudAgentOperationOutcome[]): string {
-  const reasons = failures
-    .map((failure) => failure.reason)
-    .filter((reason): reason is string => Boolean(reason));
-  if (reasons.length === 0) return '';
-  const unique = [...new Set(reasons)];
-  return `\n\n${PARTIAL_COMPLETION_HEADING}\n${unique.map((reason) => `- ${reason}`).join('\n')}`;
+  const lines = [
+    ...new Set(
+      failures.map((failure) =>
+        unfinishedStepCopy({
+          kind: failure.operationKind,
+          confirmed: failure.status !== 'outcome_unknown',
+        }),
+      ),
+    ),
+  ];
+  if (lines.length === 0) return '';
+  return `\n\n${PARTIAL_COMPLETION_HEADING}\n${lines.map((line) => `- ${line}`).join('\n')}`;
 }
 
 const FINISH_REASON_BY_STOP_REASON: Readonly<Partial<Record<AgentEventStopReason, string>>> = {

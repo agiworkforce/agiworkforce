@@ -84,3 +84,52 @@ describe('ArtifactPreview live runtime', () => {
     expect(mocks.useLiveArtifactRuntime).toHaveBeenCalledWith(null);
   });
 });
+
+describe('sharing an artifact that uses connected apps', () => {
+  const PUBLISHED = 'https://app.example.test/a/abcdefghijklmnopqrstuv';
+  const BINDING = { artifactId: HTML.id, connectors: ['gmail'], aiAllowed: false };
+
+  function audienceSelect(): HTMLSelectElement {
+    return screen.getByLabelText('Who can open this') as HTMLSelectElement;
+  }
+
+  function publicOption(): HTMLOptionElement {
+    return [...audienceSelect().options].find((option) => option.value === 'public')!;
+  }
+
+  it('does not offer a public link the server would refuse, and says why', async () => {
+    mocks.useLiveArtifactRuntime.mockReturnValue({ ...runtime(mocks.host), binding: BINDING });
+    render(
+      <ArtifactPreview
+        artifact={HTML}
+        variant="panel"
+        liveRuntime
+        publishedLink={PUBLISHED}
+        artifactAudience={{ current: 'invited', memberCount: null, onChange: vi.fn() }}
+      />,
+    );
+
+    await screen.findByTestId('sandboxed-frame');
+    expect(publicOption().disabled).toBe(true);
+    expect(screen.getByTestId('artifact-audience-connector-note').textContent).toContain(
+      'uses connected apps',
+    );
+  });
+
+  it('still offers a public link for an artifact with no connected apps', async () => {
+    mocks.useLiveArtifactRuntime.mockReturnValue(runtime(mocks.host));
+    render(
+      <ArtifactPreview
+        artifact={HTML}
+        variant="panel"
+        liveRuntime
+        publishedLink={PUBLISHED}
+        artifactAudience={{ current: 'invited', memberCount: null, onChange: vi.fn() }}
+      />,
+    );
+
+    await screen.findByTestId('sandboxed-frame');
+    expect(publicOption().disabled).toBe(false);
+    expect(screen.queryByTestId('artifact-audience-connector-note')).toBeNull();
+  });
+});

@@ -190,9 +190,76 @@ describe('exchangeAuthorizationCode', () => {
       }),
     ).rejects.toThrow(/unexpected shape/i);
   });
+
+  // Recorded shape of a refused exchange at slack.com/api/oauth.v2.user.access:
+  // HTTP 200 with `ok: false` (https://docs.slack.dev/reference/methods/oauth.v2.user.access).
+  it('reads a refusal reported as HTTP 200 with ok false as an OAuth error', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'bad_redirect_uri' }));
+
+    const error = await exchangeAuthorizationCode({
+      provider: PROVIDER,
+      code: 'auth-code',
+      codeVerifier: 'v',
+      redirectUri: 'https://app.example.com/api/connectors/oauth/callback',
+      requestedScopes: [],
+      resource: 'https://mcp.example.com/mcp',
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ConnectorOAuthTokenError);
+    const tokenError = error as ConnectorOAuthTokenError;
+    expect(tokenError.status).toBe(400);
+    expect(tokenError.oauthError).toBe('bad_redirect_uri');
+    expect(tokenError.isInvalidGrant).toBe(false);
+    expect(tokenError.message).not.toContain('auth-code');
+  });
+
+  it('accepts the recorded Slack user-token success shape', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        ok: true,
+        access_token: 'xoxp-access-value',
+        token_type: 'Bearer',
+        scope: 'search:read.public,chat:write',
+        user_id: 'U12345',
+        app_id: 'A12345',
+        team: { id: 'T012345', name: 'Example Workspace' },
+        enterprise: null,
+        is_enterprise_install: false,
+      }),
+    );
+
+    const result = await exchangeAuthorizationCode({
+      provider: PROVIDER,
+      code: 'auth-code',
+      codeVerifier: 'v',
+      redirectUri: 'https://app.example.com/api/connectors/oauth/callback',
+      requestedScopes: ['search:read.public', 'chat:write'],
+      resource: 'https://mcp.example.com/mcp',
+    });
+
+    expect(result.accessToken).toBe('xoxp-access-value');
+    expect(result.grantedScopes).toEqual(['search:read.public', 'chat:write']);
+  });
 });
 
 describe('refreshAccessToken', () => {
+  it.each(['invalid_refresh_token', 'token_revoked', 'token_expired', 'invalid_code'])(
+    'treats a Slack %s refusal as an invalid grant so the account asks to reconnect',
+    async (code) => {
+      fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: code }));
+
+      const error = await refreshAccessToken({
+        provider: PROVIDER,
+        refreshToken: 'refresh-value',
+        tokenEndpoint: 'https://auth.example.com/token',
+        grantedScopes: [],
+        resource: 'https://mcp.example.com/mcp',
+      }).catch((e: unknown) => e as ConnectorOAuthTokenError);
+
+      expect((error as ConnectorOAuthTokenError).isInvalidGrant).toBe(true);
+    },
+  );
+
   it('posts the refresh grant to the endpoint recorded on the grant', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ access_token: 'fresh' }));
 

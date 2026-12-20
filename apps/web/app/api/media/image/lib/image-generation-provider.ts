@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import {
   MANAGED_MEDIA_MAX_IMAGES,
+  ManagedMediaImageAspectRatioSchema,
   supportsManagedMediaImageEdit,
   type ManagedMediaImageAspectRatio,
   type ManagedMediaImageOperation,
@@ -11,6 +12,7 @@ import {
 import { getOptionalEnv, requireEnv } from '@shared/utils/env';
 import {
   chargeMicrousdForProviderCost,
+  getImageAspectRatiosForModel,
   getModelMetadataById,
   getModelsForProvider,
   getProviderDefaultModelId,
@@ -225,30 +227,20 @@ export function describeImageFailureFromProviderMessage(
   return null;
 }
 
-export const IMAGE_ASPECT_RATIOS_BY_API: Record<
-  ImageApi,
-  ReadonlySet<ManagedMediaImageAspectRatio>
-> = {
-  gemini: new Set([
-    '1:1',
-    '1:4',
-    '1:8',
-    '2:3',
-    '3:2',
-    '3:4',
-    '4:1',
-    '4:3',
-    '4:5',
-    '5:4',
-    '8:1',
-    '9:16',
-    '16:9',
-    '21:9',
-  ]),
-  imagen: new Set(['1:1', '3:4', '4:3', '9:16', '16:9']),
-  openai: new Set(['1:1', '2:3', '3:2']),
-  stability: new Set(['1:1', '2:3', '3:2', '4:5', '5:4', '9:16', '16:9', '21:9', '9:21']),
-};
+/**
+ * The shapes the route takes for one image model, read from the model catalog the picker
+ * also reads, so the server accepts exactly what the picker offers for that model.
+ */
+export function imageAspectRatiosForModel(
+  model: Pick<ModelMetadata, 'imageApi' | 'imageAspectRatios'>,
+): ReadonlySet<ManagedMediaImageAspectRatio> {
+  return new Set(
+    getImageAspectRatiosForModel(model).flatMap((ratio) => {
+      const parsed = ManagedMediaImageAspectRatioSchema.safeParse(ratio);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  );
+}
 
 export function maxImagesPerRequest(imageApi: ImageApi): number {
   return imageApi === 'gemini' ? 1 : MANAGED_MEDIA_MAX_IMAGES;
@@ -301,7 +293,7 @@ export function aspectRatioFromPrompt(
   model: ExecutableImageModel,
   prompt: string,
 ): ManagedMediaImageAspectRatio | undefined {
-  const supported = IMAGE_ASPECT_RATIOS_BY_API[model.imageApi];
+  const supported = imageAspectRatiosForModel(model);
   const ratio = EXPLICIT_RATIO.exec(prompt);
   if (ratio) {
     const named = `${ratio[1]}:${ratio[2]}` as ManagedMediaImageAspectRatio;
@@ -338,9 +330,7 @@ export function resolveProviderImageAspectRatio(
     if (!sizeWasSent && modelOffersAutoSize(model)) return 'auto';
     return legacyAspectRatioForSize(legacySize, model.imageApi);
   }
-  return IMAGE_ASPECT_RATIOS_BY_API[model.imageApi].has(explicitAspectRatio)
-    ? explicitAspectRatio
-    : null;
+  return imageAspectRatiosForModel(model).has(explicitAspectRatio) ? explicitAspectRatio : null;
 }
 
 function openAIImageSizeForAspectRatio(aspectRatio: ImageAspectChoice): string {

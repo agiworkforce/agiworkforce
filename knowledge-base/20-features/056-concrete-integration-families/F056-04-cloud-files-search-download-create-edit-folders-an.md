@@ -41,7 +41,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** The leaders let the assistant find and read the user's Drive files. [doc: docs/runbooks/connector-oauth-apps.md]
 
-**Who uses it.** Paid-plan users with files in a cloud drive.
+**Who uses it.** Cloud-plan users, Free included, with files in a cloud drive.
 
 **Problems it solves**
 
@@ -68,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Signed-in, paid plan, Cloud mode.
+- Signed-in, a cloud plan (Free included), Cloud mode.
 - google-drive released (not today), descriptor and client pair added by the operator. [doc: docs/runbooks/connector-oauth-apps.md]
 - Scopes drive.file, drive.readonly (drive.metadata.readonly allowed for older grants). [code] (connector-scopes.ts:46-49)
 
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Local and own-key modes; free plan. [code] (claude_parity.rs:2775-2779; billing-catalog.ts:332-351)
+- Local and own-key modes. [code] (claude_parity.rs:2789-2792, availability(); billing-catalog.ts:315-324, 351)
 
 ## 4. Required behaviour
 
@@ -198,12 +198,12 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Signed-in account. |
 | Permissions | drive.file, drive.readonly, drive.metadata.readonly. [code] (connector-scopes.ts:46-49) |
-| Subscription | Paid plans; artifact connectors need pro or higher. [code] (billing-catalog.ts:351, 361) |
+| Subscription | Every cloud plan, Free included; artifact connectors need Premium or higher. [code] (billing-catalog.ts:351, 361) |
 | Limits and metering | OneDrive read limit 10 MB; artifact cloud save size limit ARTIFACT_CLOUD_SAVE_MAX_BYTES. [code] (app/api/artifacts/save-to-drive/route.ts:51; doc: docs/development/connectors-setup.md) |
 | Feature flags | Release state, kill switch, workspace policy, per-chat switch. |
 | Model compatibility | Tool support; no-training provider. |
 | Provider restrictions | Google data only to no-training providers. |
-| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2775-2779) |
+| Local mode | Not offered in Local or own-key sessions. [code] (claude_parity.rs:2789-2792, availability()) |
 
 ## 8. States and edge cases
 

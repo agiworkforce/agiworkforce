@@ -172,6 +172,8 @@ export function buildSurfaces() {
         ...htmlScriptEntries(absolute('apps/extension/src/side_panel.html')),
         ...htmlScriptEntries(absolute('apps/extension/src/options.html')),
         ...htmlScriptEntries(absolute('apps/extension/src/welcome.html')),
+        // The install-time pop-up, set as the toolbar pop-up by the worker (installOffer.ts).
+        ...htmlScriptEntries(absolute('apps/extension/src/first_run.html')),
       ]),
       productRoots: ['apps/extension/src'],
       aliases: { ...workspaceAliases },

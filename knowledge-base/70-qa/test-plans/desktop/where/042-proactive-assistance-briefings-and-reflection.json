@@ -101,7 +101,7 @@
    "Click \"Save changes\".",
    "Check the saved times stay after reload. Whether proactive notifications are held during those hours needs a phone or push check and was not verified in the code."
   ],
-  "where": "Settings > Time and focus > Quiet hours"
+  "where": "Settings > Wellbeing > Time and focus > Quiet hours"
  },
  "S42.17": {
   "labels": [
@@ -149,7 +149,7 @@
    "Change the range in the \"Reflect range\" dropdown, for example \"Past 30 days\" to \"Past 3 months\".",
    "Check the recap updates for that range. Compare with Expected."
   ],
-  "where": "Settings > Reflect"
+  "where": "Settings > Wellbeing > Reflect"
  },
  "S42.21": {
   "labels": [
@@ -171,7 +171,7 @@
    "Look at the recap and activity chart, which should cover the last 365 days.",
    "Compare with Expected: a recap of the past year."
   ],
-  "where": "Settings > Reflect > range \"Past year\""
+  "where": "Settings > Wellbeing > Reflect > range \"Past year\""
  },
  "S42.22": {
   "labels": [
@@ -193,7 +193,7 @@
    "Click \"Save changes\", then keep using the app until the interval has passed.",
    "Look for a break reminder to appear in the app. Compare with Expected. The exact reminder wording was not confirmed."
   ],
-  "where": "Settings > Time and focus > Break reminder"
+  "where": "Settings > Wellbeing > Time and focus > Break reminder"
  },
  "S42.23": {
   "labels": [
@@ -219,7 +219,7 @@
    "Change a value, then click \"Save changes\".",
    "Close and reopen Settings and check the values stayed. Compare with Expected."
   ],
-  "where": "Settings > Time and focus"
+  "where": "Settings > Wellbeing > Time and focus"
  },
  "S42.25": {
   "labels": [

@@ -161,18 +161,14 @@ export function CommandPalette() {
       aria-label="Command palette"
     >
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={close}
-        aria-hidden="true"
-      />
+      <div className="absolute inset-0 bg-[var(--scrim)]" onClick={close} aria-hidden="true" />
 
       {/* Command box */}
       <div
         className={cn(
           'relative z-[var(--z-control)] w-full max-w-lg overflow-hidden rounded-xl',
           'bg-[var(--chat-surface-base)] border border-[var(--chat-border)]',
-          'shadow-xl',
+          'shadow-e4',
         )}
         onClick={(e) => e.stopPropagation()}
       >

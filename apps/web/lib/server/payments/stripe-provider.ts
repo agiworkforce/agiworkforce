@@ -22,6 +22,7 @@ import {
   isStripeSubscriptionId,
 } from '@/lib/server/stripe-resource-ids';
 import { getSubscriptionPeriod } from '@/lib/stripe-types';
+import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
 
 import type {
   ChargeRefundInput,
@@ -37,6 +38,7 @@ import type {
   NormalizedPayment,
   NormalizedPaymentStatus,
   NormalizedPurchase,
+  NormalizedRefund,
   NormalizedSubscription,
   NormalizedSubscriptionPayment,
   NormalizedWithdrawalConsent,
@@ -103,7 +105,7 @@ export function normalizeStripeSubscription(
     period: period ? normalizeProviderPeriod(period.start, period.end) : null,
     interval: normalizeInterval(price?.recurring?.interval, price?.recurring?.interval_count),
     quantity: normalizeProviderQuantity(item?.quantity),
-    cancelAtPeriodEnd: subscription.cancel_at_period_end === true,
+    cancelAtPeriodEnd: storedCancelAtPeriodEnd(subscription, period?.end),
     endedAt: normalizeProviderTimestamp(subscription.ended_at),
     environment: stripeEnvironment(subscription.livemode),
   };
@@ -619,6 +621,32 @@ export async function findStripeRefundsForRequest(
     else failedAttempts += 1;
   }
   return { active: pending, failedAttempts };
+}
+
+/** One refund as the provider holds it now (for reading back a refund whose webhook is late). */
+export async function retrieveStripeRefund(reference: string): Promise<{
+  refund: NormalizedRefund;
+  chargeReference: string | null;
+  failureReason: string | null;
+  requestId: string | null;
+  metadata: Readonly<Record<string, string>>;
+} | null> {
+  let refund: Stripe.Refund;
+  try {
+    refund = await getStripeClient().refunds.retrieve(reference);
+  } catch (error) {
+    if (isStripeResourceMissing(error)) return null;
+    throw error;
+  }
+  const amount = normalizeMoney(refund.amount, refund.currency);
+  if (!amount) return null;
+  return {
+    refund: { reference: refund.id, status: refund.status ?? null, amount },
+    chargeReference: referenceOf(refund.charge as string | { id?: string } | null),
+    failureReason: refund.failure_reason ?? null,
+    requestId: refund.metadata?.[REFUND_REQUEST_METADATA_KEY] ?? null,
+    metadata: { ...(refund.metadata ?? {}) },
+  };
 }
 
 export async function refundStripeCharge(input: ChargeRefundInput): Promise<ChargeRefundResult> {

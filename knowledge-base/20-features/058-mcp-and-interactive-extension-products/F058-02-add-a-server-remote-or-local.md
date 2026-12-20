@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings modal > Connectors > Add menu 'Add' > 'Add custom connector'; the button is shown only when connectors are released and the plan is not locked (packages/ui/ui/src/settings-modal/SettingsModal.tsx:57,2241; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281). Desktop (public) shows the same hosted screen.
+- Web: Settings modal > Connectors > Add menu 'Add' > 'Add custom connector'; the button is shown only when connectors are released and the plan is not locked (packages/ui/ui/src/settings-modal/SettingsModal.tsx:57,2237-2241; addCustomConnector is set only then, apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316). Desktop (public) shows the same hosted screen.
 - Tauri desktop: Settings > Connectors: cloud adapter exposes addCustomConnector (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:973), and ConnectorGallery has a dialog titled 'Add custom connector' that saves a local server (apps/desktop/src/features/connectors/CustomRemoteMcpConnectorDialog.tsx:187).
 - Mobile: Settings > Connectors > button 'Add custom MCP' (accessibility label 'Add custom MCP connector'); sheet 'Add custom MCP connector' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:981-1000; apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx:161).
 - CLI: agi mcp add <name> (--command ... | --url ...), or in a session /mcp add <name> <url> (apps/cli/src/lib.rs:2128-2156; apps/cli/src/repl/registry.rs:1568-1640).
@@ -69,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 0) (packages/contracts/types/src/billing-catalog.ts:621); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:146-153).
+- Web, Desktop, mobile: signed in; plan that allows custom servers (Free has 1) (packages/contracts/types/src/billing-catalog.ts:855); organization allowCustomConnectors on; connectors released (apps/web/lib/services/connector-policy-gate.ts:148-155).
 - Mobile: Cloud mode.
 - CLI and VS Code: the CLI installed; stdio command must exist on the machine.
 
@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:146-153; apps/web/app/api/connectors/custom/route.test.ts:350-370). The web add button is also not offered (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281).
+- Web, Desktop (hosted) and mobile add are refused with 403 'Connectors are coming soon.' while the release state is coming_soon (apps/web/lib/services/connector-policy-gate.ts:148-155; apps/web/app/api/connectors/custom/route.test.ts:350-370). On web the Add menu is also not shown and the empty-state 'Connect remote MCP server' button is disabled, because the adapter leaves out addCustomConnector (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1316; packages/ui/ui/src/settings-modal/SettingsModal.tsx:1292, 2237-2238).
 
 **Not available**
 
@@ -144,7 +144,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. On a plan with room and connectors released, posting a valid https URL returns 201 with toolCount.
-2. A free plan gets a refusal naming the plan before any network call.
+2. A Free plan adds one custom server; a second gets a refusal naming the plan and its limit before any network call.
 3. A request with a private IP URL is refused as 'targets a private or unsafe network address'.
 4. With allowCustomConnectors off for the workspace, the request returns 403 and no row is written.
 5. Adding the same URL twice is refused with 'You already have a custom connector for this URL.'
@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Cloud add needs a signed-in account and a confirmed email (apps/web/lib/services/connector-policy-gate.ts:132-135). CLI and VS Code add need no account in the code read. |
 | Permissions | Workspace policy allowCustomConnectors and host rules can refuse (apps/web/lib/services/connector-policy-gate.ts:196-212; apps/web/app/api/connectors/custom/route.ts:96-117). VS Code asks for confirmation and names what runs with the user's permissions (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:604-625). |
-| Subscription | Custom servers per plan from the catalog: Free 0, Basic 5, Premium 25, Max unlimited, Ultra unlimited, Team 25, Enterprise set by contract; connector tools per server: Free 0, Basic 50, Premium 150, Max 300, Ultra 500, Team 150 (packages/contracts/types/src/billing-catalog.ts:586-722 (limits blocks), labels at :193-228). |
+| Subscription | Custom servers per plan from the catalog: Free 1, Basic 5, Premium 25, Max unlimited, Ultra unlimited, Team 25, Enterprise set by contract; connector tools a turn: Free 25, Basic 50, Premium 150, Max 300, Ultra 500, Team 150 (packages/contracts/types/src/billing-catalog.ts:792-963 (limits blocks), labels in BILLING_PLAN_PRICING from :165). |
 | Limits and metering | Route rate limit bucket 'chat-conversation'; connection timeout 30 seconds; name 200 chars; token 4096 chars; OAuth secret 4096 chars (apps/web/lib/connectors/custom-connector-creation.ts:26-30). A database function assert_user_resource_limit('custom_connectors') is checked at insert (apps/web/app/api/connectors/custom/route.test.ts:222). |
 | Feature flags | Release state coming_soon; canUseConnectors kill switch (packages/contracts/types/src/connector-release.ts:14; apps/web/lib/connectors/connector-capability.ts:34-45). |
 | Model compatibility | none found in the code. |
@@ -244,7 +244,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/app/api/connectors/custom/route.test.ts`: Free plan refused before network work; Premium (catalog 'pro') limit used; directory linkage; revocation on delete; refusal as coming soon with no server contact and no write.
+- `apps/web/app/api/connectors/custom/route.test.ts`: Free plan adds one custom server and is refused a second before network work (route.test.ts:208-228); Premium limit used; directory linkage; revocation on delete; refusal as coming soon with no server contact and no write.
 - `apps/web/lib/connectors/__tests__/mcp-custom-connections.test.ts`: Custom connection helpers (contents not read).
 - `apps/web/lib/connectors/__tests__/custom-connector-credential.test.ts`: Credential sealing (contents not read).
 - `apps/mobile/__tests__/custom-connector.test.ts`: Mobile custom connector (contents not read).

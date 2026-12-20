@@ -357,7 +357,7 @@ describe('ImageGenerationCard theme safety', () => {
     const placeholder = screen.getByLabelText('Generating image');
     expect(placeholder.className).toContain('bg-muted');
     expect(placeholder.className).not.toMatch(/bg-\[#/);
-    expect(placeholder.getAttribute('style')).not.toMatch(/rgba\(255,\s*255,\s*255/);
+    expect(placeholder.getAttribute('style') ?? '').not.toMatch(/rgba\(255,\s*255,\s*255/);
   });
 });
 

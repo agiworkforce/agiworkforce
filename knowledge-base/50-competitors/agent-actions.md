@@ -78,7 +78,7 @@ Entry point: Composer Work switch (Premium and up) Size of the work: large.
 - chrome: panel does not run as a full Work session
 - vscode: not checked
 
-- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2956`; `packages/contracts/types/src/billing-catalog.ts:346`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20`; `docs/product/requirements.md:474`
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2956`; `packages/contracts/types/src/billing-catalog.ts:346`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20` (not found); `docs/product/requirements.md:474`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md says AGI keeps the one-home Chat and Work escalation). A Work mode on every app that has a cloud account lets the user start an agent run from an outcome and receive deliverables.
 
@@ -88,7 +88,7 @@ Entry point: Composer Work switch (Premium and up) Size of the work: large.
 
 - Capability ledger items: S60.01, S60.02, S60.03, S60.29, S60.30, S60.32
 - Comparison list ids: WP120, XP7
-- Code: `packages/contracts/types/src/billing-catalog.ts:354`; `apps/web/features/chat/lib/agi-work.ts:32`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20`; `apps/web/app/tasks/page.tsx:5`
+- Code: `packages/contracts/types/src/billing-catalog.ts:354`; `apps/web/features/chat/lib/agi-work.ts:32`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20` (not found); `apps/web/app/tasks/page.tsx:5`
 
 **Gap.** Chrome panel does not run as a full Work session (S60.01 missing there). Free users get no Work switch and no message (seen on Web). Reloading a finished task showed duplicate rows, scaffold text and a live Start work button. docs/product/requirements.md section 20 says Free Cloud execution is enabled; the plan gate in billing-catalog.ts does not match, and the owner has not settled which holds.
 

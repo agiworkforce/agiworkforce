@@ -163,6 +163,13 @@ async function ceilingScopeFor(
   return { scope: granted.join(' ') };
 }
 
+function ceilingIsNoScopeParameter(connectorId: string): boolean {
+  const ceiling = getConnectorScopeCeiling(connectorId);
+  return (
+    isConnectorScopeCeilingEnforced(connectorId) && Array.isArray(ceiling) && ceiling.length === 0
+  );
+}
+
 export interface BeginMcpAuthorizationParams {
   userId: string;
   connectorId: string;
@@ -189,6 +196,7 @@ export async function beginMcpAuthorization(
     state,
     refuseWithoutPkce: true,
     client: await getCustomConnectorOAuthClient(userId, connectorId),
+    ...(!scope && ceilingIsNoScopeParameter(connectorId) ? { omitScope: true } : {}),
   });
 
   if (!provider.redirectUrl) {

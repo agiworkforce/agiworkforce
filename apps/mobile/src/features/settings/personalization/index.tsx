@@ -24,7 +24,7 @@ import type {
   TechnicalLevel,
 } from '@agiworkforce/types';
 import {
-  PRODUCT_BRAND,
+  PRODUCT_COPYRIGHT_NAME,
   RESPONSE_LANGUAGE_AUTO,
   RESPONSE_STYLE_TRAITS,
   RESPONSE_STYLE_TRAIT_LEVELS,
@@ -535,7 +535,7 @@ export default function PersonalizationScreen() {
               }}
               placeholder="What should AGI call you?"
               maxLength={PERSONALIZATION_NICKNAME_MAX_LENGTH}
-              helper={`${PRODUCT_BRAND} uses your nickname in chat.`}
+              helper={`${PRODUCT_COPYRIGHT_NAME} uses your nickname in chat.`}
             />
             <LabeledInput
               reveal={reveal}
@@ -630,11 +630,8 @@ export default function PersonalizationScreen() {
           </Card>
 
           <View>
-            <Text
-              className="text-sm uppercase tracking-wider font-semibold mb-3 px-1"
-              style={{ color: c.textMuted }}
-            >
-              Response Style
+            <Text className="text-sm font-semibold mb-3 px-1" style={{ color: c.textMuted }}>
+              Response style
             </Text>
             <Card style={{ paddingVertical: 0 }}>
               {RESPONSE_STYLE_TRAITS.map((trait, index) => (

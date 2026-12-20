@@ -25,6 +25,7 @@ import {
   MessageSquarePlus,
   Mic,
   MoreHorizontal,
+  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -33,7 +34,6 @@ import {
   SlidersHorizontal,
   Trash2,
   Upload,
-  Wand2,
   X,
   ZoomIn,
   ZoomOut,
@@ -61,13 +61,16 @@ import {
   Spinner,
   useConfirmAction,
   useMenuKeyboard,
+  useUiTranslation,
 } from '@agiworkforce/ui';
 import {
   type ArtifactType,
   type GeneratedFile,
   type GeneratedFileKind,
   type SourceSurface,
+  inAppPath,
   isAcceptedAttachmentType,
+  safeLinkTarget,
 } from '@agiworkforce/types';
 import { selectIsFreePlan, useTierStore } from '../../stores/tierStore';
 import { FileKindIcon } from './FileKindIcon';
@@ -266,6 +269,10 @@ export interface LibraryTransport {
   permanentlyDeleteItem(id: string): Promise<Response>;
   restoreItem(id: string): Promise<Response>;
   openPreview(uri: string): void;
+  /** Fetch, show, frame and download only paths of this app. A host whose
+   *  files may live on another origin, such as a desktop app reading cloud
+   *  files, leaves it off and absolute http(s) addresses are allowed too. */
+  inAppAssetsOnly?: boolean;
   inlinePreviewUri?: (uri: string) => string;
   textPreviewUri?: (uri: string) => string;
   startChat?: () => void;
@@ -331,6 +338,10 @@ function isVideoItem(item: LibraryItem): boolean {
 
 function isPdfItem(item: LibraryItem): boolean {
   return item.mime_type.toLowerCase() === 'application/pdf';
+}
+
+function libraryAssetUri(uri: string, inAppAssetsOnly: boolean): string | null {
+  return inAppAssetsOnly ? inAppPath(uri) : safeLinkTarget(uri);
 }
 
 function pdfPreviewUri(uri: string): string {
@@ -412,8 +423,10 @@ export function LibraryView({
 }: LibraryViewProps) {
   const tierIsFree = useTierStore(selectIsFreePlan);
   const showStorageMeter = !(isFreePlan ?? tierIsFree);
+  const { t } = useUiTranslation('chat');
   const { isSignedIn } = transport;
   const isAuthReady = transport.isAuthReady !== false;
+  const inAppAssetsOnly = transport.inAppAssetsOnly === true;
   const requestedTab = initialTab ?? initialTabFor(initialSurface);
   const [tab, setTab] = useState<LibraryTab>(requestedTab);
   const [sort, setSort] = useState<LibrarySort>(LIBRARY_DEFAULT_SORT);
@@ -443,6 +456,11 @@ export function LibraryView({
   const [openArtifactIds, setOpenArtifactIds] = useState<ReadonlySet<string>>(() => new Set());
   const [artifactSources, setArtifactSources] = useState<Record<string, ArtifactSource>>({});
   const [viewerItem, setViewerItem] = useState<LibraryItem | null>(null);
+  const blockedIds = useMemo<ReadonlySet<string>>(() => {
+    const unsafe = page.items.filter((item) => !libraryAssetUri(item.uri, inAppAssetsOnly));
+    if (unsafe.length === 0) return unavailableIds;
+    return new Set([...unavailableIds, ...unsafe.map((item) => item.id)]);
+  }, [page.items, unavailableIds, inAppAssetsOnly]);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(() => new Set());
   const [projectTarget, setProjectTarget] = useState<LibraryItem | null>(null);
   const requestSeq = useRef(0);
@@ -583,8 +601,25 @@ export function LibraryView({
     });
   }, []);
 
+  const refuseUnsafeAsset = useCallback(
+    (item: LibraryItem): boolean => {
+      if (libraryAssetUri(item.uri, inAppAssetsOnly)) return false;
+      setRowError(
+        item.id,
+        t('library.unsafeFileAddress', 'This file is saved at an address the library cannot open.'),
+      );
+      return true;
+    },
+    [inAppAssetsOnly, setRowError, t],
+  );
+
   const handleDownload = useCallback(
     async (item: LibraryItem) => {
+      const assetUri = libraryAssetUri(item.uri, inAppAssetsOnly);
+      if (!assetUri) {
+        refuseUnsafeAsset(item);
+        return;
+      }
       const { downloadInBrowser } = transport;
       const largeBytes = downloadInBrowser ? largeUploadBytes(item) : null;
       if (downloadInBrowser && largeBytes !== null) {
@@ -592,12 +627,12 @@ export function LibraryView({
           setRowError(item.id, DOWNLOADS_USED_UP_MESSAGE);
           return;
         }
-        downloadInBrowser(item.uri);
+        downloadInBrowser(assetUri);
         setRowError(item.id, null);
         return;
       }
       try {
-        const res = await transport.fetchAsset(item.uri);
+        const res = await transport.fetchAsset(assetUri);
         if (!res.ok) {
           if (res.status === 404 || res.status === 410) {
             setUnavailableIds((current) => new Set(current).add(item.id));
@@ -616,7 +651,7 @@ export function LibraryView({
         setRowError(item.id, toUserMessageWithStatus(err, 'That file could not be downloaded.'));
       }
     },
-    [transport, downloads, setRowError],
+    [transport, downloads, setRowError, inAppAssetsOnly, refuseUnsafeAsset],
   );
 
   const probedThumbnailIds = useRef<Set<string>>(new Set());
@@ -669,6 +704,7 @@ export function LibraryView({
 
   const runHostAction = useCallback(
     async (item: LibraryItem, label: string, run: () => Promise<void>) => {
+      if (refuseUnsafeAsset(item)) return false;
       setRowError(item.id, null);
       setBusyIds((current) => new Set(current).add(item.id));
       try {
@@ -685,7 +721,7 @@ export function LibraryView({
         });
       }
     },
-    [setRowError],
+    [setRowError, refuseUnsafeAsset],
   );
 
   const { addToChat, addToWork, addToProject, remixItem, shareArtifact, openConversation } =
@@ -731,8 +767,13 @@ export function LibraryView({
   );
 
   const handleChooseProject = useMemo(
-    () => (addToProject && listFolders ? setProjectTarget : undefined),
-    [addToProject, listFolders],
+    () =>
+      addToProject && listFolders
+        ? (item: LibraryItem) => {
+            if (!refuseUnsafeAsset(item)) setProjectTarget(item);
+          }
+        : undefined,
+    [addToProject, listFolders, refuseUnsafeAsset],
   );
 
   const confirmShare = useMemo(
@@ -820,7 +861,7 @@ export function LibraryView({
 
   const openItem = useCallback(
     (item: LibraryItem) => {
-      if (unavailableIds.has(item.id)) return;
+      if (blockedIds.has(item.id)) return;
       if (item.surface === 'artifact') {
         const wasOpen = openArtifactIds.has(item.id);
         setOpenArtifactIds((current) => {
@@ -836,7 +877,7 @@ export function LibraryView({
       }
       if (item.previewable) setViewerItem(item);
     },
-    [unavailableIds, openArtifactIds, artifactSources, loadArtifactSource],
+    [blockedIds, openArtifactIds, artifactSources, loadArtifactSource],
   );
 
   useEffect(() => {
@@ -923,7 +964,7 @@ export function LibraryView({
   const sharedListProps = {
     items: page.items,
     folders: visibleFolders,
-    unavailableIds,
+    unavailableIds: blockedIds,
     fullFileTileIds,
     busyIds,
     rowErrors,
@@ -931,6 +972,7 @@ export function LibraryView({
     actions: rowActions,
     onOpenFolder: transport.openFolder,
     onThumbnailError: handleThumbnailError,
+    inAppAssetsOnly,
     inlinePreviewUri: transport.inlinePreviewUri,
     openArtifactIds,
     artifactSources,
@@ -958,6 +1000,7 @@ export function LibraryView({
           item={viewerItem}
           onClose={() => setViewerItem(null)}
           onDownload={handleDownload}
+          inAppAssetsOnly={inAppAssetsOnly}
           inlinePreviewUri={transport.inlinePreviewUri}
           loadTextPreview={loadTextPreview}
           askAboutFile={transport.askAboutFile}
@@ -1165,6 +1208,7 @@ interface FileViewerOverlayProps {
   item: LibraryItem;
   onClose: () => void;
   onDownload: (item: LibraryItem) => Promise<void>;
+  inAppAssetsOnly: boolean;
   inlinePreviewUri?: (uri: string) => string;
   loadTextPreview?: (uri: string) => Promise<Response>;
   askAboutFile?: (item: LibraryItem, message: string) => void;
@@ -1175,6 +1219,7 @@ function FileViewerOverlay({
   item,
   onClose,
   onDownload,
+  inAppAssetsOnly,
   inlinePreviewUri,
   loadTextPreview,
   askAboutFile,
@@ -1183,14 +1228,22 @@ function FileViewerOverlay({
   const [zoom, setZoom] = useState(VIEWER_ZOOM_DEFAULT);
   const [question, setQuestion] = useState('');
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  const previewUri = isImageItem(item) ? inlinePreviewUri?.(item.uri) : undefined;
-  const playbackUri = isVideoItem(item) ? (inlinePreviewUri?.(item.uri) ?? item.uri) : undefined;
-  const documentUri = isPdfItem(item)
-    ? pdfPreviewUri(inlinePreviewUri?.(item.uri) ?? item.uri)
-    : undefined;
+  const assetUri = libraryAssetUri(item.uri, inAppAssetsOnly);
+  const previewUri = assetUri && isImageItem(item) ? inlinePreviewUri?.(assetUri) : undefined;
+  const playbackUri =
+    assetUri && isVideoItem(item) ? (inlinePreviewUri?.(assetUri) ?? assetUri) : undefined;
+  const documentUri =
+    assetUri && isPdfItem(item)
+      ? pdfPreviewUri(inlinePreviewUri?.(assetUri) ?? assetUri)
+      : undefined;
   const wantsTextPreview =
-    !previewUri && !playbackUri && !documentUri && item.previewable && Boolean(loadTextPreview);
-  const textPreview = useFileTextPreview(wantsTextPreview ? item.uri : null, loadTextPreview);
+    Boolean(assetUri) &&
+    !previewUri &&
+    !playbackUri &&
+    !documentUri &&
+    item.previewable &&
+    Boolean(loadTextPreview);
+  const textPreview = useFileTextPreview(wantsTextPreview ? assetUri : null, loadTextPreview);
 
   useEffect(() => {
     setContainer(containerId ? document.getElementById(containerId) : null);
@@ -1226,7 +1279,7 @@ function FileViewerOverlay({
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
         <nav
           aria-label="Breadcrumb"
-          className="flex min-w-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)]/90 px-2.5 py-1 text-sm text-[var(--chat-text-secondary)] backdrop-blur-sm"
+          className="flex min-w-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)] px-2.5 py-1 text-sm text-[var(--chat-text-secondary)]"
         >
           <span className="shrink-0">Library</span>
           <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -1234,7 +1287,7 @@ function FileViewerOverlay({
             {libraryItemDisplayName(item)}
           </span>
         </nav>
-        <div className="flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)]/90 p-1 backdrop-blur-sm">
+        <div className="flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--chat-surface-base)] p-1">
           {previewUri ? (
             <div
               role="group"
@@ -1344,7 +1397,7 @@ function FileViewerOverlay({
 
       {askAboutFile ? (
         <form
-          className="absolute inset-x-0 bottom-6 mx-auto flex h-12 w-full max-w-[600px] shrink-0 items-center gap-1 rounded-hero border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 shadow-e3 backdrop-blur-sm"
+          className="absolute inset-x-0 bottom-6 mx-auto flex h-12 w-full max-w-[600px] shrink-0 items-center gap-1 rounded-hero border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)] px-2 shadow-e3 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]"
           onSubmit={(event) => {
             event.preventDefault();
             submitQuestion();
@@ -1423,6 +1476,7 @@ interface LibraryListProps {
   actions: RowActions;
   onOpenFolder?: (folder: LibraryFolder) => void;
   onThumbnailError: (item: LibraryItem, tileSource: string) => Promise<void>;
+  inAppAssetsOnly: boolean;
   inlinePreviewUri?: (uri: string) => string;
   openArtifactIds: ReadonlySet<string>;
   artifactSources: Record<string, ArtifactSource>;
@@ -1504,7 +1558,11 @@ function LibraryGrid(props: LibraryListProps) {
       {props.items.map((item) => {
         const unavailable = props.unavailableIds.has(item.id);
         const tileSource =
-          item.thumbnail_uri && !props.fullFileTileIds.has(item.id) ? item.thumbnail_uri : item.uri;
+          item.thumbnail_uri &&
+          libraryAssetUri(item.thumbnail_uri, props.inAppAssetsOnly) &&
+          !props.fullFileTileIds.has(item.id)
+            ? item.thumbnail_uri
+            : item.uri;
         const thumbnailUri =
           !unavailable && isImageItem(item) ? props.inlinePreviewUri?.(tileSource) : undefined;
         const rowError = props.rowErrors[item.id];
@@ -1572,8 +1630,7 @@ const TILE_MEDIA_CLASS = `flex aspect-square w-full items-center justify-center 
 
 const TILE_GLYPH_CLASS = 'h-1/3 w-1/3 text-[var(--chat-text-secondary)]';
 
-const HEADER_CELL_CLASS =
-  'px-3 py-2 text-start text-xs font-medium uppercase tracking-wide text-[var(--chat-text-muted)]';
+const HEADER_CELL_CLASS = 'px-3 py-2 text-start text-xs font-medium text-[var(--chat-text-muted)]';
 
 function LibraryList(props: LibraryListProps) {
   return (
@@ -1854,7 +1911,7 @@ function ItemMenu({
                   className={MENU_ITEM_CLASS}
                   onClick={choose(() => actions.onRemix?.(item))}
                 >
-                  <Wand2 className="h-4 w-4" aria-hidden />
+                  <Pencil className="h-4 w-4" aria-hidden />
                   Remix
                 </button>
               ) : null}

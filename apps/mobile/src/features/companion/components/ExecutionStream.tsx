@@ -149,8 +149,8 @@ function ToolCallRow({ call, isLatest }: ToolCallRowProps) {
 function CompletionBanner({ status }: { status: 'completed' | 'failed' }) {
   const colors = useThemeColors();
   const isSuccess = status === 'completed';
-  const bgColor = isSuccess ? 'rgba(16, 185, 129, 0.10)' : 'rgba(239, 68, 68, 0.10)';
-  const borderColor = isSuccess ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)';
+  const bgColor = isSuccess ? colors.successSurface : colors.dangerSurface;
+  const borderColor = isSuccess ? colors.successBorder : colors.dangerBorder;
   const iconColor = isSuccess ? colors.agentSuccess : colors.agentError;
 
   return (
@@ -242,7 +242,7 @@ export function ExecutionStream({ taskId, onComplete }: ExecutionStreamProps) {
           exiting={FadeOut.duration(motion.quick)}
           layout={LinearTransition.springify()}
           className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-lg mb-3"
-          style={{ backgroundColor: 'rgba(59,130,246,0.08)' }}
+          style={{ backgroundColor: colors.accentSurface }}
         >
           <Zap size={10} color={colors.agentActive} />
           <Text className="text-sm text-blue-400 flex-1" numberOfLines={1}>
@@ -261,7 +261,7 @@ export function ExecutionStream({ taskId, onComplete }: ExecutionStreamProps) {
               className="flex-row items-center gap-1 mb-2"
             >
               <Text
-                className="text-sm uppercase tracking-wider flex-1"
+                className="text-sm flex-1"
                 style={{ color: colors.textMuted }}
                 numberOfLines={1}
               >

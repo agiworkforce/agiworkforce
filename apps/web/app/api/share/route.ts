@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { z } from 'zod';
 import {
   ConversationShareListQuerySchema,
+  ConversationShareVisibilitySchema,
   type ConversationShareCreated,
   type ConversationShareListResponse,
   type ConversationSharesRefreshed,
@@ -12,11 +13,13 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { InteractiveCard } from '@agiworkforce/types';
 import { stripCitationMarkup } from '@agiworkforce/provider-protocol';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 import { readJsonBody } from '@/lib/read-json-body';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
+import { EnterpriseDenialError } from '@/lib/authorization/denial';
 import { logger } from '@/lib/logger';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { handleCorsPreflightRequest } from '@/lib/cors';
@@ -44,10 +47,17 @@ import {
   resolveActiveOrganizationId,
 } from '@/lib/services/active-workspace-service';
 import {
+  NO_WORKSPACE_AUDIENCE_MESSAGE,
   SHARE_IN_OTHER_WORKSPACE_MESSAGE,
+  shareSessionWithOrganization,
   toSharedSessionVisibility,
   type SharedSessionVisibility,
 } from '@/lib/services/org-shared-session-service';
+import { resolveOrgMembershipForOrganization } from '@/lib/services/org-sharing-service';
+import {
+  LEGAL_HOLD_KEPT_COPY,
+  revokeConversationShares,
+} from '@/lib/services/shared-session-revocation';
 import {
   requireOrganizationPermission,
   SHARE_INTO_WORKSPACE_DENIED_MESSAGE,
@@ -87,6 +97,7 @@ const CreateShareSchema = z.object({
   expires_in_days: z
     .union([z.literal(1), z.literal(7), z.literal(30)])
     .default(DEFAULT_SHARE_EXPIRY_DAYS),
+  visibility: ConversationShareVisibilitySchema.default('public'),
 });
 
 const RefreshSharesSchema = z.object({
@@ -586,12 +597,14 @@ async function recordShareLinkEvents(
   eventType: ShareLinkEvent,
   shareIds: string[],
   conversationId: string | undefined,
+  /** Links a legal hold kept, by id, each recorded in the log of the workspace whose hold kept it. */
+  keptByHold: ReadonlyMap<string, string | null> = new Map(),
 ): Promise<void> {
   await Promise.all(
     shareIds.map((resourceId) =>
       recordAuditEvent({
         userId,
-        organizationId,
+        organizationId: keptByHold.get(resourceId) ?? organizationId,
         eventType,
         request,
         outcome: 'success',
@@ -600,6 +613,7 @@ async function recordShareLinkEvents(
           resourceType: 'share_link',
           resourceId,
           ...(conversationId ? { conversationId } : {}),
+          ...(keptByHold.has(resourceId) ? LEGAL_HOLD_KEPT_COPY : {}),
         },
       }).catch((error) => {
         logger.error({ error, userId }, 'Failed to record share-link audit event');
@@ -609,23 +623,110 @@ async function recordShareLinkEvents(
 }
 
 /**
- * The workspace this share could be aimed at, or null when the owner belongs to
- * none. The dialog renders its audience control from this rather than offering
- * a workspace option that would answer 403.
+ * The workspace this share could be aimed at, or null when the owner is not an
+ * active member of one with `content.share` there. The dialog renders its
+ * audience control from this rather than offering a workspace option that would
+ * answer 403, and names only the active members who could open the link.
  */
 async function describeWorkspaceAudience(
   db: DatabaseAdapter,
+  userId: string,
   organizationId: string | null,
 ): Promise<{ memberCount: number } | null> {
   if (!organizationId) return null;
+  try {
+    await requireOrganizationPermission(
+      userId,
+      organizationId,
+      'content.share',
+      SHARE_INTO_WORKSPACE_DENIED_MESSAGE,
+    );
+  } catch (error) {
+    if (error instanceof EnterpriseDenialError) return null;
+    throw error;
+  }
   const [row] = await db.query<{ member_count: number | string | null }>(
     `select count(*) as member_count
        from public.organization_members
-      where organization_id = $1`,
+      where organization_id = $1
+        and status = 'active'`,
     [organizationId],
   );
   const parsed = Number(row?.member_count ?? 0);
   return { memberCount: Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0 };
+}
+
+interface WorkspaceAudience {
+  organizationId: string;
+  scopedDb: DatabaseAdapter;
+}
+
+/**
+ * The workspace a workspace-only link is for: the organization this request
+ * captured, resolved the same way PATCH resolves it, which must also be the
+ * workspace that stores the chat. Public sharing being off never refuses this
+ * audience, because nothing leaves the workspace; the member still needs
+ * `content.share` in it, and the grant insert checks that again under RLS.
+ */
+async function requireWorkspaceAudience(
+  request: NextRequest,
+  userId: string,
+  conversationOrganizationId: string | null,
+): Promise<WorkspaceAudience> {
+  const scoped = await getUserScopedDb(request);
+  if (scoped.userId !== userId) throw createError.unauthorized();
+  const membership = await resolveOrgMembershipForOrganization(
+    scoped.db,
+    userId,
+    scoped.organizationId,
+  );
+  if (!membership) {
+    throw createError.forbidden(NO_WORKSPACE_AUDIENCE_MESSAGE).asUserSafe();
+  }
+  if (conversationOrganizationId && conversationOrganizationId !== membership.organizationId) {
+    throw createError.forbidden(SHARE_IN_OTHER_WORKSPACE_MESSAGE).asUserSafe();
+  }
+  await requireOrganizationPermission(
+    userId,
+    membership.organizationId,
+    'content.share',
+    SHARE_INTO_WORKSPACE_DENIED_MESSAGE,
+  );
+  return { organizationId: membership.organizationId, scopedDb: scoped.db };
+}
+
+/**
+ * The row is inserted with `visibility = 'organization'`, so until the grant
+ * exists only its owner can read it and no anonymous path serves it. A refused
+ * grant removes the row rather than leaving a link nobody else can open; if
+ * that cleanup fails too, the row stays owner-only, never public.
+ */
+async function grantWorkspaceAudience(
+  ownerDb: DatabaseAdapter,
+  audience: WorkspaceAudience,
+  userId: string,
+  sharedSessionId: string,
+): Promise<void> {
+  try {
+    await shareSessionWithOrganization(audience.scopedDb, {
+      organizationId: audience.organizationId,
+      sharedSessionId,
+      actorUserId: userId,
+    });
+  } catch (error) {
+    await ownerDb
+      .query('delete from shared_sessions where id = $1 and owner_id = $2', [
+        sharedSessionId,
+        userId,
+      ])
+      .catch((cleanupError: unknown) => {
+        logger.error(
+          { error: cleanupError, userId },
+          '[share] could not remove a workspace share whose grant failed; it stays owner-only',
+        );
+      });
+    throw error;
+  }
 }
 
 async function handleCreateShare(request: NextRequest) {
@@ -650,16 +751,26 @@ async function handleCreateShare(request: NextRequest) {
   if (!parsed.success) {
     throw createError.validation('Invalid request body', parsed.error);
   }
-  const { conversation_id: conversationId, expires_in_days: expiresInDays } = parsed.data;
+  const {
+    conversation_id: conversationId,
+    expires_in_days: expiresInDays,
+    visibility,
+  } = parsed.data;
   const messages = withoutSystemMessages(parsed.data.messages);
   if (!conversationId) throw createError.validation(UNSAVED_CHAT_SHARE_REFUSAL);
 
   const conversation = await requireShareableConversation(db, request, conversationId, userId);
 
-  const sharingGateResponse = await buildExternalSharingGateResponse(userId, request, [
-    conversation.organizationId,
-  ]);
-  if (sharingGateResponse) return sharingGateResponse;
+  const workspaceAudience =
+    visibility === 'organization'
+      ? await requireWorkspaceAudience(request, userId, conversation.organizationId)
+      : null;
+  if (!workspaceAudience) {
+    const sharingGateResponse = await buildExternalSharingGateResponse(userId, request, [
+      conversation.organizationId,
+    ]);
+    if (sharingGateResponse) return sharingGateResponse;
+  }
 
   const snapshot = await verifySnapshotAgainstStored(
     db,
@@ -674,8 +785,8 @@ async function handleCreateShare(request: NextRequest) {
   const [data] = await db.query<SharedSessionRow>(
     `insert into shared_sessions
        (token, owner_id, title, model_id, provider, messages, total_messages, conversation_id,
-        expires_at)
-     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)
+        expires_at, visibility)
+     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)
      returning id, token, expires_at, total_messages, visibility`,
     [
       randomBytes(18).toString('base64url'),
@@ -687,12 +798,26 @@ async function handleCreateShare(request: NextRequest) {
       sanitized.messages.length,
       conversationId,
       shareExpiresAt(expiresInDays),
+      workspaceAudience ? 'organization' : 'public',
     ],
   );
 
   if (!data) {
     logger.error({ userId: userId }, 'Failed to create shared session');
     throw createError.internal('Failed to create share');
+  }
+  if (workspaceAudience) {
+    await grantWorkspaceAudience(db, workspaceAudience, userId, data.id);
+    await recordAuditEvent({
+      userId,
+      organizationId: workspaceAudience.organizationId,
+      eventType: 'organization_share_granted',
+      request,
+      endpoint: '/api/share',
+      detail: { resourceType: 'conversation', resourceId: data.id },
+    }).catch((error) => {
+      logger.error({ error, userId }, 'Failed to record workspace-share audit event');
+    });
   }
 
   await recordSecretRedaction(request, userId, organizationId, data.id, sanitized);
@@ -713,7 +838,11 @@ async function handleCreateShare(request: NextRequest) {
     expiresAt: data.expires_at,
     messageCount: data.total_messages,
     visibility: toSharedSessionVisibility(data.visibility),
-    workspace: await describeWorkspaceAudience(db, organizationId),
+    workspace: await describeWorkspaceAudience(
+      db,
+      userId,
+      workspaceAudience?.organizationId ?? organizationId,
+    ),
   };
   return NextResponse.json(created, { status: 201 });
 }
@@ -829,6 +958,8 @@ type SharedSessionListRow = {
   visibility: string;
   expires_at: string;
   created_at: string;
+  /** Asked of the database clock, which wrote `expires_at` when the link was revoked. */
+  expired: boolean;
 };
 
 async function handleListShares(request: NextRequest) {
@@ -846,7 +977,8 @@ async function handleListShares(request: NextRequest) {
   const db = getNeonDb();
 
   const rows = await db.query<SharedSessionListRow>(
-    `select token, title, model_id, provider, total_messages, visibility, expires_at, created_at
+    `select token, title, model_id, provider, total_messages, visibility, expires_at, created_at,
+            expires_at <= now() as expired
      from shared_sessions
      where owner_id = $1
      ${conversationId ? 'and conversation_id = $2' : ''}
@@ -854,8 +986,6 @@ async function handleListShares(request: NextRequest) {
      limit ${SHARE_LIST_LIMIT + 1}`,
     conversationId ? [userId, conversationId] : [userId],
   );
-
-  const now = Date.now();
 
   const listed: ConversationShareListResponse = {
     complete: rows.length <= SHARE_LIST_LIMIT,
@@ -869,12 +999,13 @@ async function handleListShares(request: NextRequest) {
       visibility: toSharedSessionVisibility(row.visibility) satisfies SharedSessionVisibility,
       createdAt: row.created_at,
       expiresAt: row.expires_at,
-      expired: new Date(row.expires_at).getTime() <= now,
+      expired: row.expired === true,
     })),
     ...(conversationId
       ? {
           workspace: await describeWorkspaceAudience(
             db,
+            userId,
             await resolveActiveOrganizationId(db, userId, request),
           ),
         }
@@ -895,14 +1026,9 @@ async function handleRevokeConversationShares(request: NextRequest) {
   const db = getNeonDb();
   const organizationId = await resolveActiveOrganizationId(db, userId, request);
 
-  const revoked = await db.query<{ id: string }>(
-    `delete from shared_sessions
-      where owner_id = $1
-        and conversation_id = $2
-        and expires_at > now()
-      returning id`,
-    [userId, conversationId],
-  );
+  // Only the links that were still live count as revoked.
+  const deleted = await revokeConversationShares(db, { userId, conversationId });
+  const revoked = deleted.filter((share) => share.was_live === true);
 
   await recordShareLinkEvents(
     request,
@@ -911,6 +1037,11 @@ async function handleRevokeConversationShares(request: NextRequest) {
     'share_link_revoked',
     revoked.map((share) => share.id),
     conversationId,
+    new Map(
+      revoked
+        .filter((share) => share.kept)
+        .map((share) => [share.id, share.legal_hold_organization_id] as const),
+    ),
   );
 
   const answer: ConversationSharesRevoked = { success: true, revoked: revoked.length };

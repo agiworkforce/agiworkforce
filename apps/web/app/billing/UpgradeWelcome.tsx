@@ -1,79 +1,238 @@
 'use client';
-import { AgiMark } from '@agiworkforce/ui';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { BILLING_PLAN_PRICING, type SelfServePaidPlanTier } from '@agiworkforce/types';
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  CodeXml,
+  Database,
+  Folders,
+  Globe,
+  Image as ImageIcon,
+  MessagesSquare,
+  TextSearch,
+  Upload,
+  type LucideIcon,
+} from 'lucide-react';
+import { AgiMark, Spinner } from '@agiworkforce/ui';
+import { useReducedMotionFlag } from '@agiworkforce/ui/auth-scene';
+import {
+  BILLING_PLAN_PRICING,
+  CLOUD_CODE_PAGE_ROUTE,
+  isPerSeatBillingPlan,
+  type SelfServePaidPlanTier,
+} from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
-import { formatUsdAmount } from '@features/billing/lib/billing-format';
+import {
+  describePaymentMethod,
+  formatBillingDateFromSeconds,
+  formatRecurringMoney,
+  formatUsdAmount,
+} from '@features/billing/lib/billing-format';
+import { fetchPlanChangeState } from '@features/billing/services/billing-account';
+import { fetchSavedPaymentMethods } from '@features/billing/services/stripe-payments';
+import type { RecurringPrice } from '@features/billing/lib/billing-account-types';
 import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@features/billing/lib/subscription-owner-presentation';
+import {
+  planUpgradeHighlights,
+  type PlanHighlight,
+  type PlanHighlightId,
+} from '@features/billing/lib/plan-upgrade-highlights';
+import { SCHEDULES_PATH } from '@/features/schedules/lib/schedule-links';
+import { MARK_NOT_LAID, UpgradeMark } from './UpgradeMark';
+import { useConfettiBurst } from './use-confetti-burst';
+import './upgrade-welcome.css';
 
 const POLL_INTERVAL_MS = 2_000;
 const POLL_TIMEOUT_MS = 30_000;
+const BILLING_SETTINGS_PATH = '/settings/billing';
+const CHAT_PATH = '/chat';
+/** The welcome waits this long at most for the price and card, so its rows never move once shown. */
+const RECEIPT_WAIT_MS = 1_200;
+/** Holds the checkout session last celebrated, so a reload of the same return shows the final state. */
+const CELEBRATED_SESSION_KEY = 'agi.billing.welcomeCelebrated';
 
-const SURFACE_GROUPS = [
-  {
-    label: 'Same account, same chats',
-    surfaces: ['Web', 'Mobile', 'Desktop'],
-    note: 'Cloud conversations follow your signed-in account.',
-  },
-  {
-    label: 'Developer sessions',
-    surfaces: ['CLI', 'VS Code'],
-    note: 'Scoped to the workspace you run them in.',
-  },
-] as const;
+/** The welcome's beat sheet, in ms from the moment the plan is active. */
+const BEATS = {
+  title: 200,
+  titleStagger: 60,
+  lede: 380,
+  confetti: 460,
+  panel: 540,
+  tiles: 580,
+  tileStagger: 50,
+  also: 840,
+  receipt: 900,
+  action: 1000,
+  /** On a phone the action sits under the lede, so it arrives with it. */
+  actionNarrow: 460,
+  settle: 2100,
+} as const;
 
-const PERIOD_END_WORDING: Record<PlanPeriodEndKind, string | null> = {
-  renews: 'renews',
-  trial: 'trial ends',
-  ends: 'ends',
+const PERIOD_END_TERM: Record<PlanPeriodEndKind, string | null> = {
+  renews: 'Renews',
+  trial: 'Trial ends',
+  ends: 'Ends',
   period: null,
   lapsed: null,
 };
 
-function formatPeriodEnd(unixSeconds: number): string | null {
-  const date = new Date(unixSeconds * 1000);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+const CHECKOUT_HEADING = {
+  paid: 'Payment received',
+  confirmed: 'Checkout confirmed',
+  processing: 'Confirming checkout',
+} as const;
+
+const HIGHLIGHT_ICONS: Partial<Record<PlanHighlightId, LucideIcon>> = {
+  deep_research: TextSearch,
+  image_generation: ImageIcon,
+  agi_code: CodeXml,
+  scheduled_tasks: Clock,
+  unlimited_projects: Folders,
+  file_storage: Database,
+  concurrent_chats: MessagesSquare,
+  web_searches: Globe,
+  file_uploads: Upload,
+};
+
+/** Only capabilities a link can open today; storage, projects and limits open nothing. */
+const TRY_IT_HREF: Partial<Record<PlanHighlightId, string>> = {
+  agi_code: CLOUD_CODE_PAGE_ROUTE,
+  scheduled_tasks: SCHEDULES_PATH,
+};
+
+type Phase = 'loading' | 'activating' | 'timedOut' | 'active';
+/**
+ * pending: not yet decided. pre: waiting for the receipt behind the spinner,
+ * the previous copy still shown. cue: the welcome mounted at its start
+ * positions for two frames. play: the sequence runs. done: settled.
+ */
+type Celebration = 'pending' | 'pre' | 'cue' | 'play' | 'done';
+type Entry = 'fresh' | 'promote';
+
+function readCelebratedSession(): string | null {
+  try {
+    return window.localStorage.getItem(CELEBRATED_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberCelebratedSession(sessionId: string): void {
+  try {
+    window.localStorage.setItem(CELEBRATED_SESSION_KEY, sessionId);
+  } catch {
+    return;
+  }
+}
+
+function delay(ms: number, skip: number, narrowMs?: number): CSSProperties {
+  const style: Record<string, string> = { '--uw-d': `${Math.max(0, ms - skip)}ms` };
+  if (narrowMs !== undefined) style['--uw-d-narrow'] = `${Math.max(0, narrowMs - skip)}ms`;
+  return style as CSSProperties;
+}
+
+function joinSummaries(items: readonly PlanHighlight[]): string {
+  return new Intl.ListFormat(undefined, { style: 'long', type: 'conjunction' }).format(
+    items.map((item) => item.summary),
+  );
 }
 
 export function UpgradeWelcome({
   checkoutState,
   expectedPlan,
+  sessionId,
 }: {
   checkoutState: 'paid' | 'confirmed' | 'processing';
   expectedPlan: SelfServePaidPlanTier;
+  sessionId: string;
 }) {
   const subscription = useBillingStore((s) => s.subscription);
+  const initialized = useBillingStore((s) => s.initialized);
   const refreshUser = useBillingStore((s) => s.refreshUser);
+  const reduceMotion = useReducedMotionFlag();
   const [timedOut, setTimedOut] = useState(false);
+  const [billedPrice, setBilledPrice] = useState<RecurringPrice | null>(null);
+  const [paymentLabel, setPaymentLabel] = useState<string | null>(null);
+  const [receiptReady, setReceiptReady] = useState(false);
+  const [celebration, setCelebration] = useState<Celebration>('pending');
+  const [entry, setEntry] = useState<Entry>('fresh');
+  const [layInAt, setLayInAt] = useState<number | null>(MARK_NOT_LAID);
+  const rootRef = useRef<HTMLElement>(null);
+  const markRef = useRef<HTMLButtonElement>(null);
+  const confettiRef = useRef<HTMLCanvasElement>(null);
+  const burst = useConfettiBurst({ canvasRef: confettiRef, rootRef, originRef: markRef });
 
   const tier = String(subscription?.tier ?? 'free').toLowerCase();
   const planActivated =
     tier === expectedPlan &&
     (subscription?.status === 'active' || subscription?.status === 'trialing');
+  const phase: Phase = planActivated
+    ? 'active'
+    : !initialized
+      ? 'loading'
+      : timedOut
+        ? 'timedOut'
+        : 'activating';
   const plan = BILLING_PLAN_PRICING[expectedPlan];
   const planLabel = plan.label;
+  const highlights = useMemo(() => planUpgradeHighlights(expectedPlan), [expectedPlan]);
+  const tileCount = highlights.tiles.length;
+  const columns = tileCount % 3 === 0 ? 3 : Math.min(2, tileCount);
+  const narrowColumns = tileCount % 2 === 0 ? 2 : 1;
+  const alsoIncluded = highlights.alsoIncluded.length > 1 ? highlights.alsoIncluded : [];
 
-  const monthlyPriceUsd =
-    'monthlyPriceUsd' in plan && typeof plan.monthlyPriceUsd === 'number'
+  // Derived during render so the activating layout is right on its first frame.
+  if ((phase === 'activating' || phase === 'timedOut') && entry !== 'promote') {
+    setEntry('promote');
+  }
+
+  // The amount and cadence come from the subscription itself: a yearly or
+  // multi-seat purchase never matches the catalog's monthly per-unit price.
+  const catalogMonthlyUsd =
+    !isPerSeatBillingPlan(expectedPlan) &&
+    'monthlyPriceUsd' in plan &&
+    typeof plan.monthlyPriceUsd === 'number'
       ? plan.monthlyPriceUsd
+      : null;
+  const priceLabel = billedPrice
+    ? billedPrice.amountCents > 0
+      ? formatRecurringMoney(billedPrice.amountCents, billedPrice.currency, billedPrice.interval)
+      : null
+    : catalogMonthlyUsd !== null && catalogMonthlyUsd > 0
+      ? `${formatUsdAmount(catalogMonthlyUsd)}/month`
       : null;
 
   const periodEndKind = planActivated ? planPeriodEndKind(subscription) : null;
-  const periodEndWording = periodEndKind ? PERIOD_END_WORDING[periodEndKind] : null;
-  const periodEnd =
-    periodEndWording && typeof subscription?.current_period_end === 'number'
-      ? formatPeriodEnd(subscription.current_period_end)
-      : null;
+  const periodEndTerm = periodEndKind ? PERIOD_END_TERM[periodEndKind] : null;
+  const periodEnd = periodEndTerm
+    ? formatBillingDateFromSeconds(subscription?.current_period_end)
+    : null;
+
+  useEffect(() => {
+    if (!planActivated) return;
+    let cancelled = false;
+    const price = fetchPlanChangeState().then((state) => {
+      if (!cancelled && state.plan === expectedPlan) setBilledPrice(state.price);
+    });
+    const payment = fetchSavedPaymentMethods().then((methods) => {
+      const method = methods.find((candidate) => candidate.isDefault) ?? methods[0];
+      if (!cancelled && method) setPaymentLabel(describePaymentMethod(method));
+    });
+    const waited = window.setTimeout(() => setReceiptReady(true), RECEIPT_WAIT_MS);
+    void Promise.allSettled([price, payment]).then(() => {
+      if (!cancelled) setReceiptReady(true);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(waited);
+    };
+  }, [planActivated, expectedPlan]);
 
   useEffect(() => {
     if (planActivated) return;
@@ -89,134 +248,199 @@ export function UpgradeWelcome({
     return () => clearInterval(timer);
   }, [planActivated, refreshUser]);
 
+  useEffect(() => {
+    if (phase !== 'active' || celebration !== 'pending' || reduceMotion === null) return;
+    const seen = readCelebratedSession() === sessionId;
+    rememberCelebratedSession(sessionId);
+    if (reduceMotion || seen) {
+      setLayInAt(null);
+      setCelebration('done');
+    } else {
+      setCelebration('pre');
+    }
+  }, [phase, celebration, reduceMotion, sessionId]);
+
+  useEffect(() => {
+    if (celebration === 'pre' && receiptReady) setCelebration('cue');
+  }, [celebration, receiptReady]);
+
+  useEffect(() => {
+    if (celebration !== 'cue') return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        setLayInAt(performance.now());
+        setCelebration('play');
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [celebration]);
+
+  useEffect(() => {
+    if (celebration !== 'play') return;
+    const skip = entry === 'promote' ? BEATS.title : 0;
+    const confetti = window.setTimeout(burst, BEATS.confetti - skip);
+    const settle = window.setTimeout(() => setCelebration('done'), BEATS.settle - skip);
+    return () => {
+      window.clearTimeout(confetti);
+      window.clearTimeout(settle);
+    };
+  }, [celebration, entry, burst]);
+
+  const active = phase === 'active';
+  const holding = active && (celebration === 'pending' || celebration === 'pre');
+  const welcomed = active && !holding;
+  const reveal = holding
+    ? 'pre'
+    : celebration === 'cue' || celebration === 'play'
+      ? celebration
+      : undefined;
+  const skip = entry === 'promote' ? BEATS.title : 0;
+  const words = welcomed
+    ? ['Welcome', 'to', ...planLabel.split(' ')]
+    : [CHECKOUT_HEADING[checkoutState]];
+
   return (
-    <main id="main-content" className="flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="w-full max-w-xl">
-        <div className="flex flex-col items-center text-center">
-          <StatusMark activated={planActivated} />
-
-          {planActivated ? (
-            <>
-              <h1 className="mt-6 text-display text-foreground">You&rsquo;re all set.</h1>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-sm">
-                <span
-                  className="rounded-full px-3 py-1 font-semibold text-[var(--chat-accent-on-primary)]"
-                  style={{ background: 'var(--chat-accent-primary)' }}
-                >
-                  {planLabel}
-                </span>
-                {monthlyPriceUsd !== null && monthlyPriceUsd > 0 ? (
-                  <span className="text-muted-foreground">
-                    {formatUsdAmount(monthlyPriceUsd)}/month
-                  </span>
-                ) : null}
-                {periodEnd ? (
-                  <>
-                    <span aria-hidden="true" className="text-muted-foreground">
-                      &middot;
-                    </span>
-                    <span className="text-muted-foreground">
-                      {periodEndWording} {periodEnd}
-                    </span>
-                  </>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <>
-              <h1 className="mt-6 text-display text-foreground">
-                {checkoutState === 'paid'
-                  ? 'Payment received.'
-                  : checkoutState === 'confirmed'
-                    ? 'Checkout confirmed.'
-                    : 'Confirming checkout.'}
-              </h1>
-              <p className="mt-4 max-w-sm text-sm text-muted-foreground" aria-live="polite">
-                {timedOut
-                  ? `Your ${planLabel} plan is taking longer than usual to activate. Check Billing before trying another purchase, you have not been charged twice.`
-                  : `Activating your ${planLabel} plan…`}
-              </p>
-            </>
-          )}
-        </div>
-
-        {planActivated ? (
-          <div className="mt-10 overflow-hidden rounded-2xl border border-border">
-            {SURFACE_GROUPS.map((group, index) => (
-              <div
-                key={group.label}
-                className={`flex flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 ${
-                  index > 0 ? 'border-t border-border' : ''
-                }`}
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground">{group.label}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{group.note}</p>
-                </div>
-                <div className="flex shrink-0 flex-wrap gap-1.5">
-                  {group.surfaces.map((surface) => (
-                    <span
-                      key={surface}
-                      className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground"
-                    >
-                      {surface}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
+    <main
+      id="main-content"
+      ref={rootRef}
+      data-design="agi"
+      className="uw"
+      data-phase={phase}
+      data-reveal={reveal}
+      data-entry={entry}
+      data-copy={welcomed ? 'welcome' : 'waiting'}
+    >
+      <canvas ref={confettiRef} className="uw-confetti" aria-hidden="true" />
+      <div className="uw-column">
+        <header className="uw-hero">
+          <div className="uw-mark-slot">
+            {phase === 'timedOut' ? (
+              <AgiMark className="uw-mark-image" aria-hidden="true" />
+            ) : welcomed && celebration === 'done' ? null : (
+              <Spinner className="uw-mark-spinner" aria-hidden={welcomed || undefined} />
+            )}
+            {active ? <UpgradeMark markRef={markRef} layInAt={layInAt} /> : null}
           </div>
-        ) : null}
+          <h1 className="uw-title">
+            {words.map((word, index) => (
+              <Fragment key={`${word}-${index}`}>
+                {index > 0 ? ' ' : null}
+                <span className="uw-word">
+                  <span style={delay(BEATS.title + index * BEATS.titleStagger, skip)}>{word}</span>
+                </span>
+              </Fragment>
+            ))}
+          </h1>
+          <p className="uw-lede" style={delay(BEATS.lede, skip)} aria-live="polite">
+            {welcomed ? (
+              <>
+                <span>Your plan is active.</span> <span>Here is what you can use now.</span>
+              </>
+            ) : phase === 'timedOut' ? (
+              `Your ${planLabel} plan has not activated yet. Check its status in billing before you buy again.`
+            ) : (
+              `Activating your ${planLabel} plan…`
+            )}
+          </p>
+        </header>
 
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          {/*
-            `border-transparent` on the filled button so it matches the outlined
-            one's box exactly, without it the border makes the pair 2px
-            different in height side by side. `py-3` keeps both at a 44px touch
-            target when they stack on a phone, narrowing to 2.5 once they don't.
-          */}
-          <Link
-            href="/chat"
-            className="w-full rounded-lg border border-transparent px-5 py-3 text-center text-sm font-semibold text-[var(--chat-accent-on-primary)] no-underline transition-opacity hover:opacity-90 sm:w-auto sm:py-2.5"
-            style={{ background: 'var(--chat-accent-primary)' }}
-          >
-            Start chatting
-          </Link>
-          <Link
-            href="/settings/billing"
-            className="w-full rounded-lg border border-border px-5 py-3 text-center text-sm font-semibold text-foreground no-underline transition-colors hover:bg-muted sm:w-auto sm:py-2.5"
-          >
-            View billing
-          </Link>
+        <section
+          className="uw-panel uw-rv"
+          style={delay(BEATS.panel, skip)}
+          aria-label="What your plan adds"
+        >
+          {tileCount > 0 ? (
+            <ul
+              className="uw-tiles"
+              data-cols={columns}
+              data-cols-narrow={narrowColumns}
+              style={{ '--uw-cols': columns, '--uw-cols-narrow': narrowColumns } as CSSProperties}
+            >
+              {highlights.tiles.map((tile, index) => {
+                const Icon = HIGHLIGHT_ICONS[tile.id] ?? Check;
+                const href = TRY_IT_HREF[tile.id];
+                return (
+                  <li
+                    key={tile.id}
+                    className="uw-tile uw-rv"
+                    style={delay(BEATS.tiles + index * BEATS.tileStagger, skip)}
+                  >
+                    <div className="uw-tile-head">
+                      <Icon className="uw-tile-icon" aria-hidden="true" strokeWidth={1.5} />
+                      <h2 className="uw-tile-title">{tile.title}</h2>
+                      {href ? (
+                        <Link
+                          className="uw-tile-try"
+                          href={href}
+                          aria-label={`Try ${tile.title}`}
+                          tabIndex={welcomed ? undefined : -1}
+                        >
+                          <span className="uw-tile-try-label">Try it</span>
+                          <ArrowRight aria-hidden="true" strokeWidth={1.5} />
+                        </Link>
+                      ) : null}
+                    </div>
+                    <p className="uw-tile-desc">{tile.description}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {alsoIncluded.length > 0 ? (
+            <p className="uw-also uw-rv" style={delay(BEATS.also, skip)}>
+              <strong>Also included:</strong> {joinSummaries(alsoIncluded)}.
+            </p>
+          ) : null}
+          <div className="uw-receipt uw-rv" style={delay(BEATS.receipt, skip)}>
+            <dl aria-label="Your subscription">
+              <div>
+                <dt>Plan</dt>
+                <dd>
+                  {planLabel}
+                  {welcomed && priceLabel ? (
+                    <span className="uw-late" style={delay(BEATS.receipt, skip)}>
+                      , {priceLabel}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+              {welcomed && periodEndTerm && periodEnd ? (
+                <div className="uw-late" style={delay(BEATS.receipt, skip)}>
+                  <dt>{periodEndTerm}</dt>
+                  <dd>{periodEnd}</dd>
+                </div>
+              ) : null}
+              {welcomed && paymentLabel ? (
+                <div className="uw-late" style={delay(BEATS.receipt, skip)}>
+                  <dt>Paid with</dt>
+                  <dd>{paymentLabel}</dd>
+                </div>
+              ) : null}
+            </dl>
+            {phase === 'timedOut' ? null : (
+              <Link className="uw-receipt-link" href={BILLING_SETTINGS_PATH}>
+                View billing
+              </Link>
+            )}
+          </div>
+        </section>
+
+        <div className="uw-actions uw-rv" style={delay(BEATS.action, skip, BEATS.actionNarrow)}>
+          {phase === 'timedOut' ? (
+            <Link
+              className="agi-ds-btn uw-primary"
+              data-variant="primary"
+              href={BILLING_SETTINGS_PATH}
+            >
+              View billing
+            </Link>
+          ) : (
+            <Link className="agi-ds-btn uw-primary" data-variant="primary" href={CHAT_PATH}>
+              Start chatting
+            </Link>
+          )}
         </div>
       </div>
     </main>
-  );
-}
-
-function StatusMark({ activated }: { activated: boolean }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="relative flex h-16 w-16 items-center justify-center rounded-full"
-      style={{
-        background:
-          'linear-gradient(135deg, var(--chat-accent-primary) 0%, var(--chat-accent-secondary) 100%)',
-      }}
-    >
-      {activated ? (
-        <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true">
-          <path
-            d="M5 12.5l4.5 4.5L19 7.5"
-            stroke="white"
-            strokeWidth="2.25"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      ) : (
-        <AgiMark spinning aria-hidden="true" className="h-7 w-7" />
-      )}
-    </div>
   );
 }

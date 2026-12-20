@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { ChevronDown, ExternalLink, Globe } from 'lucide-react';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '../lib/utils';
+import { safeExternalHref } from './markdown/citationMarkers';
 import type { WebSearchResultItem } from '../lib/types';
 
 export type { WebSearchResultItem } from '../lib/types';
@@ -99,6 +100,7 @@ export function WebSearchCard({
             const previewOpen = previewKey === rowKey;
             const previewId = `${previewIdBase}-${i}`;
             const host = result.domain || hostOf(result.url);
+            const href = safeExternalHref(result.url);
             return (
               <div
                 key={rowKey}
@@ -168,20 +170,22 @@ export function WebSearchCard({
                         {result.snippet}
                       </p>
                     ) : null}
-                    <a
-                      href={result.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={cn(
-                        'inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm',
-                        'border border-[color:var(--border-subtle,rgba(0,0,0,0.08))]',
-                        'text-[color:var(--chat-text-secondary,inherit)]',
-                        'hover:bg-[color:var(--bg-hover,rgba(0,0,0,0.04))] transition-colors duration-instant',
-                      )}
-                    >
-                      <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
-                      {translateUi('chat', 'webSearch.openInNewTab', 'Open in new tab')}
-                    </a>
+                    {href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          'inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm',
+                          'border border-[color:var(--border-subtle,rgba(0,0,0,0.08))]',
+                          'text-[color:var(--chat-text-secondary,inherit)]',
+                          'hover:bg-[color:var(--bg-hover,rgba(0,0,0,0.04))] transition-colors duration-instant',
+                        )}
+                      >
+                        <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
+                        {translateUi('chat', 'webSearch.openInNewTab', 'Open in new tab')}
+                      </a>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

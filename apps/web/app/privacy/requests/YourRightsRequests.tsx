@@ -73,10 +73,10 @@ export function YourRightsRequests({ refreshKey }: { refreshKey: number }) {
   if (state.kind === 'signed-out') return null;
   if (state.kind === 'loading') {
     return (
-      <p className="agi-ds-prose flex items-center gap-2" data-size="sm" role="status">
+      <div className="agi-ds-prose flex items-center gap-2" data-size="sm" role="status">
         <Spinner size="sm" />
         <span>Loading your requests</span>
-      </p>
+      </div>
     );
   }
 

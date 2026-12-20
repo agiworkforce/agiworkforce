@@ -8,33 +8,37 @@ import {
 import { grantCoversScopes, grantRequiresReconsent, scopeEscalation } from '../scopes-escalation';
 
 const GMAIL_CEILING = CONNECTOR_OAUTH_SCOPE_CEILINGS['gmail'] as readonly string[];
-const GMAIL_SEND = GMAIL_CEILING.find((scope) => scope.endsWith('gmail.send')) as string;
 const GMAIL_READ = GMAIL_CEILING.find((scope) => scope.endsWith('gmail.readonly')) as string;
-const GMAIL_COMPOSE = 'https://www.googleapis.com/auth/gmail.compose';
+const GMAIL_COMPOSE = GMAIL_CEILING.find((scope) => scope.endsWith('gmail.compose')) as string;
+const GMAIL_SEND = 'https://www.googleapis.com/auth/gmail.send';
 
 describe('scopeEscalation', () => {
   it('reports nothing when the grant already covers the request', () => {
-    const result = scopeEscalation('gmail', [GMAIL_READ, GMAIL_SEND], [GMAIL_READ]);
+    const result = scopeEscalation('gmail', [GMAIL_READ, GMAIL_COMPOSE], [GMAIL_READ]);
     expect(result).toEqual({ escalated: false, added: [], refused: [] });
   });
 
   it('names the scope a connector newly asks for', () => {
-    const result = scopeEscalation('gmail', [GMAIL_READ], [GMAIL_READ, GMAIL_SEND]);
+    const result = scopeEscalation('gmail', [GMAIL_READ], [GMAIL_READ, GMAIL_COMPOSE]);
     expect(result.escalated).toBe(true);
-    expect(result.added).toEqual([GMAIL_SEND]);
+    expect(result.added).toEqual([GMAIL_COMPOSE]);
   });
 
-  it('requires explicit consent for draft access beyond a read and send grant', () => {
+  it('refuses gmail.send, which no flow requests now that compose covers sending', () => {
     expect(
-      scopeEscalation('gmail', [GMAIL_READ, GMAIL_SEND], [GMAIL_READ, GMAIL_COMPOSE, GMAIL_SEND]),
-    ).toEqual({ escalated: true, added: [GMAIL_COMPOSE], refused: [] });
+      scopeEscalation(
+        'gmail',
+        [GMAIL_READ, GMAIL_COMPOSE],
+        [GMAIL_READ, GMAIL_COMPOSE, GMAIL_SEND],
+      ),
+    ).toEqual({ escalated: false, added: [], refused: [GMAIL_SEND] });
   });
 
   it('does not read a spelling change as an escalation', () => {
-    const short = canonicalConnectorScope(GMAIL_SEND);
-    expect(short).not.toBe(GMAIL_SEND);
-    expect(scopeEscalation('gmail', [GMAIL_SEND], [GMAIL_SEND]).escalated).toBe(false);
-    expect(scopeEscalation('gmail', [short], [GMAIL_SEND]).escalated).toBe(false);
+    const short = canonicalConnectorScope(GMAIL_COMPOSE);
+    expect(short).not.toBe(GMAIL_COMPOSE);
+    expect(scopeEscalation('gmail', [GMAIL_COMPOSE], [GMAIL_COMPOSE]).escalated).toBe(false);
+    expect(scopeEscalation('gmail', [short], [GMAIL_COMPOSE]).escalated).toBe(false);
   });
 
   it('refuses a scope above the ceiling instead of counting it as an escalation', () => {
@@ -48,8 +52,8 @@ describe('scopeEscalation', () => {
   });
 
   it('does not count a duplicate spelling of the same added scope twice', () => {
-    const result = scopeEscalation('gmail', [GMAIL_READ], [GMAIL_SEND, GMAIL_SEND]);
-    expect(result.added).toEqual([GMAIL_SEND]);
+    const result = scopeEscalation('gmail', [GMAIL_READ], [GMAIL_COMPOSE, GMAIL_COMPOSE]);
+    expect(result.added).toEqual([GMAIL_COMPOSE]);
   });
 });
 
@@ -59,7 +63,7 @@ describe('grantRequiresReconsent', () => {
       grantRequiresReconsent({
         connectorId: 'gmail',
         grantedScopes: [GMAIL_READ],
-        declaredScopes: [GMAIL_READ, GMAIL_SEND],
+        declaredScopes: [GMAIL_READ, GMAIL_COMPOSE],
       }),
     ).toBe(true);
   });
@@ -68,11 +72,11 @@ describe('grantRequiresReconsent', () => {
     expect(
       grantRequiresReconsent({
         connectorId: 'gmail',
-        grantedScopes: [GMAIL_READ, GMAIL_SEND],
-        declaredScopes: [GMAIL_READ, GMAIL_COMPOSE, GMAIL_SEND],
+        grantedScopes: [GMAIL_READ],
+        declaredScopes: [GMAIL_READ, GMAIL_COMPOSE],
       }),
     ).toBe(true);
-    expect(grantCoversScopes([GMAIL_READ, GMAIL_SEND], [GMAIL_COMPOSE])).toBe(false);
+    expect(grantCoversScopes([GMAIL_READ], [GMAIL_COMPOSE])).toBe(false);
   });
 
   it('requires re-consent before reading existing Drive file contents', () => {
@@ -130,9 +134,33 @@ describe('grantRequiresReconsent', () => {
       grantRequiresReconsent({
         connectorId: 'gmail',
         grantedScopes: GMAIL_CEILING,
-        declaredScopes: [GMAIL_READ, GMAIL_SEND],
+        declaredScopes: [GMAIL_READ, GMAIL_COMPOSE],
       }),
     ).toBe(false);
+  });
+
+  it('does not read the short email scope as a widening of a grant Google recorded by its long name', () => {
+    const granted = [
+      'openid',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/drive.readonly',
+    ];
+    const requested = ['openid', 'email', 'https://www.googleapis.com/auth/drive.readonly'];
+    expect(scopeEscalation('google-drive', granted, requested)).toEqual({
+      escalated: false,
+      added: [],
+      refused: [],
+    });
+    expect(grantCoversScopes(granted, ['email'])).toBe(true);
+  });
+
+  it('refuses the name and picture for Drive and never counts them as added', () => {
+    const driveRead = 'https://www.googleapis.com/auth/drive.readonly';
+    expect(scopeEscalation('google-drive', [driveRead], [driveRead, 'profile'])).toEqual({
+      escalated: false,
+      added: [],
+      refused: ['profile'],
+    });
   });
 
   it('stays quiet for a connector whose ceiling is still under review', () => {
@@ -152,7 +180,7 @@ describe('grantRequiresReconsent', () => {
 
 describe('grantCoversScopes', () => {
   it('answers in canonical form', () => {
-    expect(grantCoversScopes([canonicalConnectorScope(GMAIL_SEND)], [GMAIL_SEND])).toBe(true);
-    expect(grantCoversScopes([GMAIL_READ], [GMAIL_SEND])).toBe(false);
+    expect(grantCoversScopes([canonicalConnectorScope(GMAIL_COMPOSE)], [GMAIL_COMPOSE])).toBe(true);
+    expect(grantCoversScopes([GMAIL_READ], [GMAIL_COMPOSE])).toBe(false);
   });
 });

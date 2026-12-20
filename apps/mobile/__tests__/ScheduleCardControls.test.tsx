@@ -74,13 +74,7 @@ function renderCard(schedule: Schedule = PAUSED) {
   const onToggle = jest.fn();
   const onDelete = jest.fn();
   render(
-    <ScheduleCard
-      schedule={schedule}
-      index={0}
-      onPress={onPress}
-      onToggle={onToggle}
-      onDelete={onDelete}
-    />,
+    <ScheduleCard schedule={schedule} onPress={onPress} onToggle={onToggle} onDelete={onDelete} />,
   );
   return { onPress, onToggle, onDelete, card: screen.getByLabelText(/^Schedule: Weekly rollup/) };
 }

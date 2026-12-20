@@ -11,6 +11,7 @@ import {
   DialogTitle,
   Input,
   Spinner,
+  translateUi,
   translateUiPlural,
   useConfirmAction,
 } from '@agiworkforce/ui';
@@ -61,6 +62,7 @@ function ShareConversationDialogImpl({
 }: ShareConversationDialogProps) {
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const [expiryDays, setExpiryDays] = useState<ShareExpiryDays>(7);
+  const [chosenAudience, setChosenAudience] = useState<ShareAudience>('public');
   const [copied, setCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const refocusAfterRevokeRef = useRef(false);
@@ -69,6 +71,8 @@ function ShareConversationDialogImpl({
   const {
     view,
     isViewCurrent,
+    workspace,
+    publicLinksOff,
     workspacePending,
     workspaceUnavailable,
     share,
@@ -118,9 +122,15 @@ function ShareConversationDialogImpl({
     other: '{{count}} members',
   });
 
+  // A new link can be limited to the workspace before it exists. Once the
+  // workspace has refused a public link, the workspace is the only audience left.
+  const createAudience: ShareAudience =
+    workspace && (publicLinksOff || chosenAudience === 'organization') ? 'organization' : 'public';
+
   useEffect(() => {
     refocusAfterRevokeRef.current = false;
     setCopied(false);
+    setChosenAudience('public');
   }, [view]);
 
   useEffect(() => {
@@ -389,6 +399,48 @@ function ShareConversationDialogImpl({
                   </label>
                 ))}
               </fieldset>
+              {workspace && !isTemporary ? (
+                <div className="space-y-2" data-testid="share-create-audience">
+                  <label
+                    htmlFor="share-create-audience-select"
+                    className="block text-sm font-medium text-foreground"
+                  >
+                    {translateUi('chat', 'shareAudience.label', 'Who can open this')}
+                  </label>
+                  <select
+                    id="share-create-audience-select"
+                    value={createAudience}
+                    disabled={isSharing}
+                    onChange={(event) =>
+                      setChosenAudience(
+                        event.target.value === 'organization' ? 'organization' : 'public',
+                      )
+                    }
+                    className="h-9 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground"
+                  >
+                    <option value="public" disabled={publicLinksOff}>
+                      {translateUi('chat', 'shareAudience.public', 'Anyone with the link')}
+                    </option>
+                    <option value="organization">
+                      {translateUi(
+                        'chat',
+                        'shareAudience.workspace',
+                        'Everyone in this workspace ({{count}})',
+                        { count: workspace.memberCount },
+                      )}
+                    </option>
+                  </select>
+                  {publicLinksOff ? (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {translateUi(
+                        'chat',
+                        'shareAudience.publicLinksOff',
+                        'Your workspace has turned off public links. You can still share this chat with your workspace.',
+                      )}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               {isTemporary ? (
                 <div
                   data-testid="share-temporary-notice"
@@ -396,6 +448,17 @@ function ShareConversationDialogImpl({
                 >
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>{TEMPORARY_CHAT_SHARE_REFUSAL}</p>
+                </div>
+              ) : createAudience === 'organization' ? (
+                <div className="flex gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+                  <Building2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>
+                    {translateUi(
+                      'chat',
+                      'shareAudience.workspaceNotice',
+                      'Only members of your workspace can open the link, and only while signed in. Nobody else can, link or not.',
+                    )}
+                  </p>
                 </div>
               ) : (
                 <div className="flex gap-2 rounded-lg border border-warning-fill/20 bg-warning-fill/5 p-3 text-sm text-muted-foreground">
@@ -443,12 +506,28 @@ function ShareConversationDialogImpl({
                   Cancel
                 </Button>
                 <Button
-                  onClick={() => void share(expiryDays)}
+                  onClick={() => void share(expiryDays, createAudience)}
                   disabled={
-                    isSharing || isTemporary || checkingShare || loadingChat || !isViewCurrent()
+                    isSharing ||
+                    isTemporary ||
+                    checkingShare ||
+                    loadingChat ||
+                    !isViewCurrent() ||
+                    // Public links are off and no workspace audience is open to
+                    // this member, so a public link could only be refused again.
+                    (publicLinksOff && createAudience === 'public')
                   }
                 >
-                  {isSharing ? 'Creating…' : `Create public link · ${expiryLabel}`}
+                  {isSharing
+                    ? 'Creating…'
+                    : createAudience === 'organization'
+                      ? translateUi(
+                          'chat',
+                          'shareAudience.createWorkspace',
+                          'Share with workspace · {{expiry}}',
+                          { expiry: expiryLabel },
+                        )
+                      : `Create public link · ${expiryLabel}`}
                 </Button>
               </>
             )}

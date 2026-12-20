@@ -1,5 +1,6 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import { render, waitFor } from '@testing-library/react';
+import { isValidElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -295,6 +296,7 @@ vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 
 import WebChatPage from '../WebChatPage';
+import { AccountFooter } from '@shared/components/layout/AccountFooter';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -359,5 +361,13 @@ describe('the usage widget props WebChatPage hands the sidebar', () => {
       budgetResetLabel: { unit: 'days', days: 3 },
     });
     expect(typeof mocks.sidebarProps?.['budgetWindowLabel']).toBe('string');
+  });
+
+  it('builds the sidebar footer from the shared AccountFooter, so /chat offers what every other page offers', async () => {
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() => expect(mocks.sidebarProps).not.toBeNull());
+    const footer = mocks.sidebarProps?.['footerSlot'];
+    expect(isValidElement(footer) && footer.type).toBe(AccountFooter);
   });
 });

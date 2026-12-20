@@ -136,6 +136,11 @@ export const STEP_UP_ACTIONS = {
     freshnessSeconds: 300,
     consequence: 'A test account gains or loses a plan or model override.',
   },
+  'admin.account_recovery': {
+    freshnessSeconds: 300,
+    consequence:
+      'The named account loses its second factor or gets a new sign-in email, and every signed-in session ends.',
+  },
   'admin.staff_access_change': {
     freshnessSeconds: 300,
     consequence: 'A person gains or loses access to the staff console.',

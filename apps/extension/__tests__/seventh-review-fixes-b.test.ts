@@ -170,7 +170,8 @@ describe('LOW 13: the page-question refusal offers the setting, not Retry', () =
 
   it('is applied by the error footer itself, whatever raised the error', () => {
     const bubbles = read('src/features/side-panel/bubbles.ts');
-    expect(bubbles).toContain('isBlockedSiteRefusal(msg.errorText)');
+    // The footer asks siteRefusalAction, which covers the blocked-site refusal among others.
+    expect(bubbles).toContain('siteRefusalAction(msg.errorText)');
   });
 });
 

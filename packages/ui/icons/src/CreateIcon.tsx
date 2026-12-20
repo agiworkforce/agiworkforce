@@ -22,6 +22,7 @@ export function createIcon(iconName: string, glyph: ReactNode): Icon {
     },
     ref,
   ) {
+    const isNamed = rest['aria-label'] !== undefined || rest['aria-labelledby'] !== undefined;
     return (
       <svg
         ref={ref}
@@ -35,6 +36,7 @@ export function createIcon(iconName: string, glyph: ReactNode): Icon {
         strokeLinecap={ICON_GRID.linecap}
         strokeLinejoin={ICON_GRID.linejoin}
         focusable={ICON_GRID.focusable}
+        aria-hidden={isNamed ? undefined : true}
         {...rest}
       >
         {glyph}

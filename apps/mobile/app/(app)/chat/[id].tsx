@@ -57,10 +57,7 @@ import { hasEditableImage, serverEditsImages } from '@/stores/chat/imageEditSupp
 import { useImageEditModelIds } from '@/stores/chat/imageEditAdmissions';
 import { PAST_CHAT_HIGHLIGHT_PARAM } from '@/src/features/chat/utils/referenceCitations';
 import type { ToolApprovalDecisionValue } from '@agiworkforce/cloud-contracts';
-import {
-  HEADER_TEXT_SCALE_LIMIT,
-  WorkModeSwitch,
-} from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { ComposerApprovalModeControl } from '@/src/features/chat/components/ComposerApprovalModeControl';
 import {
   EMPTY_VARIANT_INFO,
@@ -71,6 +68,7 @@ import {
   type VariantInfoByMessageId,
 } from '@agiworkforce/cloud-contracts';
 import { managedCloudChat } from '@/services/managedCloudChat';
+import { strandedLeafRecovery } from '@/src/features/chat/utils/strandedLeaf';
 import { ModeSwitchModal, type AppMode } from '@/src/features/chat/components/ModeSwitchModal';
 import { AddToChatSheet } from '@/src/features/chat/components/AddToChatSheet';
 import { useComposerAttachmentHandoff } from '@/src/features/chat/useComposerAttachmentHandoff';
@@ -104,6 +102,7 @@ import { VoicePickerSheet } from '@/src/features/voice/components/VoicePickerShe
 import { VoiceInlineBar } from '@/src/features/voice/components/VoiceInlineBar';
 import { LiveVoiceComposer } from '@/src/features/voice/components/LiveVoiceComposer';
 import { liveVoiceModeUnavailableReason } from '@/src/features/voice/services/liveVoiceAvailability';
+import { takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
 import { CAPABILITY_SWITCHED_OFF_BODY, useCapability } from '@/src/lib/Capabilities';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
@@ -145,10 +144,12 @@ import { useWaitlistStore } from '@/src/features/waitlist';
 import { ModelTierWarningBanner } from '@/src/features/chat/components/ModelTierWarningBanner';
 import { TemporaryChatBanner } from '@/src/features/chat/components/TemporaryChatBanner';
 import { SendErrorBanner } from '@/src/features/chat/components/SendErrorBanner';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { ProviderConsentBanner } from '@/src/features/chat/components/ProviderConsentBanner';
 import { MessageSkeleton } from '@/src/features/chat/components/MessageSkeleton';
 import { PendingSendBubble } from '@/src/features/chat/components/PendingSendBubble';
 import {
+  AGI_WORK_MODE,
   canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
   formatUsageResetIn,
@@ -200,6 +201,7 @@ import {
   captureCloudAccountEpoch,
   hasCloudAccountOwner,
   isCloudAccountEpochCurrent,
+  type CloudAccountEpoch,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { hasCurrentCloudProviderConsent } from '@/services/providerConsent';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
@@ -228,7 +230,13 @@ import {
 } from '@/src/features/chat/actions/mediaGenerationError';
 import { resolveMobileVideoGenerationRequest } from '@/src/features/chat/actions/resolveMobileVideoGenerationRequest';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
-import { resolveMobileImageGenerationRequest } from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import {
+  isTypedPictureRequest,
+  resolveMobileImageGenerationRequest,
+  type MobileImageGenerationRequestDecision,
+} from '@/src/features/chat/actions/resolveMobileImageGenerationRequest';
+import { planForTypedPictureRequest } from '@/src/features/chat/actions/typedPicturePlan';
+import { isPlanKnown } from '@/src/features/model-picker/planLoad';
 import { alertBlockedImageRequest } from '@/src/features/chat/actions/alertBlockedImageRequest';
 import {
   freeImageOfferFor,
@@ -259,6 +267,8 @@ import { showToast } from '@/src/shared/components/Toast';
 import type { ImageAreaEdit } from '@/src/features/image/components/ImageAreaEditor';
 import { wholeImageEditRequest, type ImageWholeEdit } from '@/src/features/image/wholeImageEdit';
 
+const PLAN_WAIT_STATUS = 'Loading your plan…';
+
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const PROMPT_COMPOSER_FOCUS_FRAMES = 30;
 const EMPTY_CHAT_MESSAGES: ChatMessage[] = [];
@@ -287,7 +297,6 @@ export default function ChatScreen() {
   const params = useLocalSearchParams<{
     id: string;
     prompt?: string;
-    voice?: string;
     from?: string;
     [PAST_CHAT_HIGHLIGHT_PARAM]?: string;
   }>();
@@ -312,7 +321,6 @@ export default function ChatScreen() {
     }, [id]),
   );
   const initialPrompt = Array.isArray(params.prompt) ? params.prompt[0] : (params.prompt ?? '');
-  const requestedVoiceMode = Array.isArray(params.voice) ? params.voice[0] : params.voice;
   const router = useRouter();
   const navigation = useNavigation();
   const modelPickerRef = useRef<BottomSheet>(null);
@@ -368,7 +376,9 @@ export default function ChatScreen() {
   const isLoadingMessages = useChatStore((s) => s.isLoadingMessages);
   const conversations = useChatStore((s) => s.conversations);
   const loadMessages = useChatStore((s) => s.loadMessages);
-  const workMode = useChatStore((s) => s.workMode);
+  const runAsTaskOn = useChatViewStore((s) =>
+    id ? s.runAsTaskByConversation[id] === true : false,
+  );
   const sendMessage = useChatStore((s) => s.sendMessage);
   const stopStreaming = useChatStore((s) => s.stopStreaming);
   const setCurrentConversationId = useChatStore((s) => s.setCurrentConversationId);
@@ -388,6 +398,14 @@ export default function ChatScreen() {
   );
   const missingOnServer = useChatStore((s) => id !== undefined && s.missingConversationId === id);
   const clearMessageLoadError = useChatStore((s) => s.clearMessageLoadError);
+  // A chat that could not load while the phone was offline loads again once it
+  // is back online, rather than keeping an error over the messages it shows.
+  const wasOnlineRef = useRef(isOnline);
+  useEffect(() => {
+    const cameOnline = isOnline && !wasOnlineRef.current;
+    wasOnlineRef.current = isOnline;
+    if (cameOnline && messageLoadFailed && id) void loadMessages(id);
+  }, [id, isOnline, loadMessages, messageLoadFailed]);
   const deleteConversation = useChatStore((s) => s.deleteConversation);
   const ownsSendFailure = useChatExecutionStore(
     (s) => id !== undefined && s.errorConversationId === id,
@@ -490,6 +508,23 @@ export default function ChatScreen() {
       if (id) void loadMessages(id);
     },
   });
+  const strandedLeafTarget =
+    inFlightTurn === 'stalled' && conversationExecutionMode === 'cloud'
+      ? strandedLeafRecovery(conversationRows, conversation?.activeLeafMessageId)
+      : null;
+  // Once the server says nothing runs for the question the leaf sits on, a
+  // question that already has answers is a regenerate refused before any
+  // output by an older build: the thread goes back to the newest answer, here
+  // and for every other device.
+  useEffect(() => {
+    if (!id || !strandedLeafTarget) return;
+    setLocalActiveLeaf(id, strandedLeafTarget);
+    managedCloudChat
+      .updateConversation(id, { activeLeafMessageId: strandedLeafTarget })
+      .catch((error: unknown) => {
+        console.warn('[ChatScreen] The restored thread was not saved for other devices:', error);
+      });
+  }, [id, strandedLeafTarget]);
   const lastAnswerRun = lastAnswerLiveRun({
     isCloud: conversationExecutionMode === 'cloud',
     isStreaming: isStreaming || isLoadingMessages,
@@ -521,7 +556,12 @@ export default function ChatScreen() {
     refreshKey: paywallError,
   });
   const usageSnapshot = usageLimit.snapshot;
-  const workUsageCardShown = workMode === 'agiwork' && usageLimit.exhaustedRecovery !== null;
+  const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
+  const workUsageCardShown =
+    conversationExecutionMode === 'cloud' &&
+    ((runAsTaskOn && canUseBillingPlanCapability(subscriptionTier, 'agi_work')) ||
+      failedTurnRanAsWork) &&
+    usageLimit.exhaustedRecovery !== null;
   const paywallPresentation = classifyManagedQuotaErrorCode(paywallError?.code);
   const paywallResetAt =
     paywallPresentation?.showResetTime && usageSnapshot
@@ -728,243 +768,305 @@ export default function ChatScreen() {
           });
       }
 
-      const imageRequest = resolveMobileImageGenerationRequest({
+      const draftCurrentFor = (account: CloudAccountEpoch) => {
+        const action = captureConversationAction();
+        const focusGeneration = composerFocusGenerationRef.current;
+        const imageModel = useChatViewStore.getState().selectedMediaModel.image;
+        return () =>
+          isCloudAccountEpochCurrent(account) &&
+          composerFocusedRef.current &&
+          composerFocusGenerationRef.current === focusGeneration &&
+          isConversationActionCurrent(action) &&
+          useChatViewStore.getState().mediaMode === mediaMode &&
+          useChatViewStore.getState().selectedMediaModel.image === imageModel;
+      };
+      const requestCurrentFor = (account: CloudAccountEpoch) => {
+        const draftCurrent = draftCurrentFor(account);
+        return () => draftCurrent() && useModelStore.getState().selectedModel === selectedModel;
+      };
+      const imageRequestInput = {
         executionMode: conversationExecutionMode,
         text: trimmedInput,
         mediaMode,
         selection: selectedModel,
-        subscriptionTier,
         attachments: attachments ?? [],
         globalImageGenerationEnabled: FEATURES.imageGen,
         imageGenerationEnabled,
         isClerkSignedIn,
         ownerId: clerkUserId,
-        grantedCapabilities,
         isOnline,
         aspectRatio: imageAspectRatio,
         transparentBackground: imageTransparentBackground,
-      });
-
-      if (imageRequest.status === 'blocked') {
-        if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
-          alertBlockedImageRequest(imageRequest);
-          return false;
-        }
-        const account = captureCloudAccountEpoch();
-        if (!account || account.ownerId !== clerkUserId) {
-          Alert.alert(FREE_IMAGE_OFFER_UNKNOWN_ALERT.title, FREE_IMAGE_OFFER_UNKNOWN_ALERT.message);
-          return false;
-        }
-        const action = captureConversationAction();
-        const focusGeneration = composerFocusGenerationRef.current;
-        const imageModel = useChatViewStore.getState().selectedMediaModel.image;
-        const isRequestCurrent = () =>
-          isCloudAccountEpochCurrent(account) &&
-          composerFocusedRef.current &&
-          composerFocusGenerationRef.current === focusGeneration &&
-          isConversationActionCurrent(action) &&
-          useModelStore.getState().selectedModel === selectedModel &&
-          useChatViewStore.getState().mediaMode === mediaMode &&
-          useChatViewStore.getState().selectedMediaModel.image === imageModel;
-        return freeImageOfferFor(imageRequest, account).then(async (offer) => {
-          if (!isRequestCurrent()) return false;
-          if (offer.status !== 'offered') {
-            if (offer.status === 'unknown') {
-              Alert.alert(
-                FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
-                FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
-              );
-            } else {
-              alertBlockedImageRequest(imageRequest);
-            }
-            return false;
-          }
-          const onAccepted = () => {
-            if (!isRequestCurrent()) return;
-            clearError();
-            quotedMessageScopeRef.current = null;
-            setQuotedMessage(null);
-          };
-          if (dispatchOptions?.awaitCompletion) {
-            return sendMessage(id, offer.prompt, offer.model, undefined, { onAccepted });
-          }
-          return resolveOnAcceptedSend(
-            (accepted) =>
-              sendMessage(id, offer.prompt, offer.model, undefined, {
-                onAccepted: () => {
-                  onAccepted();
-                  accepted();
-                },
-              }),
-            () => {
-              if (isRequestCurrent())
-                setSendError('Image request could not be sent. Please try again.');
-            },
-          );
-        });
-      }
-      if (imageRequest.status === 'ready') {
-        const action = captureConversationAction();
-        return sharingWithProvidersAllowed(dispatchOptions?.onConsentDeclined)
-          .then((allowed) => {
-            if (!allowed || (action && !isConversationActionCurrent(action))) return false;
-            let started = false;
-            const imageTurn = runImageGenerationTurn({
-              conversationId: id,
-              displayText: finalText,
-              prompt: imageRequest.prompt,
-              model: imageRequest.model,
-              aspectRatio: imageRequest.aspectRatio,
-              transparentBackground: imageRequest.transparentBackground,
-              operation: imageRequest.operation,
-              sourceImage: imageRequest.sourceImage,
-              referenceImages: imageRequest.referenceImages,
-              ownerId: imageRequest.ownerId,
-              onStarted: () => {
-                started = true;
-                useChatViewStore.getState().resetMediaChoice('image');
-                clearError();
-                quotedMessageScopeRef.current = null;
-                setQuotedMessage(null);
-                dispatchOptions?.onAccepted?.();
-              },
-              begin: beginImageGeneration,
-              complete: completeImageGeneration,
-              fail: failImageGeneration,
-              remove: deleteMessage,
-              onPaywall: (error) => {
-                setPaywallError(paywallErrorStateFromApiError(error));
-              },
-              onUnexpectedError: (error) => {
-                console.warn('[ChatScreen] Image generation failed:', error);
-                setSendError(
-                  !started && error instanceof MediaGenerationAdmissionError
-                    ? error.userMessage
-                    : mediaGenerationFailureMessage('image'),
-                );
-              },
-            });
-            if (dispatchOptions?.awaitCompletion) {
-              return imageTurn.then((outcome) => outcome.assistantMessageId !== null);
-            }
-            void imageTurn;
-            return started;
-          })
-          .catch((error: unknown) => {
-            console.warn('[ChatScreen] Image generation failed:', error);
-            setSendError(mediaGenerationFailureMessage('image'));
-            return false;
-          });
-      }
-
-      const skillNameForTurn =
-        conversationExecutionMode === 'cloud' &&
-        clerkUserId &&
-        skillSelection?.ownerId === clerkUserId
-          ? skillSelection.name
-          : undefined;
-
-      if (!isOnline && conversationExecutionMode === 'cloud') {
-        if (attachments?.length) {
-          Alert.alert(
-            'Connect to send attachments',
-            'Attachments cannot be queued offline. Your message and files are still in the composer. Reconnect and send again.',
-          );
-          return false;
-        }
-        if (conversation?.temporary) {
-          Alert.alert(
-            'Connect to send in a temporary chat',
-            'Send this message after reconnecting. Your draft is still in the composer.',
-          );
-          return false;
-        }
-        if (!clerkUserId) {
-          Alert.alert(
-            'Sign in to queue this message',
-            'AGI Cloud messages are tied to your account and cannot be queued without an active session.',
-          );
-          return false;
-        }
-        let entry;
-        try {
-          entry = offlineQueue.enqueue({
-            conversationId: id,
-            content: finalText,
-            model: selectedModel,
-            ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
-            provenance: { scope: 'cloud', ownerId: clerkUserId },
-          });
-        } catch (error) {
-          if (error instanceof OfflineQueueAdmissionError) {
-            if (error.reason === 'queue-full') {
-              Alert.alert(
-                'Offline queue is full',
-                'Your message is still in the composer. Try again after some queued messages have gone through.',
-              );
-            } else {
-              Alert.alert(
-                'Could not save the message offline',
-                'Your message is still in the composer. Reconnect and try again.',
-              );
-            }
-          } else {
-            Alert.alert(
-              'Account changed',
-              'This Cloud message was not queued because the active account changed. Please try again.',
-            );
-          }
-          return false;
-        }
-        enqueueOfflineMessage(id, finalText, selectedModel, entry.id);
-        clearSentQuote();
-        if (skillNameForTurn) clearSelectedSkill();
-        return true;
-      }
-
-      const sendOptions = {
-        ...(skillNameForTurn
-          ? { skillName: skillNameForTurn, skillTools: selectedSkillTools(skillSelection) }
-          : {}),
-        ...(dispatchOptions?.onConsentDeclined
-          ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
-          : {}),
       };
+      if (
+        isClerkSignedIn &&
+        isOnline &&
+        !isPlanKnown(useTierStore.getState()) &&
+        isTypedPictureRequest({ ...imageRequestInput, subscriptionTier })
+      ) {
+        const account = captureCloudAccountEpoch();
+        if (account && account.ownerId === clerkUserId) {
+          // The plan's arrival can change the shown model (the new-chat model comes
+          // back, or the thread's own model), so a changed selection does not end it.
+          const isDraftCurrent = draftCurrentFor(account);
+          const releasePlanWait = useChatExecutionStore.getState().holdForPlan(id, finalText);
+          return planForTypedPictureRequest()
+            .finally(releasePlanWait)
+            .then((plan) => {
+              if (!isDraftCurrent()) return false;
+              return plan
+                ? answerImageRequest(
+                    resolveMobileImageGenerationRequest({ ...imageRequestInput, ...plan }),
+                    draftCurrentFor,
+                  )
+                : sendChatTurn({ planNotLoaded: true });
+            });
+        }
+      }
+      return answerImageRequest(
+        resolveMobileImageGenerationRequest({
+          ...imageRequestInput,
+          subscriptionTier,
+          grantedCapabilities,
+        }),
+      );
 
-      if (dispatchOptions?.awaitCompletion) {
-        return sendMessage(id, finalText, selectedModel, attachments, {
-          ...sendOptions,
-          onAccepted: () => {
-            clearSentQuote();
-            dispatchOptions.onAccepted?.();
-          },
-        })
-          .then((accepted) => {
-            if (accepted) clearSentQuote();
-            if (accepted && skillNameForTurn) clearSelectedSkill();
-            return accepted;
+      function answerImageRequest(
+        imageRequest: MobileImageGenerationRequestDecision,
+        currentFor: (account: CloudAccountEpoch) => () => boolean = requestCurrentFor,
+      ): boolean | Promise<boolean> {
+        if (imageRequest.status === 'blocked') {
+          if (imageRequest.code !== 'plan_required' || !imageRequest.prompt) {
+            alertBlockedImageRequest(imageRequest);
+            return false;
+          }
+          const account = captureCloudAccountEpoch();
+          if (!account || account.ownerId !== clerkUserId) {
+            Alert.alert(
+              FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
+              FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
+            );
+            return false;
+          }
+          const isRequestCurrent = currentFor(account);
+          return freeImageOfferFor(imageRequest, account).then(async (offer) => {
+            if (!isRequestCurrent()) return false;
+            if (offer.status === 'chat') return sendChatTurn();
+            if (offer.status !== 'offered') {
+              if (offer.status === 'unknown') {
+                Alert.alert(
+                  FREE_IMAGE_OFFER_UNKNOWN_ALERT.title,
+                  FREE_IMAGE_OFFER_UNKNOWN_ALERT.message,
+                );
+              } else {
+                alertBlockedImageRequest(imageRequest);
+              }
+              return false;
+            }
+            const onAccepted = () => {
+              if (!isRequestCurrent()) return;
+              clearError();
+              quotedMessageScopeRef.current = null;
+              setQuotedMessage(null);
+            };
+            if (dispatchOptions?.awaitCompletion) {
+              return sendMessage(id, offer.prompt, offer.model, undefined, { onAccepted });
+            }
+            return resolveOnAcceptedSend(
+              (accepted) =>
+                sendMessage(id, offer.prompt, offer.model, undefined, {
+                  onAccepted: () => {
+                    onAccepted();
+                    accepted();
+                  },
+                }),
+              () => {
+                if (isRequestCurrent())
+                  setSendError('Image request could not be sent. Please try again.');
+              },
+            );
+          });
+        }
+        if (imageRequest.status === 'ready') {
+          const action = captureConversationAction();
+          return sharingWithProvidersAllowed(dispatchOptions?.onConsentDeclined)
+            .then((allowed) => {
+              if (!allowed || (action && !isConversationActionCurrent(action))) return false;
+              let started = false;
+              const imageTurn = runImageGenerationTurn({
+                conversationId: id,
+                displayText: finalText,
+                prompt: imageRequest.prompt,
+                model: imageRequest.model,
+                aspectRatio: imageRequest.aspectRatio,
+                transparentBackground: imageRequest.transparentBackground,
+                operation: imageRequest.operation,
+                sourceImage: imageRequest.sourceImage,
+                referenceImages: imageRequest.referenceImages,
+                ownerId: imageRequest.ownerId,
+                onStarted: () => {
+                  started = true;
+                  useChatViewStore.getState().resetMediaChoice('image');
+                  clearError();
+                  quotedMessageScopeRef.current = null;
+                  setQuotedMessage(null);
+                  dispatchOptions?.onAccepted?.();
+                },
+                begin: beginImageGeneration,
+                complete: completeImageGeneration,
+                fail: failImageGeneration,
+                remove: deleteMessage,
+                onPaywall: (error) => {
+                  setPaywallError(paywallErrorStateFromApiError(error));
+                },
+                onUnexpectedError: (error) => {
+                  console.warn('[ChatScreen] Image generation failed:', error);
+                  setSendError(
+                    !started && error instanceof MediaGenerationAdmissionError
+                      ? error.userMessage
+                      : mediaGenerationFailureMessage('image'),
+                  );
+                },
+              });
+              if (dispatchOptions?.awaitCompletion) {
+                return imageTurn.then((outcome) => outcome.assistantMessageId !== null);
+              }
+              void imageTurn;
+              return started;
+            })
+            .catch((error: unknown) => {
+              console.warn('[ChatScreen] Image generation failed:', error);
+              setSendError(mediaGenerationFailureMessage('image'));
+              return false;
+            });
+        }
+
+        return sendChatTurn();
+      }
+
+      // The ordinary send, declared here so the media branches above stay ahead of it in
+      // the source and the free image offer can still end in it.
+      function sendChatTurn(plan?: { planNotLoaded: true }): boolean | Promise<boolean> {
+        const runAsTask =
+          conversationExecutionMode === 'cloud' &&
+          useChatViewStore.getState().runAsTaskByConversation[id] === true;
+        const skillNameForTurn =
+          conversationExecutionMode === 'cloud' &&
+          clerkUserId &&
+          skillSelection?.ownerId === clerkUserId
+            ? skillSelection.name
+            : undefined;
+
+        if (!isOnline && conversationExecutionMode === 'cloud') {
+          if (attachments?.length) {
+            Alert.alert(
+              'Connect to send attachments',
+              'Attachments cannot be queued offline. Your message and files are still in the composer. Reconnect and send again.',
+            );
+            return false;
+          }
+          if (conversation?.temporary) {
+            Alert.alert(
+              'Connect to send in a temporary chat',
+              'Send this message after reconnecting. Your draft is still in the composer.',
+            );
+            return false;
+          }
+          if (!clerkUserId) {
+            Alert.alert(
+              'Sign in to queue this message',
+              'AGI Cloud messages are tied to your account and cannot be queued without an active session.',
+            );
+            return false;
+          }
+          let entry;
+          try {
+            entry = offlineQueue.enqueue({
+              conversationId: id,
+              content: finalText,
+              model: selectedModel,
+              ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
+              ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+              provenance: { scope: 'cloud', ownerId: clerkUserId },
+            });
+          } catch (error) {
+            if (error instanceof OfflineQueueAdmissionError) {
+              if (error.reason === 'queue-full') {
+                Alert.alert(
+                  'Offline queue is full',
+                  'Your message is still in the composer. Try again after some queued messages have gone through.',
+                );
+              } else {
+                Alert.alert(
+                  'Could not save the message offline',
+                  'Your message is still in the composer. Reconnect and try again.',
+                );
+              }
+            } else {
+              Alert.alert(
+                'Account changed',
+                'This Cloud message was not queued because the active account changed. Please try again.',
+              );
+            }
+            return false;
+          }
+          enqueueOfflineMessage(id, finalText, selectedModel, entry.id);
+          clearSentQuote();
+          if (skillNameForTurn) clearSelectedSkill();
+          return true;
+        }
+
+        const sendOptions = {
+          ...(skillNameForTurn
+            ? { skillName: skillNameForTurn, skillTools: selectedSkillTools(skillSelection) }
+            : {}),
+          ...(dispatchOptions?.onConsentDeclined
+            ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
+            : {}),
+          ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+          ...plan,
+        };
+        const settleRunAsTask = (accepted: boolean) => {
+          if (accepted && runAsTask) useChatViewStore.getState().setRunAsTask(id, false);
+        };
+
+        if (dispatchOptions?.awaitCompletion) {
+          return sendMessage(id, finalText, selectedModel, attachments, {
+            ...sendOptions,
+            onAccepted: () => {
+              clearSentQuote();
+              dispatchOptions.onAccepted?.();
+            },
           })
-          .catch((err: unknown) => {
+            .then((accepted) => {
+              if (accepted) clearSentQuote();
+              settleRunAsTask(accepted);
+              if (accepted && skillNameForTurn) clearSelectedSkill();
+              return accepted;
+            })
+            .catch((err: unknown) => {
+              console.warn('[ChatScreen] sendMessage rejected:', err);
+              setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
+              return false;
+            });
+        }
+        return resolveOnAcceptedSend(
+          (onAccepted) =>
+            sendMessage(id, finalText, selectedModel, attachments, {
+              ...sendOptions,
+              onAccepted,
+            }),
+          (err) => {
             console.warn('[ChatScreen] sendMessage rejected:', err);
             setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
-            return false;
-          });
+          },
+        ).then((accepted) => {
+          if (accepted) clearSentQuote();
+          settleRunAsTask(accepted);
+          if (accepted && skillNameForTurn) clearSelectedSkill();
+          return accepted;
+        });
       }
-      return resolveOnAcceptedSend(
-        (onAccepted) =>
-          sendMessage(id, finalText, selectedModel, attachments, {
-            ...sendOptions,
-            onAccepted,
-          }),
-        (err) => {
-          console.warn('[ChatScreen] sendMessage rejected:', err);
-          setSendError('Message could not be sent. Please try again.', { kind: 'resend' });
-        },
-      ).then((accepted) => {
-        if (accepted) clearSentQuote();
-        if (accepted && skillNameForTurn) clearSelectedSkill();
-        return accepted;
-      });
     },
     [
       id,
@@ -1008,8 +1110,12 @@ export default function ChatScreen() {
     ],
   );
 
+  // A call the person did not end (the app left the screen, the session
+  // closed, a limit) says so in the thread, or returning shows only a composer.
+  const [liveVoiceEndedNotice, setLiveVoiceEndedNotice] = useState<string | null>(null);
   const handleComposerSend = useCallback(
     async (text: string, attachments?: Attachment[]): Promise<ComposerSendOutcome> => {
+      setLiveVoiceEndedNotice(null);
       let declined = false;
       const accepted = await handleSend(text, attachments, {
         onConsentDeclined: () => {
@@ -1022,12 +1128,13 @@ export default function ChatScreen() {
   );
 
   const handleFollowUp = useRowHandler((prompt: string) => {
+    if (useChatExecutionStore.getState().planWait?.conversationId === id) return;
     void handleSend(prompt);
   });
 
   const pendingSendText = id && isLoadingMessages ? peekConversationSend(id) : null;
-  const conversationStarted =
-    pendingSendText !== null || conversationMessages.some((message) => message.role === 'user');
+  const planWait = useChatExecutionStore((s) => s.planWait);
+  const heldForPlan = planWait !== null && planWait.conversationId === id ? planWait : null;
 
   useEffect(() => {
     if (!id || isStreaming || isLoadingMessages) return;
@@ -1843,14 +1950,14 @@ export default function ChatScreen() {
   );
 
   useEffect(() => {
-    if (requestedVoiceMode !== 'live') return;
-    startVoiceMode();
-  }, [requestedVoiceMode, startVoiceMode]);
+    if (takeVoiceStart(id)) startVoiceMode();
+  }, [id, startVoiceMode]);
 
   const handleLiveVoiceEnded = useCallback(
     (message: string | null) => {
       setLiveVoiceVisible(false);
       if (message) setVoiceFallbackReason(message);
+      setLiveVoiceEndedNotice(message);
     },
     [setLiveVoiceVisible],
   );
@@ -2343,18 +2450,15 @@ export default function ChatScreen() {
   }
 
   const conversationUnavailable = missingOnServer && conversationMessages.length === 0;
-  const workSwitchVisible =
-    conversationExecutionMode === 'cloud' &&
-    !conversationStarted &&
-    !messageLoadFailed &&
-    !conversationUnavailable &&
-    !voiceInlineVisible &&
-    !liveVoiceVisible &&
-    canUseBillingPlanCapability(subscriptionTier, 'agi_work');
-  const workSwitchCentred = !conversation?.projectId;
 
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: pageBackground }} edges={['top']}>
+    <SafeAreaView
+      ref={keyboard.screenRef}
+      onLayout={keyboard.onScreenLayout}
+      className="flex-1"
+      style={{ backgroundColor: pageBackground }}
+      edges={['top']}
+    >
       {/* Android: adjustResize (Expo default softwareKeyboardLayoutMode) already
           resizes the window; stacking behavior="height" on top double-handles
           the keyboard and causes resize jumps. iOS keeps "padding". */}
@@ -2400,98 +2504,58 @@ export default function ChatScreen() {
             />
           )}
 
-          {conversationProject ? (
+          {/* The way back already names the project; otherwise the project
+              is one icon, so the chat title keeps the header's width. */}
+          {conversationProject && !backToProject ? (
             <Pressable
+              testID="chat.thread-header.project"
               onPress={() =>
                 router.push({
                   pathname: '/(app)/projects/[id]' as const,
                   params: { id: conversationProject.id },
                 })
               }
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 12,
+              style={({ pressed }) => ({
+                width: 44,
                 height: 44,
                 borderRadius: radii.full,
-                backgroundColor: colors.inputSurface,
-                maxWidth: 120,
-                minWidth: 44,
-                flexShrink: 1,
-              }}
-              accessibilityLabel={`Active project: ${conversationProject.name}. Tap to view details.`}
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
+              })}
+              accessibilityLabel={`Project: ${conversationProject.name}. Opens the project.`}
               accessibilityRole="button"
             >
-              <FolderOpen size={14} color={colors.teal} />
-              <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-                style={{
-                  flexShrink: 1,
-                  fontSize: typeScale.caption,
-                  color: colors.teal,
-                  fontWeight: '500',
-                }}
-              >
-                {conversationProject.name}
-              </Text>
+              <FolderOpen size={18} color={colors.teal} />
             </Pressable>
           ) : null}
 
-          {workSwitchVisible ? (
-            <View
-              testID="chat.thread-header.work-switch"
-              pointerEvents="box-none"
-              style={
-                workSwitchCentred
-                  ? {
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }
-                  : { flex: 1, alignItems: 'center' }
-              }
-            >
-              <WorkModeSwitch />
-            </View>
-          ) : null}
-          {workSwitchVisible ? (
-            workSwitchCentred ? (
-              <View style={{ flex: 1 }} />
-            ) : null
-          ) : (
-            <Pressable
-              onPress={handleMenuPress}
-              disabled={!conversation}
+          <Pressable
+            onPress={handleMenuPress}
+            disabled={!conversation}
+            style={{
+              flex: 1,
+              minWidth: 44,
+              minHeight: 44,
+              justifyContent: 'center',
+              paddingHorizontal: 4,
+            }}
+            accessibilityLabel={`${title}. Open conversation menu`}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !conversation }}
+          >
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
               style={{
-                flex: 1,
-                minWidth: 44,
-                minHeight: 44,
-                justifyContent: 'center',
-                paddingHorizontal: 4,
+                fontSize: typeScale.callout,
+                fontWeight: '600',
+                color: colors.textPrimary,
               }}
-              accessibilityLabel={`${title}. Open conversation menu`}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !conversation }}
             >
-              <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-                style={{
-                  fontSize: typeScale.callout,
-                  fontWeight: '600',
-                  color: colors.textPrimary,
-                }}
-              >
-                {title}
-              </Text>
-            </Pressable>
-          )}
+              {title}
+            </Text>
+          </Pressable>
 
           <View style={{ flexDirection: 'row', flexShrink: 0, alignItems: 'center', gap: 4 }}>
             <ProjectSourcesButton projectId={conversation?.projectId} />
@@ -2557,7 +2621,13 @@ export default function ChatScreen() {
           <View
             testID="retired-model-notice"
             accessibilityRole="alert"
-            style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, gap: 4 }}
+            style={{
+              ...contentColumn('reading'),
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingLeft: 16,
+              gap: 4,
+            }}
           >
             <Text style={{ flex: 1, color: colors.agentWarning, fontSize: typeScale.footnote }}>
               {retiredNotice}
@@ -2589,6 +2659,32 @@ export default function ChatScreen() {
           </View>
         ) : null}
 
+        {liveVoiceEndedNotice && !liveVoiceVisible ? (
+          <View
+            testID="live-voice-ended-notice"
+            accessibilityRole="alert"
+            style={{
+              ...contentColumn('reading'),
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingLeft: 16,
+              gap: 4,
+            }}
+          >
+            <Text style={{ flex: 1, color: colors.textSecondary, fontSize: typeScale.footnote }}>
+              {liveVoiceEndedNotice}
+            </Text>
+            <Pressable
+              onPress={() => setLiveVoiceEndedNotice(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <X size={16} color={colors.textSecondary} strokeWidth={2} />
+            </Pressable>
+          </View>
+        ) : null}
+
         {id && conversationExecutionMode === 'cloud' && !conversation?.temporary ? (
           <StudyModeBanner conversationId={id} />
         ) : null}
@@ -2605,7 +2701,9 @@ export default function ChatScreen() {
           testID="chat.thread-frame"
           style={liveVoiceVisible ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}
         >
-          {isLoadingMessages && conversationMessages.length === 0 ? (
+          {heldForPlan && conversationMessages.length === 0 ? (
+            <PendingSendBubble text={heldForPlan.content} status={PLAN_WAIT_STATUS} />
+          ) : isLoadingMessages && conversationMessages.length === 0 ? (
             pendingSendText ? (
               <PendingSendBubble text={pendingSendText} />
             ) : (
@@ -2723,12 +2821,33 @@ export default function ChatScreen() {
         {/* Context-budget warning. The component computes its own threshold and
             renders null below it, so it is mounted unconditionally, it appears
             only once the thread crosses ~70% of the model's context window. */}
+        {heldForPlan && conversationMessages.length > 0 && !liveVoiceVisible ? (
+          <View
+            accessibilityLiveRegion="polite"
+            testID="chat-plan-wait"
+            style={{
+              ...contentColumn('reading'),
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+            }}
+          >
+            <LoadingIndicator size="small" />
+            <Text style={{ flex: 1, fontSize: typeScale.footnote, color: colors.textSecondary }}>
+              {`${PLAN_WAIT_STATUS} Your message sends when it arrives.`}
+            </Text>
+          </View>
+        ) : null}
+
         {inFlightNoticeShown && !liveVoiceVisible ? (
           <View
             accessibilityRole={inFlightTurn === 'stalled' ? 'alert' : undefined}
             accessibilityLiveRegion="polite"
             testID="chat-in-flight-turn"
             style={{
+              ...contentColumn('reading'),
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
@@ -2827,14 +2946,13 @@ export default function ChatScreen() {
             and rendering both stacked two input rows on screen at once, which
             is neither reference-03 nor what VoiceInlineBar's own docstring
             promises ("the only thing that changes is the composer"). */}
-        {conversationExecutionMode === 'cloud' &&
-        workMode === 'agiwork' &&
-        !voiceInlineVisible &&
-        !liveVoiceVisible ? (
-          <ComposerApprovalModeControl />
-        ) : null}
         {voiceInlineVisible || liveVoiceVisible || conversationUnavailable ? null : (
           <Composer
+            metaTrailing={
+              conversationExecutionMode === 'cloud' && mediaMode !== 'video' ? (
+                <ComposerApprovalModeControl />
+              ) : null
+            }
             onSend={handleComposerSend}
             isStreaming={isStreaming}
             onStop={handleStop}

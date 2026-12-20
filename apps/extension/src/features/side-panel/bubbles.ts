@@ -79,6 +79,7 @@ import { FREE_TRIAL_GATEWAY, type ManagedQuotaRecovery } from '../cloud-bridge/f
 import { validateAgiWebOrigin } from '../../lib/webOrigin';
 import { answerFiles, buildAnswerFiles, type AnswerFileAccess } from './generatedFiles';
 import { wirePopupMenu } from './menu';
+import { buildAnswerRating, type AnswerRatingBinding } from './answerRating';
 import { buildSourcesFooter, decorateCitations, sourceHost } from './sources';
 import { buildMapPreview } from './mapPreview';
 import {
@@ -91,7 +92,7 @@ import { buildAgiWorkPlanReview, type AgiWorkPlanReviewBinding } from './agiWork
 import { buildImageViewerButton } from './mediaViewer';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { armGrantButtons } from './approvalArming';
-import { isBlockedSiteRefusal } from './blockedRefusal';
+import { siteRefusalAction } from './blockedRefusal';
 
 type ChatMessage = SidePanelChatMessage;
 export type ManagedApprovalDecision = 'approved' | 'rejected';
@@ -120,6 +121,7 @@ export interface BubbleInteractionOptions {
   quotaRecovery?: QuotaRecoveryControl;
   onRegenerate?: (messageId: string, modelSelection?: string) => void;
   regenerateModels?: readonly RegenerateModelOption[];
+  rating?: AnswerRatingBinding;
   imagePreviews?: readonly string[];
   fileAccess?: AnswerFileAccess;
   onRespondToCard?: (cardId: string, payload: InteractiveCardResponsePayload) => void;
@@ -324,14 +326,22 @@ function buildErrorFooter(
   quotaRecovery?: QuotaRecoveryControl,
 ): HTMLElement | null {
   if (!msg.error || !msg.errorText) return null;
-  // Whatever raised it, an error that says the site is blocked offers the setting, not Retry.
-  const action = isBlockedSiteRefusal(msg.errorText) ? 'open-settings' : msg.errorAction;
+  // Whatever raised it, an error that refuses a site offers the setting or nothing, not Retry.
+  const refusal = siteRefusalAction(msg.errorText);
+  const action = refusal ?? msg.errorAction;
 
   const footer = el('div', { class: 'sp-bubble-error-footer', role: 'alert' });
   footer.appendChild(el('div', { class: 'sp-bubble-error-text' }, msg.errorText));
 
   // Trying again cannot work until the site is unblocked: the way on is the setting, not Retry.
-  if (onRetry && action !== 'open-settings') footer.appendChild(buildRetryButton(msg, onRetry));
+  // A plan limit whose only way on is to upgrade (no other model clears it) offers Upgrade alone:
+  // Retry cannot succeed before the limit resets.
+  const upgradeOnly =
+    msg.errorRecovery?.action === 'upgrade' &&
+    msg.errorAction !== 'switch-model' &&
+    quotaRecovery !== undefined;
+  if (onRetry && refusal === null && action !== 'open-settings' && !upgradeOnly)
+    footer.appendChild(buildRetryButton(msg, onRetry));
   if (action === 'open-settings') {
     const settingsBtn = el(
       'button',
@@ -489,6 +499,9 @@ function formatElapsed(milliseconds: number): string {
 
 function answerMetaLabel(msg: ChatMessage): string | null {
   if (msg.role !== 'assistant' || msg.streaming) return null;
+  // A turn a plan limit refused before any model ran names no model; a model that was reached and
+  // failed is still named, so the person knows which one to switch away from.
+  if (msg.error && !msg.content.trim() && msg.errorRecovery) return null;
   const parts: string[] = [];
   if (msg.model) parts.push(getModelMetadataById(msg.model)?.name ?? msg.model);
   if (msg.durationMs !== undefined) parts.push(formatElapsed(msg.durationMs));
@@ -638,6 +651,9 @@ function buildActionRow(
   copyText: () => string,
 ): HTMLElement {
   const actionRow = el('div', { class: 'sp-bubble-actions' });
+  // A reply still being written has no time, model line or actions yet, as in the other assistants;
+  // the row keeps its height so nothing moves when they arrive.
+  if (msg.role === 'assistant' && msg.streaming) return actionRow;
   actionRow.appendChild(el('span', { class: 'sp-timestamp' }, formatTime(msg.timestamp)));
   const meta = answerMetaLabel(msg);
   if (meta) {
@@ -646,13 +662,15 @@ function buildActionRow(
     if (why) metaEl.title = t('spAnswerAutoChose', [why]);
     actionRow.appendChild(metaEl);
   }
-  if (msg.role === 'assistant' && msg.streaming) return actionRow;
   if (msg.content.trim()) {
     actionRow.appendChild(
       buildCopyButton(msg.role === 'user' ? t('spCopyMessage') : t('spCopyResponse'), copyText),
     );
     if (msg.role === 'assistant' && !msg.error && isReadAloudSupported()) {
       actionRow.appendChild(buildReadAloudButton(copyText));
+    }
+    if (msg.role === 'assistant' && !msg.error && options.rating?.canRate(msg)) {
+      actionRow.appendChild(buildAnswerRating(msg, options.rating));
     }
   }
   if (options.onRegenerate && !msg.error && !msg.interrupted) {
@@ -1519,6 +1537,10 @@ export function buildSiteGrantCard(options: {
   allowOnce?: boolean;
   /** Offer "Always allow on this site", which approves the site and keeps the answer. */
   allowAlways?: boolean;
+  /** Chrome has not granted this site yet, so an Allow choice is followed by Chrome's own prompt. */
+  chromeWillAsk?: boolean;
+  /** Why the site needs its own approval when where it was loaded from is private or unknown. */
+  addressNote?: string;
   onDecide: (choice: SiteGrantChoice) => void;
 }): HTMLElement {
   const allowOnce = options.allowOnce !== false;
@@ -1538,8 +1560,13 @@ export function buildSiteGrantCard(options: {
       : t('spBrowserReadTitle', [options.host]);
   const body = document.createElement('div');
   body.className = 'sp-browser-grant__body';
-  body.textContent =
-    options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody');
+  const scopeBody =
+    options.addressNote ??
+    (options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody'));
+  // The one step that is not this card is named on it, so Chrome's prompt is expected, not a surprise.
+  body.textContent = options.chromeWillAsk
+    ? `${scopeBody} ${t('spBrowserAccessChromeNext')}`
+    : scopeBody;
   const actions = document.createElement('div');
   actions.className = 'sp-agent-approval__actions';
   const choices: Array<[SiteGrantChoice, string, boolean]> = [
@@ -1563,6 +1590,9 @@ export function buildSiteGrantCard(options: {
       if (choice !== 'decline' && !armed()) return;
       decided = true;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
+      // The buttons wait on Chrome's prompt now; the card says where the answer goes.
+      if (choice !== 'decline' && options.chromeWillAsk)
+        body.textContent = t('spBrowserAccessChromeAsking');
       options.onDecide(choice);
     });
     actions.appendChild(button);
@@ -1669,6 +1699,8 @@ export interface BrowserTurnControls {
   cards: HTMLElement;
   setRunning(running: boolean): void;
   setPaused(reason: string | null, continueSite?: string): void;
+  /** The task waits for a free slot: the line says so in the turn, and there is nothing to take over yet. */
+  setQueued(label: string | null): void;
   setScreenshot(dataUrl: string, toolCallId?: string): void;
   screenshotForStep(toolCallId: string): HTMLElement | null;
   screenshotGallery: HTMLElement;
@@ -1733,7 +1765,9 @@ export function buildBrowserTurnControls(handlers: {
   let paused = false;
   // Set while the task waits because the tab moved to another site: one line, one button.
   let continueSite: string | undefined;
+  let queuedLabel: string | null = null;
   const render = (): void => {
+    toggle.hidden = queuedLabel !== null;
     toggle.textContent = paused
       ? continueSite
         ? t('spBrowserContinueOnSite', [continueSite])
@@ -1764,9 +1798,15 @@ export function buildBrowserTurnControls(handlers: {
       if (!running) {
         paused = false;
         continueSite = undefined;
+        queuedLabel = null;
         notice.textContent = '';
         render();
       }
+    },
+    setQueued(label) {
+      queuedLabel = label;
+      if (!paused) notice.textContent = label ?? '';
+      render();
     },
     setPaused(reason, site) {
       paused = reason !== null;

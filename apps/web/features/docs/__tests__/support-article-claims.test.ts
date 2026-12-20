@@ -212,7 +212,7 @@ describe('current CLI help articles distinguish implementation from release avai
     expect(local).toContain('probe_openai_compatible_local(client, provider, base_url).await');
     expect(local).toContain('if !probe.running {');
     expect(local).toMatch(
-      /if probe\.models\.iter\(\)\.any\(\|candidate\| \{\s+candidate\.id == model/u,
+      /probe\s*\.models\s*\.iter\(\)\s*\.find\(\|candidate\| \{\s+candidate\.id == model/u,
     );
     expect(local).toContain('return Ok(probe.base_url);');
     const commands = repoText('apps', 'cli', 'src', 'lib.rs');
@@ -559,7 +559,9 @@ describe('artifacts help article follows the implemented publishing controls', (
   const settings = collapsed('features/settings/sections/PublishedArtifactsSection.tsx');
 
   it('offers the three publish audiences and confirms the one now in force', () => {
-    expect(preview).toContain('<option value="public">Anyone with the link</option>');
+    expect(preview).toMatch(
+      /<option\s+value="public"\s+disabled=\{usesConnectedApps && artifactAudience\.current !== 'public'\}\s*>\s*Anyone with the link\s*<\/option>/u,
+    );
     expect(preview).toMatch(
       /\{artifactAudience\.memberCount !== null && \(\s*<option value="organization">\s*Everyone in this workspace \(\{artifactAudience\.memberCount\}\)\s*<\/option>\s*\)\}/u,
     );

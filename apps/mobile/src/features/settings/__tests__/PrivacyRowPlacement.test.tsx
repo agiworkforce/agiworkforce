@@ -134,7 +134,7 @@ describe('the Privacy row in Settings', () => {
     const { getAllByRole } = render(<SettingsTabScreen />);
     const labels = rowLabels(getAllByRole);
 
-    expect(labels.indexOf('Privacy')).toBe(labels.indexOf('Data Controls') + 1);
+    expect(labels.indexOf('Privacy')).toBe(labels.indexOf('Data controls') + 1);
     expect(labels).not.toContain('Reflect');
   });
 
@@ -143,7 +143,7 @@ describe('the Privacy row in Settings', () => {
     const { getByLabelText, getAllByRole } = render(<SettingsTabScreen />);
     const labels = rowLabels(getAllByRole);
 
-    expect(labels.indexOf('Privacy')).toBe(labels.indexOf('Data Controls') + 1);
+    expect(labels.indexOf('Privacy')).toBe(labels.indexOf('Data controls') + 1);
     expect(labels.filter((label) => label === 'Privacy')).toHaveLength(1);
     fireEvent.press(getByLabelText('Privacy'));
     expect(mockPush).toHaveBeenCalledWith(PRIVACY_ROUTE);

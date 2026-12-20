@@ -14,16 +14,16 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft, Trophy, Zap, Hash, Clock, Flag } from 'lucide-react-native';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { Card } from '@/components/ui/Card';
 import { ChatInput } from '@/src/features/chat/components/ChatInput';
 import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
 import { ModelPickerSheet } from '@/src/features/model-picker/components/ModelPickerSheet';
 import { streamChat, type StreamDelta } from '@/services/streaming';
-import { getCloudModelsForTier, getModelById, getProviderById, getDisplayName } from '@/lib/models';
+import { getCloudModelsForTier, getModelById, getProviderById } from '@/lib/models';
+import { getDisplayName } from '@/src/features/model-picker/service';
 import { getPlanMaxConcurrentTurns, requireProviderDefaultModel } from '@agiworkforce/types';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
@@ -580,7 +580,7 @@ function ModelPill({ slot, modelId, isActive, winner, onPress }: ModelPillProps)
 
         {winner === 'faster' && (
           <View className="flex-row items-center gap-0.5">
-            <Trophy size={11} color="#f59e0b" />
+            <Trophy size={11} color={colors.agentWarning} />
           </View>
         )}
         {winner === 'tie' && (
@@ -623,9 +623,14 @@ function ResponsePanel({ slot, modelId, state, winner }: ResponsePanelProps) {
         </Text>
 
         {winner && (
-          <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30">
-            <Trophy size={10} color="#f59e0b" />
-            <Text style={{ fontSize: typeScale.caption, fontWeight: '600', color: '#f59e0b' }}>
+          <View
+            className="flex-row items-center gap-1 px-2 py-0.5 rounded-full border"
+            style={{ backgroundColor: colors.warningSurface, borderColor: colors.warningBorder }}
+          >
+            <Trophy size={10} color={colors.agentWarning} />
+            <Text
+              style={{ fontSize: typeScale.caption, fontWeight: '600', color: colors.agentWarning }}
+            >
               Faster
             </Text>
           </View>
@@ -665,11 +670,11 @@ function ResponsePanel({ slot, modelId, state, winner }: ResponsePanelProps) {
       ) : state.isStopped ? null : state.isQueued ? (
         <Text className="text-sm text-fg-muted">{ONE_ANSWER_AT_A_TIME_NOTE}</Text>
       ) : !state.isStreaming ? (
-        <Text className="text-sm text-fg-muted italic">No response yet.</Text>
+        <Text className="text-sm text-fg-muted">No response yet.</Text>
       ) : null}
 
       {state.isStopped ? (
-        <Text className="text-sm text-fg-muted italic mt-2">{STOPPED_ANSWER_NOTE}</Text>
+        <Text className="text-sm text-fg-muted mt-2">{STOPPED_ANSWER_NOTE}</Text>
       ) : null}
 
       {(state.isDone || state.tokenCount > 0) && (

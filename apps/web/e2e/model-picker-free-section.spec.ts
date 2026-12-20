@@ -123,7 +123,7 @@ test.describe('model picker free section (coarse pointer)', () => {
     await page.locator('#model-selector').waitFor({ timeout: 30_000 });
     await page.locator('#model-selector').click();
     const panel = page.getByRole('dialog', { name: 'Models' });
-    await panel.getByRole('button', { name: /More models/ }).click();
+    await panel.getByRole('button', { name: /More free models/ }).click();
 
     await expect(panel.getByRole('link', { name: 'Data use' })).toHaveCount(0);
     for (const control of [

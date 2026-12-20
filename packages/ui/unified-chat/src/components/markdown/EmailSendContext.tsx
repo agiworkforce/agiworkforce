@@ -10,12 +10,16 @@ export interface EmailCardRef {
 /**
  * What became of a confirmed send. `maybe-sent` is any answer that cannot rule
  * out that the email went, so the card never tells the person to simply retry.
+ * `reconnect-required` is a send refused, before anything went, because the
+ * mail account must be connected again; a host that can start that sign-in
+ * passes `reconnect`, and one that cannot leaves it out and the card only says so.
  */
 export type EmailSendResult =
   | { outcome: 'sent'; sentAt: string }
   | { outcome: 'already-sent'; sentAt: string }
   | { outcome: 'maybe-sent' }
-  | { outcome: 'not-sent' };
+  | { outcome: 'not-sent' }
+  | { outcome: 'reconnect-required'; reconnect?: () => void };
 
 /** A fill-in label left in a draft field, with where it starts in that field. */
 export interface EmailPlaceholder {
@@ -40,7 +44,8 @@ export type EmailSendCapability =
   | {
       state: 'send';
       connectorName: string;
-      accountLabel: string;
+      /** The sending account as the user knows it (its address), or null when the server cannot name it. */
+      accountLabel: string | null;
       send: (draft: EmailDraft, card: EmailCardRef) => Promise<EmailSendResult>;
       /**
        * The first fill-in label such as "[Your name]" left in the draft, by the
@@ -52,7 +57,8 @@ export type EmailSendCapability =
   | {
       state: 'connect';
       connectorName: string;
-      connect: () => void;
+      /** Absent while connecting this account is not offered yet. */
+      connect?: () => void;
       message?: EmailMessageScope;
     }
   | {

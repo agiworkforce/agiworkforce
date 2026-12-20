@@ -148,6 +148,8 @@ export interface MapStop {
   note: string;
   lat: number | null;
   lon: number | null;
+  /** The day, when the stop's source has a field for it (a plan card); a map fence has none. */
+  day?: string | null;
 }
 
 export interface StatusRow {
@@ -184,6 +186,8 @@ export interface CitationSpec {
   source: string;
   /** An absolute http(s) address with tracking parameters removed, or null when none is safe to open. */
   href: string | null;
+  /** The address as the model wrote it, unchecked: only a caller that applies its own link policy reads it. */
+  address: string;
   summary: string;
 }
 
@@ -757,10 +761,12 @@ export function parseCitation(source: string): CitationSpec | null {
   const { fields } = fieldMap(source);
   const title = fields.get('title') ?? '';
   if (!title) return null;
+  const address = fields.get('url') ?? fields.get('href') ?? '';
   return {
     title,
     source: fields.get('source') ?? '',
-    href: citationHref(fields.get('url') ?? fields.get('href') ?? ''),
+    href: citationHref(address),
+    address,
     summary: fields.get('summary') ?? '',
   };
 }

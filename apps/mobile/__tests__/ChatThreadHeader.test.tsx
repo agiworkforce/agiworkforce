@@ -226,9 +226,9 @@ describe('Thread header', () => {
     });
     expect(
       screen.getByRole('button', {
-        name: `Active project: ${project.name}. Tap to view details.`,
+        name: `Project: ${project.name}. Opens the project.`,
       }),
-    ).toHaveStyle({ height: 44, minWidth: 44, flexShrink: 1 });
+    ).toHaveStyle({ width: 44, height: 44 });
     expect(
       screen.getByRole('button', {
         name: 'A conversation title with more detail. Open conversation menu',
@@ -251,7 +251,7 @@ describe('Thread header', () => {
 
     expect(
       screen.queryByRole('button', {
-        name: `Active project: ${project.name}. Tap to view details.`,
+        name: `Project: ${project.name}. Opens the project.`,
       }),
     ).toBeNull();
   });
@@ -316,44 +316,13 @@ describe('Thread header', () => {
     expect(useModelStore.getState().selectedModel).toBe(picked);
   });
 
-  it('offers Chat and Work only until the first message is sent', () => {
+  it('keeps the title in the header with no separate Chat or Work switch', () => {
     useTierStore.setState({ tier: 'premium' });
     seedThread({ executionMode: 'cloud' });
     const screen = render(<ChatScreen />);
 
-    const header = screen.getByTestId('chat.thread-header.work-switch');
-    expect(within(header).getByTestId('chat.work-mode.chat')).toBeTruthy();
-    expect(within(header).getByTestId('chat.work-mode.agiwork')).toBeTruthy();
-    expect(screen.getAllByTestId('chat.work-mode.chat')).toHaveLength(1);
-    expect(screen.queryByLabelText('Quarterly plan. Open conversation menu')).toBeNull();
-
-    act(() => {
-      useChatStore.setState({
-        messages: {
-          'thread-1': [
-            {
-              id: 'first-question',
-              conversationId: 'thread-1',
-              role: 'user',
-              content: 'Plan my week',
-              createdAt: '2026-11-12T00:00:00.000Z',
-            },
-          ],
-        },
-      } as never);
-    });
-
     expect(screen.queryByTestId('chat.work-mode.chat')).toBeNull();
     expect(screen.queryByTestId('chat.work-mode.agiwork')).toBeNull();
-    expect(screen.getByLabelText('Quarterly plan. Open conversation menu')).toBeTruthy();
-  });
-
-  it('keeps the title in the header for a plan without Work', () => {
-    useTierStore.setState({ tier: 'free' });
-    seedThread({ executionMode: 'cloud' });
-    const screen = render(<ChatScreen />);
-
-    expect(screen.queryByTestId('chat.thread-header.work-switch')).toBeNull();
     expect(screen.getByLabelText('Quarterly plan. Open conversation menu')).toBeTruthy();
   });
 
@@ -368,7 +337,6 @@ describe('Thread header', () => {
 
     expect(screen.getByTestId('chat.history-not-loaded')).toBeTruthy();
     expect(screen.queryByTestId('message-list')).toBeNull();
-    expect(screen.queryByTestId('chat.work-mode.chat')).toBeNull();
     expect(screen.getByLabelText('Quarterly plan. Open conversation menu')).toBeTruthy();
   });
 
@@ -385,7 +353,6 @@ describe('Thread header', () => {
     expect(screen.getByText('This chat is not available')).toBeTruthy();
     expect(screen.queryByTestId('composer')).toBeNull();
     expect(screen.queryByTestId('message-list')).toBeNull();
-    expect(screen.queryByTestId('chat.work-mode.chat')).toBeNull();
 
     fireEvent.press(screen.getByText('New chat'));
     expect(mockPush).toHaveBeenCalledWith('/(app)');

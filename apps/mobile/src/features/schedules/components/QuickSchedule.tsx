@@ -24,6 +24,7 @@ import { useScheduleStore, type CreateScheduleInput } from '../store';
 import { requestsSubDailySchedule } from '../policy';
 import { isoToZonedDateInput, scheduleTimingProblem, zonedDateAndTimeToIso } from '../timing';
 import { DEFAULT_AUTO_MODE_ID } from '@/lib/models';
+import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 
 interface ParsedSchedule {
   recurrence: 'daily' | 'weekly' | 'monthly' | 'once';
@@ -401,7 +402,7 @@ export function QuickSchedule({
     setLoading(true);
     try {
       const scheduleInput: CreateScheduleInput = {
-        name: input.length > 40 ? input.slice(0, 40) + '...' : input,
+        name: clientProvisionalTitle(input) || input,
         prompt: prompt.trim(),
         model: DEFAULT_AUTO_MODE_ID,
         recurrence: parsed.recurrence,
@@ -446,7 +447,7 @@ export function QuickSchedule({
   return (
     <>
       <View
-        className="mx-4 mb-2 flex-row items-center rounded-2xl border px-2 py-1.5"
+        className="mx-4 mb-2 flex-row items-center rounded-xl border px-2 py-1.5"
         style={{
           backgroundColor: colors.surfaceOverlay,
           borderColor: colors.border,
@@ -556,7 +557,12 @@ export function QuickSchedule({
                     returnKeyType="next"
                   />
                   {input.length > 0 && (
-                    <PressableBox onPress={() => setInput('')} hitSlop={8}>
+                    <PressableBox
+                      onPress={() => setInput('')}
+                      hitSlop={15}
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear"
+                    >
                       <X size={14} color={colors.textMuted} />
                     </PressableBox>
                   )}

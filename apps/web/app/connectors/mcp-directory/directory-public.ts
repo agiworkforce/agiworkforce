@@ -1,4 +1,4 @@
-import { CONNECTORS_COMING_SOON_MESSAGE, connectorsReleased } from '@agiworkforce/types';
+import { connectorsAvailabilityNote, connectorsReleased } from '@agiworkforce/types';
 
 import { hasDescription } from '@/lib/connectors/directory/snapshot-view';
 import type {
@@ -14,7 +14,18 @@ export const CONNECTORS_RELEASED = connectorsReleased();
 export const CONNECT_LABEL = CONNECTORS_RELEASED
   ? 'Sign in to connect'
   : 'Sign in to see connectors';
-export const CONNECTORS_RELEASE_NOTE = CONNECTORS_RELEASED ? '' : CONNECTORS_COMING_SOON_MESSAGE;
+export const OPEN_CONNECTORS_HREF = '/connectors';
+export const OPEN_CONNECTORS_LABEL = 'Open your connectors';
+export const INDEX_BUILDING_COUNT_COPY = 'The directory index is still being built.';
+
+/** The call to action for a visitor: signed in, the way back to their connectors. */
+export function connectCta(signedIn: boolean): { href: string; label: string } {
+  return signedIn
+    ? { href: OPEN_CONNECTORS_HREF, label: OPEN_CONNECTORS_LABEL }
+    : { href: SIGN_IN_HREF, label: CONNECT_LABEL };
+}
+
+export const CONNECTORS_RELEASE_NOTE = connectorsAvailabilityNote();
 export const NOT_PROVIDED = 'Not provided';
 
 export const BADGE_LABELS = {

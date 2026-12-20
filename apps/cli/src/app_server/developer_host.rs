@@ -70,6 +70,7 @@ use agiworkforce_protocol::workspace_files::*;
 use agiworkforce_protocol::workspace_terminal::*;
 #[cfg(unix)]
 use agiworkforce_protocol::worktree_apply::*;
+#[cfg(test)]
 use agiworkforce_worktree::checkpoint::Phase;
 use async_trait::async_trait;
 use base64::Engine as _;
@@ -158,21 +159,45 @@ const WRITER_LABEL: &str = "AGI app-server";
 /// a user who turned memory off on the web is not remembered or read here.
 /// Only the terminal CLI refreshed this before, so a desktop session kept the
 /// last cached answer. Signed out or offline, the cached answer stands.
+/// How long starting or resuming a thread waits for the account's memory
+/// setting and skills. Both requests run on the connection's own loop, so a
+/// slow account service (a cold server compiling its routes) would otherwise
+/// hold every later request on that connection, an `mcp/list` or a
+/// `thread/resume` included, past the client's timeout.
+const ACCOUNT_SETTINGS_REFRESH_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
 async fn refresh_account_memory_setting(privacy: crate::agent::PrivacyMode) -> bool {
     if crate::cloud::CloudClient::admit(privacy).is_err() {
         return false;
     }
-    let (memory, skills) = tokio::join!(
-        crate::cloud::refresh_memory(privacy),
-        crate::cloud::refresh_account_skills(privacy, false),
-    );
-    if let Err(error) = memory {
-        tracing::debug!(%error, "account memory setting not refreshed");
-    }
-    if let Err(error) = skills {
-        tracing::debug!(%error, "account skills not refreshed");
+    let refresh = async move {
+        let (memory, skills) = tokio::join!(
+            crate::cloud::refresh_memory(privacy),
+            crate::cloud::refresh_account_skills(privacy, false),
+        );
+        if let Err(error) = memory {
+            tracing::debug!(%error, "account memory setting not refreshed");
+        }
+        if let Err(error) = skills {
+            tracing::debug!(%error, "account skills not refreshed");
+        }
+    };
+    // Past the wait the thread starts on the settings cached last time, and
+    // the refresh finishes in the background for the next one.
+    if !wait_then_finish_in_background(ACCOUNT_SETTINGS_REFRESH_WAIT, refresh).await {
+        tracing::debug!("account memory and skills still refreshing; using the cached settings");
     }
     true
+}
+
+/// Runs `work` on its own task and waits for it at most `limit`. Returns
+/// whether it finished within the wait; if not, it keeps running.
+async fn wait_then_finish_in_background(
+    limit: std::time::Duration,
+    work: impl std::future::Future<Output = ()> + Send + 'static,
+) -> bool {
+    let mut task = tokio::spawn(work);
+    tokio::time::timeout(limit, &mut task).await.is_ok()
 }
 
 #[derive(Clone, Debug)]
@@ -620,6 +645,23 @@ pub struct CliDeveloperSessionHost {
 struct McpReloadTickets {
     next: AtomicU64,
     latest: StdMutex<HashMap<String, u64>>,
+    /// The newest ticket of each thread whose reload has finished, however
+    /// it ended: published, superseded, failed, timed out or stopped.
+    settled: StdMutex<HashMap<String, u64>>,
+    changed: tokio::sync::Notify,
+}
+
+/// Marks a reload settled when it ends by any path, a return or a panic.
+struct SettleOnDrop {
+    tickets: Arc<McpReloadTickets>,
+    thread_id: String,
+    ticket: u64,
+}
+
+impl Drop for SettleOnDrop {
+    fn drop(&mut self) {
+        self.tickets.settle(&self.thread_id, self.ticket);
+    }
 }
 
 impl McpReloadTickets {
@@ -645,6 +687,60 @@ impl McpReloadTickets {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(thread_id);
+        self.settled
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(thread_id);
+        self.changed.notify_waiters();
+    }
+
+    fn settle(&self, thread_id: &str, ticket: u64) {
+        {
+            let mut settled = self
+                .settled
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let entry = settled.entry(thread_id.to_string()).or_default();
+            *entry = (*entry).max(ticket);
+        }
+        self.changed.notify_waiters();
+    }
+
+    /// Whether the newest reload claimed for `thread_id` has finished, or
+    /// none was ever claimed.
+    fn is_settled(&self, thread_id: &str) -> bool {
+        let latest = self
+            .latest
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(thread_id)
+            .copied();
+        let Some(latest) = latest else {
+            return true;
+        };
+        self.settled
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(thread_id)
+            .is_some_and(|settled| *settled >= latest)
+    }
+
+    /// Waits, at most `limit`, for the thread's newest reload to finish, so a
+    /// turn started while the MCP servers are still connecting is given their
+    /// tools (VSCODE-MCP-FIRST-TURN-MISSING-TOOLS-01). Returns whether it did.
+    async fn wait_settled(&self, thread_id: &str, limit: std::time::Duration) -> bool {
+        let deadline = tokio::time::Instant::now() + limit;
+        loop {
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            changed.as_mut().enable();
+            if self.is_settled(thread_id) {
+                return true;
+            }
+            if tokio::time::timeout_at(deadline, changed).await.is_err() {
+                return self.is_settled(thread_id);
+            }
+        }
     }
 }
 
@@ -1315,7 +1411,13 @@ impl CliDeveloperSessionHost {
         let workspace_root = self.workspace_root.clone();
         let reloads = self.mcp_reloads.clone();
         let ticket = reloads.claim(&thread_id);
+        let settle = SettleOnDrop {
+            tickets: reloads.clone(),
+            thread_id: thread_id.clone(),
+            ticket,
+        };
         tokio::spawn(async move {
+            let _settle = settle;
             // Discovery may launch MCP subprocesses, so it participates in the
             // same admission barrier as requests. Shutdown either waits for
             // this whole pipeline or prevents it from starting.
@@ -2154,44 +2256,96 @@ impl CliDeveloperSessionHost {
     fn configured_auto_trust_mode(
         &self,
     ) -> Result<agiworkforce_model_registry::TrustMode, DeveloperSessionHostError> {
-        let configured = self.config.default.provider.as_str();
-        if configured == crate::model_catalog::default_provider()
-            && models::AccountRoute::load().signed_in()
-        {
-            return Ok(agiworkforce_model_registry::TrustMode::ManagedCloud);
+        match new_thread_auto_route(&self.config, &models::AccountRoute::load())? {
+            NewThreadAutoRoute::Routed(trust_mode) => Ok(trust_mode),
+            NewThreadAutoRoute::Local(provider) => Err(auto_not_local(&provider, None)),
         }
-        let configured_provider = models::provider_from_name(configured).ok_or_else(|| {
-            DeveloperSessionHostError::invalid_request(format!(
-                "Unknown configured provider '{}' for Auto routing",
-                self.config.default.provider
-            ))
-        })?;
-        let trust_mode = match configured_provider {
-            Provider::ManagedCloud => agiworkforce_model_registry::TrustMode::ManagedCloud,
-            Provider::Ollama(OllamaMode::Local)
-            | Provider::OpenAICompatible {
-                api_key_env: None, ..
+    }
+
+    /// The model a new thread asks for and the local provider it is pinned
+    /// to, if any. Auto that may not leave this machine becomes the configured
+    /// local provider's own model here, so it never reaches the cloud router.
+    async fn thread_start_route(
+        &self,
+        account: &models::AccountRoute,
+        requested_model: Option<&str>,
+        requested_provider: Option<&str>,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        self.thread_start_route_with(account, requested_model, requested_provider, |provider| {
+            provider_has_key(&self.config, provider)
+        })
+        .await
+    }
+
+    async fn thread_start_route_with(
+        &self,
+        account: &models::AccountRoute,
+        requested_model: Option<&str>,
+        requested_provider: Option<&str>,
+        has_key: impl Fn(&Provider) -> bool,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        let model =
+            thread_start_model(&self.config, account, requested_model, requested_provider).await?;
+        if requested_provider.is_some() {
+            return Ok((model, requested_provider.map(str::to_string)));
+        }
+        if !agiworkforce_model_registry::is_auto_routing_selection(&model) {
+            let names_no_model = requested_model.is_none_or(|named| named.trim().is_empty());
+            if names_no_model && !account.signed_in() && !self.config.default.model_chosen {
+                return self.signed_out_default_route(model, &has_key).await;
             }
-            | Provider::Custom {
-                api_key_env: None, ..
-            } => {
-                return Err(DeveloperSessionHostError::invalid_request(
-                    "Auto routing cannot choose among installed local models yet; configure a concrete local model",
-                ));
-            }
-            Provider::Ollama(OllamaMode::Cloud)
-            | Provider::Anthropic
-            | Provider::Google
-            | Provider::OpenAICompatible {
-                api_key_env: Some(_),
-                ..
-            }
-            | Provider::Custom {
-                api_key_env: Some(_),
-                ..
-            } => agiworkforce_model_registry::TrustMode::Byok,
+            return Ok((model, None));
+        }
+        let configured_key = || {
+            models::provider_from_name(&self.config.default.provider)
+                .is_some_and(|provider| has_key(&provider))
         };
-        Ok(trust_mode)
+        match new_thread_auto_route(&self.config, account)? {
+            NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::Byok)
+                if !account.signed_in() && !configured_key() =>
+            {
+                // Signed out with no provider key, Auto has no cloud route it
+                // could run on. A local server that can chat keeps the thread
+                // on this device instead of stopping at a sign-in wall; the
+                // thread then reports its local provider and model.
+                match crate::local_models::preferred_local_chat_model(&self.config).await {
+                    Some((provider, local_model)) => Ok((local_model, Some(provider))),
+                    None => Ok((model, None)),
+                }
+            }
+            NewThreadAutoRoute::Routed(_) => Ok((model, None)),
+            NewThreadAutoRoute::Local(provider) => {
+                let model =
+                    thread_start_model(&self.config, account, None, Some(&provider)).await?;
+                Ok((model, Some(provider)))
+            }
+        }
+    }
+
+    /// A signed-out thread that named no model and has no saved choice starts
+    /// on the catalog default. When that default needs a provider key this
+    /// machine does not hold, it could never run: a local server that can
+    /// chat takes the thread instead, on this device, and with none the
+    /// thread is refused now as signed out rather than at its first send.
+    async fn signed_out_default_route(
+        &self,
+        model: String,
+        has_key: &impl Fn(&Provider) -> bool,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        let Ok(provider) = models::resolve_selected_provider(&model, None) else {
+            return Ok((model, None));
+        };
+        if !needs_provider_key(&provider) || has_key(&provider) {
+            return Ok((model, None));
+        }
+        if let Some((local_provider, local_model)) =
+            crate::local_models::preferred_local_chat_model(&self.config).await
+        {
+            return Ok((local_model, Some(local_provider)));
+        }
+        Err(DeveloperSessionHostError::turn_refused(
+            crate::errors::CliError::AccountSignedOut { model }.turn_failure(),
+        ))
     }
 
     fn apply_auto_thread_model(
@@ -2768,16 +2922,16 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 "This worktree already belongs to session {owner}. Continue that session, or start a new worktree."
             )));
         }
-        let requested_provider = params.provider.map(LocalModelProvider::as_str);
         crate::tier_cache::ensure_plan_models_cached().await;
         let account = models::AccountRoute::load();
-        let requested_model = thread_start_model(
-            &self.config,
-            &account,
-            params.model.as_deref(),
-            requested_provider,
-        )
-        .await?;
+        let (requested_model, local_provider) = self
+            .thread_start_route(
+                &account,
+                params.model.as_deref(),
+                params.provider.map(LocalModelProvider::as_str),
+            )
+            .await?;
+        let requested_provider = local_provider.as_deref();
         let resolved_model = self.resolve_thread_model(&requested_model).await?;
         let model = resolved_model.provider_model_id.clone();
         let title = clean_title(params.title);
@@ -2813,7 +2967,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         };
         refresh_account_memory_setting(self.config.account_privacy_mode()).await;
         let mut agent = AgentSession::new_checked(&model, &system_context, None, provider_override)
-            .map_err(invalid_request)?;
+            .map_err(model_choice_error)?;
         agent.install_workspace_file_authority(self.workspace_file_authority.clone());
         agent.apply_ui_config(&self.config);
         agent.bypass_permissions_available = self.bypass_permissions_available;
@@ -4224,12 +4378,17 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                                     .is_some_and(|state| state.speed_first)
                         }
                     };
-                    let resolved = self.resolve_auto_thread_model_with_speed(
+                    let trust_mode = match previous_auto.as_ref() {
+                        Some(previous) => previous.trust_mode,
+                        None => auto_trust_for_session(&agent)?,
+                    };
+                    let resolved = resolve_auto_with_trust(
                         &selection,
                         task_type,
                         previous_auto.as_ref(),
                         account_tier,
                         speed_first,
+                        trust_mode,
                     )?;
                     Self::apply_auto_thread_model(&mut agent, resolved)?;
                 } else if let Some(model) = params.model.as_deref() {
@@ -4369,6 +4528,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let child_tasks = Arc::new(StdMutex::new(ActiveChildTasks::default()));
         let task_child_tasks = child_tasks.clone();
         let task_prompt_hooks = prompt_hooks.clone();
+        let task_mcp_reloads = self.mcp_reloads.clone();
         let process_owner = crate::process_tree::ProcessTreeOwner::new();
         let handle = tokio::spawn(crate::process_tree::scope(process_owner, async move {
             let _lease_heartbeat = AbortOnDrop(tokio::spawn(renew_writer_lease(
@@ -4387,6 +4547,24 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 )
                 .await;
                 return;
+            }
+            // The tool list is built from the session's MCP manager, which a
+            // reload started with the thread may still be connecting. Waiting
+            // for it, bounded by the reload's own limit, keeps the first turn
+            // of a new conversation from running without those tools.
+            if !task_mcp_reloads.is_settled(&task_thread_id) {
+                if let Ok(notification) = AppServerNotification::new(
+                    method::MCP_LOADING,
+                    serde_json::json!({ "threadId": task_thread_id }),
+                ) {
+                    let _ = task_notifications.send(notification);
+                }
+                task_mcp_reloads
+                    .wait_settled(
+                        &task_thread_id,
+                        std::time::Duration::from_secs(MCP_LOAD_TIMEOUT_SECONDS),
+                    )
+                    .await;
             }
             let mut finishing = None;
             let mut final_status = TurnStatus::Completed;
@@ -4477,6 +4655,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     // Before the mark, so the turn's own messages begin after
                     // any result a stored history was still missing.
                     agent.close_unanswered_tool_calls();
+                    agent.turn_writes = Default::default();
                     review::conversation_mark(&agent.messages)
                 };
                 review::record_turn_start_checkpoint(
@@ -4498,12 +4677,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 agent.pending_image_blocks = input.images;
                 agent.search_next_turn = input.search;
                 agent.quiet = true;
-                agent.on_tool_approval = Some(ToolApprovalSink(approval_callback(
+                agent.on_tool_approval = Some(ToolApprovalSink(restorable_approval_callback(
                     task_thread_id.clone(),
                     task_turn_id.clone(),
                     task_pending.clone(),
                     task_notifications.clone(),
                     task_event_sequence.clone(),
+                    checkpointed.then(|| task_workspace_root.clone()),
                 )));
                 withhold_subagent_tools(&task_workspace_root, &mut agent);
                 agent.on_child_task = Some({
@@ -4748,12 +4928,12 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     )
                 };
             if checkpointed {
-                review::record_checkpoint(
+                let turn_writes = task_session.lock().await.turn_writes.clone();
+                review::record_after_checkpoint(
                     &task_workspace_root,
                     &task_thread_id,
                     &task_turn_id,
-                    Phase::After,
-                    None,
+                    &turn_writes,
                 )
                 .await;
             }
@@ -5307,7 +5487,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         params: AccountStatusParams,
     ) -> Result<AccountStatusResponse, DeveloperSessionHostError> {
         let _guard = self.admit_request().await?;
-        self.accounts.account_status(params).await
+        let refresh = params.refresh;
+        let response = self.accounts.account_status(params).await;
+        // A refresh re-reads the plan (after an upgrade, say), so the model
+        // verdicts this connection holds are dropped with it, whatever the
+        // read returned: the next listing resolves them again.
+        if refresh {
+            *self.host_models.write().await = None;
+        }
+        response
     }
     async fn account_login(&self) -> Result<AccountLoginResponse, DeveloperSessionHostError> {
         self.account_login_for_client(None).await
@@ -5503,7 +5691,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             from_plugin,
             &params.fingerprint,
         ) {
-            Ok(()) => Ok(surfaces::list_mcp_servers(&self.workspace_root)),
+            Ok(()) => {
+                // Sessions already open built their MCP manager with this
+                // server withheld; reload them so the next message has its
+                // tools ("Approve and start"). Turns wait for their reload.
+                self.reload_integrations().await;
+                Ok(surfaces::list_mcp_servers(&self.workspace_root))
+            }
             Err(crate::mcp::consent::GrantRefusal::Changed(current)) => {
                 Err(DeveloperSessionHostError::mcp_approval_stale(
                     format!(
@@ -6290,6 +6484,18 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         review::checkpoint_diff(&self.workspace_root, &params.thread_id, &params.turn_id).await
     }
 
+    async fn checkpoint_file(
+        &self,
+        params: agiworkforce_protocol::developer_session::CheckpointFileParams,
+    ) -> Result<
+        agiworkforce_protocol::developer_session::CheckpointFileResponse,
+        DeveloperSessionHostError,
+    > {
+        let _admission = self.admit_request().await?;
+        self.validate_thread_ownership(&params.thread_id).await?;
+        review::read_checkpoint_file(&self.workspace_root, params).await
+    }
+
     async fn revert_checkpoint_sections(
         &self,
         params: CheckpointSectionsParams,
@@ -6331,6 +6537,24 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             let path = self.persisted_session_path(&params.thread_id).await?;
             self.refuse_foreign_writer(&params.thread_id, &path, "reverted")?;
         }
+        let mut params = params;
+        if let Some(index) = params.checkpoint_index {
+            let message_count = session
+                .lock()
+                .await
+                .checkpoint_log
+                .checkpoints()
+                .get(index as usize)
+                .map(|checkpoint| checkpoint.message_count)
+                .ok_or_else(|| {
+                    DeveloperSessionHostError::not_found(
+                        "That checkpoint is no longer in this session.",
+                    )
+                })?;
+            params.turn_id =
+                review::turn_at_message(&self.workspace_root, &params.thread_id, message_count)
+                    .await?;
+        }
         let target =
             review::rewind_target(&self.workspace_root, &params.thread_id, &params.turn_id).await?;
         let mark = if restores_conversation {
@@ -6362,6 +6586,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     &params.thread_id,
                     &params.turn_id,
                     params.preview,
+                    params.also_restore.as_deref(),
                 )
                 .await?,
             )
@@ -6375,18 +6600,19 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             }
             agent.persist_managed_session().map_err(internal_error)?;
         }
-        let (files, skipped_files, recovery_ref) = outcome
-            .map_or((Vec::new(), Vec::new(), None), |outcome| {
-                (outcome.files, outcome.skipped, outcome.recovery_ref)
-            });
+        let outcome = outcome.unwrap_or_default();
         Ok(ThreadRevertResponse {
             thread_id: params.thread_id,
             turn_id: params.turn_id,
             preview: params.preview,
-            files,
-            skipped_files,
+            files: outcome.restored,
+            written_files: outcome.files,
+            changed_during_files: outcome.changed_during,
+            changed_since_files: outcome.changed_since,
+            outside_files: outcome.outside,
+            skipped_files: outcome.skipped,
             messages_removed: u32::try_from(messages_removed).unwrap_or(u32::MAX),
-            recovery_ref,
+            recovery_ref: outcome.recovery_ref,
         })
     }
 
@@ -6623,9 +6849,15 @@ async fn thread_start_model(
     };
     if let Some(model) = named {
         if agiworkforce_model_registry::is_auto_routing_selection(model) {
-            return Err(DeveloperSessionHostError::invalid_request(format!(
-                "Auto routing cannot choose among installed local models yet; choose one of {provider}'s models"
-            )));
+            let suggestion = crate::local_models::installed_model_for_named_local_provider(
+                config,
+                model,
+                Some(provider),
+            )
+            .await
+            .ok()
+            .flatten();
+            return Err(auto_not_local(provider, suggestion));
         }
         return Ok(model.to_string());
     }
@@ -6636,7 +6868,144 @@ async fn thread_start_model(
     )
     .await
     .map(|installed| installed.unwrap_or_else(|| config.default.model.clone()))
-    .map_err(invalid_request)
+    .map_err(model_choice_error)
+}
+
+/// How Auto routes a thread that holds no routing state yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum NewThreadAutoRoute {
+    /// The registry chooses within this trust mode.
+    Routed(agiworkforce_model_registry::TrustMode),
+    /// Auto may not leave this machine, so the thread runs this configured
+    /// local provider's own model.
+    Local(String),
+}
+
+/// Auto is the plan's router: every client labels it as routing within the
+/// Managed Cloud plan. A signed-in account whose plan includes Cloud in the
+/// CLI therefore gets Managed Auto even when the configured default is a local
+/// model; the local model stays the default for a thread that names no model,
+/// and a thread that names a local provider stays local. Without such an
+/// account (signed out, a plan without Cloud in the CLI, or a Local or BYOK
+/// privacy mode) a configured local default keeps Auto on this machine.
+fn new_thread_auto_route(
+    config: &CliConfig,
+    account: &models::AccountRoute,
+) -> Result<NewThreadAutoRoute, DeveloperSessionHostError> {
+    let configured = config.default.provider.as_str();
+    if configured == crate::model_catalog::default_provider() && account.signed_in() {
+        return Ok(NewThreadAutoRoute::Routed(
+            agiworkforce_model_registry::TrustMode::ManagedCloud,
+        ));
+    }
+    let configured_provider = models::provider_from_name(configured).ok_or_else(|| {
+        DeveloperSessionHostError::invalid_request(format!(
+            "Unknown configured provider '{configured}' for Auto routing"
+        ))
+    })?;
+    let managed_plan = account.signed_in()
+        && config.account_privacy_mode() == crate::agent::PrivacyMode::Managed
+        && !account.plan_refuses_cloud_in_cli();
+    Ok(match configured_provider {
+        Provider::ManagedCloud => {
+            NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::ManagedCloud)
+        }
+        Provider::Ollama(OllamaMode::Local)
+        | Provider::OpenAICompatible {
+            api_key_env: None, ..
+        }
+        | Provider::Custom {
+            api_key_env: None, ..
+        } => {
+            if managed_plan {
+                NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::ManagedCloud)
+            } else {
+                NewThreadAutoRoute::Local(configured.to_string())
+            }
+        }
+        Provider::Ollama(OllamaMode::Cloud)
+        | Provider::Anthropic
+        | Provider::Google
+        | Provider::OpenAICompatible {
+            api_key_env: Some(_),
+            ..
+        }
+        | Provider::Custom {
+            api_key_env: Some(_),
+            ..
+        } => NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::Byok),
+    })
+}
+
+/// Whether this machine holds the key `provider` needs for a BYOK route.
+fn provider_has_key(config: &CliConfig, provider: &Provider) -> bool {
+    models::provider_dispatch::resolve_key(config, provider).is_ok_and(|key| key.is_some())
+}
+
+/// Whether a route on `provider` runs only with the person's own key: not the
+/// account's gateway and not a keyless server on this machine.
+fn needs_provider_key(provider: &Provider) -> bool {
+    match provider {
+        Provider::ManagedCloud
+        | Provider::Ollama(OllamaMode::Local)
+        | Provider::OpenAICompatible {
+            api_key_env: None, ..
+        }
+        | Provider::Custom {
+            api_key_env: None, ..
+        } => false,
+        Provider::Ollama(OllamaMode::Cloud)
+        | Provider::Anthropic
+        | Provider::Google
+        | Provider::OpenAICompatible {
+            api_key_env: Some(_),
+            ..
+        }
+        | Provider::Custom {
+            api_key_env: Some(_),
+            ..
+        } => true,
+    }
+}
+
+/// Auto asked of a session or provider that runs on this machine. Auto routes
+/// within the Managed Cloud plan and does not choose among installed models,
+/// so the person is told which local model to pick instead.
+fn auto_not_local(provider: &str, suggestion: Option<String>) -> DeveloperSessionHostError {
+    let label = models::provider_from_name(provider)
+        .map(|resolved| crate::design_system::provider_label(&resolved))
+        .unwrap_or_else(|| provider.to_string());
+    let pick = match &suggestion {
+        Some(model) => format!("Choose one of {label}'s models, such as {model}"),
+        None => format!("Choose one of {label}'s models"),
+    };
+    let refusal = crate::local_models::LocalModelRefusal::new(
+        provider,
+        crate::local_models::LocalModelRefusalKind::AutoNotLocal,
+        format!(
+            "Auto routes within your Managed Cloud plan and does not choose among the local models on this device. {pick}, or start a Managed session to use Auto."
+        ),
+    )
+    .with_alternative_model(suggestion);
+    DeveloperSessionHostError::turn_refused(refusal.turn_failure())
+}
+
+/// The trust mode Auto takes in an existing session that has no routing state
+/// yet: the session's own boundary, never the process configuration, so
+/// choosing Auto mid-thread cannot move the thread across a boundary.
+fn auto_trust_for_session(
+    agent: &AgentSession,
+) -> Result<agiworkforce_model_registry::TrustMode, DeveloperSessionHostError> {
+    match agent.privacy_mode {
+        crate::agent::PrivacyMode::Managed => {
+            Ok(agiworkforce_model_registry::TrustMode::ManagedCloud)
+        }
+        crate::agent::PrivacyMode::Byok => Ok(agiworkforce_model_registry::TrustMode::Byok),
+        crate::agent::PrivacyMode::Local => Err(auto_not_local(
+            &agent.current_routing_authority().provider,
+            None,
+        )),
+    }
 }
 
 /// The catalog default is one provider's model and would ask a signed-in user
@@ -6921,12 +7290,62 @@ impl Drop for PendingApprovalGuard {
     }
 }
 
+#[cfg(test)]
 fn approval_callback(
     thread_id: String,
     turn_id: String,
     pending: Arc<Mutex<HashMap<String, PendingApproval>>>,
     notifications: broadcast::Sender<AppServerNotification>,
     sequence: Arc<StdMutex<u64>>,
+) -> crate::tools::ApprovalCallback {
+    restorable_approval_callback(thread_id, turn_id, pending, notifications, sequence, None)
+}
+
+/// Whether every file `kind` writes lies under `root`, the folder this turn's
+/// checkpoint can put back, and outside its `.git`.
+fn writes_only_under(kind: &ApprovalRequestKind, root: &Path) -> bool {
+    let under = |path: &PathBuf| {
+        let path = if path.is_absolute() {
+            path.clone()
+        } else {
+            root.join(path)
+        };
+        let mut normal = PathBuf::new();
+        for component in path.components() {
+            match component {
+                std::path::Component::ParentDir => {
+                    normal.pop();
+                }
+                std::path::Component::CurDir => {}
+                other => normal.push(other),
+            }
+        }
+        normal.starts_with(root)
+            && !normal
+                .strip_prefix(root)
+                .ok()
+                .and_then(|inside| inside.components().next())
+                .is_some_and(|first| first.as_os_str() == ".git")
+    };
+    match kind {
+        ApprovalRequestKind::FileWrite { path } | ApprovalRequestKind::FileEdit { path } => {
+            under(path)
+        }
+        ApprovalRequestKind::Patch { files } => !files.is_empty() && files.iter().all(under),
+        _ => false,
+    }
+}
+
+/// [`approval_callback`] for a turn whose start was checkpointed in
+/// `restorable_root`: an edit to a file there can be put back with "Restore
+/// code", so its card says it can be undone (CLI-EDIT-RISK-IGNORES-CHECKPOINTS-01).
+fn restorable_approval_callback(
+    thread_id: String,
+    turn_id: String,
+    pending: Arc<Mutex<HashMap<String, PendingApproval>>>,
+    notifications: broadcast::Sender<AppServerNotification>,
+    sequence: Arc<StdMutex<u64>>,
+    restorable_root: Option<PathBuf>,
 ) -> crate::tools::ApprovalCallback {
     let runtime = tokio::runtime::Handle::current();
     Arc::new(move |request: ApprovalRequest| {
@@ -6936,9 +7355,16 @@ fn approval_callback(
         let turn_id = turn_id.clone();
         let pending = pending.clone();
         let notifications = notifications.clone();
+        let restorable_root = restorable_root.clone();
         Box::pin(async move {
             let request_id = request.id.to_string();
-            let risk = request.kind.risk();
+            let mut risk = request.kind.risk();
+            if restorable_root
+                .as_deref()
+                .is_some_and(|root| writes_only_under(&request.kind, root))
+            {
+                risk.reversible = Some(true);
+            }
             let exec_command = match &request.kind {
                 ApprovalRequestKind::Exec { command } => Some(command.clone()),
                 _ => None,
@@ -6968,7 +7394,7 @@ fn approval_callback(
                 summary: request.summary.clone(),
                 detail: request.shown_detail().join("\n"),
                 risk_level: Some(risk.level),
-                reversible: Some(risk.reversible),
+                reversible: risk.reversible,
                 proposed_content: request
                     .proposal
                     .clone()
@@ -7868,6 +8294,9 @@ fn classify_turn_failure(error: &anyhow::Error) -> TurnFailure {
         if let Some(cli) = cause.downcast_ref::<crate::errors::CliError>() {
             return cli.turn_failure();
         }
+        if let Some(refusal) = cause.downcast_ref::<crate::local_models::LocalModelRefusal>() {
+            return refusal.turn_failure();
+        }
         if let Some(engine) = cause.downcast_ref::<agiworkforce_protocol::error::AgiworkforceErr>()
         {
             return TurnFailure::from_agiworkforce_err(engine);
@@ -8044,6 +8473,22 @@ fn invalid_request(error: impl std::fmt::Display) -> DeveloperSessionHostError {
     DeveloperSessionHostError::invalid_request(error.to_string())
 }
 
+/// A model choice the host could not run, typed when the cause says why (a
+/// local server that is down or does not serve the model, a model that cannot
+/// chat, an account or plan that cannot run it) so the client names the model
+/// and the remedy; any other cause keeps its sentence.
+fn model_choice_error(error: anyhow::Error) -> DeveloperSessionHostError {
+    for cause in error.chain() {
+        if let Some(refusal) = cause.downcast_ref::<crate::local_models::LocalModelRefusal>() {
+            return DeveloperSessionHostError::turn_refused(refusal.turn_failure());
+        }
+        if let Some(cli) = cause.downcast_ref::<crate::errors::CliError>() {
+            return DeveloperSessionHostError::turn_refused(cli.turn_failure());
+        }
+    }
+    invalid_request(error)
+}
+
 fn not_found_error(error: impl std::fmt::Display) -> DeveloperSessionHostError {
     DeveloperSessionHostError::not_found(error.to_string())
 }
@@ -8125,6 +8570,125 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_granted_project_server_reloads_the_sessions_already_open() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::developer_host::tests::a_granted_project_server_reloads_the_sessions_already_open",
+        ) {
+            return;
+        }
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let workspace = tempdir().expect("workspace");
+            let store_dir = tempdir().expect("store");
+            std::fs::write(
+                workspace.path().join(".mcp.json"),
+                r#"{"mcpServers":{"g4-shop":{"command":"agi-g4-fixture-that-does-not-exist"}}}"#,
+            )
+            .unwrap();
+            let host = CliDeveloperSessionHost::new_with_store(
+                CliConfig::default(),
+                workspace.path().to_path_buf(),
+                ManagedSessionStore::new(store_dir.path().to_path_buf()),
+                true,
+            )
+            .expect("host");
+            host.sessions.lock().await.insert(
+                "open-thread".to_string(),
+                Arc::new(Mutex::new(test_agent())),
+            );
+            let claimed = || host.mcp_reloads.next.load(Ordering::Acquire);
+
+            let before = claimed();
+            let stale = host
+                .grant_mcp_approval(McpApprovalGrantParams {
+                    name: "g4-shop".to_string(),
+                    scope: McpServerScope::Project,
+                    fingerprint: "not-what-was-shown".to_string(),
+                })
+                .await;
+            assert!(stale.is_err(), "a stale fingerprint approves nothing");
+            assert_eq!(claimed(), before, "and reloads nothing");
+
+            let asked = host
+                .read_mcp_approval(McpApprovalReadParams {
+                    name: "g4-shop".to_string(),
+                    scope: McpServerScope::Project,
+                })
+                .await
+                .expect("the approval question");
+            host.grant_mcp_approval(McpApprovalGrantParams {
+                name: "g4-shop".to_string(),
+                scope: McpServerScope::Project,
+                fingerprint: asked.fingerprint.clone(),
+            })
+            .await
+            .expect("granted");
+            assert!(
+                claimed() > before,
+                "the open session reloads its MCP servers"
+            );
+            assert!(
+                host.mcp_reloads
+                    .wait_settled("open-thread", std::time::Duration::from_secs(30))
+                    .await
+            );
+        });
+    }
+
+    #[tokio::test]
+    async fn a_refreshed_account_status_drops_the_held_model_verdicts() {
+        let (host, _store, _workspace, _store_dir) = local_thread_host("http://127.0.0.1:1");
+        *host.host_models.write().await = Some(Vec::new());
+
+        let _ = host
+            .account_status(AccountStatusParams { refresh: false })
+            .await;
+        assert!(
+            host.host_models.read().await.is_some(),
+            "a plain status keeps them"
+        );
+
+        let _ = host
+            .account_status(AccountStatusParams { refresh: true })
+            .await;
+        assert!(
+            host.host_models.read().await.is_none(),
+            "a refresh drops them"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_slow_account_settings_refresh_does_not_hold_a_thread_start() {
+        let finished = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let done = finished.clone();
+        let limit = std::time::Duration::from_millis(50);
+        let started = std::time::Instant::now();
+        let in_time = wait_then_finish_in_background(limit, async move {
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            done.store(true, std::sync::atomic::Ordering::SeqCst);
+        })
+        .await;
+        assert!(!in_time);
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(300),
+            "the thread start waited for the slow refresh"
+        );
+        assert!(!finished.load(std::sync::atomic::Ordering::SeqCst));
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        assert!(
+            finished.load(std::sync::atomic::Ordering::SeqCst),
+            "the refresh still finishes in the background"
+        );
+        assert!(
+            wait_then_finish_in_background(limit, async {}).await,
+            "a quick refresh is waited for"
+        );
     }
 
     #[tokio::test]
@@ -8356,6 +8920,374 @@ mod tests {
             default_thread_model(&chose_the_default, &signed_in),
             crate::model_catalog::default_model()
         );
+    }
+
+    /// A configuration whose default is a model on LM Studio, as onboarding
+    /// writes it after a person picks a local model.
+    fn lmstudio_default_config(lmstudio_base: &str) -> CliConfig {
+        let mut config =
+            crate::local_models::tests::local_config("http://127.0.0.1:1", lmstudio_base);
+        config.default.provider = "lmstudio".to_string();
+        config.default.model = "b-chat-loaded-fixture".to_string();
+        config.default.model_chosen = true;
+        config
+    }
+
+    fn failure_of(error: &DeveloperSessionHostError) -> TurnFailure {
+        serde_json::from_value(error.data().cloned().expect("typed failure data"))
+            .expect("the data is a TurnFailure")
+    }
+
+    #[test]
+    fn auto_routes_within_a_signed_in_managed_plan_even_when_the_default_is_a_local_model() {
+        let config = lmstudio_default_config("http://127.0.0.1:1/v1");
+        let enterprise =
+            models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise));
+        let unknown_plan = models::AccountRoute::with(true, None);
+
+        let nothing_chosen = CliConfig::default();
+        for (config, account) in [
+            (&config, &enterprise),
+            (&config, &unknown_plan),
+            (&nothing_chosen, &enterprise),
+        ] {
+            assert_eq!(
+                new_thread_auto_route(config, account).expect("a route"),
+                NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::ManagedCloud)
+            );
+        }
+        // A thread that names no model on an unchosen configuration asks for
+        // Auto, which the route above sends to the plan.
+        assert!(agiworkforce_model_registry::is_auto_routing_selection(
+            &default_thread_model(&nothing_chosen, &enterprise)
+        ));
+    }
+
+    #[test]
+    fn auto_stays_on_the_configured_local_provider_without_a_managed_plan() {
+        let config = lmstudio_default_config("http://127.0.0.1:1/v1");
+        let signed_out = models::AccountRoute::with(false, None);
+        let free = models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Free));
+        assert!(
+            free.plan_refuses_cloud_in_cli(),
+            "Free has no Cloud in the CLI"
+        );
+        let mut local_privacy = config.clone();
+        local_privacy.ui.privacy_mode = Some("local".to_string());
+        let enterprise =
+            models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise));
+
+        for (config, account) in [
+            (&config, &signed_out),
+            (&config, &free),
+            (&local_privacy, &enterprise),
+        ] {
+            assert_eq!(
+                new_thread_auto_route(config, account).expect("a route"),
+                NewThreadAutoRoute::Local("lmstudio".to_string())
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_auto_thread_runs_a_local_chat_model_instead_of_failing() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let mut config = lmstudio_default_config(&format!("{base}/v1"));
+        // Nothing chosen: the provider's own loaded chat model is taken.
+        config.default.model = crate::model_catalog::default_model().to_string();
+        config.default.model_chosen = false;
+        let workspace = tempdir().expect("workspace");
+        let store_dir = tempdir().expect("store");
+        let host = CliDeveloperSessionHost::new_with_store(
+            config,
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store_dir.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route(&models::AccountRoute::with(false, None), Some(auto), None)
+            .await;
+        server.abort();
+
+        assert_eq!(
+            route.expect("a local route"),
+            (
+                "b-chat-loaded-fixture".to_string(),
+                Some("lmstudio".to_string())
+            )
+        );
+    }
+
+    /// A configuration whose default model is the person's saved choice. A
+    /// signed-out thread naming no model then starts on it as before, instead
+    /// of depending on whether the machine running the test serves a local
+    /// chat model.
+    fn saved_default_config() -> CliConfig {
+        let mut config = CliConfig::default();
+        config.default.model_chosen = true;
+        config
+    }
+
+    fn unconfigured_host(
+        ollama: &str,
+        lmstudio: &str,
+    ) -> (
+        CliDeveloperSessionHost,
+        tempfile::TempDir,
+        tempfile::TempDir,
+    ) {
+        let workspace = tempdir().expect("workspace");
+        let store_dir = tempdir().expect("store");
+        let host = CliDeveloperSessionHost::new_with_store(
+            crate::local_models::tests::local_config(ollama, lmstudio),
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store_dir.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+        (host, workspace, store_dir)
+    }
+
+    #[tokio::test]
+    async fn signed_out_auto_without_a_key_runs_the_loaded_local_chat_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let signed_out = models::AccountRoute::with(false, None);
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let without_key = host
+            .thread_start_route_with(&signed_out, Some(auto), None, |_| false)
+            .await;
+        let with_key = host
+            .thread_start_route_with(&signed_out, Some(auto), None, |_| true)
+            .await;
+        server.abort();
+
+        assert_eq!(
+            without_key.expect("a local route"),
+            (
+                "b-chat-loaded-fixture".to_string(),
+                Some("lmstudio".to_string())
+            ),
+            "no cloud route can run, so Auto stays on this device"
+        );
+        assert_eq!(
+            with_key.expect("a BYOK route"),
+            (auto.to_string(), None),
+            "a provider key keeps BYOK Auto"
+        );
+    }
+
+    #[tokio::test]
+    async fn signed_out_auto_without_a_key_or_a_local_server_keeps_its_cloud_route() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route_with(
+                &models::AccountRoute::with(false, None),
+                Some(auto),
+                None,
+                |_| false,
+            )
+            .await;
+
+        assert_eq!(route.expect("a route"), (auto.to_string(), None));
+    }
+
+    #[tokio::test]
+    async fn signed_in_auto_never_falls_back_to_a_local_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route_with(
+                &models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise)),
+                Some(auto),
+                None,
+                |_| false,
+            )
+            .await;
+        server.abort();
+
+        assert_eq!(route.expect("the plan's route"), (auto.to_string(), None));
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_naming_no_model_runs_the_loaded_local_chat_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let signed_out = models::AccountRoute::with(false, None);
+        assert!(needs_provider_key(
+            &models::resolve_selected_provider(crate::model_catalog::default_model(), None)
+                .expect("the catalog default has a provider")
+        ));
+
+        let without_key = host
+            .thread_start_route_with(&signed_out, None, None, |_| false)
+            .await;
+        let blank = host
+            .thread_start_route_with(&signed_out, Some("  "), None, |_| false)
+            .await;
+        let with_key = host
+            .thread_start_route_with(&signed_out, None, None, |_| true)
+            .await;
+        server.abort();
+
+        let local = (
+            "b-chat-loaded-fixture".to_string(),
+            Some("lmstudio".to_string()),
+        );
+        assert_eq!(without_key.expect("a local route"), local);
+        assert_eq!(blank.expect("a local route"), local);
+        assert_eq!(
+            with_key.expect("the default on its key"),
+            (crate::model_catalog::default_model().to_string(), None)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_naming_no_model_without_a_local_server_is_refused_as_signed_out() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+
+        let refused = host
+            .thread_start_route_with(&models::AccountRoute::with(false, None), None, None, |_| {
+                false
+            })
+            .await
+            .expect_err("nothing can run the default");
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::AccountSignedOut);
+        assert_eq!(failure.action, TurnFailureAction::SignInAccount);
+        assert_eq!(refused.message(), failure.message);
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_with_a_saved_or_named_model_keeps_it() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+        let signed_out = models::AccountRoute::with(false, None);
+        let named = crate::model_catalog::default_model();
+
+        let route = host
+            .thread_start_route_with(&signed_out, Some(named), None, |_| false)
+            .await;
+
+        assert_eq!(
+            route.expect("a named model is the person's choice"),
+            (named.to_string(), None)
+        );
+    }
+
+    #[tokio::test]
+    async fn auto_named_with_a_local_provider_is_refused_with_a_typed_failure_naming_a_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let config = lmstudio_default_config(&format!("{base}/v1"));
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let refused = thread_start_model(
+            &config,
+            &models::AccountRoute::with(true, None),
+            Some(auto),
+            Some("lmstudio"),
+        )
+        .await
+        .expect_err("Auto does not choose among local models");
+        server.abort();
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::InvalidRequest);
+        assert_eq!(failure.action, TurnFailureAction::OpenSettings);
+        assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+        assert_eq!(
+            failure.alternative_model.as_deref(),
+            Some("b-chat-loaded-fixture")
+        );
+        assert!(failure.message.contains("LM Studio"), "{}", failure.message);
+        assert_eq!(refused.message(), failure.message);
+    }
+
+    #[tokio::test]
+    async fn a_thread_on_a_local_server_that_is_down_is_refused_as_unreachable() {
+        // A cloud default cannot run on LM Studio, so the server is asked.
+        let mut config = lmstudio_default_config("http://127.0.0.1:1/v1");
+        config.default.model = crate::model_catalog::default_model().to_string();
+
+        let refused = thread_start_model(
+            &config,
+            &models::AccountRoute::with(false, None),
+            None,
+            Some("lmstudio"),
+        )
+        .await
+        .expect_err("no server answers");
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::ProviderUnavailable);
+        assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+    }
+
+    #[tokio::test]
+    async fn auto_chosen_mid_thread_keeps_a_local_session_local_with_a_typed_refusal() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, _store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        let agent = session.lock().await;
+
+        let refused = auto_trust_for_session(&agent).expect_err("Local has no Auto");
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::InvalidRequest);
+        assert_eq!(failure.provider.as_deref(), Some("ollama"));
     }
     use crate::runtime::session::{ManagedSessionRoutingAuthority, PrivacyMode};
     use agiworkforce_protocol::agent_events::AgentEventApprovalRiskLevel;
@@ -10573,7 +11505,13 @@ mod tests {
         // fields alone left an editor's approval card asking the user to judge
         // `rm -rf build` and `ls` by eye.
         assert_eq!(notification.params["riskLevel"], "medium");
-        assert_eq!(notification.params["reversible"], false);
+        // `cargo test` writes build output the CLI does not model, so it makes
+        // no reversibility claim rather than "cannot be undone".
+        assert!(
+            notification.params["reversible"].is_null(),
+            "{}",
+            notification.params["reversible"]
+        );
         assert_eq!(
             notification.params["proposedExecpolicyAmendment"],
             serde_json::json!(["cargo", "test"]),
@@ -11002,7 +11940,7 @@ mod tests {
         let workspace = std::env::current_dir().expect("workspace");
         let store = ManagedSessionStore::new(session_store.path().to_path_buf());
         let host = CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.clone(),
             store.clone(),
             false,
@@ -11468,6 +12406,92 @@ mod tests {
         drop(held_by_the_turn);
     }
 
+    #[test]
+    fn an_edit_inside_a_checkpointed_folder_is_restorable_and_nothing_else_is() {
+        let root = Path::new("/work/shop");
+        let edit = |path: &str| ApprovalRequestKind::FileEdit {
+            path: PathBuf::from(path),
+        };
+        assert!(writes_only_under(&edit("src/cart.js"), root));
+        assert!(writes_only_under(&edit("/work/shop/src/cart.js"), root));
+        assert!(!writes_only_under(&edit("../other/cart.js"), root));
+        assert!(!writes_only_under(&edit("/etc/hosts"), root));
+        assert!(!writes_only_under(&edit(".git/config"), root));
+        assert!(writes_only_under(
+            &ApprovalRequestKind::Patch {
+                files: vec![PathBuf::from("a.js"), PathBuf::from("b/c.js")]
+            },
+            root
+        ));
+        assert!(!writes_only_under(
+            &ApprovalRequestKind::Patch {
+                files: vec![PathBuf::from("a.js"), PathBuf::from("/tmp/x")]
+            },
+            root
+        ));
+        assert!(!writes_only_under(
+            &ApprovalRequestKind::Exec {
+                command: "npm test".into()
+            },
+            root
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_turn_waits_for_its_threads_mcp_reload_and_no_longer() {
+        let tickets = Arc::new(McpReloadTickets::default());
+        assert!(
+            tickets
+                .wait_settled("never-loaded", std::time::Duration::from_millis(10))
+                .await,
+            "a thread with no reload does not wait"
+        );
+
+        let first = tickets.claim("thread-1");
+        assert!(!tickets.is_settled("thread-1"));
+        let waiter = {
+            let tickets = tickets.clone();
+            tokio::spawn(async move {
+                tickets
+                    .wait_settled("thread-1", std::time::Duration::from_secs(10))
+                    .await
+            })
+        };
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        assert!(
+            !waiter.is_finished(),
+            "the turn went ahead before the reload ended"
+        );
+        drop(SettleOnDrop {
+            tickets: tickets.clone(),
+            thread_id: "thread-1".to_string(),
+            ticket: first,
+        });
+        assert!(waiter.await.unwrap(), "the turn did not see the reload end");
+
+        let older = tickets.claim("thread-1");
+        let newer = tickets.claim("thread-1");
+        tickets.settle("thread-1", older);
+        assert!(
+            !tickets.is_settled("thread-1"),
+            "a superseded reload ending does not release the turn"
+        );
+        assert!(
+            !tickets
+                .wait_settled("thread-1", std::time::Duration::from_millis(30))
+                .await,
+            "the wait is bounded"
+        );
+        tickets.settle("thread-1", newer);
+        assert!(tickets.is_settled("thread-1"));
+        tickets.claim("thread-2");
+        tickets.forget("thread-2");
+        assert!(
+            tickets.is_settled("thread-2"),
+            "a removed thread does not hold a turn"
+        );
+    }
+
     #[tokio::test]
     async fn an_empty_mcp_reload_retires_the_manager_the_session_still_held() {
         let tickets = McpReloadTickets::default();
@@ -11599,7 +12623,7 @@ mod tests {
 
         let host = Arc::new(
             CliDeveloperSessionHost::new_with_store(
-                CliConfig::default(),
+                saved_default_config(),
                 workspace.clone(),
                 ManagedSessionStore::new(session_store.path().to_path_buf()),
                 false,
@@ -11737,7 +12761,7 @@ mod tests {
             .expect("write invalid utf-8 context");
 
         let host = CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.clone(),
             ManagedSessionStore::new(session_store.path().to_path_buf()),
             false,
@@ -12009,7 +13033,7 @@ mod tests {
 
     fn boundary_host(workspace: &Path, store: &Path) -> CliDeveloperSessionHost {
         CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.to_path_buf(),
             ManagedSessionStore::new(store.to_path_buf()),
             false,
@@ -12732,6 +13756,8 @@ mod tests {
                 turn_id: "turn".to_string(),
                 preview: false,
                 restore: Default::default(),
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect_err("prefix revert"),
@@ -13078,6 +14104,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect_err("a thread another process is writing cannot be reverted");
@@ -13561,6 +14589,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
         };
         let starting = host.workspace_files.clone().read_owned().await;
@@ -13634,6 +14664,8 @@ mod tests {
                     turn_id: "turn-1".to_string(),
                     preview: false,
                     restore: ThreadRevertRestore::Both,
+                    also_restore: None,
+                    checkpoint_index: None,
                 }),
             )
             .await
@@ -13702,6 +14734,8 @@ mod tests {
                         turn_id: "turn-1".to_string(),
                         preview: false,
                         restore: ThreadRevertRestore::Both,
+                        also_restore: None,
+                        checkpoint_index: None,
                     }),
                 )
                 .await
@@ -13749,6 +14783,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect_err("a turn in another thread of this folder refuses the revert");
@@ -14247,6 +15283,8 @@ mod tests {
             turn_id: "turn-3".to_string(),
             preview: false,
             restore: ThreadRevertRestore::Conversation,
+            also_restore: None,
+            checkpoint_index: None,
         })
         .await
         .expect("rewind to the end of turn 2");
@@ -14544,6 +15582,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: true,
                 restore: ThreadRevertRestore::Code,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("code preview");
@@ -14555,6 +15595,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: true,
                 restore: ThreadRevertRestore::Conversation,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("conversation preview");
@@ -14567,6 +15609,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: true,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("preview");
@@ -14580,6 +15624,8 @@ mod tests {
                 turn_id: "turn-1".to_string(),
                 preview: false,
                 restore: ThreadRevertRestore::Both,
+                also_restore: None,
+                checkpoint_index: None,
             })
             .await
             .expect("rewind");

@@ -167,12 +167,14 @@ describe('kind allowlist', () => {
     ]);
   });
 
-  it('leads the turn with images, the places map, the itinerary, the product comparison, the stock quote and web images', () => {
+  it('leads the turn with the answer UI, images, the places map, the itinerary, the product comparison, the quiz, the stock quote and web images', () => {
     const leading = new Set([
+      'answer-ui.v1',
       'image.v1',
       'itinerary.v1',
       'places.v1',
       'product-comparison.v1',
+      'quiz.v1',
       'stock-quote.v1',
       'web-images.v1',
     ]);

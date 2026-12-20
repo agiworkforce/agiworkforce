@@ -104,4 +104,21 @@ describe('QuizCard', () => {
     fireEvent.click(screen.getByTestId('quiz-mode-flashcards'));
     expect(screen.getByTestId('flashcard').textContent).toContain('Which pigment absorbs light?');
   });
+
+  it('goes back to a question already answered, keeping its answer, and forward again', () => {
+    render(<QuizCard body={body} />);
+    expect(screen.queryByTestId('quiz-previous')).toBeNull();
+    fireEvent.click(screen.getByTestId('quiz-option-q1o1'));
+    fireEvent.click(screen.getByTestId('quiz-next'));
+    expect(screen.getByTestId('quiz-progress').textContent).toBe('Question 2 of 2');
+
+    fireEvent.click(screen.getByTestId('quiz-previous'));
+    expect(screen.getByTestId('quiz-progress').textContent).toBe('Question 1 of 2');
+    expect(screen.getByTestId('quiz-option-q1o1').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('quiz-feedback').textContent).toContain('Not quite');
+    expect((screen.getByTestId('quiz-next') as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByTestId('quiz-next'));
+    expect(screen.getByTestId('quiz-progress').textContent).toBe('Question 2 of 2');
+  });
 });

@@ -12,7 +12,7 @@ import {
 import { FactGrid, PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
-const AUDIENCE_ROUTES_CAPTION = 'Which door you need';
+const AUDIENCE_ROUTES_CAPTION = 'Where each account type starts';
 
 const AUDIENCE_ROUTES = [
   { label: 'Individuals', value: 'Sign in and start, no contract' },
@@ -41,7 +41,6 @@ export default function ContactSalesPage() {
           id="agi-contact-sales-title"
           eyebrow="Contact sales"
           title="Talk to sales."
-          em="sales."
           lede={
             <>
               Email{' '}
@@ -67,7 +66,6 @@ export default function ContactSalesPage() {
         <Section id="what-to-include" labelledBy="agi-contact-sales-include-title" rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>What to include</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-contact-sales-include-title">
                 Tell us this up front.
               </h2>
@@ -75,12 +73,10 @@ export default function ContactSalesPage() {
             <FactGrid
               items={[
                 {
-                  meta: 'Your shape',
                   title: 'Team size and surfaces',
                   body: 'Team size, surfaces (desktop, mobile, web, CLI, extensions), data residency requirements.',
                 },
                 {
-                  meta: 'Your review',
                   title: 'Which controls matter first',
                   body: (
                     <>
@@ -99,7 +95,6 @@ export default function ContactSalesPage() {
                   ),
                 },
                 {
-                  meta: 'Your timeline',
                   title: 'When you want to be live',
                   body: 'When do you want to be live, and what blockers do you anticipate from procurement or compliance?',
                 },
@@ -110,9 +105,8 @@ export default function ContactSalesPage() {
 
         <Section id="reach-us" labelledBy="agi-contact-sales-reach-title" rule ground="2">
           <Stack gap="loose">
-            <Eyebrow>Reach us</Eyebrow>
             <h2 className="agi-ds-h2" id="agi-contact-sales-reach-title">
-              Get a reply, not a ticket number.
+              Email us for a reply from a person.
             </h2>
             <ButtonRow>
               <Button href={contactMailto()}>Email {CONTACT_EMAIL}</Button>

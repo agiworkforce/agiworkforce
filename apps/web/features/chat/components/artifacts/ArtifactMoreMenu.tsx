@@ -25,6 +25,40 @@ export interface ArtifactMenuItem {
   testId?: string;
   ariaLabel?: string;
   className?: string;
+  /** The label names something the person chose, so it wraps over two lines instead of being cut. */
+  wrap?: boolean;
+}
+
+export interface ArtifactMenuSection {
+  group: string;
+  /** Exact ids, or a prefix when the id ends in a dash (one item per project, per brand). */
+  ids: readonly string[];
+}
+
+/**
+ * Puts the menu's items in the sections' order and names each one's group, so
+ * related actions sit together under one heading whatever order the panel
+ * built them in. An item no section claims keeps its own group and follows the
+ * sections.
+ */
+export function arrangeArtifactMenu(
+  items: readonly ArtifactMenuItem[],
+  sections: readonly ArtifactMenuSection[],
+): ArtifactMenuItem[] {
+  const arranged: ArtifactMenuItem[] = [];
+  const claimed = new Set<string>();
+  for (const { group, ids } of sections) {
+    for (const key of ids) {
+      for (const item of items) {
+        if (claimed.has(item.id)) continue;
+        const matches = key.endsWith('-') ? item.id.startsWith(key) : item.id === key;
+        if (!matches) continue;
+        claimed.add(item.id);
+        arranged.push({ ...item, group });
+      }
+    }
+  }
+  return [...arranged, ...items.filter((item) => !claimed.has(item.id))];
 }
 
 /**
@@ -121,7 +155,15 @@ export function ArtifactMoreMenu({ items }: { items: readonly ArtifactMenuItem[]
                   ) : (
                     <span className="h-4 w-4 shrink-0" aria-hidden="true" />
                   )}
-                  <span className="min-w-0 truncate">{item.label}</span>
+                  <span
+                    className={cn(
+                      'min-w-0',
+                      item.wrap ? 'line-clamp-2 break-words py-1' : 'truncate',
+                    )}
+                    {...(item.wrap ? { title: item.label } : {})}
+                  >
+                    {item.label}
+                  </span>
                 </button>
               </Fragment>
             );

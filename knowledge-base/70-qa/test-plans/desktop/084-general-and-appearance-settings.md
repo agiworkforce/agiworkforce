@@ -28,9 +28,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose light, dark or system theme and it applies and persists.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:822 (quoted code not found in the file now); apps/web/features/settings/sections/GeneralSection.tsx:168 (quoted code not found in the file now)
-- **Where to find it:** Settings > Appearance > Theme (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Theme (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Find the row labelled Theme with three buttons: System, Light, Dark.
   3. Click Light, then Dark, then System.
   4. Look whether the colours of the whole app change each time and whether the choice is still selected after closing and reopening Settings.
@@ -39,9 +39,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Where offered, the user can pick an accent colour that recolours the interface.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1017 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:36
-- **Where to find it:** Settings > Appearance > Accent colour (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Accent colour (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Find the row labelled Accent colour and its group of colour buttons.
   3. Click a different accent colour.
   4. Look whether buttons, links and highlights across the app take the new colour.
@@ -50,10 +50,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can change the chat text size and it applies across messages.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1186 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:20
-- **Where to find it:** Settings > Appearance > Chat text size (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Chat text size (labels found in the code)
 - **Needs:** a chat with some messages
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Find the row labelled Chat text size and open its drop-down.
   3. Choose Large, then Small.
   4. Open a chat with several messages and look whether message text grows and shrinks.
@@ -62,9 +62,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can reduce animation (in-app setting or honouring the OS reduce-motion preference).
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1095 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:51
-- **Where to find it:** Settings > Appearance > Motion (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Motion (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Find the row labelled Motion with two buttons: System and Reduced.
   3. Click Reduced.
   4. Trigger an animation in chat (for example send a message or open a menu) and look whether motion is reduced; then check that System follows the device reduce-motion setting.
@@ -73,10 +73,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose the syntax-highlighting theme for code blocks.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/AppearanceSection.tsx:251; apps/web/features/settings/sections/AppearanceSection.tsx:81
-- **Where to find it:** Settings > Appearance > Code theme (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Code theme (labels found in the code)
 - **Needs:** a chat that shows a code block
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Find the row labelled Code theme and open its drop-down.
   3. Pick a different code theme.
   4. Open a chat that shows a code block and look whether its colours change.
@@ -85,10 +85,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can turn line wrapping for code blocks on or off.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1206 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:25
-- **Where to find it:** Settings > Appearance > Wrap long code lines (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Wrap long code lines (labels found in the code)
 - **Needs:** a chat with a long line of code
 - **Steps:**
-  1. Open Settings and choose Appearance.
+  1. Open Settings and choose General, then scroll to Appearance.
   2. Find the row labelled Wrap long code lines and turn its switch on or off.
   3. Open a chat with a code block that has a very long line.
   4. Look whether the long line wraps onto the next line or runs off to the side.
@@ -120,7 +120,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose the default mode new conversations start in (e.g. chat vs agent/work, ask vs auto).
 - **Code:** done. Evidence present: apps/web/features/settings/sections/GeneralSection.tsx:589; apps/web/features/settings/sections/GeneralSection.tsx:307
-- **Where to find it:** Settings > General > New chats start in (labels found in the code)
+- **Where to find it:** Settings > General > New chats start in (path not confirmed in the code; trust the screen)
 - **Needs:** a paid plan may be needed for Work (the row shows a plan hint)
 - **Steps:**
   1. Open Settings and choose General.
@@ -143,7 +143,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Settings let the user view and customise (disable or rebind) keyboard shortcuts.
 - **Code:** done. Evidence present: apps/desktop/electron/settingsStore.ts:37; apps/desktop/electron/appMenu.ts:183
-- **Where to find it:** Settings > General > Keyboard shortcuts > View shortcuts, or Settings > Keyboard (labels found in the code)
+- **Where to find it:** Settings > General > Keyboard shortcuts > View shortcuts, or Settings > General > Keyboard (labels found in the code)
 - **Steps:**
   1. Open Settings and choose General, then find the row labelled Keyboard shortcuts and click View shortcuts (or choose the Keyboard item in the settings list).
   2. Read the list of shortcuts and search with the field labelled Search shortcuts.
@@ -166,9 +166,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set quiet hours during which notifications are held.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TimeFocusSection.tsx:89; apps/web/features/settings/sections/TimeFocusSection.tsx:92
-- **Where to find it:** Settings > Time and focus > Quiet hours (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus > Quiet hours (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Time and focus.
+  1. Open Settings and choose Wellbeing, then scroll to Time and focus.
   2. Find the row labelled Quiet hours and turn on its switch labelled Enable quiet hours.
   3. Set the start and end time using the fields labelled Quiet hours start and Quiet hours end.
   4. Read the note under the row (it says notifications are held, and approvals and failures still arrive) and compare with Expected.
