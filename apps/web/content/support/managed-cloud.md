@@ -48,7 +48,7 @@ not run on AGI-operated provider access.
 
 Our primary database and sign-in service are in the United States. The other
 providers that handle hosted data, and the region each one gives, are listed on
-[/subprocessors](/subprocessors); several are listed as Global edge. EU and UK
+[/subprocessors](https://agiworkforce.com/subprocessors); several are listed as Global edge. EU and UK
 residency hosting is on the roadmap and is not available today. Local conversations never leave your device in
 the first place.
 
