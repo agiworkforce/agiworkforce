@@ -20,6 +20,10 @@ import {
   connectorKillSwitchOpenForTurn,
   planIncludesConnectors,
 } from '@/lib/connectors/connector-capability';
+import {
+  googleAccountGateState,
+  isGoogleSignInConnector,
+} from '@/lib/connectors/google-account-gate';
 import { getUserConnectorOAuthGrantSummaries } from '@/lib/connectors/oauth-store';
 import { connectorUnavailableOnSurface } from '@/lib/connectors/plaid-config';
 import { sensitiveDataRegionRefusal } from '@/lib/connectors/sensitive-data-connectors';
@@ -188,6 +192,8 @@ export interface ConnectorOfferDeps {
   workspaceAllows: (organizationId: string) => Promise<((connectorId: string) => boolean) | false>;
   connectedIds: (userId: string) => Promise<ReadonlySet<string>>;
   availableIds: () => ReadonlySet<string>;
+  /** False when Google's limit on users of the unverified app holds this account back. */
+  googleConnectionsOpen: (userId: string, holdsGoogleGrant: boolean) => Promise<boolean>;
 }
 
 async function readConnectedIds(userId: string): Promise<ReadonlySet<string>> {
@@ -234,6 +240,8 @@ const DEFAULT_DEPS: ConnectorOfferDeps = {
   },
   connectedIds: readConnectedIds,
   availableIds: () => new Set(getAvailableConnectorIds()),
+  googleConnectionsOpen: async (userId, holdsGoogleGrant) =>
+    (await googleAccountGateState({ userId, holdsGoogleGrant })) === 'open',
 };
 
 /**
@@ -273,11 +281,24 @@ export async function connectorOfferForTurn(
     if (allows === false) return null;
     const connected = await deps.connectedIds(turn.userId);
     const onPlan = planIncludesConnectors(turn.planTier);
+    const holdsGoogleGrant = [...connected].some(isGoogleSignInConnector);
+    const googleOpen = offerable.some(
+      (connectorId) =>
+        connectorReleased(connectorId) &&
+        isGoogleSignInConnector(connectorId) &&
+        !connected.has(connectorId),
+    )
+      ? await deps.googleConnectionsOpen(turn.userId, holdsGoogleGrant)
+      : true;
 
     const offer: ConnectorOfferEntry[] = [];
     for (const connectorId of offerable) {
       if (allows && !allows(connectorId)) continue;
       if (connected.has(connectorId)) continue;
+      // Withheld, not shown as connectable: the start route would refuse it (google-account-gate.ts).
+      if (!googleOpen && connectorReleased(connectorId) && isGoogleSignInConnector(connectorId)) {
+        continue;
+      }
       offer.push({
         id: connectorId,
         state: !connectorReleased(connectorId) ? 'coming_soon' : onPlan ? 'connect' : 'upgrade',

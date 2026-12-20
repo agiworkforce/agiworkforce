@@ -257,6 +257,20 @@ export function getConnectorScopeCeiling(connectorId: string): ConnectorScopeCei
 }
 
 /**
+ * Whether a connector signs in through a Google OAuth client: its ceiling admits a Google API
+ * scope, which only Google's authorization server grants. Every such connector draws on the
+ * one Google Cloud project the runbook sets up for them, so they share its user limits.
+ */
+export function connectorSignsInWithGoogle(connectorId: string): boolean {
+  const ceiling = getConnectorScopeCeiling(connectorId);
+  return Array.isArray(ceiling) && ceiling.some((scope) => scope.startsWith(GOOGLE_SCOPE_PREFIX));
+}
+
+export const GOOGLE_SIGN_IN_CONNECTOR_IDS: readonly string[] = Object.freeze(
+  Object.keys(CONNECTOR_OAUTH_SCOPE_CEILINGS).filter(connectorSignsInWithGoogle),
+);
+
+/**
  * Which granted scopes let a connector tool run, for the released connectors whose grant can
  * be narrower than the tool list of their server. A requirement is a list of groups: every
  * group must be met, by any one scope in it. Scopes are in canonical form

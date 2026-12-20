@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildWorkspaceAccessGateResponse } from '@/lib/managed-compute-gate';
-import { evaluateConnectorPolicyForUser } from '@/lib/services/connector-policy-gate';
+import { evaluateConnectorAuthorizationStart } from '@/lib/services/connector-policy-gate';
 import {
   ConnectRequestSchema,
   connectorCredentialsPath,
@@ -69,9 +69,14 @@ import {
 } from '@/lib/custom-connector-crypto';
 import {
   describeConnectorSetup,
+  googleAccountCapRequirement,
   regionRequirement,
   type ConnectorSetupRequirement,
 } from '@/lib/connectors/oauth-setup';
+import {
+  isGoogleSignInConnector,
+  withheldGoogleConnectors,
+} from '@/lib/connectors/google-account-gate';
 import {
   BANK_ACCOUNTS_CONNECTOR_ID,
   BANK_ACCOUNTS_EXCHANGE_PATH,
@@ -195,6 +200,29 @@ function withRegionRestrictions(
     available: available.filter((connectorId) => !restricted.has(connectorId)),
     setup: restrictedSetup,
   };
+}
+
+/**
+ * Google connectors this account may not start while Google limits new sign-ins to the
+ * unverified app move from `available` to `setup`, the same way a region restriction does, so
+ * every client stops offering them. A live Google grant already in hand skips the count.
+ */
+async function withGoogleAccountGate(
+  userId: string,
+  grants: readonly { connectorId: string }[],
+  offered: { available: string[]; setup: Record<string, ConnectorSetupEntry> },
+): Promise<{ available: string[]; setup: Record<string, ConnectorSetupEntry> }> {
+  const { offered: available, withheld } = await withheldGoogleConnectors({
+    userId,
+    connectorIds: offered.available,
+    holdsGoogleGrant: grants.some((grant) => isGoogleSignInConnector(grant.connectorId)),
+  });
+  if (withheld.size === 0) return offered;
+  const setup = { ...offered.setup };
+  for (const [connectorId, refusal] of withheld) {
+    setup[connectorId] = setupEntry(googleAccountCapRequirement(connectorId, refusal.reason));
+  }
+  return { available, setup };
 }
 
 function isCuratedOrConfiguredId(connectorId: string): boolean {
@@ -341,7 +369,8 @@ async function handleGetConnectors(request: NextRequest) {
     (connectorId) => !withHealth.some((entry) => entry.connectorId === connectorId),
   );
 
-  const offered = withRegionRestrictions(request, available, describeCuratedSetup(availableSet));
+  const regional = withRegionRestrictions(request, available, describeCuratedSetup(availableSet));
+  const offered = await withGoogleAccountGate(userId, oauthGrants, regional);
 
   return NextResponse.json({
     connectors: withHealth,
@@ -536,7 +565,7 @@ async function handleCreateConnector(request: NextRequest) {
     throw createError.validation('Invalid connector ID');
   }
 
-  const policyDecision = await evaluateConnectorPolicyForUser({
+  const policyDecision = await evaluateConnectorAuthorizationStart({
     db,
     userId,
     connectorId: body.connectorId,
@@ -550,8 +579,9 @@ async function handleCreateConnector(request: NextRequest) {
         error: policyDecision.reason,
         message: policyDecision.reason,
         connectorId: body.connectorId,
+        code: policyDecision.code,
       } satisfies ConnectConflictResponse,
-      { status: 403 },
+      { status: policyDecision.temporary ? 503 : 403 },
     );
   }
   if (directoryTarget) return connectDirectoryTarget(request, db, userId, directoryTarget);

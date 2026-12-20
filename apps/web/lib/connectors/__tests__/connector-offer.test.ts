@@ -86,6 +86,7 @@ function deps(overrides: Partial<ConnectorOfferDeps> = {}): ConnectorOfferDeps {
     workspaceAllows: async () => () => true,
     connectedIds: async () => new Set<string>(),
     availableIds: () => new Set(['notion', 'linear', 'jira']),
+    googleConnectionsOpen: async () => true,
     ...overrides,
   };
 }
@@ -280,5 +281,40 @@ describe('connectorOfferForTurn', () => {
       connectorOfferForTurn(turn({ userText: 'write a haiku' }), deps({ connectedIds })),
     ).resolves.toBeNull();
     expect(connectedIds).not.toHaveBeenCalled();
+  });
+});
+
+describe("Google's limit on users of the unverified app", () => {
+  const mailTurn = turn({ userText: 'summarize my Gmail inbox and my Notion pages' });
+  const available = () => new Set(['gmail', 'notion']);
+
+  it('withholds a Google connector the start route would refuse, and keeps the rest', async () => {
+    const gate = vi.fn(async () => false);
+    const offer = await connectorOfferForTurn(
+      mailTurn,
+      deps({ availableIds: available, googleConnectionsOpen: gate }),
+    );
+    expect(offer).toEqual([{ id: 'notion', state: 'connect' }]);
+    expect(gate).toHaveBeenCalledWith('user-1', false);
+  });
+
+  it('offers it while the gate is open, and says when the account already holds a Google grant', async () => {
+    const gate = vi.fn(async () => true);
+    const offer = await connectorOfferForTurn(
+      mailTurn,
+      deps({
+        availableIds: available,
+        connectedIds: async () => new Set(['google-calendar']),
+        googleConnectionsOpen: gate,
+      }),
+    );
+    expect(offer?.map((entry) => entry.id)).toEqual(['gmail', 'notion']);
+    expect(gate).toHaveBeenCalledWith('user-1', true);
+  });
+
+  it('never reads the gate when no Google connector is offered', async () => {
+    const gate = vi.fn(async () => false);
+    await connectorOfferForTurn(turn(), deps({ googleConnectionsOpen: gate }));
+    expect(gate).not.toHaveBeenCalled();
   });
 });

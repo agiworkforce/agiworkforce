@@ -935,3 +935,82 @@ export async function captureAndRevokeConnectorOAuthGrants(
     return { disconnected: true, ...captured };
   });
 }
+
+/** One row per connector and normalized account label, with how many grants carry it. */
+export interface ConnectorAccountGrantTally {
+  connectorId: string;
+  /** Lower-cased account label, or null when the provider never named the account. */
+  account: string | null;
+  grants: number;
+}
+
+/**
+ * Every live grant for these connectors across all accounts, grouped by account label, plus the
+ * people holding an unfinished authorization for one of them while holding no live grant.
+ * Returns labels and counts only, never a token or a user id. Revoked rows stay out, as in every
+ * read of this table (check:connector-scopes), although the provider may still count them.
+ */
+export async function tallyConnectorAccountGrants(connectorIds: readonly string[]): Promise<{
+  grants: ConnectorAccountGrantTally[];
+  pendingPeople: number;
+}> {
+  if (connectorIds.length === 0) return { grants: [], pendingPeople: 0 };
+  const db = getNeonDb();
+  const ids = [...connectorIds];
+  const [grants, pending] = await Promise.all([
+    db.query<{ connector_id: string; account: string | null; grants: number | string }>(
+      `select connector_id, lower(nullif(btrim(account_label), '')) as account,
+              count(*) as grants
+         from public.connector_oauth_grants
+        where connector_id = any($1::text[]) and revoked_at is null
+        group by connector_id, lower(nullif(btrim(account_label), ''))`,
+      [ids],
+    ),
+    db.query<{ people: number | string }>(
+      `select count(distinct pending.user_id) as people
+         from public.connector_oauth_authorizations pending
+        where pending.connector_id = any($1::text[])
+          and pending.consumed_at is null
+          and pending.expires_at > now()
+          and not exists (
+            select 1 from public.connector_oauth_grants held
+             where held.user_id = pending.user_id
+               and held.connector_id = any($1::text[])
+               and held.revoked_at is null
+          )`,
+      [ids],
+    ),
+  ]);
+  return {
+    grants: grants.map((row) => ({
+      connectorId: row.connector_id,
+      account: row.account,
+      grants: Number(row.grants),
+    })),
+    pendingPeople: Number(pending[0]?.people ?? 0),
+  };
+}
+
+/**
+ * Whether this person holds a live grant for one of these connectors, or an unfinished
+ * authorization for one.
+ */
+export async function userHoldsConnectorGrantOrAuthorization(
+  userId: string,
+  connectorIds: readonly string[],
+): Promise<boolean> {
+  if (connectorIds.length === 0) return false;
+  const rows = await getNeonDb().query<{ held: boolean }>(
+    `select exists (
+              select 1 from public.connector_oauth_grants
+               where user_id = $1 and connector_id = any($2::text[]) and revoked_at is null
+            )
+         or exists (
+              select 1 from public.connector_oauth_authorizations
+               where user_id = $1 and connector_id = any($2::text[])
+                 and consumed_at is null and expires_at > now()
+            ) as held`,
+    [userId, [...connectorIds]],
+  );
+  return rows[0]?.held === true;
+}
