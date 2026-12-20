@@ -392,4 +392,21 @@ describe('runToolScript against a real Node runner', () => {
     expect(writes.filter((write) => write.path.includes('/in/'))).toEqual([]);
     expect(writes.every((write) => write.at <= stoppedAt)).toBe(true);
   });
+
+  it('honours a stop that came before the run, starting nothing', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const seen: string[] = [];
+    const result = await runToolScript({
+      executor: localExecutor(),
+      runId: 'run-20',
+      signal: stop.signal,
+      callTool: echoTool(seen),
+      code: "await tools.call('t__a', {}); return 1;",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('stopped before it started');
+    expect(commands).toEqual([]);
+    expect(seen).toEqual([]);
+  });
 });
