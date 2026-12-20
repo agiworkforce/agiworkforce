@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/chat',
   useSearchParams: () => new URLSearchParams(),
 }));
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
@@ -39,6 +39,7 @@ const lockedFixture = registryFixtures.locked;
 
 const sel = vi.hoisted(() => ({ id: 'fixture-primary-model' }));
 const routing = vi.hoisted(() => ({ profile: 'auto' }));
+const billing = vi.hoisted(() => ({ tier: 'ultra' }));
 
 const BASE_MODELS = vi.hoisted(() => [
   {
@@ -105,7 +106,7 @@ vi.mock('@shared/stores/model-store', () => ({
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: unknown) => unknown) =>
     selector({
-      subscription: { tier: 'ultra' },
+      subscription: { tier: billing.tier },
       initialized: true,
       isLoading: false,
       error: null,
@@ -240,6 +241,9 @@ const firstLevelRows = (dialog: HTMLElement) =>
 
 const moreModelsRow = (dialog: HTMLElement) =>
   within(dialog).getByRole('button', { name: /More models/ });
+
+const planPageLink = (dialog: HTMLElement) =>
+  within(dialog).queryByRole('button', { name: 'What each plan includes' });
 
 describe('ComposerFooter · picker rows', () => {
   beforeEach(() => {
@@ -377,6 +381,17 @@ describe('ComposerFooter · picker keyboard', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Models' })).not.toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /, change model$/ }));
+  });
+
+  it('shows no plan offer to a plan that has no plan to move to by itself', () => {
+    useRoster([BASE_MODELS[0]!, BASE_MODELS[1]!, COMING_SOON_MODEL, BASE_MODELS[2]!]);
+    for (const tier of ['ultra', 'enterprise', 'team']) {
+      billing.tier = tier;
+      const dialog = mountAndOpen();
+      expect(planPageLink(dialog), tier).toBeNull();
+      cleanup();
+    }
+    billing.tier = 'ultra';
   });
 
   it('keeps a coming soon row non-selectable in the catalogue', () => {

@@ -14,11 +14,13 @@ const PLAN_ORDER: [&str; 8] = [
 const USAGE_LIMITS_CONTRACT: &str =
     include_str!("../../../packages/contracts/types/src/managed-usage-limits.ts");
 
-/// Whether a plan row in the shared usage limits has a 5-hour window. The
-/// weekly and monthly amounts are checked to be present, never kept or shown.
+/// A plan row in the shared usage limits. The amounts are compared between
+/// plans ("5x more usage than Premium"), never shown as credit figures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct WindowCredits {
     five_hour: Option<u32>,
+    weekly: u32,
+    monthly: u32,
 }
 
 fn contract_credits(value: &str) -> Option<u32> {
@@ -67,11 +69,73 @@ fn plan_window_credits(plan: &str) -> Option<WindowCredits> {
             _ => {}
         }
     }
-    weekly?;
-    monthly?;
     Some(WindowCredits {
         five_hour: five_hour?,
+        weekly: weekly?,
+        monthly: monthly?,
     })
+}
+
+/// The plan each plan's usage is compared with, from the shared contract's
+/// `MANAGED_USAGE_BASELINES`, the table every other surface's plan list reads.
+fn usage_baseline(plan: &str) -> Option<&'static str> {
+    let table = &USAGE_LIMITS_CONTRACT
+        [USAGE_LIMITS_CONTRACT.find("export const MANAGED_USAGE_BASELINES")?..];
+    let prefix = format!("{plan}: '");
+    table
+        .lines()
+        .map(str::trim)
+        .take_while(|line| !line.starts_with("});"))
+        .find_map(|line| line.strip_prefix(prefix.as_str()))
+        .and_then(|rest| rest.split('\'').next())
+        .and_then(|baseline| PLAN_ORDER.into_iter().find(|plan| *plan == baseline))
+}
+
+fn whole_multiple(subject: u32, against: u32) -> Option<u32> {
+    (against > 0 && subject.is_multiple_of(against)).then(|| subject / against)
+}
+
+/// How a plan's usage compares with its baseline, worded as the shared
+/// `managedUsageComparisonLines` words it for the web, desktop, mobile and
+/// VS Code plan lists.
+fn usage_comparison(plan: &str) -> Option<String> {
+    let baseline = usage_baseline(plan)?;
+    let subject = plan_window_credits(plan)?;
+    let against = plan_window_credits(baseline)?;
+    let against_five_hour = against.five_hour.filter(|credits| *credits > 0)?;
+    if against.weekly == 0 || against.monthly == 0 {
+        return None;
+    }
+    let seat = if PER_SEAT_PLANS.contains(&plan) {
+        " for every seat"
+    } else {
+        ""
+    };
+    let label = plan_label(baseline);
+    let five_hour = subject
+        .five_hour
+        .and_then(|credits| whole_multiple(credits, against_five_hour));
+    let weekly = whole_multiple(subject.weekly, against.weekly);
+    let monthly = whole_multiple(subject.monthly, against.monthly);
+    if let (Some(a), Some(b), Some(c)) = (five_hour, weekly, monthly) {
+        if a == b && b == c && a >= 1 {
+            return Some(if a == 1 {
+                format!("same usage as {label}{seat}")
+            } else {
+                format!("{a}x more usage than {label}{seat}")
+            });
+        }
+    }
+    let mut parts = Vec::new();
+    if let Some(multiple) = five_hour.filter(|multiple| *multiple > 1) {
+        parts.push(format!(
+            "{multiple}x more usage per session than {label}{seat}"
+        ));
+    }
+    if let Some(multiple) = weekly.filter(|multiple| *multiple > 1) {
+        parts.push(format!("{multiple}x more weekly usage than {label}{seat}"));
+    }
+    (!parts.is_empty()).then(|| parts.join(", "))
 }
 
 const PER_SEAT_PLANS: [&str; 2] = ["team", "team_premium"];
@@ -272,7 +336,7 @@ fn plan_note(plan: &str) -> Option<String> {
         notes.push("no 5-hour limit");
     }
     if plan == "free" {
-        notes.push("everyday models");
+        notes.push("everyday models only");
     }
     if PER_SEAT_PLANS.contains(&plan) {
         notes.push("per seat");
@@ -286,6 +350,54 @@ fn capability_list(capabilities: &[&str]) -> String {
         .map(|capability| capability_label(capability))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// The plan a row is described against: the nearest plan before it in the
+/// catalog order whose features it all has, named by the first plan with that
+/// same feature set. Team is described against Premium: it lacks Ultra's video
+/// generation, and Max adds usage rather than features.
+fn feature_baseline(plan: &str) -> Option<&'static str> {
+    let index = PLAN_ORDER.iter().position(|candidate| *candidate == plan)?;
+    let features = plan_capabilities(plan);
+    let nearest = PLAN_ORDER[..index].iter().rev().copied().find(|earlier| {
+        plan_capabilities(earlier)
+            .iter()
+            .all(|capability| features.contains(capability))
+    })?;
+    let nearest_features = plan_capabilities(nearest);
+    PLAN_ORDER
+        .into_iter()
+        .find(|candidate| plan_capabilities(candidate) == nearest_features)
+}
+
+/// What a plan includes, stated for the plan itself. Each row names the
+/// earlier plan it builds on and what it adds, the way a pricing page does, so
+/// no row reads relative to the account looking at it.
+fn plan_detail(plan: &str) -> String {
+    let capabilities = plan_capabilities(plan);
+    let Some(baseline) = feature_baseline(plan) else {
+        return format!("Includes: {}", capability_list(&capabilities));
+    };
+    let held = plan_capabilities(baseline);
+    let added: Vec<&str> = capabilities
+        .iter()
+        .copied()
+        .filter(|capability| !held.contains(capability))
+        .collect();
+    let mut detail = if added.is_empty() {
+        format!("Everything in {}", plan_label(baseline))
+    } else {
+        format!(
+            "Everything in {}, plus {}",
+            plan_label(baseline),
+            capability_list(&added)
+        )
+    };
+    if let Some(usage) = usage_comparison(plan) {
+        detail.push_str("; ");
+        detail.push_str(&usage);
+    }
+    detail
 }
 
 pub fn render_plans(current: Option<&UserTier>) -> Vec<String> {
@@ -303,31 +415,11 @@ pub fn render_plans(current: Option<&UserTier>) -> Vec<String> {
                 .map(|note| format!(": {note}"))
                 .unwrap_or_default()
         ));
-        let capabilities = plan_capabilities(plan);
-        match current_plan.as_deref() {
-            Some(current) if !is_current => {
-                let included = plan_capabilities(current);
-                let added: Vec<&str> = capabilities
-                    .iter()
-                    .copied()
-                    .filter(|capability| !included.contains(capability))
-                    .collect();
-                lines.push(if added.is_empty() {
-                    format!("    No features beyond {}", plan_label(current))
-                } else {
-                    format!(
-                        "    Adds over {}: {}",
-                        plan_label(current),
-                        capability_list(&added)
-                    )
-                });
-            }
-            _ => lines.push(format!("    Includes: {}", capability_list(&capabilities))),
-        }
+        lines.push(format!("    {}", plan_detail(plan)));
     }
     lines.push(format!(
-        "Prices and checkout: {}/pricing",
-        tier_cache::default_api_base()
+        "Prices and checkout: {}",
+        crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
     ));
     lines
 }
@@ -405,8 +497,8 @@ mod tests {
             lines.last().map(String::as_str),
             Some(
                 format!(
-                    "Prices and checkout: {}/pricing",
-                    tier_cache::default_api_base()
+                    "Prices and checkout: {}",
+                    crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
                 )
                 .as_str()
             )
@@ -416,7 +508,7 @@ mod tests {
         assert_eq!(
             rows[0],
             (
-                "  Free: everyday models",
+                "  Free: everyday models only",
                 format!("    Includes: {}", labels(&plan_capabilities("free"))).as_str(),
             )
         );
@@ -427,56 +519,95 @@ mod tests {
         assert_eq!(rows[7].0, "  Enterprise: usage set by your contract");
         for (heading, detail) in rows {
             assert!(!heading.contains("(your plan)"), "{heading}");
-            assert!(detail.starts_with("    Includes: "), "{detail}");
+            assert!(
+                detail.starts_with("    Includes: ") || detail.starts_with("    Everything in "),
+                "{detail}"
+            );
             assert!(!heading.contains('$') && !detail.contains('$'), "{heading}");
-            assert!(!heading.contains("credit"), "{heading}");
+            assert!(
+                !heading.contains("credit") && !detail.contains("credit"),
+                "{heading}"
+            );
         }
     }
 
     #[test]
-    fn a_current_plan_is_marked_and_every_other_row_says_what_it_adds() {
-        let lines = render_plans(Some(&UserTier::Premium));
+    fn each_paid_row_names_the_plan_it_builds_on_and_what_it_adds() {
+        let lines = render_plans(None);
         let rows = plan_rows(&lines);
-        let row = |label: &str| {
-            rows.iter()
-                .find(|(heading, _)| heading.starts_with(&format!("  {label}")))
-                .copied()
-                .unwrap_or_else(|| panic!("no {label} row"))
-        };
+        assert_eq!(
+            rows[1].1,
+            format!(
+                "    Everything in Free, plus {}",
+                labels(&[
+                    "connectors",
+                    "remote_control",
+                    "deep_research",
+                    "image_generation"
+                ])
+            )
+        );
+        assert!(
+            rows[2].1.starts_with("    Everything in Basic, plus "),
+            "{}",
+            rows[2].1
+        );
+        assert!(rows[2].1.contains(capability_label(DEVELOPER_SURFACES)));
+        assert_eq!(
+            rows[5].1,
+            format!(
+                "    Everything in Premium, plus {}; same usage as Premium for every seat",
+                capability_label("team_admin")
+            )
+        );
+        assert!(
+            rows[7].1.starts_with("    Everything in Team, plus "),
+            "{}",
+            rows[7].1
+        );
+        assert!(rows[7].1.contains(capability_label("enterprise_controls")));
+    }
 
+    #[test]
+    fn a_plan_that_adds_only_usage_says_how_much_more_from_the_shared_limits() {
+        assert_eq!(usage_baseline("max"), Some("premium"));
+        assert_eq!(usage_baseline("team_premium"), Some("team"));
+        assert_eq!(usage_baseline("free"), None);
         assert_eq!(
-            row("Premium"),
-            (
-                "  Premium (your plan)",
-                format!("    Includes: {}", labels(&plan_capabilities("premium"))).as_str(),
-            )
-        );
-        assert_eq!(row("Free").1, "    No features beyond Premium");
-        assert_eq!(row("Max").1, "    No features beyond Premium");
-        assert_eq!(
-            row("Ultra").1,
-            format!(
-                "    Adds over Premium: {}",
-                capability_label("video_generation")
-            )
+            plan_detail("max"),
+            "Everything in Premium; 5x more usage than Premium"
         );
         assert_eq!(
-            row("Team").1,
-            format!("    Adds over Premium: {}", capability_label("team_admin"))
+            plan_detail("team_premium"),
+            "Everything in Team; 5x more usage than Team for every seat"
         );
         assert_eq!(
-            row("Enterprise").1,
-            format!(
-                "    Adds over Premium: {}",
-                labels(&["video_generation", "team_admin", "enterprise_controls"])
-            )
+            usage_comparison("ultra").as_deref(),
+            Some("10x more weekly usage than Premium")
         );
-        assert_eq!(
-            rows.iter()
-                .filter(|(heading, _)| heading.contains("(your plan)"))
-                .count(),
-            1
-        );
+    }
+
+    #[test]
+    fn a_current_plan_is_marked_and_no_row_is_described_relative_to_it() {
+        for tier in [UserTier::Premium, UserTier::Ultra, UserTier::Enterprise] {
+            let lines = render_plans(Some(&tier));
+            let rows = plan_rows(&lines);
+            assert_eq!(
+                rows.iter()
+                    .filter(|(heading, _)| heading.contains("(your plan)"))
+                    .count(),
+                1,
+                "{tier:?}"
+            );
+            let unmarked: Vec<String> = lines
+                .iter()
+                .map(|line| line.replace(" (your plan)", ""))
+                .collect();
+            assert_eq!(unmarked, render_plans(None), "{tier:?}");
+            for (_, detail) in rows {
+                assert!(!detail.contains("No features beyond"), "{detail}");
+            }
+        }
     }
 
     #[test]
@@ -484,12 +615,11 @@ mod tests {
         let lines = render_plans(Some(&UserTier::Ultra));
         let rows = plan_rows(&lines);
         assert_eq!(rows[4].0, "  Ultra (your plan): no 5-hour limit");
-        assert_eq!(rows[3].1, "    No features beyond Ultra");
         assert_eq!(
-            rows[7].1,
+            rows[4].1,
             format!(
-                "    Adds over Ultra: {}",
-                labels(&["team_admin", "enterprise_controls"])
+                "    Everything in Premium, plus {}; 10x more weekly usage than Premium",
+                capability_label("video_generation")
             )
         );
     }

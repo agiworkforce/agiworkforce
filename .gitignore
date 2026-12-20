@@ -46,6 +46,12 @@ apps/desktop/release/
 build/
 out/
 .next/
+# OpenNext and Wrangler output, and Wrangler's local secrets file (never committed).
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 .nuxt/
 .cache/
 .parcel-cache/

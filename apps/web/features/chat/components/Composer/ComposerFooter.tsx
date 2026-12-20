@@ -1333,7 +1333,10 @@ export function ComposerFooter({
     ],
   );
 
-  const freeDefaultModel = findSelectableModel(FREE_TRIAL_MODEL);
+  // The free default is the Free plan's own model. On any other plan it is one
+  // of the plan's models like the rest, and listing it under "Free models"
+  // would present something the plan already includes as a free extra.
+  const freeDefaultModel = freePlan ? findSelectableModel(FREE_TRIAL_MODEL) : null;
 
   const triggerReceipt = localSelection
     ? `${localSelection.serverLabel} on this device · nothing leaves this Mac`

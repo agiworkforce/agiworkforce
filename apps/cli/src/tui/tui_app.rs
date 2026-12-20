@@ -156,6 +156,19 @@ impl InteractionMode {
             Self::FullAuto => ui_mode_full_auto(),
         }
     }
+
+    /// The mode's colour as text on the terminal's own background, such as the
+    /// composer prompt. `color` is a badge fill: the default mode's is the
+    /// status bar grey, which drew the prompt glyph at about 1.3 to 1 on a dark
+    /// terminal. The default mode's prompt takes the terminal's own text colour;
+    /// the others keep their hue, made readable on the terminal's background.
+    fn text_color(self) -> Color {
+        use crate::tui::terminal_palette::{readable_on, terminal_ground};
+        match self {
+            Self::Chat => Color::Reset,
+            _ => readable_on(self.color(), terminal_ground()),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2207,34 +2220,34 @@ fn answer_details(
     turn: &crate::agent::TurnResult,
     elapsed: std::time::Duration,
 ) -> String {
-    let mut parts = vec![
-        crate::model_catalog::display_name(model),
-        format!(
+    let mut parts = vec![crate::model_catalog::display_name(model)];
+    // A Managed turn states no token or credit receipt: the plan's usage in
+    // percent follows it as a notice (decision E52). Local and own-key turns,
+    // which the person's machine or provider bills, keep their figures.
+    let managed = !turn.managed_request_ids.is_empty();
+    if !managed {
+        parts.push(format!(
             "{} in · {} out",
             crate::output::format_tokens(turn.input_tokens),
             crate::output::format_tokens(turn.output_tokens)
-        ),
-    ];
-    // Prompt caching is billed too, so a short turn with a large cache write
-    // otherwise shows a price its in and out counts do not explain.
-    if turn.cache_creation_tokens > 0 {
-        parts.push(format!(
-            "{} cache write",
-            crate::output::format_tokens(turn.cache_creation_tokens)
         ));
-    }
-    if turn.cache_read_tokens > 0 {
-        parts.push(format!(
-            "{} cache read",
-            crate::output::format_tokens(turn.cache_read_tokens)
-        ));
-    }
-    // A Managed Cloud turn is followed by the amount the account was actually
-    // billed ("This turn: … credits billed"). The catalog estimate here read
-    // as a second, different charge for the same turn, so it is shown only for
-    // turns nothing else prices.
-    if turn.cost_usd > 0.0 && !turn.via_subscription && turn.managed_request_ids.is_empty() {
-        parts.push(crate::output::format_session_credits(turn.cost_usd));
+        // Prompt caching is billed too, so a short turn with a large cache
+        // write otherwise shows a price its in and out counts do not explain.
+        if turn.cache_creation_tokens > 0 {
+            parts.push(format!(
+                "{} cache write",
+                crate::output::format_tokens(turn.cache_creation_tokens)
+            ));
+        }
+        if turn.cache_read_tokens > 0 {
+            parts.push(format!(
+                "{} cache read",
+                crate::output::format_tokens(turn.cache_read_tokens)
+            ));
+        }
+        if turn.cost_usd > 0.0 && !turn.via_subscription {
+            parts.push(crate::output::format_session_credits(turn.cost_usd));
+        }
     }
     parts.push(crate::output::format_duration_ms(elapsed.as_millis() as u64));
     parts.join(" · ")
@@ -3357,13 +3370,13 @@ fn render_input(frame: &mut ratatui::Frame, area: Rect, app: &TuiApp) {
     if !app.staged_images.is_empty() {
         leading.push(Line::from(Span::styled(
             attachment_chip_line(&app.staged_images),
-            Style::default().fg(app.mode.color()),
+            Style::default().fg(app.mode.text_color()),
         )));
     }
     if !app.generated_images.is_empty() {
         leading.push(Line::from(Span::styled(
             generated_chip_line(&app.generated_images),
-            Style::default().fg(app.mode.color()),
+            Style::default().fg(app.mode.text_color()),
         )));
     }
 
@@ -3373,7 +3386,7 @@ fn render_input(frame: &mut ratatui::Frame, area: Rect, app: &TuiApp) {
             Span::styled(
                 prompt_char,
                 Style::default()
-                    .fg(app.mode.color())
+                    .fg(app.mode.text_color())
                     .add_modifier(Modifier::BOLD),
             ),
             Span::styled(
@@ -3400,7 +3413,7 @@ fn render_input(frame: &mut ratatui::Frame, area: Rect, app: &TuiApp) {
     // Multiline: split input by '\n' and render each line.
     let style = Style::default();
     let prompt_style = Style::default()
-        .fg(app.mode.color())
+        .fg(app.mode.text_color())
         .add_modifier(Modifier::BOLD);
 
     let (rows, cursor_row, cursor_col) = composer_layout(
@@ -3977,9 +3990,26 @@ fn render_status_bar(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
 
     let mut bar_line = Line::from(spans);
     sanitize_terminal_line(&mut bar_line);
+    readable_on_status_bar(&mut bar_line);
     let bar =
         Paragraph::new(bar_line).style(Style::default().bg(ui_status_bar_bg()).fg(ui_on_dark()));
     frame.render_widget(bar, area);
+}
+
+/// Text drawn straight on the status bar takes the bar's fill as its ground:
+/// the muted, accent and state colours were made for the terminal background
+/// and read at about 3.7 to 1 on the dark bar. A span with its own fill (the
+/// mode badge) already chose its pair.
+fn readable_on_status_bar(line: &mut Line<'_>) {
+    use crate::tui::terminal_palette::{readable_on, status_bar_bg_rgb};
+    let ground = status_bar_bg_rgb();
+    for span in &mut line.spans {
+        if span.style.bg.is_none() {
+            if let Some(fg) = span.style.fg {
+                span.style.fg = Some(readable_on(fg, ground));
+            }
+        }
+    }
 }
 
 /// Render the 2-second mode-cycle banner across the top of the chat area.
@@ -9089,11 +9119,10 @@ async fn send_message_with_prompt(
             if !turn.managed_request_ids.is_empty() {
                 let request_ids = turn.managed_request_ids.clone();
                 tokio::spawn(async move {
-                    if let Some(billed) = crate::usage_summary::billed_turn(&request_ids).await {
-                        crate::tui::push_tui_notice(format!(
-                            "This turn: {}",
-                            crate::usage_summary::render_billed_turn(&billed)
-                        ));
+                    if let Some(usage) =
+                        crate::usage_summary::plan_usage_after_turn(&request_ids).await
+                    {
+                        crate::tui::push_tui_notice(usage);
                     }
                 });
             }
@@ -9188,13 +9217,13 @@ mod tests {
     }
 
     #[test]
-    fn a_managed_turn_leaves_pricing_to_the_billed_line() {
-        let managed = answer_details(
-            "fixture-model",
-            &turn_costing(0.002, vec!["req_1".to_string()]),
-            std::time::Duration::from_secs(2),
-        );
+    fn a_managed_turn_shows_no_token_or_credit_receipt() {
+        let mut turn = turn_costing(0.002, vec!["req_1".to_string()]);
+        turn.cache_creation_tokens = 28_815;
+        let managed = answer_details("fixture-model", &turn, std::time::Duration::from_secs(2));
         assert!(!managed.contains("credit"), "{managed}");
+        assert!(!managed.contains(" in · "), "{managed}");
+        assert!(!managed.contains("cache"), "{managed}");
         let own_key = answer_details(
             "fixture-model",
             &turn_costing(0.002, Vec::new()),
@@ -9205,7 +9234,7 @@ mod tests {
 
     #[test]
     fn a_turn_line_names_prompt_cache_tokens_it_was_billed_for() {
-        let mut turn = turn_costing(0.0, vec!["req_1".to_string()]);
+        let mut turn = turn_costing(0.0, Vec::new());
         let plain = answer_details("fixture-model", &turn, std::time::Duration::from_secs(1));
         assert!(!plain.contains("cache"), "{plain}");
         turn.cache_creation_tokens = 11_369;
@@ -12671,7 +12700,7 @@ mod tests {
             SlashResult::StatusReport(message) => {
                 assert!(
                     message.contains("Model: Free plan · Upgrade with /upgrade"),
-                    "{message}"
+                    "the status must name the Free plan and how to upgrade"
                 );
                 for leak in [
                     crate::model_catalog::display_name(&app.session.model).as_str(),
@@ -12679,7 +12708,7 @@ mod tests {
                     "AGI Cloud",
                     "Managed",
                 ] {
-                    assert!(!message.contains(leak), "{leak}: {message}");
+                    assert!(!message.contains(leak), "the status must not show {leak}");
                 }
             }
             _ => panic!("/status must report in place"),
@@ -12691,13 +12720,16 @@ mod tests {
         let mut app = managed_app(None);
         match handle_slash("/status", &mut app) {
             SlashResult::StatusReport(message) => {
-                assert!(message.contains("Provider: AGI Cloud"), "{message}");
+                assert!(
+                    message.contains("Provider: AGI Cloud"),
+                    "the status must name the provider"
+                );
                 assert!(
                     message.contains(&format!(
                         "Model: {}",
                         crate::model_catalog::display_name(&app.session.model)
                     )),
-                    "{message}"
+                    "the status must name the model"
                 );
             }
             _ => panic!("/status must report in place"),

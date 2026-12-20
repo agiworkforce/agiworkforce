@@ -1101,6 +1101,50 @@ describe('developer session runtime', () => {
     expect((failure as Error).message).toBe('agi in Terminal is writing this session.');
   });
 
+  it("keeps the CLI's reason for refusing a turn, with the failure it names", async () => {
+    const named = {
+      code: 'provider_unavailable',
+      message: 'LM Studio is not serving that model.',
+      provider: 'lmstudio',
+      action: 'retry',
+      retryable: true,
+    };
+    const { service } = await loadService((method) =>
+      method === 'turn/start'
+        ? new RpcFailure({
+            code: -32602,
+            message: 'LM Studio is not serving that model.',
+            data: named,
+          })
+        : defaultResponder(method),
+    );
+
+    const failure = await service
+      .startDeveloperTurn({ rootId: root.id, threadId: thread.id, text: 'continue' })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(service.DeveloperCliRequestError);
+    expect((failure as Error).message).toBe('LM Studio is not serving that model.');
+    expect((failure as InstanceType<typeof service.DeveloperCliRequestError>).failure).toEqual(
+      named,
+    );
+  });
+
+  it('keeps a refusal that names no failure as a plain reason', async () => {
+    const { service } = await loadService((method) =>
+      method === 'turn/start'
+        ? new RpcFailure({ code: -32602, message: 'Unknown model "nope".', data: { other: 1 } })
+        : defaultResponder(method),
+    );
+
+    const failure = await service
+      .startDeveloperTurn({ rootId: root.id, threadId: thread.id, text: 'continue' })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(service.DeveloperCliRequestError);
+    expect((failure as InstanceType<typeof service.DeveloperCliRequestError>).failure).toBeNull();
+  });
+
   it('lists no worktrees for a folder that is not a git repository, and says so for any other refusal', async () => {
     const notARepository = await loadService((method) =>
       method === 'worktree/managed/list'
