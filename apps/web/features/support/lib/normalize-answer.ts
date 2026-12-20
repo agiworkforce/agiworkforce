@@ -1,3 +1,4 @@
+import { isInAppPath } from '@agiworkforce/types';
 import {
   SUPPORT_ABSTENTION_REASONS,
   type SupportAbstentionReason,
@@ -50,10 +51,8 @@ export function isSafeCitationUrl(url: string): boolean {
   if (hasUnsafeCitationCharacter(trimmed)) {
     return false;
   }
-  const cleaned = trimmed;
-  if (cleaned.startsWith('//')) return false;
-  if (cleaned.startsWith('/')) return true;
-  return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(cleaned);
+  if (trimmed.startsWith('/')) return isInAppPath(trimmed);
+  return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(trimmed);
 }
 
 export function isInternalCitationUrl(url: string): boolean {

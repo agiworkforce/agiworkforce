@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from '@/lib/identity/client';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@agiworkforce/ui';
 import { Lock } from 'lucide-react';
 import { publishArtifact } from '@agiworkforce/artifacts';
@@ -17,7 +18,7 @@ import {
   type SurfaceFilter,
 } from '@agiworkforce/unified-chat';
 import type { LibraryItem } from '@agiworkforce/cloud-contracts';
-import { isFreeOfChargePlanTier } from '@agiworkforce/types';
+import { inAppPath, isFreeOfChargePlanTier } from '@agiworkforce/types';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { exportDocument } from '@features/chat/services/document-export-service';
@@ -43,6 +44,12 @@ const IMAGE_CANCEL_ENDPOINT = '/api/media/image/cancel';
 const IMAGE_RETRY_ENDPOINT = '/api/media/image/retry';
 const VIDEO_CANCEL_ENDPOINT = '/api/media/video/cancel';
 
+function fetchLibraryFile(uri: string, refusal: string): Promise<Response> {
+  const path = inAppPath(uri);
+  if (!path) return Promise.reject(new Error(refusal));
+  return fetch(path, { credentials: 'same-origin' });
+}
+
 function publishableArtifactShape(item: LibraryItem): { type: string; language?: string } {
   const type = artifactTypeForLibraryItem(item);
   if (type === 'markdown') return { type: 'document', language: 'markdown' };
@@ -50,8 +57,8 @@ function publishableArtifactShape(item: LibraryItem): { type: string; language?:
   return { type };
 }
 
-async function shareLibraryArtifact(item: LibraryItem): Promise<void> {
-  const response = await fetch(item.uri, { credentials: 'same-origin' });
+async function shareLibraryArtifact(item: LibraryItem, refusal: string): Promise<void> {
+  const response = await fetchLibraryFile(item.uri, refusal);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const result = await publishArtifact({
     artifact: {
@@ -133,6 +140,11 @@ function LibrarySignInRequired() {
 }
 
 export function LibraryView() {
+  const { t } = useTranslation('chat');
+  const unsafeFileAddress = t(
+    'library.unsafeFileAddress',
+    'This file is saved at an address the library cannot open.',
+  );
   const { isLoaded, isSignedIn } = useSession();
   // The effective plan from /api/me. Until it has loaded, or when it failed, the plan is
   // unknown and counts as Free so the paid storage line stays hidden rather than shown wrongly.
@@ -160,8 +172,16 @@ export function LibraryView() {
       isSignedIn: Boolean(isSignedIn),
       listPage: (params) =>
         fetch(`/api/library?${params.toString()}`, { credentials: 'same-origin' }),
-      fetchAsset: (uri) => fetch(uri, { credentials: 'same-origin' }),
-      downloadInBrowser: downloadInWindow,
+      fetchAsset: (uri) => fetchLibraryFile(uri, unsafeFileAddress),
+      inAppAssetsOnly: true,
+      downloadInBrowser: (uri) => {
+        const path = inAppPath(uri);
+        if (!path) {
+          toast.error(unsafeFileAddress);
+          return;
+        }
+        downloadInWindow(path);
+      },
       inlinePreviewUri: (uri) => uri,
       textPreviewUri: (uri) => `${uri}/text`,
       listFolders: async () => {
@@ -211,7 +231,12 @@ export function LibraryView() {
         });
       },
       openPreview: (uri) => {
-        window.open(uri, '_blank', 'noopener,noreferrer');
+        const path = inAppPath(uri);
+        if (!path) {
+          toast.error(unsafeFileAddress);
+          return;
+        }
+        window.open(path, '_blank', 'noopener,noreferrer');
       },
       askAboutFile: (item, message) => {
         void stageLibraryItemForNewChat(item, { workMode: 'chat', draft: message }).then(
@@ -245,7 +270,7 @@ export function LibraryView() {
         });
         toast.success(`Added to ${folder.name}`);
       },
-      shareArtifact: shareLibraryArtifact,
+      shareArtifact: (item) => shareLibraryArtifact(item, unsafeFileAddress),
       mediaJobs: {
         listMediaJobs: () => fetch(MEDIA_JOBS_ENDPOINT, { credentials: 'same-origin' }),
         cancelMediaJob: async (job) => {
@@ -279,7 +304,7 @@ export function LibraryView() {
           title: title || 'Artifact',
         }),
     }),
-    [isLoaded, isSignedIn, openFolder, createFolder, router],
+    [isLoaded, isSignedIn, openFolder, createFolder, router, unsafeFileAddress],
   );
 
   if (isLoaded && !isSignedIn) return <LibrarySignInRequired />;

@@ -1,3 +1,4 @@
+import { inAppPath, safeLinkTarget } from '@agiworkforce/types';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import {
   isStepUpCancelled,
@@ -307,7 +308,8 @@ export async function proposeAction(
   if (code === 'SUPPORT_ACTION_EXCLUDED') {
     const controlRaw = isRecord(body) && isRecord(body['control']) ? body['control'] : null;
     const label = controlRaw ? str(controlRaw['label']) : null;
-    const href = controlRaw ? str(controlRaw['href']) : null;
+    const rawHref = controlRaw ? str(controlRaw['href']) : null;
+    const href = rawHref ? inAppPath(rawHref) : null;
     return {
       kind: 'refused',
       refusal: {
@@ -315,7 +317,7 @@ export async function proposeAction(
         explanation:
           (isRecord(body) ? (str(body['explain']) ?? str(body['message'])) : null) ??
           'That change is permanent, so I will not make it for you.',
-        control: label && href && href.startsWith('/') ? { label, href } : null,
+        control: label && href ? { label, href } : null,
       },
     };
   }
@@ -433,7 +435,8 @@ export async function runPostFollowUp(path: string): Promise<{ url: string } | {
     const body = await readJson(response);
     if (!response.ok || !isRecord(body))
       return { error: 'That did not open. Try it from Settings.' };
-    const url = str(body['url']);
+    const rawUrl = str(body['url']);
+    const url = rawUrl ? safeLinkTarget(rawUrl) : null;
     if (!url) return { error: 'That did not open. Try it from Settings.' };
     return { url };
   } catch {

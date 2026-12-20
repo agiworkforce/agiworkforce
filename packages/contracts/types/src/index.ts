@@ -126,6 +126,7 @@ export * from './mobile-iap';
 export * from './billing-revenue';
 export * from './country-groups';
 export * from './url';
+export * from './safe-link-target';
 export * from './usage-vocabulary';
 export * from './work-usage';
 export * from './paywall-vocabulary';

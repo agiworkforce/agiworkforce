@@ -245,6 +245,17 @@ describe('AgentThreadCardSchema', () => {
     expect(AgentThreadCardSchema.safeParse({ ...card, title: '' }).success).toBe(false);
   });
 
+  it.each([
+    ['backslash', '/\\example.com/x'],
+    ['tab after the slash', '/\t/example.com/x'],
+    ['newline after the slash', '/\n/example.com/x'],
+    ['sentinel host', '//in-app.invalid/x'],
+    ['sentinel host behind a backslash', '/\\in-app.invalid/x'],
+    ['leading space', ' /chat/work/x'],
+  ])('refuses a card whose link is a %s address', (_, link) => {
+    expect(AgentThreadCardSchema.safeParse({ ...card, link }).success).toBe(false);
+  });
+
   it('reads back the card a message carries and nothing else', () => {
     expect(readAgentThreadCard({ [AGENT_THREAD_CARD_METADATA_KEY]: card })).toEqual(card);
     expect(readAgentThreadCard(null)).toBeNull();

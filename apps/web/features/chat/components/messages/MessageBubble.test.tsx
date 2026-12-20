@@ -1997,7 +1997,7 @@ describe('MessageBubble', () => {
       name: 'diagram.png',
       type: 'image/png',
       size: 2048,
-      url: 'blob:https://app.local/att-img-1',
+      url: `blob:${window.location.origin}/att-img-1`,
     };
 
     it('renders an image attachment as a clickable thumbnail (not a plain link)', () => {
@@ -2031,7 +2031,7 @@ describe('MessageBubble', () => {
         name: 'report.pdf',
         type: 'application/pdf',
         size: 4096,
-        url: 'blob:https://app.local/att-pdf-1',
+        url: `blob:${window.location.origin}/att-pdf-1`,
       };
       render(<MessageBubble message={makeMessage({ attachments: [pdf] })} />);
       const link = screen.getByRole('link', { name: /report\.pdf/i }) as HTMLAnchorElement;

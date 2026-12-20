@@ -4,6 +4,7 @@ import {
   getDefaultAutoRoutingProfile,
   INTERACTIVE_CARDS_MAX_PER_MESSAGE,
   INTERACTIVE_CARDS_METADATA_KEY,
+  isInAppPath,
 } from '@agiworkforce/types';
 import { CloudAgentWorkModeSchema, type CloudAgentWorkMode } from './cloud-agent-runs';
 
@@ -394,10 +395,7 @@ export const ManagedCloudReflectRecapSchema = z.object({
         title: z.string().min(1).max(120),
         observation: z.string().min(1).max(300),
         nextStep: z.string().min(1).max(300),
-        href: z
-          .string()
-          .regex(/^\/(?!\/)/, 'Expected a same-origin path')
-          .optional(),
+        href: z.string().refine(isInAppPath, 'Expected a same-origin path').optional(),
       }),
     )
     .max(4),

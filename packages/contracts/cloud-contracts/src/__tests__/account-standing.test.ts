@@ -41,16 +41,24 @@ describe('account unavailable refusal', () => {
     ).toEqual({ reason: null, message: APPEAL, recoveryPath: null });
   });
 
-  it.each(['//evil.example/appeal', '/\\evil.example', 'https://evil.example/appeal', 'appeal', 7])(
-    'refuses a recovery path off our origin: %j',
-    (recoveryPath) => {
-      expect(
-        parseAccountUnavailableRefusal({
-          error: { code: 'ACCOUNT_UNAVAILABLE', message: APPEAL, details: { recoveryPath } },
-        })?.recoveryPath,
-      ).toBeNull();
-    },
-  );
+  it.each([
+    '//evil.example/appeal',
+    '/\\evil.example',
+    '/\t/evil.example',
+    '/\r/evil.example',
+    '/\n/evil.example',
+    '/.//evil.example',
+    ' /appeal',
+    'https://evil.example/appeal',
+    'appeal',
+    7,
+  ])('refuses a recovery path off our origin: %j', (recoveryPath) => {
+    expect(
+      parseAccountUnavailableRefusal({
+        error: { code: 'ACCOUNT_UNAVAILABLE', message: APPEAL, details: { recoveryPath } },
+      })?.recoveryPath,
+    ).toBeNull();
+  });
 
   it.each([
     null,
