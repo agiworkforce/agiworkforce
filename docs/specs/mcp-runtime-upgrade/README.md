@@ -14,15 +14,17 @@ Three capabilities, built on the runtime we already have rather than beside it:
 
 ## Status (2026-12-19)
 
-|                           | Background tasks                                                                                                                                                     | Server skills                                                              | Code Mode                                                                                                                                              |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Built                     | Hosted chat and agent runs: tracking, polling, cancel, delivery as tool output, task rows on web                                                                     | Discovery, listing in the skill tool, verified load and bounded file reads | Per-script isolated sandbox, gated connector reads, caps                                                                                               |
-| A user can reach it today | Only with a connected MCP server that runs tool calls as tasks                                                                                                       | Only with a connected server that publishes skills                         | On a turn that runs code in the sandbox and offers a declared read: Notion, Jira, Confluence (released); Microsoft and GitHub reads (not yet released) |
-| Run against real software | Tasks over real streamable HTTP against a server on the official server SDK (2.4.0); the tasks methods in that server follow the spec page, since no SDK serves them | The official SDK's own skills extension over real streamable HTTP          | One script in a real isolated E2B sandbox: no network, dependent and parallel calls, bounded read refusal, stop, sandbox gone                          |
-| Never run live            | A vendor's MCP server running a task; the 0475 migration and its live RLS test (a CI step now runs it, not yet seen passing)                                         | A vendor's server publishing skills                                        | The hosted tool loop driving a script; a real connector called from one; the office chat template                                                      |
+|                           | Background tasks                                                                                                                                                     | Server skills                                                              | Code Mode                                                                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Built                     | Hosted chat and agent runs: tracking, polling, cancel, delivery as tool output, task rows on web                                                                     | Discovery, listing in the skill tool, verified load and bounded file reads | Per-script isolated sandbox, gated connector reads, caps                                                                                                                  |
+| A user can reach it today | Only with a connected MCP server that runs tool calls as tasks                                                                                                       | Only with a connected server that publishes skills                         | On a turn that runs code in the sandbox and offers a declared read: Notion, Jira, Confluence (released); Microsoft and GitHub reads (not yet released)                    |
+| Run against real software | Tasks over real streamable HTTP against a server on the official server SDK (2.4.0); the tasks methods in that server follow the spec page, since no SDK serves them | The official SDK's own skills extension over real streamable HTTP          | One script in a real isolated E2B sandbox: no network, dependent and parallel calls, the host's bounded read refusing a 400 KB result, stop, sandbox not found afterwards |
+| Never run live            | A vendor's MCP server running a task; the 0475 migration and its live RLS test (a CI step now runs it, not yet seen passing)                                         | A vendor's server publishing skills                                        | The hosted tool loop driving a script; a real connector called from one; the office chat template                                                                         |
 
-The hosted tool loop and the web app were not part of any live run: the protocol test drives the
-client path and the poll and skill functions directly, and the sandbox run drives `runToolScript`
+The hosted tool loop and the web app were not part of any live run: the protocol test drives
+`connectMcpServer`, `pollMcpBackgroundTask` and `loadMcpSkill` directly with the connector lookup,
+the poll dependencies and the task table replaced (so `pollMcpTasksForTurn`, `runMcpTaskPollJob`
+and opening a stored connector were not driven), and the sandbox run drives `runToolScript`
 with stub connector callbacks (evidence `test:apps/web/lib/code-execution/code-mode.live.test.ts`,
 opt-in with `AGI_TEST_LIVE_CODE_MODE=1`). 0475 is unapplied and its number provisional. CLI and
 desktop local MCP have none of the three (CAP-110).
@@ -205,10 +207,12 @@ Read 2026-12-19; these pages are the only authority.
 - The per-surface rows above are read from code, not seen working on any surface.
 - `mcp-background-tasks-migration.live.test.ts` needs a `_test` Postgres; CI runs it in the web
   shard 1 job against the migrated `agiworkforce_test` database. It has not yet been seen passing.
-- The SDK client (2.4.0) cannot decode a `resultType: "task"` reply, so for a server that declares
-  Tasks, `tools/call` goes out on the SDK's transport and its reply is read before the SDK's router
-  (`createTaskAwareToolCaller` in `packages/tools/mcp/src/tasks.ts`); progress and other messages
-  sent during that call still reach the SDK.
+- The SDK client (2.4.0, and 2.6.0 likewise) cannot decode a `resultType: "task"` reply, and strips
+  `resultType` from the task methods' results that the ext-tasks schemas require. For a server
+  that declares Tasks, `bridgeTaskResults` in `packages/tools/mcp/src/tasks.ts` watches the SDK's
+  transport and hands a task reply to `tools/call` on as an empty complete result carrying the task
+  under a per-connection key; validation, cancellation and input_required stay the SDK's. It
+  depends on the SDK not replacing the transport's message handler after connect.
 
 ## Limitations (wave 2)
 
