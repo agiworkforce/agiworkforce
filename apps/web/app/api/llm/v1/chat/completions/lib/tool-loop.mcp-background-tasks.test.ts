@@ -294,8 +294,10 @@ describe('MCP background tasks in the tool loop', () => {
       'turn-1',
       undefined,
     );
-    const delivered = sentMessages(2).at(-1);
-    expect(delivered?.role).toBe('user');
+    const delivered = sentMessages(2).find((message) =>
+      String(message.content).includes('Acme has 40 open deals.'),
+    );
+    expect(delivered?.role).toBe('tool');
     expect(String(delivered?.content)).toContain('<untrusted_background_task_result>');
     expect(String(delivered?.content)).toContain('Acme has 40 open deals.');
     expect(progressRows(output)).toContainEqual(expect.objectContaining({ status: 'completed' }));
@@ -356,9 +358,16 @@ describe('MCP background tasks in the tool loop', () => {
       .mockResolvedValueOnce(answerStep('Hello.'))
       .mockResolvedValueOnce(answerStep('Your report is ready.'));
     await run(vi.fn<ConnectorToolExecutor>());
-    expect(JSON.stringify(sentMessages(provider.stream.mock.calls.length - 1))).toContain(
-      'Report ready.',
-    );
+    const sent = sentMessages(provider.stream.mock.calls.length - 1);
+    expect(JSON.stringify(sent)).toContain('Report ready.');
+    // Never in the person's turn: only a tool result carries it, and the
+    // person's own message is unchanged.
+    for (const message of sent) {
+      if (String(message.content).includes('Report ready.')) expect(message.role).toBe('tool');
+    }
+    expect(sent.filter((message) => message.role === 'user').map((m) => m.content)).toEqual([
+      'Research Acme for me.',
+    ]);
   });
 
   it('never lets a URL a task result wrote open unasked', async () => {
