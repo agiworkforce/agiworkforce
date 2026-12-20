@@ -32,6 +32,14 @@ vi.mock('@/lib/services/active-workspace-service', () => ({
 }));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCronRequest }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => mocks.db.current }));
+// The temporary chat cron also runs the expired share sweep, whose statements
+// this fake cannot parse, and a failed sweep fails the run. Its hold predicate
+// is proved in shared-session-revocation.test.ts; here it does nothing.
+type RevocationModule = typeof import('@/lib/services/shared-session-revocation');
+vi.mock('@/lib/services/shared-session-revocation', async (importOriginal) => ({
+  ...(await importOriginal<RevocationModule>()),
+  sweepExpiredSharedSessions: vi.fn(async () => ({ redacted: 0, removed: 0, remaining: false })),
+}));
 vi.mock('@agiworkforce/object-storage', async (importOriginal) => ({
   ...(await importOriginal<ObjectStorageModule>()),
   abortOrphanedMultipartUploads: vi.fn(async () => ({ aborted: 0 })),

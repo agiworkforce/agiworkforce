@@ -1,0 +1,308 @@
+import 'server-only';
+
+import type { NextRequest } from 'next/server';
+import {
+  EMPTY_SUPPORT_ASSISTANT_PAYLOAD,
+  SupportAssistantPayloadSchema,
+  SupportCaseHandoverSchema,
+  type SupportProductSurface,
+} from '@agiworkforce/cloud-contracts/support';
+
+import { logger } from '@/lib/logger';
+import { getNeonDb } from '@/lib/server/neon-db';
+import { resolveSupportAccountContext } from '@/lib/support/account/context-resolver';
+import { isSupportAgentEnabled } from '@/lib/support/agent';
+import { runSupportAssistantTurn } from '@/lib/support/agent/turn';
+import type { SupportTurnViewer } from '@/lib/support/agent/turn-types';
+import { openOrReopenCase } from '@/lib/support/tickets/case-service';
+import { createSupportToolInvoker } from '@/lib/support/tools';
+import { getCurrentUserRlsDb } from '@/lib/server/rls-db';
+import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
+
+import {
+  SUPPORT_ASSISTANT_TURNS_PER_REQUEST,
+  SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS,
+} from './config';
+import { supportModelCallGate } from './model-call-gate';
+import { recordReviewItem, type ReviewSignal } from './review';
+import {
+  appendAssistantMessage,
+  failAssistantTurn,
+  listMessageRows,
+  releaseAssistantTurn,
+  type TurnLease,
+} from './store';
+import { toMessageView, type ConversationRow } from './views';
+
+/** The thread rows a turn reads: enough for context, bounded for cost. */
+const TURN_THREAD_ROWS = 200;
+
+/** Leaves time inside maxDuration to persist the reply and release the lease. */
+const TURN_DEADLINE_MS = (SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS - 10) * 1000;
+
+export interface AssistantTurnRequest {
+  request: NextRequest;
+  conversation: Pick<ConversationRow, 'id' | 'surface' | 'page_path' | 'product_surface'>;
+  ownerSessionKey: string;
+  userId: string | null;
+  viewer: SupportTurnViewer;
+  lease: TurnLease;
+}
+
+/**
+ * Resolves the viewer while the request's identity is readable (before
+ * after()); a failure answers without account context rather than not at all.
+ */
+export async function resolveTurnViewer(
+  request: NextRequest,
+  userId: string | null,
+): Promise<SupportTurnViewer> {
+  if (!userId) return { isSignedIn: false, userId: null, organizationId: null, planTier: null };
+  try {
+    const scope = await getCurrentUserRlsDb();
+    if (!scope || scope.userId !== userId) {
+      return { isSignedIn: true, userId, organizationId: null, planTier: null };
+    }
+    const [context, organizationId] = await Promise.all([
+      resolveSupportAccountContext(scope.db, userId).catch(() => null),
+      resolveActiveOrganizationId(scope.db, userId, request).catch(() => null),
+    ]);
+    return {
+      isSignedIn: true,
+      userId,
+      organizationId,
+      planTier: context?.plan.effectiveTier ?? null,
+    };
+  } catch (error) {
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error) },
+      '[support-conversation] viewer context unavailable; answering without it',
+    );
+    return { isSignedIn: true, userId, organizationId: null, planTier: null };
+  }
+}
+
+/**
+ * Answers every customer message the lease covers, then any that arrived while
+ * it ran, one turn at a time (at most SUPPORT_ASSISTANT_TURNS_PER_REQUEST).
+ * Never throws: a failure becomes an assistant_unavailable event, so the
+ * customer is never left waiting on a reply that will not come.
+ */
+export async function runAssistantTurns(input: AssistantTurnRequest): Promise<void> {
+  const db = getNeonDb();
+  const deadline = AbortSignal.timeout(TURN_DEADLINE_MS);
+  let lease: TurnLease | null = input.lease;
+
+  for (let turn = 0; lease && turn < SUPPORT_ASSISTANT_TURNS_PER_REQUEST; turn += 1) {
+    const current: TurnLease = lease;
+    try {
+      if (!(await isSupportAgentEnabled())) {
+        await failAssistantTurn(db, {
+          conversationId: input.conversation.id,
+          token: current.token,
+          retryable: false,
+        });
+        return;
+      }
+      await answerOnce(input, current, deadline);
+      lease = await releaseAssistantTurn(db, {
+        conversationId: input.conversation.id,
+        lease: current,
+      });
+    } catch (error) {
+      logger.error(
+        {
+          conversationId: input.conversation.id,
+          error: error instanceof Error ? error.message : String(error),
+        },
+        '[support-conversation] assistant turn failed',
+      );
+      await failAssistantTurn(db, {
+        conversationId: input.conversation.id,
+        token: current.token,
+        retryable: true,
+      }).catch((failure: unknown) =>
+        logger.error(
+          { error: failure instanceof Error ? failure.message : String(failure) },
+          '[support-conversation] could not record the failed turn',
+        ),
+      );
+      return;
+    }
+  }
+  if (lease) {
+    // More messages arrived than this request may answer: hand the lease back
+    // so the next send or read picks them up instead of leaving them pending.
+    await failAssistantTurn(db, {
+      conversationId: input.conversation.id,
+      token: lease.token,
+      retryable: true,
+    });
+  }
+}
+
+const NEED_CONTACT_LINE =
+  'A person on the support team can take this over. Choose "Talk to a person" and leave an email address they can reply to.';
+
+async function customerIsReachable(
+  db: Pick<ReturnType<typeof getNeonDb>, 'query'>,
+  conversationId: string,
+): Promise<boolean> {
+  const rows = await db.query<{ reachable: boolean }>(
+    `select (owner_user_id is not null or contact_email is not null) as reachable
+       from public.support_handoff_sessions where id = $1`,
+    [conversationId],
+  );
+  return rows[0]?.reachable === true;
+}
+
+async function answerOnce(
+  input: AssistantTurnRequest,
+  lease: TurnLease,
+  signal: AbortSignal,
+): Promise<void> {
+  const db = getNeonDb();
+  const conversationId = input.conversation.id;
+  const rows = await listMessageRows(db, conversationId, {
+    after: Math.max(0, lease.throughSeq - TURN_THREAD_ROWS),
+    limit: TURN_THREAD_ROWS * 2,
+  });
+  const thread = rows
+    // Up to the newest customer message this turn answers, so the thread ends with it.
+    .filter((row) => Number(row.seq) <= lease.throughSeq)
+    .map((row) => {
+      const view = toMessageView(row);
+      return {
+        seq: view.seq,
+        author: view.author,
+        kind: view.kind,
+        eventType: view.eventType,
+        body: view.body,
+        createdAt: view.createdAt,
+        payload: view.payload,
+      };
+    });
+
+  const ticket = await db.query<{ id: string }>(
+    `select id from public.support_tickets where handoff_session_id = $1`,
+    [conversationId],
+  );
+
+  const tools = input.userId
+    ? await createSupportToolInvoker({
+        db,
+        conversationId,
+        viewer: { kind: 'customer', userId: input.userId, sessionKey: input.ownerSessionKey },
+      })
+    : null;
+
+  const result = await runSupportAssistantTurn({
+    conversationId,
+    ticketId: ticket[0]?.id ?? null,
+    thread,
+    viewer: input.viewer,
+    surface: input.conversation.surface === 'marketing' ? 'marketing' : 'app',
+    page: input.conversation.page_path,
+    admitModelCall: supportModelCallGate(input.request, input.userId),
+    tools,
+    signal,
+  });
+
+  const payload = SupportAssistantPayloadSchema.safeParse(result.payload);
+  if (!payload.success) {
+    logger.warn(
+      { conversationId, issues: payload.error.issues.length },
+      '[support-conversation] assistant payload did not fit the contract; stored without it',
+    );
+  }
+  const storedPayload = payload.success ? payload.data : EMPTY_SUPPORT_ASSISTANT_PAYLOAD;
+
+  // A case is opened only when the support team can answer someone: a signed-in
+  // owner, or a contact email. Otherwise the reply asks for one instead of
+  // claiming a hand-over that did not happen.
+  const reachable = await customerIsReachable(db, conversationId);
+  const escalate = result.recommendation.kind === 'escalate_now' && reachable;
+  const body =
+    result.recommendation.kind === 'escalate_now' && !reachable
+      ? NEED_CONTACT_LINE
+      : result.body.trim();
+
+  await db.transaction(async (tx) => {
+    const stored = await appendAssistantMessage(tx, {
+      conversationId,
+      lease,
+      body,
+      payload:
+        result.recommendation.kind === 'escalate_now' && !reachable
+          ? { ...storedPayload, humanOffered: true, turn: 'ask' as const }
+          : storedPayload,
+    });
+    if (!stored) {
+      logger.info(
+        { conversationId, path: result.trace.path },
+        '[support-conversation] assistant reply discarded: no longer handling the conversation',
+      );
+      return;
+    }
+    const recommendation = result.recommendation;
+    if (escalate && recommendation.kind === 'escalate_now') {
+      await openOrReopenCase(tx, {
+        conversationId,
+        escalationReason: recommendation.reason,
+        category: recommendation.category,
+        priority: recommendation.priority,
+        handover: SupportCaseHandoverSchema.parse(recommendation.handover),
+        productSurface:
+          (input.conversation.product_surface as SupportProductSurface | null) ?? null,
+        actor: { kind: 'ai' },
+      });
+    }
+
+    // What staff should review: the server's own signals, never the model's text.
+    const seq = Number(stored.seq);
+    const signals: ReviewSignal[] = [];
+    const abstention = payload.success ? payload.data.abstention : null;
+    if (abstention)
+      signals.push({ conversationId, messageSeq: seq, kind: 'abstention', reason: abstention });
+    if (result.trace.knowledgeConflict) {
+      signals.push({
+        conversationId,
+        messageSeq: seq,
+        kind: 'knowledge_conflict',
+        reason: 'article_contradicts_team',
+      });
+    }
+    for (const run of result.toolRuns) {
+      if (run.status === 'failed') {
+        signals.push({ conversationId, messageSeq: seq, kind: 'tool_failure', reason: run.tool });
+      }
+    }
+    if (
+      escalate &&
+      recommendation.kind === 'escalate_now' &&
+      recommendation.reason === 'ai_unable'
+    ) {
+      signals.push({
+        conversationId,
+        messageSeq: seq,
+        kind: 'ai_unable_escalation',
+        reason: 'ai_unable',
+      });
+    }
+    for (const signal of signals) await recordReviewItem(tx, signal);
+  });
+
+  logger.info(
+    {
+      conversationId,
+      intent: result.trace.intent,
+      path: result.trace.path,
+      // Knowledge-gap signals for review: never in the thread or the customer payload.
+      rejectedBy: result.trace.rejectedBy,
+      knowledgeConflict: result.trace.knowledgeConflict,
+      toolRuns: result.toolRuns.length,
+      escalated: escalate,
+    },
+    '[support-conversation] assistant answered',
+  );
+}

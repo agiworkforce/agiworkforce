@@ -330,6 +330,23 @@ describe('editor arm · external message writers', () => {
     expect(editorHandle.focus).toHaveBeenCalled();
   });
 
+  it('hands a long paste back to the editor as text in image mode (WEB-LONG-PASTE-LOST-IN-MEDIA-MODE-01)', async () => {
+    useChatStore.getState().setComposerToggles({ imageMode: true }, null);
+    render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /exit image generation mode/i })).toBeInTheDocument();
+    const file = textFile('Pasted text.txt', 'the long pasted body');
+
+    let handled: boolean | void = undefined;
+    act(() => {
+      handled = editor().onPasteDecision?.({ kind: 'attachment', file });
+    });
+
+    expect(handled).toBe(false);
+    await waitFor(() => expect(screen.queryByText('Pasted text.txt')).toBeNull());
+    expect(screen.queryByTestId('pasted-text-notice')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('routes a dictated transcript through appendText', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
 
@@ -503,6 +520,69 @@ describe('editor arm · paste and drop', () => {
     act(() => editor().onDropFiles?.([textFile('dropped.txt', 'x')]));
 
     expect(screen.getByText('dropped.txt')).toBeVisible();
+  });
+
+  it('keeps a paste the editor could not fit and says how to send it (WEB-LONG-PASTE-LOST-IN-MEDIA-MODE-01)', () => {
+    useChatStore.getState().setComposerToggles({ imageMode: true }, null);
+    render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
+
+    act(() => editor().onPasteOverflow?.('o'.repeat(150_000)));
+
+    const notice = screen.getByTestId('held-paste-notice');
+    expect(notice).toHaveTextContent(/leave image mode/i);
+    expect(editorHandle.insertText).not.toHaveBeenCalled();
+    expect(editorHandle.appendText).not.toHaveBeenCalled();
+  });
+
+  it('puts a refused long paste back at the selection with no refusal on record (WEB-LONG-PASTE-LOST-IN-MEDIA-MODE-01)', async () => {
+    render(<ChatComposerNew onSend={vi.fn()} />);
+    const files = Array.from({ length: 40 }, (_, index) => textFile(`f${index}.txt`, `x${index}`));
+    act(() => editor().onPasteDecision?.({ kind: 'files', files }));
+    editorHandle.insertText.mockClear();
+    editorHandle.appendText.mockClear();
+
+    act(() => {
+      editor().onPasteDecision?.({
+        kind: 'attachment',
+        file: textFile('Pasted text.txt', 'the refused body'),
+      });
+    });
+
+    await waitFor(() => expect(editorHandle.insertText).toHaveBeenCalledWith('the refused body'));
+    expect(editorHandle.appendText).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps a refused long paste instead of inserting it past the limit (WEB-LONG-PASTE-LOST-IN-MEDIA-MODE-01)', async () => {
+    render(<ChatComposerNew onSend={vi.fn()} />);
+    const files = Array.from({ length: 40 }, (_, index) => textFile(`f${index}.txt`, `x${index}`));
+    act(() => editor().onPasteDecision?.({ kind: 'files', files }));
+    type('k'.repeat(95_000));
+    editorHandle.insertText.mockClear();
+
+    act(() => {
+      editor().onPasteDecision?.({
+        kind: 'attachment',
+        file: textFile('Pasted text.txt', 'b'.repeat(10_001)),
+      });
+    });
+
+    expect(await screen.findByTestId('held-paste-notice')).toBeInTheDocument();
+    expect(editorHandle.insertText).not.toHaveBeenCalled();
+  });
+
+  it('lets a paste through as text when the trial is used up, as the textarea does', () => {
+    render(<ChatComposerNew onSend={vi.fn()} freeTrial={{ enabled: true, limitReached: true }} />);
+    let handled: boolean | void = true;
+
+    act(() => {
+      handled = editor().onPasteDecision?.({
+        kind: 'attachment',
+        file: textFile('Pasted text.txt', 'body'),
+      });
+    });
+
+    expect(handled).toBe(false);
   });
 
   it('hands the editor the names it needs to de-duplicate a paste', () => {

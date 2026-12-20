@@ -49,7 +49,7 @@ Requirement items for this area: [10-requirements/capabilities/088-support-trust
 
 | File | Role |
 |---|---|
-| `apps/web/features/support/components/SupportTicketsPanel.tsx` | The support tickets panel: diagnostics review and download, ticket list, and the form to open a ticket. |
+| `apps/web/features/support/components/SupportConversationsPanel.tsx` | Settings, Help: past support conversations, Message support and Report an accessibility barrier, each opening the messenger. |
 | `apps/web/app/api/support/tickets/route.ts` | Server route to list tickets and open a ticket, with rate limits, a reply-email check and diagnostics re-checking. |
 | `apps/web/lib/support/tickets/service.ts` | Ticket rules: priority from the organisation contract, clamping, insert, team notice, staff replies. |
 | `apps/web/lib/server/service-notices.ts` | Decides which incident and maintenance notices apply, with the 3 second health read and the maintenance window. |

@@ -790,6 +790,27 @@ describe('streamFreeChat, a refusal that names its reason', () => {
     expect(chunks[0]).toMatchObject({ type: 'error', code: 'policy_blocked', message });
   });
 
+  // A passkey or address gate is not a plan limit.
+  it.each(['PASSKEY_REQUIRED', 'IP_NOT_ALLOWED'])(
+    'refuses an account gate (%s) in the server words without offering plans',
+    async (code) => {
+      const message = 'Add a passkey to your account to keep using AGI Cloud.';
+      fetchMock.mockResolvedValueOnce(refusal(code, message));
+      const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+      expect(chunks[0]).toMatchObject({ type: 'error', code: 'policy_blocked', message });
+    },
+  );
+
+  it('names the account check, not a plan, when an account gate gives no reason', async () => {
+    fetchMock.mockResolvedValueOnce(
+      makeErrorResponse(403, JSON.stringify({ error: { code: 'PASSKEY_REQUIRED' } })),
+    );
+    const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+    expect(chunks[0]).toMatchObject({ type: 'error', code: 'policy_blocked' });
+    expect((chunks[0] as { message: string }).message).toMatch(/sign-in check/);
+    expect((chunks[0] as { message: string }).message).not.toMatch(/plan/i);
+  });
+
   it('falls back to the fixed sentence when the server gave no reason', async () => {
     fetchMock.mockResolvedValueOnce(makeErrorResponse(403, 'plan gated'));
     const chunks = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
@@ -935,6 +956,52 @@ describe('streamFreeChat, plan-limit refusals', () => {
     expect(streamFailureText(message, { resetLabel: 'Resets in 5 hr 58 min' })).toBe(
       'You have reached the free usage limit on your account. Resets in 5 hr 58 min.',
     );
+  });
+
+  // The account's own cap is worded from the catalog (the server's sentence offers an own provider key Chrome does not have); a program stop keeps its sentence.
+  it('words the account cap from the catalog, never with an own-key offer', async () => {
+    fetchMock.mockResolvedValueOnce(
+      makeErrorResponse(
+        429,
+        JSON.stringify({
+          error: {
+            message:
+              'You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going.',
+            type: 'insufficient_quota',
+            code: 'free_trial_token_budget_reached',
+            reason: 'account_cap',
+            recovery: { action: 'upgrade', href: '/pricing' },
+          },
+        }),
+      ),
+    );
+    const [failure] = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+    const message = failure?.type === 'error' ? failure.message : '';
+    expect(failure).toMatchObject({ type: 'error', code: 'quota_exceeded' });
+    expect(message).not.toMatch(/provider key/i);
+    expect(message).toBe(
+      'You have reached the current free usage limit. Upgrade for more models and features.',
+    );
+  });
+
+  it('keeps the shared daily stop in the server words, so it is never called the reader own limit', async () => {
+    const shared =
+      "Free cloud usage has reached today's shared limit and is paused until Dec 14, 2026, 00:00 UTC. Upgrade to keep going.";
+    fetchMock.mockResolvedValueOnce(
+      makeErrorResponse(
+        429,
+        JSON.stringify({
+          error: {
+            message: shared,
+            type: 'insufficient_quota',
+            code: 'free_trial_token_budget_reached',
+            reason: 'public_budget_exhausted',
+          },
+        }),
+      ),
+    );
+    const [failure] = await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token'));
+    expect(failure).toMatchObject({ type: 'error', code: 'quota_exceeded', message: shared });
   });
 
   it('keeps a refusal that states its own clock time free of a second reset', () => {
@@ -1938,6 +2005,28 @@ describe('streamFreeChat, model routing', () => {
     const [, fetchOpts] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(fetchOpts.body as string) as { work_mode?: string };
     expect(body.work_mode).toBe('agiwork');
+  });
+
+  it('asks the server for Deep Research only when the turn chose it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      makeStreamResponse([
+        JSON.stringify({ choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }),
+      ]),
+    );
+    await collectChunks(
+      streamFreeChat(SAMPLE_MESSAGES, 'token', { model: FREE_TRIAL_MODEL, research: true }),
+    );
+    const [, researchOpts] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((JSON.parse(researchOpts.body as string) as { research?: boolean }).research).toBe(true);
+
+    fetchMock.mockResolvedValueOnce(
+      makeStreamResponse([
+        JSON.stringify({ choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }),
+      ]),
+    );
+    await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token', { model: FREE_TRIAL_MODEL }));
+    const [, plainOpts] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(plainOpts.body as string)).not.toHaveProperty('research');
   });
 
   it('names the selected skill in the request body', async () => {

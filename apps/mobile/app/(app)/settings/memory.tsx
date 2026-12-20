@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   AccessibilityInfo,
   Alert,
@@ -11,7 +19,7 @@ import {
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   Ban,
@@ -60,7 +68,11 @@ import {
   isAccountScopedUiStateCurrent,
   type AccountScopedUiState,
 } from '@/src/features/auth/services/accountScopedUiState';
+import { subscribeCloudAccountEpochChange } from '@/src/features/auth/services/cloudAccountSession';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+
+// A caption chip with 6 pt padding and a border is 30 pt tall; the slop makes the touch area 44.
+const FILTER_CHIP_HIT_SLOP = { top: 7, bottom: 7 };
 
 const FILTER_CATEGORIES = ['All', 'Pinned'] as const;
 
@@ -177,8 +189,15 @@ export default function MemoryScreen() {
         )
     : setLocalIncludeSensitive;
 
+  // Which workspace the switches were read in: they belong to the active
+  // workspace (or personal), so a switch of workspace reads them again.
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null | undefined>(undefined);
+  const screenScopeKey = useSyncExternalStore(subscribeCloudAccountEpochChange, () =>
+    accountScopedUiStateKey(captureAccountScopedUiState(currentIsCloud ? 'cloud' : 'local')),
+  );
+
   useEffect(() => {
-    if (!currentIsCloud || !clerkUserId) return;
+    if (!currentIsCloud || !clerkUserId || screenScopeKey === 'unavailable') return;
     let cancelled = false;
     fetchPreferenceNamespace(CAPABILITIES_NAMESPACE)
       .then((settings) => {
@@ -188,7 +207,7 @@ export default function MemoryScreen() {
     return () => {
       cancelled = true;
     };
-  }, [clerkUserId, currentIsCloud]);
+  }, [activeWorkspaceId, clerkUserId, currentIsCloud, screenScopeKey]);
 
   const [searchText, setSearchText] = useState('');
   const [activeFilter, setActiveFilter] = useState<string>('All');
@@ -212,9 +231,6 @@ export default function MemoryScreen() {
     clearError,
     resetVisibleState,
   } = useMemoryStore();
-  const screenScopeKey = accountScopedUiStateKey(
-    captureAccountScopedUiState(currentIsCloud ? 'cloud' : 'local'),
-  );
   const activeScopeRef = useRef<AccountScopedUiState | null>(null);
   const activeScopeKeyRef = useRef<string | null>(null);
   const editorScopeRef = useRef<AccountScopedUiState | null>(null);
@@ -233,7 +249,7 @@ export default function MemoryScreen() {
     }
     activeScopeRef.current = nextScope;
     activeScopeKeyRef.current = nextKey;
-  }, [clerkUserId, currentIsCloud, resetVisibleState]);
+  }, [clerkUserId, currentIsCloud, resetVisibleState, screenScopeKey]);
 
   const isScopeCurrent = useCallback((captured = activeScopeRef.current) => {
     return isAccountScopedUiStateCurrent(
@@ -264,25 +280,29 @@ export default function MemoryScreen() {
   const memoryFreshness = useMemo(() => describeMemoryFreshness(entries), [entries]);
 
   const [workspaceName, setWorkspaceName] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    setWorkspaceName(undefined);
-    if (!currentIsCloud || screenScopeKey === 'unavailable') return;
-    const controller = new AbortController();
-    fetchWorkspaceOverview(controller.signal)
-      .then((overview) => {
-        if (controller.signal.aborted) return;
-        if (!overview.activeWorkspaceId) {
-          setWorkspaceName(null);
-          return;
-        }
-        const active = overview.workspaces.find(
-          (workspace) => workspace.id === overview.activeWorkspaceId,
-        );
-        setWorkspaceName(active?.name ?? overview.workspace?.name ?? 'active');
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [currentIsCloud, screenScopeKey]);
+  // Read on every focus: the workspace is switched on another screen, and
+  // returning here must show that workspace's name and switches.
+  useFocusEffect(
+    useCallback(() => {
+      if (!currentIsCloud || screenScopeKey === 'unavailable') return;
+      const controller = new AbortController();
+      fetchWorkspaceOverview(controller.signal)
+        .then((overview) => {
+          if (controller.signal.aborted) return;
+          setActiveWorkspaceId(overview.activeWorkspaceId ?? null);
+          if (!overview.activeWorkspaceId) {
+            setWorkspaceName(null);
+            return;
+          }
+          const active = overview.workspaces.find(
+            (workspace) => workspace.id === overview.activeWorkspaceId,
+          );
+          setWorkspaceName(active?.name ?? overview.workspace?.name ?? 'active');
+        })
+        .catch(() => undefined);
+      return () => controller.abort();
+    }, [currentIsCloud, screenScopeKey]),
+  );
 
   const localConversations = useChatMessageStore((state) => state.conversations);
   const cloudConversations = useChatCloudMessageStore((state) => state.conversations);
@@ -667,6 +687,7 @@ export default function MemoryScreen() {
                   accessibilityLabel={`${cat} memories`}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isActive }}
+                  hitSlop={FILTER_CHIP_HIT_SLOP}
                   className="px-3 py-1.5 rounded-full"
                   style={{
                     borderWidth: 1,

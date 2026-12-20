@@ -11,10 +11,12 @@ import {
   ConversationSharesRevokedSchema,
   conversationSharePath,
   conversationSharesPath,
+  EXTERNAL_SHARING_DISABLED_CODE,
   MANAGED_CLOUD_ORGANIZATION_HEADER,
   MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
   type ConversationShareVisibility,
 } from '@agiworkforce/cloud-contracts';
+import { translateUi } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useArtifactsStore } from '@features/chat/stores/artifacts-store';
@@ -93,12 +95,38 @@ function retireView(view: ShareView): void {
   view.requests.clear();
 }
 
+type ShareWorkspace = ActiveConversationShare['workspace'];
+
 interface ConversationLiveShares {
   view: ShareView;
   conversationId: string;
   shares: ActiveConversationShare[];
   lookupFailed: boolean;
   complete: boolean;
+  /** The workspace a new link could be limited to, known before any link exists. */
+  workspace: ShareWorkspace;
+  /** The server refused a public link because the workspace turned public links off. */
+  publicLinksOff: boolean;
+}
+
+class ShareRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | undefined,
+  ) {
+    super(message);
+    this.name = 'ShareRequestError';
+  }
+}
+
+function carriedOver(
+  current: ConversationLiveShares | null,
+  view: ShareView,
+  conversationId: string,
+): Pick<ConversationLiveShares, 'workspace' | 'publicLinksOff'> {
+  return current?.view === view && current.conversationId === conversationId
+    ? { workspace: current.workspace, publicLinksOff: current.publicLinksOff }
+    : { workspace: null, publicLinksOff: false };
 }
 
 const SHARE_LOOKUP_FAILED = 'Could not check whether this chat already has a shared link.';
@@ -160,16 +188,20 @@ function snapshotMessages(conversationId: string, messages: Message[]) {
   });
 }
 
-async function readErrorMessage(res: Response, fallback: string): Promise<string> {
+async function readError(res: Response, fallback: string): Promise<ShareRequestError> {
   const body: unknown = await res.json().catch(() => ({}));
-  return (body as { error?: { message?: string } }).error?.message ?? fallback;
+  const error = (body as { error?: { message?: string; code?: unknown } }).error;
+  return new ShareRequestError(
+    error?.message ?? fallback,
+    typeof error?.code === 'string' ? error.code : undefined,
+  );
 }
 
 async function readLiveShares(
   conversationId: string,
   authority: RequestAuthority,
   selector: string,
-): Promise<{ shares: ActiveConversationShare[]; complete: boolean }> {
+): Promise<{ shares: ActiveConversationShare[]; complete: boolean; workspace: ShareWorkspace }> {
   const res = await authority.fetch(conversationSharesPath(conversationId), {
     cache: 'no-store',
     headers: { [MANAGED_CLOUD_ORGANIZATION_HEADER]: selector },
@@ -181,6 +213,7 @@ async function readLiveShares(
   authority.assertCurrent();
   return {
     complete,
+    workspace: workspace ?? null,
     shares: shares
       .filter((share) => !share.expired)
       .map((share) => ({
@@ -214,9 +247,9 @@ async function writeShare(
     signal: request.controller.signal,
   });
   if (!response.ok) {
-    const message = await readErrorMessage(response, fallback);
+    const error = await readError(response, fallback);
     request.authority.assertCurrent();
-    throw new Error(message);
+    throw error;
   }
   const result: unknown = await response.json();
   request.authority.assertCurrent();
@@ -387,7 +420,7 @@ export function useShareConversation(
     setError(null);
     readLiveShares(storedConversationId, authority, view.scope.selector)
       .then(
-        ({ shares, complete }) => {
+        ({ shares, complete, workspace: shareWorkspace }) => {
           if (!authority.isCurrent()) return;
           setLiveShares((current) =>
             viewIsCurrent(view)
@@ -397,6 +430,8 @@ export function useShareConversation(
                   shares,
                   lookupFailed: false,
                   complete,
+                  workspace: shareWorkspace,
+                  publicLinksOff: false,
                 }
               : current,
           );
@@ -413,6 +448,8 @@ export function useShareConversation(
                   shares: [],
                   lookupFailed: true,
                   complete: false,
+                  workspace: null,
+                  publicLinksOff: false,
                 }
               : current,
           );
@@ -494,7 +531,10 @@ export function useShareConversation(
   }, [view]);
 
   const share = useCallback(
-    async (expiresInDays: ShareExpiryDays): Promise<boolean> => {
+    async (
+      expiresInDays: ShareExpiryDays,
+      audience: ShareAudience = 'public',
+    ): Promise<boolean> => {
       if (!isViewCurrent()) return false;
       if (!conversationId) {
         setError('Add a message before creating a public link.');
@@ -522,6 +562,7 @@ export function useShareConversation(
           title: conversationTitle || 'Shared Session',
           model_id: modelId,
           expires_in_days: expiresInDays,
+          visibility: audience,
           messages: snapshotMessages(sharedConversationId, sharedMessages),
         });
         const result = await writeShare(
@@ -545,11 +586,36 @@ export function useShareConversation(
             shares: [created, ...(listed?.shares ?? [])],
             lookupFailed: listed?.lookupFailed ?? false,
             complete: listed?.complete ?? false,
+            workspace: created.workspace ?? listed?.workspace ?? null,
+            publicLinksOff: listed?.publicLinksOff ?? false,
           };
         });
         return true;
       } catch (err) {
-        showRequestError(request, err, 'Could not create the public link.');
+        if (
+          audience === 'public' &&
+          err instanceof ShareRequestError &&
+          err.code === EXTERNAL_SHARING_DISABLED_CODE
+        ) {
+          setLiveShares((current) =>
+            viewIsCurrent(request.view) &&
+            current?.view === request.view &&
+            current.conversationId === sharedConversationId
+              ? { ...current, publicLinksOff: true }
+              : current,
+          );
+        }
+        showRequestError(
+          request,
+          err,
+          audience === 'organization'
+            ? translateUi(
+                'chat',
+                'shareAudience.createWorkspaceFailed',
+                'Could not share this chat with your workspace.',
+              )
+            : 'Could not create the public link.',
+        );
         return false;
       } finally {
         finishRequest(request);
@@ -615,6 +681,8 @@ export function useShareConversation(
             .map((link) => ({ ...link, messageCount: refreshed.messageCount })),
           lookupFailed: listed?.lookupFailed ?? false,
           complete: listed?.complete ?? false,
+          workspace: listed?.workspace ?? null,
+          publicLinksOff: listed?.publicLinksOff ?? false,
         };
       });
       return true;
@@ -662,6 +730,7 @@ export function useShareConversation(
               shares: [],
               lookupFailed: false,
               complete: false,
+              ...carriedOver(current, request.view, sharedConversationId),
             }
           : current,
       );
@@ -679,6 +748,8 @@ export function useShareConversation(
                 conversationId: sharedConversationId,
                 ...inventory,
                 lookupFailed: false,
+                publicLinksOff: carriedOver(current, request.view, sharedConversationId)
+                  .publicLinksOff,
               }
             : current,
         );
@@ -762,6 +833,8 @@ export function useShareConversation(
   return {
     view,
     isViewCurrent,
+    workspace: shownLiveShares?.workspace ?? null,
+    publicLinksOff: shownLiveShares?.publicLinksOff ?? false,
     workspacePending,
     workspaceUnavailable,
     share,

@@ -3,6 +3,7 @@ import {
   CHINESE_HQ_PROVIDER_IDS,
   NAMED_PROVIDER_NOTICE_PROVIDER_LIST_PATH,
   chineseHqProviderDisplayName,
+  isChineseHqProvider,
   type ChineseHqProviderId,
 } from '@agiworkforce/compliance';
 import { getProviderOfferings, providerLabels } from '@agiworkforce/types';
@@ -10,6 +11,7 @@ import { storage } from '@/lib/mmkv';
 import { PROVIDERS } from '@/lib/models';
 import { recordedCloudAccountOwnerId } from '@/src/features/auth/services/cloudAccountSession';
 import { openWebContentPage } from '@/src/platform/webContentPage';
+import { holdPrompts } from '@/src/features/onboarding/promptCoordinator';
 import {
   mmkvRoutingConsentLedger,
   mmkvDisclosureLedger,
@@ -96,13 +98,21 @@ export class CloudProviderConsentDeclinedError extends CloudProviderConsentRequi
   }
 }
 
+/**
+ * The providers AGI Cloud can send this person's content to. A China-headquartered
+ * provider is one only after its own named opt-in, which is a separate consent
+ * recorded per provider, so it is listed here only once turned on.
+ */
 export function cloudAiProviders(): readonly CloudProvider[] {
   const ids = new Set<string>(PROVIDERS.map((provider) => provider.id));
   for (const offering of Object.values(getProviderOfferings())) ids.add(offering.provider);
-  return [...ids].map((id) => ({
-    id,
-    name: providerLabels[id as keyof typeof providerLabels] ?? id,
-  }));
+  const chinaOptIns = readChineseHqConsent();
+  return [...ids]
+    .filter((id) => !isChineseHqProvider(id) || chinaOptIns[id])
+    .map((id) => ({
+      id,
+      name: providerLabels[id as keyof typeof providerLabels] ?? id,
+    }));
 }
 
 export function cloudProviderConsentMessage(providers: readonly CloudProvider[]): string {
@@ -175,15 +185,33 @@ export function finishUnfinishedCloudProviderConsentWithdrawal(): {
   return { standingWorkPaused: withdrawal.standingWorkPaused };
 }
 
-export function readCloudProviderConsent(): CloudProviderConsentRecord | null {
+/**
+ * Every account's answer on this phone, by account, so signing in as another
+ * account neither inherits nor overwrites one and an account that comes back
+ * is not asked again. Builds before this kept a single record, still read.
+ */
+function readStoredConsents(): CloudProviderConsentRecord[] {
   const raw = storage.getString(CLOUD_PROVIDER_CONSENT_KEY);
-  if (!raw || readWithdrawal() !== null) return null;
+  if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isCloudProviderConsentRecord(parsed) ? parsed : null;
+    const entries = Array.isArray(parsed) ? parsed : [parsed];
+    return entries.filter(isCloudProviderConsentRecord);
   } catch {
-    return null;
+    return [];
   }
+}
+
+function writeStoredConsents(records: readonly CloudProviderConsentRecord[]): void {
+  if (records.length === 0) storage.delete(CLOUD_PROVIDER_CONSENT_KEY);
+  else storage.set(CLOUD_PROVIDER_CONSENT_KEY, JSON.stringify(records));
+}
+
+export function readCloudProviderConsent(): CloudProviderConsentRecord | null {
+  if (readWithdrawal() !== null) return null;
+  const ownerId = recordedCloudAccountOwnerId();
+  if (ownerId === null) return null;
+  return readStoredConsents().find((record) => record.ownerId === ownerId) ?? null;
 }
 
 const consentListeners = new Set<() => void>();
@@ -213,7 +241,9 @@ export function hasCurrentCloudProviderConsent(
   const ownerId = recordedCloudAccountOwnerId();
   if (ownerId === null || consent.ownerId !== ownerId) return false;
   const covered = new Set(consent.providerIds);
-  return providers.every((provider) => covered.has(provider.id));
+  return providers.every(
+    (provider) => isChineseHqProvider(provider.id) || covered.has(provider.id),
+  );
 }
 
 export function hasCloudProviderConsentForCurrentAccount(): boolean {
@@ -234,7 +264,10 @@ export function recordCloudProviderConsent(
     providerIds: providers.map((provider) => provider.id),
     surface: CONSENT_SURFACE,
   };
-  storage.set(CLOUD_PROVIDER_CONSENT_KEY, JSON.stringify(record));
+  writeStoredConsents([
+    ...readStoredConsents().filter((stored) => stored.ownerId !== ownerId),
+    record,
+  ]);
   storage.delete(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY);
   const disclosure = mmkvDisclosureLedger.read();
   if (disclosure && !disclosure.managedCloudAccepted) {
@@ -245,7 +278,12 @@ export function recordCloudProviderConsent(
 }
 
 export function withdrawCloudProviderConsent(): void {
-  storage.delete(CLOUD_PROVIDER_CONSENT_KEY);
+  // Withdrawn for the account signed in; one finished before any account is
+  // known removes every answer, since keeping one could restore the withdrawn one.
+  const ownerId = recordedCloudAccountOwnerId();
+  writeStoredConsents(
+    ownerId === null ? [] : readStoredConsents().filter((stored) => stored.ownerId !== ownerId),
+  );
   storage.delete(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY);
   const disclosure = mmkvDisclosureLedger.read();
   if (disclosure?.managedCloudAccepted) {
@@ -268,7 +306,11 @@ function askCloudProviderConsent(providers: readonly CloudProvider[]): Promise<C
           style: 'cancel',
           onPress: () => resolve('decline'),
         },
-        { text: CLOUD_PROVIDER_CONSENT_ALLOW_LABEL, onPress: () => resolve('allow') },
+        {
+          text: CLOUD_PROVIDER_CONSENT_ALLOW_LABEL,
+          isPreferred: true,
+          onPress: () => resolve('allow'),
+        },
       ],
       { cancelable: true, onDismiss: () => resolve('decline') },
     );
@@ -305,10 +347,12 @@ function startCloudConsentQuestion(
     rejectAnswer = reject;
   });
 
+  const releaseHold = holdPrompts('provider-consent');
   const end = (): boolean => {
     if (settled) return false;
     settled = true;
     subscription?.remove();
+    releaseHold();
     return true;
   };
   const settle = (accepted: boolean) => {

@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ModuleLibLogger = typeof import('@/lib/logger');
+type ModuleLibServerNeonDb = typeof import('@/lib/server/neon-db');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibLogger>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ query: vi.fn(async () => []) }) }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibServerNeonDb>()),
+  getNeonDb: () => ({ query: vi.fn(async () => []) }),
+}));
 
 const store = vi.hoisted(() => ({
   insertTicket: vi.fn(),

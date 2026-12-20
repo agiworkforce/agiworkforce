@@ -2,48 +2,51 @@ import 'server-only';
 
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { actorRoleOf, guardFirst } from '@/app/api/admin/staff-actor';
-import { requireStaffCapability } from '@/lib/auth-guards';
+import { actorRoleOf } from '@/app/api/admin/staff-actor';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
-import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
-import { listStaffTickets } from '@/lib/support/tickets/service';
-import { SupportStaffTicketsQuerySchema } from '@agiworkforce/cloud-contracts/support';
+import { getNeonDb } from '@/lib/server/neon-db';
+import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { readDeskInbox } from '@/lib/support/tickets/desk-service';
+import { SupportDeskInboxQuerySchema } from '@agiworkforce/cloud-contracts/support';
+
+import { NO_STORE, deskViewerOf, requireDeskActor, translateDeskError } from '../desk-http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function handleList(request: NextRequest) {
-  const auth = await guardFirst(request, () => requireStaffCapability(request, 'tickets.manage'));
-  const { userId } = auth;
+async function handleInbox(request: NextRequest) {
+  const auth = await requireDeskActor(request);
+  if (auth instanceof Response) return auth;
 
-  const limited = await withRateLimit(request, 'admin-operator', `user:${userId}`);
-  if (limited) return limited;
-
-  const parsed = SupportStaffTicketsQuerySchema.safeParse({
-    offset: request.nextUrl.searchParams.get('offset') ?? undefined,
-  });
+  const parsed = SupportDeskInboxQuerySchema.safeParse(
+    Object.fromEntries(request.nextUrl.searchParams.entries()),
+  );
   if (!parsed.success) {
-    throw createError.validation('The page offset must be a whole number', parsed.error);
+    throw createError.validation('The inbox filters are not valid', parsed.error.flatten());
   }
 
-  const page = await listStaffTickets({ staffUserId: userId, offset: parsed.data.offset });
-
-  await recordAuditEvent({
-    userId,
-    eventType: 'data_accessed',
-    request,
-    detail: {
-      resourceType: 'support_ticket',
-      resourceId: 'queue',
-      count: page.tickets.length,
-      status: 'listed',
-      actorRole: actorRoleOf(auth),
-    },
-  });
-
-  return NextResponse.json(page, { headers: { 'cache-control': 'no-store' } });
+  try {
+    const page = await readDeskInbox(getNeonDb(), deskViewerOf(auth), parsed.data);
+    if (shouldRecordListRead(auth.userId, `inbox:${parsed.data.view}`)) {
+      await recordAuditEvent({
+        userId: auth.userId,
+        eventType: 'data_accessed',
+        request,
+        detail: {
+          resourceType: 'support_ticket',
+          resourceId: `inbox:${parsed.data.view}`,
+          count: page.cases.length,
+          status: 'listed',
+          actorRole: actorRoleOf(auth),
+        },
+      });
+    }
+    return NextResponse.json(page, { headers: NO_STORE });
+  } catch (error) {
+    translateDeskError(error);
+  }
 }
 
-export const GET = withErrorHandler(handleList);
+export const GET = withErrorHandler(handleInbox);

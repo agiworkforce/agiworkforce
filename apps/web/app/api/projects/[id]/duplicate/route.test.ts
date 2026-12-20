@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/types';
 
+type FileStorageModule = typeof import('@/lib/server/file-storage');
+
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   authUser: vi.fn(async () => ({ userId: 'user-1' })),
@@ -9,6 +11,12 @@ const mocks = vi.hoisted(() => ({
   getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
   resolveActiveOrganizationId: vi.fn(async (): Promise<string | null> => null),
   featureGate: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
+  storageAllowance: vi.fn(async (..._args: unknown[]) => ({
+    planTier: 'premium' as const,
+    limitBytes: 1_000 as number | null,
+  })),
+  assertCopyFits: vi.fn(async (..._args: unknown[]): Promise<void> => undefined),
+  transactionTx: null as unknown,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -21,12 +29,24 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: async () => ({
     db: {
       query: (...args: unknown[]) => mocks.query(...args),
-      transaction: <T>(fn: (tx: { query: typeof mocks.query }) => Promise<T>) =>
-        fn({ query: (...args: unknown[]) => mocks.query(...args) } as never),
+      transaction: async <T>(fn: (tx: { query: typeof mocks.query }) => Promise<T>) => {
+        const tx = { query: (...args: unknown[]) => mocks.query(...args) };
+        mocks.transactionTx = tx;
+        try {
+          return await fn(tx as never);
+        } finally {
+          mocks.transactionTx = null;
+        }
+      },
     },
     userId: (await mocks.authUser()).userId,
     organizationId: await mocks.resolveActiveOrganizationId(),
   }),
+}));
+vi.mock('@/lib/server/file-storage', async (importOriginal) => ({
+  ...(await importOriginal<FileStorageModule>()),
+  resolveFileStorageAllowance: (...args: unknown[]) => mocks.storageAllowance(...args),
+  assertProjectCopyFitsFileStorage: (...args: unknown[]) => mocks.assertCopyFits(...args),
 }));
 vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -77,6 +97,53 @@ describe('POST /api/projects/[id]/duplicate', () => {
     mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mocks.resolveActiveOrganizationId.mockResolvedValue(null);
     mocks.featureGate.mockResolvedValue(null);
+    mocks.storageAllowance.mockResolvedValue({ planTier: 'premium', limitBytes: 1_000 });
+    mocks.assertCopyFits.mockResolvedValue(undefined);
+  });
+
+  it('refuses with the storage message and copies nothing when the files would not fit', async () => {
+    const { createError } = await import('@/lib/errors');
+    const { getFileStorageLimitErrorMessage } =
+      await import('@/lib/services/free-plan-entitlements');
+    const message = getFileStorageLimitErrorMessage('premium', 1_000);
+    mocks.assertCopyFits.mockRejectedValueOnce(createError.validation(message));
+    mocks.query.mockResolvedValueOnce([SOURCE]);
+
+    const res = await call();
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      error: { code: ErrorCode.VALIDATION_ERROR, message },
+    });
+    expect(mocks.query.mock.calls.some(([sql]) => /insert into/i.test(String(sql)))).toBe(false);
+  });
+
+  it('checks file storage inside the copy transaction, before the first insert', async () => {
+    const order: string[] = [];
+    mocks.assertCopyFits.mockImplementationOnce(async (tx, scope, sourceId, allowance) => {
+      order.push(tx !== null && tx === mocks.transactionTx ? 'storage-on-tx' : 'storage-off-tx');
+      expect(scope).toEqual({ userId: 'user-1', organizationId: null });
+      expect(sourceId).toBe('proj-1');
+      expect(allowance).toEqual({ planTier: 'premium', limitBytes: 1_000 });
+    });
+    mocks.query
+      .mockImplementationOnce(async () => {
+        order.push('select-source');
+        return [SOURCE];
+      })
+      .mockImplementationOnce(async () => {
+        order.push('insert-project');
+        return [{ id: 'proj-2', name: 'x' }];
+      })
+      .mockImplementationOnce(async () => {
+        order.push('insert-files');
+        return [{ id: 'kb-1' }];
+      });
+
+    const res = await call();
+
+    expect(res.status).toBe(200);
+    expect(order).toEqual(['select-source', 'storage-on-tx', 'insert-project', 'insert-files']);
   });
 
   it('refuses to duplicate when the workspace has Projects turned off, inserting nothing', async () => {

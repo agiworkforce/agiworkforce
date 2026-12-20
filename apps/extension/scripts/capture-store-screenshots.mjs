@@ -804,13 +804,16 @@ function describeObserved() {
 }
 
 async function completeOnboarding(session) {
-  const welcome = await newExtensionPage(session.context, FRAME, 'welcome');
+  const panel = await newExtensionPage(session.context, FRAME, 'onboarding');
   try {
-    await welcome.goto(`chrome-extension://${session.extensionId}/src/welcome.html`, {
+    await panel.goto(`chrome-extension://${session.extensionId}/src/side_panel.html`, {
       waitUntil: 'domcontentloaded',
     });
-    await welcome.locator('#wl-open').click();
-    await welcome.waitForFunction(
+    await panel
+      .locator('#sp-onboarding-prompt[data-kind="review"]')
+      .getByRole('button', { name: 'Got it', exact: true })
+      .click();
+    await panel.waitForFunction(
       async () =>
         Boolean(
           (await chrome.storage.local.get('agi_onboarding_disclosures'))[
@@ -821,7 +824,7 @@ async function completeOnboarding(session) {
       { timeout: 15_000 },
     );
   } finally {
-    await welcome.close();
+    await panel.close();
   }
 }
 

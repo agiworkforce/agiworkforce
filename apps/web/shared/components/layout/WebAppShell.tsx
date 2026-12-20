@@ -81,7 +81,6 @@ import {
 import { accountInitial, resolveAccountDisplayName } from '@agiworkforce/utils/display-name';
 import { CODE_ROUTES } from '@/features/code/code-surface';
 import { CHATS_AND_TASKS_ROUTE } from '@/features/chat/components/ChatsAndTasksList';
-import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { GlobalSearchDialog } from '@/features/chat/components/dialogs/GlobalSearchDialog';
 import {
@@ -91,6 +90,7 @@ import {
 } from '@/lib/hooks/useManagedUsageSummary';
 import { AccountMenuItems } from '@shared/components/layout/AccountMenuItems';
 import { helpHrefForPath } from '@/lib/support/help-entry-points';
+import { openGetHelp } from '@/features/support/lib/open-get-help';
 import { useUpgradePlanFlow } from '@features/billing/hooks/useUpgradePlanFlow';
 import { ComposerFeedbackDialog } from '@/features/chat/components/Composer/ComposerFeedbackDialog';
 import { KeyboardShortcutsDialog } from '@/features/chat/components/dialogs/KeyboardShortcutsDialog';
@@ -524,8 +524,6 @@ export function WebAppShell({
     await identitySignOut({ redirectUrl: '/login' });
   }, [identitySignOut, logout]);
 
-  const desktopDownload = isReleased('desktop') ? surfaceCta('desktop') : null;
-
   const isAccountLoading =
     !isAuthInitialized || isAuthLoading || !isBillingInitialized || isBillingLoading;
 
@@ -538,7 +536,9 @@ export function WebAppShell({
       email={accountUser?.email}
       onManageWorkspace={() => openShellSettings('team')}
       onOpenSettings={openShellSettings}
-      onOpenHelp={() => router.push(helpHrefForPath(pathname))}
+      onOpenHelp={() =>
+        openAfterMobileNavClose(() => openGetHelp(() => router.push(helpHrefForPath(pathname))))
+      }
       onOpenFeedback={() => openAfterMobileNavClose(() => setFeedbackOpen(true))}
       onOpenKeyboardShortcuts={handleShowShortcuts}
       showUpgrade={hasSelfServeUpgradePath(currentTier)}
@@ -557,7 +557,6 @@ export function WebAppShell({
       isFreeTier={isFreeTier}
       menuItems={accountMenuItems}
       onFreePlanUpgrade={() => openShellSettings('billing')}
-      desktopDownload={desktopDownload}
     />
   );
 

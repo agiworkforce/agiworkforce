@@ -35,6 +35,7 @@ import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { isShownInMode } from '@/src/features/shell/destinationScope';
 import {
+  SETTINGS_ROW_VALUE_MAX_WIDTH,
   SettingsGroup,
   SettingsRow,
   SettingsScreenShell,
@@ -129,7 +130,8 @@ function FontChoiceRow({
           style={{
             color: colors.textMuted,
             fontSize: typeScale.footnote,
-            maxWidth: 150,
+            flexShrink: 1,
+            maxWidth: SETTINGS_ROW_VALUE_MAX_WIDTH,
             textAlign: 'right',
             ...(current?.family ? { fontFamily: current.family } : {}),
           }}
@@ -264,7 +266,8 @@ function NetworkAccessSetting() {
           style={{
             color: colors.textMuted,
             fontSize: typeScale.footnote,
-            maxWidth: 150,
+            flexShrink: 1,
+            maxWidth: SETTINGS_ROW_VALUE_MAX_WIDTH,
             textAlign: 'right',
           }}
         >

@@ -4,6 +4,7 @@ import { pageWindowQuery } from '../surface/assistantPanel';
 import { sanitizePageText } from '../../background/policy';
 import { boundPageText } from '../content/in-page-panel/pageActions';
 import { MAX_TAB_CLEANUP_SELECTION } from '../browser-tools/tabCleanup';
+import { isRestrictedPageUrl } from './surface-policy';
 
 export const TAB_CONTEXT_PICKER_CSS = `
   .sp-tab-picker-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--agi-ext-bg); }
@@ -339,6 +340,89 @@ export function readVisibleSelection(maxCharacters: number): PageSelection | 'fo
     text: collapsed.slice(0, maxCharacters),
     truncated: collapsed.length > maxCharacters,
   };
+}
+
+/**
+ * What the model is told when the user's open tab is one Chrome never lets an extension read, so an
+ * answer gives the real reason instead of guessing at the page or blaming sharing settings. Null for
+ * a page that can be read. A local file is named only as one, never by its path.
+ */
+export function unreadablePageNote(url: string | undefined): string | null {
+  if (!url || !isRestrictedPageUrl(url)) return null;
+  let what: string;
+  if (/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)/.test(url))
+    what = 'a Chrome Web Store page';
+  else if (url.startsWith('file:')) what = 'a file on this computer';
+  else {
+    const scheme = url.slice(0, url.indexOf(':') + 1);
+    const page = url.split(/[?#]/)[0]!.slice(0, 80);
+    what =
+      scheme === 'about:' || scheme === 'data:'
+        ? 'a blank or built-in page'
+        : `the browser page ${page}`;
+  }
+  return `The user's open tab is ${what}, which Chrome does not let extensions read, so you have not seen it. If they ask about it, say so in one sentence and do not guess what it shows.`;
+}
+
+const MAX_HISTORY_PAGE_TITLE_CHARACTERS = 120;
+const MAX_HISTORY_PAGES = 5;
+
+/**
+ * The one line a past turn keeps in the model's history about the pages it read: each page's cleaned
+ * title and its address (origin and path only), never the page's text. A later answer can then say
+ * which page an earlier one came from without anything stale being presented as current. Null when
+ * the turn read no ordinary web page.
+ */
+export function pageReferencesLine(
+  pages: readonly { url: string; title?: string }[] | undefined,
+): string | null {
+  const references: string[] = [];
+  for (const page of pages ?? []) {
+    let url: URL;
+    try {
+      url = new URL(page.url);
+    } catch {
+      continue;
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+    const address = `${url.origin}${url.pathname}`;
+    const title = sanitizePageText(page.title ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, MAX_HISTORY_PAGE_TITLE_CHARACTERS);
+    references.push(title ? `"${title.replace(/"/g, "'")}" <${address}>` : `<${address}>`);
+    if (references.length === MAX_HISTORY_PAGES) break;
+  }
+  return references.length > 0 ? `(Pages read for this turn: ${references.join('; ')})` : null;
+}
+
+const MAX_PAGE_LABEL_TITLE_CHARACTERS = 200;
+
+/**
+ * Names the page a turn's page text came from, so an answer can say which page it read and a later
+ * turn on another tab is not taken for the same page. The address is the tab's own (origin and path,
+ * never the query or fragment); the title is the page's, so it is cleaned and bounded. A page cannot
+ * remove this first line, and the whole text is still fenced as untrusted when it is sent.
+ */
+export function labelPageContext(
+  text: string,
+  source: { url: string; title?: string },
+  kind: 'page' | 'selection' = 'page',
+): string {
+  let address: string;
+  try {
+    const url = new URL(source.url);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return text;
+    address = `${url.origin}${url.pathname}`;
+  } catch {
+    return text;
+  }
+  if (kind === 'selection') return `Text the user selected on <${address}>:\n\n${text}`;
+  const title = sanitizePageText(source.title ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_PAGE_LABEL_TITLE_CHARACTERS);
+  return `Page open in the user's tab <${address}>${title ? `\nTitle: ${title}` : ''}\n\n${text}`;
 }
 
 export function prepareSelectionContext(

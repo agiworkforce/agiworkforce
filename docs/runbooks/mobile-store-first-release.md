@@ -358,10 +358,11 @@ leaving a decision alone keeps it.
   `EXPECTED_IOS_PATHS` in
   `apps/mobile/scripts/release/verify-production-associations.mjs` to the three
   paths the file then serves (`/auth/reset-password`, `/github/installed`,
-  `/open/*`). Production, at `e822c4fda6` on 2026-11-15 and with none of this
-  work deployed, serves five (those three plus
-  the two pairing paths), so the Android job's association check fails until
-  the web deploy lands: deploy the web app before the tagged release (9.4),
+  `/open/*`). Both lists have since gained a fourth, the conversation link
+  `/chat/<uuid>` (web in `bf1b22e6f3`, the verifier on 2026-12-19). Production, at
+  `e822c4fda6` on 2026-11-15 and with none of this work deployed, serves five (the
+  first three plus the two pairing paths), so the Android job's association check
+  fails until the web deploy lands: deploy the web app before the tagged release (9.4),
   never after it. A change to either path list needs the other in the same
   commit, and a test compares them. When Remote Control ships, add the pairing
   paths back to both together. Needed before the tagged release (9.4).

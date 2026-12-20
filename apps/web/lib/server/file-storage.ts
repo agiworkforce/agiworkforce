@@ -75,6 +75,42 @@ export async function assertFileStorageAvailable(
   }
 }
 
+/**
+ * Admits a copy of a project's sources against the file storage cap inside the
+ * transaction that inserts it. The lock is per account and workspace and taken
+ * before anything is inserted, so two copies running at once take turns and the
+ * second one, reading at read committed after the wait, counts the first one's
+ * rows. Only copies take this lock: an upload checks the cap through
+ * `assertFileStorageAvailable` without it, so an upload and a copy admitted at
+ * the same moment can together still pass the cap.
+ */
+export async function assertProjectCopyFitsFileStorage(
+  tx: DatabaseAdapter,
+  scope: Omit<FileStorageScope, 'db'>,
+  sourceProjectId: string,
+  allowance: FileStorageAllowance,
+): Promise<void> {
+  if (allowance.limitBytes === null) return;
+  await tx.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+    `agi:file-storage:${scope.userId}:${scope.organizationId ?? 'personal'}`,
+  ]);
+  const [row] = await tx.query<{ total: string | number | null }>(
+    `select coalesce(sum(k.byte_count), 0) as total
+       from public.project_knowledge_files k
+       join public.user_projects p on p.id = k.project_id
+        and p.deleted_at is null
+      where k.project_id = $1
+        and p.user_id = $2
+        and p.organization_id is not distinct from $3::uuid
+        and k.deleted_at is null
+        and k.superseded_at is null`,
+    [sourceProjectId, scope.userId, scope.organizationId],
+  );
+  const sourceBytes = Number(row?.total ?? 0);
+  if (sourceBytes <= 0) return;
+  await assertFileStorageAvailable({ ...scope, db: tx }, sourceBytes, allowance);
+}
+
 export async function readFileStorageMeter(scope: FileStorageScope): Promise<FileStorageMeter> {
   let limitBytes: number | null = null;
   try {

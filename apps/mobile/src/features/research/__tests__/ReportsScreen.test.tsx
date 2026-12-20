@@ -127,6 +127,36 @@ describe('Reports list paging', () => {
     });
   });
 
+  it('holds the loading, empty, error and signed-out states to the same reading column', async () => {
+    const column = { width: '100%', maxWidth: READING_COLUMN_MAX_WIDTH, alignSelf: 'center' };
+    mockFetchResearchReports.mockReturnValueOnce(new Promise(() => undefined));
+    const loading = render(<ReportsScreen />);
+    expect(
+      StyleSheet.flatten(loading.getByTestId('research-reports-loading').props.style),
+    ).toMatchObject(column);
+    loading.unmount();
+
+    mockFetchResearchReports.mockResolvedValueOnce(page(0, 0, null));
+    const empty = render(<ReportsScreen />);
+    expect(
+      StyleSheet.flatten((await empty.findByTestId('research-reports-empty')).props.style),
+    ).toMatchObject(column);
+    empty.unmount();
+
+    mockFetchResearchReports.mockRejectedValueOnce(new Error('Network down'));
+    const failed = render(<ReportsScreen />);
+    expect(
+      StyleSheet.flatten((await failed.findByTestId('research-reports-error')).props.style),
+    ).toMatchObject(column);
+    failed.unmount();
+
+    useAuthStore.setState({ isClerkSignedIn: false });
+    const signedOut = render(<ReportsScreen />);
+    expect(
+      StyleSheet.flatten(signedOut.getByTestId('research-reports-signed-out').props.style),
+    ).toMatchObject(column);
+  });
+
   it('stops asking for more once the server sends no cursor, whatever the page size', async () => {
     mockFetchResearchReports.mockResolvedValueOnce(page(0, RESEARCH_REPORTS_LIMIT, null));
     const { findByText, UNSAFE_getByType } = render(<ReportsScreen />);

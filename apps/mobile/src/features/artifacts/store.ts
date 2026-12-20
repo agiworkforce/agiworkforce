@@ -35,6 +35,38 @@ import { artifactDisplayTitle, storedArtifactTitle, studyPreviewLines } from './
 
 const MAX_ARTIFACTS = 200;
 
+function cloudRowRecency(row: CloudArtifact): number {
+  const at = Date.parse(row.updatedAt ?? row.createdAt ?? '');
+  return Number.isFinite(at) ? at : 0;
+}
+
+function compareServerVersions(a: string, b: string): number {
+  if (a.length !== b.length) return a.length - b.length;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Sync pages arrive oldest server_version first, so array position is not recency. Keep the
+ * newest rows, and always keep a row a pending push is based on.
+ */
+export function retainedCloudArtifacts(
+  rows: ReadonlyArray<CloudArtifact>,
+  pendingCloudPushes: PendingCloudPushesById = {},
+): CloudArtifact[] {
+  const newestFirst = [...rows].sort(
+    (a, b) =>
+      cloudRowRecency(b) - cloudRowRecency(a) ||
+      compareServerVersions(cloudServerVersion(b), cloudServerVersion(a)),
+  );
+  const kept = newestFirst.slice(0, MAX_ARTIFACTS);
+  const keptIds = new Set(kept.map((row) => row.id));
+  const pinnedByPush = newestFirst.filter(
+    (row) =>
+      !keptIds.has(row.id) && Object.prototype.hasOwnProperty.call(pendingCloudPushes, row.id),
+  );
+  return [...kept, ...pinnedByPush];
+}
+
 interface LegacyIdAdoption {
   id: string;
   conversationId: string;
@@ -585,7 +617,7 @@ export const useArtifactStore = create<ArtifactStoreState>()(
         return {
           artifacts,
           versionsById: versionsForArtifacts(state.versionsById, artifacts),
-          cloudArtifacts: state.cloudArtifacts.slice(0, MAX_ARTIFACTS),
+          cloudArtifacts: retainedCloudArtifacts(state.cloudArtifacts, state.pendingCloudPushes),
           cloudArtifactsOwnerId: state.cloudArtifactsOwnerId,
           pendingCloudPushes: validPendingPushes(state.pendingCloudPushes),
         };
@@ -612,7 +644,10 @@ export const useArtifactStore = create<ArtifactStoreState>()(
           ),
           cloudArtifacts:
             ownerId && Array.isArray(persisted?.cloudArtifacts)
-              ? persisted.cloudArtifacts.slice(0, MAX_ARTIFACTS)
+              ? retainedCloudArtifacts(
+                  persisted.cloudArtifacts,
+                  validPendingPushes(persisted?.pendingCloudPushes),
+                )
               : [],
           cloudArtifactsOwnerId: ownerId,
           pendingCloudPushes: validPendingPushes(persisted?.pendingCloudPushes),
@@ -630,7 +665,10 @@ export const useArtifactStore = create<ArtifactStoreState>()(
           versionsById: versionsForArtifacts(persisted?.versionsById, artifacts),
           cloudArtifacts:
             ownerId && Array.isArray(persisted?.cloudArtifacts)
-              ? persisted.cloudArtifacts.slice(0, MAX_ARTIFACTS)
+              ? retainedCloudArtifacts(
+                  persisted.cloudArtifacts,
+                  validPendingPushes(persisted?.pendingCloudPushes),
+                )
               : [],
           cloudArtifactsOwnerId: ownerId,
           pendingCloudPushes: validPendingPushes(persisted?.pendingCloudPushes),

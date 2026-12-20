@@ -9,10 +9,13 @@ export function useProjectChatDefaults({
   projectId,
   chatDefaults,
   conversationId,
+  scope = null,
 }: {
   projectId: string | null;
   chatDefaults: ProjectChatDefaults | null | undefined;
   conversationId: string | null;
+  /** The new-chat composer the defaults seed; the home composer's when absent. */
+  scope?: string | null;
 }): void {
   const appliedRef = useRef<string | null>(null);
   useEffect(() => {
@@ -22,9 +25,9 @@ export function useProjectChatDefaults({
     }
     const toggles = composerTogglesFromProjectDefaults(chatDefaults);
     if (!projectId || !toggles) return;
-    const key = `${projectId}:${JSON.stringify(toggles)}`;
+    const key = `${projectId}:${scope ?? ''}:${JSON.stringify(toggles)}`;
     if (appliedRef.current === key) return;
     appliedRef.current = key;
-    useChatStore.getState().setComposerToggles(toggles, null);
-  }, [chatDefaults, conversationId, projectId]);
+    useChatStore.getState().setComposerToggles(toggles, scope);
+  }, [chatDefaults, conversationId, projectId, scope]);
 }

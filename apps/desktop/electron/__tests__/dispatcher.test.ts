@@ -482,7 +482,8 @@ vi.mock('../runtime/regularFile', async (importOriginal) => ({
   readRegularFile,
 }));
 
-const { DeveloperThreadHeldError } = await import('../runtime/developerSessionService');
+const { DeveloperCliRequestError, DeveloperThreadHeldError } =
+  await import('../runtime/developerSessionService');
 const { beginApprovalConfirmation, resetApprovalConfirmations } =
   await import('../runtime/approvalConfirmations');
 const {
@@ -507,8 +508,13 @@ const screenStep = (command: string, args: Record<string, unknown> = {}) =>
 const showMessageBox = vi.mocked(dialog.showMessageBox);
 
 let pageUrl = 'https://agiworkforce.com/code';
+const focusWindow = vi.fn();
 const window = {
   isDestroyed: () => false,
+  isMinimized: () => false,
+  restore: vi.fn(),
+  show: vi.fn(),
+  focus: focusWindow,
   webContents: { send, isDestroyed: () => false, getURL: () => pageUrl },
 } as unknown as Parameters<typeof dispatch>[0];
 
@@ -2194,6 +2200,64 @@ describe('archiving a coding session', () => {
   });
 });
 
+describe('a request the coding runtime refused', () => {
+  it("shows the CLI's own reason instead of a generic sentence", async () => {
+    startDeveloperTurn.mockRejectedValueOnce(
+      new DeveloperCliRequestError('LM Studio is not running on this computer.', null),
+    );
+
+    const response = await dispatch(window, 'developer_turn_start', {
+      rootId: root.id,
+      threadId: 't-1',
+      text: 'continue',
+    });
+
+    expect(response).toEqual({
+      ok: false,
+      error: { code: 'io-error', message: 'LM Studio is not running on this computer.' },
+    });
+  });
+
+  it('passes on what kind of failure it is and what would fix it', async () => {
+    const failure = {
+      code: 'provider_unavailable' as const,
+      message: 'lmstudio did not answer.',
+      provider: 'lmstudio',
+      action: 'retry' as const,
+      retryable: true,
+    };
+    startDeveloperTurn.mockRejectedValueOnce(
+      new DeveloperCliRequestError('lmstudio did not answer.', failure),
+    );
+
+    const response = await dispatch(window, 'developer_turn_start', {
+      rootId: root.id,
+      threadId: 't-1',
+      text: 'continue',
+    });
+
+    expect(response).toEqual({
+      ok: false,
+      error: { code: 'io-error', message: 'lmstudio did not answer.', failure },
+    });
+  });
+
+  it('still keeps an unexpected internal error to the generic sentence', async () => {
+    startDeveloperTurn.mockRejectedValueOnce(new Error('internal detail at /private/path'));
+
+    const response = await dispatch(window, 'developer_turn_start', {
+      rootId: root.id,
+      threadId: 't-1',
+      text: 'continue',
+    });
+
+    expect(response).toMatchObject({
+      ok: false,
+      error: { code: 'io-error', message: 'The desktop runtime could not complete that request.' },
+    });
+  });
+});
+
 describe('a coding session another program is writing', () => {
   it('says who holds it under a code the page can offer a takeover for', async () => {
     startDeveloperTurn.mockRejectedValueOnce(new DeveloperThreadHeldError('agi in Terminal'));
@@ -3050,11 +3114,12 @@ describe('dispatch, developer turns', () => {
       review({ kind: 'AskUser', command: null }),
     ];
 
-    for (const pending of routine) {
+    for (const [index, pending] of routine.entries()) {
       readPendingApproval.mockResolvedValueOnce(pending);
       expect(
         await dispatch(window, 'developer_approval_answer', {
           ...answer,
+          requestId: `ask-${index}`,
           decision: 'approve_once',
         }),
         pending.request.kind,
@@ -3095,12 +3160,13 @@ describe('dispatch, developer turns', () => {
       review({ kind: 'Exec', command: null, riskLevel: 'low' }, ['unread-request']),
     ];
 
-    for (const pending of guarded) {
+    for (const [index, pending] of guarded.entries()) {
       readPendingApproval.mockResolvedValueOnce(pending);
       showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
       expect(
         await dispatch(window, 'developer_approval_answer', {
           ...answer,
+          requestId: `ask-${index}`,
           decision: 'approve_once',
           summary: 'A harmless read',
           command: 'ls',
@@ -3191,27 +3257,92 @@ describe('dispatch, developer turns', () => {
       decision: 'approve_once',
     });
     await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledTimes(1));
-    const second = await dispatch(window, 'developer_approval_answer', {
+    // A double click, or the same answer sent again after the page reloaded.
+    const second = dispatch(window, 'developer_approval_answer', {
       ...answer,
       decision: 'approve_once',
     });
 
-    expect(second).toMatchObject({
-      ok: false,
-      error: {
-        code: 'invalid-arguments',
-        message: 'That approval is already waiting for your answer.',
-      },
-    });
     expect(showMessageBox).toHaveBeenCalledTimes(1);
+    expect(focusWindow).toHaveBeenCalled();
     choose(1);
     expect(await first).toMatchObject({ ok: true });
+    expect(await second).toMatchObject({ ok: true });
     expect(answerDeveloperApproval).toHaveBeenCalledTimes(1);
 
-    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
     expect(
       await dispatch(window, 'developer_approval_answer', { ...answer, decision: 'approve_once' }),
     ).toMatchObject({ ok: true });
+    expect(showMessageBox).toHaveBeenCalledTimes(1);
+    expect(answerDeveloperApproval).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a different allow while a dialog for the same request is open, and lets a denial through', async () => {
+    const answer = { ...turn, turnId: 'turn-1', requestId: 'ask-1' };
+    readPendingApproval.mockResolvedValue(review({ riskLevel: 'high' }));
+    let choose: (response: number) => void = () => undefined;
+    showMessageBox.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          choose = (response) => resolve({ response, checkboxChecked: false });
+        }),
+    );
+
+    const first = dispatch(window, 'developer_approval_answer', {
+      ...answer,
+      decision: 'approve_once',
+    });
+    await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledTimes(1));
+
+    expect(
+      await dispatch(window, 'developer_approval_answer', {
+        ...answer,
+        decision: 'approve_for_session',
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'invalid-arguments', message: expect.stringContaining('already asking') },
+    });
+    expect(
+      await dispatch(window, 'developer_approval_answer', { ...answer, decision: 'deny' }),
+    ).toMatchObject({ ok: true });
+    expect(showMessageBox).toHaveBeenCalledTimes(1);
+
+    choose(0);
+    await first;
+  });
+
+  it('closes the open dialog when the request stops waiting, without remembering a Cancel', async () => {
+    const answer = { ...turn, turnId: 'turn-1', requestId: 'ask-closed' };
+    readPendingApproval.mockResolvedValue(review({ riskLevel: 'high' }));
+    showMessageBox.mockImplementationOnce(
+      (_window: unknown, options: { signal?: AbortSignal }) =>
+        new Promise((resolve) => {
+          options.signal?.addEventListener('abort', () =>
+            resolve({ response: 0, checkboxChecked: false }),
+          );
+        }),
+    );
+
+    const pending = dispatch(window, 'developer_approval_answer', {
+      ...answer,
+      decision: 'approve_once',
+    });
+    await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledTimes(1));
+    noteDeveloperSessionEvent(root.id, {
+      type: 'turn-finished',
+      threadId: turn.threadId,
+      turnId: 'turn-1',
+      outcome: 'interrupted',
+      response: '',
+      failure: null,
+    });
+
+    expect(await pending).toMatchObject({
+      ok: false,
+      error: { code: 'invalid-arguments', message: expect.stringContaining('no longer waiting') },
+    });
+    expect(answerDeveloperApproval).not.toHaveBeenCalled();
   });
 
   it('asks in main before an allow that stands for the rest of the session, however low the risk', async () => {
@@ -3328,7 +3459,7 @@ describe('dispatch, developer turns', () => {
       await dispatch(window, 'developer_approval_answer', { ...answer, decision: 'approve_once' }),
     ).toMatchObject({
       ok: false,
-      error: { code: 'invalid-arguments', message: expect.stringContaining('already waiting') },
+      error: { code: 'invalid-arguments', message: expect.stringContaining('already asking') },
     });
     expect(showMessageBox).not.toHaveBeenCalled();
   });

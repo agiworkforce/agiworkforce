@@ -11,6 +11,7 @@ import { SEND_ON_ENTER } from './extensions/submit-keymap';
 import {
   COMPOSER_BLOCK_SEPARATOR,
   COMPOSER_PARAGRAPH_NODE_NAME,
+  composerDocumentToText,
   composerText,
   textToComposerDocument,
 } from './serialization';
@@ -49,10 +50,8 @@ function resetComposerHistory(editor: Editor): void {
   );
 }
 
-function insertPlainText(editor: Editor, text: string): void {
-  if (text.length === 0) return;
-  const { state, view } = editor;
-  const { schema } = state;
+function plainTextSlice(editor: Editor, text: string): Slice {
+  const { schema } = editor.state;
   const paragraphs = text
     .split(COMPOSER_BLOCK_SEPARATOR)
     .map((line) =>
@@ -62,7 +61,23 @@ function insertPlainText(editor: Editor, text: string): void {
         line.length > 0 ? schema.text(line) : undefined,
       ),
     );
-  view.dispatch(state.tr.replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1)));
+  return new Slice(Fragment.from(paragraphs), 1, 1);
+}
+
+function insertPlainText(editor: Editor, text: string): void {
+  if (text.length === 0) return;
+  const { state, view } = editor;
+  view.dispatch(state.tr.replaceSelection(plainTextSlice(editor, text)));
+}
+
+/** Whether `text` replacing the selection keeps the message within `limit`. */
+function fitsWithin(editor: Editor, text: string, limit: number | null): boolean {
+  if (limit === null || text.length === 0) return true;
+  const { state } = editor;
+  const next = composerDocumentToText(
+    state.tr.replaceSelection(plainTextSlice(editor, text)).doc,
+  ).length;
+  return next <= limit || next <= composerDocumentToText(state.doc).length;
 }
 
 function selectCaret(editor: Editor, caret: ComposerCaretPosition): boolean {
@@ -122,12 +137,19 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
           const decision = decideComposerPaste(event.clipboardData, {
             existingFileNames: current.existingFileNames ?? [],
           });
-          if (decision.kind !== TEXT_PASTE) {
-            current.onPasteDecision?.(decision);
+          if (decision.kind !== TEXT_PASTE && current.onPasteDecision?.(decision) !== false) {
             return true;
           }
           const fenced = pastedCodeFence(event.clipboardData);
           const instance = editorInstanceRef.current;
+          const pasted = event.clipboardData?.getData('text/plain') ?? EMPTY_TEXT;
+          if (
+            instance &&
+            !fitsWithin(instance, fenced?.text ?? pasted, current.maxLength ?? null)
+          ) {
+            current.onPasteOverflow?.(pasted);
+            return true;
+          }
           if (!fenced || !instance) return false;
           insertPlainText(instance, fenced.text);
           current.onPasteCode?.(fenced);

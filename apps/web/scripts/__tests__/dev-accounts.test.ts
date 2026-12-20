@@ -12,6 +12,8 @@ import {
   type DevAccountsRefusalCode,
 } from '../dev-accounts/environment';
 import { DEV_ACCOUNTS, findDevAccount, inSeedOrder, slugOfPlan } from '../dev-accounts/catalog';
+import { dropDeadStripeCustomerLink } from '../dev-accounts/stripe-customer-link';
+import { fillFreeWindow } from '../dev-accounts/free-window';
 
 const LOCAL_ENV = {
   AGI_DATABASE_URL: 'postgresql://owner@127.0.0.1:5432/agiworkforce_dev',
@@ -248,5 +250,123 @@ describe('dev accounts catalog', () => {
   it('uses unique names', () => {
     const names = DEV_ACCOUNTS.map((account) => account.name);
     expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe('dev accounts Stripe customer link on reset', () => {
+  function linkStore(customerId: string | null) {
+    const state = { customerId };
+    return {
+      state,
+      read: vi.fn(async () => state.customerId),
+      clear: vi.fn(async (_userId: string, id: string) => {
+        if (state.customerId === id) state.customerId = null;
+      }),
+    };
+  }
+
+  it('drops a link to a customer Stripe deleted, so the account can check out again', async () => {
+    const store = linkStore('cus_deleted1');
+    const retrieve = vi.fn(async () => ({ id: 'cus_deleted1', deleted: true }));
+    await expect(dropDeadStripeCustomerLink('user_1', store, { retrieve })).resolves.toBe(
+      'cus_deleted1',
+    );
+    expect(store.clear).toHaveBeenCalledWith('user_1', 'cus_deleted1');
+    expect(store.state.customerId).toBeNull();
+  });
+
+  it('drops a link to a customer this Stripe account does not have', async () => {
+    const store = linkStore('cus_unknown1');
+    const missing = Object.assign(new Error('No such customer'), { code: 'resource_missing' });
+    await dropDeadStripeCustomerLink('user_1', store, {
+      retrieve: async () => Promise.reject(missing),
+    });
+    expect(store.state.customerId).toBeNull();
+  });
+
+  it('never drops a live customer link', async () => {
+    const store = linkStore('cus_live1');
+    await expect(
+      dropDeadStripeCustomerLink('user_1', store, { retrieve: async () => ({ id: 'cus_live1' }) }),
+    ).resolves.toBeNull();
+    expect(store.clear).not.toHaveBeenCalled();
+  });
+
+  it('leaves the link alone when Stripe cannot be read', async () => {
+    const store = linkStore('cus_maybe1');
+    await expect(
+      dropDeadStripeCustomerLink('user_1', store, {
+        retrieve: async () => Promise.reject(new Error('timeout')),
+      }),
+    ).rejects.toThrow('timeout');
+    expect(store.clear).not.toHaveBeenCalled();
+  });
+
+  it('asks Stripe nothing when the profile has no customer', async () => {
+    const retrieve = vi.fn();
+    await expect(
+      dropDeadStripeCustomerLink('user_1', linkStore(null), { retrieve }),
+    ).resolves.toBeNull();
+    expect(retrieve).not.toHaveBeenCalled();
+  });
+});
+
+describe('dev accounts Free window', () => {
+  // A meter like the Free-trial service: one hold is capped, a hold past the budget is refused.
+  function meter(budgetMicrousd: number, holdCapMicrousd: number) {
+    const state = { spent: 0, held: [] as number[] };
+    return {
+      state,
+      budgetMicrousd,
+      begin: vi.fn(async (_requestId: string, estimatedMicrousd: number) => {
+        const room = budgetMicrousd - state.spent;
+        if (room <= 0) return { ok: false as const };
+        const reserved = Math.min(estimatedMicrousd, holdCapMicrousd, room);
+        return { ok: true as const, reservation: reserved, reservedMicrousd: reserved };
+      }),
+      settleInFull: vi.fn(async (reservation: number) => {
+        state.spent += reservation;
+        state.held.push(reservation);
+      }),
+    };
+  }
+
+  it('fills a Free window to its cap under the per-hold cap, then stops at the refusal', async () => {
+    const m = meter(1_000, 300);
+    await expect(fillFreeWindow(100, 'seed', m)).resolves.toEqual({
+      spentMicrousd: 1_000,
+      atCap: true,
+    });
+    expect(m.state.held).toEqual([300, 300, 300, 100]);
+    expect(m.begin).toHaveBeenCalledTimes(5);
+  });
+
+  it('stops at a partial target without asking for the refusal', async () => {
+    const m = meter(1_000, 300);
+    await expect(fillFreeWindow(50, 'seed', m)).resolves.toEqual({
+      spentMicrousd: 500,
+      atCap: false,
+    });
+  });
+
+  it('gives each hold its own request id, so a resend is never mistaken for a new turn', async () => {
+    const m = meter(600, 300);
+    await fillFreeWindow(100, 'agi-dev-account:free-at-cap:free-window:run1', m);
+    const ids = m.begin.mock.calls.map((call) => call[0]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('fails loudly when the window refuses before a partial target', async () => {
+    const m = meter(100, 300);
+    await expect(fillFreeWindow(50, 'seed', { ...m, budgetMicrousd: 1_000 })).rejects.toThrow(
+      /below its target/,
+    );
+  });
+
+  it('seeds a Free account at its cap in the catalog', () => {
+    const account = findDevAccount('free-at-cap');
+    expect(account?.billing).toBe('none');
+    expect(account?.freeWindowPercent).toBe(100);
+    expect(account?.plan).toBe(DEV_ACCOUNTS.find((candidate) => candidate.name === 'free')?.plan);
   });
 });

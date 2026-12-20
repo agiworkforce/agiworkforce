@@ -165,7 +165,7 @@ function formatElapsed(seconds: number): string {
  * Explicit lookup, not string-interpolated class names: Tailwind's build-time
  * scanner only sees literal class strings in source, so `aspect-[${ratio}]`
  * would silently produce no rule at runtime. Every ratio the picker offers
- * (see IMAGE_ASPECT_OPTIONS in ../lib/imageGenerationOptions) is enumerated
+ * (the model catalog's image shapes, through ../lib/imageGenerationOptions) is enumerated
  * here; 'auto' and any unrecognized value fall back to 3:2.
  */
 const IMAGE_ASPECT_CLASSES: Readonly<Record<string, string>> = {
@@ -180,6 +180,10 @@ const IMAGE_ASPECT_CLASSES: Readonly<Record<string, string>> = {
   '5:4': 'aspect-[5/4]',
   '16:9': 'aspect-video',
   '21:9': 'aspect-[21/9]',
+  '1:4': 'aspect-[1/4]',
+  '4:1': 'aspect-[4/1]',
+  '1:8': 'aspect-[1/8]',
+  '8:1': 'aspect-[8/1]',
 };
 // Written as a literal (not indexed from the map above) so its type stays
 // `string` under noUncheckedIndexedAccess; keep it in sync with the '3:2' entry.

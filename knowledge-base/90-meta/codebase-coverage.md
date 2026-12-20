@@ -29,7 +29,7 @@ Every app, package, service and crate in the project (78 folders), with how many
 | `packages/client/desktop-command-client` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/ide-runtime` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/client/sync` | 2 | 1 | [system-architecture](../00-start/system-architecture.md) |
-| `packages/contracts/cloud-contracts` | 294 | 15 | [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
+| `packages/contracts/cloud-contracts` | 295 | 15 | [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
 | `packages/contracts/compliance` | 1 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `packages/contracts/context` | 9 | 3 | [system-architecture](../00-start/system-architecture.md), [api-and-contracts](../40-systems/api-and-contracts.md), [memory-projects-and-context](../40-systems/memory-projects-and-context.md) |
 | `packages/contracts/licensing` | 0 | 2 | [system-architecture](../00-start/system-architecture.md), [subscriptions-entitlements-and-usage](../40-systems/subscriptions-entitlements-and-usage.md) |

@@ -110,7 +110,7 @@ No `README` exists in apps/web. `apps/web/AGENTS.md` and `CLAUDE.md` are written
 
 **Free and paid on web.** Capability tiers are owned by `packages/contracts/types/src/billing-catalog.ts`; limits and counts by that file and `managed-usage-limits.ts` (D-2026-12-01 record). Prices are in the catalog and `docs/decisions/2026-11-28-global-usd-catalog.md` and are not repeated here.
 - Free: managed chat, chat tools, projects (five), memory, skills and cloud sync. Not included: connectors, remote control, AGI Work, deep research, image and video generation, managed API, developer surfaces (CLI and VS Code Cloud), scheduled tasks and large chat files. [code] (billing-catalog.ts:338-353, free limits at :743-755) Whether Free keeps Cloud in the CLI and VS Code is undecided: today's code refuses it, and the conflict with E35 is open question 18 (audit/decisions/open-questions.md:98).
-- Paid plan ids: `basic`, `pro` (labelled Premium), `max`, `max_15x` (labelled Ultra), `team`, `team_premium`, `enterprise`. Connectors and deep research and image generation from `basic` up; `agi_work`, `managed_api`, `developer_surfaces`, `slack_app` from `pro` up; video generation only `max_15x` and `enterprise`. [code] (billing-catalog.ts:314-353)
+- Paid plan ids: `basic`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`. Connectors and deep research and image generation from `basic` up; `agi_work`, `managed_api`, `developer_surfaces`, `slack_app` from `pro` up; video generation only `max_15x` and `enterprise`. [code] (billing-catalog.ts:314-353)
 - Plan ids `local-only` and `byok` exist as free-of-charge tiers with no managed Cloud capability. [code] (billing-catalog.ts:164-175, 314-338)
 - Remote Control is labelled Coming soon and refused by the server (D-2026-12-01-12). [code] (packages/contracts/types/src/remote-control-release.ts:18-25) Enterprise SSO on a paid identity tier is decided, not implemented (CX-012): `/enterprise` and `/business` present it as built and no release state or refusal exists. [code] (apps/web/app/enterprise/page.tsx:108-114, apps/web/app/business/page.tsx:120)
 - Free usage windows, model families per plan and counts (for example no images and no deep research on Free) are set by D-2026-12-01-02 to -05; the code owns the numbers. [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md)
@@ -187,7 +187,7 @@ The intended unified product is one experience across six apps over one contract
 | --- | --- | --- |
 | Chat UI | Shared `unified-chat` package | Uses `unified-chat` pieces but keeps a very large web-only screen, `features/chat/pages/WebChatPage.tsx`, and its own store `shared/stores/web-chat-store.ts` [code] |
 | Modes | Local, own key, Cloud everywhere it fits | Cloud only in a browser; no Local, no own-key [code] (see Modes) |
-| Plan names | One AGI Subscription | Server plan ids differ from labels: `pro` is Premium, `max_15x` is Ultra [code] (billing-catalog.ts:164-210) |
+| Plan names | One AGI Subscription | Server plan ids match their labels: `premium` is Premium, `ultra` is Ultra [code] (billing-catalog.ts:164-210) |
 | Developer work | Host-owned runtime for Desktop Code, CLI and VS Code | Web has its own cloud code sessions (`api/code`, `lib/services/cloud-code-session-service.ts`); terminal use and git are absent on web per the matrix [code]; [requirement] (docs/product/surface-feature-matrix.md) |
 | Screen and device tools | Present on desktop | Web cannot capture the screen [requirement] (surface-feature-matrix.md) |
 | Copy about other apps | One truth | Web marketing and settings copy states availability of other apps from `surface-status.ts`; edit labels there [code] |
@@ -253,6 +253,10 @@ Counts come from the Web section of `audit/registers/known-flaws.md` read on 202
 - Can a BYOK target ever be reached from web? The handoff dialog exists in web but no web key storage was found.
 - Which web 'Unverified' cells in the surface feature matrix (Chat, Library, Search) are truly absent and which were only missed by its import search?
 - Does `apps/web/public/openapi.json` match the routes?
+
+## Support
+
+One persisted support conversation per customer request (`/api/support/conversations`; decision D-2026-12-13-01). The floating launcher shows on /help, /support, /pricing, /refund-policy, /contact and /sla; documentation pages have none, because it covered article text, and /status has none, so it cannot cover a failing check. In the app shell, the account menu's Get help opens the same messenger in place. The phone app's embedded help has no messenger. The assistant answers from the help articles and the customer's own account through typed tools; a person answers from the internal desk at /admin/support, and the reply appears in the same conversation. Text only, no attachments. The messenger polls at the server's interval while a reply is pending or the conversation is active, then every 15 s and 30 s when idle, and not at all while closed or hidden. Design: `docs/specs/support-ecosystem/README.md`.
 
 ## Project documents found out of date
 

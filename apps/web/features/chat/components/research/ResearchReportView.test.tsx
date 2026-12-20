@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ResearchReport } from '@agiworkforce/types';
 
@@ -81,7 +81,10 @@ describe('ResearchReportView', () => {
     );
 
     expect(container.querySelectorAll('img')).toHaveLength(0);
-    expect(screen.getByText('A source with no parseable url')).toBeInTheDocument();
+    const sources = container.querySelector(
+      'section[aria-labelledby="research-report-sources"]',
+    ) as HTMLElement;
+    expect(within(sources).getByText('A source with no parseable url')).toBeInTheDocument();
   });
 
   it('invokes the existing export service with the assembled markdown', async () => {
