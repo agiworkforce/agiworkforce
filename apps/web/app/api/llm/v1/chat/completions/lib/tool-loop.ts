@@ -5075,16 +5075,17 @@ export async function* runToolLoop(
   };
   // A turn told about server skills keeps the skill tool after any resume: the
   // notice rides in the saved messages, but a rebuilt request may not offer it.
+  const toldAboutServerSkills = processed.llmRequest.messages.some(
+    (message) =>
+      message.role === 'system' &&
+      typeof message.content === 'string' &&
+      message.content.includes(MCP_SKILLS_NOTICE_MARKER),
+  );
+  // The servers' listing is outside content for the whole turn, resumes included.
+  if (toldAboutServerSkills) processed.untrustedContextPresent = true;
   if (
-    !(processed.llmRequest.tools ?? []).some(
-      (tool) => functionToolName(tool) === SKILL_TOOL_NAME,
-    ) &&
-    processed.llmRequest.messages.some(
-      (message) =>
-        message.role === 'system' &&
-        typeof message.content === 'string' &&
-        message.content.includes(MCP_SKILLS_NOTICE_MARKER),
-    )
+    toldAboutServerSkills &&
+    !(processed.llmRequest.tools ?? []).some((tool) => functionToolName(tool) === SKILL_TOOL_NAME)
   ) {
     processed.llmRequest.tools = [
       ...(processed.llmRequest.tools ?? []),
@@ -5274,7 +5275,9 @@ export async function* runToolLoop(
   function gateForToolCall(
     toolCall: PendingToolCall,
     batch: readonly PendingToolCall[] = [],
+    options: { withoutOutsideContent?: true } = {},
   ): ToolCallGate {
+    const outsideContent = options.withoutOutsideContent !== true;
     return resolveToolCallGate(
       {
         qualifiedName: toolCall.qualifiedName,
@@ -5294,8 +5297,8 @@ export async function* runToolLoop(
         unattendedEscalationPauses,
         deviceHostPresent: deviceHost !== undefined,
         cloudHostPresent: processed.cloudHost !== undefined,
-        untrustedContentInContext: turnTrust.untrusted,
-        ...(turnTrust.event ? { untrustedEventInContext: true } : {}),
+        untrustedContentInContext: outsideContent && turnTrust.untrusted,
+        ...(outsideContent && turnTrust.event ? { untrustedEventInContext: true } : {}),
         sensitiveSourceAvailable,
         knownUrls: turnTrust.knownUrls,
         siteClearingUrls: turnTrust.shownUrls,
@@ -5309,7 +5312,9 @@ export async function* runToolLoop(
   // tools, or all its offered tools when none is a declared read (an MCP
   // server's own hints never make a tool a read). With nothing saved that is
   // an ask unless the account policy auto-approves declared reads, and a
-  // connector set to ask for its reads is never read unasked.
+  // connector set to ask for its reads is never read unasked. The outside
+  // content legs are left out: they hold a call whose arguments could carry
+  // data away, and a load sends only a listed skill's name.
   function connectorReadLevel(connectorId: string): 'allow' | 'ask' | 'deny' {
     if (isConnectorReadDenied(connectorPermissions, connectorId)) return 'deny';
     if (
@@ -5333,11 +5338,11 @@ export async function* runToolLoop(
     if (judged.length === 0) return 'ask';
     let level: 'allow' | 'ask' = 'allow';
     for (const tool of judged) {
-      const verdict = gateForToolCall({
-        id: `skill-read:${tool.qualifiedName}`,
-        qualifiedName: tool.qualifiedName,
-        args: {},
-      }).verdict;
+      const verdict = gateForToolCall(
+        { id: `skill-read:${tool.qualifiedName}`, qualifiedName: tool.qualifiedName, args: {} },
+        [],
+        { withoutOutsideContent: true },
+      ).verdict;
       if (verdict === 'deny') return 'deny';
       if (verdict === 'ask') level = 'ask';
     }
