@@ -1,0 +1,192 @@
+{
+  "_description": "Tests gated on an environment variable that the CI job running them does not set. scripts/check-env-gated-tests.mjs fails on any other such gate. local-only: the test needs something CI cannot have, and the reason names it so a reviewer can check. pending-ci: the test should run in CI and is not wired yet; the set is closed (the guard holds the exact pairs) and points at its row in audit/registers/known-flaws.md. The list only shrinks: wire a test and delete its pair here.",
+  "entries": [
+    {
+      "kind": "pending-ci",
+      "row": "WEB-ENV-GATED-TESTS-UNSET-IN-CI-01",
+      "variables": [
+        "AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL",
+        "AGI_LEDGER_TEST_DATABASE_URL",
+        "AGI_LEDGER_0425_TEST_DATABASE_URL",
+        "AGI_PLAN_KEYS_TEST_DATABASE_URL",
+        "AGI_CHAT_FILE_INTAKE_TEST_DATABASE_URL",
+        "AGI_ORG_SPEND_TEST_DATABASE_URL",
+        "AGI_FENCE_EDIT_TEST_DATABASE_URL",
+        "AGI_SETTINGS_REGISTRY_TEST_DATABASE_URL",
+        "AGI_EARLY_ACCESS_TEST_DATABASE_URL",
+        "AGI_STATS_TEST_DATABASE_URL",
+        "AGI_WIPE_TEST_DATABASE_URL"
+      ],
+      "files": [
+        "apps/web/**/*.live.test.ts",
+        "apps/web/features/admin/services/usage-breakdown.db.test.ts",
+        "scripts/ops/wipe-test-billing.live.test.mjs"
+      ],
+      "reason": "Each needs only a local Postgres migrated by the repository's chain. The js-verify job already migrates a loopback agiworkforce_test database, which meets the local and _test checks these files make, so wiring is a name in the Test step env and in turbo.json tasks.test.env. Two need a second database: AGI_LEDGER_0425_TEST_DATABASE_URL one migrated only to 0425, AGI_STATS_TEST_DATABASE_URL one whose name matches /scratch/i. The wipe-test-billing live file is also run by no CI step."
+    },
+    {
+      "kind": "pending-ci",
+      "row": "WEB-ENV-GATED-TESTS-UNSET-IN-CI-01",
+      "variables": [
+        "AGI_TEST_LIVE_ADS",
+        "AGI_LIVE_ABSENT_DATABASE_URL",
+        "AGI_TEST_LIVE_ACCOUNT_ERASURE",
+        "AGI_TEST_LIVE_USAGE_PROMOTIONS",
+        "AGI_TEST_LIVE_MOBILE_IAP"
+      ],
+      "files": ["apps/web/**/*.live.test.ts"],
+      "reason": "The loopback AGI_LIVE_DATABASE_URL already reaches these files in the js-verify web lane; the opt-in flag beside it is the only missing piece, as AGI_TEST_LIVE_VOICE_CLOCK was for the voice files. AGI_LIVE_ABSENT_DATABASE_URL names a second, empty database for one ads-sql describe."
+    },
+    {
+      "kind": "pending-ci",
+      "row": "WEB-ENV-GATED-TESTS-UNSET-IN-CI-01",
+      "variables": ["AGI_TEST_LIVE_SUPPORT_EXCLUSIVE"],
+      "files": ["apps/web/lib/support/tools/__tests__/usage-stop.live.test.ts"],
+      "reason": "Deliberately not wired on the shared web-job database: it pauses Free chat for the whole database while it runs, so it needs a database of its own (WEB-SUPPORT-USAGE-STOP-TEST-NEEDS-OWN-DATABASE-01)."
+    },
+    {
+      "kind": "pending-ci",
+      "row": "WEB-ENV-GATED-TESTS-UNSET-IN-CI-01",
+      "variables": [
+        "CHAT_FILE_PREPARATION_MAX_SIZE_CHECK",
+        "AGI_FIGURE_TEST_PYTHON",
+        "QA_RENDER_IMAGE_ENVELOPE",
+        "LIVE_OPENROUTER_CATALOG_CHECK",
+        "AGI_TEST_LIVE",
+        "CORPUS_REPORT"
+      ],
+      "files": [
+        "apps/web/lib/server/chat-file-preparation/__tests__/stated-maximum.test.ts",
+        "apps/web/lib/e2b/__tests__/python-figure-provenance.integration.test.ts",
+        "apps/web/features/chat/components/messages/MessageBubble.functionalBlocks.test.tsx",
+        "apps/web/lib/services/openrouter-video-catalog.live.test.ts",
+        "apps/web/lib/connectors/__tests__/directory-connect.live.test.ts",
+        "apps/extension/__tests__/real-control-corpus.test.ts"
+      ],
+      "reason": "Opt-in checks that need nothing a runner lacks: a slow stated-maximum run, a python3 with Matplotlib and IPython installed (the file says so at its skip), an envelope captured from the stubbed tool loop, an unauthenticated read of the public OpenRouter catalog, unauthenticated probes of public MCP directory servers, and a writable path for the extension corpus report, whose gated case writes the report and asserts it reads back. Each needs a flag, a path or a setup step in the job that runs the file."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["AGIWORKFORCE_LIVE_TEST", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"],
+      "files": ["packages/ai/providers/*/src/*.live.test.ts"],
+      "reason": "Paid calls to the real Anthropic, OpenAI and Ollama endpoints with a real provider key or a running Ollama host. The js-verify rest lane runs the anthropic and ollama files without either; the openai file is outside its package's vitest include. The evals live-quality job sets the names but runs only tools/evals."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["AGI_LIVE_PROVIDER_SMOKE"],
+      "files": [
+        "packages/ai/providers/factory/src/live-stream-smoke.test.ts",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.live.test.ts"
+      ],
+      "reason": "Paid live-network model calls with real provider keys: the factory file says so at its skip, and the tool-loop file proves a tool turn end to end against a real model with ANTHROPIC_API_KEY."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["E2B_API_KEY", "AGI_E2B_AGENT_HOME_LIVE", "AGI_E2B_AGENT_HOME_TEMPLATE"],
+      "files": ["apps/web/lib/e2b/__tests__/*.e2b.live.test.ts"],
+      "reason": "Spends real E2B sandbox time on a real E2B account key and an owned agent-home template; no workflow holds an E2B key."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["AGI_OFFICE_E2B_INTEGRATION", "AGI_OFFICE_LOCAL_INTEGRATION"],
+      "files": ["apps/web/lib/services/managed-office-render.integration.test.ts"],
+      "reason": "Renders with real installed Office tools or an owned E2B image (the file says to run it explicitly outside ordinary unit runs); a runner has neither."
+    },
+    {
+      "kind": "local-only",
+      "variables": [
+        "AGI_STRIPE_TEST_SECRET_KEY",
+        "AGI_TEST_STRIPE_SUPPORT_REFUND",
+        "AGI_TEST_STRIPE_SUPPORT_REFUND_SLOW"
+      ],
+      "files": ["apps/web/lib/support/actions/__tests__/*.stripe-test.live.test.ts"],
+      "reason": "Makes real Stripe test-mode charges and refunds with a real sk_test_ key of a Stripe account; the repository holds no such secret, and the flags only gate the same Stripe-backed cases."
+    },
+    {
+      "kind": "local-only",
+      "variables": [
+        "STRIPE_SECRET_KEY",
+        "AGI_STRIPE_TEST_CHECKOUT",
+        "AGI_SUPPORT_ACCEPT_PAYMENT",
+        "AGI_QA_PRIVATE_DIR"
+      ],
+      "files": [
+        "apps/web/e2e/stripe-test-checkout.spec.ts",
+        "apps/web/e2e/support-acceptance-paid-not-active.spec.ts",
+        "apps/web/e2e/support-messenger-refund.spec.ts",
+        "apps/web/e2e/support-desk-refund-review.spec.ts"
+      ],
+      "reason": "Playwright journeys through real Stripe test mode as support personas: stripe-test-helpers.ts needs a real sk_test_ key of a Stripe account and support-harness.ts needs persona state kept in a private directory outside the repository; no workflow holds either. web-a11y runs two of these specs and they skip on these names."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["CLERK_SECRET_KEY", "AGI_QA_PRIVATE_DIR", "DATABASE_URL", "SUPPORT_J6_EVAL"],
+      "files": [
+        "apps/web/e2e/support-desk-*.spec.ts",
+        "apps/web/e2e/support-security-personas.spec.ts"
+      ],
+      "reason": "Signs in as support personas with a real Clerk development secret and persona state kept in a private directory outside the repository (support-harness.ts). The web-a11y comment in ci.yml says \"No Clerk secret exists among the repository secrets either\" (wrapped over two comment lines), and that job carries only the test-clerk-secret-key fixture, so no job runs these specs and their DATABASE_URL and paid-eval gates are moot."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["CLERK_SECRET_KEY"],
+      "files": ["apps/web/e2e/*.spec.ts"],
+      "reason": "Signed-in Playwright specs: qa-capability-harness.ts (signIn, signInAs, signInAsDevAccount, mintSignInTicket), stripe-test-helpers.ts and support-harness.ts throw without a real Clerk development secret. The web-a11y comment in ci.yml says \"No Clerk secret exists among the repository secrets either\" (wrapped over two comment lines) and calls adding one a \"credential decision, not a workflow edit\", and that job carries only the test-clerk-secret-key fixture, so no job runs these specs; web-a11y runs only specs that do not sign in."
+    },
+    {
+      "kind": "local-only",
+      "variables": [
+        "NEXT_PUBLIC_SANDBOX_ORIGIN",
+        "RUN_LIVE_CHAT_E2E",
+        "SCIM_QA_SECOND_EMAIL",
+        "AGI_SHOT_OUT",
+        "AGENTS_E2E_DATABASE_URL",
+        "DATABASE_URL"
+      ],
+      "files": [
+        "apps/web/e2e/artifact-card-panel.spec.ts",
+        "apps/web/e2e/chat-live-latency.spec.ts",
+        "apps/web/e2e/scim-deprovision-qa.spec.ts",
+        "apps/web/e2e/qa-shot.spec.ts",
+        "apps/web/e2e/agi-agents-journey.spec.ts"
+      ],
+      "reason": "These specs sign in through qa-capability-harness.ts, whose requireClerkSecret needs a real Clerk development secret; the web-a11y comment in ci.yml says \"No Clerk secret exists among the repository secrets either\" (wrapped over two comment lines), so no job runs them and their other gates are moot. scim-deprovision-qa also needs a second real QA account; qa-shot captures screenshots for a person to review."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["RUN_LIVE_MEDIA_E2E", "AGI_LIVE_VOICE_WAV", "AGI_LIVE_VOICE_OUT"],
+      "files": [
+        "apps/web/e2e/authenticated-flows.spec.ts",
+        "apps/web/e2e/voice-live-probe.spec.ts"
+      ],
+      "reason": "Each case makes a billed provider request with a real provider account: a real media generation request, or a live voice session that \"bills the provider account\" and needs a WAV input and an output path on the machine. Both specs also sign in through the Clerk harness, which no job can run."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["SUPPORT_ASSISTANT_E2E"],
+      "files": [
+        "apps/web/e2e/support-messenger-assistant.spec.ts",
+        "apps/web/e2e/support-messenger-signed-out.spec.ts"
+      ],
+      "reason": "Both files say \"run on purpose with SUPPORT_ASSISTANT_E2E=1, never in CI\": the assistant spec \"makes one paid assistant turn on a Claude slot\" as the SUPPORT_DEV_ACCOUNT dev account, and the signed-out spec spends \"the shared per-IP allowance\". A runner has neither a paid model budget nor an allowance of its own to spend."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["AGI_E10_RELEASE", "AGI_E10_SANDBOX_ORIGIN"],
+      "files": ["apps/web/e2e/e10-release.spec.ts"],
+      "reason": "Writes live acceptance artifacts to an explicitly owned non-production origin with QA credentials, run separately for release acceptance; CI has neither the origin nor the credentials."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["AGI_WDIO_OLLAMA_MODEL_ID"],
+      "files": ["apps/desktop/wdio/specs/local-*.spec.ts"],
+      "reason": "Tauri WebdriverIO specs against a real installed Ollama model on the machine (each throws unless the name is a real installed model); no workflow runs the wdio suite or has a local inference host."
+    },
+    {
+      "kind": "local-only",
+      "variables": ["AGI_TEST_LIVE_CODE_MODE", "E2B_API_KEY"],
+      "files": ["apps/web/lib/code-execution/code-mode.live.test.ts"],
+      "reason": "A metered Code Mode run in a real isolated E2B sandbox on a real E2B account key, as the file's own note says; no workflow holds an E2B key."
+    }
+  ]
+}

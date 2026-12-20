@@ -325,15 +325,14 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Type check
-        # @agiworkforce/web's `tsc --noEmit` aborts with SIGABRT (exit 134).
-        # "Ineffective mark-compacts near heap limit", under Node's default
-        # old-space cap on a standard runner. It is not intermittent: every run
-        # that actually schedules web's typecheck has died here, and the runs
-        # that looked green simply had web outside `--affected`, so the biggest
-        # package never got checked. That made any commit touching apps/web
-        # unable to pass CI, and therefore unable to deploy.
+        # Turbo runs every package's `tsc --noEmit`, and web's is the whole web
+        # program, tests included. It keeps about 8.3 GB live, so it aborts
+        # with "Ineffective mark-compacts near heap limit" at Node's default
+        # cap and at the 8192 the builds use
+        # (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01). The pre-push hook uses the
+        # same number, and scripts/ci-infrastructure.test.mjs holds them equal.
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          NODE_OPTIONS: --max-old-space-size=10240
           CI_LANE_BASE: ${{ needs.scope.outputs.js_typecheck_base }}
         shell: bash
         run: |
@@ -466,6 +465,14 @@ jobs:
           console.log(`Verified ${cases.length} live database contract cases.`);
           NODE
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         # apps/web/scripts/__tests__/a11y-audit.test.ts drives a real browser, so the
         # test step needs one even though this job is not the E2E job.
@@ -483,7 +490,13 @@ jobs:
         # migrated Postgres above inside transactions they roll back. The
         # share-revocation, restricted-role write and file-storage lock live
         # tests commit rows under ids they make up, since they read them back
-        # on a second connection, and delete them after.
+        # on a second connection, and delete them after. The support live
+        # tests are of both kinds: the action, tool and refund-event files
+        # roll back, the rest commit rows under ids they make up and delete
+        # them after. The voice clock live tests commit sessions, reservations
+        # and jobs under fresh accounts, because the funded-time check reads
+        # them on the database clock from another connection, and remove those
+        # accounts after.
         # turbo.json's test env lists every name, or strict env mode drops them.
         #
         # Every lane is the same affected run narrowed to its packages, so a
@@ -497,6 +510,8 @@ jobs:
           AGI_TEST_LIVE_FILE_STORAGE_LOCK: '1'
           AGI_TEST_LIVE_RLS_WRITE_PATHS: '1'
           AGI_TEST_LIVE_SHARE_REVOCATION: '1'
+          AGI_TEST_LIVE_SUPPORT: '1'
+          AGI_TEST_LIVE_VOICE_CLOCK: '1'
           NODE_OPTIONS: --max-old-space-size=8192
           TURBO_LOG_ORDER: stream
           TEST_LANE: ${{ matrix.lane }}
@@ -746,14 +761,18 @@ jobs:
           echo "count=$findings" >> "$GITHUB_OUTPUT"
           echo "Semgrep ran successfully and reported $findings finding(s)."
 
-      # Counts, paths and times only. It turns a broken-scanner failure into
-      # something the job log can explain without downloading the report, and
-      # it never fails by itself: the Semgrep step has already failed the job.
-      - name: Summarize the report of a failed Semgrep run
-        if: failure() && steps.semgrep.outcome == 'failure'
+      # Counts, paths and times only. After a failure it lets the job log
+      # explain a broken scanner without downloading the report; after a pass
+      # it shows how close the scan came to the runner's limits. It runs once
+      # the Semgrep step has finished either way and never fails by itself.
+      - name: Summarize the Semgrep report
+        if: always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')
         shell: bash
         run: |
-          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json ||
+          kernel_log="$RUNNER_TEMP/semgrep-kernel.log"
+          sudo -n dmesg > "$kernel_log" 2>/dev/null || true
+          node --max-old-space-size=4096 scripts/summarize-semgrep-report.mjs semgrep-results.json "$kernel_log" \
+            "$RUNNER_TEMP/semgrep-analysis/scan-memory.json" ||
             echo "The report summary could not be produced."
 
       - name: Upload Semgrep findings
@@ -856,6 +875,14 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install system dependencies (Linux)
         run: |
@@ -1068,6 +1095,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Playwright browsers
         working-directory: apps/desktop
         run: pnpm exec playwright install --with-deps
@@ -1162,6 +1197,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
@@ -1200,6 +1243,14 @@ jobs:
         with:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install extension-host dependencies
         run: |
@@ -1356,6 +1407,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
@@ -1486,6 +1545,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
@@ -1494,10 +1561,10 @@ jobs:
         run: pnpm db:migrate -- apply --target ci
 
       - name: Build Web app
-        # next build's own "Running TypeScript..." phase has hit
-        # "Ineffective mark-compacts near heap limit" under Node's default
-        # old-space cap here, independent of the js-verify job's tsc --noEmit.
-        # Keep this aligned with the web typecheck budget above.
+        # next build's own "Running TypeScript..." phase checks
+        # apps/web/tsconfig.build.json, the web program without its tests,
+        # which fits this cap. With tests it aborted here with "Ineffective
+        # mark-compacts near heap limit" (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: pnpm --filter @agiworkforce/web build
@@ -1692,6 +1759,14 @@ jobs:
         with:
           node-version-file: package.json
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -1885,6 +1960,14 @@ jobs:
         os: [ubuntu-24.04, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install GPUI system dependencies (Linux)
         if: runner.os == 'Linux'

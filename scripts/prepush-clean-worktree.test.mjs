@@ -481,7 +481,7 @@ test('the default lint and type check is bounded, heap-sized and scoped to what 
       assert.deepEqual(fs.readFileSync(record, 'utf8').trim().split('\n'), [
         'exec turbo run lint typecheck --concurrency=2',
         '',
-        '--max-old-space-size=8192',
+        '--max-old-space-size=10240',
         path.join(worktreeParent, 'turbo-cache'),
       ]);
 
@@ -491,7 +491,7 @@ test('the default lint and type check is bounded, heap-sized and scoped to what 
       assert.deepEqual(fs.readFileSync(record, 'utf8').trim().split('\n'), [
         'exec turbo run lint typecheck --affected --concurrency=2',
         'origin/main',
-        '--max-old-space-size=8192',
+        '--max-old-space-size=10240',
         path.join(worktreeParent, 'turbo-cache'),
       ]);
     } finally {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -583,5 +584,121 @@ test('Windows caches the Cargo workspace once without removing toolchain binarie
       'cargo test --locked --no-fail-fast --workspace --lib -- --skip landlock --skip seccomp --skip linux_sandbox',
       'cargo clippy --locked --workspace --lib -- -D warnings -D unsafe-code',
     ],
+  );
+});
+
+// The whole web program, tests included, outgrew the build's heap cap; the build checks production
+// code and route types only, and `tsc --noEmit` in the JS typecheck job checks everything.
+const WEB = path.join(ROOT, 'apps/web');
+const WEB_BUILD_TSCONFIG = 'tsconfig.build.json';
+const WEB_TEST_EXCLUDES = [
+  '**/*.test.ts',
+  '**/*.test.tsx',
+  '**/*.spec.ts',
+  '**/*.spec.tsx',
+  '**/__tests__/**',
+  '**/__fixtures__/**',
+  '**/__mocks__/**',
+  'e2e/**',
+  'test/**',
+  'vitest.config.ts',
+  'playwright.config.ts',
+];
+
+// Written apart from the globs above so that a glob matching more than intended is caught: a test
+// file is named *.test.* or *.spec.*, sits under a __tests__, __fixtures__ or __mocks__ directory or
+// the app's root e2e/ or test/ directory, or is the Vitest or Playwright configuration.
+const isWebTestFile = (file) =>
+  /\.(test|spec)\.[^/]+$/.test(file) ||
+  /(^|\/)(__tests__|__fixtures__|__mocks__)\//.test(file) ||
+  /^(e2e|test)\//.test(file) ||
+  /^(vitest|playwright)\.config\.ts$/.test(file);
+
+const webTypeScript = () => createRequire(path.join(WEB, 'package.json'))('typescript');
+const readWebTsconfig = (name) => {
+  const { config, error } = webTypeScript().readConfigFile(path.join(WEB, name), (file) =>
+    readFileSync(file, 'utf8'),
+  );
+  assert.equal(error, undefined, name);
+  return config;
+};
+const webRootFiles = (name) => {
+  const ts = webTypeScript();
+  const parsed = ts.parseJsonConfigFileContent(
+    readWebTsconfig(name),
+    ts.sys,
+    WEB,
+    undefined,
+    path.join(WEB, name),
+  );
+  return new Set(
+    parsed.fileNames.map((file) => path.relative(WEB, file).split(path.sep).join('/')),
+  );
+};
+
+test('the web build type-checks the whole program except tests, and typecheck still checks all', () => {
+  const base = readWebTsconfig('tsconfig.json');
+  const build = readWebTsconfig(WEB_BUILD_TSCONFIG);
+  assert.deepEqual(Object.keys(build).sort(), ['exclude', 'extends', 'include']);
+  assert.equal(build.extends, './tsconfig.json');
+  assert.deepEqual(build.include, base.include);
+  assert.deepEqual(build.exclude, [...base.exclude, ...WEB_TEST_EXCLUDES]);
+
+  // Whole lines and one mention: a commented-out line, a second `typescript` key or an
+  // assignment elsewhere would put the build back on the whole program, or switch its check off.
+  const nextConfig = readFileSync(path.join(WEB, 'next.config.ts'), 'utf8');
+  assert.equal(nextConfig.match(/typescript/gi).length, 1);
+  const lines = nextConfig.split('\n');
+  const start = lines.indexOf('  typescript: {');
+  assert.deepEqual(lines.slice(start, start + 4), [
+    '  typescript: {',
+    '    ignoreBuildErrors: false,',
+    "    tsconfigPath: 'tsconfig.build.json',",
+    '  },',
+  ]);
+  const { scripts } = JSON.parse(readFileSync(path.join(WEB, 'package.json'), 'utf8'));
+  assert.equal(scripts.typecheck, 'tsc --noEmit');
+});
+
+test('the whole web program is type-checked in CI and before a push, at one heap size', () => {
+  const step = workflow('ci.yml').jobs['js-typecheck'].steps.find(
+    ({ name }) => name === 'Type check',
+  );
+  const [, megabytes] = /^--max-old-space-size=(\d+)$/.exec(step.env.NODE_OPTIONS);
+  // The program keeps about 8.3 GB live (WEB-TYPECHECK-PROGRAM-AT-HEAP-CAP-01).
+  assert.ok(Number(megabytes) >= 10240, step.env.NODE_OPTIONS);
+  assert.deepEqual(
+    step.run
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.includes('turbo')),
+    [
+      'pnpm exec turbo run typecheck',
+      'TURBO_SCM_BASE="$CI_LANE_BASE" pnpm exec turbo run typecheck --affected',
+    ],
+  );
+  for (const file of ['.husky/pre-push', 'scripts/prepush-clean-worktree.sh']) {
+    const script = readFileSync(path.join(ROOT, file), 'utf8');
+    assert.ok(script.includes(`NODE_OPTIONS="\${NODE_OPTIONS:-${step.env.NODE_OPTIONS}}"`), file);
+    assert.equal(script.match(/max-old-space-size/g).length, 1, file);
+  }
+});
+
+test('the web build tsconfig excludes test files and nothing else', () => {
+  const full = webRootFiles('tsconfig.json');
+  const build = webRootFiles(WEB_BUILD_TSCONFIG);
+  const listed = spawnSync('git', ['ls-files', '-co', '--exclude-standard', '--', '.'], {
+    cwd: WEB,
+    encoding: 'utf8',
+  });
+  assert.equal(listed.status, 0, listed.stderr);
+  const excluded = listed.stdout.split('\n').filter((file) => full.has(file) && !build.has(file));
+
+  assert.ok(full.has('instrumentation-platform-keys.test.ts'));
+  assert.ok(excluded.includes('instrumentation-platform-keys.test.ts'));
+  assert.ok(build.has('app/api/developers/webhooks/[endpointId]/test/route.ts'));
+  assert.deepEqual(
+    excluded.filter((file) => !isWebTestFile(file)),
+    [],
   );
 });

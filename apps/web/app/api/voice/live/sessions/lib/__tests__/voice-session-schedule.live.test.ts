@@ -34,6 +34,8 @@ const state = vi.hoisted(() => ({
   wakeAtOnce: false,
   /** Run in order, one per timer, in place of waiting: each timer resolves once its action has. */
   wakeActions: [] as Array<() => Promise<void>>,
+  /** Every wait the code asked a timer for, in milliseconds, in order. */
+  requestedWaits: [] as number[],
 }));
 
 vi.mock('server-only', () => ({}));
@@ -48,6 +50,7 @@ vi.mock('node:timers/promises', async (importOriginal) => {
   return {
     ...actual,
     setTimeout: (ms?: number, value?: unknown) => {
+      state.requestedWaits.push(ms ?? 0);
       const action = state.wakeActions.shift();
       if (action) return action().then(() => value);
       let wait = Math.max(0, ms ?? 0);
@@ -313,6 +316,19 @@ async function jobStatus(jobId: string) {
   return row!;
 }
 
+/**
+ * The deadline these cases seed is about half a minute out on the database
+ * clock: the first wait the code asks for must be that remaining time, not a
+ * time read from the application clock, less only what seeding and the clock
+ * read took.
+ */
+const DEADLINE_LEAD_SECONDS = 30;
+
+function expectFirstWaitFromDatabaseClock(): void {
+  expect(state.requestedWaits[0]).toBeGreaterThan((DEADLINE_LEAD_SECONDS - 3) * 1000);
+  expect(state.requestedWaits[0]).toBeLessThanOrEqual((DEADLINE_LEAD_SECONDS + 1) * 1000);
+}
+
 async function runInProcessChecks(): Promise<void> {
   const tasks = state.afterTasks.splice(0);
   for (const task of tasks) await task();
@@ -335,6 +351,7 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     state.afterTasks.length = 0;
     state.fundingChecks = 0;
     state.wakeActions.length = 0;
+    state.requestedWaits.length = 0;
     state.wakeAtOnce = false;
   });
 
@@ -373,9 +390,11 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
 
   it('ends the session at its funded time on the in-process path when the clocks agree', async () => {
     const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
+      ageSeconds:
+        LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - DEADLINE_LEAD_SECONDS,
       fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
     });
+    state.wakeActions.push(() => moveDatabaseDeadlineIntoPast(session, LIVE_VOICE_BLOCK_SECONDS));
 
     await scheduleVoiceFundingCheck({
       db: control,
@@ -384,20 +403,25 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     });
     await runInProcessChecks();
 
+    expectFirstWaitFromDatabaseClock();
     expect(await sessionRow(session)).toMatchObject({
       status: 'closed',
       close_reason: 'funded_time_ended',
       closed_at_funded_end: true,
     });
+    expect(state.fundingChecks).toBe(1);
+    expect(state.wakeActions).toHaveLength(0);
   });
 
   it('ends the session at its funded time when the application clock runs five seconds ahead, without a loop of checks', async () => {
     const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
+      ageSeconds:
+        LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - DEADLINE_LEAD_SECONDS,
       fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
     });
     const realNow = Date.now.bind(Date);
     vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 5_000);
+    state.wakeActions.push(() => moveDatabaseDeadlineIntoPast(session, LIVE_VOICE_BLOCK_SECONDS));
 
     await scheduleVoiceFundingCheck({
       db: control,
@@ -406,11 +430,14 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     });
     await runInProcessChecks();
 
+    // Read from the application clock, the wait would be five seconds short.
+    expectFirstWaitFromDatabaseClock();
     expect(await sessionRow(session)).toMatchObject({
       status: 'closed',
       close_reason: 'funded_time_ended',
     });
     expect(state.fundingChecks).toBe(1);
+    expect(state.wakeActions).toHaveLength(0);
   });
 
   it('checks again after the time the database still reports when the timer wakes early', async () => {
@@ -461,7 +488,8 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
 
   it('ends quietly in process when an extension raised the funding it was armed for', async () => {
     const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 1,
+      ageSeconds:
+        LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - DEADLINE_LEAD_SECONDS,
       fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
     });
     await scheduleVoiceFundingCheck({
@@ -475,11 +503,15 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
       voiceSessionId: session.voiceSessionId,
       fundedSeconds: LIVE_VOICE_BLOCK_SECONDS * 2,
     });
+    // The funding it was armed for runs out; the extension still has a block to go.
+    state.wakeActions.push(() => moveDatabaseDeadlineIntoPast(session, LIVE_VOICE_BLOCK_SECONDS));
 
     await runInProcessChecks();
 
+    expectFirstWaitFromDatabaseClock();
     expect((await sessionRow(session)).status).toBe('active');
     expect(state.fundingChecks).toBe(1);
+    expect(state.wakeActions).toHaveLength(0);
   });
 
   it('leaves a deadline past the invocation lifetime to the queued check alone', async () => {
@@ -500,7 +532,8 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
 
   it('still ends the session in process, and queues a check that reads the deadline itself, when scheduling cannot read it', async () => {
     const session = await openSession({
-      ageSeconds: LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - 2,
+      ageSeconds:
+        LIVE_VOICE_BLOCK_SECONDS + LIVE_VOICE_CUTOFF_GRACE_SECONDS - DEADLINE_LEAD_SECONDS,
       fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
     });
     const unreadable = new Proxy(control, {
@@ -524,9 +557,12 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     const queued = await queuedCheck(session, LIVE_VOICE_BLOCK_SECONDS);
     expect(queued.on_time).toBe(false);
     expect(await runOwnJob(queued.id)).toBe('retry');
+    state.wakeActions.push(() => moveDatabaseDeadlineIntoPast(session, LIVE_VOICE_BLOCK_SECONDS));
 
     await runInProcessChecks();
 
+    expectFirstWaitFromDatabaseClock();
+    expect(state.wakeActions).toHaveLength(0);
     expect(await sessionRow(session)).toMatchObject({
       status: 'closed',
       close_reason: 'funded_time_ended',
