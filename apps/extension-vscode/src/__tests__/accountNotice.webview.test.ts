@@ -71,6 +71,42 @@ function sentMessages(type: string): unknown[] {
     .filter((message) => message?.type === type);
 }
 
+// jsdom resolves getComputedStyle by source order, not specificity, so an earlier
+// `.input-area.account-blocked > …` rule loses to a later bare class rule there
+// though it wins in the webview. Any matching display:none rule counts instead.
+function hiddenByStylesheet(node: Element): boolean {
+  return Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .some(
+      (rule) =>
+        rule instanceof CSSStyleRule &&
+        rule.style.display === 'none' &&
+        node.matches(rule.selectorText),
+    );
+}
+
+function isShown(element: Element | null): boolean {
+  for (let node = element; node !== null; node = node.parentElement) {
+    if (node instanceof HTMLElement && node.hidden) return false;
+    if (hiddenByStylesheet(node)) return false;
+  }
+  return element !== null;
+}
+
+function visibleSignInControls(): Element[] {
+  const scopes = [byId('headerAccount'), document.querySelector('.input-area')];
+  return scopes
+    .flatMap((scope) =>
+      scope === null ? [] : [scope, ...Array.from(scope.querySelectorAll('button, a'))],
+    )
+    .filter((control) => control.matches('button, a') && isShown(control))
+    .filter((control) => /sign in/iu.test(control.textContent ?? ''));
+}
+
+function checklistDone(name: string): string | undefined {
+  return document.querySelector<HTMLElement>(`#onboarding [data-check="${name}"]`)?.dataset.done;
+}
+
 describe('the refused-account notice in the sidebar', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
@@ -177,5 +213,77 @@ describe('the refused-account notice in the sidebar', () => {
     host('accountNotice', null);
 
     expect(byId<HTMLTextAreaElement>('userInput').disabled).toBe(true);
+  });
+
+  it('offers no sign-in in the header or under the composer to an expired session the notice refuses', () => {
+    host('runtimeStatus', { status: 'ready' });
+    host('accountStatus', { status: 'expired' });
+    expect(isShown(byId('headerAccount'))).toBe(true);
+    expect(isShown(byId('composerStatusSignIn'))).toBe(true);
+    expect(visibleSignInControls().length).toBeGreaterThan(0);
+
+    host('accountNotice', SUSPENDED);
+
+    expect(isShown(byId('headerAccount'))).toBe(false);
+    expect(isShown(byId('composerStatusSignIn'))).toBe(false);
+    expect(visibleSignInControls()).toEqual([]);
+  });
+
+  it('keeps the header account in view for a signed-in account, since it names who is refused', () => {
+    host('accountStatus', {
+      status: 'signed-in',
+      identity: { displayName: 'Ada', email: 'ada@example.com', planName: 'Premium' },
+    });
+    host('accountNotice', SUSPENDED);
+
+    expect(isShown(byId('headerAccount'))).toBe(true);
+    expect(byId('headerAccount').getAttribute('aria-label')).toContain('Signed in as Ada');
+  });
+
+  it('brings the header Sign in back once the notice clears for a signed-out account', () => {
+    host('accountStatus', { status: 'signed-out' });
+    host('accountNotice', SUSPENDED);
+    expect(isShown(byId('headerAccount'))).toBe(false);
+
+    host('accountNotice', null);
+
+    expect(isShown(byId('headerAccount'))).toBe(true);
+    expect(byId('headerAccountLabel').textContent).toBe('Sign in');
+  });
+
+  it('hides the sign-in prompts but leaves the account step unticked and a waiting sign-in in view', () => {
+    const signInWays = (): HTMLElement[] =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '.signin-prompt, .empty-state-way[data-action="own-key"], .empty-state-way[data-action="local-model"]',
+        ),
+      );
+    host('runtimeStatus', { status: 'ready' });
+    host('accountStatus', { status: 'signed-out' });
+    expect(signInWays()).toHaveLength(3);
+    expect(signInWays().every((way) => !way.hidden)).toBe(true);
+
+    host('accountNotice', SUSPENDED);
+    expect(signInWays().every((way) => way.hidden)).toBe(true);
+    expect(checklistDone('account')).toBe('false');
+
+    host('signInPending', {
+      userCode: 'ABCD-1234',
+      verificationUrl: 'https://example.test/auth/device',
+    });
+    expect(byId('signInPending').hidden).toBe(false);
+    expect(checklistDone('account')).toBe('false');
+  });
+
+  it.each([
+    ['local', { trustMode: 'local' }],
+    ['own-key', { trustMode: 'byok', provider: 'Anthropic', keyStatus: 'configured' }],
+  ])('still ticks the account step for a %s session', (_label, boundary) => {
+    host('runtimeStatus', { status: 'ready' });
+    host('sessionBoundary', boundary);
+    host('accountStatus', { status: 'signed-out' });
+    host('accountNotice', SUSPENDED);
+
+    expect(checklistDone('account')).toBe('true');
   });
 });
