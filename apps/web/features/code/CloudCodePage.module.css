@@ -138,7 +138,7 @@
   cursor: pointer;
 }
 
-.railRow:hover {
+.railRow:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
 }
 
@@ -627,7 +627,7 @@ svg + .menuRowLabel {
   cursor: pointer;
 }
 
-.headerButton:hover {
+.headerButton:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
@@ -1215,7 +1215,7 @@ svg + .menuRowLabel {
   cursor: pointer;
 }
 
-.actionButton:hover {
+.actionButton:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
@@ -1304,7 +1304,7 @@ svg + .menuRowLabel {
   cursor: pointer;
 }
 
-.chip:hover {
+.chip:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
@@ -1615,7 +1615,7 @@ svg + .menuRowLabel {
   cursor: pointer;
 }
 
-.controlButton:hover {
+.controlButton:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
@@ -1650,7 +1650,7 @@ svg + .menuRowLabel {
   cursor: pointer;
 }
 
-.controlIconButton:hover {
+.controlIconButton:not(:disabled):hover {
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
@@ -1947,7 +1947,7 @@ svg + .menuRowLabel {
   cursor: pointer;
 }
 
-.repositoryRow:hover {
+.repositoryRow:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
 }
 
@@ -2495,7 +2495,7 @@ svg + .menuRowLabel {
   cursor: pointer;
 }
 
-.panelShortcutRow:hover {
+.panelShortcutRow:hover:where(:not(:disabled)) {
   background: var(--chat-surface-hover);
 }
 

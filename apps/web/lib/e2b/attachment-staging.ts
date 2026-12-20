@@ -84,12 +84,15 @@ export function stagedAttachmentPaths(attachments: readonly TurnAttachment[]): s
 /**
  * Writes each attachment into the workspace. One failure is one file: the
  * remaining attachments still stage, and the caller reports what did not.
+ *
+ * With `keepExisting` (a turn that continues in the same sandbox) a file
+ * already in the workspace under an attachment's name is left alone, since the
+ * agent may have changed it. When the workspace cannot be listed, no
+ * attachment is written and every one is returned as failed: overwriting a
+ * file the agent edited cannot be undone. The caller only logs the failed
+ * paths; the model is not told, and its prompt still says each file is already
+ * at its path, which then holds whatever an earlier turn left there or nothing.
  */
-async function workspaceFileNames(executor: E2BExecutor): Promise<ReadonlySet<string>> {
-  const entries = (await executor.listFiles?.(SANDBOX_WORKSPACE_ROOT)) ?? [];
-  return new Set(entries.filter((entry) => !entry.isDir).map((entry) => entry.name));
-}
-
 export async function stageTurnAttachments(
   executor: E2BExecutor,
   attachments: readonly TurnAttachment[],
@@ -97,9 +100,13 @@ export async function stageTurnAttachments(
 ): Promise<StagingOutcome> {
   const staged: string[] = [];
   const failed: string[] = [];
-  const existing = options.keepExisting ? await workspaceFileNames(executor) : null;
+  const existing = options.keepExisting ? await workspaceListing(executor) : undefined;
   for (const entry of resolveStagedAttachments(attachments)) {
-    if (existing?.has(entry.name)) continue;
+    if (existing === null) {
+      failed.push(entry.path);
+      continue;
+    }
+    if (existing?.fileSizes.has(entry.name)) continue;
     try {
       const result = await executor.writeFile({
         path: entry.path,
@@ -226,6 +233,11 @@ interface WorkspaceListing {
   readonly names: ReadonlySet<string>;
 }
 
+/**
+ * What the workspace root holds, or null when that is unknown: the listing
+ * failed or threw, or the executor cannot list. A listing's null is a failed
+ * call as well as a missing folder, so it never reads as an empty workspace.
+ */
 async function workspaceListing(executor: E2BExecutor): Promise<WorkspaceListing | null> {
   let entries: Awaited<ReturnType<NonNullable<E2BExecutor['listFiles']>>> | undefined;
   try {

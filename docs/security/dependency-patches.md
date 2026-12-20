@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 GitHub withdrew the http-cache-semantics advisory on 2026-10-28 and the braces
 advisory on 2026-10-23. Their audit ignores and policy exceptions are removed.
@@ -27,6 +27,42 @@ finding: [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44
 `>= 5.0.0, < 5.51.3`). The root override `terser@>=5.0.0 <5.51.3` selects `5.51.3`
 and leaves the other majors alone. It is a minor-version bump inside the range
 every consumer already declares, so it needs no patch. `5.51.3` was installed after
+its seventh day.
+
+`semver` is held at the fixed release of each major for a lockfile alert:
+[GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) (a
+regular-expression denial of service in range parsing; affects `< 5.7.3`,
+`>= 6.0.0, < 6.3.2` and `>= 7.0.0, < 7.8.6`). The root overrides `semver@<5.7.3`,
+`semver@>=6.0.0 <6.3.2` and `semver@>=7.0.0 <7.8.6` select `5.7.3`, `6.3.2` and
+`7.8.6`. Each stays inside its own major, and for every version range in the
+lockfile the old and new releases give the same answers, so it needs no patch. The
+third also moves the consumers that pin `7.7.4` exactly (`@workflow/core`,
+`@workflow/next`) or declare `~7.7.3` (`app-builder-lib`), and for them the `7.8`
+line rejects some malformed wildcard ranges that `7.7.4` accepted, such as `=0.x.3`.
+All three releases were installed after their seventh day.
+
+`css-what` is held at `8.1.0` for three lockfile alerts that affect the releases
+from `2.0.0` or `3.0.0` up to it:
+[GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942)
+and [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff) (deeply
+nested selectors exhaust the call stack in the parser and in the serializer) and
+[GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) (raw CSS
+structural delimiters are accepted and emitted again). The root override
+`css-what@<8.1.0` selects `8.1.0` under `css-select@5.2.2` and
+`cheerio-select@2.1.0`, which declare `^6.1.0`. It crosses two majors because the
+dependents cannot move: `css-select@7` does use the fixed line, but it removes
+`_compileToken`, which `cheerio-select@2.1.0` calls, and `cheerio@1.2.0` and
+`cheerio-select@2.1.0` are the newest of their packages. `8.1.0` ships ES modules
+only and both dependents load it with `require()`, which the Node engine this
+repository requires supports. The names they import (`parse`, `SelectorType`,
+`AttributeAction`, `isTraversal`) are unchanged. `parse()` now
+refuses an unescaped `{`, `}`, `@` or `(` at the start of a name. The consumers are
+`@vscode/vsce`, `webdriverio` and the `react-native-svg/css` entry, which the mobile
+app does not load, so Jest and Metro never read the ES module build. After the
+install, `cheerio` under `@vscode/vsce` and under `webdriverio` returns the same
+nodes for 24 selectors as it did on `6.2.2`, through its CommonJS and its ES module
+entry. Two malformed selectors differ: `@media` is now refused where it matched
+nothing, and `p:before` is refused with another message. `8.1.0` was installed after
 its seventh day.
 
 | Advisory                                                                 | Package                      | Repair and compatibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -154,8 +190,9 @@ directly, retaining the installed-package compatibility checks.
 
 ## Glob and minimatch interoperability
 
-The root override selects `minimatch@11.0.1` for
+The root override selects `minimatch@11.0.10` for
 [GHSA-g3hv-75wg-m249](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249)
+and [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w),
 and `glob@14.0.6` for modern glob consumers affected by
 [GHSA-3g3m-2fjr-6pw4](https://github.com/isaacs/node-glob/security/advisories/GHSA-3g3m-2fjr-6pw4)
 and [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c).

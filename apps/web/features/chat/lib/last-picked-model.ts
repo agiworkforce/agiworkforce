@@ -19,6 +19,9 @@ let loaded = false;
 let lastPickedModelId: string | null = null;
 let lastPickedProfile: RoutingProfileChoice | null = null;
 let applying = 0;
+/** Moves on each time the account cleanup forgets the pick, so a mounted new chat applies its model again. */
+let account = 0;
+const accountListeners = new Set<() => void>();
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
@@ -109,6 +112,32 @@ export function getLastPick(): LastPick | null {
 export function getLastPickedModelId(): string | null {
   load();
   return lastPickedModelId;
+}
+
+/**
+ * The account cleanup's hook, run after its storage step: the pick held in
+ * memory belongs to the account that left. The saved pick is read again on the
+ * next call, from storage the cleanup has already purged of what this tab
+ * saved, keeping what another tab of the next account wrote. Run before that
+ * step, a read in between would cache the leaving pick again.
+ */
+export function forgetLastPickedModelAccount(): void {
+  loaded = false;
+  lastPickedModelId = null;
+  lastPickedProfile = null;
+  account += 1;
+  for (const listener of accountListeners) listener();
+}
+
+export function subscribeToLastPickAccount(listener: () => void): () => void {
+  accountListeners.add(listener);
+  return () => {
+    accountListeners.delete(listener);
+  };
+}
+
+export function getLastPickAccount(): number {
+  return account;
 }
 
 export function resetLastPickedModelForTest(): void {

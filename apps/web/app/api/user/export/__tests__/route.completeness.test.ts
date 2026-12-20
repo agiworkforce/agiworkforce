@@ -591,6 +591,44 @@ describe('GET /api/user/export completeness', () => {
     }
   });
 
+  it('exports background connector tasks with their results, leaving out polling and temporary chats', async () => {
+    const task = {
+      id: '2b7e1c90-4d3a-4f6e-9a11-7c5d2e8f0a31',
+      organization_id: null,
+      conversation_id: '9d4f2a10-6b7c-4e8d-8f12-3a5b6c7d8e90',
+      connector_id: 'gmail',
+      tool_name: 'search_threads',
+      task_id: 'task-123',
+      status: 'completed',
+      status_message: null,
+      result_text: 'Three threads matched.',
+      result_is_error: false,
+      error_text: null,
+      google_user_data: true,
+      cancel_requested_at: null,
+      delivered_at: '2026-12-20T10:02:00.000Z',
+      created_at: '2026-12-20T10:00:00.000Z',
+      updated_at: '2026-12-20T10:02:00.000Z',
+    };
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from mcp_background_tasks') ? [task] : [],
+    );
+
+    const response = await GET(exportRequest());
+    const body = await response.json();
+
+    expect(body.status).toBe('complete');
+    expect(body.data.mcp_background_tasks).toEqual([task]);
+    const reads = mockQuery.mock.calls
+      .map(([sql]) => String(sql))
+      .filter((sql) => sql.includes('from mcp_background_tasks'));
+    expect(reads.length).toBeGreaterThan(0);
+    for (const sql of reads) {
+      expect(sql).not.toMatch(/poll_seq|poll_failures|next_poll_at|poll_interval_ms|ttl_ms/);
+      expect(sql).toMatch(/c\.is_temporary = false/);
+    }
+  });
+
   it('exports the summary and link a New chat with a summary carries, once 0464 is present', async () => {
     const continuation = {
       conversation_id: '0190a000-0000-7000-8000-0000000000cc',
