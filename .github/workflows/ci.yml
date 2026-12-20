@@ -466,6 +466,14 @@ jobs:
           console.log(`Verified ${cases.length} live database contract cases.`);
           NODE
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         # apps/web/scripts/__tests__/a11y-audit.test.ts drives a real browser, so the
         # test step needs one even though this job is not the E2E job.
@@ -886,6 +894,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install system dependencies (Linux)
         run: |
           sudo apt-get update
@@ -1097,6 +1113,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Playwright browsers
         working-directory: apps/desktop
         run: pnpm exec playwright install --with-deps
@@ -1191,6 +1215,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
@@ -1229,6 +1261,14 @@ jobs:
         with:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install extension-host dependencies
         run: |
@@ -1385,6 +1425,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install Chromium
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
@@ -1514,6 +1562,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install Chromium
         working-directory: apps/web
@@ -1721,6 +1777,14 @@ jobs:
         with:
           node-version-file: package.json
 
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
+
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -1914,6 +1978,14 @@ jobs:
         os: [ubuntu-24.04, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # apt-get update fails for every job when packages.microsoft.com answers 403, and no
+      # job installs from it; the script never fails the job (docs/development/ci-and-deploys.md).
+      - name: Disable the Microsoft apt source
+        shell: bash
+        run: |
+          bash .github/actions/disable-microsoft-apt-source/disable.sh ||
+            echo "::warning::The Microsoft apt source was not disabled; apt runs with every configured source."
 
       - name: Install GPUI system dependencies (Linux)
         if: runner.os == 'Linux'

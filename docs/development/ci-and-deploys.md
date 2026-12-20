@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-12
+Last updated: 2026-12-20
 
 ## Current state
 
@@ -189,6 +189,20 @@ The repository-guard jobs in `ci.yml` and `repo-operability.yml` each have a
 protocol generation and variable runner speed. It does not skip checks or turn
 failures into warnings; `scripts/ci-infrastructure.test.mjs` verifies the chain
 remains unconditional and blocking in both jobs.
+
+Every step that refreshes the package index on a GitHub-hosted Linux runner (`apt-get update`,
+`apt update`, `playwright install --with-deps`, `playwright install-deps`) is preceded by the step
+"Disable the Microsoft apt source", which runs
+`.github/actions/disable-microsoft-apt-source/disable.sh`. The runner image keeps a
+`packages.microsoft.com` source for PowerShell, no job here installs from it, and when it answers 403
+every package index refresh fails with "no longer signed" and exit 100, Playwright's included. The
+script comments out one-line entries and adds `Enabled: no` to deb822 stanzas whose host is exactly
+that one. It changes nothing off a GitHub-hosted Linux runner, prints
+`Disabled apt source in <file>: <url>` for each entry, and cannot fail the job; a job log without
+that line means the source was not found and the job still depends on it. A job inside a container
+is the only exception, named with its reason in `scripts/disable-microsoft-apt-source.test.mjs`,
+which fails when a step using one of those four command forms lacks the guard step or cannot reach
+the script.
 
 ## Path and cancellation policy
 
