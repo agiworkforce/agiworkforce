@@ -29,6 +29,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { inspectConnectorToolDefs } from '@/lib/security/mcp-tool-inspection';
 import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
 import { meterConnectorCall, readConnectorGate } from '@/lib/connectors/health';
+import { callWithLazySearchCacheWarmup } from '@/lib/connectors/lazy-search-cache';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
   resolveActiveOrganizationId,
@@ -219,7 +220,31 @@ export interface ConnectorExecOptions {
 export const CONFIRMED_CONTENT_REDACTED_MESSAGE =
   'This was not sent because your workspace removes sensitive data, such as an API key, from what leaves it, and what you confirmed would have changed. Remove it and try again.';
 
+/**
+ * `connectorId` is the canonical catalog id (not a directory or custom server id); it selects
+ * the per-connector call behaviour in lazy-search-cache.ts, which reuses this same handle.
+ */
 function callConnectorTool(
+  connectorId: string,
+  handle: McpServerHandle,
+  toolName: string,
+  args: Record<string, unknown>,
+  options?: ConnectorExecOptions,
+): Promise<McpCallToolResult> {
+  return callWithLazySearchCacheWarmup({
+    connectorId,
+    toolName,
+    args,
+    signal: options?.signal,
+    call: (callArgs) => dialConnectorTool(handle, toolName, callArgs, options),
+    followUp: (callArgs, signal) =>
+      signal
+        ? handle.callTool(toolName, callArgs, { signal })
+        : handle.callTool(toolName, callArgs),
+  });
+}
+
+function dialConnectorTool(
   handle: McpServerHandle,
   toolName: string,
   args: Record<string, unknown>,
@@ -864,7 +889,7 @@ async function executeRemoteConnectorTool(
       ...(options?.allowInputRequired ? { interactive: true } : {}),
       ...(await getMcpStatelessRuntime(entry.url, `operator:${entry.connectorId}`)),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
+    const result = await callConnectorTool(entry.connectorId, handle, toolName, args, options);
     return mcpResultToConnectorExec({
       userId,
       connectorId: entry.connectorId,
@@ -1196,7 +1221,13 @@ async function executeCustomConnectorTool(
       ...(options?.allowInputRequired ? { interactive: true } : {}),
       ...(await getMcpStatelessRuntime(row.url, `user:${userId}:custom:${row.id}`)),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
+    const result = await callConnectorTool(
+      customServerId(row.short_id),
+      handle,
+      toolName,
+      args,
+      options,
+    );
     return mcpResultToConnectorExec({
       userId,
       connectorId: customServerId(row.short_id),
@@ -1532,7 +1563,7 @@ async function callOAuthConnectorTool(
         mcpAuthorizationContext.userOauthConnector(_userId, target.connectorId, access.accountKey),
       )),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
+    const result = await callConnectorTool(target.connectorId, handle, toolName, args, options);
     return mcpResultToConnectorExec({
       userId: _userId,
       connectorId: target.serverId,
@@ -1915,7 +1946,13 @@ async function executeOrgSharedConnectorTool(
         `organization:${row.organization_id}:shared:${row.id}`,
       )),
     });
-    const result = await callConnectorTool(handle, toolName, args, options);
+    const result = await callConnectorTool(
+      orgSharedServerId(row.org_short_id),
+      handle,
+      toolName,
+      args,
+      options,
+    );
     return mcpResultToConnectorExec({
       userId,
       connectorId: orgSharedServerId(row.org_short_id),
