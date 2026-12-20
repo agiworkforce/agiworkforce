@@ -144,9 +144,11 @@ dev account, the in-app browser.
 3. The connectors branch (agiworkforce/agiworkforce#714) takes the final head of the integration
    branch (agiworkforce/agiworkforce#709) in one merge and one push, then lands in the order the
    integration session keeps. The policy wording branch (agiworkforce/agiworkforce#715) follows it.
-4. The MCP runtime work (background tasks, skills over MCP, code mode) is on a local branch whose
-   migration number is provisional; it is pushed only after agiworkforce/agiworkforce#698, #707 and
-   #700 are on `main`.
+4. The MCP runtime work (background tasks, skills over MCP, code mode) is on a local branch. Its
+   migration was written as 0475, a number the chain has since given away (0475 to 0485 belong to
+   agiworkforce/agiworkforce#707, #698 and #700). The branch is pushed only after those three are
+   on `main`; at that rebase the migration and its down file are renamed to `main`'s latest plus
+   one (0486 at the earliest), and the number stays provisional until the claim is sent.
 5. Add the Google Workspace plugin pack (a numbered migration plus product skills and the skills
    lock). Take the next migration number from `main`. A skill names the connector it needs with
    `requires: mcp: [<connector id>]` in its frontmatter, which `describeSkillUnavailability` in
