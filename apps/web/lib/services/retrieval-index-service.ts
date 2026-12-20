@@ -89,7 +89,21 @@ export interface RetrievalSourceText {
 }
 
 export interface RetrievalIndexDeps {
-  preparation?: { storage?: PreparationStorage; policy?: ChatLargeFilePolicy };
+  preparation?: {
+    storage?: PreparationStorage;
+    policy?: ChatLargeFilePolicy;
+    /**
+     * Reads a person's indexed characters across every workspace for the per-person cap. The
+     * index runs on a connection bound to one workspace, whose row-level security hides the
+     * person's files in the others, so the caller that owns the connections passes one that
+     * is not bound to a workspace; without it the total is the bound workspace's alone.
+     */
+    totalsDb?: DatabaseAdapter;
+  };
+}
+
+function personTotalsDb(deps: RetrievalIndexDeps, scoped: DatabaseAdapter): DatabaseAdapter {
+  return deps.preparation?.totalsDb ?? scoped;
 }
 
 /** Enough windows for every character of the largest prepared text, plus the title. */
@@ -195,7 +209,8 @@ async function preparedLibraryFileSource(
       prepared: { assetId, indexedChars: 0, recordedChars: card.indexedChars, keywordOnly },
     };
     const indexedElsewhere =
-      (await sumIndexedCharsForUser(document.user_id, { db })) - card.indexedChars;
+      (await sumIndexedCharsForUser(document.user_id, { db: personTotalsDb(deps, db) })) -
+      card.indexedChars;
     const allowance = Math.min(
       policy.preparation.maxIndexedChars,
       Math.max(policy.preparation.maxIndexedCharsPerUser - indexedElsewhere, 0),
@@ -654,6 +669,7 @@ async function recordIndexedChars(
   const outcome = await recordIndexedCharsWithinCap(db, {
     assetId: prepared.assetId,
     userId: document.user_id,
+    totalsDb: personTotalsDb(deps, db),
     indexedChars: prepared.indexedChars,
     recordedChars: prepared.recordedChars,
     maxIndexedCharsPerUser: (deps.preparation?.policy ?? CHAT_LARGE_FILE_POLICY).preparation

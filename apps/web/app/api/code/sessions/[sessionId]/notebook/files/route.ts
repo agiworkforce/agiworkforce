@@ -4,8 +4,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
-import { refuseUnsafeUpload } from '@/lib/security/upload-scan';
+import { scanUploadBytes } from '@/lib/security/upload-scan';
+import { refuseUnsafeWholeUpload } from '@/lib/security/upload-scan-whole';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
+import { confineWorkspacePath } from '@/lib/e2b/execution-tools';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
@@ -121,10 +123,17 @@ async function handleUpload(request: NextRequest, context: RouteContext) {
   const planTier = entitlement.plan;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const fileName = 'name' in file && typeof file.name === 'string' ? file.name : path;
-  await refuseUnsafeUpload(bytes, file.type || NOTEBOOK_UPLOAD_MIME, {
-    leadsObject: true,
-    filename: fileName,
-  });
+  const mimeType = file.type || NOTEBOOK_UPLOAD_MIME;
+  // The sandbox keeps the bytes at `path` and code reads them by that name, so
+  // the stored name is the one checked, and the file is read as that name says
+  // as well as the part's own: a part named `blob` stored at `.env`, `keys.txt`
+  // or `nb.ipynb` is a credential file, text or a notebook.
+  const storedPath = confineWorkspacePath(path) ?? path;
+  const storedName = storedPath.split('/').pop() || storedPath;
+  const head = await scanUploadBytes(bytes, mimeType, { leadsObject: true, filename: storedName });
+  for (const name of new Set([fileName, storedName])) {
+    await refuseUnsafeWholeUpload(head, bytes, { fileName: name, mimeType });
+  }
   const base64Content = Buffer.from(bytes).toString('base64');
   try {
     return NextResponse.json(
