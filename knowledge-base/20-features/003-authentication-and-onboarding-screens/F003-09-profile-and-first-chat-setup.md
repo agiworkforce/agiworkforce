@@ -2,7 +2,7 @@
 id: "F003-09"
 type: "feature"
 title: "Profile and first-chat setup"
-aliases: ["Onboarding wizard", "Welcome page (/welcome)", "What should we call you?", "Preferred name", "Work description", "Starter prompts", "Mobile About you step", "First-run setup", "VS Code Get started walkthrough", "Chrome welcome page"]
+aliases: ["Onboarding wizard", "Welcome page (/welcome)", "What should we call you?", "Preferred name", "Work description", "Starter prompts", "Mobile About you step", "First-run setup", "VS Code Get started walkthrough", "Chrome first-run pop-up"]
 area: "3 Authentication and onboarding screens"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "built", chrome: "partial"}
