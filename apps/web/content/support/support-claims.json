@@ -122,6 +122,10 @@
       "indexed": true
     },
     {
+      "doc": "personalization",
+      "indexed": true
+    },
+    {
       "doc": "privacy-controls",
       "indexed": true
     },
@@ -5273,7 +5277,7 @@
         {
           "kind": "copy",
           "file": "apps/web/lib/support/tickets/recovery.ts",
-          "text": "const sweep = await revokeEveryOtherSession(identity, ticket.userId, null);"
+          "text": "sweep = await revokeEveryOtherSession(identity, ticket.userId, null);"
         }
       ]
     },
@@ -9341,6 +9345,258 @@
           "name": "refuses while an answer is still streaming, and says what to do"
         }
       ]
+    },
+    {
+      "id": "billing-cancel-stops-renewal-keeps-paid-term",
+      "doc": "billing-and-plans",
+      "section": "Charged after cancelling",
+      "kind": "prose",
+      "sentence": "Cancelling stops the next renewal, and access continues through the period you already paid for.",
+      "implementation": ["apps/web/features/settings/sections/BillingSection.tsx"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/BillingSection.test.tsx",
+          "name": "distinguishes renewal from a scheduled cancellation"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/app/refund-policy/page.tsx",
+          "text": "Cancellation stops the next renewal and access continues through the paid term."
+        }
+      ]
+    },
+    {
+      "id": "billing-store-subscription-cancelled-with-the-store",
+      "doc": "billing-and-plans",
+      "section": "Charged after cancelling",
+      "kind": "prose",
+      "sentence": "The subscription was bought through Apple or Google; cancelling on the web does not touch it, so cancel it with the store.",
+      "implementation": [
+        "apps/web/features/settings/sections/BillingSection.tsx",
+        "apps/web/features/billing/lib/subscription-owner-presentation.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/BillingSection.test.tsx",
+          "name": "sends an App Store-billed plan to Apple instead of the Stripe portal"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/BillingSection.test.tsx",
+          "name": "sends a Play-billed plan to Google and says where receipts live"
+        }
+      ]
+    },
+    {
+      "id": "billing-scheduled-cancellation-shows-end-date",
+      "doc": "billing-and-plans",
+      "section": "The plan ended sooner than expected",
+      "kind": "prose",
+      "sentence": "Settings, Billing shows the date access ends.",
+      "implementation": ["apps/web/features/settings/sections/BillingSection.tsx"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/BillingSection.test.tsx",
+          "name": "distinguishes renewal from a scheduled cancellation"
+        }
+      ]
+    },
+    {
+      "id": "billing-refund-ends-the-plan",
+      "doc": "billing-and-plans",
+      "section": "The plan ended sooner than expected",
+      "kind": "prose",
+      "sentence": "A plan refunded automatically under the refund policy ends when the refund is made.",
+      "implementation": ["apps/web/lib/services/billing-refund-service.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/billing-refund-service.settlement.test.ts",
+          "name": "ends the subscription the refunded payment paid for, not whatever plan the account has now"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/lib/billing/refund-requests.ts",
+          "text": "and the plan ends when it is refunded."
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting-stop-button-label",
+      "doc": "troubleshooting",
+      "section": "A response is stuck or never finishes",
+      "kind": "prose",
+      "sentence": "While a reply is being written, the send button becomes a stop button labelled \"Stop the current response\".",
+      "implementation": ["packages/ui/unified-chat/src/components/SendButton.tsx"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "packages/ui/i18n/locales/en/chat.json",
+          "text": "\"stopCurrentResponse\": \"Stop the current response\""
+        },
+        {
+          "kind": "copy",
+          "file": "packages/ui/unified-chat/src/components/SendButton.tsx",
+          "text": "composer.stopCurrentResponse"
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting-deleted-chat-thirty-days",
+      "doc": "troubleshooting",
+      "section": "A conversation disappeared",
+      "kind": "prose",
+      "sentence": "A deleted chat stays in **Recently deleted** for 30 days, and you can restore it from there.",
+      "implementation": [
+        "apps/web/lib/resources/deletion-policies.ts#RESOURCE_RECOVERY_WINDOW_DAYS",
+        "apps/web/lib/resources/purge-soft-deleted.ts#purgeSoftDeletedResources"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/resources/__tests__/purge-soft-deleted.test.ts",
+          "name": "bounds each statement and only takes rows past the window"
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting-temporary-chat-not-in-history",
+      "doc": "troubleshooting",
+      "section": "A conversation disappeared",
+      "kind": "prose",
+      "sentence": "A temporary chat is never written to your conversation history.",
+      "implementation": ["apps/web/lib/temporary-chat-policy.ts#TEMPORARY_CHAT_RETENTION_NOTE"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.memory.test.ts",
+          "name": "extracts conservative facts only for enabled non-API, non-temporary turns"
+        }
+      ]
+    },
+    {
+      "id": "personalization-characteristic-levels",
+      "doc": "personalization",
+      "section": "Characteristics",
+      "kind": "prose",
+      "sentence": "Each one can be set to Less, Default or More.",
+      "implementation": ["apps/web/features/settings/sections/PersonalizationSection.tsx"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/PersonalizationSection.test.tsx",
+          "name": "renders the four characteristics as Less, Default and More selects"
+        }
+      ]
+    },
+    {
+      "id": "chat-deep-research-not-on-cli-or-extensions",
+      "doc": "chat-basics",
+      "section": "Deep Research and images on other surfaces",
+      "kind": "prose",
+      "sentence": "The CLI, the VS Code extension and the Chrome extension do not run Deep Research reports.",
+      "implementation": ["audit/ledger/feature-surface-map.json"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "Nothing under apps/cli/src runs or reads a research report"
+        },
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "Nothing under apps/extension-vscode/src runs or reads a research report."
+        },
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "Nothing under apps/extension/src runs or reads a research report."
+        }
+      ]
+    },
+    {
+      "id": "chat-images-not-in-extensions",
+      "doc": "chat-basics",
+      "section": "Deep Research and images on other surfaces",
+      "kind": "prose",
+      "sentence": "The VS Code and Chrome extensions do not generate images.",
+      "implementation": ["audit/ledger/feature-surface-map.json"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "Nothing under apps/extension-vscode/src requests an image."
+        },
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "Nothing under apps/extension/src requests an image."
+        }
+      ]
+    },
+    {
+      "id": "connectors-managed-on-web-only",
+      "doc": "connectors-and-mcp",
+      "section": "Where connectors are managed",
+      "kind": "prose",
+      "sentence": "The CLI and the Chrome extension do not list or authorize connectors; the CLI reaches other services through MCP instead.",
+      "implementation": ["audit/ledger/feature-surface-map.json"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead."
+        },
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "Nothing under apps/extension/src lists or authorizes a connector."
+        }
+      ]
+    },
+    {
+      "id": "mcp-desktop-uses-hosted-connectors",
+      "doc": "mcp-connections",
+      "section": "Where MCP servers run",
+      "kind": "prose",
+      "sentence": "The desktop app uses the hosted connector service and does not run local MCP servers.",
+      "implementation": [
+        "audit/ledger/feature-surface-map.json",
+        "apps/desktop/electron/runtime/developerSessionService.ts#localMcpAvailable"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "The public Electron desktop reports localMcp false and uses the hosted connector service."
+        }
+      ]
+    },
+    {
+      "id": "mcp-mobile-no-local-servers",
+      "doc": "mcp-connections",
+      "section": "Where MCP servers run",
+      "kind": "prose",
+      "sentence": "The mobile app does not connect to local MCP servers either.",
+      "implementation": [
+        "audit/ledger/feature-surface-map.json",
+        "packages/contracts/types/src/capabilities.ts"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "audit/ledger/feature-surface-map.json",
+          "text": "The capability table records canUseLocalMcp false for mobile and nothing under apps/mobile dials an MCP server."
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/capabilities.test.ts",
+          "name": "MOBILE exposes NO desktop-only capability (acceptance bar: absent on mobile)"
+        }
+      ]
     }
   ],
   "unproven": [
@@ -9637,6 +9893,24 @@
         "apps/web/features/notifications/components/BrowserNotificationStatus.tsx"
       ],
       "why": "external-fact"
+    },
+    {
+      "id": "troubleshooting-stuck-reply-stop-and-regenerate",
+      "doc": "troubleshooting",
+      "section": "A response is stuck or never finishes",
+      "kind": "prose",
+      "sentence": "Stop the reply, then regenerate it from the message's actions or send your message again.",
+      "implementation": ["packages/ui/unified-chat/src/components/SendButton.tsx"],
+      "why": "reader-instruction"
+    },
+    {
+      "id": "troubleshooting-stalls-everywhere-check-status",
+      "doc": "troubleshooting",
+      "section": "A response is stuck or never finishes",
+      "kind": "prose",
+      "sentence": "If replies stall in every chat, check the status page, then try another model.",
+      "implementation": ["apps/web/app/status/page.tsx"],
+      "why": "reader-instruction"
     }
   ]
 }

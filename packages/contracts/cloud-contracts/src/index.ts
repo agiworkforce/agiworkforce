@@ -116,6 +116,7 @@ export * from './mobile-push';
 export * from './mobile-intent';
 export * from './bank-accounts';
 export * from './billing-dispute';
+export * from './billing-refunds';
 export * from './waitlist';
 export * from './operator-console';
 export * from './localized-pricing';

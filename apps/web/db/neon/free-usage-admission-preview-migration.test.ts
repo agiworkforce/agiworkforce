@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const sql = readFileSync(join(__dirname, '0476_free_usage_admission_preview.sql'), 'utf8');
+const sql = readFileSync(join(__dirname, '0485_free_usage_admission_preview.sql'), 'utf8');
 const down = readFileSync(
-  join(__dirname, 'down', '0476_free_usage_admission_preview.down.sql'),
+  join(__dirname, 'down', '0485_free_usage_admission_preview.down.sql'),
   'utf8',
 );
 const admit = (() => {
@@ -18,7 +18,7 @@ const preview =
     sql,
   )?.[0] ?? '';
 
-describe('0476 Free admission preview', () => {
+describe('0485 Free admission preview', () => {
   it('only reads: stable, with no counter lock, enrolment or write', () => {
     expect(preview).toMatch(/\bstable\b/);
     expect(preview).not.toMatch(/free_usage_lock_counters/);
@@ -68,7 +68,7 @@ describe('0476 Free admission preview', () => {
       'drop function if exists public.free_usage_admission_preview(text, text, text, text);',
     );
     expect(down).toContain(
-      "delete from public.schema_migrations where filename = '0476_free_usage_admission_preview.sql';",
+      "delete from public.schema_migrations where filename = '0485_free_usage_admission_preview.sql';",
     );
   });
 });

@@ -306,6 +306,9 @@ export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Objec
     ...CONNECTOR_DOC,
     featureIds: ['F058-01', 'F058-02', 'F058-04', 'F098-04', 'F098-05'],
   }),
+  personalization: metadata('ga', 'user', ['web', 'desktop'], ALL_DOC_PLANS, {
+    featureIds: ['F085-02'],
+  }),
   memory: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS, {
     featureIds: ['F039-01', 'F039-05', 'F039-08', 'F039-12', 'F085-04'],
   }),

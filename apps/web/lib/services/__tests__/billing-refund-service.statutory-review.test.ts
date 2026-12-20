@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   refundStripeCharge: vi.fn(),
   findStripeRefundsForRequest: vi.fn(),
   cancelStripeSubscriptionNow: vi.fn(),
+  readStripeSubscriptionPayment: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -20,6 +21,7 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
   refundStripeCharge: mocks.refundStripeCharge,
   findStripeRefundsForRequest: mocks.findStripeRefundsForRequest,
   cancelStripeSubscriptionNow: mocks.cancelStripeSubscriptionNow,
+  readStripeSubscriptionPayment: mocks.readStripeSubscriptionPayment,
 }));
 vi.mock('../notification-service', async (importOriginal) => ({
   ...(await importOriginal<NotificationModule>()),
@@ -129,6 +131,12 @@ beforeEach(() => {
   mocks.retrieveStripeCharge.mockResolvedValue(teamCharge());
   mocks.findStripeRefundsForRequest.mockResolvedValue({ active: null, failedAttempts: 0 });
   mocks.cancelStripeSubscriptionNow.mockResolvedValue(true);
+  // The plan an approved refund ends is the one the refunded payment paid for.
+  mocks.readStripeSubscriptionPayment.mockResolvedValue({
+    subscriptionReference: 'sub_teamplan',
+    servicePeriod: null,
+    withdrawalConsent: null,
+  });
   mocks.refundStripeCharge.mockImplementation(async (input: { amountMinorUnits: number }) => ({
     outcome: 'refunded',
     refund: {

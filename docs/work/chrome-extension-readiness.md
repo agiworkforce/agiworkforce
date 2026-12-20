@@ -127,7 +127,7 @@ Status: open, claimed, fixed (source), verified (seen working in Chromium), bloc
 
 - 2026-12-13 lead: auth-billing finished (final report received). Open items it hands on: A7 waits on the owner
   clearing Clerk development users (100-user limit); the A6 unended turn is with panel-tasks; CLI, mobile and VS Code
-  do not read program_stop yet (Low, per surface); credits/balance route ignores the stop (Low); migration 0476 needs a
+  do not read program_stop yet (Low, per surface); credits/balance route ignores the stop (Low); migration 0485 needs a
   founder apply and may collide with another branch's number; the local shared Free budget is spent until 00:00 UTC.
 
 - 2026-12-13 lead: runtime-security's context ran out after a full hand-back; runtime-2 took over the lane (background.ts
