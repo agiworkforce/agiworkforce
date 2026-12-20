@@ -293,8 +293,9 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         one still picture is captured, and it is attached to your feedback.
         <br />
         <strong>Why, and how it is protected:</strong> doing the task you asked for. A web search
-        sends your query to Perplexity. A sandbox run sends the code and the files it works on to
-        E2B, and only where sandbox execution is switched on. Both are named on{' '}
+        sends your query to Perplexity. A sandbox run sends E2B the code and the files it works on
+        and, for a script that reads from your connected apps, what those reads return; this happens
+        only where sandbox execution is switched on. Both are named on{' '}
         <PageLink href="/subprocessors" className="agi-ds-link">
           /subprocessors
         </PageLink>
