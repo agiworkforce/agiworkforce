@@ -278,7 +278,7 @@
   "faqTrainingQuestion": "Addestrate i modelli sui miei contenuti?",
   "faqTrainingAnswer": "No. AGI non addestra i propri modelli sui tuoi contenuti. Il fornitore di ogni modello segue le proprie condizioni; per usare solo fornitori che non addestrano sulle chat, attiva l’opzione in Impostazioni, Privacy.",
   "cardFreeMemory": "Memoria che resta tra le tue chat",
-  "cardFreeVoice": "Conversazioni vocali, {{minutes}} minuti al mese",
+  "cardFreeVoice": "Conversazioni vocali",
   "cardFreeSkillsAndFiles": "Skill e file Word, Excel, PowerPoint, PDF e di testo",
   "cardFreeConnectors": "Connettori per le app già disponibili",
   "cardFreeSandbox": "Codice eseguito in una sandbox",

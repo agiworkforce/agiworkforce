@@ -274,7 +274,7 @@
   "faqTrainingQuestion": "你们会用我的内容训练模型吗？",
   "faqTrainingAnswer": "不会。AGI 不会用你的内容训练自己的模型。各模型提供商遵循其自身条款；如需仅使用不以对话进行训练的提供商，请在“设置”的“隐私”中开启。",
   "cardFreeMemory": "在各个对话之间保留的记忆",
-  "cardFreeVoice": "语音对话，每月 {{minutes}} 分钟",
+  "cardFreeVoice": "语音对话",
   "cardFreeSkillsAndFiles": "技能，以及 Word、Excel、PowerPoint、PDF 和文本文件",
   "cardFreeConnectors": "适用于现已上线应用的连接器",
   "cardFreeSandbox": "在沙盒中运行的代码",
