@@ -294,8 +294,9 @@ HOME=/tmp node runner.mjs`. `tools.call` writes a request file; the host polls, 
 - **Limits.** 20 calls, 4 at a time, 90 seconds (below the 120-second tool deadline), 20,000
   returned characters including console output; each cap ends with a plain error. At the time
   limit every running call is told to stop and the host waits at most two seconds for it. A
-  request file over the argument limit, or a result file over 1 MB, is refused by its listed size
-  before it is read, and more than three times the call limit of requests stops the run. A failure
+  request file over the argument limit is refused by its listed size before it is read, the
+  script's result file is read with a 256,000-byte cap, and more than three times the call limit
+  of requests stops the run. A failure
   of the host itself (not a refused or failed call) ends the run and is raised to the loop. The
   runner exits on its own past the limit or when its directory is removed; cleanup kills it and
   removes the directory with the intermediate results.

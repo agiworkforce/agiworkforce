@@ -307,6 +307,27 @@ describe('Code Mode through the hosted tool loop', () => {
     expect(result).toContain('never passed into a script');
   });
 
+  it('refuses bank and health records inside a script, although the bank reads are declared reads', async () => {
+    const executor = diffExecutor();
+    const bank = connectorTool('bank-accounts', 'get_transactions');
+    const health = connectorTool('healthex', 'get_records');
+    provider.stream
+      .mockResolvedValueOnce(
+        callStep('run_tool_script', 'call-script', {
+          code: [
+            `const bank = await tools.call('${bank.qualifiedName}', {});`,
+            `const health = await tools.call('${health.qualifiedName}', {});`,
+            'return [bank.ok, bank.error, health.ok, health.error];',
+          ].join('\n'),
+        }),
+      )
+      .mockResolvedValueOnce(answer('Done.'));
+    await run(makeProcessed(), executor, undefined, [DIFF, COMMENT, GMAIL_SEARCH, bank, health]);
+    expect(executor).not.toHaveBeenCalled();
+    const result = toolResult(1, 'call-script');
+    expect(result.match(/never passed into a script/g)).toHaveLength(2);
+  });
+
   it('asks before a script runs while a server skill is in the run, offering Allow once only', async () => {
     const executor = diffExecutor();
     const processed = makeProcessed([
