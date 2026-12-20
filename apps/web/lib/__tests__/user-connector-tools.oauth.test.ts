@@ -307,6 +307,60 @@ describe('OAuth connector catalog gating', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it('warms a cold Google Contacts search cache on the same connection and returns the repeat', async () => {
+    const connectorId = 'google-contacts';
+    mockConfiguredIds.mockReturnValue(new Set([connectorId]));
+    mockProviderOverrides.set(connectorId, {
+      ...PROVIDER,
+      connectorId,
+      mcpUrl: 'https://people.googleapis.com/mcp/v1',
+      scopes: ['https://www.googleapis.com/auth/contacts.readonly'],
+    });
+    mockGrantSummaries.mockResolvedValue([{ connectorId }]);
+    mockResolveAccessToken.mockResolvedValue({
+      status: 'ready',
+      accessToken: 'people-test-token',
+      tokenType: 'Bearer',
+      grantedScopes: ['https://www.googleapis.com/auth/contacts.readonly'],
+    });
+    const found = { results: [{ name: 'Dana Demo', email: 'dana.demo@example.com' }] };
+    const callTool = vi
+      .fn()
+      .mockResolvedValueOnce({ structuredContent: {}, content: [{ type: 'text', text: '{}' }] })
+      .mockResolvedValueOnce({ structuredContent: {}, content: [{ type: 'text', text: '{}' }] })
+      .mockResolvedValueOnce({
+        structuredContent: found,
+        content: [{ type: 'text', text: JSON.stringify(found) }],
+      });
+    const close = vi.fn().mockResolvedValue(undefined);
+    mockConnectMcpServer.mockResolvedValue({ callTool, close });
+    const signal = new AbortController().signal;
+
+    vi.useFakeTimers();
+    try {
+      const pending = makeUserConnectorExecutor('user-1')(
+        connectorId,
+        'search_contacts',
+        { query: 'Dana Demo' },
+        { signal },
+      );
+      await vi.runAllTimersAsync();
+      const result = await pending;
+
+      expect(result).toMatchObject({ handled: true, isError: false });
+      expect(result.content).toContain('dana.demo@example.com');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(callTool.mock.calls).toEqual([
+      ['search_contacts', { query: 'Dana Demo' }, { signal }],
+      ['search_contacts', { query: '' }, { signal }],
+      ['search_contacts', { query: 'Dana Demo' }, { signal }],
+    ]);
+    expect(mockConnectMcpServer).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   // WEB-GMAIL-TOOLS-BEYOND-GRANTED-SCOPES-01
   it('withholds tools the granted scopes cannot run and says so in their place', async () => {
     const connectorId = 'google-calendar';
