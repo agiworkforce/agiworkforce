@@ -119,14 +119,36 @@ export function bridgeTaskResults(
   const toolCalls = new Set<string | number>();
   const send = transport.send.bind(transport);
   transport.send = (message, options) => {
-    const request = message as { id?: string | number; method?: unknown };
-    if (request.id !== undefined && request.method === 'tools/call') toolCalls.add(request.id);
-    return send(message, options);
+    const request = message as {
+      id?: string | number;
+      method?: unknown;
+      params?: { requestId?: string | number };
+    };
+    if (request.method === 'notifications/cancelled' && request.params?.requestId !== undefined) {
+      toolCalls.delete(request.params.requestId);
+    }
+    if (request.id === undefined || request.method !== 'tools/call') return send(message, options);
+    // A call that ends without a reply (abort, timeout, failed send) is
+    // forgotten, so the set holds only calls still waiting.
+    const id = request.id;
+    toolCalls.add(id);
+    options?.requestSignal?.addEventListener('abort', () => toolCalls.delete(id), { once: true });
+    return send(message, options).catch((error: unknown) => {
+      toolCalls.delete(id);
+      throw error;
+    });
+  };
+  const sdkOnClose = transport.onclose;
+  transport.onclose = () => {
+    toolCalls.clear();
+    sdkOnClose?.call(transport);
   };
   const sdkOnMessage = transport.onmessage;
   transport.onmessage = (message, extra) => {
-    const reply = message as { id?: string | number; result?: unknown };
-    if (reply.id !== undefined && toolCalls.delete(reply.id)) {
+    const reply = message as { id?: string | number; method?: unknown; result?: unknown };
+    // Only a response (no method) answers a call; a server request reusing
+    // a pending id must not take the call's place.
+    if (reply.method === undefined && reply.id !== undefined && toolCalls.delete(reply.id)) {
       const task = parseCreateTaskResult(reply.result);
       if (task) {
         sdkOnMessage?.call(

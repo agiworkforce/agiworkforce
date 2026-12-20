@@ -59,4 +59,39 @@ describe('the task bridge on the SDK transport', () => {
     expect(handed).toMatchObject({ resultType: 'complete', content: [], isError: true });
     expect(take(handed)?.taskId).toBe('task-1');
   });
+
+  it('is not unhooked by a server request that reuses a pending call id', async () => {
+    const { transport, delivered, take } = fakeConnection();
+    await sendToolCall(transport, 2);
+    transport.onmessage({ jsonrpc: '2.0', id: 2, method: 'sampling/createMessage', params: {} });
+    transport.onmessage(taskReply(2));
+    expect(delivered[0]!['method']).toBe('sampling/createMessage');
+    expect(take(delivered[1]!['result'])?.taskId).toBe('task-2');
+  });
+
+  it('forgets a call that ends without a reply, so a late reply is not rewritten', async () => {
+    const { transport, delivered } = fakeConnection();
+    const abort = new AbortController();
+    await sendToolCall(transport, 3, abort.signal);
+    abort.abort();
+    transport.onmessage(taskReply(3));
+    expect((delivered[0]!['result'] as Message)['resultType']).toBe('task');
+  });
+
+  it('forgets every pending call when the transport closes', async () => {
+    const { transport, delivered } = fakeConnection();
+    await sendToolCall(transport, 4);
+    transport.onclose();
+    transport.onmessage(taskReply(4));
+    expect((delivered[0]!['result'] as Message)['resultType']).toBe('task');
+  });
+
+  it('forgets a call whose send failed', async () => {
+    const { transport, delivered, take } = fakeConnection(async () => {
+      throw new Error('connection reset');
+    });
+    await expect(sendToolCall(transport, 5)).rejects.toThrow('connection reset');
+    transport.onmessage(taskReply(5));
+    expect(take(delivered[0]!['result'])).toBeUndefined();
+  });
 });
