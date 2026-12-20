@@ -146,3 +146,48 @@ fn doctor_and_init_run_and_name_the_file_when_the_config_does_not_parse() {
     assert!(!other.status.success());
     assert!(stderr.contains(&named), "stderr: {stderr}");
 }
+
+/// Screen reader menus read their answer from stdin. A line of piped input is
+/// not a person, so it must never be taken as "Yes, trust this directory".
+#[test]
+fn onboarding_does_not_trust_a_directory_from_piped_input() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let workspace = tempdir().expect("workspace");
+    let home = tempdir().expect("home");
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agi"))
+        .arg("onboarding")
+        .current_dir(workspace.path())
+        .env("HOME", home.path())
+        .env("AGIWORKFORCE_HOME", home.path().join(".agiworkforce"))
+        .env("AGIWORKFORCE_NO_KEYRING", "1")
+        .env("AGIWORKFORCE_NO_UPDATE_CHECK", "1")
+        .env("AGI_SCREEN_READER", "1")
+        .env_remove("AGIWORKFORCE_MANAGED_POLICY")
+        .env_remove("CI")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("run agi onboarding");
+    child
+        .stdin
+        .take()
+        .expect("piped stdin")
+        .write_all(b"\n")
+        .expect("press Enter");
+    let output = child.wait_with_output().expect("agi onboarding exits");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let projects = registered_projects(home.path());
+    assert!(
+        projects.as_object().expect("registry is a map").is_empty(),
+        "piped input registered a trust decision: {projects}\nstderr: {stderr}"
+    );
+    assert!(
+        stderr.contains("not trusted"),
+        "the refusal must say why: {stderr}"
+    );
+}

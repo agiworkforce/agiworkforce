@@ -221,6 +221,8 @@ export interface SettingsPanelState extends ExtensionSettingsSnapshot {
   usageHistory?: SettingsUsageHistory;
   agentConfigPath: string;
   instructionContext: InstructionContextSnapshot;
+  /** The default model as a reader sees it ("Auto" or a model's display name), never a catalog id. */
+  modelLabel?: string;
 }
 
 export type SettingsHostMessage =

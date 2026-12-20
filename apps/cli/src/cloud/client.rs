@@ -21,6 +21,12 @@ const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(3600);
 pub enum CloudError {
     SignedOut,
     SessionExpired,
+    /// The stored sign-in was issued by another deployment than the one this
+    /// run uses, so its token is not sent here.
+    OtherDeployment {
+        signed_in: String,
+        using: String,
+    },
     NotManaged(PrivacyMode),
     ApiBase(String),
     Transport(String),
@@ -45,6 +51,9 @@ impl std::fmt::Display for CloudError {
             ),
             CloudError::SessionExpired => {
                 f.write_str("your AGI session expired, sign in again with `agi login`")
+            }
+            CloudError::OtherDeployment { signed_in, using } => {
+                f.write_str(&crate::auth::other_deployment_message(signed_in, using))
             }
             CloudError::NotManaged(mode) => write!(
                 f,
@@ -99,7 +108,10 @@ impl CloudError {
     pub fn is_boundary(&self) -> bool {
         matches!(
             self,
-            CloudError::SignedOut | CloudError::NotManaged(_) | CloudError::SessionExpired
+            CloudError::SignedOut
+                | CloudError::NotManaged(_)
+                | CloudError::SessionExpired
+                | CloudError::OtherDeployment { .. }
         )
     }
 
@@ -375,7 +387,7 @@ impl CloudClient {
     fn connect_managed() -> Result<Self, CloudError> {
         let jwt = match tier_cache::load_jwt() {
             Some(jwt) if !jwt.trim().is_empty() => jwt,
-            _ => return Err(CloudError::SignedOut),
+            _ => return Err(Self::no_token_here()),
         };
         let raw_base = std::env::var("AGIWORKFORCE_API_BASE")
             .unwrap_or_else(|_| tier_cache::default_api_base().to_string());
@@ -397,6 +409,15 @@ impl CloudClient {
         })
     }
 
+    /// Why no token can be attached here: a sign-in held for another
+    /// deployment is named as such, not reported as a sign-out.
+    fn no_token_here() -> CloudError {
+        match tier_cache::grant_deployment_mismatch() {
+            Some((signed_in, using)) => CloudError::OtherDeployment { signed_in, using },
+            None => CloudError::SignedOut,
+        }
+    }
+
     pub(crate) fn policy_context() -> Result<tier_cache::ManagedRequestContext, CloudError> {
         let context = tier_cache::ManagedRequestContext::capture()
             .map_err(|error| CloudError::Transport(error.to_string()))?;
@@ -411,7 +432,7 @@ impl CloudClient {
     pub(crate) fn from_managed_context(
         context: &tier_cache::ManagedRequestContext,
     ) -> Result<Self, CloudError> {
-        let jwt = context.jwt.as_ref().ok_or(CloudError::SignedOut)?;
+        let jwt = context.jwt.as_ref().ok_or_else(Self::no_token_here)?;
         let owner = crate::auth::jwt_subject(jwt)
             .filter(|_| context.owner.is_some())
             .ok_or_else(|| {
@@ -653,6 +674,9 @@ impl CloudClient {
                 status: 403,
                 message,
             }),
+            RejectedSessionRecovery::OtherDeployment { signed_in, using } => {
+                Err(CloudError::OtherDeployment { signed_in, using })
+            }
             RejectedSessionRecovery::Ended(_) | RejectedSessionRecovery::Unavailable => {
                 Err(CloudError::SessionExpired)
             }
@@ -1205,6 +1229,21 @@ pub async fn connectivity_line(privacy: PrivacyMode) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_sign_in_for_another_deployment_names_both_instead_of_asking_to_sign_in_again() {
+        let error = super::CloudError::OtherDeployment {
+            signed_in: "http://localhost:3000".to_string(),
+            using: "https://agiworkforce.com".to_string(),
+        };
+        assert_eq!(
+            error.to_string(),
+            "Signed in to http://localhost:3000; this run uses https://agiworkforce.com. Sign in \
+             here with `agi login`, or set AGIWORKFORCE_API_BASE to http://localhost:3000."
+        );
+        assert!(!error.to_string().contains("expired"));
+        assert!(error.is_boundary());
+    }
+
     #[test]
     fn a_degraded_health_check_with_working_chat_reads_as_reachable() {
         let body = r#"{"status":"unhealthy","checks":{"chat":{"status":"healthy"},"work":{"status":"unhealthy"}}}"#;

@@ -78,6 +78,12 @@ import {
   clearAutofillProfile,
   saveAutofillProfile,
 } from './features/content/autofill/profile-storage';
+import { guardStartup } from './features/surface/errorScreen';
+
+/** True once this script has run to its end; an error before that shows the branded error screen. */
+let optionsScriptLoaded = false;
+guardStartup(() => optionsScriptLoaded);
+document.documentElement.setAttribute('data-agi-startup-guarded', '');
 
 const DEV_BEARER_KEY = 'agi_dev_bearer_token';
 
@@ -950,6 +956,8 @@ function injectStyles(): void {
     }
 
     .opt-row-label { font-size: 14px; font-weight: 550; }
+    .opt-shortcut-list > .opt-allowlist-empty { padding: 0 22px 15px; }
+    .opt-row button { white-space: nowrap; }
     .opt-row-hint { max-width: 680px; margin-top: 4px; font-size: 14px; line-height: 1.5; }
 
     .opt-toggle {
@@ -1335,11 +1343,12 @@ function buildPage(): void {
   permSection.appendChild(blockedSites.element);
 
   const allowlistBody = el('div', { class: 'opt-allowlist-body' });
+  allowlistBody.appendChild(el('div', { class: 'opt-row-label' }, 'Approved sites'));
   allowlistBody.appendChild(
     el(
       'p',
       { class: 'opt-allowlist-help' },
-      'Approve a site so the assistant can act on it, and remove it any time.',
+      'Approve a site so AGI can act on it, and remove it any time.',
     ),
   );
 
@@ -1406,7 +1415,7 @@ function buildPage(): void {
   const allowlistEmpty = el(
     'p',
     { class: 'opt-allowlist-empty', id: 'opt-allowlist-empty', hidden: '' },
-    'No sites allowlisted yet.',
+    'No approved sites yet.',
   );
   const allowlistStatus = el('p', {
     class: 'opt-save-status',
@@ -2145,3 +2154,5 @@ function buildPage(): void {
 }
 
 buildPage();
+
+optionsScriptLoaded = true;

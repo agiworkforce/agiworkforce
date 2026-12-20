@@ -22,8 +22,14 @@ function formatDate(iso: string | undefined): string | undefined {
   });
 }
 
-function billingOwnerLabel(source: AccountIdentity['subscriptionSource']): string | undefined {
-  switch (source) {
+/**
+ * Who bills the plan, in the person's words. "Organization-managed" only when
+ * the server says an organization owns the plan (a Team or Enterprise seat); a
+ * personal plan granted by hand (`manual`) has no billing surface to name.
+ */
+function billingOwnerLabel(identity: AccountIdentity): string | undefined {
+  if (identity.billingOwner === 'organization') return 'Organization-managed';
+  switch (identity.subscriptionSource) {
     case 'stripe':
       return 'Web billing';
     case 'apple':
@@ -31,7 +37,6 @@ function billingOwnerLabel(source: AccountIdentity['subscriptionSource']): strin
     case 'google':
       return 'Google Play';
     case 'manual':
-      return 'Organization-managed';
     case 'none':
     case undefined:
       return undefined;
@@ -43,7 +48,7 @@ export function describeAccountPlan(identity: AccountIdentity): string {
   if (endsOn !== undefined) {
     return `${identity.planName} plan · ends ${endsOn}`;
   }
-  const owner = billingOwnerLabel(identity.subscriptionSource);
+  const owner = billingOwnerLabel(identity);
   return owner === undefined ? `${identity.planName} plan` : `${identity.planName} plan · ${owner}`;
 }
 

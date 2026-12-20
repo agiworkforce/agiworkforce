@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  EMPTY_ASSISTANT_TURN_HISTORY_TEXT,
-  cardOnlyAssistantTurnContent,
-  fillEmptyAssistantTurns,
-} from './assistant-history-turn';
+import { EMPTY_ASSISTANT_TURN_HISTORY_TEXT } from '@agiworkforce/unified-chat/tool-history-replay';
+
+import { cardOnlyAssistantTurnContent, fillEmptyAssistantTurns } from './assistant-history-turn';
 
 const PLACEHOLDER = String.fromCharCode(0x200b);
 

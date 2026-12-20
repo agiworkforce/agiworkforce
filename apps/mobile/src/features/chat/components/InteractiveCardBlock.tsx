@@ -1,10 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View, Text, Pressable, Alert } from 'react-native';
 import { AlertCircle, ExternalLink, MapPinned, Navigation } from 'lucide-react-native';
-import {
-  isAllowedItineraryRouteUrl,
-  isAllowedMapSearchProviderUrl,
-} from '@agiworkforce/cloud-contracts';
+import { isAllowedItineraryRouteUrl } from '@agiworkforce/cloud-contracts';
 import {
   GOOGLE_MAPS_ATTRIBUTION,
   GOOGLE_PLACES_PROVIDER_ID,
@@ -33,6 +30,7 @@ import {
 } from '@agiworkforce/types';
 import { reportAssetFor } from '@/services/contentReportAsset';
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
+import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { GeneratedImage } from './GeneratedImage';
@@ -45,7 +43,12 @@ import {
   ANSWER_UI_SEND_WAITS_FOR_REPLY,
   requestAnswerUiMessage,
 } from './cards/answer-ui';
-import { openItineraryRoute } from './cards/mapHandoff';
+import {
+  mapSearchButtons,
+  openItineraryRoute,
+  openMapSearchButton,
+  type MapSearchButton,
+} from './cards/mapHandoff';
 import { PlacesCard } from './cards/PlacesCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
 import { QuizCard } from './cards/QuizCard';
@@ -317,13 +320,7 @@ function shouldShowMapQuery(query: string, title: string): boolean {
   return normalized.length > 0 && normalized !== squashed(title);
 }
 
-function MapSearchActionButton({
-  action,
-  primary,
-}: {
-  action: MapSearchCardBody['actions'][number];
-  primary: boolean;
-}) {
+function MapSearchActionButton({ action, primary }: { action: MapSearchButton; primary: boolean }) {
   const colors = useThemeColors();
   const labelColor = primary ? colors.accentText : colors.textPrimary;
   return (
@@ -331,10 +328,7 @@ function MapSearchActionButton({
       accessibilityRole="button"
       accessibilityLabel={action.label}
       onPress={() => {
-        const opening = isAllowedMapSearchProviderUrl(action.url, action.provider)
-          ? openUntrustedUrlInAppBrowser(action.url)
-          : Promise.resolve(false);
-        void opening.then((opened) => {
+        void openMapSearchButton(action).then((opened) => {
           if (opened) return;
           Alert.alert(
             'Could not open this place',
@@ -378,6 +372,11 @@ function MapSearchCard({
   const places = body.places ?? [];
   const unresolvedStops = body.unresolvedStops ?? [];
   const hasUnconfirmedPlace = places.some((place) => place.confident === false);
+  const mapProvider = useLocalSettingsStore((state) => state.mapProvider);
+  const searchButtons = useMemo(
+    () => mapSearchButtons(body.actions, undefined, mapProvider),
+    [body.actions, mapProvider],
+  );
   const showMap = hasDrawnMap(body);
   const showQuery = !showMap && shouldShowMapQuery(body.query, body.title);
   const carouselArea = places.length > 0 ? CAROUSEL_AREA : 0;
@@ -448,14 +447,10 @@ function MapSearchCard({
           </View>
         ) : null}
 
-        {!hasUnconfirmedPlace && body.actions.length > 0 ? (
+        {!hasUnconfirmedPlace && searchButtons.length > 0 ? (
           <View style={{ gap: 8 }}>
-            {body.actions.map((action, actionIndex) => (
-              <MapSearchActionButton
-                key={action.provider}
-                action={action}
-                primary={actionIndex === 0}
-              />
+            {searchButtons.map((action, actionIndex) => (
+              <MapSearchActionButton key={action.key} action={action} primary={actionIndex === 0} />
             ))}
           </View>
         ) : null}

@@ -164,6 +164,7 @@ pub async fn poll_device_code(api_base: &str, device_code: &str) -> Result<Devic
             refresh: tokens.refresh_token.unwrap_or_default(),
             access: tokens.access_token,
             expires,
+            issuer: None,
         },
     )))
 }
@@ -250,6 +251,7 @@ async fn renew_device_session_within(
             refresh: tokens.refresh_token.unwrap_or_default(),
             access: tokens.access_token,
             expires,
+            issuer: None,
         });
     }
     if status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS {

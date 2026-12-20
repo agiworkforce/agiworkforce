@@ -102,6 +102,8 @@ export * from './CallToolResult';
 export * from './CheckpointDiffResponse';
 export * from './CheckpointFile';
 export * from './CheckpointFileDiff';
+export * from './CheckpointFileParams';
+export * from './CheckpointFileResponse';
 export * from './CheckpointFileStatus';
 export * from './CheckpointHunk';
 export * from './CheckpointListResponse';

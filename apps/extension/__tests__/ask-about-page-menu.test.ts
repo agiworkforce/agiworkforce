@@ -367,6 +367,7 @@ describe('selected-text Ask in the browser', () => {
     blocked = false,
     type = 'ask-selection',
     draft = 'Keep my unsent question',
+    frame: { url: string; refusal: string | null } | null = null,
   ) {
     const input = document.createElement('textarea');
     input.id = 'sp-input';
@@ -376,9 +377,11 @@ describe('selected-text Ask in the browser', () => {
       type,
       text: `Selected phrase sk-ant-${'A'.repeat(60)}`,
       url: 'https://example.com/a',
+      ...(frame ? { frameUrl: frame.url } : {}),
       tabId: 4,
       timestamp: Date.now(),
     };
+    const siteReadPolicyRefusal = vi.fn(async () => frame?.refusal ?? null);
     const ctx = {
       managedCloudOwner: null,
       pendingPageContext: null as string | null,
@@ -416,6 +419,9 @@ describe('selected-text Ask in the browser', () => {
         },
         prepareSelectionContext,
         isUserBlockedSite: async () => blocked,
+        // The page-read rules (blocked sites, organization policy, account site, consent) decide.
+        pageReadRefusal: async () => (blocked ? 'You blocked AGI on this site.' : null),
+        siteReadPolicyRefusal,
         PENDING_CHAT_TTL_MS: 60_000,
         canAdmitComposerMessage: () => false,
         pendingAttachmentCount: () => 0,
@@ -434,7 +440,7 @@ describe('selected-text Ask in the browser', () => {
         sendMessage,
       },
     );
-    return { ...api, ctx, input, sendMessage, remove };
+    return { ...api, ctx, input, sendMessage, remove, siteReadPolicyRefusal };
   }
 
   it('attaches redacted selection, preserves the draft and waits for Send even before message admission', async () => {
@@ -464,6 +470,40 @@ describe('selected-text Ask in the browser', () => {
     expect(h.ctx.pendingPageContext).toBeNull();
     expect(h.sendMessage).not.toHaveBeenCalled();
     h.input.remove();
+  });
+
+  it('refuses a selection made inside a frame whose own site the rules keep out', async () => {
+    const h = selectionHarness(undefined, false, 'ask-selection', 'Keep my unsent question', {
+      url: 'https://intranet.blocked.example/report',
+      refusal: 'Your organization does not allow AGI to read intranet.blocked.example.',
+    });
+    try {
+      h.check();
+      await vi.waitFor(() =>
+        expect(h.siteReadPolicyRefusal).toHaveBeenCalledWith(
+          'https://intranet.blocked.example/report',
+        ),
+      );
+      await Promise.resolve();
+      expect(h.ctx.pendingPageContext).toBeNull();
+      expect(h.sendMessage).not.toHaveBeenCalled();
+    } finally {
+      h.input.remove();
+    }
+  });
+
+  it('asks no site rule about a blank or built-in frame, which has no site of its own', async () => {
+    const h = selectionHarness(undefined, false, 'ask-selection', 'Keep my unsent question', {
+      url: 'about:srcdoc',
+      refusal: 'never asked',
+    });
+    try {
+      h.check();
+      await vi.waitFor(() => expect(h.remove).toHaveBeenCalled());
+      expect(h.siteReadPolicyRefusal).not.toHaveBeenCalled();
+    } finally {
+      h.input.remove();
+    }
   });
 
   it.each([

@@ -70,7 +70,10 @@ pnpm exec playwright test e2e/matrix --project=chromium
 `public-typography-source.spec.ts` is a ratchet. It counts literal type sizes
 per public source file against `public-typography-source.baseline.json` and
 fails when a file exceeds its number or falls below it; in the second case
-lower the number, so the improvement cannot be spent again.
+lower the number, so the improvement cannot be spent again. A class a page
+reads by name from a CSS module (`styles.title`) is checked in that module's
+stylesheet, which the spec scans too; a stylesheet that takes rules from
+another file (`@import`, `composes ... from`) counts as a finding.
 
 ## The phone layout check
 

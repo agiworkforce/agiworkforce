@@ -1,4 +1,4 @@
-import { classifyManagedQuotaErrorCode } from '@agiworkforce/types';
+import { classifyManagedQuotaErrorCode, formatUsageResetIn } from '@agiworkforce/types';
 import {
   freeUsageLimitMessage,
   statableRetryAfterSeconds,
@@ -22,6 +22,8 @@ export interface StreamFailure {
   retryable?: boolean;
   retryAfterSeconds?: number;
   requestId?: string;
+  /** When a spent allowance comes back (`error.resets_at`); the notice words it when it renders. */
+  resetsAt?: string;
   /** `error.context_window` of a `context_window_full` refusal, kept so the card survives a reload. */
   contextWindow?: { continue_with_summary: boolean; show_upgrade_cta: boolean };
 }
@@ -32,6 +34,10 @@ export interface StreamFailure {
  * support and no idea when the window reopens, so both are read here rather
  * than at each of the two call sites that ingest the frame.
  */
+function readableTime(raw: unknown): string | undefined {
+  return typeof raw === 'string' && Number.isFinite(Date.parse(raw)) ? raw : undefined;
+}
+
 export function parseStreamFailure(raw: unknown): StreamFailure | undefined {
   if (typeof raw === 'string') {
     return raw ? { message: withoutExternalPurchaseSteering(raw) } : undefined;
@@ -47,12 +53,14 @@ export function parseStreamFailure(raw: unknown): StreamFailure | undefined {
     freeUsageLimitMessage({ code: typeof code === 'string' ? code : null, retryAfterSeconds }) ??
     withoutExternalPurchaseSteering(sent);
   const requestId = frame['requestId'];
+  const resetsAt = readableTime(frame['resetsAt'] ?? frame['resets_at']);
   return {
     message,
     ...(typeof code === 'string' ? { code } : {}),
     ...(typeof retryable === 'boolean' ? { retryable } : {}),
     ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
     ...(typeof requestId === 'string' && requestId ? { requestId } : {}),
+    ...(resetsAt ? { resetsAt } : {}),
   };
 }
 
@@ -67,6 +75,12 @@ export const EMPTY_RESPONSE_FAILURE: StreamFailure = {
   retryable: true,
 };
 
+/**
+ * A sentence that already says when to come back ("Try again in about 11
+ * hours."). It must name a time: the server's "Wait for the reset." says
+ * nothing about when.
+ */
+const SAYS_WHEN = /\b(?:resets?|again in|in about|until)\b[^.]*\d/i;
 const NO_FAILURE_NAMED = "This turn didn't complete. No response was received.";
 const PARTIAL_PREFIX = 'Response may be incomplete';
 
@@ -156,6 +170,14 @@ export function getMessageStreamErrorRetryAfter(
   );
 }
 
+export function getMessageStreamErrorResetsAt(
+  message: MessageStreamErrorLike | undefined | null,
+): string | undefined {
+  const streamError = (message?.metadata as StreamErrorLikeMetadata | undefined)?.streamError;
+  if (!streamError || typeof streamError !== 'object') return undefined;
+  return readableTime((streamError as { resetsAt?: unknown }).resetsAt);
+}
+
 export function getMessageStreamErrorReference(
   message: MessageStreamErrorLike | undefined | null,
 ): string | undefined {
@@ -170,12 +192,16 @@ export function getMessageStreamErrorReference(
  * prefix marks partial text only; a turn that produced nothing gets the
  * gateway's sentence alone.
  *
- * The wait is stated only when the sentence itself names no figure, because
- * the gateway already inlines one whenever a provider supplied it, and the id
- * is appended only when the server logged one.
+ * The wait is stated only when the sentence itself names no figure, because the
+ * gateway already inlines one whenever a provider supplied it. Failing a wait,
+ * a spent allowance's reset time is stated unless the sentence already says
+ * when to come back; it is worded when the notice renders, so a reopened chat
+ * says how long is left rather than how long was.
+ * The id is appended only when the server logged one.
  */
 export function streamFailureNoticeText(
   message: (MessageStreamErrorLike & { content?: string }) | undefined | null,
+  now: number = Date.now(),
 ): string {
   const detail = getMessageStreamErrorMessage(message);
   const hasPartialText = Boolean(message?.content?.trim());
@@ -187,7 +213,13 @@ export function streamFailureNoticeText(
       ? PARTIAL_PREFIX
       : NO_FAILURE_NAMED;
   const wait = statedWait(getMessageStreamErrorRetryAfter(message));
-  const withWait = wait && !/\d/.test(base) ? `${base} Try again in ${wait}.` : base;
+  const reset = wait ? null : formatUsageResetIn(getMessageStreamErrorResetsAt(message), now);
+  const withWait =
+    wait && !/\d/.test(base)
+      ? `${base} Try again in ${wait}.`
+      : reset && !SAYS_WHEN.test(base)
+        ? `${base} ${reset}.`
+        : base;
   const reference = getMessageStreamErrorReference(message);
   return reference ? `${withWait} Reference: ${reference}` : withWait;
 }

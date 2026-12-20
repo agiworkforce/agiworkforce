@@ -11,6 +11,7 @@ import type {
   BackgroundCommandListResponse,
   BackgroundCommandReadResponse,
   CheckpointDiffResponse,
+  CheckpointFileResponse,
   CheckpointListResponse,
   ChildTaskStopParams,
   ChildTaskStopResponse,
@@ -46,8 +47,10 @@ import type {
   HookListResponse,
   HookRemoveParams,
   McpAddParams,
+  McpApprovalRequest,
   McpLoginResponse,
   McpServerListResponse,
+  McpServerScope,
   McpServerToolsResponse,
   PluginInstallParams,
   PluginListResponse,
@@ -62,6 +65,7 @@ import type {
   ThreadArchiveInactiveResponse,
   ThreadCompactResponse,
   ThreadPinParams,
+  ThreadRevertParams,
   ThreadRewindParams,
   ThreadSideQuestionParams,
   ThreadSideQuestionResponse,
@@ -80,6 +84,7 @@ import {
   messageKindForAgentEvent,
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
+import { MCP_APPROVAL_STALE_ERROR_CODE } from '@agiworkforce/local-runtime-contract';
 import { redactTelemetryText } from '../core/telemetry';
 import { trackRuntimeChild } from './runtimeProcessRegistry';
 import { describeCliResolutionFailure, type CliResolution } from '../platform/remoteEnvironment';
@@ -352,14 +357,16 @@ const threadSummarySchema = z.object({
 const threadStartResponseSchema = z.object({ thread: threadSummarySchema });
 // The record is the contract's, so the wire is checked for presence and shape
 // here and read as the generated type rather than described a second time.
-const handoffResponseSchema = z.object({
-  handoff: z.object({ protocolVersion: z.number().int().positive() }).passthrough(),
-});
-const handoffAdmissionSchema = z.object({
-  admission: z
-    .object({ start: z.object({ kind: z.enum(['resume', 'seed']) }).passthrough() })
-    .passthrough(),
-});
+// The host answers thread/handoff with the DeveloperSessionHandoff record itself and
+// thread/handoff/accept with the HandoffAdmission itself (`DeveloperSessionHost::hand_off_thread`,
+// `accept_handoff`); the published CLI 0.0.1 and the tree's 0.0.11 both send them bare, checked
+// 2026-12-13 against ~/.agi/bin/agi and target/debug/agi (CLI-HANDOFF-RESPONSE-SHAPE-01).
+const handoffResponseSchema = z
+  .object({ protocolVersion: z.number().int().positive() })
+  .passthrough();
+const handoffAdmissionSchema = z
+  .object({ start: z.object({ kind: z.enum(['resume', 'seed']) }).passthrough() })
+  .passthrough();
 const threadListResponseSchema = z.object({
   threads: z.array(threadSummarySchema),
   nextCursor: z.string().optional(),
@@ -523,7 +530,18 @@ const checkpointDiffSchema = z.object({
       ),
     }),
   ),
+  outsideFiles: z.array(z.string().max(4_096)).max(10_000).optional(),
 }) satisfies z.ZodType<CheckpointDiffResponse>;
+
+const checkpointFileSchema = z.object({
+  threadId: z.string(),
+  turnId: z.string(),
+  path: z.string().min(1).max(4_096),
+  absolutePath: z.string().min(1).max(8_192),
+  before: z.string().optional(),
+  binary: z.boolean().optional(),
+  tooLarge: z.boolean().optional(),
+}) satisfies z.ZodType<CheckpointFileResponse>;
 
 const threadCheckpointsResponseSchema = z.object({
   checkpoints: z
@@ -921,6 +939,72 @@ const hookListResponseSchema = z.object({
     )
     .max(2_000),
 });
+const lenient = <T extends z.ZodTypeAny>(schema: T) => schema.optional().catch(undefined);
+/**
+ * What the host asks before a project or plugin MCP server may start. The launch details are
+ * read leniently, so a host that adds or drops a field still parses; the identity fields are not.
+ */
+const mcpApprovalRequestSchema = z.object({
+  name: z.string().min(1).max(200),
+  scope: z.enum(['project', 'user', 'plugin']),
+  question: z.string().max(4_000),
+  fingerprint: z.string().min(1).max(512),
+  launch: lenient(
+    z.object({
+      project: z.string().max(4_096).catch(''),
+      program: lenient(z.string().max(4_096)),
+      args: z.array(z.string().max(4_096)).max(256).catch([]),
+      env: z
+        .array(
+          z.object({
+            name: z.string().max(256),
+            value: lenient(z.string().max(4_096)),
+            notPassed: lenient(z.boolean()),
+          }),
+        )
+        .max(256)
+        .catch([]),
+      workingFolder: lenient(z.string().max(4_096)),
+      files: z.array(z.string().max(4_096)).max(256).catch([]),
+      askedAtEveryStart: lenient(z.boolean()),
+      sandbox: lenient(
+        z.enum([
+          'sandboxed',
+          'kept_sandboxed',
+          'unavailable',
+          'opted_out',
+          'turned_off',
+          'no_sandbox',
+        ]),
+      ),
+      network: lenient(z.enum(['internet', 'internet_and_local', 'unconfined'])),
+      url: lenient(z.string().max(4_096)),
+      headerNames: z.array(z.string().max(256)).max(128).catch([]),
+      authorizeUrl: lenient(z.string().max(4_096)),
+      tokenUrl: lenient(z.string().max(4_096)),
+      oauthScope: lenient(z.string().max(1_024)),
+      oauthClientId: lenient(z.string().max(1_024)),
+      oauthRedirectUri: lenient(z.string().max(4_096)),
+      oauthClientSecretSet: lenient(z.boolean()),
+    }),
+  ),
+});
+
+const revertPaths = z.array(z.string().max(4_096)).max(10_000).catch([]);
+const threadRevertResponseSchema = z.object({
+  threadId: z.string().min(1).max(200),
+  turnId: z.string().max(200),
+  preview: z.boolean(),
+  files: z.array(z.string().max(4_096)).max(10_000),
+  writtenFiles: revertPaths.optional().transform((value) => value ?? []),
+  changedDuringFiles: revertPaths.optional().transform((value) => value ?? []),
+  changedSinceFiles: revertPaths.optional().transform((value) => value ?? []),
+  outsideFiles: revertPaths.optional().transform((value) => value ?? []),
+  skippedFiles: revertPaths.optional().transform((value) => value ?? []),
+  messagesRemoved: z.number().int().nonnegative(),
+  recoveryRef: z.string().max(400).optional(),
+});
+
 const mcpServerTestResponseSchema = z.object({
   name: z.string().min(1).max(200),
   connected: z.boolean(),
@@ -1824,13 +1908,13 @@ export class LocalRuntimeClient {
   ): Promise<DeveloperSessionHandoff> {
     const connection = await this.readyConnection();
     const result = await connection.request('thread/handoff', { threadId, toEnvironment });
-    return handoffResponseSchema.parse(result).handoff as DeveloperSessionHandoff;
+    return handoffResponseSchema.parse(result) as unknown as DeveloperSessionHandoff;
   }
 
   async acceptHandoff(handoff: DeveloperSessionHandoff): Promise<HandoffAdmission> {
     const connection = await this.readyConnection();
     const result = await connection.request('thread/handoff/accept', { handoff });
-    return handoffAdmissionSchema.parse(result).admission as HandoffAdmission;
+    return handoffAdmissionSchema.parse(result) as unknown as HandoffAdmission;
   }
 
   async archiveThread(threadId: string): Promise<void> {
@@ -1931,6 +2015,40 @@ export class LocalRuntimeClient {
     );
     if (response.threadId !== threadId || response.turnId !== turnId) {
       throw new Error('The CLI returned a checkpoint for a different turn.');
+    }
+    return response;
+  }
+
+  /**
+   * Restores the files of a turn, and with `restore` its conversation, from the turn checkpoints:
+   * only what this chat's own tools wrote unless `alsoRestore` names more. With `preview` nothing
+   * changes and the answer sorts every file that differs into the groups a person chooses from.
+   */
+  async revertThread(
+    params: ThreadRevertParams,
+  ): Promise<z.infer<typeof threadRevertResponseSchema>> {
+    const connection = await this.readyConnection();
+    return threadRevertResponseSchema.parse(
+      await connection.request(DEVELOPER_SESSION_TABLE.methods.THREAD_REVERT, params),
+    );
+  }
+
+  /** One file a turn changed itself, as it stood before the turn (`checkpoint/file`). */
+  async readTurnCheckpointFile(
+    threadId: string,
+    turnId: string,
+    path: string,
+  ): Promise<CheckpointFileResponse> {
+    const connection = await this.readyConnection();
+    const response = checkpointFileSchema.parse(
+      await connection.request(DEVELOPER_SESSION_TABLE.methods.CHECKPOINT_FILE, {
+        threadId,
+        turnId,
+        path,
+      }),
+    );
+    if (response.threadId !== threadId || response.turnId !== turnId || response.path !== path) {
+      throw new Error('The CLI returned a different file than the one asked for.');
     }
     return response;
   }
@@ -2264,6 +2382,47 @@ export class LocalRuntimeClient {
     return mcpServerListResponseSchema.parse(
       await connection.request('mcp/remove', { name }),
     ) as McpServerListResponse;
+  }
+
+  /** What the host asks before the named project or plugin server may start. */
+  async readMcpApproval(name: string, scope: McpServerScope): Promise<McpApprovalRequest> {
+    const connection = await this.readyConnection();
+    return mcpApprovalRequestSchema.parse(
+      await connection.request('mcp/approval/read', { name, scope }),
+    ) as McpApprovalRequest;
+  }
+
+  /**
+   * Grants the approval the user reviewed, named by its fingerprint. When the server's launch
+   * changed since it was read, the host refuses with the request as it is now, returned as
+   * `stale` so the user reviews the new one; any other failure throws.
+   */
+  async grantMcpApproval(
+    name: string,
+    scope: McpServerScope,
+    fingerprint: string,
+  ): Promise<
+    | { status: 'granted'; servers: McpServerListResponse }
+    | { status: 'stale'; request: McpApprovalRequest }
+  > {
+    const connection = await this.readyConnection();
+    try {
+      const servers = mcpServerListResponseSchema.parse(
+        await connection.request('mcp/approval/grant', { name, scope, fingerprint }),
+      ) as McpServerListResponse;
+      return { status: 'granted', servers };
+    } catch (error) {
+      if (
+        error instanceof LocalRuntimeProtocolError &&
+        error.code === MCP_APPROVAL_STALE_ERROR_CODE
+      ) {
+        return {
+          status: 'stale',
+          request: mcpApprovalRequestSchema.parse(error.data) as McpApprovalRequest,
+        };
+      }
+      throw error;
+    }
   }
 
   async testMcpServer(name: string): Promise<McpServerProbe> {

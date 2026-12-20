@@ -14,9 +14,10 @@ import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { MEDIA_SCREEN_TITLE } from '../screenTitles';
 import { useImageModelChoosable } from './useImageModelChoosable';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { pickerSheetLayout, useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
 
 const IMAGE_MODEL_LABEL = 'Image generation model';
+const IMAGE_MODEL_SHEET_RADIUS = 20;
 const DEFAULT_CHOICE_LABEL = 'Default';
 const NOT_AVAILABLE_VALUE = 'Not available';
 const SWITCH_TO_CLOUD_VALUE = 'Switch to AGI Cloud';
@@ -107,6 +108,8 @@ function ImageModelSheet({
   const colors = useThemeColors();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const presentation = useSheetPresentation();
+  const layout = pickerSheetLayout(presentation, { radius: IMAGE_MODEL_SHEET_RADIUS });
   const setMediaModel = useChatViewStore((s) => s.setMediaModel);
   const followsDefault = selectedId === undefined || !models.includes(selectedId);
 
@@ -122,12 +125,13 @@ function ImageModelSheet({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={presentation.kind === 'form' ? 'fade' : 'slide'}
+      supportedOrientations={layout.supportedOrientations}
       onRequestClose={onClose}
       accessibilityViewIsModal
     >
       <Pressable
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim }}
+        style={{ ...layout.backdrop, backgroundColor: colors.scrim }}
         onPress={onClose}
         accessibilityLabel="Dismiss image models"
         accessibilityRole="button"
@@ -138,12 +142,11 @@ function ImageModelSheet({
           onPress={() => undefined}
           accessible={false}
           style={{
-            ...contentColumn('reading'),
+            ...layout.panel,
+            ...layout.surface,
             backgroundColor: colors.surfaceElevated,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
             paddingTop: 8,
-            paddingBottom: 8 + insets.bottom,
+            paddingBottom: presentation.kind === 'form' ? 8 : 8 + insets.bottom,
           }}
         >
           <Text

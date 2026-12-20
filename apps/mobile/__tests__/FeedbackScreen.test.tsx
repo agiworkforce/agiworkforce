@@ -10,6 +10,25 @@ jest.mock('@/services/api', () => ({
   api: { post: (...args: unknown[]) => mockPost(...args) },
 }));
 
+const mockLaunchImageLibrary = jest.fn();
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: (...args: unknown[]) => mockLaunchImageLibrary(...args),
+}));
+
+jest.mock('expo-image', () => ({ Image: () => null }));
+
+const mockDiscardPickerCopy = jest.fn(async (_uri: string | undefined) => undefined);
+jest.mock('@/src/features/media/pickerCache', () => ({
+  discardPickerCopy: (uri: string | undefined) => mockDiscardPickerCopy(uri),
+}));
+
+jest.mock('expo-device', () => ({ modelName: 'iPhone Air', modelId: 'iPhone18,4' }));
+
+jest.mock('expo', () => ({
+  ...jest.requireActual('expo'),
+  requireOptionalNativeModule: (name: string) => (name === 'ExpoDevice' ? {} : null),
+}));
+
 jest.mock('expo-constants', () => ({
   __esModule: true,
   default: {
@@ -113,6 +132,39 @@ describe('Report App Issue screen', () => {
     expect(router.navigate).toHaveBeenCalledWith('/(app)/settings');
   });
 
+  describe('a problem reported from a Cloud chat', () => {
+    it('returns to that chat without history and refuses any other return path', () => {
+      mockSearchParams = { conversationId: 'chat-7', returnTo: '/(app)/chat/chat-7' };
+      (router.canGoBack as jest.Mock).mockReturnValue(false);
+      const view = render(<FeedbackScreen />);
+      fireEvent.press(screen.getByLabelText('Go back'));
+      expect(router.navigate).toHaveBeenCalledWith('/(app)/chat/chat-7');
+      view.unmount();
+
+      mockSearchParams = { returnTo: 'https://example.com/elsewhere' };
+      render(<FeedbackScreen />);
+      fireEvent.press(screen.getByLabelText('Go back'));
+      expect(router.navigate).toHaveBeenLastCalledWith('/(app)/settings');
+    });
+
+    it('goes back to the chat once the report is sent', async () => {
+      mockSearchParams = { conversationId: 'chat-7', returnTo: '/(app)/chat/chat-7' };
+      (router.canGoBack as jest.Mock).mockReturnValue(true);
+      render(<FeedbackScreen />);
+
+      fireEvent.changeText(screen.getByLabelText('Feedback message'), 'The answer cut off');
+      fireEvent.press(screen.getByLabelText('Send feedback'));
+
+      await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+      const buttons = (Alert.alert as jest.Mock).mock.calls.at(-1)?.[2] as Array<{
+        onPress?: () => void;
+      }>;
+      buttons[0]?.onPress?.();
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+  });
+
   it('sends the build, platform, device class and app mode with the feedback', async () => {
     jest
       .spyOn(Dimensions, 'get')
@@ -120,7 +172,7 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'The list froze');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
     expect(mockPost).toHaveBeenCalledWith('/api/mobile/feedback', {
@@ -133,6 +185,7 @@ describe('Report App Issue screen', () => {
         osVersion: String(Platform.Version),
         deviceClass: 'phone',
         appMode: 'cloud',
+        deviceModel: 'iPhone Air',
       },
     });
   });
@@ -144,7 +197,7 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Split view');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
     const [, body] = mockPost.mock.calls[0] as [string, { client: { deviceClass: string } }];
@@ -154,7 +207,7 @@ describe('Report App Issue screen', () => {
   it('keeps a draft while the person is on the screen and drops it once they leave', () => {
     render(<FeedbackScreen />);
 
-    fireEvent.press(screen.getByLabelText('Bug Report'));
+    fireEvent.press(screen.getByLabelText('Bug'));
     fireEvent.changeText(screen.getByLabelText('Bug description'), 'Half written');
     expect(screen.getByDisplayValue('Half written')).toBeTruthy();
 
@@ -162,7 +215,7 @@ describe('Report App Issue screen', () => {
 
     expect(screen.queryByDisplayValue('Half written')).toBeNull();
     expect(screen.getByLabelText('Feedback message').props.value).toBe('');
-    expect(screen.getByLabelText('General Feedback').props.accessibilityState).toMatchObject({
+    expect(screen.getByLabelText('General feedback').props.accessibilityState).toMatchObject({
       selected: true,
     });
   });
@@ -171,11 +224,11 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Sent once');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
-        'Thank You!',
+        'Thank you',
         'Your feedback has been submitted.',
         expect.any(Array),
       ),
@@ -208,13 +261,129 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Try again later');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith('Submission Failed', expect.any(String)),
+      expect(Alert.alert).toHaveBeenCalledWith('Feedback not sent', expect.any(String)),
     );
     expect(screen.getByDisplayValue('Try again later')).toBeTruthy();
   });
 });
 
 type ImportedReact = typeof import('react');
+
+describe('feedback picture, device model and conversation', () => {
+  const CONVERSATION_ID = '01a26f76-53ca-7000-91e4-dc96a868fb07';
+  const CHOICE = { name: 'Let our team open this conversation' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockFocusEffects.length = 0;
+    mockSearchParams = {};
+    mockPost.mockResolvedValue({ success: true });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('attaches a picked picture as a data URL', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///tmp/shot.png', base64: 'aGVsbG8=', mimeType: 'image/png' }],
+    });
+    render(<FeedbackScreen />);
+
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    expect(await screen.findByLabelText('Remove picture')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'With picture');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockPost.mock.calls[0]?.[1]).toMatchObject({
+      screenshot: { data_url: 'data:image/png;base64,aGVsbG8=' },
+    });
+  });
+
+  it('refuses a picture over the 4 MB the server keeps', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [
+        { uri: 'file:///tmp/big.jpg', base64: 'A'.repeat(6_000_000), mimeType: 'image/jpeg' },
+      ],
+    });
+    render(<FeedbackScreen />);
+
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith('Picture too large', expect.any(String)),
+    );
+    expect(screen.queryByLabelText('Remove picture')).not.toBeOnTheScreen();
+  });
+
+  it('offers no conversation choice when the screen was not opened from a chat', () => {
+    render(<FeedbackScreen />);
+
+    expect(screen.queryByRole('switch', CHOICE)).not.toBeOnTheScreen();
+  });
+
+  it('sends no conversation unless the person turns the choice on', async () => {
+    mockSearchParams = { conversationId: CONVERSATION_ID };
+    render(<FeedbackScreen />);
+
+    expect(screen.getByRole('switch', CHOICE)).not.toBeChecked();
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Left off');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockPost.mock.calls[0]?.[1]).not.toHaveProperty('conversation');
+  });
+
+  it('sends only a reference to the conversation once the person turns the choice on', async () => {
+    mockSearchParams = { conversationId: CONVERSATION_ID };
+    render(<FeedbackScreen />);
+
+    fireEvent(screen.getByRole('switch', CHOICE), 'valueChange', true);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Turned on');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockPost.mock.calls[0]?.[1]).toMatchObject({
+      conversation: { id: CONVERSATION_ID, include: true },
+    });
+  });
+
+  it('offers neither a picture nor the conversation in Local Mode, which sends by email', () => {
+    useChatAppModeStore.setState({ appMode: 'local' });
+    mockSearchParams = { conversationId: CONVERSATION_ID };
+    render(<FeedbackScreen />);
+
+    expect(screen.queryByRole('switch', CHOICE)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Add a screenshot or photo')).not.toBeOnTheScreen();
+  });
+
+  it('deletes the picker copy of a picture once it is sent or removed', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [
+        { uri: 'file:///cache/ImagePicker/a.png', base64: 'aGVsbG8=', mimeType: 'image/png' },
+      ],
+    });
+    render(<FeedbackScreen />);
+
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    fireEvent.press(await screen.findByLabelText('Remove picture'));
+    expect(mockDiscardPickerCopy).toHaveBeenCalledWith('file:///cache/ImagePicker/a.png');
+
+    mockDiscardPickerCopy.mockClear();
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    await screen.findByLabelText('Remove picture');
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Sent with picture');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() =>
+      expect(mockDiscardPickerCopy).toHaveBeenCalledWith('file:///cache/ImagePicker/a.png'),
+    );
+  });
+});

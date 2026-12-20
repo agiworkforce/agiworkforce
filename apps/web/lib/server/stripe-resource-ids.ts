@@ -24,3 +24,25 @@ export function isStripeResourceMissing(error: unknown): boolean {
     (error as { code?: unknown }).code === 'resource_missing'
   );
 }
+
+export interface StripeCustomerReader {
+  retrieve(customerId: string): Promise<{ id: string; deleted?: unknown }>;
+}
+
+/**
+ * Whether a stored customer id no longer names a usable Stripe customer. Stripe answers a
+ * subscription list for a deleted customer with an empty page rather than an error, while
+ * Checkout refuses it, so only reading the customer itself tells a dead link apart. Any other
+ * failure is an outage, not an answer, and is thrown.
+ */
+export async function stripeCustomerIsGone(
+  customers: StripeCustomerReader,
+  customerId: string,
+): Promise<boolean> {
+  try {
+    return (await customers.retrieve(customerId)).deleted === true;
+  } catch (error) {
+    if (isStripeResourceMissing(error)) return true;
+    throw error;
+  }
+}
