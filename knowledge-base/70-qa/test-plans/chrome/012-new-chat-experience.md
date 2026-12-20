@@ -97,7 +97,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Side panel (first open) > notice above the message box > Next > Let's go (labels found in the code)
 - **Needs:** a fresh install or cleared AGI onboarding state
 - **Steps:**
-  1. Use a fresh install or a profile where AGI onboarding has not finished. On install, a "AGI in Chrome" welcome tab opens.
-  2. Open the AGI side panel. A notice titled "Getting started with AGI" appears above the message box, reading "AGI reads a page only when you attach it or ask it to act there."
+  1. Use a fresh install or a profile where AGI onboarding has not finished. Installing opens no tab.
+  2. Open the AGI side panel. A "Before you start" note lists how AGI handles data; "Read the details" opens the privacy settings. Click "Got it". A notice titled "Getting started with AGI" appears above the message box, reading "AGI reads a page only when you attach it or ask it to act there."
   3. Click "Next". The notice shows the keyboard shortcut text (or a message to set shortcuts).
   4. Click "Let's go" and look: the notice closes and the side panel is ready for a first chat.

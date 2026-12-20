@@ -131,7 +131,7 @@ describe('a submit that may be a purchase', () => {
 
   it('leaves an ordinary form submit as one confirmation, not a purchase', () => {
     const requirement = submit('https://qa-fixtures.example.com/form-simple.html', 'Send order');
-    expect(requirement).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(requirement).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
   });
 });
 

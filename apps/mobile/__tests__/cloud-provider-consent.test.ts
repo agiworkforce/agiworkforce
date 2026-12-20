@@ -28,6 +28,7 @@ jest.mock('@/lib/safeOpenURL', () => ({
 
 import { Alert, AppState, Platform, type AlertButton, type AppStateStatus } from 'react-native';
 import { getProviderOfferings, providerLabels } from '@agiworkforce/types';
+import { isChineseHqProvider } from '@agiworkforce/compliance';
 import { PROVIDERS } from '@/lib/models';
 import { mmkvDisclosureLedger } from '@/services/complianceLedger';
 import {
@@ -48,6 +49,8 @@ import {
   hasCurrentCloudProviderConsent,
   readCloudProviderConsent,
   recordCloudProviderConsent,
+  setChineseHqProviderConsent,
+  withdrawCloudProviderConsent,
 } from '@/services/providerConsent';
 import {
   __resetCloudAccountSessionForTests,
@@ -89,9 +92,10 @@ beforeEach(() => {
 });
 
 describe('Cloud AI provider consent', () => {
-  it('names every provider the catalog can route Cloud content to', () => {
+  it('names every provider the catalog can route Cloud content to, China-headquartered ones only once turned on', () => {
     const expected = new Set<string>(PROVIDERS.map((provider) => provider.id));
     for (const offering of Object.values(getProviderOfferings())) expected.add(offering.provider);
+    for (const id of [...expected]) if (isChineseHqProvider(id)) expected.delete(id);
 
     const providers = cloudAiProviders();
     expect(providers.map((provider) => provider.id).sort()).toEqual([...expected].sort());
@@ -101,6 +105,27 @@ describe('Cloud AI provider consent', () => {
         providerLabels[provider.id as keyof typeof providerLabels] ?? provider.id,
       );
     }
+  });
+
+  it('lists a China-headquartered provider after its own opt-in without asking for the rest again', async () => {
+    expect(cloudAiProviders().some((provider) => provider.id === 'deepseek')).toBe(false);
+    const pending = ensureCloudProviderConsent();
+    expect(alertSpy.mock.calls[0]![1]).not.toContain('DeepSeek');
+    pressAlertButton(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
+    await expect(pending).resolves.toBe(true);
+
+    setChineseHqProviderConsent('deepseek', true);
+    expect(cloudAiProviders().some((provider) => provider.id === 'deepseek')).toBe(true);
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
+  });
+
+  it('marks Allow as the preferred answer', () => {
+    void ensureCloudProviderConsent();
+    const buttons = alertSpy.mock.calls[0]![2] as AlertButton[];
+    expect(buttons.find((button) => button.text === CLOUD_PROVIDER_CONSENT_ALLOW_LABEL)).toEqual(
+      expect.objectContaining({ isPreferred: true }),
+    );
+    pressAlertButton(CLOUD_PROVIDER_CONSENT_DECLINE_LABEL);
   });
 
   it('blocks the Cloud send gate until consent exists', () => {
@@ -421,6 +446,28 @@ describe('the permission belongs to the account that gave it', () => {
     expect(readCloudProviderConsent()?.ownerId).toBe('person-a');
     expect(hasCurrentCloudProviderConsent()).toBe(true);
     expect(hasCloudProviderConsentForCurrentAccount()).toBe(true);
+  });
+
+  it('keeps each account answer on this phone, so a returning account is not asked again', () => {
+    expect(recordCloudProviderConsent()).toBe(true);
+    activateCloudAccount('person-b');
+    expect(hasCurrentCloudProviderConsent()).toBe(false);
+    expect(recordCloudProviderConsent()).toBe(true);
+
+    activateCloudAccount('person-a');
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
+    expect(readCloudProviderConsent()?.ownerId).toBe('person-a');
+  });
+
+  it('withdraws only the signed-in account answer', () => {
+    recordCloudProviderConsent();
+    activateCloudAccount('person-b');
+    recordCloudProviderConsent();
+
+    withdrawCloudProviderConsent();
+    expect(hasCurrentCloudProviderConsent()).toBe(false);
+    activateCloudAccount('person-a');
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
   });
 
   it('is not current for another account on the same phone', () => {

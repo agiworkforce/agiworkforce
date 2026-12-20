@@ -146,6 +146,7 @@ function StoredPlotImage({
             source={source}
             style={StyleSheet.absoluteFill}
             contentFit="contain"
+            cachePolicy="memory"
             transition={200}
             accessible={false}
             onLoad={(event) => {

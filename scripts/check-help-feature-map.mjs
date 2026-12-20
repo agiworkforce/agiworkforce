@@ -50,11 +50,8 @@ export const FREE_LAUNCH_FEATURES = Object.freeze([
 // A Free launch feature no article explains yet, with why. A feature leaves the
 // set in the change that documents it; the ceiling keeps the set from growing
 // without that being a visible edit here.
-export const UNDOCUMENTED_FREE_CEILING = 1;
-export const UNDOCUMENTED_FREE_FEATURES = Object.freeze({
-  'F085-02':
-    'no article explains personalization (custom instructions and reply style); custom-instructions.md covers the CLI and VS Code instruction files only',
-});
+export const UNDOCUMENTED_FREE_CEILING = 0;
+export const UNDOCUMENTED_FREE_FEATURES = Object.freeze({});
 
 // An article that explains no catalog feature, so it names none. Each entry says
 // why; an article that names ids may not be listed, and the list may not name a

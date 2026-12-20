@@ -4,6 +4,7 @@ import { canUseBillingPlanCapability } from '@agiworkforce/types';
 import { useAuthStore } from '@/src/features/auth/store';
 import { useTierStore } from '@/src/features/billing/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
 import { hasAcknowledgedContinuityOnboarding } from './continuity-onboarding';
 
 const CONTINUITY_ROUTE = '/(app)/continuity' as const;
@@ -20,19 +21,27 @@ export function ContinuityOnboardingGate() {
   );
   const presentedOwnersRef = useRef(new Set<string>());
 
-  useEffect(() => {
-    if (appMode !== 'cloud' || !isClerkSignedIn || !clerkUserId) return;
-    if (!planIncludesWork) return;
-    if (pathname === '/continuity') return;
-    if (presentedOwnersRef.current.has(clerkUserId)) return;
-    if (hasAcknowledgedContinuityOnboarding(clerkUserId)) return;
+  const onContinuity = pathname === '/continuity';
+  const eligibleOwner =
+    appMode === 'cloud' && isClerkSignedIn && planIncludesWork && clerkUserId ? clerkUserId : null;
+  // The offer keeps its turn while its screen is open, so nothing queued
+  // stacks on it, and gives the turn back once it was shown or answered.
+  const wantsTurn =
+    eligibleOwner !== null &&
+    !hasAcknowledgedContinuityOnboarding(eligibleOwner) &&
+    (onContinuity || !presentedOwnersRef.current.has(eligibleOwner));
+  const hasTurn = usePromptTurn('continuity-intro', wantsTurn);
 
-    presentedOwnersRef.current.add(clerkUserId);
+  useEffect(() => {
+    if (!hasTurn || !eligibleOwner || onContinuity) return;
+    if (presentedOwnersRef.current.has(eligibleOwner)) return;
+
+    presentedOwnersRef.current.add(eligibleOwner);
     router.push({
       pathname: CONTINUITY_ROUTE as never,
       params: { source: 'first-cloud' },
     });
-  }, [appMode, clerkUserId, isClerkSignedIn, pathname, planIncludesWork, router]);
+  }, [eligibleOwner, hasTurn, onContinuity, router]);
 
   return null;
 }

@@ -88,6 +88,13 @@ jest.mock('../services/authSession', () => ({
   getCurrentUserId: jest.fn(async () => null),
 }));
 
+const mockConfirmDiagnostics = jest.fn(() => Promise.resolve(true));
+const mockShareDiagnostics = jest.fn(() => Promise.resolve('3 events, 1 error'));
+jest.mock('../src/features/settings/diagnostics', () => ({
+  confirmMobileDiagnosticsShare: () => mockConfirmDiagnostics(),
+  shareMobileDiagnostics: () => mockShareDiagnostics(),
+}));
+
 jest.mock('../src/features/auth/services/ageGate', () => ({
   ...jest.requireActual('../src/features/auth/services/ageGate'),
   ageGateStatus: () => mockAgeStatus,
@@ -334,11 +341,13 @@ describe('Settings home search', () => {
     ['delete account', 'Data controls. Assistant'],
     ['age', 'Age. Account'],
     ['permissions', 'Permissions. Device'],
-    ['safety', 'Safety & Security. Device'],
-    ['accent', 'Accent Color. Device'],
+    ['safety', 'Safety & security. Device'],
+    ['sensitive', 'Safety & security. Device'],
+    ['app lock', 'Safety & security. Device'],
+    ['accent', 'Accent color. Device'],
     ['quick access', 'Quick Access. Device'],
     ['help center', 'Help Center. Support'],
-    ['export diagnostics', 'Export Diagnostics. Support'],
+    ['export diagnostics', 'Export diagnostics. Support'],
   ])('finds the page for "%s"', (query, label) => {
     const screen = render(<SettingsTabScreen />);
 
@@ -399,7 +408,7 @@ describe('Settings home search', () => {
     search(screen, 'security');
 
     expect(screen.getAllByLabelText(/^Security and login\./)).toHaveLength(1);
-    expect(screen.getAllByLabelText(/^Safety & Security\./)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^Safety & security\./)).toHaveLength(1);
   });
 
   it('never offers Log Out as a search result', () => {
@@ -609,5 +618,35 @@ describe('Settings home on a tablet', () => {
       alignSelf: 'center',
       paddingHorizontal: 16,
     });
+  });
+
+  it('claims no export once the share sheet closes, because a cancelled share looks the same', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const screen = render(<SettingsTabScreen />);
+
+    fireEvent.press(screen.getByLabelText('Export diagnostics'));
+
+    await waitFor(() => expect(mockShareDiagnostics).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(alert).not.toHaveBeenCalledWith('Diagnostics exported', expect.anything());
+    alert.mockRestore();
+  });
+
+  it('still says when the diagnostics bundle could not be prepared', async () => {
+    mockShareDiagnostics.mockRejectedValueOnce(new Error('disk full'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const screen = render(<SettingsTabScreen />);
+
+    fireEvent.press(screen.getByLabelText('Export diagnostics'));
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        'Diagnostics export failed',
+        'Could not prepare the diagnostics bundle. Try again.',
+      ),
+    );
+    alert.mockRestore();
   });
 });

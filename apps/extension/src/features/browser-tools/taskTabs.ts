@@ -155,6 +155,8 @@ export interface TaskTabContext {
   readonly commitTransition: (token: symbol, url: string) => void;
   readonly abortTransition: (token: symbol) => void;
   readonly transitionFailed: () => void;
+  /** Puts a tab the task opened into the task's tab group, without bringing it forward. */
+  readonly groupCreatedTab?: (tabId: number) => Promise<void>;
 }
 
 class TaskTabUnavailableError extends Error {
@@ -461,11 +463,8 @@ export class TaskTabs {
         const returning = await this.readDocument(returnTabId);
         returnUrl = returning.url;
         returnDocumentId = returning.documentId;
-      } else if (
-        args['returnToTabId'] !== undefined &&
-        (args['returnToTabId'] !== sourceTabId || !source.active)
-      )
-        throw new Error('Closing an inactive tab may only retain the active current task tab.');
+      } else if (args['returnToTabId'] !== undefined && args['returnToTabId'] !== sourceTabId)
+        throw new Error('Closing another task tab may only keep the current task tab.');
     }
     const plan = Object.freeze({
       action,
@@ -483,6 +482,11 @@ export class TaskTabs {
     return plan;
   }
 
+  /**
+   * Makes `tabId` the tab the task works in. Tasks run in the background: the tab is driven through
+   * the debugger whether or not it is in front, so this never brings it forward or focuses its
+   * window, and the tab the person is looking at stays in front.
+   */
   private async activate(
     tabId: number,
     url: string,
@@ -494,12 +498,10 @@ export class TaskTabs {
     await this.assertCurrent();
     const token = this.context.beginTransition(tabId);
     try {
-      await chrome.tabs.update(tabId, { active: true });
       await this.assertCurrent();
       const current = await this.readDocument(tabId);
       if (current.url !== url || current.documentId !== target.documentId)
         throw new Error('The approved task tab changed during activation.');
-      if (!current.active) throw new Error('Chrome did not activate the approved task tab.');
       this.context.commitTransition(token, url);
       await this.assertCurrent();
     } catch (error) {
@@ -593,6 +595,7 @@ export class TaskTabs {
         throw new Error('Chrome did not return a verified new task tab.');
       affectedTabId = created.id;
       this.owned.set(created.id, true);
+      await this.context.groupCreatedTab?.(created.id).catch(() => undefined);
       await this.assertCurrent();
       await this.waitForCreatedTab(created.id, plan.targetUrl);
       const target = await this.readDocument(created.id);

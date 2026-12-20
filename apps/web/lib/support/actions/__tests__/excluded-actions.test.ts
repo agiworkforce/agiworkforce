@@ -28,7 +28,12 @@ vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
   getUserCustomConnectorSummaries: vi.fn(async () => []),
 }));
 
-import { EXCLUDED_SUPPORT_ACTION_IDS, EXCLUDED_SUPPORT_ACTIONS } from '../excluded';
+import { CONVERSATION_ACTION_IDS } from '../conversation-actions';
+import {
+  EXCLUDED_SUPPORT_ACTION_IDS,
+  EXCLUDED_SUPPORT_ACTIONS,
+  isExcludedSupportAction,
+} from '../excluded';
 import { SUPPORT_ACTIONS } from '../registry';
 import { listAvailableSupportActions, proposeSupportAction } from '../service';
 import { SUPPORT_ACTION_IDS } from '../types';
@@ -39,15 +44,9 @@ describe('support actions, the exclusion list', () => {
     mocks.db = createFakeNeonDb();
   });
 
-  it('names the five destructive operations the brief forbids', () => {
+  it('names the operations the assistant never performs (D-2026-12-13-06)', () => {
     expect([...EXCLUDED_SUPPORT_ACTION_IDS].sort()).toEqual(
-      [
-        'cancel_subscription',
-        'change_plan',
-        'delete_account',
-        'remove_member',
-        'transfer_ownership',
-      ].sort(),
+      ['change_plan', 'delete_account', 'remove_member', 'transfer_ownership'].sort(),
     );
   });
 
@@ -108,6 +107,24 @@ describe('support actions, the exclusion list', () => {
       );
     },
   );
+
+  it('offers cancel, resume and refund only inside a conversation, never as standalone actions', async () => {
+    for (const id of CONVERSATION_ACTION_IDS) {
+      expect(isExcludedSupportAction(id)).toBe(false);
+      expect(Object.keys(SUPPORT_ACTIONS)).not.toContain(id);
+      await expect(
+        proposeSupportAction({
+          db: mocks.db!.adapter,
+          userId: 'user_a',
+          actionId: id,
+          params: {},
+          surface: 'web',
+          conversationRef: null,
+        }),
+      ).rejects.toMatchObject({ code: 'SUPPORT_ACTION_UNAVAILABLE' });
+    }
+    expect(mocks.db!.proposals).toHaveLength(0);
+  });
 
   it('refuses an id that is in neither list', async () => {
     await expect(

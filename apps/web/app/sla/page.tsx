@@ -70,7 +70,8 @@ const INDIVIDUAL_PLAN_LABELS = new Intl.ListFormat('en', {
 const RESPONSE: readonly LedgerRow[] = [
   {
     label: INDIVIDUAL_PLAN_LABELS,
-    value: 'Help centre and email · no response-time commitment',
+    value:
+      'Help centre and the support assistant at any time, and a person on request · target first response within 24 to 48 business hours (Monday to Friday, Central Time); the support messenger shows the target for your case when you ask for a person',
   },
   {
     label: 'Team',
@@ -101,12 +102,12 @@ const NOT_YET: readonly LedgerRow[] = [
   {
     label: 'Support routing is manual',
     value:
-      'Support requests arrive in a single email queue and are triaged by hand against the commitment above. There is no automated, plan-derived routing system.',
+      'A request for a person opens a case in one support queue. Its priority comes from your plan or contracted support tier, and its response deadline from that priority and the business calendar (Monday to Friday, Central Time, excluding listed holidays). A person assigns and answers each case; there is no automated assignment.',
   },
   {
-    label: 'First response is not measured yet',
+    label: 'First response is measured internally, not published',
     value:
-      'Tickets and their replies are stored in public.support_tickets and public.support_ticket_replies, so the elapsed time to a first staff reply is recorded per ticket. Nothing computes attainment from it and nothing on /status reports it, so treat the response commitment above as a policy we hold ourselves to, not as a number you can read back.',
+      'Each case records when its first reply was due and when it was sent, and the support team sees attainment against those deadlines. Nothing on /status reports it yet, so treat the response commitment above as a policy we hold ourselves to, not as a number you can read back.',
   },
   {
     label: 'No 24/7 coverage',

@@ -10,10 +10,9 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import {
-  InvalidTicketTransitionError,
   TicketClosedError,
   TicketNotFoundError,
-  moveTicket,
+  closeTicket,
   readTicket,
   replyToTicket,
 } from '@/lib/support/tickets/service';
@@ -35,9 +34,6 @@ function translate(error: unknown): never {
     throw createError.validation(
       'This ticket is closed. Raise a new one and reference this ticket in it.',
     );
-  }
-  if (error instanceof InvalidTicketTransitionError) {
-    throw createError.validation(error.message);
   }
   throw error;
 }
@@ -86,7 +82,7 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
       return NextResponse.json(thread, { headers: { 'cache-control': 'no-store' } });
     }
 
-    const ticket: SupportTicket = await moveTicket({ ticketId, userId, to: parsed.data.status });
+    const ticket: SupportTicket = await closeTicket(ticketId, userId);
     return NextResponse.json({ ticket }, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     translate(error);

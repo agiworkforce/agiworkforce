@@ -113,6 +113,10 @@ function voiceAuthority() {
 }
 
 jest.mock('react-native', () => ({ NativeModules: { WebRTCModule: {} } }));
+const mockRecognizer = { guaranteed: true };
+jest.mock('@/src/features/voice/services/voiceInput', () => ({
+  onDeviceRecognizerGuaranteed: () => mockRecognizer.guaranteed,
+}));
 
 const mockEnsureCloudSendConsent = jest.fn();
 jest.mock('@/services/llmGate', () => {
@@ -143,6 +147,7 @@ import {
   LIVE_VOICE_LOCAL_MODE_REASON,
   LIVE_VOICE_MESSAGE,
   LIVE_VOICE_SIGNIN_REASON,
+  VOICE_NEEDS_CLOUD_MESSAGE,
   liveVoiceModeUnavailableReason,
   liveVoiceUnavailableReason,
 } from '@/src/features/voice/services/liveVoiceAvailability';
@@ -535,6 +540,30 @@ describe('LiveVoiceSession', () => {
     expect(mockState.peer.channel.sent.at(-1)).toMatchObject({ type: 'session.input_audio.mute' });
   });
 
+  it('asks the server for the chosen speaking pace, and leaves it out when none is chosen', async () => {
+    await LiveVoiceSession.start({
+      authority: voiceAuthority(),
+      voice: null,
+      conversationId: 'conv_1',
+      language: null,
+      pace: 1.25,
+      callbacks: callbacks(),
+    });
+    const [, paced] = mockApiFetch.mock.calls[0] as [string, { body: string }];
+    expect(JSON.parse(paced.body)).toMatchObject({ pace: 1.25, surface: 'mobile' });
+
+    mockApiFetch.mockClear();
+    await LiveVoiceSession.start({
+      authority: voiceAuthority(),
+      voice: null,
+      conversationId: 'conv_1',
+      language: null,
+      callbacks: callbacks(),
+    });
+    const [, unpaced] = mockApiFetch.mock.calls[0] as [string, { body: string }];
+    expect(JSON.parse(unpaced.body)).not.toHaveProperty('pace');
+  });
+
   it('mutes the microphone before it reaches the peer when muted while acquiring', async () => {
     let enabledWhenAdded: boolean | null = null;
     mockState.peer.addTrack = (track: unknown) => {
@@ -652,6 +681,51 @@ describe('LiveVoiceSession', () => {
     expect(mockState.tracks[0]?.stop).toHaveBeenCalled();
   });
 
+  it('words a Free program refusal itself and never repeats the server sentence that sells an upgrade', async () => {
+    const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
+    mockApiFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: {
+          message:
+            "Free cloud usage has reached today's shared limit and is paused until Dec 14, 2026, 00:00 UTC. Upgrade to keep going.",
+          code: 'free_trial_token_budget_reached',
+          free_reason: 'public_budget_exhausted',
+          resets_at: resetsAt,
+        },
+      }),
+    });
+
+    const refused = await startSession().catch((error: unknown) => error);
+
+    expect(refused).toMatchObject({ code: 'free_trial_token_budget_reached' });
+    const message = (refused as Error).message;
+    expect(message).toMatch(/^Free Cloud usage is used up for everyone for now/);
+    expect(message).toMatch(/Try again in about 3 hours\./);
+    expect(message).not.toMatch(/upgrade/i);
+  });
+
+  it('drops the purchase from a plan limit the server words with an upgrade', async () => {
+    mockApiFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: {
+          message:
+            'Your plan’s monthly voice allowance is used up. Wait for the next month or upgrade for more voice minutes.',
+          code: 'voice_minutes_monthly_limit_reached',
+        },
+      }),
+    });
+
+    const refused = await startSession().catch((error: unknown) => error);
+
+    expect(refused).toMatchObject({ code: 'voice_minutes_monthly_limit_reached' });
+    expect((refused as Error).message).toMatch(/voice allowance is used up/);
+    expect((refused as Error).message).not.toMatch(/upgrade/i);
+  });
+
   it('refuses to start when the native WebRTC module is missing', async () => {
     const nativeModules = jest.requireMock('react-native').NativeModules as Record<string, unknown>;
     const saved = nativeModules['WebRTCModule'];
@@ -680,6 +754,30 @@ describe('LiveVoiceSession', () => {
       LIVE_VOICE_SIGNIN_REASON,
     );
     expect(liveVoiceModeUnavailableReason({ executionMode: 'cloud', signedIn: true })).toBeNull();
+  });
+
+  describe('on a device with no on-device recognizer to fall back to', () => {
+    beforeEach(() => {
+      mockRecognizer.guaranteed = false;
+    });
+    afterEach(() => {
+      mockRecognizer.guaranteed = true;
+    });
+
+    it('says what would make voice work instead of promising turn-based voice', () => {
+      expect(liveVoiceModeUnavailableReason({ executionMode: 'local', signedIn: true })).toBe(
+        VOICE_NEEDS_CLOUD_MESSAGE.localMode,
+      );
+      expect(liveVoiceModeUnavailableReason({ executionMode: 'cloud', signedIn: false })).toBe(
+        VOICE_NEEDS_CLOUD_MESSAGE.signIn,
+      );
+      expect(liveVoiceUnavailableReason('http://localhost:3000')).toBe(
+        VOICE_NEEDS_CLOUD_MESSAGE.insecureServer,
+      );
+      for (const message of Object.values(VOICE_NEEDS_CLOUD_MESSAGE)) {
+        expect(message).not.toMatch(/turn based/);
+      }
+    });
   });
 
   it('reports the billed seconds to the close route', async () => {

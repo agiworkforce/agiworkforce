@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockReplace = jest.fn();
@@ -196,6 +197,7 @@ import ProjectDetailScreen from '@/app/(app)/projects/[id]';
 import { DrawerButton } from '@/src/shared/components/DrawerButton';
 import '@/src/i18n';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 describe('Mobile project-detail screen snapshots (round-17)', () => {
   beforeEach(() => {
@@ -218,6 +220,55 @@ describe('Mobile project-detail screen snapshots (round-17)', () => {
     await waitFor(() => getByTestId('project-detail-scroll'));
     expect(getByTestId('project-detail-local-fallback')).toBeTruthy();
     expect(toJSON()).toMatchSnapshot();
+  });
+
+  it('holds the header, tab bar, chats and notices to the reading column the Projects list uses', async () => {
+    const screen = render(<ProjectDetailScreen />);
+    await waitFor(() => screen.getByTestId('project-detail-scroll'));
+    const column = contentColumn('reading');
+
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('project-detail-header-scroll').props.contentContainerStyle,
+      ),
+    ).toMatchObject(column);
+    expect(
+      StyleSheet.flatten(screen.getByTestId('project-detail-tab-column').props.style),
+    ).toMatchObject(column);
+    const newChat = screen.getByLabelText('New chat in this project');
+    let parent = newChat.parent;
+    while (parent && StyleSheet.flatten(parent.props.style)?.maxWidth === undefined) {
+      parent = parent.parent;
+    }
+    expect(StyleSheet.flatten(parent?.props.style)).toMatchObject(column);
+
+    const fallback = StyleSheet.flatten(
+      screen.getByTestId('project-detail-local-fallback').props.style,
+    );
+    expect(fallback.margin).toBe(16);
+    expect(fallback.width).toBeUndefined();
+  });
+
+  it('gives the back button and every project tab a 44 pt target', async () => {
+    const screen = render(<ProjectDetailScreen />);
+    await waitFor(() => screen.getByTestId('project-detail-scroll'));
+
+    const back = StyleSheet.flatten(screen.getByLabelText('Go back').props.style);
+    expect(back).toMatchObject({ width: 44, height: 44 });
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(StyleSheet.flatten(tab.props.style).minHeight).toBe(44);
+    }
+  });
+
+  it('keeps the scope notice card margined inside the column rather than widened past it', () => {
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    const screen = render(<ProjectDetailScreen />);
+
+    const card = screen.getByTestId('project-detail-scope-notice');
+    expect(StyleSheet.flatten(card.props.style).width).toBeUndefined();
+    let host = card.parent;
+    while (host && typeof host.type !== 'string') host = host.parent;
+    expect(StyleSheet.flatten(host?.props.style)).toMatchObject(contentColumn('reading'));
   });
 
   it('requires an explicit switch before opening a Local project from Cloud mode', async () => {
@@ -328,26 +379,15 @@ describe('Mobile project-detail screen snapshots (round-17)', () => {
       mockSidebarCollapsed = false;
     });
 
-    it.each([402, 820])('keeps the menu button at %ipt, where the drawer overlays', (width) => {
-      mockLayoutWidth = width;
-      const { getByRole } = render(<ProjectDetailScreen />);
-      expect(getByRole('button', { name: 'Open navigation drawer' })).toBeTruthy();
-    });
-
-    it.each([1032, 1376])('offers no menu button that would do nothing at %ipt', (width) => {
-      mockLayoutWidth = width;
-      const { getByRole, queryByRole, UNSAFE_queryByType } = render(<ProjectDetailScreen />);
-      expect(queryByRole('button', { name: /Open navigation drawer/ })).toBeNull();
-      // Not even an empty slot: it would only take width from the title.
-      expect(UNSAFE_queryByType(DrawerButton)).toBeNull();
-      expect(getByRole('button', { name: 'Go back' })).toBeTruthy();
-    });
-
-    it('offers Show sidebar at 1376pt once the user has hidden the sidebar', () => {
-      mockLayoutWidth = 1376;
-      mockSidebarCollapsed = true;
-      const { getByRole } = render(<ProjectDetailScreen />);
-      expect(getByRole('button', { name: 'Show sidebar' })).toBeTruthy();
-    });
+    it.each([402, 820, 1032, 1376])(
+      'offers only Go back on the pushed project page at %ipt',
+      (width) => {
+        mockLayoutWidth = width;
+        const { getByRole, queryByRole, UNSAFE_queryByType } = render(<ProjectDetailScreen />);
+        expect(queryByRole('button', { name: /Open navigation drawer|Show sidebar/ })).toBeNull();
+        expect(UNSAFE_queryByType(DrawerButton)).toBeNull();
+        expect(getByRole('button', { name: 'Go back' })).toBeTruthy();
+      },
+    );
   });
 });
