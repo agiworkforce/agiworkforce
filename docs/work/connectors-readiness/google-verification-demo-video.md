@@ -26,6 +26,27 @@ The founder also asked the same day for every bug found while recording to be fi
 a new recording; the link that goes to Google is the one for the recording made on the fixed
 build, so nothing has been pasted into Data Access yet.
 
+**Second recording, not made yet (state on 2026-12-19).** It is made on the build that carries
+the fixes found while recording: reasoning effort on (the account default, set in Settings,
+General), a question about the person's own mail, calendar or files running no web search, and
+Send on the email card moving the saved draft to Sent instead of leaving a copy in Drafts. Setup
+that was checked and is ready to reuse:
+
+- The first recording's tools and edit list are the starting point: `make_edit.py` and `edit.json`
+  beside the video, 53 beats over six raw screen recordings.
+- Capture: set the in-app browser tab to a 1440 by 900 page size and record the screen region
+  `720,44,1440,940` (points, on the 2560 by 1440 display), which is the address bar plus the page.
+  The page size is cleared when a turn ends, so set it again before each recording. System
+  notification banners appear to the right of that region and stay out of the picture; check each
+  raw recording for anything else that drifted in.
+- Before recording, disconnect the four Google connectors in the app so each connect shows the
+  full consent screen.
+- The first recording left its own items in the Google account (a "Budget review" event on
+  2026-12-20 at 3 pm, an "AGI demo summary" document, test drafts). Ask for a different event time
+  and document name so the Google tabs show one new item, and open Gmail, Drive and Calendar by
+  searching for the sample item's exact name, never on a folder view.
+- Nothing is pasted into Data Access until the founder has watched the new video.
+
 ## What Google checks
 
 Read on 2026-12-19 from Google's own pages
