@@ -56,6 +56,7 @@
     "structureConventions": "pnpm check:structure-conventions",
     "mobileHygiene": "pnpm check:mobile-hygiene",
     "envContract": "pnpm check:env-contract",
+    "envGatedTests": "pnpm check:env-gated-tests",
     "noHexMobile": "pnpm check:no-hex-mobile",
     "serviceLayer": "pnpm check:service-layer",
     "laneOwnership": "pnpm check:lane-ownership",
