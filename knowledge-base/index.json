@@ -7718,7 +7718,7 @@
    "type": "feature",
    "title": "Calendar (search, free/busy, create, edit, invitations)",
    "path": "20-features/056-concrete-integration-families/F056-02-calendar-search-free-busy-create-edit-invitations.md",
-   "words": 2715,
+   "words": 2966,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7728,7 +7728,7 @@
    "type": "feature",
    "title": "Contacts lookup",
    "path": "20-features/056-concrete-integration-families/F056-03-contacts-lookup.md",
-   "words": 2151,
+   "words": 2219,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7808,7 +7808,7 @@
    "type": "feature",
    "title": "Consumer services not built yet",
    "path": "20-features/056-concrete-integration-families/F056-11-consumer-services-not-built-yet.md",
-   "words": 2865,
+   "words": 2921,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7908,7 +7908,7 @@
    "type": "feature",
    "title": "Connected services: calendar and messages",
    "path": "20-features/057-tool-catalog-and-invocation-experience/F057-09-connected-services-calendar-and-messages.md",
-   "words": 2742,
+   "words": 2841,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12178,7 +12178,7 @@
    "type": "feature",
    "title": "Office and PDF file generation",
    "path": "20-features/096-artifact-and-generated-application-components/F096-04-office-and-pdf-file-generation.md",
-   "words": 3290,
+   "words": 3348,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Connectors, plugins, skills and MCP",
    "path": "40-systems/connectors-plugins-and-skills.md",
-   "words": 5492,
+   "words": 5490,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20248,7 +20248,7 @@
    "type": "gap-list",
    "title": "Gaps: Concrete integration families",
    "path": "80-gaps/by-area/056-concrete-integration-families.md",
-   "words": 6532,
+   "words": 6611,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20258,7 +20258,7 @@
    "type": "gap-list",
    "title": "Gaps: Tool catalog and invocation experience",
    "path": "80-gaps/by-area/057-tool-catalog-and-invocation-experience.md",
-   "words": 4473,
+   "words": 4509,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20848,7 +20848,7 @@
    "type": "meta",
    "title": "Review of the knowledge base",
    "path": "90-meta/review.md",
-   "words": 10274,
+   "words": 10330,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
