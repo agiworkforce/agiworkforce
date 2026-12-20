@@ -5,6 +5,7 @@ import {
   partitionToolsByGrantedScopes,
   reconnectableScopesForGrant,
   scopesToRequestForConnectorTool,
+  withheldToolAvailability,
   withheldToolsDescription,
 } from '../tool-scope-requirements';
 
@@ -122,5 +123,38 @@ describe('connector tools a grant can run', () => {
         'Not available here, because this app does not ask Gmail for the permission they need: trash_thread. If the user asks for one, say so plainly. ' +
         'Available after the user reconnects Gmail with an added permission: create_draft. Call this tool when the user asks for one; it shows them a button to reconnect.',
     );
+  });
+});
+
+describe('withheld tool availability for the settings page', () => {
+  // WEB-CONNECTOR-PAGE-LISTS-WITHHELD-TOOLS-01
+  it('marks every Gmail tool a readonly and compose grant cannot run as not requested', () => {
+    const availability = withheldToolAvailability(
+      'gmail',
+      GMAIL_SERVER_TOOLS.map((toolName) => ({ toolName })),
+      GMAIL_GRANT,
+    );
+    expect(availability.size).toBe(18);
+    expect(availability.get('label_message')).toBe('not-requested');
+    expect(availability.has('create_draft')).toBe(false);
+    expect([...availability.values()].every((value) => value === 'not-requested')).toBe(true);
+  });
+
+  it('marks a tool reconnecting would unlock as needing a reconnect', () => {
+    const availability = withheldToolAvailability(
+      'gmail',
+      [{ toolName: 'create_draft' }, { toolName: 'get_message' }, { toolName: 'trash_message' }],
+      [G('gmail.readonly')],
+    );
+    expect(Object.fromEntries(availability)).toEqual({
+      create_draft: 'needs-reconnect',
+      trash_message: 'not-requested',
+    });
+  });
+
+  it('judges nothing for a grant that reports no scopes or a connector with no requirements', () => {
+    const tools = GMAIL_SERVER_TOOLS.map((toolName) => ({ toolName }));
+    expect(withheldToolAvailability('gmail', tools, []).size).toBe(0);
+    expect(withheldToolAvailability('custom-abc', tools, GMAIL_GRANT).size).toBe(0);
   });
 });
