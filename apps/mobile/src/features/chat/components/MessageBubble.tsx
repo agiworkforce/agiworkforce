@@ -2205,7 +2205,9 @@ export const MessageBubble = memo(function MessageBubble({
         activity: canonicalActivity,
         awaitingApproval,
         producedNoVisibleOutput,
-        rendersResearchPlan: Boolean(research) || agiWorkPlanReview?.awaitingApproval === true,
+        rendersResearchPlan: Boolean(research),
+        rendersWorkPlan:
+          (agiWorkPlan?.length ?? 0) > 0 || agiWorkPlanReview?.awaitingApproval === true,
         hasStreamError: hasMessageStreamError(message),
         declinedSearch: endedByDecline,
         memoryCitationCount: memoryCitations?.count ?? 0,
@@ -2248,7 +2250,6 @@ export const MessageBubble = memo(function MessageBubble({
   const imageWidth = chatMediaWidth(width, isTabletScreen(Dimensions.get('screen')));
   const createdAtParsed = Date.parse(message.createdAt);
   const createdAtMs = Number.isFinite(createdAtParsed) ? createdAtParsed : undefined;
-  const waitingSinceMs = canonicalActivity?.startedAtMs ?? createdAtMs;
   const imageAttachments = sentAttachments.filter((attachment) =>
     attachment.mimeType.startsWith('image/'),
   );
@@ -2563,7 +2564,6 @@ export const MessageBubble = memo(function MessageBubble({
               <StreamingIndicator
                 label={turnStatusLabel}
                 waiting={!(hasReasoning || research || message.toolCalls?.length)}
-                {...(waitingSinceMs !== undefined ? { waitingSinceMs } : {})}
               />
             ) : null}
 

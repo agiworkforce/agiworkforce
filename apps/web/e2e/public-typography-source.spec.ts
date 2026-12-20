@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import {
+  publicCssModuleImports,
   scanPublicComponentTypography,
   scanPublicStylesheetTypography,
 } from './lib/public-typography-source';
@@ -25,11 +26,11 @@ test('public route files, marketing and documentation add no literal type sizes'
   test.info().annotations.push({
     type: 'source-coverage',
     description:
-      'Scans public page files, marketing and docs sources. Imported shared components, route layouts, global CSS, runtime generated styles and unresolved expressions require the browser guard; this source result alone cannot prove a page passes.',
+      'Scans public page files, marketing and docs sources, and the CSS modules those files take classes from. Imported shared components, route layouts, global CSS, runtime generated styles and unresolved expressions require the browser guard; this source result alone cannot prove a page passes.',
   });
   const root = path.resolve(__dirname, '..');
   const inventory = getPublicRouteInventory();
-  const files = [
+  const components = [
     ...new Set([
       ...sourceFiles(path.join(root, 'features/marketing')),
       ...sourceFiles(path.join(root, 'features/docs')),
@@ -37,6 +38,14 @@ test('public route files, marketing and documentation add no literal type sizes'
       ...inventory.generatedPatterns.flatMap((route) => route.sourceFiles),
       ...inventory.unresolvedDynamic.flatMap((route) => route.sourceFiles),
       ...inventory.unavailableDynamic.flatMap((route) => route.sourceFiles),
+    ]),
+  ];
+  const files = [
+    ...new Set([
+      ...components,
+      ...components
+        .filter((file) => !file.endsWith('.css'))
+        .flatMap((file) => publicCssModuleImports(readFileSync(file, 'utf8'), file)),
     ]),
   ];
   expect(files.length, 'the source check must read real public inputs').toBeGreaterThan(0);
