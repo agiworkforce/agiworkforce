@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { decodeKeysetCursor, encodeKeysetCursor } from '@/lib/identity/pagination';
+
 import { mocks, ID, ANON, conversationRow, request, json } from './route-test-setup';
 
 import { GET as listRoute, POST as createRoute } from '../route';
@@ -65,6 +67,45 @@ describe('support conversations list and start', () => {
     expect((await json(response))['error']).toMatchObject({
       details: { reason: 'invalid_cursor' },
     });
+  });
+
+  it('refuses a cursor cut to milliseconds, which would skip rows sharing that time', async () => {
+    const cursor = encodeKeysetCursor({ sortValue: '2026-12-13T10:00:00.123Z', id: ID });
+    const response = await listRoute(request(`/api/support/conversations?cursor=${cursor}`));
+    expect(response.status).toBe(400);
+    expect((await json(response))['error']).toMatchObject({
+      details: { reason: 'invalid_cursor' },
+    });
+    expect(mocks.listOwnedConversations).not.toHaveBeenCalled();
+  });
+
+  it("pages on the row's activity time at the database's precision", async () => {
+    const SECOND = '8e4d2a0f-3c5b-4d9f-8a2e-6b7c8d9e0f1a';
+    const key = '2026-12-13T10:00:00.123456Z';
+    mocks.listOwnedConversations.mockResolvedValue([
+      {
+        ...conversationRow(),
+        activity_sort_key: key,
+        last_message_author: 'user',
+        last_message_body: 'hi',
+      },
+      {
+        ...conversationRow({ id: SECOND }),
+        activity_sort_key: key,
+        last_message_author: 'user',
+        last_message_body: 'hi',
+      },
+    ]);
+    const first = await listRoute(request('/api/support/conversations?limit=1'));
+    const cursor = (await json(first))['nextCursor'] as string;
+    expect(decodeKeysetCursor(cursor)).toEqual({ sortValue: key, id: ID });
+
+    await listRoute(request(`/api/support/conversations?limit=1&cursor=${cursor}`));
+    expect(mocks.listOwnedConversations).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      { limit: 1, cursor: { sortValue: key, id: ID } },
+    );
   });
 
   it('does not let an access link list conversations', async () => {
