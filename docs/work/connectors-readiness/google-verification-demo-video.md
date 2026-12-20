@@ -41,10 +41,13 @@ that was checked and is ready to reuse:
   raw recording for anything else that drifted in.
 - Before recording, disconnect the four Google connectors in the app so each connect shows the
   full consent screen.
-- The first recording left its own items in the Google account (a "Budget review" event on
-  2026-12-20 at 3 pm, an "AGI demo summary" document, test drafts). Ask for a different event time
-  and document name so the Google tabs show one new item, and open Gmail, Drive and Calendar by
-  searching for the sample item's exact name, never on a folder view.
+- Each recording leaves its own items in the Google account and nothing there is deleted. The
+  first left a "Budget review" event on 2026-12-20 at 3 pm, an "AGI demo summary" document and a
+  reply draft in the sample thread; the second left an "AGI demo budget review" event on
+  2026-12-21 at 3 pm, a "Drive demo summary" document and a sent email "Budget sheet for
+  Thursday". Ask for a new subject, document name and event name each time so the Google tabs
+  show one new item, and open Gmail, Drive and Calendar by searching for the sample item's exact
+  name, never on a folder view.
 - Nothing is pasted into Data Access until the founder has watched the new video.
 
 ## What Google checks
@@ -164,7 +167,9 @@ or shown as a caption, word for word.
   1. Our own dialog titled "Connect Gmail?" with the heading "Before you connect" and the buttons
      Allow and Deny.
   2. Google's account chooser.
-  3. Google's page "Google hasn't verified this app".
+  3. Google's page "Google hasn't verified this app". For Drive, Calendar and Contacts a short
+     Google page follows it ("Sign in to AGIWORKFORCE" the first time, "You're signing back in to
+     AGIWORKFORCE" after that) because those connectors also ask for the sign-in scopes.
   4. Google's consent screen: the AGIWORKFORCE name and logo at the top, the two permissions
      "View your email messages and settings" and "Manage drafts and send emails" with their
      checkboxes, English in the language control at the bottom left.
@@ -172,7 +177,8 @@ or shown as a caption, word for word.
      starts `client_id=` is readable.
   6. The app again, with Gmail showing Connected and the account's address.
 - **Action:** Press Connect on Gmail. Press Allow in our dialog. Choose the account. On the
-  unverified page press Advanced, then "Go to AGIWORKFORCE (unsafe)". On the consent screen hold
+  unverified page press "Go to AGIWORKFORCE (unsafe)" (on 2026-12-20 the page showed that link
+  without an Advanced step). On the consent screen hold
   still for three seconds, click the address bar, hold for three seconds, then tick both
   permissions and press Continue.
 - **Say, on our dialog:** "Before Google is involved, the app explains what connecting means and
@@ -201,10 +207,12 @@ what it says.` Wait for the answer. Open the tool call so its name and the conne
 - **Screen:** The same chat. The approval card for creating a draft, with Allow once. Then the
   email card with To, Subject and the body, each editable, and its Send button. Then Gmail itself,
   in a second tab, open on Drafts with the same draft at the top.
-- **Action:** Send: `Draft a reply to that email from me, to my own address, saying I will bring
-the budget sheet.` Press Allow once on the approval card. When the email card appears, switch to
+- **Action:** Send: `Draft an email from me to my own address with the subject "Budget sheet for
+Thursday", saying I will bring the budget sheet to the meeting.` Use a subject no earlier
+  recording used, so Gmail's Drafts and Sent searches show one item. Press Allow once on the
+  approval card. When the email card appears, switch to
   the Gmail tab, open Drafts and open the draft.
-- **Say:** "The user asks for a reply. Writing to the mailbox needs approval, so the app asks
+- **Say:** "The user asks for a draft. Writing to the mailbox needs approval, so the app asks
   first. The assistant then creates a draft in the user's Gmail, shown here as a card the user can
   edit. This is the same draft in Gmail's Drafts folder. Creating drafts is why we ask for gmail
   dot compose. Nothing has been sent."
@@ -231,9 +239,9 @@ consent flow to show. The number is kept so the later shots keep theirs.
   "See, edit, create, and delete only the specific Google Drive files you use with this app", the
   language control on English, and the address bar with `client_id=`. Then Google Drive showing
   Connected.
-- **Action:** Settings, connectors, Connect on Google Drive, Allow, choose the account, Advanced,
-  "Go to AGIWORKFORCE (unsafe)", hold on the consent screen, click the address bar, tick both
-  permissions, Continue.
+- **Action:** Settings, connectors, Connect on Google Drive, Allow, choose the account, "Go to
+  AGIWORKFORCE (unsafe)", Continue on Google's sign-in page, hold on the consent screen, click the
+  address bar, tick both permissions, Continue.
 - **Say:** "This is the consent screen for the Google Drive connector, with the same app name,
   logo and client ID. It asks for See and download all your Google Drive files, which is drive dot
   readonly, and for access to the specific files used with this app, which is drive dot file."
@@ -257,8 +265,8 @@ Optional. `drive.file` is not a sensitive scope.
 
 - **Screen:** The same chat. The approval card for creating a file. Then Drive with the new
   document.
-- **Action:** Send: `Save that summary as a new Google Doc called "AGI demo summary".` Press Allow
-  once. Open the Drive tab and show the new document.
+- **Action:** Send: `Save that summary as a new Google Doc called "Drive demo summary".` (a name
+  no earlier recording used). Press Allow once. Open the Drive tab and show the new document.
 - **Say:** "When the user asks the assistant to save something, it creates a new file and can
   later change only files it created. That is drive dot file."
 
@@ -268,8 +276,9 @@ Optional. `drive.file` is not a sensitive scope.
   download any calendar you can access using your Google Calendar" and "View and edit events on
   all your calendars", English, the address bar with `client_id=`. Then Google Calendar showing
   Connected.
-- **Action:** Connect on Google Calendar, Allow, choose the account, Advanced, "Go to AGIWORKFORCE
-  (unsafe)", hold, click the address bar, tick both permissions, Continue.
+- **Action:** Connect on Google Calendar, Allow, choose the account, "Go to AGIWORKFORCE
+  (unsafe)", Continue on Google's sign-in page, hold, click the address bar, tick both
+  permissions, Continue.
 - **Say:** "This is the consent screen for the Google Calendar connector. It asks to see the
   user's calendars, which is calendar dot readonly, and to view and edit events, which is calendar
   dot events."
@@ -285,10 +294,10 @@ Optional. `drive.file` is not a sensitive scope.
 ### Shot 13. Use of `calendar.events`: create an event the user asked for
 
 - **Screen:** The same chat. The approval card for creating an event, with Allow once. The
-  assistant's confirmation. Then Google Calendar in a second tab showing "Budget review" tomorrow
+  assistant's confirmation. Then Google Calendar in a second tab showing the new event tomorrow
   at 3 pm.
-- **Action:** Send: `Add a 30 minute event called "Budget review" tomorrow at 3 pm.` Press Allow
-  once. Switch to the Calendar tab and show the event.
+- **Action:** Send: `Add a 30 minute event called "AGI demo budget review" tomorrow at 3 pm.` (a
+  name no earlier recording used). Press Allow once. Switch to the Calendar tab and show the event.
 - **Say:** "The user asks for a new event. Changing the calendar needs approval, so the app asks
   first, then creates the event. Here it is in Google Calendar. The read-only scope cannot do
   this, which is why we ask for calendar dot events."
@@ -298,8 +307,9 @@ Optional. `drive.file` is not a sensitive scope.
 - **Screen:** As in shot 3 for "Connect Google Contacts?": the consent screen with "See and
   download your contacts" and "See and download your organization's Google Workspace directory",
   English, the address bar with `client_id=`. Then Google Contacts showing Connected.
-- **Action:** Connect on Google Contacts, Allow, choose the account, Advanced, "Go to AGIWORKFORCE
-  (unsafe)", hold, click the address bar, tick both permissions, Continue.
+- **Action:** Connect on Google Contacts, Allow, choose the account, "Go to AGIWORKFORCE
+  (unsafe)", Continue on Google's sign-in page, hold, click the address bar, tick both
+  permissions, Continue.
 - **Say:** "This is the consent screen for the Google Contacts connector. It asks to see the
   user's contacts, which is contacts dot readonly, and their organisation's directory, which is
   directory dot readonly. Both are read only."
@@ -327,11 +337,11 @@ directory.`
 ### Shot 17. The user's controls
 
 - **Screen:** Settings, the Gmail connector's detail: the connected account, the list of granted
-  permissions, Tool permissions with Allow, Ask and Block for each tool, and Disconnect.
-- **Action:** Open Gmail's detail. Scroll through Tool permissions. Set one tool to Block and back
-  to Ask. Point at Disconnect without pressing it.
+  permissions, Tool permissions with Allow, Ask and Deny for each tool, and Disconnect.
+- **Action:** Open Gmail's detail. Scroll to the granted permissions, open Tool permissions, set
+  one tool to Deny and back to what it was. Show Disconnect without pressing it.
 - **Say:** "The user stays in control. Each tool of a connector can be allowed, asked about every
-  time, or blocked, and a block is enforced on our server. Disconnecting removes the connection
+  time, or denied, and a denial is enforced on our server. Disconnecting removes the connection
   and asks Google to revoke the tokens."
 
 ### Shot 18. How the data is handled
