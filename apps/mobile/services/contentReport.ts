@@ -38,12 +38,13 @@ import { api } from '@/services/api';
 import type { ReportAsset } from '@/services/contentReportAsset';
 import { SUPPORT_EMAIL } from '@/src/features/support/contact';
 import {
+  CONTENT_REPORT_EXCERPT_MAX_CHARS,
   MAX_CONTENT_REPORT_SUBJECT_ID_LENGTH,
+  type ContentReportCategory,
   type ContentReportSubject,
 } from '@agiworkforce/cloud-contracts';
 
-export type ReportCategory =
-  'harmful' | 'inaccurate' | 'offensive' | 'misinformation' | 'privacy' | 'other';
+export type ReportCategory = ContentReportCategory;
 
 export type { ReportAsset } from '@/services/contentReportAsset';
 
@@ -90,7 +91,6 @@ export type SaveContentReportResult = {
 };
 
 const MMKV_KEY = 'content-reports:v1';
-const MAX_EXCERPT_LEN = 500;
 const MAX_STORED_REPORTS = 100;
 
 function reportSubjectFor(params: {
@@ -241,7 +241,7 @@ export async function saveContentReport(params: {
     id: `rpt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     messageId: params.messageId,
     conversationId: params.conversationId,
-    contentExcerpt: params.contentExcerpt.slice(0, MAX_EXCERPT_LEN),
+    contentExcerpt: params.contentExcerpt.slice(0, CONTENT_REPORT_EXCERPT_MAX_CHARS),
     category: params.category,
     userNote: params.userNote.trim(),
     createdAt: new Date().toISOString(),

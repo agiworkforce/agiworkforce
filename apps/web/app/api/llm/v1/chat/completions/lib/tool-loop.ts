@@ -304,6 +304,7 @@ import {
   type ToolApprovalRiskTier,
 } from '@agiworkforce/cloud-contracts';
 import { APPROVAL_CHECKPOINT_TTL_HOURS } from '@/lib/services/cloud-agent-run-service';
+import { providerAttemptOperationKey } from './provider-attempt-key';
 import {
   runTaskGrantEligible,
   toolApprovalActionHash,
@@ -563,12 +564,11 @@ import {
   type SkillPreflightRunner,
 } from '@/lib/e2b/skill-preflight';
 import { functionToolName } from './tool-loop-routing';
-import { modelNeedsPreloadedFormatSkill, skillNeedsPaidFileFormat } from './skill-offer';
+import { modelNeedsPreloadedFormatSkill } from './skill-offer';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from './tool-argument-validation';
 import {
   generateManagedOfficeFile,
   isManagedOfficeFileTool,
-  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
 } from '@/lib/services/managed-office-file-service';
 import { searchToolsByKeyword } from '@/lib/connectors/tool-search';
 import {
@@ -978,9 +978,7 @@ interface AttemptSpend {
   pricing: { provider: string; model: string; routeId: string | null };
 }
 
-export function providerAttemptOperationKey(step: number, attempt: number): string {
-  return attempt === 0 ? `provider:${step}` : `provider:${step}:${attempt}`;
-}
+export { providerAttemptOperationKey };
 
 export type ToolLoopProviderExecutor = (
   input: ToolLoopProviderExecution,
@@ -3326,7 +3324,6 @@ async function runMcpTool(
     offerOfficeFileTool?: () => void;
     /** Ends the deferral of a create_office_file put on the turn for discovery. */
     revealDeferredOfficeFileTool?: () => void;
-    textFilesOnly?: boolean;
   },
 ): Promise<ToolLoopToolResult> {
   executionContext?.signal?.throwIfAborted();
@@ -3393,19 +3390,6 @@ async function runMcpTool(
       }
       return noted;
     };
-    const planRefusal = (): ToolLoopToolResult => ({
-      content: OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
-      isError: false,
-    });
-    if (
-      executionContext?.textFilesOnly &&
-      requestedSkillName &&
-      (await findManagedSkillByName(requestedSkillName).then(
-        (skill) => skill !== null && skillNeedsPaidFileFormat(skill),
-      ))
-    ) {
-      return planRefusal();
-    }
     const pluginDb = userId ? callerScopedDb(executionContext, userId) : null;
     const pluginUse =
       userId && pluginDb
@@ -3443,9 +3427,6 @@ async function runMcpTool(
         pluginUse?.pluginsAllowed &&
         (await findInstalledDirectorySkillWithFiles(getNeonDb(), pluginUse, requestedSkillName));
       if (directorySkill) {
-        if (executionContext?.textFilesOnly && skillNeedsPaidFileFormat(directorySkill.skill)) {
-          return planRefusal();
-        }
         return {
           ...(await loadedWithSandboxNote(
             await executeSkillToolWithFiles(
@@ -3461,9 +3442,6 @@ async function runMcpTool(
       }
       const userSkill = await findUserSkillWithFiles(getNeonDb(), userId, requestedSkillName);
       if (userSkill) {
-        if (executionContext?.textFilesOnly && skillNeedsPaidFileFormat(userSkill.skill)) {
-          return planRefusal();
-        }
         return {
           ...(await loadedWithSandboxNote(
             await executeSkillToolWithFiles(
@@ -3602,14 +3580,8 @@ async function runMcpTool(
         : {}),
       executor: async () => (await e2bExecutor()).executor,
       ...(executionContext.signal ? { signal: executionContext.signal } : {}),
-      ...(executionContext.textFilesOnly ? { textFilesOnly: true } : {}),
     });
-    if (!generated.ok) {
-      return {
-        content: generated.message,
-        isError: generated.code !== 'office_format_needs_paid_plan',
-      };
-    }
+    if (!generated.ok) return { content: generated.message, isError: true };
     const persisted = await persistGeneratedFileBytes({
       userId: executionContext.userId,
       organizationId: executionContext.organizationId,
@@ -3623,6 +3595,10 @@ async function runMcpTool(
         ? { conversationId: executionContext.conversationId }
         : {}),
       extraMetadata: { format: toolCall.args['format'], verification: generated.verification },
+      // Recorded only when the earlier file is the same owner's (generated-file-persist).
+      ...(generated.replacesFileId
+        ? { provenance: { supersedesFileId: generated.replacesFileId } }
+        : {}),
     });
     if (!persisted.ok) {
       return { content: 'The Office file could not be attached.', isError: true };
@@ -3633,6 +3609,8 @@ async function runMcpTool(
         verification: generated.verification,
         ...(generated.notice ? { notice: generated.notice } : {}),
         file: {
+          id: persisted.file.id,
+          ...(persisted.version > 1 ? { version: persisted.version } : {}),
           name: persisted.file.file_name,
           uri: persisted.file.uri,
           mime_type: persisted.file.mime_type,
@@ -4309,8 +4287,14 @@ function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest'][
     };
   });
   const pruned = pruneObservationHistory(observations);
+  let firstEdited = -1;
   pruned.forEach((entry, index) => {
     if (entry === observations[index]) return;
+    if (
+      firstEdited < 0 &&
+      JSON.stringify(entry.content) !== JSON.stringify(observations[index]!.content)
+    )
+      firstEdited = index;
     const { multimodal_content: _priorParts, ...message } = messages[index]!;
     if (typeof entry.content === 'string') {
       messages[index] = { ...message, content: entry.content };
@@ -4331,6 +4315,83 @@ function pruneCallerObservationHistory(messages: ProcessedRequest['llmRequest'][
       };
     }
   });
+  dropReasoningAfter(messages, firstEdited);
+}
+
+export const CALLER_REPEAT_NOTICE =
+  'This result is identical to an earlier call of this tool with the same arguments in this turn, so nothing has changed. Do not call it again: answer from what you have, or say what you could not reach.';
+/** The identical result that, counted with the earlier copies, makes the next step answer without tools. */
+export const CALLER_REPEAT_STOP = 2;
+
+/**
+ * How many earlier results in this turn came from a call of the same tool with the same arguments
+ * and held the same text. Only exact repeats count, so a page that changed between reads never
+ * trips it. A result already carrying the repeat notice is compared without it.
+ */
+function identicalCallerResults(
+  turnMessages: ProcessedRequest['llmRequest']['messages'],
+  call: Pick<PendingToolCall, 'id'>,
+  content: string,
+): number {
+  const callsById = new Map<string, string>();
+  for (const message of turnMessages) {
+    if (message.role !== 'assistant' || !Array.isArray(message.tool_calls)) continue;
+    for (const entry of message.tool_calls) {
+      const toolCall = entry as {
+        id?: unknown;
+        function?: { name?: unknown; arguments?: unknown };
+      };
+      if (typeof toolCall.id !== 'string' || typeof toolCall.function?.name !== 'string') continue;
+      let args: unknown = {};
+      try {
+        args =
+          typeof toolCall.function.arguments === 'string' && toolCall.function.arguments.trim()
+            ? JSON.parse(toolCall.function.arguments)
+            : {};
+      } catch {
+        continue;
+      }
+      callsById.set(toolCall.id, JSON.stringify([toolCall.function.name, args]));
+    }
+  }
+  // The call is compared as the model wrote it in the assistant step, by name and parsed arguments.
+  const signature = callsById.get(call.id);
+  if (signature === undefined) return 0;
+  const notice = `\n\n[harness] ${CALLER_REPEAT_NOTICE}`;
+  return turnMessages.filter(
+    (message) =>
+      message.role === 'tool' &&
+      typeof message.tool_call_id === 'string' &&
+      message.tool_call_id !== call.id &&
+      callsById.get(message.tool_call_id) === signature &&
+      (message.content.endsWith(notice)
+        ? message.content.slice(0, -notice.length)
+        : message.content) === content,
+  ).length;
+}
+
+/**
+ * Stubbing an observation the model already read edits the history every later reply was produced
+ * after. A provider that binds replayed reasoning to its prefix (Anthropic's preserved thinking)
+ * rejects such a block, so the reasoning of every assistant step after the edit is left out, and
+ * stays out: the provider accepts the newest blocks being left out, never a gap between blocks.
+ * The steps' text and tool calls are kept.
+ */
+function dropReasoningAfter(
+  messages: ProcessedRequest['llmRequest']['messages'],
+  editedIndex: number,
+): void {
+  if (editedIndex < 0) return;
+  for (let index = editedIndex + 1; index < messages.length; index += 1) {
+    const message = messages[index]!;
+    if (message.role !== 'assistant' || message.__canonicalThinking === undefined) continue;
+    const {
+      __canonicalThinking: _reasoning,
+      __canonicalBlockOrder: _order,
+      ...withoutReasoning
+    } = message;
+    messages[index] = withoutReasoning;
+  }
 }
 
 export function isToolOffered(
@@ -5410,6 +5471,9 @@ export async function* runToolLoop(
     thisTurnMessages(),
     isMapSearchNoPlacesResult,
   ).has(MAP_SEARCH_TOOL_NAME);
+  // Set when a caller tool keeps returning the same result for the same call (a page read that
+  // cannot go further): the next step answers without tools instead of asking again.
+  let callerRepeatStop = false;
   const storedResultsNotice = earlierToolResultsNotice(earlierStoredResults);
   if (storedResultsNotice) {
     placeTurnSystemNotices(messages, [storedResultsNotice]);
@@ -7838,11 +7902,6 @@ export async function* runToolLoop(
               documentTurn: turnDocumentState,
               servingModel: servingProcessed.llmRequest.model,
               officeFileToolHidden: () => officeFileToolHidden,
-              ...(processed.freeLane ||
-              processed.freeTrial ||
-              isFreePlanTier(processed.subscriptionTier)
-                ? { textFilesOnly: true }
-                : {}),
               offerOfficeFileTool: () => {
                 officeFileToolHidden = false;
               },
@@ -8814,7 +8873,13 @@ export async function* runToolLoop(
             call.qualifiedName,
             resultById.get(call.id)!.content,
           );
-          messages.splice(insertion++, 0, { role: 'tool', tool_call_id: call.id, content });
+          const repeats = identicalCallerResults(thisTurnMessages(), call, content);
+          if (repeats >= CALLER_REPEAT_STOP) callerRepeatStop = true;
+          messages.splice(insertion++, 0, {
+            role: 'tool',
+            tool_call_id: call.id,
+            content: repeats > 0 ? `${content}\n\n[harness] ${CALLER_REPEAT_NOTICE}` : content,
+          });
           alreadyResolved.add(call.id);
         }
         for (const observation of callerObservations) {
@@ -9190,7 +9255,11 @@ export async function* runToolLoop(
       // call one, and replies from the results it has instead of the run ending on a step-limit
       // error. A caller-tool run keeps its last step for the client.
       const finalAnswerStep =
-        step === maxSteps && maxSteps > 1 && !options.onStepBudgetCheckpoint && !callerContinuation;
+        (callerRepeatStop && step > 1) ||
+        (step === maxSteps &&
+          maxSteps > 1 &&
+          !options.onStepBudgetCheckpoint &&
+          !callerContinuation);
       if (finalAnswerStep) {
         const last = messages.at(-1);
         if ((last?.role === 'tool' || last?.role === 'user') && typeof last.content === 'string') {

@@ -62,7 +62,7 @@ import { applyAnswerUiCapability, processRequest } from './request-processor';
 import { ANSWER_UI_TOOL_NAME, ITINERARY_TOOL_NAME } from '@agiworkforce/types';
 import { withheldToolsTurnNotice } from './turn-tool-offer';
 import { STABLE_TURN_TOOLS_ENV } from './stable-turn-tools';
-import { EMPTY_ASSISTANT_TURN_HISTORY_TEXT } from '@/features/chat/lib/assistant-history-turn';
+import { EMPTY_ASSISTANT_TURN_HISTORY_TEXT } from '@agiworkforce/unified-chat/tool-history-replay';
 
 const DISABLED_POLICY = {
   enabled: false,

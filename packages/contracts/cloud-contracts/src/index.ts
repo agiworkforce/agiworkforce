@@ -29,7 +29,9 @@ export * from './projects';
 export * from './project-memory-edit';
 export * from './managed-cloud-projects-client';
 export * from './conversations';
+export * from './conversation-title';
 export * from './message-metadata-projection';
+export * from './replayed-tool-trust';
 export * from './message-thread';
 export * from './interactive-cards';
 export { googleMapsPlaceUrl, isGoogleMapsLinkUrl } from './map-urls';
@@ -67,6 +69,11 @@ export {
   DEFAULT_CALLER_TOOL_MAX_STEPS,
   MAX_CALLER_TOOL_STEPS,
   MAX_CHAT_COMPLETION_REQUEST_BYTES,
+  CHAT_HISTORY_TOOL_CALL_ID_MAX_LENGTH,
+  CHAT_HISTORY_TOOL_CALL_ID_PATTERN,
+  CHAT_HISTORY_TOOL_CALL_NAME_MAX_LENGTH,
+  CHAT_HISTORY_TOOL_CALL_NAME_PATTERN,
+  MAX_CHAT_HISTORY_TOOL_CALLS_PER_MESSAGE,
 } from './tool-call-limits';
 export * from './mcp-elicitation';
 export * from './mcp-background-tasks';
@@ -109,6 +116,8 @@ export * from './notifications';
 export * from './mobile-push';
 export * from './mobile-intent';
 export * from './bank-accounts';
+export * from './billing-dispute';
+export * from './billing-refunds';
 export * from './waitlist';
 export * from './operator-console';
 export * from './localized-pricing';
@@ -129,6 +138,7 @@ export * from './artifact-library';
 export * from './connector-trust-copy';
 export * from './connector-outcome';
 export * from './connector-mail';
+export * from './connector-offer';
 export * from './connector-scopes';
 export * from './artifact-comments';
 export * from './studio-library';

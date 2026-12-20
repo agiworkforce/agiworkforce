@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SETTINGS_NAV, isSettingsNavKey } from '@agiworkforce/ui';
 import { featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
@@ -5,25 +7,22 @@ import {
   WEB_SETTINGS_BUILT_IN_SECTIONS,
   WEB_SETTINGS_CONTENT_SECTIONS,
   WEB_SETTINGS_HOSTED_SECTIONS,
-  WEB_SETTINGS_MERGED_BLOCKS,
-  WEB_SETTINGS_PLUGINS_PANE,
   WEB_SETTINGS_SECTION_ALIASES,
   canonicalWebSettingsSection,
   isWebSettingsSection,
-  webPluginsFilterFor,
-  webSectionForPluginsFilter,
-  webSettingsBlocksFor,
+  webSettingsAnchorFor,
   webSettingsPaneFor,
+  WEB_SETTINGS_MERGED_ADDRESSES,
+  WEB_SETTINGS_STACKED_SECTIONS,
 } from '../../lib/web-settings-sections';
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
-  WEB_SETTINGS_FOLDED_INTO_PLUGINS,
   WEB_SETTINGS_NAV_GROUPS,
   SETTINGS_NAV_FEATURES,
-  WEB_SETTINGS_EXTRA_NAV_ITEMS,
-  WEB_SETTINGS_SECTION_LABELS,
-  foldNavBadges,
-  pluginPacksMaturityLabel,
+  STACKED_SECTION_HEADINGS,
+  WEB_SETTINGS_FOOTER_LINKS,
+  WEB_SETTINGS_RAIL_LAYOUT,
+  webSettingsEntrySectionLabels,
   settingsSectionFromPath,
 } from '../web-settings-navigation';
 
@@ -106,66 +105,16 @@ describe('web settings answer every address from one section list', () => {
     );
   });
 
-  it('reaches every rendered section from the rail, from Privacy, a Plugins kind or a merged pane', () => {
-    const rail = new Set(railKeys(WEB_SETTINGS_NAV_GROUPS));
-    expect(RENDERED.filter((key) => !rail.has(key)).sort()).toEqual(
-      [
-        ...REACHED_FROM_PRIVACY,
-        ...WEB_SETTINGS_FOLDED_INTO_PLUGINS,
-        ...Object.keys(WEB_SETTINGS_MERGED_BLOCKS),
-      ].sort(),
+  it('reaches every rendered section from the rail, the Help link, or Privacy for conversation data', () => {
+    const rail = new Set<string>(railKeys(WEB_SETTINGS_NAV_GROUPS));
+    const footer = new Set<string>(WEB_SETTINGS_FOOTER_LINKS.map((link) => link.key));
+    const unreached = RENDERED.filter(
+      (key) =>
+        !rail.has(webSettingsPaneFor(key)) &&
+        !footer.has(key) &&
+        !REACHED_FROM_PRIVACY.includes(key),
     );
-    expect(rail.has(WEB_SETTINGS_PLUGINS_PANE)).toBe(true);
-  });
-
-  it('opens Plugins with the right kind for every address that names a folded section', () => {
-    for (const key of WEB_SETTINGS_FOLDED_INTO_PLUGINS) {
-      expect(settingsSectionFromPath(`/settings/${key}`)).toBe(key);
-      expect(webSettingsPaneFor(key)).toBe(WEB_SETTINGS_PLUGINS_PANE);
-      expect(webPluginsFilterFor(key)).toBe(key);
-      expect(webSectionForPluginsFilter(webPluginsFilterFor(key))).toBe(key);
-    }
-    expect(webSettingsPaneFor('plugins')).toBe(WEB_SETTINGS_PLUGINS_PANE);
-    expect(webPluginsFilterFor('plugins')).toBe('all');
-    expect(webSectionForPluginsFilter('all')).toBe('plugins');
-    expect(webSettingsPaneFor('general')).toBe('general');
-  });
-
-  it('opens the pane a merged section lives in, from its old address, with its block listed', () => {
-    for (const [block, pane] of Object.entries(WEB_SETTINGS_MERGED_BLOCKS)) {
-      expect(settingsSectionFromPath(`/settings/${block}`)).toBe(block);
-      expect(isWebSettingsSection(block)).toBe(true);
-      expect(webSettingsPaneFor(block)).toBe(pane);
-      expect(webSettingsBlocksFor(pane)[0]).toBe(pane);
-      expect(webSettingsBlocksFor(pane)).toContain(block);
-      expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).toContain(pane);
-      expect(
-        WEB_SETTINGS_SECTION_LABELS[block as keyof typeof WEB_SETTINGS_SECTION_LABELS],
-      ).toBeTruthy();
-    }
-    expect(webSettingsBlocksFor('general')).toEqual(['general', 'voice', 'keyboard']);
-    expect(webSettingsBlocksFor('appearance')).toEqual([]);
-  });
-
-  it('finds a merged pane by the names and controls of the sections it holds', () => {
-    const general = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
-      (item) => item.key === 'general',
-    );
-    expect(general?.keywords).toEqual(expect.arrayContaining(['voice', 'keyboard', 'shortcuts']));
-    expect(general?.fields?.map((field) => field.label)).toEqual(
-      expect.arrayContaining(['Reasoning effort', 'Dictation']),
-    );
-    const billing = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
-      (item) => item.key === 'billing',
-    );
-    expect(billing?.keywords).toEqual(expect.arrayContaining(['invoice', 'referrals']));
-  });
-
-  it('moves a folded entry badge onto Plugins, keeping its count and sentence', () => {
-    const badge = { count: 2, description: '2 connectors need to be reconnected' };
-    expect(foldNavBadges({ connectors: badge })).toEqual({ plugins: badge });
-    expect(foldNavBadges({ general: badge })).toEqual({ general: badge });
-    expect(foldNavBadges(undefined)).toBeUndefined();
+    expect(unreached).toEqual([]);
   });
 
   it('never lists a section twice in one rail', () => {
@@ -177,36 +126,188 @@ describe('web settings answer every address from one section list', () => {
 });
 
 describe('web settings rail order', () => {
-  it('lists three unlabelled groups: account, how the assistant behaves, what plugs in', () => {
+  const groupKeys = (groups: typeof WEB_SETTINGS_NAV_GROUPS) =>
+    groups.map((group) => group.items.map((item) => item.key));
+
+  it('has twelve entries and a Help link, in three named groups whose names are not printed', () => {
+    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS)).toEqual([
+      ['account', 'billing', 'usage'],
+      ['general', 'personalization', 'capabilities', 'notifications', 'privacy', 'wellbeing'],
+      ['team', 'plugins', 'slack'],
+    ]);
     expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
-      undefined,
-      undefined,
-      undefined,
+      'Account and billing',
+      'Settings',
+      'Workspace and add-ons',
     ]);
-    expect(WEB_SETTINGS_NAV_GROUPS.map((group) => group.items.map((item) => item.key))).toEqual([
-      ['account', 'billing', 'usage', 'team'],
-      [
-        'general',
-        'appearance',
-        'personalization',
-        'capabilities',
-        'notifications',
-        'privacy',
-        'safety',
-        'time-focus',
-      ],
-      ['plugins', 'slack', 'help'],
-    ]);
-    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('memory');
+    expect(WEB_SETTINGS_NAV_GROUPS.every((group) => group.labelHidden === true)).toBe(true);
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).toHaveLength(12);
+    expect(WEB_SETTINGS_FOOTER_LINKS.map((link) => link.key)).toEqual(['help']);
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('help');
   });
 
-  it('puts the desktop shell group, labelled, before the last group', () => {
+  it('always lists Workspace: the rail is twelve rows for every account', () => {
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).toContain('team');
+  });
+
+  it('names every group, so nothing that lists the groups prints undefined', () => {
+    for (const groups of [WEB_SETTINGS_NAV_GROUPS, HOSTED_SETTINGS_NAV_GROUPS]) {
+      for (const group of groups)
+        expect(group.label, JSON.stringify(group.items[0]?.key)).toBeTruthy();
+    }
+  });
+
+  it('names the entries in the labels the rail shows', () => {
+    expect(
+      Object.fromEntries(
+        WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) => [
+          item.key,
+          item.label,
+        ]),
+      ),
+    ).toEqual({
+      account: 'Account',
+      billing: 'Billing',
+      usage: 'Usage',
+      general: 'General',
+      personalization: 'Personalization',
+      capabilities: 'Capabilities',
+      notifications: 'Notifications',
+      privacy: 'Privacy',
+      wellbeing: 'Wellbeing',
+      team: 'Workspace',
+      plugins: 'Plugins',
+      slack: 'Slack app',
+    });
+  });
+
+  it('never lists a folded section as an entry', () => {
+    for (const folded of Object.keys(WEB_SETTINGS_MERGED_ADDRESSES)) {
+      expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain(folded);
+    }
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('memory');
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('skills');
+    expect(railKeys(WEB_SETTINGS_NAV_GROUPS)).not.toContain('connectors');
+  });
+
+  it('holds each former entry in the entry that took it, in the order it is stacked', () => {
+    expect(
+      Object.fromEntries(
+        Object.keys(WEB_SETTINGS_STACKED_SECTIONS).map((entry) => [
+          entry,
+          webSettingsEntrySectionLabels(entry),
+        ]),
+      ),
+    ).toEqual({
+      account: ['Account', 'Security'],
+      billing: ['Billing', 'Referrals'],
+      general: ['General', 'Appearance', 'Keyboard'],
+      capabilities: ['Capabilities', 'Voice'],
+      privacy: ['Privacy', 'Safety'],
+      wellbeing: ['Time and focus', 'Reflect'],
+    });
+  });
+
+  it('opens every old address on the entry that holds it, at the section it named', () => {
+    const expected: Record<string, [string, string | null]> = {
+      security: ['account', 'security'],
+      referrals: ['billing', 'referrals'],
+      appearance: ['general', 'appearance'],
+      keyboard: ['general', 'keyboard'],
+      voice: ['capabilities', 'voice'],
+      safety: ['privacy', 'safety'],
+      reflect: ['wellbeing', 'reflect'],
+      account: ['account', null],
+      billing: ['billing', null],
+      general: ['general', null],
+      capabilities: ['capabilities', null],
+      privacy: ['privacy', null],
+      'time-focus': ['wellbeing', 'time-focus'],
+      wellbeing: ['wellbeing', null],
+      usage: ['usage', null],
+      memory: ['personalization', null],
+      help: ['help', null],
+    };
+    for (const [address, [entry, anchor]] of Object.entries(expected)) {
+      expect(webSettingsPaneFor(address), address).toBe(entry);
+      expect(webSettingsAnchorFor(address), address).toBe(anchor);
+      expect(isWebSettingsSection(address), address).toBe(true);
+      expect(settingsSectionFromPath(`/settings/${address}`), address).not.toBeNull();
+    }
+  });
+
+  it('finds each folded section from settings search as a control of the entry that holds it', () => {
+    const fieldLabels = (key: string) =>
+      (
+        WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.key === key)
+          ?.fields ?? []
+      ).map((field) => field.label);
+    expect(fieldLabels('account')).toContain('Security');
+    expect(fieldLabels('billing')).toContain('Referrals');
+    expect(fieldLabels('general')).toEqual(expect.arrayContaining(['Appearance', 'Keyboard']));
+    expect(fieldLabels('capabilities')).toContain('Voice');
+    expect(fieldLabels('privacy')).toContain('Safety');
+    expect(fieldLabels('wellbeing')).toEqual(expect.arrayContaining(['Time and focus', 'Reflect']));
+  });
+
+  it('gives Plugins a control for each kind it filters by, named as the kind was', () => {
+    const plugins = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
+      (item) => item.key === 'plugins',
+    );
+    expect(plugins?.fields?.map((field) => field.label)).toEqual(['Connectors', 'Skills']);
+    expect(STACKED_SECTION_HEADINGS['Connectors']).toBe('connectors');
+    expect(STACKED_SECTION_HEADINGS['Skills']).toBe('skills');
+  });
+
+  it('gives a folded section its old words, so a search for them reaches its heading', () => {
+    const field = (entry: string, label: string) =>
+      WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items)
+        .find((item) => item.key === entry)
+        ?.fields?.find((candidate) => candidate.label === label);
+    expect(field('billing', 'Referrals')?.keywords).toEqual(
+      expect.arrayContaining(['referral link']),
+    );
+    expect(field('general', 'Keyboard')?.keywords).toEqual(
+      expect.arrayContaining(['shortcuts', 'keybindings']),
+    );
+    expect(field('capabilities', 'Voice')?.keywords).toEqual(expect.arrayContaining(['dictation']));
+  });
+
+  it('indexes the controls of every section an entry holds', () => {
+    const fields = (key: string) =>
+      (
+        WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.key === key)
+          ?.fields ?? []
+      ).map((field) => field.label);
+    expect(fields('general')).toEqual(
+      expect.arrayContaining(['Reasoning effort', 'Theme', 'Chat font']),
+    );
+    expect(fields('capabilities')).toEqual(expect.arrayContaining(['Dictation']));
+  });
+
+  it('keeps skills, connectors and mcp findable from settings search on the Plugins entry', () => {
+    const item = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
+      (entry) => entry.key === 'plugins',
+    );
+    expect(item?.label).toBe('Plugins');
+    // The kind words sit on the kind fields, which open their own address, so
+    // a search for one lands on that kind and not on the list under All.
+    expect(item?.keywords).not.toEqual(expect.arrayContaining(['connectors']));
+    const kinds = Object.fromEntries((item?.fields ?? []).map((f) => [f.label, f]));
+    expect(kinds['Connectors']).toMatchObject({ section: 'connectors' });
+    expect(kinds['Connectors']?.keywords).toEqual(expect.arrayContaining(['mcp']));
+    expect(kinds['Skills']).toMatchObject({ section: 'skills' });
+  });
+
+  it('places the Desktop group between how it works for you and what you add when the shell hosts the page', () => {
     expect(HOSTED_SETTINGS_NAV_GROUPS.map((group) => group.label)).toEqual([
-      undefined,
-      undefined,
+      'Account and billing',
+      'Settings',
       'Desktop app',
-      undefined,
+      'Workspace and add-ons',
     ]);
+    expect(HOSTED_SETTINGS_NAV_GROUPS.some((group) => group.labelHidden)).toBe(false);
+    expect(railKeys(HOSTED_SETTINGS_NAV_GROUPS).slice(-3)).toEqual(['team', 'plugins', 'slack']);
   });
 
   it('labels the Personalization row and keeps memory findable in settings search', () => {
@@ -217,47 +318,31 @@ describe('web settings rail order', () => {
     expect(item?.keywords).toEqual(expect.arrayContaining(['memory', 'custom instructions']));
   });
 
-  it('keeps Account and Plugins on the public settings rail, and Keyboard and Voice inside General', () => {
-    const labels = Object.fromEntries(
-      WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).map((item) => [item.key, item.label]),
-    );
-    expect(labels['account']).toBe('Account');
-    expect(labels['keyboard']).toBeUndefined();
-    expect(labels['voice']).toBeUndefined();
-    expect(WEB_SETTINGS_SECTION_LABELS.keyboard).toBe('Keyboard');
-    expect(WEB_SETTINGS_SECTION_LABELS.voice).toBe('Voice');
-    expect(labels['plugins']).toBe('Plugins');
-    expect(labels['connectors']).toBeUndefined();
-    expect(labels['skills']).toBeUndefined();
+  it('answers the old Keyboard, Voice and Connectors paths with the address they always had', () => {
     expect(settingsSectionFromPath('/settings/account')).toBe('account');
     expect(settingsSectionFromPath('/settings/keyboard')).toBe('keyboard');
     expect(settingsSectionFromPath('/settings/voice')).toBe('voice');
     expect(settingsSectionFromPath('/settings/connectors')).toBe('connectors');
+    expect(webSettingsPaneFor('connectors')).toBe('plugins');
   });
 
-  it('keeps keyboard shortcuts findable in settings search, on General', () => {
+  it('keeps shortcuts findable in settings search on the General entry', () => {
     const item = WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items).find(
       (entry) => entry.key === 'general',
     );
-    expect(WEB_SETTINGS_SECTION_LABELS.keyboard).toBe('Keyboard');
-    expect(item?.keywords).toEqual(expect.arrayContaining(['shortcuts', 'keybindings']));
+    const keyboard = item?.fields?.find((field) => field.label === 'Keyboard');
+    expect(keyboard?.keywords).toEqual(expect.arrayContaining(['shortcuts', 'keybindings']));
     expect(settingsSectionFromPath('/settings/keyboard')).toBe('keyboard');
   });
 
-  it('reaches every web-only item exactly once, from the rail or a merged pane', () => {
-    const keys = railKeys(WEB_SETTINGS_NAV_GROUPS);
-    for (const item of WEB_SETTINGS_EXTRA_NAV_ITEMS) {
-      const pane = webSettingsPaneFor(item.key);
-      expect(keys.filter((key) => key === pane)).toEqual([pane]);
-    }
+  it('keeps the same entries when the desktop shell hosts the page', () => {
+    expect(groupKeys(HOSTED_SETTINGS_NAV_GROUPS).filter((_, index) => index !== 2)).toEqual(
+      groupKeys(WEB_SETTINGS_NAV_GROUPS),
+    );
   });
 
-  it('keeps the same order when the desktop shell hosts the page', () => {
-    const keysOf = (groups: typeof WEB_SETTINGS_NAV_GROUPS) =>
-      groups.map((group) => group.items.map((item) => item.key));
-    expect(keysOf(HOSTED_SETTINGS_NAV_GROUPS.filter((group) => !group.label))).toEqual(
-      keysOf(WEB_SETTINGS_NAV_GROUPS),
-    );
+  it('is the layout the rail is built from', () => {
+    expect(groupKeys(WEB_SETTINGS_NAV_GROUPS)).toEqual(WEB_SETTINGS_RAIL_LAYOUT);
   });
 });
 
@@ -291,15 +376,59 @@ describe('web settings rail maturity labels', () => {
     expect(Object.keys(SETTINGS_NAV_FEATURES)).toEqual(expect.arrayContaining(['computer-use']));
   });
 
-  it('shows plugin packs maturity on the Plugins pane, not on the entry that also holds connectors', () => {
-    expect(pluginPacksMaturityLabel()).toBe(registryLabel('plugins'));
-    expect(SETTINGS_NAV_FEATURES['plugins']).toBeUndefined();
-  });
-
   it('leaves generally available rows unlabelled', () => {
     const web = rows(WEB_SETTINGS_NAV_GROUPS);
-    for (const key of ['general', 'plugins']) {
+    for (const key of ['general', 'plugins', 'account']) {
       expect(web.find((item) => item.key === key)?.maturityLabel).toBeUndefined();
     }
+  });
+});
+
+/**
+ * The rail has to fit without scrolling, or its first entries slide under the
+ * search field. The sizes are the shell's own classes, read from its source so
+ * this arithmetic goes stale loudly rather than quietly.
+ */
+describe('web settings rail fit', () => {
+  const shell = readFileSync(
+    join(process.cwd(), '../../packages/ui/ui/src/settings-modal/SettingsModal.tsx'),
+    'utf8',
+  );
+
+  const ITEM_HEIGHT = 8 + 8 + 20; // py-2 twice, text-sm line height
+  const ITEM_GAP = 2; // roomy:gap-0.5
+  const GROUP_GAP = 12; // roomy:gap-3
+  const SCROLL_SPACERS = 24 + 24; // the two h-6 spacers inside the scrolling list
+  const RAIL_CHROME = 28 + 24 + 12 + 32 + 12 + 20; // pt-7, title, mb-3, search h-8, mb-3, pb-5
+  const FOOTER = ITEM_HEIGHT; // one row, flush under the list
+  // The dialog is min(90vh, 800px) of the browser viewport, which is shorter
+  // than the screen by the browser's own toolbars.
+  const dialogHeight = (viewport: number) => Math.min(0.9 * viewport, 800);
+
+  const needed = (entries: number, groups: number) =>
+    SCROLL_SPACERS +
+    entries * ITEM_HEIGHT +
+    (entries - groups) * ITEM_GAP +
+    (groups - 1) * GROUP_GAP;
+  const available = (viewport: number) => dialogHeight(viewport) - RAIL_CHROME - FOOTER;
+  const entries = () => railKeys(WEB_SETTINGS_NAV_GROUPS).length;
+  const groups = () => WEB_SETTINGS_NAV_GROUPS.length;
+
+  it('reads the sizes the arithmetic assumes from the shell', () => {
+    expect(shell).toContain('rounded-lg px-3 py-2 text-start text-sm');
+    expect(shell).toContain('roomy:gap-0.5');
+    expect(shell).toContain('roomy:gap-3');
+    expect(shell).toContain('roomy:pb-5 roomy:pt-7');
+    expect(shell).toContain('roomy:h-[min(90vh,800px)]');
+    expect(shell).toContain('data-testid="settings-nav-footer" className="shrink-0 px-2"');
+  });
+
+  it.each([764, 800, 900, 1080])('fits, Workspace listed, in a viewport %i px high', (viewport) => {
+    expect(needed(entries(), groups())).toBeLessThanOrEqual(available(viewport));
+  });
+
+  it('scrolls, and says so, in a viewport shorter than that: 720 px high does not fit twelve rows', () => {
+    expect(needed(entries(), groups())).toBeGreaterThan(available(720));
+    expect(needed(entries() - 1, groups())).toBeLessThanOrEqual(available(720));
   });
 });

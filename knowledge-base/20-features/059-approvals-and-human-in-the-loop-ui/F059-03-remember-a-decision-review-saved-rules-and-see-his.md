@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).
+- Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Plugins, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).
 - Web plain card: 'Allow for this chat' is remembered only in the open page (apps/web/features/chat/stores/chat-tool-allowance-store.ts:10; apps/web/app/features/tools/page.tsx:149).
 - Web connectors: a dialog titled '<Connector> - ...' with 'Read-only tools' and 'Write and delete tools' groups and per-tool Allow / Ask / Deny buttons, a Reset action (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:56-57, :66, :246).
 - Web settings: 'Tool approvals' section and 'Approval history' panel, empty text 'No tool approvals yet.' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, apps/web/features/settings/components/ApprovalHistoryPanel.tsx:36, :64).

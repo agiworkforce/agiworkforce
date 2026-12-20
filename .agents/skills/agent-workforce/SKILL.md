@@ -27,7 +27,7 @@ Read recorded knowledge before source (AGENTS.md sections 2 and 13).
 ## 3. Brief additions
 
 The brief follows the orchestrator skill, section 4 (`.agents/skills/orchestrator/SKILL.md`), and
-the task templates in `docs/agent-context/agent-task-templates.md`. A specialist's brief also gives:
+the task templates in `docs/development/agent-workflow.md` (Task Templates). A specialist's brief also gives:
 
 - a lane id, or explicit write globs when no single lane covers the work (section 4 below);
 - the evidence level expected (AGENTS.md section 13);

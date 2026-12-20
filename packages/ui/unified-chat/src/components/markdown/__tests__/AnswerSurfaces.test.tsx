@@ -303,6 +303,7 @@ describe('answer surfaces', () => {
           ),
           fence('citation', 'title: Script source\nurl: javascript:alert(1)'),
           fence('citation', 'title: Other origin\nurl: //evil.example/path'),
+          fence('citation', 'title: Contact\nurl: mailto:team@example.com'),
         ].join('\n\n')}
       />,
     );
@@ -315,6 +316,8 @@ describe('answer surfaces', () => {
     expect(links[0]?.getAttribute('rel')).toBe('noopener noreferrer');
     expect(container.textContent).toContain('Script source');
     expect(container.textContent).toContain('Other origin');
+    expect(container.textContent).toContain('Contact');
+    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(container.querySelector('a[href^="//"]')).toBeNull();
   });

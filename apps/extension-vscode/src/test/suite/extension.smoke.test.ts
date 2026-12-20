@@ -208,11 +208,11 @@ suite('AGI Code extension, smoke', () => {
     assert.strictEqual(
       chatTabs.length,
       2,
-      `expected two independent AGI Chat editor tabs; visible tabs: ${JSON.stringify(visibleTabs)}`,
+      `expected two independent AGI Code editor tabs; visible tabs: ${JSON.stringify(visibleTabs)}`,
     );
     assert.deepStrictEqual(
       chatTabs.map((tab) => tab.label),
-      ['AGI Chat', 'AGI Chat 2'],
+      ['AGI Code', 'AGI Code 2'],
       'parallel chat tabs should have distinguishable labels',
     );
   });

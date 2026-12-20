@@ -338,12 +338,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click \"Skills\".",
+   "Open Settings and click Plugins, then the Skills filter.",
    "Open a skill that has folders.",
    "In the \"Skill files\" tree, click a folder row to expand it, then click again to collapse it.",
    "Look: the folder opens and closes and the file inside is reached, compared with Expected."
   ],
-  "where": "Settings > Skills (under the Customize group) > open a skill > \"Skill files\" tree"
+  "where": "Settings > Plugins > Skills (the Skills filter of the Plugins entry) > open a skill > \"Skill files\" tree"
  },
  "S9.15": {
   "labels": [
@@ -700,12 +700,12 @@
   "note": "Connectors with no OAuth scopes show a note instead: This provider does not use OAuth scopes.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then click Connectors.",
+   "Open Settings, then click Plugins, then the Connectors filter.",
    "Click a connector that asks for sign-in permissions.",
    "Find the Permissions requested box and read each permission sentence with its Read or Write badge.",
    "Click Connect; the dialog Connect <name>? repeats the list with Deny and Allow buttons. Compare with Expected: what the connector may do and whether it is read or write."
   ],
-  "where": "Settings > Connectors > click a connector that uses sign-in > Permissions requested"
+  "where": "Settings > Plugins > Connectors > click a connector that uses sign-in > Permissions requested"
  },
  "S9.32": {
   "labels": [
@@ -752,12 +752,12 @@
   "note": "No Expired word exists in the code; a connection that needs signing in again shows the notice '<name> needs reconnecting' and a Reconnect button (packages/ui/ui/src/directory/constants.ts).",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, then click a connector that is not connected.",
+   "Open Settings, click Plugins, then the Connectors filter, then click a connector that is not connected.",
    "Read the notice You're not connected to <name> yet. and the Connect button.",
    "Click Connect and finish the sign-in; the button should change to Connected.",
    "Open the remove control for a connected card (Disconnect) and check that the state returns to not connected. Compare with Expected."
   ],
-  "where": "Settings > Connectors > click a connector"
+  "where": "Settings > Plugins > Connectors > click a connector"
  },
  "S9.34": {
   "labels": [

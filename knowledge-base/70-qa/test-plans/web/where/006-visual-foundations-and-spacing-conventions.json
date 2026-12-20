@@ -15,11 +15,11 @@
   "reachable": "not_from_ui",
   "steps": [
    "Click Account menu at the bottom of the sidebar, then Settings.",
-   "Click Appearance in the Settings list, then Light under Theme.",
+   "Click General in the left list and scroll to Appearance, then Light under Theme.",
    "Look at the page background, sidebar and panels.",
    "Click Dark under Theme and compare the backgrounds again with Expected."
   ],
-  "where": "Settings > Appearance > Theme (effect seen on page and panel backgrounds)"
+  "where": "Settings > General > Appearance > Theme (effect seen on page and panel backgrounds)"
  },
  "S6.02": {
   "labels": [
@@ -46,7 +46,7 @@
   "reachable": "not_from_ui",
   "steps": [
    "Open the sidebar and read the conversation titles.",
-   "Compare primary text with muted text such as hints in Settings > Appearance.",
+   "Compare primary text with muted text such as hints in Settings > General > Appearance.",
    "Switch Theme between Light and Dark and check both stay readable."
   ],
   "where": "Effect seen on any text, for example the sidebar conversation titles and the chat replies"
@@ -62,12 +62,12 @@
   "note": "Subtle and strong rule tokens are inner CSS names; the check is visual.",
   "reachable": "not_from_ui",
   "steps": [
-   "Click Settings from the Account menu, then Appearance.",
+   "Click Settings from the Account menu, then General, then scroll to Appearance.",
    "Look at the borders around the Theme buttons.",
    "Switch between Light and Dark and compare the border strength.",
    "Compare with the border on the selected Theme button."
   ],
-  "where": "Settings > Appearance (borders around the Theme buttons and the Motion buttons)"
+  "where": "Settings > General > Appearance (borders around the Theme buttons and the Motion buttons)"
  },
  "S6.05": {
   "labels": [
@@ -84,12 +84,12 @@
   "note": "Contrast on each accent is not verified by this step; only the visible change is.",
   "reachable": "yes",
   "steps": [
-   "Click Account menu, then Settings, then Appearance.",
+   "Click Account menu, then Settings, then General, then scroll to Appearance.",
    "Click each colour swatch under Accent colour.",
    "Check the selected swatch shows a ring and a check mark.",
    "Look at buttons and selected controls: their fill changes with the accent, and text on them stays readable."
   ],
-  "where": "Settings > Appearance > Accent colour"
+  "where": "Settings > General > Appearance > Accent colour"
  },
  "S6.06": {
   "labels": [],
@@ -113,12 +113,12 @@
   "note": "Only message text changes font; the sans UI font is not switchable by this control.",
   "reachable": "yes",
   "steps": [
-   "Click Account menu, then Settings, then Appearance.",
+   "Click Account menu, then Settings, then General, then scroll to Appearance.",
    "Choose Serif under Chat font (options are Default, Sans, Serif, Dyslexic friendly).",
    "Send a message and read the reply text.",
    "Compare the reply text with the font before the change, and check code in the reply stays monospace."
   ],
-  "where": "Settings > Appearance > Chat font"
+  "where": "Settings > General > Appearance > Chat font"
  },
  "S6.08": {
   "labels": [
@@ -131,7 +131,7 @@
   "note": "The Appearance page h1 is hidden on wide screens (md:hidden), so the title may be seen only at phone width.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings, then Appearance.",
+   "Open Settings, then General, then scroll to Appearance.",
    "Compare the size and weight of the page title and section titles.",
    "Open another Settings section and check its headings use the same sizes."
   ],
@@ -148,12 +148,12 @@
   "note": "Whether the OS large-text setting is also respected is not verified here.",
   "reachable": "yes",
   "steps": [
-   "Click Account menu, then Settings, then Appearance.",
+   "Click Account menu, then Settings, then General, then scroll to Appearance.",
    "Choose Large under Chat text size.",
    "Open or send a chat and read a reply.",
    "Choose Small, read the reply again, and compare the size with Default and Large."
   ],
-  "where": "Settings > Appearance > Chat text size"
+  "where": "Settings > General > Appearance > Chat text size"
  },
  "S6.10": {
   "labels": [
@@ -166,11 +166,11 @@
   "note": "The 12px floor and AA contrast are inner rules; the visible check is the hint text.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings, then Appearance.",
+   "Open Settings, then General, then scroll to Appearance.",
    "Read the hint text under Contrast, for example System follows your device setting.",
    "Compare the hint text size and contrast with the row labels above it."
   ],
-  "where": "Settings > Appearance (small hint text under rows such as Contrast and Motion)"
+  "where": "Settings > General > Appearance (small hint text under rows such as Contrast and Motion)"
  },
  "S6.11": {
   "labels": [
@@ -183,12 +183,12 @@
   "note": "The monospace family and size are inner CSS values; the visible check is code against body text.",
   "reachable": "yes",
   "steps": [
-   "Click Account menu, then Settings, then Appearance.",
+   "Click Account menu, then Settings, then General, then scroll to Appearance.",
    "Look at Code theme and pick a different theme if you want to compare.",
    "Ask the chat for a short code snippet and read the code block.",
    "Compare the code font with the reply text font, and change Chat font to Serif to check code stays monospace."
   ],
-  "where": "Settings > Appearance > Code theme (code is shown in a chat reply)"
+  "where": "Settings > General > Appearance > Code theme (code is shown in a chat reply)"
  },
  "S6.12": {
   "labels": [],
@@ -236,10 +236,10 @@
   "reachable": "not_from_ui",
   "steps": [
    "Ask the chat for a code snippet and look at the space inside the code block edges.",
-   "Open Settings, then Appearance, and turn Wrap long code lines on.",
+   "Open Settings, then General, then scroll to Appearance, and turn Wrap long code lines on.",
    "Ask for a code line that is long and compare how it wraps inside the block padding."
   ],
-  "where": "Effect seen inside code blocks in chat replies, and Settings > Appearance > Wrap long code lines"
+  "where": "Effect seen inside code blocks in chat replies, and Settings > General > Appearance > Wrap long code lines"
  },
  "S6.16": {
   "labels": [],
@@ -305,7 +305,7 @@
   "note": "Gutter values are inner CSS; the check is the visible margin.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings, then Appearance.",
+   "Open Settings, then General, then scroll to Appearance.",
    "Resize the browser window to a wide width and note the left and right margin.",
    "Narrow the window to phone width and check the margin gets smaller in steps, not jumps."
   ],
@@ -459,12 +459,12 @@
   "note": "The in-app Reduced option sets a page attribute; the OS reduce-motion setting is changed outside the app and the 'System' choice follows it. The 'Settings' menu entry was not confirmed in the account footer file.",
   "reachable": "yes",
   "steps": [
-   "Open Settings from the account menu and choose Appearance.",
+   "Open Settings from the account menu and choose General, then scroll to Appearance.",
    "Under Motion, click Reduced.",
    "Open a chat and send a message, then watch the reply and any loading animation.",
    "Compare what moves with Expected: looping or travelling animation should stop or become gentle. Set Motion back to System afterwards."
   ],
-  "where": "Settings > Appearance > Motion > Reduced"
+  "where": "Settings > General > Appearance > Motion > Reduced"
  },
  "S6.32": {
   "labels": [
@@ -485,12 +485,12 @@
   "note": "Code blocks also have their own 'Code theme' setting in the same section, so the tester should check code blocks against that setting as well.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Under Theme, click Light and look at the whole page, including a code block in a reply.",
    "Click Dark and look again, then click System.",
    "Compare with Expected: each choice should change the whole surface, including code."
   ],
-  "where": "Settings > Appearance > Theme > Light, Dark or System"
+  "where": "Settings > General > Appearance > Theme > Light, Dark or System"
  },
  "S6.33": {
   "labels": [
@@ -507,12 +507,12 @@
   "note": "System follows the device's own contrast setting, which lives outside the app and was not tested from the code.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Set Contrast to High.",
    "Look at text, borders and dividers on the chat page and in a menu.",
    "Press Tab to move focus across buttons and compare the focus ring with Expected. Set Contrast back to System afterwards."
   ],
-  "where": "Settings > Appearance > Contrast > High"
+  "where": "Settings > General > Appearance > Contrast > High"
  },
  "S6.34": {
   "labels": [],
@@ -520,7 +520,7 @@
   "note": "States are styled in packages/ui/ui/src/primitives/Button.tsx; there is no separate control for them.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Move the pointer over a Theme button, then press Tab to focus one.",
    "Click and hold a button to see its pressed look, then compare the states with Expected."
   ],

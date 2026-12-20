@@ -3,7 +3,7 @@ import type {
   ManagedCloudProjectKnowledgeFile,
 } from '@agiworkforce/cloud-contracts';
 import { t, tPlural } from '../../l10n';
-import { accountRefusalMessage } from '../../utils/accountRefusal';
+import { accountRefusalMessage, UNEXPLAINED_REFUSAL_SENTENCE } from '../../utils/accountRefusal';
 import { formatTimestamp } from '../../utils/format';
 
 const PROJECT_FAILURE_REASON_MAX_LENGTH = 240;
@@ -76,7 +76,7 @@ export function describeProjectFailure(error: unknown): string {
   if (refusal) return refusal;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401) return 'your AGI Cloud session expired, sign in again';
-  if (status === 403) return 'this account cannot manage projects on its current plan';
+  if (status === 403) return UNEXPLAINED_REFUSAL_SENTENCE;
   if (status === 404) return 'this project no longer exists';
   if (status === 429) return 'AGI Cloud is rate limiting this account, try again shortly';
   const raw = error instanceof Error ? error.message.trim() : String(error).trim();

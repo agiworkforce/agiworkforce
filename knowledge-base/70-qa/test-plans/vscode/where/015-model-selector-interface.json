@@ -77,7 +77,7 @@
    }
   ],
   "needs": "a signed-in account whose plan includes Auto",
-  "note": "The Auto list also has \"Instant\", \"Best\" and \"Economy\" variants shown as \"Auto \u00b7 <name>\" rows.",
+  "note": "The Auto list also has \"Fast\", \"Best\" and \"Economy\" variants shown as \"Auto \u00b7 <name>\" rows.",
   "reachable": "yes",
   "steps": [
    "Click the model button at the bottom of the chat.",

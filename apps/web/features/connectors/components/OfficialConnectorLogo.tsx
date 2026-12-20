@@ -157,7 +157,7 @@ export function OfficialConnectorLogo({
     return (
       <div
         className={cn(
-          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-black/5 bg-white shadow-lg',
+          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--plate-rule)] bg-[var(--plate-fill)]',
           className,
         )}
         aria-hidden="true"
@@ -173,7 +173,7 @@ export function OfficialConnectorLogo({
     return (
       <div
         className={cn(
-          'flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/5 bg-white shadow-lg',
+          'flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--plate-rule)] bg-[var(--plate-fill)]',
           className,
         )}
         aria-hidden="true"
@@ -196,7 +196,7 @@ export function OfficialConnectorLogo({
   return (
     <div
       className={cn(
-        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-white shadow-lg',
+        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-foreground',
         connector.iconBg,
         className,
       )}

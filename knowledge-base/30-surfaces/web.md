@@ -29,7 +29,7 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 **Users.**
 - Visitors: public marketing, legal, help, pricing and download pages. [code] (apps/web/app)
 - Signed-in Free users: managed Cloud chat on the Free plan, open to every account. [code] (packages/contracts/types/src/billing-catalog.ts:314-338, `free` is in `CLOUD_CHAT_TIERS`); [requirement] (D-2026-12-01-01)
-- Subscribed users: the same chat plus paid capabilities (connectors, deep research, image and video generation, developer surfaces, team admin). [code] (billing-catalog.ts:338-353)
+- Subscribed users: the same chat plus paid capabilities (deep research, image and video generation, developer surfaces, team admin). [code] (billing-catalog.ts:346-363)
 - Admins and workspace owners: `apps/web/app/admin`, `apps/web/features/admin`, `apps/web/features/workspace-console`.
 - Guests: an anonymous chat route exists and is off unless the flag `guest.chat` is on and bot protection is ready. [code] (apps/web/app/api/llm/v1/chat/completions/guest/route.ts; apps/web/lib/guest-chat/guest-chat-access.ts:15-33)
 - Public Electron Desktop users: the Electron window shows the hosted web app, so they use web UI. [requirement] (ARCHITECTURE.md, 'The desktop is two shells'; AGENTS.md section 5)
@@ -80,6 +80,10 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 
 No `README` exists in apps/web. `apps/web/AGENTS.md` and `CLAUDE.md` are written by `next dev` and are committed. [requirement] (AGENTS.md section 5)
 
+## Settings: where skills and connectors live
+
+Web Settings has one Plugins entry, not a Customize group. It lists connectors, skills and plugins that bundle them in one list (Needs attention, Active, Not active) with an All, Connectors, Skills filter, an Add menu and a Browse plugins directory. The old Skills and Connectors addresses (`/settings/skills`, `/settings/connectors`, `#settings/customize-*`, `/skills`, `/connectors`) open it on their kind. The modal is up to 1024 px wide. [code] (apps/web/features/settings/components/web-settings-navigation.ts, apps/web/features/directory/components/PluginsPane.tsx; decision `docs/decisions/2026-12-09-one-plugins-entry-and-wider-settings.md`) The rail itself is twelve entries in three groups (Account, Billing, Usage; General, Personalization, Capabilities, Notifications, Privacy, Wellbeing; Workspace, Plugins, Slack app), each named for assistive technology and not printed, with Help as a link under it. Merged entries stack their former sections under headings in one pane (Account holds Security, Billing holds Referrals, General holds Appearance and Keyboard, Capabilities holds Voice, Privacy holds Safety, Wellbeing holds Time and focus and Reflect), and every old address opens the entry at that section. [code] (apps/web/features/settings/components/web-settings-navigation.ts, StackedSettingsPane.tsx; decision D-2026-12-09-14) The desktop renderer's cloud settings modal, mobile's Customize hub and the VS Code settings tabs keep their own arrangements.
+
 ## Sign-in
 
 **Provider.** Clerk, accessed only through the identity port so the provider can be swapped by environment plus one adapter. [code] (apps/web/lib/server/identity.ts; packages/platform/identity/src/factory.ts)
@@ -109,8 +113,8 @@ No `README` exists in apps/web. `apps/web/AGENTS.md` and `CLAUDE.md` are written
 **Local to own-key crossing.** Web contains the consent dialog and routing logic for moving a Local conversation to a BYOK model as an explicit fork (`routeLocalToByokSend`). This is code for the consent step; web holds no keys. [code] (apps/web/features/chat/lib/localByokHandoff.ts:81) Whether a BYOK target is reachable from web at all is unknown.
 
 **Free and paid on web.** Capability tiers are owned by `packages/contracts/types/src/billing-catalog.ts`; limits and counts by that file and `managed-usage-limits.ts` (D-2026-12-01 record). Prices are in the catalog and `docs/decisions/2026-11-28-global-usd-catalog.md` and are not repeated here.
-- Free: managed chat, chat tools, projects (five), memory, skills and cloud sync. Not included: connectors, remote control, AGI Work, deep research, image and video generation, managed API, developer surfaces (CLI and VS Code Cloud), scheduled tasks and large chat files. [code] (billing-catalog.ts:338-353, free limits at :743-755) Whether Free keeps Cloud in the CLI and VS Code is undecided: today's code refuses it, and the conflict with E35 is open question 18 (audit/decisions/open-questions.md:98).
-- Paid plan ids: `basic`, `pro` (labelled Premium), `max`, `max_15x` (labelled Ultra), `team`, `team_premium`, `enterprise`. Connectors and deep research and image generation from `basic` up; `agi_work`, `managed_api`, `developer_surfaces`, `slack_app` from `pro` up; video generation only `max_15x` and `enterprise`. [code] (billing-catalog.ts:314-353)
+- Free: managed chat, chat tools, projects (five), memory, skills (making Word, Excel, PowerPoint and PDF files included), connectors (released ones, with one custom connector and up to 25 connector tools a turn) and cloud sync (D-2026-12-07-04). Not included: remote control, AGI Work, deep research, image and video generation, managed API, developer surfaces (CLI and VS Code Cloud), scheduled tasks and large chat files. [code] (billing-catalog.ts:346-363, free limits at :850-867) Whether Free keeps Cloud in the CLI and VS Code is undecided: today's code refuses it, and the conflict with E35 is open question 18 (audit/decisions/open-questions.md:98).
+- Paid plan ids: `basic`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`. Remote control, deep research and image generation from `basic` up; `agi_work`, `managed_api`, `developer_surfaces`, `slack_app` and `artifact_connectors` from `premium` up; video generation only `ultra` and `enterprise`; connectors on every cloud plan, Free included. [code] (`BILLING_PLAN_CAPABILITY_TIERS`, billing-catalog.ts:343-364)
 - Plan ids `local-only` and `byok` exist as free-of-charge tiers with no managed Cloud capability. [code] (billing-catalog.ts:164-175, 314-338)
 - Remote Control is labelled Coming soon and refused by the server (D-2026-12-01-12). [code] (packages/contracts/types/src/remote-control-release.ts:18-25) Enterprise SSO on a paid identity tier is decided, not implemented (CX-012): `/enterprise` and `/business` present it as built and no release state or refusal exists. [code] (apps/web/app/enterprise/page.tsx:108-114, apps/web/app/business/page.tsx:120)
 - Free usage windows, model families per plan and counts (for example no images and no deep research on Free) are set by D-2026-12-01-02 to -05; the code owns the numbers. [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md)
@@ -187,11 +191,10 @@ The intended unified product is one experience across six apps over one contract
 | --- | --- | --- |
 | Chat UI | Shared `unified-chat` package | Uses `unified-chat` pieces but keeps a very large web-only screen, `features/chat/pages/WebChatPage.tsx`, and its own store `shared/stores/web-chat-store.ts` [code] |
 | Modes | Local, own key, Cloud everywhere it fits | Cloud only in a browser; no Local, no own-key [code] (see Modes) |
-| Plan names | One AGI Subscription | Server plan ids differ from labels: `pro` is Premium, `max_15x` is Ultra [code] (billing-catalog.ts:164-210) |
+| Plan names | One AGI Subscription | Server plan ids match their labels: `premium` is Premium, `ultra` is Ultra [code] (billing-catalog.ts:164-210) |
 | Developer work | Host-owned runtime for Desktop Code, CLI and VS Code | Web has its own cloud code sessions (`api/code`, `lib/services/cloud-code-session-service.ts`); terminal use and git are absent on web per the matrix [code]; [requirement] (docs/product/surface-feature-matrix.md) |
 | Screen and device tools | Present on desktop | Web cannot capture the screen [requirement] (surface-feature-matrix.md) |
 | Copy about other apps | One truth | Web marketing and settings copy states availability of other apps from `surface-status.ts`; edit labels there [code] |
-| Settings navigation | One settings model | Web's settings rail (2026-12-19) is three unlabelled groups: Account, Billing, Usage, Workspace; General, Appearance, Personalization, Capabilities, Notifications, Privacy, Safety, Time and focus; Plugins, Slack app, Help. General holds Voice and Keyboard, Account holds Security, Billing holds Referrals, Time and focus holds Reflect, and Plugins holds Connectors and Skills. Every old address opens the holding pane at that block. The desktop cloud modal and mobile keep their own lists [code] (apps/web/features/settings/components/web-settings-navigation.ts; apps/web/features/settings/lib/web-settings-sections.ts) |
 
 Web is also the policy owner for entitlements, usage and moderation for all apps. [code] (apps/web/app/api/me/route.ts; apps/web/lib/services)
 
@@ -230,7 +233,7 @@ Counts come from the Web section of `audit/registers/known-flaws.md` read on 202
 | A verified token binds to a surface from signed claims; no claim means unbound and the plan gate fails closed. | implemented | `apps/web/lib/free-chat-surface-policy.ts:53-67` |
 | Web chat is managed Cloud only for every signed-in tier including Free. | implemented | `packages/contracts/types/src/billing-catalog.ts:314-338`; `apps/web/lib/free-chat-surface-policy.ts:98-106` |
 | Free is open to every signed-in account with no end date. | deployed (migration 0462 applied in production) | `docs/decisions/2026-12-01-free-and-plan-limits.md`; `/api/version` on 2026-12-05 |
-| Free has five projects, no connectors, no scheduled tasks, no large chat files. | implemented | `billing-catalog.ts:743-755`; `docs/decisions/2026-12-04-engineering-decisions.md` E34 |
+| Free has five projects, connectors with one custom connector and 25 connector tools a turn, no scheduled tasks, no large chat files. | implemented | `billing-catalog.ts:850-867`; `docs/decisions/2026-12-04-engineering-decisions.md` E34; `docs/decisions/2026-12-07-skills-and-connectors-on-every-plan.md` D-2026-12-07-04 |
 | Web never stores a provider key; BYOK belongs to the CLI and VS Code. | implemented | `apps/web/features/settings/sections/CapabilitiesSection.tsx:224` |
 | Local chat is unavailable on web and in the public Electron Desktop; only the retained Tauri build has it. | implemented | `packages/contracts/local-runtime/src/host-bridge.ts:690`; `apps/web/features/desktop-host/lib/runtime-client.ts:621` |
 | Paid checkout needs waitlist or access-code access unless the run-time switch or `AGI_BILLING_WAITLIST_OPEN=1` opens it; nobody can buy before 2027-01-01. | implemented; production switch unknown | `apps/web/lib/server/billing-waitlist-access.ts:28-48`; D-2026-12-01-06 |
@@ -254,6 +257,10 @@ Counts come from the Web section of `audit/registers/known-flaws.md` read on 202
 - Can a BYOK target ever be reached from web? The handoff dialog exists in web but no web key storage was found.
 - Which web 'Unverified' cells in the surface feature matrix (Chat, Library, Search) are truly absent and which were only missed by its import search?
 - Does `apps/web/public/openapi.json` match the routes?
+
+## Support
+
+One persisted support conversation per customer request (`/api/support/conversations`; decision D-2026-12-13-01). The floating launcher shows on /help, /support, /pricing, /refund-policy, /contact and /sla; documentation pages have none, because it covered article text, and /status has none, so it cannot cover a failing check. In the app shell, the account menu's Get help opens the same messenger in place. The phone app's embedded help has no messenger. The assistant answers from the help articles and the customer's own account through typed tools; a person answers from the internal desk at /admin/support, and the reply appears in the same conversation. Text only, no attachments. The messenger polls at the server's interval while a reply is pending or the conversation is active, then every 15 s and 30 s when idle, and not at all while closed or hidden. Design: `docs/specs/support-ecosystem/README.md`.
 
 ## Project documents found out of date
 

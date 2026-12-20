@@ -1,15 +1,21 @@
 'use client';
 
-import { Lock } from 'lucide-react';
+import { LibraryBig, Lock, Upload } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { cn } from '../cn';
 import { toUserMessage } from '../lib/network-error';
 import { Spinner } from '../primitives/Spinner';
+import { useConfirmAction } from '../primitives/ConfirmAction';
+import { isDirectoryActionConfirmation, isDirectoryActionNotice } from './action-notice';
+import { AddMarketplaceDialog } from './AddMarketplaceDialog';
 import { ConnectorDetailView } from './ConnectorDetailView';
 import { CreatePluginDialog } from './CreatePluginDialog';
+import { UploadFileDialog } from './UploadFileDialog';
 import {
+  ADD_MARKETPLACE_ACTION_ID,
+  ADD_MARKETPLACE_LABEL,
   CUSTOM_BADGE,
   DIRECTORY_CATALOG_HEADINGS,
   DIRECTORY_CUSTOM_HEADING,
@@ -30,6 +36,7 @@ import {
   INSTALL_CONFIRM_CANCEL_LABEL,
   DELETE_SKILL_CONFIRM_DESCRIPTION,
   DELETE_SKILL_CONFIRM_LABEL,
+  DIRECTORY_TRUST_COPY,
   deleteSkillConfirmTitle,
   INSTALL_CONFIRM_TITLE_PREFIX,
   INSTALL_LABEL,
@@ -55,6 +62,22 @@ import {
   PLUGIN_VERSION_NEW_PERMISSIONS_PREFIX,
   PLUGIN_VERSION_REMOVED_SKILLS_PREFIX,
   PLUGIN_VERSION_SWITCH_LABEL,
+  CREATE_PLUGIN_ACTION_ID,
+  CREATE_PLUGIN_LABEL,
+  UPLOAD_PLUGIN_ACCEPT,
+  UPLOAD_PLUGIN_ACTION_ID,
+  UPLOAD_PLUGIN_FAILED_COPY,
+  UPLOAD_PLUGIN_INTRO,
+  UPLOAD_PLUGIN_LABEL,
+  UPLOAD_SKILL_ACCEPT,
+  UPLOAD_SKILL_ACTION_ID,
+  UPLOAD_SKILL_DESCRIPTION,
+  BROWSE_SKILLS_ACTION_ID,
+  BROWSE_SKILLS_DESCRIPTION,
+  BROWSE_SKILLS_LABEL,
+  UPLOAD_SKILL_FAILED_COPY,
+  UPLOAD_SKILL_INTRO,
+  UPLOAD_SKILL_LABEL,
   RESET_FILTERS_EMPTY_COPY,
   RESET_FILTERS_LABEL,
 } from './constants';
@@ -66,13 +89,13 @@ import { DirectoryToolbar } from './DirectoryToolbar';
 import { countActiveFilters, selectDirectoryEntries, toggleFilterValue } from './filtering';
 import { PluginDetailView } from './PluginDetailView';
 import { SkillDetailView } from './SkillDetailView';
-import { useDirectoryAddActions, useGuardedDirectoryAction } from './useDirectoryActions';
 import type {
   DirectoryAdapter,
   DirectoryDetail,
   DirectoryEntry,
   DirectoryFilterSelection,
   DirectoryGroup,
+  DirectoryManageAction,
   DirectoryPluginDraft,
   DirectoryPluginRepair,
   DirectoryPluginVersionOption,
@@ -89,23 +112,12 @@ const DEFAULT_SORT: DirectorySortKey = 'name';
 const DEFAULT_SORT_OPTIONS: readonly DirectorySortKey[] = [DEFAULT_SORT];
 const LOAD_MORE_ROOT_MARGIN = '240px';
 
-/**
- * How a host that draws its own heading, search field and Add menu around the
- * panel embeds it: the panel then shows neither, and filters by the host's text.
- */
-export interface DirectoryPanelEmbedding {
-  query: string;
-  /** Shows the browsable catalog only, without the manage list or its back link. */
-  catalogOnly?: boolean;
-}
-
 export interface DirectoryPanelProps {
   section: DirectorySectionKey;
   adapter: DirectoryAdapter;
   openEntryId?: string | null;
   onOpenEntryChange?: (entryId: string | null) => void;
   headerActions?: ReactNode;
-  embedded?: DirectoryPanelEmbedding;
 }
 
 function useDebouncedValue(value: string, delayMs: number): string {
@@ -117,6 +129,8 @@ function useDebouncedValue(value: string, delayMs: number): string {
   return debounced;
 }
 
+type GuardedWork = () => Promise<string | void> | string | void;
+
 export function DirectoryPanel(props: DirectoryPanelProps) {
   return <DirectorySectionPanel key={props.section} {...props} />;
 }
@@ -127,13 +141,10 @@ function DirectorySectionPanel({
   openEntryId,
   onOpenEntryChange,
   headerActions,
-  embedded,
 }: DirectoryPanelProps) {
   const data = adapter[section] ?? { entries: EMPTY_ENTRIES };
   const remote = data.remote === true && adapter.queryEntries !== undefined;
-  const [ownQuery, setQuery] = useState('');
-  const query = embedded ? embedded.query : ownQuery;
-  const catalogOnly = embedded?.catalogOnly === true;
+  const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, DIRECTORY_SEARCH_DEBOUNCE_MS);
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [selection, setSelection] = useState<DirectoryFilterSelection>(NO_FILTERS);
@@ -167,27 +178,20 @@ function DirectorySectionPanel({
   const [detail, setDetail] = useState<DirectoryDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const lockNoticeId = useId();
   const quickAddHeadingId = useId();
-  const {
-    busyId,
-    actionError,
-    actionNotice,
-    setActionError,
-    setActionNotice,
-    runGuarded,
-    confirm,
-    confirmDialog,
-  } = useGuardedDirectoryAction();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const [marketplaceOpen, setMarketplaceOpen] = useState(false);
+  const [uploadPluginOpen, setUploadPluginOpen] = useState(false);
+  const [createPluginOpen, setCreatePluginOpen] = useState(false);
   const [editPlugin, setEditPlugin] = useState<{ id: string; draft: DirectoryPluginDraft } | null>(
     null,
   );
+  const [uploadSkillOpen, setUploadSkillOpen] = useState(false);
   const [browsing, setBrowsing] = useState(false);
-  const addActions = useDirectoryAddActions({
-    adapter,
-    section,
-    onBrowseSkills: () => setBrowsing(true),
-  });
   const [searchAutoFocused, setSearchAutoFocused] = useState(false);
   const [refreshingSourceId, setRefreshingSourceId] = useState<string | null>(null);
   const openChangeRef = useRef(onOpenEntryChange);
@@ -202,7 +206,9 @@ function DirectorySectionPanel({
     openChangeRef.current?.(entryId);
     setActionError(null);
     setActionNotice(null);
-  }, [entryId, setActionError, setActionNotice]);
+  }, [entryId]);
+
+  const showAddMarketplace = section === 'plugins' && adapter.addMarketplace !== undefined;
 
   const refreshableSourceId =
     sourceId !== null &&
@@ -223,7 +229,7 @@ function DirectorySectionPanel({
         setRefreshingSourceId(null);
       }
     },
-    [adapter, setActionError],
+    [adapter],
   );
 
   const loadSection = adapter.loadSection;
@@ -342,6 +348,38 @@ function DirectorySectionPanel({
     [catalog, unfiltered],
   );
 
+  const guardedRef = useRef<(id: string, work: GuardedWork) => Promise<void>>(async () => {});
+  const runGuarded = useCallback(
+    async (id: string, work: GuardedWork) => {
+      setBusyId(id);
+      setActionError(null);
+      setActionNotice(null);
+      try {
+        const notice = await work();
+        if (notice) setActionNotice(notice);
+      } catch (caught: unknown) {
+        if (isDirectoryActionConfirmation(caught)) {
+          confirm({
+            title: caught.title,
+            description: caught.message,
+            confirmLabel: caught.confirmLabel,
+            cancelLabel: INSTALL_CONFIRM_CANCEL_LABEL,
+            destructive: true,
+            onConfirm: () => guardedRef.current(id, caught.run),
+          });
+        } else if (isDirectoryActionNotice(caught)) {
+          setActionNotice(toUserMessage(caught, GENERIC_ERROR_COPY));
+        } else {
+          setActionError(toUserMessage(caught, GENERIC_ERROR_COPY));
+        }
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [confirm],
+  );
+  guardedRef.current = runGuarded;
+
   const runAction = useCallback(
     async (
       id: string,
@@ -414,14 +452,57 @@ function DirectorySectionPanel({
 
   function renderIndex() {
     const manage = data.manage;
-    if (!manage || browsing || catalogOnly) return renderCatalog();
+    if (!manage || browsing) return renderCatalog();
+    const leadingActions: DirectoryManageAction[] = [];
+    if (showAddMarketplace) {
+      leadingActions.push({
+        id: ADD_MARKETPLACE_ACTION_ID,
+        label: ADD_MARKETPLACE_LABEL,
+        onSelect: () => setMarketplaceOpen(true),
+      });
+    }
+    if (section === 'plugins' && adapter.uploadPluginArchive) {
+      leadingActions.push({
+        id: UPLOAD_PLUGIN_ACTION_ID,
+        label: UPLOAD_PLUGIN_LABEL,
+        onSelect: () => setUploadPluginOpen(true),
+      });
+    }
+    if (section === 'plugins' && adapter.createPlugin) {
+      leadingActions.push({
+        id: CREATE_PLUGIN_ACTION_ID,
+        label: CREATE_PLUGIN_LABEL,
+        onSelect: () => setCreatePluginOpen(true),
+      });
+    }
+    const trailingActions: DirectoryManageAction[] = [];
+    if (section === 'skills' && adapter.uploadSkillFile) {
+      trailingActions.push({
+        id: UPLOAD_SKILL_ACTION_ID,
+        label: UPLOAD_SKILL_LABEL,
+        description: UPLOAD_SKILL_DESCRIPTION,
+        icon: Upload,
+        onSelect: () => setUploadSkillOpen(true),
+      });
+    }
+    if (section === 'skills' && (manage.actions?.length ?? 0) + trailingActions.length > 0) {
+      trailingActions.push({
+        id: BROWSE_SKILLS_ACTION_ID,
+        label: BROWSE_SKILLS_LABEL,
+        description: BROWSE_SKILLS_DESCRIPTION,
+        icon: LibraryBig,
+        onSelect: () => setBrowsing(true),
+      });
+    }
     const setSkillEnabled = adapter.setSkillEnabled;
     const setPluginEnabled = adapter.setPluginEnabled;
     return (
       <DirectoryManageView
         section={section}
-        view={{ ...manage, actions: embedded ? [] : addActions.actions }}
-        {...(embedded ? { embeddedQuery: embedded.query } : {})}
+        view={{
+          ...manage,
+          actions: [...leadingActions, ...(manage.actions ?? []), ...trailingActions],
+        }}
         onBrowse={() => setBrowsing(true)}
         onOpen={setEntryId}
         {...(section === 'skills' && setSkillEnabled
@@ -715,63 +796,52 @@ function DirectorySectionPanel({
       installed.length > 0 || popular.length > 0 || custom.length > 0 || grouped.length > 0;
     const trailingHeading =
       groups.length > 0 ? null : groupedAbove || data.catalogHeading ? catalogHeading : null;
-    const titleRowHasActions = Boolean(
-      (refreshableSourceId && adapter.refreshMarketplace) ||
-      (adapter.createEntry && data.createLabel) ||
-      headerActions,
-    );
     return (
       <div className="flex flex-col gap-5">
-        {data.manage && !catalogOnly ? (
-          <DirectoryBackLink onBack={() => setBrowsing(false)} />
-        ) : null}
-        {embedded && !titleRowHasActions ? null : (
-          <div className={cn('flex items-start justify-between gap-3', embedded && 'justify-end')}>
-            {embedded ? null : (
-              <h2 className="text-h4 text-foreground">{DIRECTORY_SECTION_LABELS[section]}</h2>
-            )}
-            <div className="flex shrink-0 items-center gap-2">
-              {refreshableSourceId && adapter.refreshMarketplace ? (
+        {data.manage ? <DirectoryBackLink onBack={() => setBrowsing(false)} /> : null}
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-h4 text-foreground">{DIRECTORY_SECTION_LABELS[section]}</h2>
+          <div className="flex shrink-0 items-center gap-2">
+            {refreshableSourceId && adapter.refreshMarketplace ? (
+              <button
+                type="button"
+                onClick={() => void runMarketplaceRefresh(refreshableSourceId)}
+                disabled={refreshingSourceId !== null}
+                className={cn(DIRECTORY_CREATE_BUTTON, 'disabled:opacity-50')}
+              >
+                {refreshingSourceId === refreshableSourceId ? (
+                  <Spinner size="sm" aria-label={MARKETPLACE_REFRESHING_LABEL} />
+                ) : null}
+                {MARKETPLACE_REFRESH_LABEL}
+              </button>
+            ) : null}
+            {adapter.createEntry && data.createLabel ? (
+              data.locked ? (
                 <button
                   type="button"
-                  onClick={() => void runMarketplaceRefresh(refreshableSourceId)}
-                  disabled={refreshingSourceId !== null}
-                  className={cn(DIRECTORY_CREATE_BUTTON, 'disabled:opacity-50')}
+                  disabled
+                  aria-describedby={lockNoticeId}
+                  className={cn(
+                    DIRECTORY_CREATE_BUTTON,
+                    'cursor-not-allowed gap-1.5 text-muted-foreground hover:bg-transparent',
+                  )}
                 >
-                  {refreshingSourceId === refreshableSourceId ? (
-                    <Spinner size="sm" aria-label={MARKETPLACE_REFRESHING_LABEL} />
-                  ) : null}
-                  {MARKETPLACE_REFRESH_LABEL}
+                  <Lock aria-hidden className="size-3.5" />
+                  {data.createLabel}
                 </button>
-              ) : null}
-              {adapter.createEntry && data.createLabel ? (
-                data.locked ? (
-                  <button
-                    type="button"
-                    disabled
-                    aria-describedby={lockNoticeId}
-                    className={cn(
-                      DIRECTORY_CREATE_BUTTON,
-                      'cursor-not-allowed gap-1.5 text-muted-foreground hover:bg-transparent',
-                    )}
-                  >
-                    <Lock aria-hidden className="size-3.5" />
-                    {data.createLabel}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => adapter.createEntry?.(section)}
-                    className={DIRECTORY_CREATE_BUTTON}
-                  >
-                    {data.createLabel}
-                  </button>
-                )
-              ) : null}
-              {headerActions}
-            </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => adapter.createEntry?.(section)}
+                  className={DIRECTORY_CREATE_BUTTON}
+                >
+                  {data.createLabel}
+                </button>
+              )
+            ) : null}
+            {headerActions}
           </div>
-        )}
+        </div>
 
         {data.locked ? (
           <div
@@ -813,14 +883,13 @@ function DirectorySectionPanel({
           sortOptions={sortOptions}
           sort={sort}
           onSortChange={setSortChoice}
-          onAddMarketplace={addActions.openMarketplace}
+          onAddMarketplace={showAddMarketplace ? () => setMarketplaceOpen(true) : undefined}
           countLabel={data.countLabel}
           toggles={data.toggles}
           toggleValues={toggleValues}
           onToggle={(id, checked) => setToggleOverrides((prev) => ({ ...prev, [id]: checked }))}
-          autoFocusSearch={!searchAutoFocused && !embedded}
+          autoFocusSearch={!searchAutoFocused}
           onSearchAutoFocused={() => setSearchAutoFocused(true)}
-          hideSearch={embedded !== undefined}
         />
 
         {data.notice ? (
@@ -861,10 +930,7 @@ function DirectorySectionPanel({
           ) : null}
           {filtersHideEverything ? null : quickAdd.length > 0 && quickAddInstall ? (
             <section aria-labelledby={quickAddHeadingId} className="flex flex-col gap-2">
-              <h3
-                id={quickAddHeadingId}
-                className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-              >
+              <h3 id={quickAddHeadingId} className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_QUICK_ADD_HEADING}
               </h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -883,7 +949,7 @@ function DirectorySectionPanel({
 
           {custom.length > 0 ? (
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_CUSTOM_HEADING}
               </h3>
               <DirectoryGrid section={section} entries={custom} {...gridActions} />
@@ -892,7 +958,7 @@ function DirectorySectionPanel({
 
           {installed.length > 0 ? (
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_INSTALLED_HEADINGS[section]}
               </h3>
               <DirectoryGrid section={section} entries={installed} {...gridActions} />
@@ -901,7 +967,7 @@ function DirectorySectionPanel({
 
           {popular.length > 0 ? (
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-muted-foreground">
                 {DIRECTORY_POPULAR_HEADINGS[section]}
               </h3>
               <DirectoryGrid section={section} entries={popular} {...gridActions} />
@@ -910,9 +976,7 @@ function DirectorySectionPanel({
 
           {grouped.map((group) => (
             <section key={group.id} className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                {group.heading}
-              </h3>
+              <h3 className="text-sm font-semibold text-muted-foreground">{group.heading}</h3>
               <DirectoryGrid section={section} entries={group.entries} {...gridActions} />
             </section>
           ))}
@@ -921,9 +985,7 @@ function DirectorySectionPanel({
           (ungrouped.length > 0 || data.loading || data.error || !groupedAbove) ? (
             <section className="flex flex-col gap-2">
               {trailingHeading ? (
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  {trailingHeading}
-                </h3>
+                <h3 className="text-sm font-semibold text-muted-foreground">{trailingHeading}</h3>
               ) : null}
               <DirectoryGrid
                 section={section}
@@ -948,7 +1010,31 @@ function DirectorySectionPanel({
     <>
       {confirmDialog}
       {renderBody()}
-      {addActions.dialogs}
+      {adapter.uploadPluginArchive ? (
+        <UploadFileDialog
+          open={uploadPluginOpen}
+          title={UPLOAD_PLUGIN_LABEL}
+          description={UPLOAD_PLUGIN_INTRO}
+          accept={UPLOAD_PLUGIN_ACCEPT}
+          failureCopy={UPLOAD_PLUGIN_FAILED_COPY}
+          trustNotice={DIRECTORY_TRUST_COPY}
+          onClose={() => {
+            setUploadPluginOpen(false);
+            void adapter.loadSection?.('plugins');
+          }}
+          onSubmit={adapter.uploadPluginArchive}
+        />
+      ) : null}
+      {adapter.createPlugin ? (
+        <CreatePluginDialog
+          open={createPluginOpen}
+          onClose={() => {
+            setCreatePluginOpen(false);
+            void adapter.loadSection?.('plugins');
+          }}
+          onSubmit={adapter.createPlugin}
+        />
+      ) : null}
       {editPlugin && adapter.updatePlugin ? (
         <CreatePluginDialog
           key={editPlugin.id}
@@ -963,6 +1049,32 @@ function DirectorySectionPanel({
             void adapter.loadSection?.('plugins');
           }}
           onSubmit={(draft) => adapter.updatePlugin!(editPlugin.id, draft)}
+        />
+      ) : null}
+      {adapter.uploadSkillFile ? (
+        <UploadFileDialog
+          open={uploadSkillOpen}
+          title={UPLOAD_SKILL_LABEL}
+          description={UPLOAD_SKILL_INTRO}
+          accept={UPLOAD_SKILL_ACCEPT}
+          failureCopy={UPLOAD_SKILL_FAILED_COPY}
+          trustNotice={DIRECTORY_TRUST_COPY}
+          onClose={() => {
+            setUploadSkillOpen(false);
+            void adapter.loadSection?.('skills');
+          }}
+          onSubmit={adapter.uploadSkillFile}
+        />
+      ) : null}
+      {adapter.addMarketplace ? (
+        <AddMarketplaceDialog
+          open={marketplaceOpen}
+          onClose={() => {
+            setMarketplaceOpen(false);
+            void adapter.loadSection?.('plugins');
+          }}
+          onSubmit={adapter.addMarketplace}
+          {...(adapter.removeMarketplace ? { onRemove: adapter.removeMarketplace } : {})}
         />
       ) : null}
     </>

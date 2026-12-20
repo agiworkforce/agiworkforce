@@ -19,6 +19,8 @@ import {
   importDriveFileIntoProject,
   resolveDriveAccess,
 } from '@/lib/server/project-drive-import';
+import { assertMemberConnectorAllowed } from '@/lib/connectors/member-connector-policy';
+import { GOOGLE_DRIVE_CONNECTOR_ID } from '@/lib/connectors/google-drive-files';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -56,6 +58,13 @@ async function handleImport(request: NextRequest, context: RouteContext): Promis
   const scope = { db, userId, organizationId, projectId };
   await assertDriveImportableProject(scope);
 
+  await assertMemberConnectorAllowed({
+    db,
+    userId,
+    organizationId,
+    request,
+    connectorId: GOOGLE_DRIVE_CONNECTOR_ID,
+  });
   const access = await resolveDriveAccess(userId, 'add');
   if (access instanceof NextResponse) return access;
 

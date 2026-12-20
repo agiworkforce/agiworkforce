@@ -4,6 +4,7 @@ import {
   getConnectorScopeCeiling,
   getConnectorToolScopeRequirement,
   SCOPE_REVIEW_PENDING,
+  type ConnectorToolAvailability,
 } from '@agiworkforce/cloud-contracts';
 
 function requirementFor(connectorId: string, toolName: string) {
@@ -93,6 +94,24 @@ export function partitionToolsByGrantedScopes<T extends { toolName: string }>(
     }
   }
   return { offered, withheld };
+}
+
+/**
+ * Each tool the grant cannot run, keyed by name, with whether reconnecting would let it run.
+ * A tool missing from the map is available. Decided as chat and the executor decide it.
+ */
+export function withheldToolAvailability(
+  connectorId: string,
+  tools: readonly { toolName: string }[],
+  grantedScopes: readonly string[],
+): Map<string, Exclude<ConnectorToolAvailability, 'available'>> {
+  const { withheld } = partitionToolsByGrantedScopes(connectorId, tools, grantedScopes);
+  return new Map(
+    withheld.map((tool) => [
+      tool.toolName,
+      tool.scopesToRequest && tool.scopesToRequest.length > 0 ? 'needs-reconnect' : 'not-requested',
+    ]),
+  );
 }
 
 /**

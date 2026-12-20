@@ -139,6 +139,30 @@ describe('grantRequiresReconsent', () => {
     ).toBe(false);
   });
 
+  it('does not read the short email scope as a widening of a grant Google recorded by its long name', () => {
+    const granted = [
+      'openid',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/drive.readonly',
+    ];
+    const requested = ['openid', 'email', 'https://www.googleapis.com/auth/drive.readonly'];
+    expect(scopeEscalation('google-drive', granted, requested)).toEqual({
+      escalated: false,
+      added: [],
+      refused: [],
+    });
+    expect(grantCoversScopes(granted, ['email'])).toBe(true);
+  });
+
+  it('refuses the name and picture for Drive and never counts them as added', () => {
+    const driveRead = 'https://www.googleapis.com/auth/drive.readonly';
+    expect(scopeEscalation('google-drive', [driveRead], [driveRead, 'profile'])).toEqual({
+      escalated: false,
+      added: [],
+      refused: ['profile'],
+    });
+  });
+
   it('stays quiet for a connector whose ceiling is still under review', () => {
     const pending = Object.entries(CONNECTOR_OAUTH_SCOPE_CEILINGS).find(
       ([, ceiling]) => ceiling === SCOPE_REVIEW_PENDING,

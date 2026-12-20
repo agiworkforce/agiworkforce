@@ -81,6 +81,26 @@ function activity(entries: AgentActivityEntry[]): AgentActivityState {
   } as AgentActivityState;
 }
 
+function workProgress(progressId: string, summary: string): AgentActivityEntry {
+  return {
+    kind: 'progress',
+    id: `progress:${progressId}`,
+    progressId,
+    summary,
+    status: 'completed',
+    startedAtMs: 1_050,
+    completedAtMs: 1_200,
+  };
+}
+
+const WORK_RUN = [
+  workProgress('agiwork:goal', 'Find three tulip farms near Chicago'),
+  workProgress('agiwork:plan-overview', '1. Search farms\n2. Compare them'),
+  workProgress('agiwork:plan:agiwork-plan-1', 'Step 1: Search farms'),
+  workProgress('agiwork:plan:agiwork-plan-2', 'Step 2: Compare them'),
+  workProgress('compose', 'Writing the summary'),
+];
+
 describe('AgentActivityTimeline rows', () => {
   beforeEach(() => mockOpenInApp.mockReset());
 
@@ -101,6 +121,31 @@ describe('AgentActivityTimeline rows', () => {
     expect(view.getAllByText('Running code is not available in this chat')).toHaveLength(1);
     expect(view.getByText('Web search is turned off')).toBeTruthy();
     expect(view.queryByLabelText(/Running code is not available in this chat, /)).toBeNull();
+  });
+
+  it('leaves the Work goal, plan overview and plan steps to the plan card above it', () => {
+    const view = render(
+      <AgentActivityTimeline
+        messageId="m1"
+        defaultExpanded
+        planShownAbove
+        activity={activity(WORK_RUN)}
+      />,
+    );
+    expect(view.queryByText('Find three tulip farms near Chicago')).toBeNull();
+    expect(view.queryByText(/Search farms/)).toBeNull();
+    expect(view.queryByText(/Compare them/)).toBeNull();
+    expect(view.getByText('Writing the summary')).toBeTruthy();
+  });
+
+  it('keeps the plan steps as rows when no plan card is shown, but never the goal or overview', () => {
+    const view = render(
+      <AgentActivityTimeline messageId="m1" defaultExpanded activity={activity(WORK_RUN)} />,
+    );
+    expect(view.queryByText('Find three tulip farms near Chicago')).toBeNull();
+    expect(view.queryByText(/1\. Search farms/)).toBeNull();
+    expect(view.getByText('Step 1: Search farms')).toBeTruthy();
+    expect(view.getByText('Step 2: Compare them')).toBeTruthy();
   });
 
   it('opens a created file with a web address in the in-app browser', () => {

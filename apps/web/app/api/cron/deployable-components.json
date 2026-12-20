@@ -560,7 +560,7 @@
     {
       "name": "purge-temporary-chats",
       "role": "cleanup",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "produces": [],
       "consumes": [],
       "inFlightWork": {
@@ -568,6 +568,11 @@
         "recovery": "next-tick"
       },
       "changelog": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-19",
+          "change": "Also empties the transcript copy of every share link that expired in the last 30 days and removes the rows of links that expired before that, with a 15 second budget for each of those two steps. A failed sweep never stops the chat purge, but the run then answers 500."
+        },
         {
           "version": "1.1.0",
           "date": "2026-12-08",

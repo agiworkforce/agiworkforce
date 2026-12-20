@@ -64,6 +64,11 @@ export interface DirectoryEntry {
   slashName?: boolean;
   publisher?: string;
   description: string;
+  /**
+   * Words search matches that the card does not show, such as the full text the
+   * short description was taken from. Never rendered.
+   */
+  searchText?: string;
   brandId?: string;
   iconUrl?: string | null;
   monogram?: string;

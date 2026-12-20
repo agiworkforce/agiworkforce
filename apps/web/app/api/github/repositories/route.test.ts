@@ -312,6 +312,19 @@ describe('GET /api/github/repositories', () => {
     });
   });
 
+  it('asks for reconnection when the installation link is gone', async () => {
+    const notLinked = new Error('GitHub installation ownership has not been verified');
+    notLinked.name = 'GitHubInstallationNotLinkedError';
+    mockListInstallationRepositories.mockRejectedValue(notLinked);
+
+    const response = await GET(listRequest());
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      connection: { status: 'reauthorization-required' },
+    });
+  });
+
   it('fails rather than reporting an empty account when every installation fails', async () => {
     mockListInstallationRepositories.mockRejectedValue(new Error('GitHub is down'));
     const response = await GET(listRequest());

@@ -20,10 +20,13 @@ const OWN_DATA_OBJECT =
   'inbox|e-?mails?|mail|gmail|outlook|messages|texts|drive|files|documents|docs|contacts|' +
   'tasks|to-?dos?|to-?do\\s+list|reminders|notes)';
 
+// The maker a person names in front of their own app: "my Google Calendar", "our Outlook inbox".
+const OWN_APP_MAKER = '(?:google|gmail|outlook|microsoft|office|apple|icloud)';
+
 const PATTERNS: readonly RegExp[] = [
-  // "my calendar", "our meetings", "check my inbox"
+  // "my calendar", "our meetings", "check my inbox", "my Google Calendar"
   new RegExp(
-    `\\b(?:my|our)\\s+(?:(?:upcoming|next|recent|latest|new|unread|work|personal)\\s+)?${OWN_DATA_OBJECT}\\b`,
+    `\\b(?:my|our)\\s+(?:(?:upcoming|next|recent|latest|new|unread|work|personal)\\s+)?(?:${OWN_APP_MAKER}\\s+)?${OWN_DATA_OBJECT}\\b`,
     'iu',
   ),
   // "do i have any interviews this week", "have i got meetings tomorrow"

@@ -12,7 +12,7 @@ import {
   TextInput,
 } from 'react-native';
 import { act, render, fireEvent } from '@testing-library/react-native';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_BRAND, PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -312,9 +312,10 @@ describe('Personalization page', () => {
   });
 
   it('explains the nickname and links the instructions helper to the acceptable use policy', () => {
-    const { getByText } = render(<PersonalizationScreen />);
+    const { getByText, queryByText } = render(<PersonalizationScreen />);
 
-    expect(getByText(`${PRODUCT_BRAND} uses your nickname in chat.`)).toBeTruthy();
+    expect(getByText(`${PRODUCT_COPYRIGHT_NAME} uses your nickname in chat.`)).toBeTruthy();
+    expect(queryByText(new RegExp(PRODUCT_BRAND))).toBeNull();
     fireEvent.press(getByText('acceptable use policy'));
 
     expect(mockOpenInAppBrowser).toHaveBeenCalledWith(
@@ -322,9 +323,9 @@ describe('Personalization page', () => {
     );
   });
 
-  it('renders the Response Style section header', () => {
+  it('renders the Response style section header', () => {
     const { getByText } = render(<PersonalizationScreen />);
-    expect(getByText('Response Style')).toBeTruthy();
+    expect(getByText('Response style')).toBeTruthy();
   });
 
   it('resyncs editable fields (not stale scope-crossed data) when the app mode changes under a mounted screen', () => {

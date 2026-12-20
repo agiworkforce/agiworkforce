@@ -16,19 +16,14 @@ interface DeepLinkCase {
   path: string;
   heading?: string;
   navLabel?: string;
-  /** The kind the Plugins pane shows, for an address that names connectors or skills. */
-  pluginsFilter?: string;
 }
 
 const DEEP_LINKS: DeepLinkCase[] = [
   { path: '/settings/archived', heading: 'Archived chats' },
-  { path: '/apps', navLabel: 'Plugins', pluginsFilter: 'All' },
-  { path: '/connectors', navLabel: 'Plugins', pluginsFilter: 'Connectors' },
-  { path: '/skills', navLabel: 'Plugins', pluginsFilter: 'Skills' },
+  { path: '/apps', navLabel: 'Plugins' },
+  { path: '/connectors', navLabel: 'Connectors' },
+  { path: '/skills', navLabel: 'Skills' },
   { path: '/billing', heading: 'Billing', navLabel: 'Billing' },
-  { path: '/settings/keyboard', heading: 'Keyboard', navLabel: 'General' },
-  { path: '/settings/security', navLabel: 'Account' },
-  { path: '/settings/referrals', heading: 'Referrals', navLabel: 'Billing' },
 ];
 
 async function expectSettingsOpenAt(page: Page, entry: DeepLinkCase): Promise<void> {
@@ -43,13 +38,6 @@ async function expectSettingsOpenAt(page: Page, entry: DeepLinkCase): Promise<vo
       'aria-current',
       'page',
     );
-  }
-  if (entry.pluginsFilter) {
-    await expect(
-      page
-        .getByRole('group', { name: 'Show', exact: true })
-        .getByRole('button', { name: entry.pluginsFilter, exact: true }),
-    ).toHaveAttribute('aria-pressed', 'true');
   }
   await expect(page).toHaveURL(/\/chat$/);
 }

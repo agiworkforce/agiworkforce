@@ -120,7 +120,6 @@ import {
   questionJustAsked,
   userScrollKeepsPin,
 } from '../../lib/transcriptPin';
-import { suggestedConnectorsFor } from '@/lib/web-search/personal-data-intent';
 
 const STREAM_ERROR_CONNECTION_DETAIL = 'the connection to the model was interrupted.';
 
@@ -359,29 +358,6 @@ export function firstChangedGroupIndex(previous: MessageGroup[], next: MessageGr
   return previous.length > next.length ? shared : -1;
 }
 
-/**
- * For each reply to a question about the user's own schedule, mail or files,
- * the connectors that would answer it. The card under the reply offers the
- * ones the user has not connected.
- */
-export function connectorSuggestionsForTranscript(
-  messages: readonly ChatMessage[],
-): Readonly<Record<string, readonly string[]>> {
-  const suggestions: Record<string, readonly string[]> = {};
-  let question = '';
-  for (const message of messages) {
-    if (message.role === 'user') {
-      question = typeof message.content === 'string' ? message.content : '';
-      continue;
-    }
-    if (message.role !== 'assistant' || question.length === 0) continue;
-    const ids = suggestedConnectorsFor(question);
-    if (ids.length > 0) suggestions[message.id] = ids;
-    question = '';
-  }
-  return suggestions;
-}
-
 export function groupMessages(messages: ChatMessage[]): MessageGroup[] {
   if (messages.length === 0) return [];
 
@@ -504,7 +480,6 @@ interface MessageGroupRowProps {
   onBranch?: (messageId: string) => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfoByMessageId?: VariantInfoByMessageId;
-  connectorSuggestionsByMessageId?: Readonly<Record<string, readonly string[]>>;
   onSelectVariant?: (messageId: string) => void;
   isConversationStreaming: boolean;
   onPaywallUpgrade?: (
@@ -563,7 +538,6 @@ interface MessageRowProps {
   onBranch?: (messageId: string) => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfo?: VariantInfo;
-  connectorSuggestions?: readonly string[];
   onSelectVariant?: (messageId: string) => void;
   isConversationStreaming: boolean;
   onPaywallUpgrade?: (
@@ -767,7 +741,6 @@ const MessageRow = memo(function MessageRow({
   onBranch,
   onSwitchBranch,
   variantInfo,
-  connectorSuggestions,
   onSelectVariant,
   isConversationStreaming,
   onPaywallUpgrade,
@@ -971,7 +944,6 @@ const MessageRow = memo(function MessageRow({
         isBranching={isBranching}
         branchNavigation={branchNavigation}
         variantInfo={variantInfo}
-        {...(connectorSuggestions ? { connectorSuggestions } : {})}
         onSelectVariant={onSelectVariant}
         isConversationStreaming={isConversationStreaming}
         onRegenerateImage={onRegenerateImage ? handleRegenerateImage : undefined}
@@ -1038,7 +1010,6 @@ const MessageGroupRow = memo(
     onBranch,
     onSwitchBranch,
     variantInfoByMessageId,
-    connectorSuggestionsByMessageId,
     onSelectVariant,
     isConversationStreaming,
     onPaywallUpgrade,
@@ -1090,7 +1061,6 @@ const MessageGroupRow = memo(
             onBranch={onBranch}
             onSwitchBranch={onSwitchBranch}
             variantInfo={variantInfoByMessageId?.[message.id]}
-            connectorSuggestions={connectorSuggestionsByMessageId?.[message.id]}
             onSelectVariant={onSelectVariant}
             isConversationStreaming={isConversationStreaming}
             onPaywallUpgrade={onPaywallUpgrade}
@@ -1136,7 +1106,6 @@ const MessageGroupRow = memo(
       // its content is unchanged, so comparing by reference is enough here and
       // still catches the regenerate that turns 1/1 into 2/2.
       prev.variantInfoByMessageId === next.variantInfoByMessageId &&
-      prev.connectorSuggestionsByMessageId === next.connectorSuggestionsByMessageId &&
       prev.onSelectVariant === next.onSelectVariant &&
       prev.isConversationStreaming === next.isConversationStreaming &&
       prev.onPaywallUpgrade === next.onPaywallUpgrade &&
@@ -1378,19 +1347,6 @@ const ChatMessageListComponent = ({
     () => projectMessageGroups(messages, transcriptPatch),
     [messages, transcriptPatch],
   );
-
-  // Recomputed as the transcript streams, but handed down with the same
-  // identity while its content is unchanged, so memoized rows stay put.
-  const connectorSuggestionsRef = useRef<{
-    key: string;
-    map: Readonly<Record<string, readonly string[]>>;
-  }>({ key: '{}', map: {} });
-  const connectorSuggestionsByMessageId = useMemo(() => {
-    const map = connectorSuggestionsForTranscript(messages);
-    const key = JSON.stringify(map);
-    if (key !== connectorSuggestionsRef.current.key) connectorSuggestionsRef.current = { key, map };
-    return connectorSuggestionsRef.current.map;
-  }, [messages]);
 
   // Only a different transcript invalidates every measurement. A re-order
   // inside one transcript invalidates the rows it rewrote, and those alone: see
@@ -2267,7 +2223,6 @@ const ChatMessageListComponent = ({
       onBranch: temporaryChat ? undefined : onBranch,
       onSwitchBranch,
       variantInfoByMessageId,
-      connectorSuggestionsByMessageId,
       onSelectVariant,
       isConversationStreaming,
       onPaywallUpgrade: handlePaywallUpgrade,
@@ -2314,7 +2269,6 @@ const ChatMessageListComponent = ({
       onRetryVideo,
       onSwitchBranch,
       variantInfoByMessageId,
-      connectorSuggestionsByMessageId,
       onSelectVariant,
       isConversationStreaming,
       speakingMessageId,

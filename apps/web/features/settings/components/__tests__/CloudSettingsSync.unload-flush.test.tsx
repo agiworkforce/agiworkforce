@@ -48,6 +48,7 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@/app/i18n/index', () => ({
   SUPPORTED_LANGUAGES: [{ code: 'en' }],
+  startupLanguageSettled: Promise.resolve(),
 }));
 
 vi.mock('@/app/settings/_lib/preferences-client', () => ({

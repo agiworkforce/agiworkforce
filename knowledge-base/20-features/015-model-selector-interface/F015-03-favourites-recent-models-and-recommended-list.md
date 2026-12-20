@@ -2,7 +2,7 @@
 id: "F015-03"
 type: "feature"
 title: "Favourites, recent models and recommended list"
-aliases: ["Favourites, recent models and recommended list", "Favorite models, Recently used models, Recommended models (brief S15.05, S15.06, S15.07)", "Favourites rail and Recent rail (Web catalogue)", "Recent and Favorites sections (Mobile)", "Recommended section (Web, Chrome)"]
+aliases: ["Favourites, recent models and recommended list", "Favorite models, Recently used models, Recommended models (brief S15.05, S15.06, S15.07)", "Favourites rail and Recent rail (Web catalogue)", "Recent and Favorites sections (Mobile)", "Recommended section (Chrome)"]
 area: "15 Model-selector interface"
 available_on: ["web", "desktop", "mobile", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "partial"}
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F015-03 Favourites, recent models and recommended list
 
-Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Web and Chrome have recommended. The CLI and VS Code have none of these.
+Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Chrome has recommended (the web picker has none, D-2026-12-02-25). The CLI and VS Code have none of these.
 
 Area: [15. Model-selector interface](README.md). Requirement items: [S15.05](../../10-requirements/capabilities/015-model-selector-interface.md#s1505), [S15.06](../../10-requirements/capabilities/015-model-selector-interface.md#s1506), [S15.07](../../10-requirements/capabilities/015-model-selector-interface.md#s1507).
 
@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Web user stars a model in the catalogue and finds it under Favourites in the short list.
+- Web user stars a model in More models and finds it again in the Favourites rail there.
 - Mobile user long-presses a row to favourite it and sees it under Favorites.
 - Chrome user reads the Recommended heading in the model menu.
 - Web user opens the Recent rail to return to last week's model.
@@ -60,28 +60,28 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings are not needed. In the catalogue, each row has a star button 'Add <model> to favourites' or 'Remove <model> from favourites'; rails 'Favourites' and 'Recent' sit above the developer rails (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:437-445, 585-600). In the short list the section labels are 'Recommended' and 'Favourites' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1693-1715).
+- Web and Desktop: Settings are not needed. In the catalogue, each row has a star button 'Add <model> to favourites' or 'Remove <model> from favourites'; rails 'Favourites' and 'Recent' sit above the developer rails (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:437-445, 585-600). The first level of the picker has no such sections; it offers Auto, Fast and More models (apps/web/features/chat/components/Composer/ComposerFooter.tsx).
 - Mobile: long-press a model row to toggle a favourite (apps/mobile/src/features/model-picker/components/ModelRow.tsx:111-115, 168-169); sections 'Recent' and 'Favorites' in the sheet (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:923-929).
 - Chrome: the 'Recommended' heading in the model menu (apps/extension/src/side_panel.ts:11228-11233).
 
 **Before you start**
 
-- Web short list: paid plan for Recommended and Favourites (ComposerFooter.tsx:1693, 1705).
+- Web: the first level has no Recommended or Favourites list (D-2026-12-02-25); favourites and recents are rails in More models.
 - Favourites sync to the account only when signed in; on Web a failed save is undone with a message.
 - Mobile: favourites sync only in Cloud mode and when signed in (apps/mobile/src/features/model-picker/useFavouritesSync.ts:62-67).
 
 **Screens and controls**
 
-- Web star toggle with aria-pressed (ModelCatalogue.tsx:585-600).
+- Web star toggle with aria-pressed (ModelCatalogue.tsx:619-625).
 - Web rails: Favourites with a count, Recent with a count (ModelCatalogue.tsx:437-445).
 - Mobile star icon shown on a favourite row (ModelRow.tsx:287-289).
-- Web short list shows at most 3 favourites and 4 recommended rows (packages/ai/routing/src/model-picker.ts:26-27, 332-334, 363).
+- Web: More models lists every favourite and recent in its rails; the short-list caps of 3 favourites and 4 recommended rows (packages/ai/routing/src/model-picker.ts:26-27) are no longer shown on web.
 
 **Journey**
 
 1. Open the picker.
-2. Web: open All models, press the star on a model.
-3. Close and reopen: the model appears under Favourites in the short list, up to 3.
+2. Web: open More models, press the star on a model.
+3. Close and reopen: the model appears in the Favourites rail of More models.
 4. Pick a model; it is added to recents and moves first in the Recent rail.
 5. Mobile: long-press a row; a haptic tap fires and the row moves into Favorites.
 
@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web error toast 'Your favourite models could not be saved. Try again.' and the star reverts (apps/web/features/chat/lib/use-model-favourites.ts:10, 119-124).
 - Mobile star icon on favourite rows and the accessibility text ', favorite' (ModelRow.tsx:148).
-- Web favourites beyond three stay in the Favourites rail of the catalogue but do not show in the short list (packages/ai/routing/src/model-picker.ts:363-364).
+- Web shows every favourite in the Favourites rail of More models (ModelCatalogue.tsx).
 
 **Settings**
 
@@ -104,14 +104,14 @@ From reading the code. Not a test result.
 
 - Web favourites: device copy in browser storage key agi-model-picker-favourites, loaded first, then replaced by the saved account copy unless the person edited meanwhile (use-model-favourites.ts:9, 96-108); saved with PUT /api/settings/preferences (lines 31-47).
 - Web recents: last 5 distinct models in the unified-chat store, saved in browser storage under chat-model-store; shown as the Recent rail (packages/ui/unified-chat/src/stores/modelStore.ts:183-187, 217-223; ModelCatalogue.tsx:384-385, 398-401).
-- Web recommended: curated ids from the registry first, then one model per family ranked by the router order, capped at 4, excluding shown favourites (packages/ai/routing/src/model-picker.ts:312-334).
+- Web recommended: not shown. The first level offers Auto, Fast and More models (D-2026-12-02-25); Chrome still builds its Recommended list from the shared short-list function (packages/ai/routing/src/model-picker.ts:312-334).
 - Mobile favourites and recents: persisted in MMKV; recents capped at 5 (store.ts:121-123); favourites toggled by long press; Cloud favourites synced to the account preferences (useFavouritesSync.ts:40-67; store.ts:240-257).
 - Mobile recents list only on-device models (ModelPickerSheet.tsx:396-404).
 - Chrome recommended list built from the shared short-list function (managedModelPicker.ts:199-247).
 
 **Incomplete**
 
-- Stored favourites have no cap; only the short list is capped at 3 (model-picker.ts:363-364) [inferred from the missing cap in use-model-favourites.ts:110-127].
+- Stored favourites have no cap; Chrome's short list is capped at 3 (model-picker.ts:363-364) [inferred from the missing cap in use-model-favourites.ts:110-127].
 - Web recents are not account-synced (browser storage only) [inferred from modelStore.ts:217-223].
 - The brief item for VS Code favourites says missing; the draft claim that the brief marks it done is wrong. No favourites code was found in apps/extension-vscode/src/features/model-picker.
 
@@ -138,9 +138,9 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. On Web, starring a model adds it to the Favourites rail and the short-list Favourites section; reload keeps it.
+1. On Web, starring a model adds it to the Favourites rail of More models; reload keeps it.
 2. If the favourites save request fails, the star reverts and the toast appears.
-3. Starring four models shows three in the short list and all four in the Favourites rail.
+3. Starring four models shows all four in the Favourites rail of More models.
 4. Picking six different models leaves five in the Recent rail, newest first.
 5. On Mobile, a favourite made in Cloud mode appears on another surface after a sync.
 6. On Mobile in Local mode, a favourite never leaves the device.
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 | store | useChatModelStore (recents) | `packages/ui/unified-chat/src/stores/modelStore.ts` | recentModelIds, capped at 5, persisted as chat-model-store. |
 | service | buildModelPickerShortList | `packages/ai/routing/src/model-picker.ts` | Recommended and Favourites limits and ranking. |
 | component | ModelCatalogue rails and star | `apps/web/features/chat/components/Composer/ModelCatalogue.tsx` | Favourites and Recent rails and the star toggle. |
-| component | ComposerFooter short list sections | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Renders Recommended and Favourites; records recents on commit (lines 1141-1168, 1693-1715). |
+| component | ComposerFooter first level | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Renders the first level (Auto, Fast, More models) and records recents on commit. |
 | store | Mobile useModelStore | `apps/mobile/src/features/model-picker/store.ts` | favorites, favoriteChanges, recentModels, toggleFavorite. |
 | service | startFavouritesSync | `apps/mobile/src/features/model-picker/useFavouritesSync.ts` | Merges device and account favourites in Cloud mode. |
 | component | Mobile ModelRow long press | `apps/mobile/src/features/model-picker/components/ModelRow.tsx` | Long press toggles favourite; star icon shows state. |
@@ -203,8 +203,8 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Favourites work signed out on Web with the device copy; the account copy needs sign-in (the PUT fails otherwise and the star reverts) [inferred from use-model-favourites.ts:31-47]. |
 | Permissions | Saving uses a CSRF token and same-origin cookies (use-model-favourites.ts:33-37). |
-| Subscription | Web short-list Recommended and Favourites render only for paid plans (ComposerFooter.tsx:1693, 1705). A locked model can still be starred in the catalogue (ModelCatalogue.tsx:585-600). |
-| Limits and metering | 3 favourites and 4 recommended rows in the short list (model-picker.ts:26-27); 5 recents (modelStore.ts:185; store.ts:121-123). The preference route is rate limited (route.ts imports withRateLimit). |
+| Subscription | Web has no short-list Recommended or Favourites (D-2026-12-02-25). A locked model can still be starred in the catalogue (ModelCatalogue.tsx:619-625). |
+| Limits and metering | Chrome's short list shows 3 favourites and 4 recommended rows (model-picker.ts:26-27); 5 recents (modelStore.ts:185; store.ts:121-123). The preference route is rate limited (route.ts imports withRateLimit). |
 | Feature flags | none found in the code. |
 | Model compatibility | Mobile drops favourites that are no longer selectable for the plan or mode (store.ts:363-364). |
 | Provider restrictions | none found in the code. |
@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 | Save failure (Web) | Reverts the toggle and toasts. | use-model-favourites.ts:119-124 |
 | Slow account read arrives after an edit | Ignored, the local edit wins. | use-model-favourites.ts:88, 102 |
 | Account switch | invalidateModelFavouritesCache drops the previous account's promise. | use-model-favourites.ts:57-60; test useModelFavourites.test.tsx |
-| No favourites or recents yet | Web rails show 0 counts and an empty list; short-list sections are omitted. Mobile omits empty groups. | ModelCatalogue.tsx:437-439; ComposerFooter.tsx:1705; ModelPickerSheet.tsx:115-118 |
+| No favourites or recents yet | Web rails show 0 counts and an empty list; the first level carries no favourites. Mobile omits empty groups. | ModelCatalogue.tsx:437-439; ModelPickerSheet.tsx:115-118 |
 | Offline (Mobile) | Keeps an unsaved star and retries on the next Cloud sync. | test apps/mobile/__tests__/model-favourites-sync.test.ts by title |
 | Retired model in favourites | Not handled on Web in the code read; Mobile filters unselectable ids. | store.ts:363-364 |
 
@@ -237,7 +237,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Star and persist (Web)**
   1. Sign in on a paid plan.
-  2. Open All models and star two models.
+  2. Open More models and star two models.
   3. Reload and open the picker.
   - Expected: Both appear under Favourites; the Favourites rail shows count 2.
 - **Failed save**
@@ -276,7 +276,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Web recents are device-only while favourites sync.** Affects: Web and Desktop users on several devices. Evidence: modelStore.ts:217-223. Work needed: Decide whether recents should sync; if so add a preference key.
 - **Mobile recents list on-device models only.** Affects: Mobile Cloud users. Evidence: ModelPickerSheet.tsx:396-404. Work needed: Confirm that this is intended by decision D-2026-11-12-05, or list cloud recents.
 - **Local models on Web and Desktop have no star.** Affects: Desktop users with local models. Evidence: ComposerFooter.tsx:529-620 (no toggle). Work needed: Decide if local models can be favourites; ids are not in the catalogue.
-- **The three-favourite short-list cap hides the rest from the quick list.** Affects: Web and Desktop heavy users. Evidence: model-picker.ts:363-364 (favouritesOverflow is computed). Work needed: Show an 'N more' hint using favouritesOverflow.
+- **The three-favourite short-list cap hides the rest from the quick list.** Affects: Chrome heavy users. Evidence: model-picker.ts:363-364 (favouritesOverflow is computed). Work needed: Show an 'N more' hint using favouritesOverflow.
 - Not built on: CLI, VS Code (from the capability ledger).
 
 **Depends on**
@@ -295,5 +295,4 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Whether Desktop (Electron) uses the same browser storage as Web for favourites and recents (it loads the hosted web app, doc: AGENTS.md section 5).
 - What happens on Web when a favourite model is retired.
-- Whether the Web Recommended list on the free plan is intentionally hidden or only an effect of the paid-plan gate.
 - Whether VS Code has any favourites setting outside the model-picker folder.

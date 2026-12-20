@@ -11,7 +11,7 @@ import { assertFreeDailyAllowance } from '@/lib/services/tier-unit-quota-service
 import { TEMPORARY_CHAT_NOT_SAVED } from '@/lib/temporary-chat-policy';
 import { scheduleArtifactIndexing } from './index-artifacts';
 import { scheduleConversationTitleGeneration } from './generate-title';
-import { serverProvisionalTitle } from '@/lib/chat-title';
+import { serverProvisionalTitle } from '@agiworkforce/cloud-contracts';
 import { resolveSavedMessageSourceUrls } from './resolve-source-urls';
 import { refuseEditedAssistantOverwrite } from '@/lib/server/assistant-content-edits';
 import {

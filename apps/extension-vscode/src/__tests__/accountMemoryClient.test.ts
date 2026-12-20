@@ -129,3 +129,41 @@ describe('account memory client on a refused request', () => {
     expect(reviewRejectedToken).not.toHaveBeenCalled();
   });
 });
+
+describe('account memory command path', () => {
+  it('posts a typed command and returns the parsed outcome with its turn note', async () => {
+    const fetchImpl = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(
+          JSON.stringify({
+            command: { kind: 'remember', subject: 'I prefer tabs' },
+            status: 'stored',
+            message: 'Saved',
+            turnNote: 'already handled',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    );
+    const client = createAccountMemoryClient({
+      baseUrl: 'https://agiworkforce.example/',
+      getAuthToken: async () => 'token',
+      fetchImpl,
+    });
+
+    const outcome = await client.command({ message: 'Remember that I prefer tabs.' });
+
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe('https://agiworkforce.example/api/memory/commands');
+    expect(fetchImpl.mock.calls[0]?.[1]?.method).toBe('POST');
+    expect(outcome).toMatchObject({ status: 'stored', turnNote: 'already handled' });
+  });
+
+  it('refuses an unreadable answer instead of guessing', async () => {
+    const client = createAccountMemoryClient({
+      baseUrl: 'https://agiworkforce.example',
+      getAuthToken: async () => 'token',
+      fetchImpl: async () => new Response(JSON.stringify({ nope: true }), { status: 200 }),
+    });
+
+    await expect(client.command({ message: 'Remember that x' })).rejects.toThrow('unreadable');
+  });
+});

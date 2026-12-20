@@ -157,7 +157,7 @@ export function ThinkingBlock({
       <div
         role="region"
         aria-labelledby={headerId}
-        className={cn(!reducedMotion && 'transition-all ease-standard')}
+        className={cn(!reducedMotion && 'transition-[max-height,opacity] ease-standard')}
         style={
           reducedMotion
             ? { display: expanded ? undefined : 'none' }

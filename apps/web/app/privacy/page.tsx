@@ -413,11 +413,15 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Examples:</strong> feedback (your subject, message, and optionally a diagnostic log
         we scrub for secrets before storing), content reports (the category, your note, and a short
-        excerpt of the message you are reporting), and support conversations.
+        excerpt of the message you are reporting), and support conversations, including what you
+        write to the support assistant and the contact address you give when you ask for a person.
         <br />
         <strong>Why, and how it is protected:</strong> answering you and fixing what you reported. A
-        support escalation emails the transcript and the contact address you gave to our support
-        inbox.
+        support conversation is kept so you can come back to it: with your account while the account
+        exists, and deleted with it; if you were signed out, for 90 days after your last message. A
+        case you opened by asking for a person stays with its conversation until it is closed, and a
+        case opened while signed out is deleted 365 days after it closes. Support emails say that
+        there is an update and link to the conversation; they do not contain it.
       </>
     ),
   },
@@ -737,18 +741,21 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         that row.
         <br />
         <strong>Enforced by:</strong> your subscription, credit ledger and usage rows are erased
-        with everything else. Three things survive on purpose, and you should know about them: an
+        with everything else. Four things survive on purpose, and you should know about them: an
         organisation&rsquo;s billing history keeps the ledger row with your user id removed, because
         the record belongs to that organisation rather than to you; double-charge protection keys
         and any payment still moving when you delete are kept, because deleting those can charge you
-        twice or lose money we owe you; and Stripe holds its own record of your payments and
-        invoices under its retention, not ours: card numbers go to Stripe directly and never reach
-        us. A daily scheduled job now enforces a maximum age on the rows that outlive an account.
-        Books of account (the credit ledger and the organisation usage ledger) are kept{' '}
-        {STATUTORY_RECORD_RETENTION_YEARS} years and then deleted, and the request-shaped metadata
-        beside them is emptied after {METERING_EVIDENCE_RETENTION_YEARS} years because the amount,
-        the type and the date are the record, not the routing detail. Metering events are deleted
-        after {METERING_EVIDENCE_RETENTION_YEARS} years and their metadata emptied after 180 days.
+        twice or lose money we owe you; a refund request is kept as a financial record for{' '}
+        {STATUTORY_RECORD_RETENTION_YEARS} years from when it was made, with your user id, what you
+        wrote and the reviewer&rsquo;s note removed, and one still pending is first closed as
+        declined; and Stripe holds its own record of your payments and invoices under its retention,
+        not ours: card numbers go to Stripe directly and never reach us. A daily scheduled job now
+        enforces a maximum age on the rows that outlive an account. Books of account (the credit
+        ledger and the organisation usage ledger) are kept {STATUTORY_RECORD_RETENTION_YEARS} years
+        and then deleted, and the request-shaped metadata beside them is emptied after{' '}
+        {METERING_EVIDENCE_RETENTION_YEARS} years because the amount, the type and the date are the
+        record, not the routing detail. Metering events are deleted after{' '}
+        {METERING_EVIDENCE_RETENTION_YEARS} years and their metadata emptied after 180 days.
         Double-charge protection keys are deleted once their 24-hour window closes, completed
         settlement jobs 90 days after they finish, and payment-webhook receipts 180 days after
         processing, with any error text they captured cleared after 30 days. Two things carry no
@@ -930,6 +937,25 @@ const SURVIVORS_LEDGER: readonly LedgerRow[] = [
       'Deleting these can charge you twice or lose a settlement owed to you. They outlive the account they protected.',
   },
   {
+    label: 'Refund decisions',
+    value: (
+      <>
+        What was charged, what was refunded and how it was decided is a record tax and accounting
+        law requires us to keep, so a refund request outlives the account, and one still pending
+        when the account is deleted is first closed as declined and can no longer be reviewed. We
+        remove your user id, what you wrote in the request and the reviewer&rsquo;s note, and keep
+        the rest: the charge&rsquo;s amount, currency, date and type, the reason category recorded,
+        whether it was a statutory withdrawal, the billing country if one was recorded, our
+        assessment and the amount it proposed, what was refunded and the refund&rsquo;s status at
+        the payment processor, when and by whom or what it was decided, and whether it came through
+        the form, the support assistant or our staff. The record is not anonymous: its charge
+        reference, and any refund reference, still match the payment&rsquo;s record at Stripe, or at
+        the App Store or Google Play for a purchase made there. A daily job deletes it{' '}
+        {STATUTORY_RECORD_RETENTION_YEARS} years after the request was made.
+      </>
+    ),
+  },
+  {
     label: 'Rows that belong to an organisation rather than to you',
     value:
       "An organisation's billing ledger keeps the row with your user id removed; files you added to a shared project keep the file and drop the attribution; abuse reports you filed about someone else keep the report and drop you. Deleting an organisation because its creator left would erase every other member.",
@@ -976,8 +1002,10 @@ const CONTROLS_LEDGER: readonly LedgerRow[] = [
         <PageLink href="/privacy/requests" className="agi-ds-link">
           /privacy/requests
         </PageLink>
-        . Per purpose, one click, immediate. Withdrawing an optional purpose never costs you access
-        to anything you did not withdraw.
+        . For consent held against your account: per purpose, one click, immediate. Consent you gave
+        without an account, as on an early-access form, is withdrawn by a request on the form on
+        that page. Withdrawing an optional purpose never costs you access to anything you did not
+        withdraw.
       </>
     ),
   },
@@ -1360,7 +1388,7 @@ export default function PrivacyPage() {
                       {
                         label: 'What you ask us to look into',
                         value:
-                          'Feedback and any screenshot or log you attach to it, a support ticket, a chat you escalate to a person in support, and a privacy request. Staff read these to answer you.',
+                          'Feedback and any screenshot or log you attach to it, your support conversations (including those with the support assistant), a support ticket, a chat you escalate to a person in support, and a privacy request. Staff read these to answer you, to step into a support conversation the assistant cannot resolve, and to check and improve support answers.',
                       },
                       {
                         label: 'Abuse and safety reports',
@@ -1403,10 +1431,11 @@ export default function PrivacyPage() {
                     </h2>
                     <Prose>
                       This covers every Google connector, including Gmail, Google Calendar, Google
-                      Drive and Google Contacts. Connectors are coming soon and cannot be connected
-                      yet; this section says how Google data is handled once they can. AGI&rsquo;s
-                      use and transfer to any other app of information received from Google APIs
-                      will adhere to the{' '}
+                      Drive and Google Contacts. Which connectors you can connect depends on what is
+                      offered to your account; wherever a Google connector is offered and you
+                      connect it, this section says how the Google data it receives is handled.
+                      AGI&rsquo;s use and transfer to any other app of information received from
+                      Google APIs will adhere to the{' '}
                       <a
                         href="https://developers.google.com/terms/api-services-user-data-policy"
                         className="agi-ds-link"
@@ -1628,15 +1657,14 @@ export default function PrivacyPage() {
                     records. It does not mean health details never reach us: what you type or upload
                     about your own health is conversation content like any other, kept and deleted
                     as section 05 says. One connector, HealthEx, is built to read your own health
-                    records at your request. Connectors are coming soon and none can be connected
-                    yet, HealthEx included. When it opens, it is a personal feature: it is offered
-                    only in the United States and only where it is switched on, it is not available
-                    inside an organisation workspace, it can read records and cannot change them,
-                    and its tools are offered only inside your Health space. A chat in the Health
-                    space is sent only to providers we have recorded as not training on what you
-                    send; if the model you picked is not one of those, the request is refused and
-                    you are asked to choose another. AGI is not a HIPAA covered entity or business
-                    associate for this connector.
+                    records at your request. Where HealthEx is offered, it is a personal feature: it
+                    is offered only in the United States and only where it is switched on, it is not
+                    available inside an organisation workspace, it can read records and cannot
+                    change them, and its tools are offered only inside your Health space. A chat in
+                    the Health space is sent only to providers we have recorded as not training on
+                    what you send; if the model you picked is not one of those, the request is
+                    refused and you are asked to choose another. AGI is not a HIPAA covered entity
+                    or business associate for this connector.
                   </Prose>
                 </Stack>
               </Section>
@@ -1647,11 +1675,18 @@ export default function PrivacyPage() {
                     08 · International transfers
                   </h2>
                   <Prose>
-                    AGI data is hosted in the United States.{' '}
+                    Our primary database and sign-in service are in the United States. The other
+                    providers that receive your data are listed on{' '}
+                    <PageLink href="/subprocessors" className="agi-ds-link">
+                      /subprocessors
+                    </PageLink>{' '}
+                    with the region each one gives; several are listed as Global edge, and some are
+                    outside the United States.{' '}
                     <strong>We do not offer EU or UK data residency</strong>, so European
-                    customers&rsquo; data is transferred to and processed in the US. For EU, UK and
-                    Swiss personal data we rely on the Standard Contractual Clauses with the UK
-                    Addendum and the Swiss adaptations, set out in section 06 of the{' '}
+                    customers&rsquo; data is transferred to and processed in the United States and
+                    by the providers on that list. For EU, UK and Swiss personal data we rely on the
+                    Standard Contractual Clauses with the UK Addendum and the Swiss adaptations, set
+                    out in section 06 of the{' '}
                     <PageLink href="/dpa#s-06" className="agi-ds-link">
                       DPA
                     </PageLink>

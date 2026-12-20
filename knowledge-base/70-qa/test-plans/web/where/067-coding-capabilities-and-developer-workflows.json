@@ -401,12 +401,12 @@
   "note": "The review is posted on GitHub, not in the AGI screens; the GitHub card location was read from code, not seen live.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Connectors, then the GitHub card.",
+   "Open Settings, then Plugins, then the Connectors filter, then the GitHub card.",
    "Turn on \"Review pull requests\" for the account you want.",
    "Open a pull request in that repository on GitHub, or comment \"@agi-workforce review\" on it.",
    "Check a review comment appears on the pull request with findings."
   ],
-  "where": "Settings > Connectors > GitHub > \"Review pull requests\" (turn on for the account); or comment \"@agi-workforce review\" on a pull request in a connected repository on GitHub"
+  "where": "Settings > Plugins > Connectors > GitHub > \"Review pull requests\" (turn on for the account); or comment \"@agi-workforce review\" on a pull request in a connected repository on GitHub"
  },
  "S67.22": {
   "labels": [

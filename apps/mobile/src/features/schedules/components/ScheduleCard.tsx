@@ -5,7 +5,6 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Clock, ChevronDown, ChevronUp, MoreHorizontal } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
@@ -14,7 +13,7 @@ import { Switch } from '@/components/ui/Switch';
 import { Separator } from '@/components/ui/Separator';
 import { ScheduleRunHistory } from './ScheduleRunHistory';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { useThemeColors, motion } from '@/src/ui/theme';
+import { useThemeColors } from '@/src/ui/theme';
 import { useScheduleStore, type Schedule } from '../store';
 import { triggerScheduleNow } from '../service';
 import { isMobileScheduleRecurrenceSupported } from '../policy';
@@ -25,7 +24,6 @@ import type { ConversationMenuAction } from '@/src/features/conversation-actions
 
 interface ScheduleCardProps {
   schedule: Schedule;
-  index: number;
   onPress: (id: string) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
@@ -162,7 +160,7 @@ function describeLastRun(schedule: Schedule): { text: string; failed: boolean } 
 
 const claimTouch = () => true;
 
-export function ScheduleCard({ schedule, index, onPress, onToggle, onDelete }: ScheduleCardProps) {
+export function ScheduleCard({ schedule, onPress, onToggle, onDelete }: ScheduleCardProps) {
   const colors = useThemeColors();
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const lastRun = describeLastRun(schedule);
@@ -279,11 +277,7 @@ export function ScheduleCard({ schedule, index, onPress, onToggle, onDelete }: S
   );
 
   return (
-    <Animated.View
-      entering={FadeInDown.duration(motion.moved)
-        .delay(index * 60)
-        .springify()}
-    >
+    <View>
       <PressableBox
         onPress={availability?.canEdit ? () => onPress(schedule.id) : undefined}
         className="mb-3 active:opacity-80"
@@ -391,6 +385,6 @@ export function ScheduleCard({ schedule, index, onPress, onToggle, onDelete }: S
           )}
         </Card>
       </PressableBox>
-    </Animated.View>
+    </View>
   );
 }

@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROUTE_ISOLATION_COUNTS } from '@/lib/legal/published-counts';
@@ -50,8 +51,8 @@ function measure() {
     const source = readFileSync(file, 'utf8');
     const rls = RLS_CLIENTS.test(source);
     const owner = OWNER_CLIENT.test(source);
-    // A route that reaches for the owner connection at all is counted against
-    // us, even if it also reads under RLS. Some legitimately need both, legal
+    // A route file that names the owner connection is counted against us, even
+    // if it also reads under RLS. Some legitimately need both, legal
     // holds read scoped and write privileged, but its writes still bypass
     // policy, and a public isolation claim should be the number that cannot be
     // argued down.
@@ -84,9 +85,68 @@ describe('/trust row-level isolation claim', () => {
     );
   });
 
-  it('renders the routes excluded for touching no database from that measurement', () => {
+  it('renders the routes excluded for naming none of the counted helpers from that measurement', () => {
     expect(page).toContain(
-      'the other ${ROUTE_ISOLATION.noDatabase} hosted routes touch no database',
+      'names one of the four connection helpers the count looks for; the other ${ROUTE_ISOLATION.noDatabase} hosted routes name none of them',
+    );
+    expect(page).not.toContain('hosted routes touch no database at all and are excluded');
+  });
+
+  it('says the count misses a route that reaches the database through a shared helper, while it does', async () => {
+    // The custom agent routes reach the owner connection only through serviceDb()
+    // in lib/agents/agent-route.ts, so a classifier that reads each route file's
+    // own text puts them in the no-database bucket. When the classifier follows
+    // imports this fails: republish the counts, drop the defect sentences and
+    // close WEB-TRUST-RLS-COUNT-HELPER-BLIND-01 in audit/registers/known-flaws.md.
+    const { measureRouteIsolation } = await import('@/lib/legal/route-isolation-counts');
+    const helper = readFileSync(join(process.cwd(), 'lib/agents/agent-route.ts'), 'utf8');
+    expect(helper).toMatch(
+      /export function serviceDb\(\): DatabaseAdapter \{\s*return getNeonDb\(\);/u,
+    );
+
+    for (const directory of ['custom-agents/[id]/share', 'custom-agents/[id]/versions']) {
+      const route = readFileSync(join(API_ROOT, directory, 'route.ts'), 'utf8');
+      expect(
+        route,
+        `${directory} no longer reaches the owner connection through serviceDb()`,
+      ).toMatch(/\bserviceDb\(\)/u);
+      expect(measureRouteIsolation(join(API_ROOT, directory))).toEqual({
+        rlsScoped: 0,
+        ownerConnection: 0,
+        noDatabase: 1,
+        databaseBacked: 0,
+      });
+    }
+
+    // The chat completions route names a policy-bound helper the classifier
+    // does not look for, so it lands in the same bucket. Other routes live
+    // below it, so its own file is measured alone in a scratch directory.
+    const completions = readFileSync(join(API_ROOT, 'llm/v1/chat/completions/route.ts'), 'utf8');
+    expect(
+      completions,
+      'llm/v1/chat/completions no longer names getVerifiedBearerUserScopedDb',
+    ).toMatch(/\bgetVerifiedBearerUserScopedDb\b/u);
+    const alone = mkdtempSync(join(tmpdir(), 'route-isolation-'));
+    try {
+      writeFileSync(join(alone, 'route.ts'), completions);
+      expect(measureRouteIsolation(alone)).toEqual({
+        rlsScoped: 0,
+        ownerConnection: 0,
+        noDatabase: 1,
+        databaseBacked: 0,
+      });
+    } finally {
+      rmSync(alone, { recursive: true, force: true });
+    }
+
+    expect(page).toContain(
+      'some of them reach the database through a shared helper or a helper the count does not look for, which this count misses and is an open defect',
+    );
+    expect(page).toContain(
+      'A route file that names the owner connection is counted against us, even where it also reads under policy; one that reaches it only through a shared helper is not',
+    );
+    expect(page).not.toContain(
+      'A route that reaches for the owner connection at all is counted against us',
     );
   });
 

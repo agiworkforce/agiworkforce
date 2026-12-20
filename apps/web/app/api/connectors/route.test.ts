@@ -41,6 +41,16 @@ const mocks = vi.hoisted(() => ({
     reason: '',
     organizationId: null as string | null,
   })),
+  authorizationStart: vi.fn(),
+  tallyGoogle: vi.fn(
+    async (
+      ..._args: unknown[]
+    ): Promise<{
+      grants: { connectorId: string; account: string | null; grants: number }[];
+      pendingPeople: number;
+    }> => ({ grants: [], pendingPeople: 0 }),
+  ),
+  holdsGoogle: vi.fn(async (..._args: unknown[]) => false),
   activeOrganization: vi.fn(async (..._args: unknown[]): Promise<string | null> => null),
   workspacePolicy: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   query: vi.fn(),
@@ -100,6 +110,9 @@ vi.mock('@/lib/rate-limit', async () => ({
 vi.mock('@/lib/services/connector-policy-gate', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   evaluateConnectorPolicyForUser: (...args: unknown[]) => mocks.connectorPolicy(...args),
+  // The start-of-authorization gate asks the policy question first; tests that drive the policy
+  // mock see it answered the same way, and the Google limit is driven through authorizationStart.
+  evaluateConnectorAuthorizationStart: (...args: unknown[]) => mocks.authorizationStart(...args),
 }));
 vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
@@ -200,6 +213,8 @@ vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
   ...(await importOriginal<OauthStoreModule>()),
   getUserConnectorOAuthGrantSummaries: (...args: unknown[]) => mocks.oauthGrants(...args),
   listPendingConnectorIds: (...args: unknown[]) => mocks.pendingConnectors(...args),
+  tallyConnectorAccountGrants: (...args: unknown[]) => mocks.tallyGoogle(...args),
+  userHoldsConnectorGrantOrAuthorization: (...args: unknown[]) => mocks.holdsGoogle(...args),
   listConnectorAccounts: vi.fn(async () => []),
   ConnectorGrantDecryptionError: class ConnectorGrantDecryptionError extends Error {},
   getConnectorOAuthGrant: vi.fn(),
@@ -251,6 +266,7 @@ import { CONNECTORS } from '@/features/connectors/data/connectors';
 import { CONNECTOR_CAPABILITIES } from '@/lib/connectors/catalog';
 
 import { DELETE, GET, POST } from './route';
+import { __resetGoogleAccountGateForTests } from '@/lib/connectors/google-account-gate';
 import { deleteGitHubAppInstallation } from '@/lib/github-app';
 import { getConnectorOAuthProvider } from '@/lib/connectors/oauth-registry';
 
@@ -346,6 +362,11 @@ describe('/api/connectors tenant scope', () => {
 
 function resetMocks(): void {
   vi.clearAllMocks();
+  mocks.authorizationStart.mockImplementation((...args: unknown[]) =>
+    mocks.connectorPolicy(...args),
+  );
+  mocks.tallyGoogle.mockResolvedValue({ grants: [], pendingPeople: 0 });
+  mocks.holdsGoogle.mockResolvedValue(false);
   mocks.query.mockResolvedValue([]);
   mocks.execute.mockResolvedValue(undefined);
   mocks.githubInstallations.mockResolvedValue([]);
@@ -1453,25 +1474,13 @@ describe('selective connector offerings', () => {
     };
 
     expect(response.status).toBe(200);
-    // These are released but sign in through an app the founder registers,
-    // and none is configured here, so they are not offered.
+    // The Google connectors are released but sign in through a registered
+    // provider app, and none is configured here, so they are not offered.
     const needsProviderApp = new Set([
-      'asana',
-      'docusign',
-      'dropbox',
-      'github',
-      'github-mcp',
       'gmail',
       'google-calendar',
       'google-contacts',
       'google-drive',
-      'hubspot',
-      'microsoft-365',
-      'onedrive',
-      'outlook',
-      'sharepoint',
-      'slack',
-      'teams',
     ]);
     expect(body.available.sort()).toEqual(
       SELECTIVELY_RELEASED_CONNECTOR_IDS.filter((id) => !needsProviderApp.has(id)).sort(),
@@ -1481,5 +1490,123 @@ describe('selective connector offerings', () => {
       'notion',
     ]);
     expect(mocks.probe).not.toHaveBeenCalled();
+  });
+});
+
+describe("/api/connectors and Google's limit on users of the unverified app", () => {
+  const atLimit = {
+    grants: [{ connectorId: 'gmail', account: 'someone@example.com', grants: 1 }],
+    pendingPeople: 0,
+  };
+
+  beforeEach(() => {
+    resetMocks();
+    __resetGoogleAccountGateForTests();
+    vi.stubEnv('CONNECTOR_GOOGLE_NEW_ACCOUNT_LIMIT', '1');
+    mocks.oauthConfiguredIds.mockReturnValue(new Set(['gmail', 'google-calendar', 'linear']));
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('moves the Google connectors from available to setup with the limit wording', async () => {
+    mocks.tallyGoogle.mockResolvedValue(atLimit);
+
+    const body = (await (await GET(getRequest())).json()) as {
+      available: string[];
+      setup: Record<string, { kind: string; message: string }>;
+    };
+
+    expect(body.available).toContain('linear');
+    expect(body.available).not.toContain('gmail');
+    expect(body.available).not.toContain('google-calendar');
+    expect(body.setup['gmail']).toMatchObject({
+      kind: 'google-account-cap',
+      message: expect.stringContaining('Google is still verifying this app'),
+    });
+  });
+
+  it('adds no per-account query to a capped list: the grants it already read answer it', async () => {
+    mocks.tallyGoogle.mockResolvedValue(atLimit);
+
+    await GET(getRequest());
+    await GET(getRequest());
+
+    expect(mocks.holdsGoogle).not.toHaveBeenCalled();
+    expect(mocks.tallyGoogle).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps offering them to an account part way through a Google consent', async () => {
+    mocks.tallyGoogle.mockResolvedValue(atLimit);
+    mocks.pendingConnectors.mockResolvedValue(['gmail']);
+
+    const body = (await (await GET(getRequest())).json()) as { available: string[] };
+
+    expect(body.available).toContain('google-calendar');
+  });
+
+  it('withholds them when the count cannot be read, without failing the list', async () => {
+    mocks.tallyGoogle.mockRejectedValue(new Error('database down'));
+
+    const response = await GET(getRequest());
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { available: string[] };
+    expect(body.available).toEqual(expect.arrayContaining(['linear']));
+    expect(body.available).not.toContain('gmail');
+  });
+
+  it('keeps offering them to an account that holds a Google grant, without counting', async () => {
+    mocks.oauthGrants.mockResolvedValue([
+      {
+        connectorId: 'google-drive',
+        grantedScopes: [],
+        connectedAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
+        needsReauthorization: false,
+        accountKey: 'default',
+        accountLabel: 'me@example.com',
+        accountScope: 'personal',
+        isDefault: true,
+      },
+    ]);
+
+    const body = (await (await GET(getRequest())).json()) as { available: string[] };
+
+    expect(body.available).toEqual(expect.arrayContaining(['gmail', 'google-calendar']));
+    expect(mocks.tallyGoogle).not.toHaveBeenCalled();
+  });
+
+  it('refuses a direct connect call with the coded refusal', async () => {
+    mocks.authorizationStart.mockResolvedValueOnce({
+      allowed: false,
+      code: 'google_account_cap',
+      reason:
+        'Google is still verifying this app and limits new Google sign-ins until it finishes.',
+      organizationId: null,
+    });
+
+    const response = await POST(postRequest('gmail'));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      connectorId: 'gmail',
+      code: 'google_account_cap',
+      message: expect.stringContaining('Google is still verifying'),
+    });
+  });
+
+  it('answers a temporary refusal as unavailable', async () => {
+    mocks.authorizationStart.mockResolvedValueOnce({
+      allowed: false,
+      code: 'connectors_unavailable',
+      reason: 'New Google connections cannot be started right now.',
+      organizationId: null,
+      temporary: true,
+    });
+
+    const response = await POST(postRequest('gmail'));
+
+    expect(response.status).toBe(503);
   });
 });

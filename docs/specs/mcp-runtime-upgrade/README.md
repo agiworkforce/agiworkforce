@@ -19,7 +19,7 @@ Three capabilities, built on the runtime we already have rather than beside it:
 | Built                     | Hosted chat and agent runs: tracking, polling, cancel, delivery as tool output, task rows on web                                                                                                             | Discovery, listing in the skill tool, verified load and bounded file reads | Per-script isolated sandbox, gated connector reads, caps                                                                                                                  |
 | A user can reach it today | Only with a connected MCP server that runs tool calls as tasks                                                                                                                                               | Only with a connected server that publishes skills                         | On a turn that runs code in the sandbox and offers a declared read: Notion, Jira, Confluence (released); Microsoft and GitHub reads (not yet released)                    |
 | Run against real software | Tasks over real streamable HTTP against a server on the official server SDK (2.4.0), including a tool with an output schema; the tasks methods in that server follow the spec page, since no SDK serves them | The official SDK's own skills extension over real streamable HTTP          | One script in a real isolated E2B sandbox: no network, dependent and parallel calls, the host's bounded read refusing a 400 KB result, stop, sandbox not found afterwards |
-| Never run live            | A vendor's MCP server running a task; the 0475 migration and its live RLS test (a CI step now runs it, not yet seen passing)                                                                                 | A vendor's server publishing skills                                        | The hosted tool loop driving a script; a real connector called from one; the office chat template                                                                         |
+| Never run live            | A vendor's MCP server running a task; the 0486 migration and its live RLS test (a CI step now runs it, not yet seen passing)                                                                                 | A vendor's server publishing skills                                        | The hosted tool loop driving a script; a real connector called from one; the office chat template                                                                         |
 
 The hosted tool loop and the web app were not part of any live run: the protocol test drives
 `connectMcpServer`, `pollMcpBackgroundTask` and `loadMcpSkill` directly with the connector lookup,
@@ -28,7 +28,7 @@ and opening a stored connector were not driven: the hosted connector path refuse
 `assertResolvedPublicHostname` and `MCP_EGRESS_POLICY` with no test seam, and its rows come from
 several databases and the job queue rather than one store), and the sandbox run drives `runToolScript`
 with stub connector callbacks (evidence `test:apps/web/lib/code-execution/code-mode.live.test.ts`,
-opt-in with `AGI_TEST_LIVE_CODE_MODE=1`). 0475 is unapplied and its number provisional. CLI and
+opt-in with `AGI_TEST_LIVE_CODE_MODE=1`). 0486 is unapplied and its number provisional. CLI and
 desktop local MCP have none of the three (CAP-110).
 
 ## Sources and what they settle
@@ -88,7 +88,7 @@ Read 2026-12-19; these pages are the only authority.
   it (`trackConnectorBackgroundTask` in `tool-loop.ts`) and the model reads that the call runs in
   the background; the turn goes on. A `progress-update` row (`mcp-task:<id>`) shows it on every
   client that renders progress.
-- **Durable record.** Migration `0475_mcp_background_tasks.sql` (row-level security per owner and
+- **Durable record.** Migration `0486_mcp_background_tasks.sql` (row-level security per owner and
   workspace, no delete grant to `app_rls`). Service: `apps/web/lib/connectors/mcp-background-tasks.ts`
   (SQL, poll rules, delivery text); runtime: `mcp-background-task-jobs.ts` (queue, connector handle,
   recovery). Shared types: `packages/contracts/cloud-contracts/src/mcp-background-tasks.ts`.

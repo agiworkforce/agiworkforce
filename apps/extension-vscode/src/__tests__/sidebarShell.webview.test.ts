@@ -75,7 +75,7 @@ describe('the sidebar overflow menu', () => {
     expect(document.getElementById('actionsMenu')?.classList.contains('open')).toBe(false);
   });
 
-  it('orders the header history, settings, new chat, more', () => {
+  it('orders the header history, new chat, more, with no second settings gear', () => {
     boot();
 
     const ids = Array.from(
@@ -83,17 +83,23 @@ describe('the sidebar overflow menu', () => {
         '.header-actions > .icon-btn, .header-actions > .header-menu-anchor > .icon-btn',
       ),
     ).map((button) => button.id);
-    expect(ids).toEqual(['sessionsBtn', 'settingsBtn', 'newChatBtn', 'actionsBtn']);
-    expect(document.getElementById('settingsBtn')?.getAttribute('aria-label')).toBe('Settings');
-    expect(document.querySelector('#settingsBtn .codicon-settings-gear')).not.toBeNull();
+    // VS Code's view title gear is the settings button (VSCODE-DUPLICATE-SETTINGS-GEARS-01).
+    expect(ids).toEqual(['sessionsBtn', 'newChatBtn', 'actionsBtn']);
+    expect(document.querySelector('.header-actions > .icon-btn .codicon-settings-gear')).toBeNull();
   });
 
-  it('opens settings from the header in one click and keeps the account rows in More', () => {
+  it('opens settings from More and keeps the account rows there', () => {
     const postMessage = boot();
 
-    click('#settingsBtn');
+    click('#actionsBtn');
+    click('#actionsMenu [data-surface="settings"]');
 
-    expect(postMessage).toHaveBeenCalledWith({ origin: 'chat', epoch: 0, type: 'openSettings' });
+    expect(postMessage).toHaveBeenCalledWith({
+      origin: 'chat',
+      epoch: 0,
+      type: 'openSurface',
+      payload: { surfaceId: 'settings' },
+    });
     expect(document.getElementById('menuAccountAction')).not.toBeNull();
     expect(document.querySelector('#actionsMenu [data-surface="account"]')).not.toBeNull();
   });
@@ -101,8 +107,8 @@ describe('the sidebar overflow menu', () => {
   it('opens the in-webview sheet for Sessions rather than a host pick', () => {
     const postMessage = boot();
 
-    click('#actionsBtn');
-    click('[data-surface="sessions"]');
+    expect(document.querySelector('#actionsMenu [data-surface="sessions"]')).toBeNull();
+    click('#sessionsBtn');
 
     expect(document.getElementById('sessionsSheet')?.hidden).toBe(false);
     expect(postMessage).toHaveBeenCalledWith({
@@ -147,15 +153,34 @@ describe('the sidebar overflow menu', () => {
     },
   );
 
-  it('keeps sign-in a quiet link in the status line, never a primary empty-state button', () => {
+  it('holds the composer Sign in link while the signed-out empty state offers it, and shows it once a chat is open', () => {
     const postMessage = boot();
 
     deliver({ type: 'accountStatus', payload: { status: 'signed-out' } });
-    expect(document.querySelector('.empty-state-signin')).toBeNull();
-    expect((document.getElementById('composerStatusSignIn') as HTMLElement).hidden).toBe(false);
+    const link = document.getElementById('composerStatusSignIn') as HTMLElement;
+    const panelSignIn = document.querySelector(
+      '#emptyState .signin-prompt--primary',
+    ) as HTMLElement;
+    // One Sign in in the panel, not a second one under the composer (the header chip stays).
+    expect(panelSignIn.hidden).toBe(false);
+    expect(link.hidden).toBe(true);
+
+    deliver({
+      type: 'conversationLoaded',
+      payload: {
+        threadId: 'thread-open',
+        title: 'Open chat',
+        trustMode: 'managed',
+        transcriptTruncated: false,
+        messages: [
+          { role: 'user', text: 'Hello' },
+          { role: 'assistant', text: 'Hi' },
+        ],
+      },
+    });
+    expect(link.hidden).toBe(false);
 
     click('#composerStatusSignIn');
-
     expect(postMessage).toHaveBeenCalledWith({
       origin: 'chat',
       epoch: 0,
@@ -738,7 +763,7 @@ describe('the composer command list', () => {
     boot();
 
     expect(document.querySelector('#controlsSummary .controls-summary__label')?.textContent).toBe(
-      'Auto',
+      'Edit and run',
     );
 
     deliver({

@@ -1,7 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 
 export const metadata = buildMetadata({
-  title: 'Sign In',
+  title: 'Sign in',
   description: 'Sign in to your AGI account to access your AI assistant and manage billing.',
   path: '/login',
   robots: { index: false },

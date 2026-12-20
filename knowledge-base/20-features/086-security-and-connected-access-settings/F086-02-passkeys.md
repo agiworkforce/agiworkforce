@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Security, panel 'Passkeys' (apps/web/features/settings/sections/SecuritySection.tsx:246).
+- Web and Desktop: Settings, Account, Security, panel 'Passkeys' (apps/web/features/settings/sections/SecuritySection.tsx:246).
 - Mobile (Cloud mode only): Account security, row 'Passkeys and security keys' opening a page of the same title (account-security/PasskeysSection.tsx:25, index.tsx:637-650).
 
 **Before you start**
@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Settings, Security, Passkeys.
+1. Open Settings, Account, Security, Passkeys.
 2. Press 'Add a passkey'; the browser shows its own passkey prompt; confirm with fingerprint, face or PIN.
 3. The list reloads with 'Added <date> · Not used yet'.
 4. To rename, use the rename control, type a name, save.

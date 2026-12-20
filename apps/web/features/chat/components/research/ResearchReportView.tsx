@@ -37,7 +37,7 @@ import {
   useDialogKeyboard,
   usePortalContainer,
 } from '@agiworkforce/ui';
-import { MarkdownContent, useChatProjectStore } from '@agiworkforce/unified-chat';
+import { MarkdownContent, safeExternalHref, useChatProjectStore } from '@agiworkforce/unified-chat';
 import { uploadProjectKnowledgeFile } from '@features/projects/services/project-knowledge-upload';
 import {
   citationAnchorId,
@@ -74,60 +74,75 @@ function citationDateLabel(citation: Citation): string | null {
 function CitationRow({ citation, index }: { citation: Citation; index: number }) {
   const [faviconError, setFaviconError] = useState(false);
   const anchorId = citationAnchorId(index + 1);
+  const href = safeExternalHref(citation.url);
 
+  // A citation that is not an http(s) address keeps its row and its anchor so
+  // an in-report [n] still lands, but it is printed as text: no link, and no
+  // favicon request for a host it does not have.
   let host = citation.url;
   let faviconSrc: string | undefined;
-  try {
-    const parsed = new URL(citation.url);
-    host = parsed.hostname.replace(/^www\./, '');
-    faviconSrc = sourceFaviconPathFor(parsed.hostname);
-  } catch {
-    // Non-URL string: show it raw rather than hiding the source, and show the
-    // globe placeholder instead of guessing a favicon domain.
+  if (href) {
+    const { hostname } = new URL(href);
+    host = hostname.replace(/^www\./, '');
+    faviconSrc = sourceFaviconPathFor(hostname);
   }
 
-  return (
-    <li id={anchorId} className="scroll-mt-4 target:rounded-lg target:ring-2 target:ring-ring">
-      <a
-        href={citation.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(
-          'group flex items-start gap-2 rounded-lg border border-border/20 bg-muted/20 p-2.5',
-          'no-underline transition-colors hover:border-border/50 hover:bg-muted/40',
+  const content = (
+    <>
+      <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-primary/10 px-1 text-sm font-semibold text-primary">
+        {citation.id || index + 1}
+      </span>
+      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+        {faviconSrc && !faviconError ? (
+          <img
+            src={faviconSrc}
+            alt=""
+            aria-hidden="true"
+            width={16}
+            height={16}
+            className="h-4 w-4 rounded-sm object-contain"
+            onError={() => setFaviconError(true)}
+          />
+        ) : (
+          <Globe className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
         )}
-      >
-        <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-compact bg-primary/10 px-1 text-sm font-semibold text-primary">
-          {citation.id || index + 1}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">
+          {citation.title || host}
         </span>
-        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
-          {faviconSrc && !faviconError ? (
-            <img
-              src={faviconSrc}
-              alt=""
-              aria-hidden="true"
-              width={16}
-              height={16}
-              className="h-4 w-4 rounded-sm object-contain"
-              onError={() => setFaviconError(true)}
-            />
-          ) : (
-            <Globe className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          )}
+        <span className="block truncate text-sm text-muted-foreground">
+          {[host, citationDateLabel(citation)].filter(Boolean).join(' · ')}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">
-            {citation.title || host}
-          </span>
-          <span className="block truncate text-sm text-muted-foreground">
-            {[host, citationDateLabel(citation)].filter(Boolean).join(' · ')}
-          </span>
-        </span>
+      </span>
+      {href && (
         <ExternalLink
           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-muted-foreground"
           aria-hidden="true"
         />
-      </a>
+      )}
+    </>
+  );
+
+  return (
+    <li id={anchorId} className="scroll-mt-4 target:rounded-lg target:ring-2 target:ring-ring">
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            'group flex items-start gap-2 rounded-lg border border-border/20 bg-muted/20 p-2.5',
+            'no-underline transition-colors hover:border-border/50 hover:bg-muted/40',
+          )}
+        >
+          {content}
+        </a>
+      ) : (
+        <div className="flex items-start gap-2 rounded-lg border border-border/20 bg-muted/20 p-2.5">
+          {content}
+        </div>
+      )}
     </li>
   );
 }
@@ -663,6 +678,7 @@ export function ResearchReportView({
           <div
             className={cn(
               'flex items-end gap-2 rounded-lg border border-border/30 bg-muted/20 p-2',
+              'focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]',
               readingColumn,
             )}
           >

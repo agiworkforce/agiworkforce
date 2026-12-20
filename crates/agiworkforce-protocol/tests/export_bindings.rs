@@ -516,6 +516,10 @@ fn export_typescript_bindings() {
         .expect("export developer-session checkpoint turn params graph");
     agiworkforce_protocol::developer_session::CheckpointDiffResponse::export_all_to(dir)
         .expect("export developer-session checkpoint diff graph");
+    agiworkforce_protocol::developer_session::CheckpointFileParams::export_all_to(dir)
+        .expect("export developer-session checkpoint file params graph");
+    agiworkforce_protocol::developer_session::CheckpointFileResponse::export_all_to(dir)
+        .expect("export developer-session checkpoint file graph");
     agiworkforce_protocol::developer_session::CheckpointSectionsParams::export_all_to(dir)
         .expect("export developer-session checkpoint sections params graph");
     agiworkforce_protocol::developer_session::CheckpointSectionsResponse::export_all_to(dir)

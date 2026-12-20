@@ -2,6 +2,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 
 const PROPOSAL_SCHEME = 'agi-diff-proposal';
+const MAX_REJECTED_STASH = 50;
 const STALE_DIFF_MESSAGE = `${PRODUCT_NAMES.code}: this file changed since the edit was proposed, so nothing was applied. Ask again to get a fresh edit.`;
 
 export interface DiffSession {
@@ -42,6 +43,54 @@ function isStaleIn(session: DiffSession, document: vscode.TextDocument): boolean
     );
   }
   return document.getText(session.range) !== session.originalText;
+}
+
+type ContentChange = Pick<vscode.TextDocumentContentChangeEvent, 'range' | 'text'>;
+
+/** Where `position`, at or after the end of `change`, lands once `change` is applied. */
+function shiftedPosition(position: vscode.Position, change: ContentChange): vscode.Position {
+  const inserted = change.text.split('\n');
+  const lineDelta = inserted.length - 1 - (change.range.end.line - change.range.start.line);
+  if (position.line !== change.range.end.line) {
+    return new vscode.Position(position.line + lineDelta, position.character);
+  }
+  const insertedEnd =
+    (inserted.length === 1 ? change.range.start.character : 0) +
+    inserted[inserted.length - 1]!.length;
+  return new vscode.Position(
+    position.line + lineDelta,
+    insertedEnd + (position.character - change.range.end.character),
+  );
+}
+
+/**
+ * `session` after an edit elsewhere in its file: moved when the edit lies wholly before it,
+ * unchanged when wholly after, and left as it was when the edit touches its lines, which the
+ * stale check then refuses (VSCODE-APPLY-CODE-STALE-RANGES-01).
+ */
+export function sessionAfterChange(
+  session: DiffSession,
+  change: ContentChange,
+  documentVersion: number | undefined,
+): DiffSession {
+  const before = comparePositions(change.range.end, session.range.start) <= 0;
+  const after = comparePositions(change.range.start, session.range.end) >= 0;
+  const touchesInsertion =
+    session.range.isEmpty && comparePositions(change.range.end, session.range.start) === 0;
+  if (!(before || after) || touchesInsertion) return session;
+  const range = before
+    ? new vscode.Range(
+        shiftedPosition(session.range.start, change),
+        shiftedPosition(session.range.end, change),
+      )
+    : session.range;
+  return {
+    ...session,
+    range,
+    ...(session.documentVersion === undefined || documentVersion === undefined
+      ? {}
+      : { documentVersion }),
+  };
 }
 
 interface BulkAcceptOutcome {
@@ -276,6 +325,7 @@ export class DiffDecorationProvider implements vscode.Disposable {
       }),
       vscode.window.onDidChangeTextEditorSelection(() => this._syncCursorContext()),
       vscode.workspace.onDidCloseTextDocument((doc) => this._clearSessionsForUri(doc.uri)),
+      vscode.workspace.onDidChangeTextDocument((event) => this._followDocumentChange(event)),
       vscode.workspace.registerTextDocumentContentProvider(PROPOSAL_SCHEME, {
         provideTextDocumentContent: (uri) => this._proposedDocumentText(uri),
       }),
@@ -580,8 +630,44 @@ export class DiffDecorationProvider implements vscode.Disposable {
     }
   }
 
+  /**
+   * Keeps every rejection, newest last and bounded, so Restore Rejected Diffs brings back all of
+   * them, not only the last batch (VSCODE-RESTORE-REJECTED-DIFF-BATCH-01).
+   */
   private _stashRejected(sessions: readonly DiffSession[]): void {
-    this._rejectedStash = [...sessions];
+    const ids = new Set(sessions.map((session) => session.id));
+    this._rejectedStash = [
+      ...this._rejectedStash.filter((session) => !ids.has(session.id)),
+      ...sessions,
+    ].slice(-MAX_REJECTED_STASH);
+  }
+
+  /** Moves every pending and rejected proposal in a changed file with the edit. */
+  private _followDocumentChange(event: vscode.TextDocumentChangeEvent): void {
+    if (event.contentChanges.length === 0) return;
+    const uri = event.document.uri.toString();
+    const version = (event.document as { version?: number }).version;
+    const follow = (session: DiffSession): DiffSession =>
+      session.uri.toString() !== uri
+        ? session
+        : event.contentChanges.reduce(
+            (current, change) => sessionAfterChange(current, change, version),
+            session,
+          );
+    let moved = false;
+    for (const [id, session] of this._activeDiffs) {
+      const next = follow(session);
+      if (next !== session) {
+        this._activeDiffs.set(id, next);
+        moved = true;
+      }
+    }
+    this._rejectedStash = this._rejectedStash.map(follow);
+    if (!moved) return;
+    for (const editor of vscode.window.visibleTextEditors) {
+      if (editor.document.uri.toString() === uri) this._applyDecorationsToEditor(editor);
+    }
+    this.codeLensProvider.refresh(this._activeDiffs);
   }
 
   private _removeSession(sessionId: string): void {

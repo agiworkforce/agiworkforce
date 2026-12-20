@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import type React from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { cn } from '../../lib/utils';
+import { isSourceFaviconDomain } from '@agiworkforce/types';
 import { sourceFaviconPathFor } from '../../lib/message-sources';
 import { FaviconImage } from '../FaviconImage';
 import {
@@ -12,6 +13,7 @@ import {
   citationShortName,
   citationSnippet,
 } from './citationPublisher';
+import { safeExternalHref } from './citationMarkers';
 
 export interface MarkdownCitation {
   url: string;
@@ -48,7 +50,7 @@ function citationFaviconSrc(citation: MarkdownCitation): string | undefined {
   // the routing vendor, so drawing from it gave every source in an answer the
   // same favicon.
   const domain = citationPublisherDomain(citation);
-  return domain ? sourceFaviconPathFor(domain) : undefined;
+  return domain && isSourceFaviconDomain(domain) ? sourceFaviconPathFor(domain) : undefined;
 }
 
 function citationSiteName(citation: MarkdownCitation): string {
@@ -80,19 +82,9 @@ function SourceRow({ index, citation }: CitationItem) {
   const snippet = citationSnippet(citation);
   const published = citationPublishedLabel(citation);
   const retrieved = citationRetrievedLabel(citation);
-  return (
-    <a
-      href={citation.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-citation-source-row=""
-      className={cn(
-        'flex items-start gap-1.5 rounded-md px-2 py-1.5 no-underline',
-        'text-[var(--chat-text-primary)] transition-colors duration-instant motion-reduce:transition-none',
-        'hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)]',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
-      )}
-    >
+  const href = safeExternalHref(citation.url);
+  const body = (
+    <>
       <CitationFavicon
         citation={citation}
         imgClassName="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-detail object-contain"
@@ -123,6 +115,32 @@ function SourceRow({ index, citation }: CitationItem) {
           </span>
         )}
       </span>
+    </>
+  );
+  if (!href) {
+    return (
+      <div
+        data-citation-source-unlinked=""
+        className="flex items-start gap-1.5 rounded-md px-2 py-1.5 text-[var(--chat-text-primary)]"
+      >
+        {body}
+      </div>
+    );
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-citation-source-row=""
+      className={cn(
+        'flex items-start gap-1.5 rounded-md px-2 py-1.5 no-underline',
+        'text-[var(--chat-text-primary)] transition-colors duration-instant motion-reduce:transition-none',
+        'hover:bg-[var(--chat-surface-hover)] focus-visible:bg-[var(--chat-surface-hover)]',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+      )}
+    >
+      {body}
     </a>
   );
 }
@@ -186,9 +204,10 @@ export function CitationChip({ items }: { items: readonly CitationItem[] }) {
   if (!first) return null;
 
   const grouped = items.length > 1;
+  const firstHref = safeExternalHref(first.citation.url);
   const extraCount = items.length - 1;
   const siteName = citationSiteName(first.citation);
-  const shortName = citationShortName(first.citation);
+  const shortName = citationShortName(first.citation) || String(first.index);
   const ariaLabel = translateUiPlural(
     'chat',
     'counts.citationSources',
@@ -249,7 +268,7 @@ export function CitationChip({ items }: { items: readonly CitationItem[] }) {
       }}
     >
       <Popover.Anchor asChild>
-        {grouped ? (
+        {grouped || !firstHref ? (
           <button
             ref={(node) => {
               anchorRef.current = node;
@@ -271,7 +290,7 @@ export function CitationChip({ items }: { items: readonly CitationItem[] }) {
             ref={(node) => {
               anchorRef.current = node;
             }}
-            href={first.citation.url}
+            href={firstHref}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={ariaLabel}

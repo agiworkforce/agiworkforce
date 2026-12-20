@@ -15,6 +15,7 @@ import {
   isSensitiveSourceTool,
   policyAutoApprovesTool,
   resolveToolMetadata,
+  replayedToolResultMayHoldOutsideContent,
   toolAcceptsUntrustedContent,
   toolCreatesEgressPath,
   toolFetchesUrl,
@@ -461,7 +462,7 @@ export function toolResultCarriesUntrustedContent(
 
 // The U leg's tool half: a call already in the transcript that returned third-party content.
 export function untrustedToolContentInContext(priorToolCallNames: readonly string[]): boolean {
-  return priorToolCallNames.some((name) => toolAcceptsUntrustedContent(name));
+  return priorToolCallNames.some((name) => replayedToolResultMayHoldOutsideContent(name));
 }
 
 export function privateToolContentInContext(priorToolCallNames: readonly string[]): boolean {

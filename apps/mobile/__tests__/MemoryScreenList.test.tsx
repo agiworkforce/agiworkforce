@@ -115,6 +115,23 @@ describe('Memory screen list', () => {
     expect(list.getByText(CITY.fact)).toBeTruthy();
   });
 
+  it('gives the small memory controls a touch area of at least 44 pt', () => {
+    render(<MemoryScreen />);
+
+    const touchHeight = (label: string, drawnHeight: number) => {
+      const slop = screen.getAllByLabelText(label)[0]!.props.hitSlop as
+        number | { top?: number; bottom?: number };
+      const extra = typeof slop === 'number' ? slop * 2 : (slop?.top ?? 0) + (slop?.bottom ?? 0);
+      return drawnHeight + extra;
+    };
+    // Drawn heights from the styles: a 14 pt icon in 6 pt padding, a 30 pt
+    // caption chip, and a caption link about 16 pt tall.
+    expect(touchHeight('Pin memory', 26)).toBeGreaterThanOrEqual(44);
+    expect(touchHeight('Edit memory', 26)).toBeGreaterThanOrEqual(44);
+    expect(touchHeight('Pinned memories', 30)).toBeGreaterThanOrEqual(44);
+    expect(touchHeight('Learned from “Colours”. Open the chat', 16)).toBeGreaterThanOrEqual(44);
+  });
+
   it('narrows the list by search and by the Pinned filter', () => {
     const { rerender } = render(<MemoryScreen />);
 

@@ -27,7 +27,9 @@
     "message": "Translate the selected text into $LANGUAGE$. If it is already in $LANGUAGE$, ask which language to use.",
     "description": "Draft prompt for translating selected browser text",
     "placeholders": {
-      "language": { "content": "$1" }
+      "language": {
+        "content": "$1"
+      }
     }
   },
   "spSelectionDraftOccupied": {
@@ -248,25 +250,13 @@
     "message": "Ask first",
     "description": "Autonomy chip while every browser action is confirmed first"
   },
-  "spAutonomyFullAccess": {
-    "message": "Full access",
-    "description": "Autonomy chip while the agent may act without asking"
-  },
   "spAutonomyAskFirstTooltip": {
     "message": "Every browser action is confirmed before it runs.",
     "description": "Autonomy chip tooltip while every browser action is confirmed first"
   },
-  "spAutonomyFullAccessTooltip": {
-    "message": "AGI acts on your approved sites without asking. It never completes a purchase and hands it back to you. It still asks before uploads, downloads, sign-ins and sensitive input.",
-    "description": "Autonomy chip tooltip while the agent may act without asking"
-  },
   "spAutonomyAskFirstAria": {
     "message": "Permission mode: ask before acting",
     "description": "Autonomy chip accessible name while every browser action is confirmed first"
-  },
-  "spAutonomyFullAccessAria": {
-    "message": "Permission mode: full access",
-    "description": "Autonomy chip accessible name while the agent may act without asking"
   },
   "spContextBtnAttached": {
     "message": "Page context attached, click to detach",
@@ -305,7 +295,7 @@
     "description": "Confirmation notice for deleting a chat stored only in this browser"
   },
   "spHistoryDeleteConfirmAccount": {
-    "message": "Delete this chat from this device and from your AGI account? It cannot be recovered.",
+    "message": "Delete this chat from this device and from your AGI account? It stays in Recently deleted on the web for 30 days, where you can restore it.",
     "description": "Confirmation notice for deleting a chat that is also mirrored to the account"
   },
   "spHistoryDeleteFailed": {
@@ -415,13 +405,17 @@
   "spAttachTabsSkipped_one": {
     "message": "$count$ tab could not be attached. Open Attach tabs to try again.",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "spAttachTabsSkipped_other": {
     "message": "$count$ tabs could not be attached. Open Attach tabs to try again.",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "spPageSnapshotFrom": {
@@ -442,7 +436,9 @@
     "message": "Refresh snapshot of $PAGE$",
     "description": "Accessible name of the button that updates one attached browser tab",
     "placeholders": {
-      "page": { "content": "$1" }
+      "page": {
+        "content": "$1"
+      }
     }
   },
   "spPageSnapshotRefreshed": {
@@ -812,10 +808,6 @@
   "spAutonomyAskFirstDescription": {
     "message": "Confirm every browser action before it runs",
     "description": "One-line description of the ask-first permission mode"
-  },
-  "spAutonomyFullAccessDescription": {
-    "message": "Act on approved sites without asking about each step",
-    "description": "One-line description of the full-access permission mode"
   },
   "spMenuPairing": {
     "message": "Desktop connection",
@@ -1282,7 +1274,7 @@
     }
   },
   "spActivityCancelledAfter": {
-    "message": "Cancelled after $ELAPSED$",
+    "message": "Stopped after $ELAPSED$",
     "description": "Activity summary of a cancelled run",
     "placeholders": {
       "elapsed": {
@@ -1292,8 +1284,8 @@
     }
   },
   "spActivityPausedAfter": {
-    "message": "Paused after $ELAPSED$",
-    "description": "Activity summary of a paused run",
+    "message": "Waiting for you · $ELAPSED$",
+    "description": "Activity summary of a run that waits on the person: an approval card, a hand-back after Take over, or a step only they can do",
     "placeholders": {
       "elapsed": {
         "content": "$1",
@@ -1482,6 +1474,14 @@
   "spUnstartedDraftKeep": {
     "message": "Send or clear your draft before leaving this unsent chat.",
     "description": "Shown when leaving a chat without a history entry would make its draft unreachable"
+  },
+  "spTurnNotSentLeftChat": {
+    "message": "Not sent: you left this chat before AGI started on it. Retry to send it.",
+    "description": "Ending of a turn whose chat was left before its message was sent, for example while a site access card waited"
+  },
+  "spReplyEndedAwaitingStep": {
+    "message": "This reply stopped while it waited on a browser step. Retry to run it again.",
+    "description": "Ending of a reply whose run ended on a browser step that never returned, for example while the side panel was closed. Same words as the extension uses when a resumed run ends on such a step"
   },
   "spStoredReplyFailed": {
     "message": "This reply did not finish. Retry to run it again.",
@@ -1701,10 +1701,6 @@
       }
     }
   },
-  "spModelsRecommended": {
-    "message": "Recommended",
-    "description": "Heading above the short list of models recommended for this plan in the model menu"
-  },
   "spModelSpeedVeryFast": {
     "message": "Fastest",
     "description": "Relative speed of a model in the model menu"
@@ -1923,20 +1919,6 @@
     "message": "AGI Work",
     "description": "Name of the mode in which the assistant plans and runs multi-step tasks with tools"
   },
-  "spAgiWorkDescription": {
-    "message": "Plans and runs multi-step tasks with tools and files, for example researching a topic and building a report. Later messages in this chat use it until you turn it off.",
-    "description": "Description of the AGI Work toggle in the model menu"
-  },
-  "spAgiWorkGated": {
-    "message": "Multi-step tasks with tools and files, available on $PLAN$",
-    "description": "Description of the AGI Work row for a plan that does not include it",
-    "placeholders": {
-      "plan": {
-        "content": "$1",
-        "example": "Premium"
-      }
-    }
-  },
   "spModelMenuAriaWork": {
     "message": "Model $MODEL$, effort $EFFORT$, AGI Work on",
     "description": "Accessible name of the model menu button while AGI Work is on",
@@ -1959,6 +1941,109 @@
         "content": "$1",
         "example": "Auto"
       }
+    }
+  },
+  "firstRunTitle": {
+    "message": "AGI is ready",
+    "description": "Heading of the one-time pop-up shown under the toolbar icon right after install."
+  },
+  "firstRunOpenPanel": {
+    "message": "Open side panel",
+    "description": "Primary button of the first-run pop-up; opens the docked side panel and closes the pop-up."
+  },
+  "firstRunOpenFailed": {
+    "message": "The side panel didn't open. Open AGI from the Extensions menu in Chrome's toolbar.",
+    "description": "Status in the first-run pop-up when Chrome refuses to open the side panel."
+  },
+  "spBrowserTaskQueued": {
+    "message": "Queued, starts when a slot frees ($POSITION$ in line)",
+    "description": "Progress line on a browser task waiting for one of the plan's parallel task slots",
+    "placeholders": { "position": { "content": "$1", "example": "2" } }
+  },
+  "spBrowserTaskLeftQueue": {
+    "message": "A slot freed, so the task started.",
+    "description": "Progress line when a queued browser task begins"
+  },
+  "spBrowserTaskStoppedChatSwitch": {
+    "message": "Stopped because you switched chats.",
+    "description": "Why a browser task the chat model started was stopped when the user opened another chat"
+  },
+  "spBrowserTaskAlreadyInChat": {
+    "message": "A browser task is already running in this chat. Stop it or wait for it to finish.",
+    "description": "Refusal when a second task is started in a chat that has one"
+  },
+  "spTurnStoppedSignedOut": {
+    "message": "Stopped because you were signed out.",
+    "description": "Ending written into a reply or browser task that was running when the account was signed out"
+  },
+  "spTurnStoppedAccountChanged": {
+    "message": "Stopped because the account changed.",
+    "description": "Ending written into a reply or browser task that was running when another account signed in"
+  },
+  "spBrowserTaskRowRunning": {
+    "message": "Task running",
+    "description": "Status on a Recents row whose chat has a browser task running"
+  },
+  "spBrowserTaskRowQueued": {
+    "message": "Task queued, $POSITION$ in line",
+    "description": "Status on a Recents row whose browser task waits for a free task slot",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "spBrowserTaskRowNeedsYou": {
+    "message": "Task needs you",
+    "description": "Status on a Recents row whose browser task waits for the user's approval or hand-back"
+  },
+  "spBrowserTaskRowDone": {
+    "message": "Task done",
+    "description": "Status on a Recents row whose last browser task completed"
+  },
+  "spBrowserTaskRowStopped": {
+    "message": "Task stopped",
+    "description": "Status on a Recents row whose last browser task was cancelled"
+  },
+  "spBrowserTaskRowFailed": {
+    "message": "Task failed",
+    "description": "Status on a Recents row whose last browser task failed"
+  },
+  "spBrowserTaskRowStop": {
+    "message": "Stop the task in $TITLE$",
+    "description": "Accessible name of the Stop button on a Recents row with a running browser task",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Read the price on shop A"
+      }
+    }
+  },
+  "spWaitForFileCheck": {
+    "message": "Wait for the file check to finish, then send.",
+    "description": "Shown when the person presses Send while an attached file is still being added or checked"
+  },
+  "spSiteReadBlockedByOrganization": {
+    "message": "Your organization does not allow AGI to read $HOST$.",
+    "description": "Shown when the organization's site policy keeps AGI from reading a page",
+    "placeholders": { "host": { "content": "$1", "example": "news.example.com" } }
+  },
+  "spSiteAddressLocalNext": {
+    "message": "$HOST$ is loaded from a private network address, so AGI asks before working there.",
+    "description": "Result and card text when a site with a public name is served from a private network address",
+    "placeholders": { "host": { "content": "$1", "example": "intranet.example.com" } }
+  },
+  "spSiteAddressUnverifiedNext": {
+    "message": "AGI couldn't check where $HOST$ was loaded from. Reload the page, or allow AGI to work on this site.",
+    "description": "Result and card text when the extension cannot tell where a page was loaded from",
+    "placeholders": { "host": { "content": "$1", "example": "app.example.com" } }
+  },
+  "spModelMenuAriaResearch": {
+    "message": "$LABEL$, Deep Research on",
+    "description": "Accessible name of the composer model button while Deep Research is on; LABEL is the model and effort",
+    "placeholders": {
+      "label": { "content": "$1", "example": "Model name, effort medium" }
     }
   },
   "spModelMenuAriaWorkNoEffort": {
@@ -3069,43 +3154,8 @@
       }
     }
   },
-  "spAllModels": {
-    "message": "All models ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "spModelsBack": {
-    "message": "Back to recommended models"
-  },
   "spModelsSearch": {
     "message": "Search models"
-  },
-  "spModelsCapability": {
-    "message": "All capabilities"
-  },
-  "spModelsVision": {
-    "message": "Vision"
-  },
-  "spModelsReasoning": {
-    "message": "Reasoning"
-  },
-  "spModelsTools": {
-    "message": "Tools"
-  },
-  "spModelsSearchCapability": {
-    "message": "Web search"
-  },
-  "spModelsCode": {
-    "message": "Code execution"
-  },
-  "spModelsImages": {
-    "message": "Image generation"
-  },
-  "spModelsVideo": {
-    "message": "Video generation"
   },
   "spModelsNoMatch": {
     "message": "No models match"
@@ -3374,7 +3424,9 @@
     "message": "This page hit an error: $MESSAGE$",
     "description": "Status when an artifact page's script failed while it ran",
     "placeholders": {
-      "message": { "content": "$1" }
+      "message": {
+        "content": "$1"
+      }
     }
   },
   "spArtifactRuntimeErrorFix": {
@@ -3902,117 +3954,6 @@
     "message": "Keep paired",
     "description": "Button that dismisses the unpair question and leaves the desktop app paired."
   },
-  "welcomeScope": {
-    "message": "Browser actions and limits"
-  },
-  "welcomeTitle": {
-    "message": "AGI is ready in Chrome",
-    "description": "Heading of the post-install page."
-  },
-  "welcomeLead": {
-    "message": "Open the side panel to ask about the tab you’re on, compare tabs, or get help on a site you approve.",
-    "description": "Intro under the post-install heading."
-  },
-  "welcomePinTitle": {
-    "message": "Pin AGI to the toolbar",
-    "description": "Post-install step heading."
-  },
-  "welcomePinStepExtensions": {
-    "message": "Open Extensions in Chrome’s toolbar.",
-    "description": "First step to pin the extension."
-  },
-  "welcomePinStepSelect": {
-    "message": "Select the pin next to AGI Extension.",
-    "description": "Second step to pin the extension."
-  },
-  "welcomeSignInAction": {
-    "message": "Sign in",
-    "description": "Post-install button that starts sign-in."
-  },
-  "welcomeSignedIn": {
-    "message": "You are signed in.",
-    "description": "Post-install status once signed in."
-  },
-  "welcomeCanTitle": {
-    "message": "What AGI can do",
-    "description": "Post-install section heading."
-  },
-  "welcomeCan1": {
-    "message": "Read the page you are on, only when you ask.",
-    "description": "Post-install capability."
-  },
-  "welcomeCan2": {
-    "message": "Click, type and navigate on sites you approve.",
-    "description": "Post-install capability."
-  },
-  "welcomeCan3": {
-    "message": "Run saved prompts, recorded steps and schedules.",
-    "description": "Post-install capability."
-  },
-  "welcomeCannotTitle": {
-    "message": "What AGI will not do",
-    "description": "Post-install section heading."
-  },
-  "welcomeCannot1": {
-    "message": "Act on a site you have not approved.",
-    "description": "Post-install limit."
-  },
-  "welcomeCannot2": {
-    "message": "Type a password or payment detail without asking you first.",
-    "description": "Post-install limit."
-  },
-  "welcomeCannot3": {
-    "message": "Keep going when you press Stop.",
-    "description": "Post-install limit."
-  },
-  "welcomeTryAction": {
-    "message": "Open side panel",
-    "description": "Post-install button that confirms the page was read and opens the side panel."
-  },
-  "welcomeTryFailed": {
-    "message": "Chrome did not open the panel. Use the toolbar icon or press the shortcut shown in Options.",
-    "description": "Post-install error when the panel could not be opened."
-  },
-  "welcomeSettings": {
-    "message": "Settings",
-    "description": "Post-install link to the Options page."
-  },
-  "welcomeSettingsFailed": {
-    "message": "Chrome couldn’t open Settings. Try again or use the extension menu.",
-    "description": "Post-install error when Chrome refuses to open the Options page."
-  },
-  "welcomeExampleTitle": {
-    "message": "Try your first prompt",
-    "description": "Heading above the copyable example in extension setup."
-  },
-  "welcomeExampleInstruction": {
-    "message": "Open a webpage and ask in the side panel. AGI reads the page you have open when you ask; there is nothing to attach.",
-    "description": "Instructions for trying the example prompt on another tab."
-  },
-  "welcomeExamplePrompt": {
-    "message": "Summarize the main points on this page.",
-    "description": "An example prompt the user can copy to the clipboard."
-  },
-  "welcomeCopyPrompt": {
-    "message": "Copy prompt",
-    "description": "Button that copies the first-run example."
-  },
-  "welcomeCopyFailed": {
-    "message": "Chrome couldn’t copy the prompt. You can select and copy it here.",
-    "description": "Feedback when the clipboard is unavailable."
-  },
-  "welcomeCopied": {
-    "message": "Prompt copied.",
-    "description": "Feedback after copying the example prompt."
-  },
-  "welcomePreviewAlt": {
-    "message": "A travel policy is open in Chrome. The pinned AGI extension answers a question in the browser’s side panel on the right.",
-    "description": "Alternative text for the extension product screenshot."
-  },
-  "welcomePreviewCaption": {
-    "message": "AGI answering from the open tab in a 1280 × 800 Chrome window, with a 360 px side panel",
-    "description": "Caption below the extension product screenshot."
-  },
   "obPinTitle": {
     "message": "Pin AGI to keep it in your toolbar",
     "description": "In-panel pin prompt text."
@@ -4099,44 +4040,24 @@
     "message": "A task is waiting for your approval. Select to review it.",
     "description": "Chrome notification body when a task waits for approval."
   },
-  "welcomeSignInOpened": {
-    "message": "Finish signing in in the tab that opened, then come back here.",
-    "description": "Post-install status after sign-in opens."
-  },
-  "welcomeSignInFailed": {
-    "message": "Sign-in could not be opened. Please try again.",
-    "description": "Post-install error when sign-in fails to open."
-  },
-  "welcomePinned": {
-    "message": "AGI is pinned to your toolbar.",
-    "description": "Post-install status when the extension is pinned."
-  },
-  "welcomeDataTitle": {
-    "message": "How AGI handles your data",
-    "description": "Post-install section heading."
-  },
-  "welcomeInjection": {
-    "message": "Websites, emails and documents can hide instructions that try to trick an AI into acting against you. Review what AGI is about to do on sensitive sites.",
-    "description": "Post-install prompt-injection warning."
-  },
-  "welcomeLearnMore": {
-    "message": "Security guidance",
-    "description": "Link to the security page."
-  },
-  "welcomeReady": {
-    "message": "The side panel is open. Switch to a webpage to get started.",
-    "description": "Post-install status after the panel opened."
-  },
   "obReviewText": {
-    "message": "Review how AGI handles your data and what it can do.",
-    "description": "In-panel prompt on first run or after the data handling text changes."
+    "message": "Before you start, here is what AGI can reach and what it keeps.",
+    "description": "In-panel note on first run or after the data handling text changes, above the list of data handling disclosures."
+  },
+  "obReviewLabel": {
+    "message": "Before you start",
+    "description": "Accessible name of the in-panel note that lists how AGI handles data."
   },
   "obReviewAction": {
-    "message": "Review",
-    "description": "Button that opens the welcome page."
+    "message": "Got it",
+    "description": "Button that records that the person read the data handling notes in the panel."
+  },
+  "obReviewDetails": {
+    "message": "Read the details",
+    "description": "Button that opens the privacy section of the settings page with the full data handling text."
   },
   "obTourTabsText": {
-    "message": "AGI reads a page only when you attach it or ask it to act there.",
+    "message": "The page you have open goes with your message, shown as a chip you can remove. AGI acts on a page only when you ask.",
     "description": "In-panel tour step one: how AGI uses your tabs."
   },
   "obTourShortcutsText": {
@@ -4213,14 +4134,6 @@
     "message": "Learn more",
     "description": "Link at the foot of the approval-mode menu to the tool approvals help article."
   },
-  "spFullAccessNotice": {
-    "message": "Full access: AGI acts on approved sites without asking and never completes a purchase. It still asks before uploads, downloads, sign-ins and sensitive input.",
-    "description": "One-time composer notice after choosing Full access. Lists only always-ask reasons approvalPolicy.ts enforces."
-  },
-  "spFullAccessNoticeDismiss": {
-    "message": "Dismiss the full access notice",
-    "description": "Accessible label of the X that closes the Full access notice for good."
-  },
   "spSelectionItem": {
     "message": "Add selected text",
     "description": "Plus-menu item that attaches the text highlighted on the current page to the next message"
@@ -4236,16 +4149,6 @@
   "spSelectionWhileReplying": {
     "message": "Wait for the reply to finish, then add the selected text.",
     "description": "Composer notice when Add selected text is used while an answer is still streaming"
-  },
-  "spSelectionSiteNotApproved": {
-    "message": "Approve $HOST$ in Extension settings to add text selected there.",
-    "description": "Composer notice when Add selected text is used on a site that is not on the approved-sites list",
-    "placeholders": {
-      "host": {
-        "content": "$1",
-        "example": "example.com"
-      }
-    }
   },
   "spSelectionChipTitle": {
     "message": "Selected text · $HOST$",
@@ -4359,9 +4262,15 @@
     "message": "Looking at the page",
     "description": "Activity step while AGI takes a screenshot"
   },
-  "spBrowserStepTapping": { "message": "Tapping" },
-  "spBrowserStepDragging": { "message": "Dragging" },
-  "spBrowserStepSwiping": { "message": "Swiping" },
+  "spBrowserStepTapping": {
+    "message": "Tapping"
+  },
+  "spBrowserStepDragging": {
+    "message": "Dragging"
+  },
+  "spBrowserStepSwiping": {
+    "message": "Swiping"
+  },
   "spBrowserStepClicking": {
     "message": "Clicking",
     "description": "Activity step while AGI clicks on the page"
@@ -4425,6 +4334,10 @@
   "spBrowserStepHandingOver": {
     "message": "Handing you the page",
     "description": "Activity step when AGI asks the user to take over"
+  },
+  "spBrowserStepPageDialog": {
+    "message": "Answering the page’s question",
+    "description": "Activity step when a website shows its own alert, confirmation or prompt and AGI answers or reports it"
   },
   "spBrowserStepWorking": {
     "message": "Working on the page",
@@ -4558,7 +4471,9 @@
       }
     }
   },
-  "spBrowserRunControls": { "message": "Browser task controls" },
+  "spBrowserRunControls": {
+    "message": "Browser task controls"
+  },
   "spBrowserTakeOver": {
     "message": "Take over",
     "description": "Button that pauses AGI so the user can use the page"
@@ -4694,6 +4609,36 @@
   "spThinkingWaitingForYou": {
     "message": "Waiting for you to continue",
     "description": "Status line while a turn waits on the user's answer to the first-run card before it reads the page"
+  },
+  "cuFrameSiteTitle": {
+    "message": "Work in $SITE$ on this page?",
+    "description": "Title of the card that asks once per task before AGI acts in a part of the page served by another site (an embedded form)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "apply.example-jobs.com"
+      }
+    }
+  },
+  "cuFrameDeclined": {
+    "message": "You did not allow AGI to work in $SITE$ on this page, so nothing was done there.",
+    "description": "Tool result when the user declined the once-per-task question for a frame from another site inside the page",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "apply.example-jobs.com"
+      }
+    }
+  },
+  "cuFrameSiteAsk": {
+    "message": "This page shows a part from $SITE$, such as an embedded form. Allow AGI to read and fill it for this task?",
+    "description": "Approval card text before AGI acts in a frame from another site inside the page; asked once per task",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "apply.example-jobs.com"
+      }
+    }
   },
   "cuNavigationSiteAsk": {
     "message": "Allow AGI to work on $SITE$? It is a sensitive or private-network site, so AGI asks once.",
@@ -5340,7 +5285,12 @@
   "dlFoundBody": {
     "message": "A file the task downloaded is a program or script ($NAME$). AGI did not open it. Check it before you run it.",
     "description": "Body of the notice shown when a finished download turned out to be a program or a script",
-    "placeholders": { "name": { "content": "$1", "example": "setup.exe" } }
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.exe"
+      }
+    }
   },
   "dlHeldTitle": {
     "message": "A download was paused",
@@ -5349,12 +5299,22 @@
   "dlHeldBody": {
     "message": "A download turned out to be a program or script ($NAME$), so AGI paused it. Nothing was deleted or opened. Resume it from your downloads if you want it.",
     "description": "Body of the notice shown when a download the task started turned out to be a program or a script",
-    "placeholders": { "name": { "content": "$1", "example": "setup.exe" } }
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.exe"
+      }
+    }
   },
   "dlStoppedBody": {
     "message": "AGI stopped a download from $HOST$ because that site is blocked.",
     "description": "Body of the notice shown when AGI stopped a download that it did not start",
-    "placeholders": { "host": { "content": "$1", "example": "bank.example" } }
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "bank.example"
+      }
+    }
   },
   "optBlockedSitesAdd": {
     "message": "Block",
@@ -5407,15 +5367,15 @@
     "description": "Autonomy chip while the agent acts on the task's sites and asks only before crucial actions"
   },
   "spAutonomyAutoDescription": {
-    "message": "Runs routine steps; asks before submitting, sending or signing in; never completes a purchase",
+    "message": "Acts on its own and never completes a purchase; asks only before payments, deleting, the final submit, sign-ins, app access, programs and bank sites",
     "description": "One-line description of the Auto permission mode"
   },
   "spAutonomyAutoTooltip": {
-    "message": "AGI does routine steps on websites without asking: read, click, type, scroll, navigate, tabs and fields. It never completes a purchase and hands it back to you. It stops and asks before it submits a form, sends or posts, deletes, signs in, enters credentials, accepts terms, grants access, downloads a file you did not ask for or closes a tab.",
+    "message": "AGI does the whole task on its own: it reads, clicks, types, fills forms, moves through every step, uploads, accepts the terms a form needs, downloads files and manages tabs. It never completes a purchase and hands it back to you, as it does every password, card number and ID number. It asks only before a payment or subscription, deleting or cancelling something of yours, the final Submit or Send, signing in, giving an app access to your account, downloading a program, or a step on a bank, health or similar site. When your own message already says to do one of these (\"submit it\", \"sign in\", \"download the installer\", \"do it fully autonomously\"), it does not ask again; a delete needs you to ask for that delete.",
     "description": "Autonomy chip tooltip in Auto mode"
   },
   "spAutonomyAutoAria": {
-    "message": "Permission mode: auto, asks before crucial actions",
+    "message": "Permission mode: auto, acts on its own",
     "description": "Autonomy chip accessible name in Auto mode"
   },
   "spChecklistProgress": {
@@ -5817,12 +5777,24 @@
     "message": "Press the button, or set Site access to On all sites at chrome://extensions.",
     "description": "Body of the card when Chrome limits site access"
   },
+  "spBrowserAccessChromeNext": {
+    "message": "Chrome then asks once in its own prompt.",
+    "description": "Added to the site access card when Chrome has not granted the site yet, so the user expects Chrome's own permission prompt after choosing Allow"
+  },
+  "spBrowserAccessChromeAsking": {
+    "message": "Chrome is asking you now. Choose Allow in Chrome's prompt at the top of the window, or Cancel there to keep things as they are.",
+    "description": "Site access card body after the user chose Allow, while Chrome's own permission prompt is open"
+  },
+  "spAllSitesChromeAsking": {
+    "message": "Chrome is asking for access now. Choose Allow in Chrome's prompt at the top of the window. If you don't see it, set Site access to On all sites at chrome://extensions.",
+    "description": "Access card body while Chrome's own permission prompt is open after the user pressed Allow all websites"
+  },
   "spAllSitesNeededNext": {
-    "message": "AGI needs your approval to work on websites. Press Allow all websites in the panel, then ask again.",
+    "message": "AGI needs your approval to work on websites. Turn on Work on all websites in Extension settings, then ask again.",
     "description": "Result when a step needs the one approval that was never given"
   },
   "spAllSitesLimitedNext": {
-    "message": "Chrome site access for AGI is off or limited. Press Allow all websites in the panel, then ask again.",
+    "message": "Chrome site access for AGI is off or limited. Turn on Work on all websites in Extension settings, then ask again.",
     "description": "Result when Chrome has turned site access off or limited it"
   },
   "spSiteAccessSensitiveNext": {
@@ -5878,5 +5850,93 @@
   "spPageSharedStatusFree": {
     "message": "Page shared. Clicking and typing need a paid plan.",
     "description": "Status on the shared page chip for a Free account, which gets no browser actions"
+  },
+  "spRateGood": {
+    "message": "Good response"
+  },
+  "spRateBad": {
+    "message": "Bad response"
+  },
+  "spRateRemove": {
+    "message": "Remove rating"
+  },
+  "spRateDetailsTitle": {
+    "message": "What could be better?"
+  },
+  "spRateCommentPlaceholder": {
+    "message": "Add details (optional)"
+  },
+  "spRateSend": {
+    "message": "Send"
+  },
+  "spRateClose": {
+    "message": "Close"
+  },
+  "spRateThanks": {
+    "message": "Thanks. Your feedback was sent."
+  },
+  "spRateFailed": {
+    "message": "Could not send that. Please try again."
+  },
+  "spRateSignIn": {
+    "message": "Sign in to rate answers."
+  },
+  "commandStopAgent": {
+    "message": "Stop AGI"
+  },
+  "commandFocusSidePanel": {
+    "message": "Move focus to the AGI side panel"
+  },
+  "optShortcutFocusPanel": {
+    "message": "Move focus to the side panel"
+  },
+  "optShortcutStopAgent": {
+    "message": "Stop AGI"
+  },
+  "spDeepResearch": {
+    "message": "Deep Research"
+  },
+  "spDeepResearchDescription": {
+    "message": "Searches many sources and writes a cited report. Takes longer than a normal answer."
+  },
+  "errorScreenTitle": {
+    "message": "AGI hit a problem"
+  },
+  "errorScreenBody": {
+    "message": "Something stopped this page from loading. Try again to continue."
+  },
+  "errorScreenRetry": {
+    "message": "Try again"
+  },
+  "spMentionSkills": {
+    "message": "Skills"
+  },
+  "spMentionSkillDetail": {
+    "message": "Skill"
+  },
+  "spModelsTitle": {
+    "message": "Models",
+    "description": "Title of the model picker sheet"
+  },
+  "spModelsClose": {
+    "message": "Close model picker",
+    "description": "Accessible name of the model picker's close button"
+  },
+  "spModelsFiltersLabel": {
+    "message": "Filters",
+    "description": "Model picker row that opens the quick filters"
+  },
+  "spModelsMoreFrom": {
+    "message": "More $PROVIDER$ models",
+    "description": "Button that shows the other models of one provider",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "spModelsFiltersNone": {
+    "message": "All models",
+    "description": "Value of the model picker's Filters row when no filter is on"
   }
 }

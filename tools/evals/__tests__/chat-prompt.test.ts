@@ -143,7 +143,7 @@ describe('rendering version 7 for a web chat turn', () => {
     expect(free).not.toContain('- generate images');
     expect(pro).toContain('- generate images');
     expect(pro).toContain('- run Deep Research');
-    expect(free).not.toContain('- work with apps the user has connected');
+    expect(free).toContain('- work with apps the user has connected');
     expect(pro).toContain('- work with apps the user has connected');
     expect(pro).not.toContain('window.agi.complete(prompt, { connectors:');
     expect(v7.render(row('chat-prompt/make-a-calculator'))).not.toContain('- generate images');
@@ -206,7 +206,8 @@ describe('rendering version 11 for a web chat turn', () => {
       "What is set up for this chat right now:\n- This chat is saved in the user's chat history.\n- Memory is off,",
     );
     expect(rendered).toContain('- Search past chats is off');
-    expect(rendered).toContain('- Connected apps are not available on this turn');
+    expect(rendered).not.toContain('- Connected apps are not available on this turn');
+    expect(rendered).toContain('- Apps the user has connected and left on for this chat');
     expect(rendered).toContain('- Skills the user has installed');
     expect(rendered).not.toContain('Under your answer, the app shows the user the sources');
   });
@@ -282,8 +283,12 @@ describe('placing the guidance the way the chat route does', () => {
     const { guidance } = { guidance: renderer.render(asksForDraft) };
     const placed = renderer.place(asksForDraft);
 
-    expect(placed.turnContext.startsWith('<turn_context>')).toBe(true);
+    expect(placed.turnContext.trimStart().startsWith('<turn_context>')).toBe(true);
     expect(placed.turnContext).toContain('The current UTC date');
+    expect(placed.turnContext.indexOf('not written by the user')).toBeGreaterThan(-1);
+    expect(placed.turnContext.indexOf('not written by the user')).toBeLessThan(
+      placed.turnContext.indexOf('The current UTC date'),
+    );
     expect(placed.turnContext).toContain('An email you draft shows as a card');
     expect(placed.system).not.toContain('An email you draft shows as a card');
     expect(guidance).toContain('An email you draft shows as a card');
@@ -311,7 +316,12 @@ describe('placing the guidance the way the chat route does', () => {
     expect(Array.isArray(last.content)).toBe(true);
     const blocks = last.content as ReadonlyArray<{ type: string; text?: string }>;
     expect(blocks[0]?.text).toBe(asksForDraft.prompt);
-    expect(blocks.at(-1)?.text?.startsWith('<turn_context>')).toBe(true);
+    const context = blocks.at(-1)?.text ?? '';
+    expect(context.trimStart().startsWith('<turn_context>')).toBe(true);
+    expect(context.indexOf('not written by the user')).toBeGreaterThan(-1);
+    expect(context.indexOf('not written by the user')).toBeLessThan(
+      context.indexOf('The current UTC date'),
+    );
   });
 });
 
@@ -327,14 +337,15 @@ describe('rendering the product facts a version defines', () => {
     expect(v31.render(gmail('free'))).not.toContain('Facts about this product');
   });
 
-  it('renders Gmail as coming soon on every plan, and the connectable apps by plan', async () => {
+  it('renders Gmail as coming soon on every plan, and the apps every plan can connect now', async () => {
     const v33 = await loadChatPromptRenderer(33, '2026-12-09');
     const free = v33.render(gmail('free'));
     const pro = v33.render(gmail('premium'));
 
     expect(free).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);
     expect(pro).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);
-    expect(free).toContain('Apps a paid plan can connect');
+    expect(free).toContain('Apps the user can connect now');
+    expect(free).not.toContain('Apps a paid plan can connect');
     expect(pro).toContain('Apps the user can connect now');
   });
 });

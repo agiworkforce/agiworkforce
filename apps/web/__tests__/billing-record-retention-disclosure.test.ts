@@ -21,6 +21,25 @@ function readNormalized(relativePath: string): string {
 }
 
 const privacySource = readNormalized('../app/privacy/page.tsx');
+const privacyRaw = readFileSync(resolve(__dirname, '../app/privacy/page.tsx'), 'utf-8');
+
+/** One `const NAME: readonly LedgerRow[] = [ ... ];` array of the privacy page, as written. */
+function privacyLedger(name: string): string {
+  const start = privacyRaw.indexOf(`const ${name}: readonly LedgerRow[] = [`);
+  if (start < 0) throw new Error(`The privacy page declares no ${name}`);
+  const end = privacyRaw.indexOf('\n];', start);
+  if (end < 0) throw new Error(`${name} is not closed`);
+  return privacyRaw.slice(start, end);
+}
+
+/** One row of such an array, from its label to the next row's label. */
+function privacyLedgerRow(name: string, label: string): string {
+  const ledger = privacyLedger(name);
+  const start = ledger.indexOf(`label: '${label}'`);
+  if (start < 0) throw new Error(`${name} has no row labelled ${label}`);
+  const next = ledger.indexOf('label: ', start + 1);
+  return next < 0 ? ledger.slice(start) : ledger.slice(start, next);
+}
 const dpaSource = readNormalized('../app/dpa/page.tsx');
 const vercelConfig = JSON.parse(
   readFileSync(resolve(__dirname, '../../../vercel.json'), 'utf-8'),
@@ -56,6 +75,26 @@ describe('BIZ-046 billing-record retention disclosure', () => {
       (entry) => entry.table === 'organization_usage_ledger',
     );
     expect(anonymized?.column).toBe('user_id');
+  });
+
+  it('matches erasure: a refund decision is kept with the user id removed', () => {
+    const detached = ANONYMIZED_USER_COLUMNS.find(
+      (entry) => entry.table === 'billing_refund_requests',
+    );
+    expect(detached?.column).toBe('user_id');
+    expect(USER_SCOPED_TABLES.some((entry) => entry.table === 'billing_refund_requests')).toBe(
+      false,
+    );
+
+    const purge = FINANCIAL_RETENTION_RULES.find(
+      (rule) => rule.table === 'billing_refund_requests' && rule.action === 'purge',
+    );
+    expect(purge?.afterDays).toBe(STATUTORY_RECORD_RETENTION_DAYS);
+  });
+
+  it('names the refund decision wherever the page lists what outlives the account', () => {
+    expect(privacyLedgerRow('RETENTION_LEDGER', 'Billing records')).toMatch(/refund/i);
+    expect(privacyLedger('SURVIVORS_LEDGER')).toMatch(/refund/i);
   });
 });
 

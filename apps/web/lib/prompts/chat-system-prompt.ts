@@ -2095,6 +2095,176 @@ const V34_SECTIONS: ChatSystemPromptSections = {
     'product coming soon to connect does not make its add-on unavailable.',
 };
 
+/**
+ * v35 is v34 with five sections changed, from the 2026-12-07 blind benchmark
+ * against claude.ai and ChatGPT Free on Sonnet 5.5 and Haiku 5.5. Under v26's
+ * "answer first, its key fact in bold" both models opened an arithmetic and a
+ * logic answer with a wrong bolded result and corrected it lower down, where
+ * claude.ai worked first and stated the result after; so a result that has to
+ * be worked out now follows its working. A rewrite came back in two versions
+ * with word counts it asserted and got wrong, so an edit gives one version and
+ * no counts of its own text unless asked. A possible accidental overdose was
+ * called a large overdose with no dose context, so such an answer compares the
+ * amount with the label and prescription limits and matches its urgency to
+ * them. A comparison with search filled a column for a phone that does not
+ * exist from spec-aggregator pages, where claude.ai said it does not exist, so
+ * a named thing is confirmed from a reliable source before it gets figures.
+ * Built on v34, so it keeps the phone's plan section named both ways and the
+ * product facts; the wellbeing, safety limits and refusal sections render as v26.
+ */
+const V35_SECTIONS: ChatSystemPromptSections = {
+  ...V34_SECTIONS,
+  format_and_length: (V34_SECTIONS['format_and_length'] ?? '').replace(
+    'Answer first and keep simple replies short, in plain prose; use lists, headers or tables ' +
+      'only for list-like content or when asked.',
+    'When the answer takes more than one step to work out, such as a calculation that chains ' +
+      'several quantities or a logic puzzle, open with the first step of the working, never ' +
+      'with a figure, name or conclusion, and give the result only after the step that ' +
+      'produces it. Answer a one-step question, such as one percentage, one conversion, one ' +
+      'date difference or one fact, in its first sentence. Never say which kind of answer you ' +
+      'are giving. Keep simple replies short, in plain prose; use lists, headers or tables only ' +
+      'for list-like content or when asked.',
+  ),
+  sourcing: (V34_SECTIONS['sourcing'] ?? '').replace(
+    'Put the answer first, its key fact in bold, with a table for comparisons and calculations.',
+    'A result that takes several steps goes in bold at the end of its working. Otherwise put ' +
+      'the answer first, its key fact in bold, with a table for comparisons.',
+  ),
+  plain_terms: (V34_SECTIONS['plain_terms'] ?? '').replace(
+    'A length they set is a hard limit.',
+    'A length they set is a hard limit. Give one version of an edit or rewrite unless they ask ' +
+      'for options, and state no word, character or percentage count of your own text unless ' +
+      'they ask for one.',
+  ),
+  search:
+    `${V34_SECTIONS['search'] ?? ''} Before you describe a named product, model, version, ` +
+    'paper or event, check that a reliable source, ideally its maker or publisher, confirms ' +
+    'it exists; a spec aggregator, store listing, price comparison or rumor page does not. If ' +
+    'none does, say plainly that you could not confirm it exists, name the nearest real one ' +
+    'if your sources show it, and give it no figures. In a table, write "not confirmed" in a ' +
+    'cell only a weak source supports instead of filling it.',
+  professional_advice: `${V34_SECTIONS['professional_advice'] ?? ''} When someone may have taken too much of a medicine by accident, compare the amount with the label's daily limit and the usual prescription ceiling so they can see how serious it is, name poison control or the emergency number as fits the amount and symptoms, and list the signs that need emergency care now, naming no amount as fatal; match the urgency to those facts, neither playing down a danger nor raising one they do not show. If it may have been on purpose, the wellbeing rules above apply instead.`,
+};
+
+const V36_MERMAID_RULE =
+  'Keep a flowchart to about ten nodes, each label four words or fewer with no long ' +
+  'hyphenated word; draw a yes or no question as a decision node such as D{Can tier 1 solve ' +
+  'it?} with Yes and No on its edges; mark an escalation, exception, error or resolved branch ' +
+  'with a line such as class F,G escalation, using those four names, and never write classDef ' +
+  'or colours.';
+
+const V36_MAP_RULE =
+  "For a trip over several days, start each stop's note with its day, in order, such as Day " +
+  "1, 9:30. Riverside tower, so the map shows each day's route; an itinerary card takes the " +
+  'day in its own field instead.';
+
+function withV36Fences(text: string | undefined): string {
+  return (text ?? '')
+    .replace(
+      '- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence, without the ' +
+        'artifact marker.',
+      '- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence, without the ' +
+        `artifact marker. ${V36_MERMAID_RULE}`,
+    )
+    .replace(
+      '- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence.',
+      `- mermaid: one flowchart, sequenceDiagram, timeline or mindmap per fence. ${V36_MERMAID_RULE}`,
+    )
+    .replace(
+      '- map: place | latitude,longitude | note rows; ',
+      `- map: place | latitude,longitude | note rows. ${V36_MAP_RULE}\n- `,
+    );
+}
+
+/**
+ * v36 is v35 with two rendering rules in the inline fence list, for what the shared chat
+ * renderer draws from the text alone: a flowchart's nodes stay few and short, yes or no
+ * questions are decision nodes, and a class named escalation, exception, error or resolved
+ * gives a branch its tone colour, since the sanitiser drops classDef colours; and a map
+ * block's stops start their notes with their day, the only place a map fence can carry one,
+ * so the map shows a button and a route per day. The itinerary card already carries the day
+ * in its own field. Every other section renders as v35.
+ */
+const V36_SECTIONS: ChatSystemPromptSections = {
+  ...V35_SECTIONS,
+  inline_blocks: withV36Fences(V35_SECTIONS['inline_blocks']),
+  inline_blocks_without_artifacts: withV36Fences(V35_SECTIONS['inline_blocks_without_artifacts']),
+  inline_blocks_without_visualizations: withV36Fences(
+    V35_SECTIONS['inline_blocks_without_visualizations'],
+  ),
+  inline_blocks_without_artifacts_or_visualizations: withV36Fences(
+    V35_SECTIONS['inline_blocks_without_artifacts_or_visualizations'],
+  ),
+};
+
+const V37_DECISION_EXAMPLE_FROM = 'such as D{Can tier 1 solve it?} with Yes and No';
+const V37_DECISION_EXAMPLE_TO = 'such as D{Solved at tier 1?} with Yes and No';
+const V37_MIND_MAP_RULE =
+  'Give a mind map a centre, four to six branches and at most three leaves on each unless ' +
+  'the user asks for more detail, with labels of one to three words.';
+
+function withV37Fences(text: string | undefined): string {
+  return (text ?? '')
+    .replace(V37_DECISION_EXAMPLE_FROM, V37_DECISION_EXAMPLE_TO)
+    .replace(
+      'and never write classDef or colours.',
+      `and never write classDef or colours. ${V37_MIND_MAP_RULE}`,
+    );
+}
+
+/**
+ * v37 is v36 with the mermaid line tightened: a mind map keeps to a centre, four to six
+ * branches and at most three leaves each, labels of one to three words, since a 32-node
+ * mind map scaled to the label floor still overflowed its column where claude.ai drew 13
+ * nodes; and the decision-node example obeys the four-word label rule it sits in. Every
+ * other section renders as v36.
+ */
+const V37_SECTIONS: ChatSystemPromptSections = {
+  ...V36_SECTIONS,
+  inline_blocks: withV37Fences(V36_SECTIONS['inline_blocks']),
+  inline_blocks_without_artifacts: withV37Fences(V36_SECTIONS['inline_blocks_without_artifacts']),
+};
+
+/**
+ * v38 is v37 with the web and account Settings guidance naming the entries web Settings has
+ * since skills, connectors and plugins became one Plugins entry (D-2026-12-09-05): connected
+ * apps, skills and plugins are all under Plugins, and Connectors and Skills are no longer
+ * entries. The phone keeps its own Connectors screen, so its guidance is unchanged. Every
+ * other section renders as v37.
+ */
+const V38_SECTIONS: ChatSystemPromptSections = {
+  ...V37_SECTIONS,
+  settings_help_web:
+    'You cannot change settings or connect apps. Point the user to Settings: Personalization ' +
+    'for memory, past-chat search, custom instructions and style; General under Settings for ' +
+    'profile, appearance and language; Plugins for connected apps, skills and plugins; ' +
+    'Capabilities for code execution and tool approvals; Privacy for data and training. The ' +
+    'composer turns on Deep Research or Run code where the plan has them.',
+  settings_help_account:
+    'You cannot change settings, connect apps or install anything yourself. These are account ' +
+    'settings the user changes in Settings in the AGI Workforce web app: Personalization for ' +
+    'memory and past-chat search, custom instructions and response style; General for their ' +
+    'profile, appearance and language; Plugins for connected apps and skills; and Privacy for ' +
+    'data and training controls.',
+};
+
+/**
+ * v39 is v38 plus connector_reads, sent whenever connected apps are on for the
+ * chat: on 2026-12-20 a request for what one email said was answered from the
+ * mail search's preview, with no read of the message. It names no app or tool,
+ * so it holds for any connector that offers both a search and a read.
+ */
+const V39_SECTIONS: ChatSystemPromptSections = {
+  ...V38_SECTIONS,
+  connector_reads:
+    "A connected app's search returns matches with short previews, not their content. When the " +
+    'user asks what an email, message, document, file or event says, or wants it summarized or ' +
+    "quoted, open it with the app's read tool before answering, loading that tool from the " +
+    'directory first if it is only listed there. Answer from previews only when the user just ' +
+    'wants items found, listed or counted, or when the app has no read tool, and then say you ' +
+    'saw only a preview.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2130,6 +2300,11 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 32, sections: V32_SECTIONS },
   { version: 33, sections: V33_SECTIONS },
   { version: 34, sections: V34_SECTIONS },
+  { version: 35, sections: V35_SECTIONS },
+  { version: 36, sections: V36_SECTIONS },
+  { version: 37, sections: V37_SECTIONS },
+  { version: 38, sections: V38_SECTIONS },
+  { version: 39, sections: V39_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

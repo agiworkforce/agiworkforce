@@ -16,6 +16,7 @@ import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { readJsonBody } from '@/lib/read-json-body';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { logAdminDataAccess } from '@/lib/server/admin-data-access';
 import {
@@ -172,7 +173,10 @@ async function handlePost(request: NextRequest): Promise<NextResponse | Response
   const asOfDate = today();
 
   if (parsed.data.action === 'terminate') {
-    const terminated = await terminateCommercialAgreement(db, {
+    // app_rls has only a SELECT policy on organization_commercial_agreements
+    // (0228, 0267), so the UPDATE runs on the service connection, after
+    // requireContractAccess proved billing.contracts.manage for this workspace.
+    const terminated = await terminateCommercialAgreement(getNeonDb(), {
       organizationId: membership.organizationId,
       reason: parsed.data.reason,
       terminatedBy: userId,

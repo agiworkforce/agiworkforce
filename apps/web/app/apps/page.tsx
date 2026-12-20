@@ -83,7 +83,6 @@ export default async function AppsPage() {
 
   return (
     <SignedOutSurface
-      eyebrow="Apps"
       heading="Apps are packs you install into AGI"
       redirectTo="/apps"
       signInLabel="Sign in to install apps"

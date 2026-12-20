@@ -285,6 +285,16 @@
   --mermaid-end-stroke: color-mix(in srgb, var(--chat-success) 60%, var(--chat-bg));
   --mermaid-decision-fill: color-mix(in srgb, var(--chat-accent-primary) 22%, var(--chat-bg));
   --mermaid-decision-stroke: color-mix(in srgb, var(--chat-accent-primary) 60%, var(--chat-bg));
+  --mermaid-root-fill: color-mix(in srgb, var(--chat-text-primary) 16%, var(--chat-bg));
+  --mermaid-root-stroke: color-mix(in srgb, var(--chat-text-primary) 55%, var(--chat-bg));
+  --mermaid-branch-fill: color-mix(in srgb, var(--chat-accent-primary) 26%, var(--chat-bg));
+  --mermaid-branch-stroke: color-mix(in srgb, var(--chat-accent-primary) 65%, var(--chat-bg));
+  --mermaid-caution-fill: color-mix(in srgb, var(--chat-warning) 24%, var(--chat-bg));
+  --mermaid-caution-stroke: color-mix(in srgb, var(--chat-warning) 70%, var(--chat-bg));
+  --mermaid-danger-fill: color-mix(in srgb, var(--chat-destructive) 20%, var(--chat-bg));
+  --mermaid-danger-stroke: color-mix(in srgb, var(--chat-destructive) 60%, var(--chat-bg));
+  /* A tall flow scrolls inside this height; Expand diagram shows it whole. */
+  --mermaid-inline-max-height: min(70vh, 34rem);
   min-width: 0;
   max-width: 100%;
   overflow: auto;
@@ -297,9 +307,9 @@
   position: absolute;
   inset-block: 0;
   z-index: var(--z-content-raised);
-  width: 10px;
+  width: 16px;
   pointer-events: none;
-  --mermaid-scroll-cue-tint: color-mix(in srgb, var(--chat-text-primary) 10%, transparent);
+  --mermaid-scroll-cue-tint: color-mix(in srgb, var(--chat-text-primary) 14%, transparent);
 }
 
 .mermaid-scroll-cue[data-scroll-cue='start'] {
@@ -318,6 +328,24 @@
 
 .mermaid-scroll-cue[data-scroll-cue='end']:dir(rtl) {
   background: linear-gradient(to right, var(--mermaid-scroll-cue-tint), transparent);
+}
+
+.mermaid-scroll-cue[data-scroll-cue='top'],
+.mermaid-scroll-cue[data-scroll-cue='bottom'] {
+  inset-block: auto;
+  inset-inline: 0;
+  width: auto;
+  height: 14px;
+}
+
+.mermaid-scroll-cue[data-scroll-cue='top'] {
+  inset-block-start: 0;
+  background: linear-gradient(to bottom, var(--mermaid-scroll-cue-tint), transparent);
+}
+
+.mermaid-scroll-cue[data-scroll-cue='bottom'] {
+  inset-block-end: 0;
+  background: linear-gradient(to top, var(--mermaid-scroll-cue-tint), transparent);
 }
 
 [data-role='user'] [data-scroll-cue] {
@@ -340,9 +368,20 @@
   min-width: calc(var(--mermaid-natural-width, 0px) * 12 / 14);
 }
 
+.mermaid-diagram[data-size='fit'][data-interactive='true'] {
+  max-height: var(--mermaid-inline-max-height);
+}
+
 .mermaid-diagram[data-size='natural'] svg {
   max-width: none;
   min-width: 0;
+}
+
+/* The whole diagram at once: the drawing keeps its proportions inside this box, smaller if need be. */
+.mermaid-diagram[data-size='window'] svg {
+  max-width: 100%;
+  min-width: 0;
+  max-height: calc(100dvh - 9rem);
 }
 
 .mermaid-diagram svg .node rect,
@@ -376,14 +415,68 @@
   stroke: var(--mermaid-end-stroke);
 }
 
-.mermaid-diagram svg .node.node-decision polygon,
-.mermaid-diagram svg .node.mindmap-node.section-root circle {
+.mermaid-diagram svg .node.node-decision polygon {
   fill: var(--mermaid-decision-fill);
   stroke: var(--mermaid-decision-stroke);
 }
 
+.mermaid-diagram svg .node.tone-caution rect,
+.mermaid-diagram svg .node.tone-caution circle,
+.mermaid-diagram svg .node.tone-caution ellipse,
+.mermaid-diagram svg .node.tone-caution polygon,
+.mermaid-diagram svg .node.tone-caution .label-container path,
+.mermaid-diagram svg .cluster.tone-caution rect {
+  fill: var(--mermaid-caution-fill);
+  stroke: var(--mermaid-caution-stroke);
+}
+
+.mermaid-diagram svg .node.tone-danger rect,
+.mermaid-diagram svg .node.tone-danger circle,
+.mermaid-diagram svg .node.tone-danger ellipse,
+.mermaid-diagram svg .node.tone-danger polygon,
+.mermaid-diagram svg .node.tone-danger .label-container path,
+.mermaid-diagram svg .cluster.tone-danger rect {
+  fill: var(--mermaid-danger-fill);
+  stroke: var(--mermaid-danger-stroke);
+}
+
+.mermaid-diagram svg .node.tone-success rect,
+.mermaid-diagram svg .node.tone-success circle,
+.mermaid-diagram svg .node.tone-success ellipse,
+.mermaid-diagram svg .node.tone-success polygon,
+.mermaid-diagram svg .node.tone-success .label-container path,
+.mermaid-diagram svg .cluster.tone-success rect {
+  fill: var(--mermaid-end-fill);
+  stroke: var(--mermaid-end-stroke);
+}
+
 .mermaid-diagram svg .mindmap-node line {
   stroke: none;
+}
+
+/* A mind map by level: the centre neutral, the branches the accent, the leaves the success tint. */
+.mermaid-diagram svg .node.mindmap-node.section-root circle,
+.mermaid-diagram svg .node.mindmap-node.section-root rect,
+.mermaid-diagram svg .node.mindmap-node.section-root polygon,
+.mermaid-diagram svg .node.mindmap-node.section-root path.node-bkg {
+  fill: var(--mermaid-root-fill);
+  stroke: var(--mermaid-root-stroke);
+}
+
+.mermaid-diagram svg .node.mindmap-node.level-branch circle,
+.mermaid-diagram svg .node.mindmap-node.level-branch rect,
+.mermaid-diagram svg .node.mindmap-node.level-branch polygon,
+.mermaid-diagram svg .node.mindmap-node.level-branch path.node-bkg {
+  fill: var(--mermaid-branch-fill);
+  stroke: var(--mermaid-branch-stroke);
+}
+
+.mermaid-diagram svg .node.mindmap-node.level-leaf circle,
+.mermaid-diagram svg .node.mindmap-node.level-leaf rect,
+.mermaid-diagram svg .node.mindmap-node.level-leaf polygon,
+.mermaid-diagram svg .node.mindmap-node.level-leaf path.node-bkg {
+  fill: var(--mermaid-end-fill);
+  stroke: var(--mermaid-end-stroke);
 }
 
 .mermaid-diagram svg text,
@@ -398,6 +491,18 @@
   stroke: var(--mermaid-line);
   stroke-width: 1px;
   fill: none;
+}
+
+.mermaid-diagram svg .edgePaths path.tone-caution {
+  stroke: var(--mermaid-caution-stroke);
+}
+
+.mermaid-diagram svg .edgePaths path.tone-danger {
+  stroke: var(--mermaid-danger-stroke);
+}
+
+.mermaid-diagram svg .edgePaths path.tone-success {
+  stroke: var(--mermaid-end-stroke);
 }
 
 .mermaid-diagram svg marker path,
@@ -470,7 +575,8 @@
   text-underline-offset: 2px;
 }
 
-.mermaid-caption button:hover {
+.mermaid-caption button:hover,
+.mermaid-caption button[data-clipped='true'] {
   color: var(--chat-text-primary);
 }
 

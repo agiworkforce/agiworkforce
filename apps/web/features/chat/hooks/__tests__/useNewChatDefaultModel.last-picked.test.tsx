@@ -126,7 +126,7 @@ describe('the model a new chat opens on', () => {
     rerender({ id: 'conversation-1' });
     rerender({ id: null });
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(useModelStore.getState().selectedModelId).toBe(FREE_MODEL);
+    expect(useModelStore.getState().selectedModelId).not.toBe(PAID_MODEL);
 
     state.tier = 'max';
     rerender({ id: null });

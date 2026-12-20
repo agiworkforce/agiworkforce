@@ -30,6 +30,11 @@ function activeLocale(): string {
   return resolveLocale(vscode.env.language);
 }
 
+/** The catalogue locale the UI renders in, for a webview's `lang` attribute. */
+export function currentLocale(): string {
+  return activeLocale();
+}
+
 function fill(template: string, args: MessageArgs | undefined): string {
   if (args === undefined) return template;
   return Object.entries(args).reduce(

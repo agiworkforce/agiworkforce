@@ -71,9 +71,11 @@ import type { ChromeManagedRoutingMetadata } from '../../types';
 import type { ToolDefinition } from '../computer-use/browserToolDefinitions';
 import {
   MAX_CHAT_TOOL_RESULT_CHARS,
+  CHAT_BROWSER_TASK_TOOL,
   CHAT_READ_PAGE_TOOL,
   planAllowsChatBrowserTools,
 } from '../computer-use/chatBrowserTools';
+import { offersPageActions, requestsPageAction } from '@agiworkforce/routing';
 import type { ToolCall, CallerToolContinuation } from '../computer-use/toolHandoff';
 import { CallerToolCustodyError, type ChromeCallerToolCustody } from './callerToolCustody';
 import type { CallerBrowserContext } from './callerBrowserContext';
@@ -129,6 +131,8 @@ export interface ChromeManagedChatRequest {
   systemPrompt?: string;
   /** The turn comes from the side panel beside a page, so the model is told how to treat it. */
   sidePanelPage?: true;
+  /** The side panel withheld page tools because the site is not approved. */
+  pageAccessNeeded?: true;
   conversationHistory?: Array<{
     role: 'user' | 'assistant';
     content: string;
@@ -140,6 +144,7 @@ export interface ChromeManagedChatRequest {
   extendedThinking?: boolean;
   workMode?: 'chat' | 'agiwork';
   agiWorkPlan?: string[];
+  research?: boolean;
   webSearch?: boolean;
   currentModelKey?: string | null;
   previousTaskType?: RoutingTaskType | null;
@@ -816,6 +821,10 @@ export async function executeChromeManagedChat(
   await dependencies.onRouting?.(routingResult);
 
   const goal = request.text.trim();
+  // The user's own words ask for something to happen in the open tab (scroll, type, click, open):
+  // that is done with the page tools in the tab they are looking at, so no hosted search rides
+  // along to answer it from somewhere else instead.
+  const pageActionRequested = offersPageActions(initialTools) && requestsPageAction(goal);
   const reviewsPlan =
     request.workMode === 'agiwork' &&
     request.completionMode !== 'unattended' &&
@@ -834,13 +843,17 @@ export async function executeChromeManagedChat(
     // way to fetch a page rides along: it would raise its own server approval for a site the tab is
     // already on. Web search stays. The server is told "no" outright, so it does not infer a fetch
     // from the wording of the message.
-    ...(routedModelSearches && request.webSearch !== false && request.workMode !== 'agiwork'
+    ...(routedModelSearches &&
+    request.webSearch !== false &&
+    request.workMode !== 'agiwork' &&
+    !pageActionRequested
       ? initialTools.length > 0
         ? { webSearch: true, webFetch: false }
         : { webSearch: true, webFetch: true }
       : initialTools.length > 0
         ? { webFetch: false }
         : {}),
+    ...(request.research === true && request.workMode !== 'agiwork' ? { research: true } : {}),
     ...(request.conversationId ? { conversationId: request.conversationId } : {}),
     ...(request.assistantMessageId ? { assistantMessageId: request.assistantMessageId } : {}),
     ...(request.memoryCommand ? { memoryCommand: request.memoryCommand } : {}),
@@ -855,10 +868,13 @@ export async function executeChromeManagedChat(
     planAllowsChatBrowserTools(access.subscriptionTier)
       ? initialTools
       : [];
-  if (request.sidePanelPage === true) {
+  if (request.sidePanelPage === true || request.pageAccessNeeded === true) {
     const guidance = sidePanelPageGuidance({
+      pageAccessNeeded: request.pageAccessNeeded === true && tools.length === 0,
       pageAttached: Boolean(request.pageContext),
       readTool: tools.some((tool) => tool.function.name === CHAT_READ_PAGE_TOOL),
+      actTool: tools.some((tool) => tool.function.name === CHAT_BROWSER_TASK_TOOL),
+      actionRequested: pageActionRequested,
     });
     if (guidance) messages.unshift({ role: 'system', content: guidance });
   }
@@ -923,6 +939,7 @@ export async function executeChromeManagedChat(
     let terminal: ChromeManagedChatResult | null = null;
     for (let attempt = 0; ; attempt += 1) {
       let admitted = false;
+      let turnStillRunning = false;
       terminal = null;
       const attemptOptions: ManagedChatStreamOptions =
         attempt === 0 || callerResume
@@ -1013,6 +1030,7 @@ export async function executeChromeManagedChat(
           continue;
         }
         if (chunk.type === 'error') {
+          turnStillRunning = chunk.turnStillRunning === true;
           terminal = {
             status: 'error',
             code: chunk.code,
@@ -1038,6 +1056,7 @@ export async function executeChromeManagedChat(
       if (
         leg > 0 &&
         !admitted &&
+        !turnStillRunning &&
         attempt < MANAGED_TOOL_CONTINUATION_RETRIES &&
         terminal?.status === 'error' &&
         terminal.code === 'server_error' &&

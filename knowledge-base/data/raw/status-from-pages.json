@@ -1122,7 +1122,7 @@
             "app": "Desktop",
             "table_says": "built",
             "page_says": "partly built (Desktop is the same as Web)",
-            "quote": "Desktop: the same hosted web Settings > Appearance"
+            "quote": "Desktop: the same hosted web Settings > General > Appearance"
           },
           {
             "app": "Mobile",
@@ -1407,7 +1407,7 @@
             "app": "Desktop",
             "table_says": "built",
             "page_says": "partly built (Desktop is the same as Web)",
-            "quote": "Web (and Desktop): Settings > Appearance > Theme"
+            "quote": "Web (and Desktop): Settings > General > Appearance > Theme"
           },
           {
             "app": "CLI",
@@ -5967,7 +5967,7 @@
             "app": "desktop",
             "table_says": "not built",
             "page_says": "partly built",
-            "quote": "Web (and the Electron window): side panel header button 'New from template'"
+            "quote": "Web (and the Electron window): 'New from template' in the artifact list header and in the More menu while an artifact is open"
           },
           {
             "app": "cli",
@@ -6789,7 +6789,7 @@
             "app": "Web",
             "table_says": "not built",
             "page_says": "built",
-            "quote": "Web templates: more menu item 'Save as template' (group Keep)"
+            "quote": "Web templates: more menu item 'Save as template' (group Save)"
           },
           {
             "app": "Desktop",
@@ -7643,19 +7643,19 @@
             "app": "Desktop",
             "table_says": "built",
             "page_says": "partly built",
-            "quote": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps."
+            "quote": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps."
           },
           {
             "app": "Mobile",
             "table_says": "built",
             "page_says": "partly built",
-            "quote": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps."
+            "quote": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps."
           },
           {
             "app": "CLI",
             "table_says": "built",
             "page_says": "partly built",
-            "quote": "Release state is coming soon; Drive, Gmail, Slack not released although the brief says done. Affects: All apps."
+            "quote": "Release state is coming soon; Slack is not in the selective release list (Google Drive and Gmail are), although the brief says done. Affects: All apps."
           },
           {
             "app": "VS Code",
@@ -12035,7 +12035,7 @@
             "app": "Desktop",
             "table_says": "not built",
             "page_says": "partly built",
-            "quote": "Web and Desktop: Settings, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins"
+            "quote": "Web and Desktop: Settings, Plugins, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins"
           }
         ]
       },
@@ -17965,7 +17965,7 @@
             "app": "mobile",
             "table_says": "does not apply",
             "page_says": "not built",
-            "quote": "Mobile: no Instant, Best or Economy routing (decision D-2026-11-12-07)."
+            "quote": "Mobile: no Fast routing choice yet (D-2026-11-12-07 stands until PICKER-AUTO-FAST-OTHER-SURFACES-01 is built)."
           }
         ]
       },
@@ -23414,7 +23414,7 @@
             "app": "Web",
             "table_says": "does not apply",
             "page_says": "built",
-            "quote": "Web: Settings > Reflect; heading 'Reflect'"
+            "quote": "Web: Settings > Wellbeing > Reflect; heading 'Reflect'"
           },
           {
             "app": "Desktop",

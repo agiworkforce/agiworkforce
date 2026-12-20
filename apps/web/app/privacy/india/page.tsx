@@ -232,7 +232,9 @@ const RIGHTS: readonly LedgerRow[] = [
         <PageLink href={CANONICAL_POLICY_ROUTES.dataRights} className="agi-ds-link">
           /privacy/requests
         </PageLink>
-        , per purpose, immediately, without contacting anyone.
+        , per purpose, immediately, without contacting anyone, for consent held against your
+        account. Consent you gave without an account, as on an early-access form, is withdrawn by a
+        request on the form on that page.
       </>
     ),
   },
@@ -295,8 +297,8 @@ export default function IndiaDpdpNoticePage() {
                     {LEGAL_ENTITY}, {NOTICE_ADDRESS}, is the <strong>Data Fiduciary</strong> for the
                     processing described here: it decides why and how your personal data is
                     processed. You are the <strong>Data Principal</strong>. AGI has no establishment
-                    in India and no data centre in India; your data is hosted in the United States,
-                    which section 06 explains.
+                    in India and no data centre in India, and it does not offer to keep your data in
+                    India, which section 06 explains.
                   </Prose>
                 </Stack>
               </Section>
@@ -357,14 +359,16 @@ export default function IndiaDpdpNoticePage() {
                   </div>
                   <Ledger caption="Consent purposes" rows={consentRows()} />
                   <Prose size="sm">
-                    Withdrawing is as easy as giving: change any of them at{' '}
+                    For consent held against your account, withdrawing is as easy as giving: change
+                    any of them at{' '}
                     <PageLink href={CANONICAL_POLICY_ROUTES.dataRights} className="agi-ds-link">
                       /privacy/requests
                     </PageLink>
-                    , with no email and no support ticket. Withdrawal stops the future processing
-                    that depended on it; it does not undo processing that already lawfully happened,
-                    and it does not delete your account. That is a separate request on the same
-                    page.{' '}
+                    , with no email and no support ticket. Consent you gave without an account, as
+                    on an early-access form, is withdrawn by a request on the form on that page.
+                    Withdrawal stops the future processing that depended on it; it does not undo
+                    processing that already lawfully happened, and it does not delete your account.
+                    That is a separate request on the same page.{' '}
                     <strong>
                       AGI is not registered with a Consent Manager under section 6(7), so consent is
                       given to us directly rather than through one.
@@ -446,15 +450,20 @@ export default function IndiaDpdpNoticePage() {
                   </h2>
                   <Prose>
                     <strong>
-                      Your personal data is processed and stored in the United States.
+                      Our primary database and sign-in service are in the United States.
                     </strong>{' '}
-                    AGI does not offer data residency in India, so using this service means your
-                    personal data leaves India. The Act permits transfer outside India except to
-                    territories the Central Government restricts by notification; whether any
-                    notification affects the United States is a question of the live notification
-                    list on the date you read this, and we will not assert an answer to it here. If
-                    you need Indian data residency, we do not have it, and you should not sign up
-                    expecting it.
+                    The other providers that receive your data are listed on{' '}
+                    <PageLink href={CANONICAL_POLICY_ROUTES.subprocessors} className="agi-ds-link">
+                      /subprocessors
+                    </PageLink>{' '}
+                    with the region each one gives; several are listed as Global edge, and some are
+                    outside the United States. AGI does not offer data residency in India, so using
+                    this service means your personal data leaves India. The Act permits transfer
+                    outside India except to territories the Central Government restricts by
+                    notification; whether any notification affects a country your data goes to is a
+                    question of the live notification list on the date you read this, and we will
+                    not assert an answer to it here. If you need Indian data residency, we do not
+                    have it, and you should not sign up expecting it.
                   </Prose>
                 </Stack>
               </Section>
@@ -549,12 +558,15 @@ export default function IndiaDpdpNoticePage() {
                       /security
                     </PageLink>
                     . The internal procedure for a breach (who declares it, what goes in the Board
-                    notification, and what you would receive) is written down and rehearsed against
-                    a 72-hour clock. The product sends email to one account at a time, and no
-                    procedure for emailing a set of affected users has been built or exercised, so a
-                    user-facing breach notice would be delivered in-product and at a public URL
-                    rather than by email. We would rather tell you that now than discover it during
-                    an incident.
+                    notification, and what you would receive) is written down and runs against a
+                    72-hour clock. It has not yet been rehearsed. The product sends email to one
+                    account at a time, and no procedure for emailing a set of affected users has
+                    been built or exercised, so a user-facing breach notice would be delivered as an
+                    in-product message and at a dated public address rather than by email, with
+                    direct email only where we hold your address and a person sends it by hand.
+                    Neither that in-product notice nor that public page exists as a built feature
+                    today; they would be put up during the incident. We would rather tell you that
+                    now than discover it during an incident.
                   </Prose>
                 </Stack>
               </Section>

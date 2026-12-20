@@ -4,7 +4,6 @@ import {
   TOOL_APPROVAL_ACTION_LABELS,
   type ConnectorToolPermissionLevel,
 } from '@agiworkforce/types';
-import { CONNECTOR_TOOL_PERMISSIONS_PATH } from './connectors';
 import {
   ToolApprovalRequestContextWireSchema,
   type ToolApprovalRequestContext,
@@ -27,7 +26,7 @@ export const UNREVIEWED_TOOL_APPROVAL: Readonly<ToolApprovalReview> =
  * it: the workspace's rule or the account's approval level, as the gate applies
  * them in a chat. A tool missing from `levels` asks.
  */
-export const CONNECTOR_TOOL_UNSAVED_LEVELS_PATH = `${CONNECTOR_TOOL_PERMISSIONS_PATH}/unsaved-levels`;
+export const CONNECTOR_TOOL_UNSAVED_LEVELS_PATH = '/api/connectors/permissions/unsaved-levels';
 export const CONNECTOR_TOOL_UNSAVED_LEVELS_MAX_TOOLS = 200;
 
 export const ConnectorToolUnsavedLevelsResponseSchema = z.object({

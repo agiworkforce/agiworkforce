@@ -1,5 +1,6 @@
 'use client';
 
+import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import {
   useMenuKeyboard,
   confirmNavigation,
@@ -58,6 +59,12 @@ import type {
 } from '@/features/chat/components/dialogs/UpgradePlanDialog';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useBillingStore } from '@/shared/stores/web-auth-store';
+import {
+  handOverComposerScope,
+  restoreUnsentComposerHandover,
+} from '@/features/chat/components/Composer/composer-scope-handover';
+import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-chat-defaults';
+import { projectComposerScope } from '@/features/projects/lib/project-chat-defaults';
 
 type Tab = 'chats' | 'artifacts' | 'work' | 'sources' | 'scheduled';
 
@@ -109,6 +116,7 @@ const MAX_CONVERSATIONS_WARN = 80;
 const HEALTH_RECORDS_HREF = '/settings/connections';
 
 export default function ProjectDetailPage() {
+  useDefaultRoutingProfile();
   const router = useRouter();
   const upgradeRouter = useGuardedRouter();
   const params = useParams<{ id: string }>();
@@ -121,6 +129,17 @@ export default function ProjectDetailPage() {
     retry: retryProjects,
   } = useManagedCloudProjects();
   const project = projects.find((candidate) => candidate.id === projectId);
+  // Back from a project chat that never started: the home composer gets its
+  // own choices back instead of keeping the ones handed over from here.
+  useEffect(() => {
+    restoreUnsentComposerHandover();
+  }, []);
+  useProjectChatDefaults({
+    projectId: project?.id ?? null,
+    chatDefaults: project?.chatDefaults,
+    conversationId: null,
+    scope: project ? projectComposerScope(project.id) : null,
+  });
   const [projectResolution, setProjectResolution] = useState<{
     key: string;
     status: 'loading' | 'not-found' | 'error';
@@ -275,6 +294,15 @@ export default function ProjectDetailPage() {
         );
         return false;
       }
+      // The chat opens on the home composer's page, which starts from the
+      // shared new-chat choices: hand it the choices made here instead. Work,
+      // a skill and Deep Research belong to this one send, travel in the
+      // handoff, and are cleared after it, as the composer clears its own.
+      handOverComposerScope(projectComposerScope(project.id), {
+        workMode: 'chat',
+        selectedSkillName: null,
+        researchEnabled: false,
+      });
       setActiveProject(project.id);
       router.push(projectChatHandoffHref(project.id, handoffId));
     },
@@ -1108,6 +1136,7 @@ export default function ProjectDetailPage() {
               onSend={handleProjectSend}
               onUpgradeRequest={handleUpgradeRequest}
               projectId={project.id}
+              toggleScope={projectComposerScope(project.id)}
               placeholder={`New chat in ${project.name}`}
             />
           </div>

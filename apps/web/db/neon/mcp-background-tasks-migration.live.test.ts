@@ -14,7 +14,7 @@ import {
 } from '@/lib/connectors/mcp-background-tasks';
 
 /**
- * 0475 against PostgreSQL: the statements of the MCP background task service
+ * 0486 against PostgreSQL: the statements of the MCP background task service
  * run as app_rls under the owner's claims. The fixture database holds the full
  * chain and every case rolls back.
  */
@@ -102,7 +102,7 @@ function recordInput(userId: string, conversationId: string | null, turnId = 'tu
 }
 
 // llm-guardrail-allow: requires a local disposable _test database holding the full chain; every case rolls back.
-describe.skipIf(!connectionString)('MCP background tasks under row-level security (0475)', () => {
+describe.skipIf(!connectionString)('MCP background tasks under row-level security (0486)', () => {
   it('records, polls to completion and hands the result to one turn, clearing its text', async () => {
     await rolledBack(async (tx) => {
       const conversationId = await insertConversation(tx, ALICE);

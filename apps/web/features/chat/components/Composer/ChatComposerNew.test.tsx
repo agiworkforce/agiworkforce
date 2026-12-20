@@ -10,7 +10,9 @@ import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
 import { RESEARCH_MIN_CONTEXT_WINDOW } from '@features/chat/lib/research-capability-gate';
 import {
   PRODUCT_NAMES,
+  billingPlanCapabilityPartOfLine,
   billingPlanCapabilityUpgradeMessage,
+  lowestSelfServePlanWith,
   getModelMetadataById,
   getModels,
   getProviderOfferings,
@@ -31,7 +33,7 @@ import { useModelStore } from '@shared/stores/model-store';
 import { getStyleInstruction, useStyleStore } from '@features/chat/stores/style-store';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
-import { CapabilityProvider } from '@agiworkforce/unified-chat';
+import { CapabilityProvider, LARGE_PASTE_THRESHOLD } from '@agiworkforce/unified-chat';
 import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { WEB_SETTINGS_NAV_GROUPS } from '@features/settings/components/web-settings-navigation';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
@@ -393,7 +395,7 @@ describe('ChatComposerNew', () => {
     expect(footer.contains(dictation)).toBe(false);
   });
 
-  it('collapses Project and the approvals control to their symbols below one container width', () => {
+  it('keeps the Project word at every width and the approvals word down to a 20rem composer', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -410,16 +412,17 @@ describe('ChatComposerNew', () => {
     expect(project).toHaveAttribute('title', 'Quarterly planning');
     expect(project.querySelector('svg')).not.toBeNull();
     const projectLabel = within(project).getByText('Quarterly planning');
-    expect(projectLabel).toHaveClass('@max-md/composer:hidden');
+    expect(projectLabel).toHaveClass('truncate');
+    expect(projectLabel).not.toHaveClass('@max-md/composer:hidden');
 
     const approvals = screen.getByTestId('composer-approval-mode');
     expect(approvals.getAttribute('aria-label')).toMatch(/approval/i);
     expect(approvals.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
     const label = approvals.querySelector('span.whitespace-nowrap');
-    if (label) expect(label).toHaveClass('@max-md/composer:hidden');
+    if (label) expect(label).toHaveClass('@max-xs/composer:hidden');
   });
 
-  it('keeps the model and effort pickers in the card toolbar and Style in the footer row', () => {
+  it('keeps the model and effort pickers in the card toolbar and Style out of the footer row', () => {
     const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
     const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
     const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
@@ -429,9 +432,8 @@ describe('ChatComposerNew', () => {
     expect(footer.contains(pickers)).toBe(false);
     expect(pickers).toHaveAttribute('data-show-model-selector', 'true');
     expect(pickers).toHaveAttribute('data-show-style-selector', 'false');
-    const style = within(footer).getByRole('button', { name: 'Response style' });
-    expect(controls.contains(style)).toBe(false);
-    expect(footer.querySelector('.chat-composer-leading-end')?.contains(style)).toBe(true);
+    expect(within(footer).queryByRole('button', { name: 'Response style' })).toBeNull();
+    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
   });
 
   it('insets the footer row from the card padding token, not from a pixel value', () => {
@@ -1110,6 +1112,26 @@ describe('ChatComposerNew', () => {
       return { onSend, onModelChange, ...view };
     }
 
+    it('attaches a long paste with Put it back, as text mode does, since the file goes to Free Auto (WEB-LONG-PASTE-LOST-IN-MEDIA-MODE-01)', async () => {
+      selectFreeModel();
+      renderFreeModel();
+      const textbox = screen.getByRole('textbox', { name: /message input/i });
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', {
+        value: {
+          items: [],
+          getData: (type: string) =>
+            type === 'text/plain' ? 'q'.repeat(LARGE_PASTE_THRESHOLD + 3) : '',
+        },
+      });
+
+      fireEvent(textbox, event);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(await screen.findByTestId('pasted-text-undo')).toBeInTheDocument();
+      expect(screen.getByText('Pasted text.txt')).toBeInTheDocument();
+    });
+
     it.each([
       'What is the latest version of React?',
       'Search the web for the official IANA Example Domains page.',
@@ -1469,8 +1491,11 @@ describe('ChatComposerNew', () => {
       'false',
     );
     const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
-    expect(footer.querySelector('.chat-composer-style-selector')).not.toBeNull();
-    expect(within(footer).getByRole('button', { name: 'Response style' })).toBeInTheDocument();
+    expect(footer.querySelector('.chat-composer-style-selector')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('button', { name: 'Style: Concise' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
 
     await userEvent.type(screen.getByRole('textbox', { name: /message input/i }), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
@@ -2251,6 +2276,125 @@ describe('ChatComposerNew', () => {
     expect(screen.getByRole('button', { name: PRODUCT_NAMES.work })).toBeInTheDocument();
   });
 
+  describe('a project page composer keeps its own mode (WEB-PROJECT-COMPOSER-MODE-CARRYOVER-01)', () => {
+    const PROJECT_SCOPE = 'project-new-chat:proj-1';
+
+    it('leaves the home composer pill to the skill when Work is on, since the Work greeting shows Work there', () => {
+      render(<ChatComposerNew onSend={vi.fn()} emptyState />);
+
+      turnOnRunAsTask();
+      act(() => {
+        useChatStore.getState().setComposerToggles({ selectedSkillName: 'Doc Writer' }, null);
+      });
+
+      expect(
+        screen.getByRole('status', { name: 'Active options: Skill: Doc Writer' }),
+      ).toBeInTheDocument();
+    });
+
+    it('sends with its own connector opt-outs and Memory, not the home composer ones', async () => {
+      act(() => {
+        useChatStore.getState().setConnectorEnabled('home-connector', false, null);
+        useChatStore.getState().setMemoryEnabled(false, null);
+        useChatStore.getState().setConnectorEnabled('project-connector', false, PROJECT_SCOPE);
+      });
+      const onSend = vi.fn();
+      render(
+        <ChatComposerNew
+          onSend={onSend}
+          emptyState
+          projectId="proj-1"
+          toggleScope={PROJECT_SCOPE}
+        />,
+      );
+      const textarea = screen.getByRole('textbox', { name: /message input/i });
+      fireEvent.change(textarea, { target: { value: 'summarise the brief' } });
+      fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
+
+      await waitFor(() => expect(onSend).toHaveBeenCalled());
+      expect(onSend.mock.calls[0]?.[3]).toEqual(
+        expect.objectContaining({
+          disabledConnectorIds: ['project-connector'],
+          memoryEnabled: true,
+        }),
+      );
+      expect(
+        useChatStore.getState().disabledConnectorIdsByConversation[PENDING_CONVERSATION_KEY],
+      ).toEqual(['home-connector']);
+    });
+
+    it('keeps Memory and style apart from the home composer', async () => {
+      chatComposerMocks.memoryCapabilityEnabled = true;
+      act(() => {
+        useChatStore.getState().setMemoryEnabled(false, null);
+      });
+      render(
+        <ChatComposerNew
+          onSend={vi.fn()}
+          emptyState
+          projectId="proj-1"
+          toggleScope={PROJECT_SCOPE}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(chatComposerMocks.memoryCapabilityListeners.size).toBe(1);
+      });
+      expect(screen.queryByTestId('memory-indicator')).not.toBeInTheDocument();
+      expect(useStyleStore.getState().selectionKey).toBe(PROJECT_SCOPE);
+
+      act(() => {
+        useChatStore.getState().setMemoryEnabled(false, PROJECT_SCOPE);
+      });
+      expect(await screen.findByTestId('memory-indicator')).toHaveTextContent('Memory off');
+    });
+
+    it('does not take Work from the home composer', async () => {
+      useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, null);
+      const onSend = vi.fn();
+      render(
+        <ChatComposerNew
+          onSend={onSend}
+          emptyState
+          projectId="proj-1"
+          toggleScope={PROJECT_SCOPE}
+        />,
+      );
+
+      expect(screen.queryByRole('status', { name: /active options/i })).toBeNull();
+      const textarea = screen.getByRole('textbox', { name: /message input/i });
+      fireEvent.change(textarea, { target: { value: 'summarise the brief' } });
+      fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true });
+
+      await waitFor(() => expect(onSend).toHaveBeenCalled());
+      expect(onSend.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ workMode: 'auto' }));
+    });
+
+    it('shows Work is on once the + menu row turns it on, without touching the home composer', () => {
+      render(
+        <ChatComposerNew
+          onSend={vi.fn()}
+          emptyState
+          projectId="proj-1"
+          toggleScope={PROJECT_SCOPE}
+        />,
+      );
+
+      turnOnRunAsTask();
+
+      expect(
+        screen.getByRole('status', { name: `Active options: ${PRODUCT_NAMES.work}` }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: /add attachments and tools: 1 active/i,
+        }),
+      ).toBeInTheDocument();
+      expect(useChatStore.getState().getComposerToggles(PROJECT_SCOPE).workMode).toBe('agiwork');
+      expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
+    });
+  });
+
   it('puts the text field on a row of its own above the control row at every width', () => {
     render(
       <ChatComposerNew
@@ -2490,6 +2634,9 @@ describe('ChatComposerNew', () => {
 
     fireEvent.click(research);
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+    expect(onUpgradeRequest).toHaveBeenCalledWith(lowestSelfServePlanWith('deep_research'), {
+      reason: billingPlanCapabilityPartOfLine('deep_research'),
+    });
     expect(screen.queryByTestId('composer-research-pill')).toBeNull();
   });
 
@@ -3046,9 +3193,9 @@ describe('ChatComposerNew', () => {
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
       fireEvent.click(screen.getByRole('button', { name: googleModel!.label }));
       fireEvent.click(screen.getByRole('button', { name: /select aspect ratio/i }));
-      expect(screen.getByRole('button', { name: /portrait 3:4/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /landscape 4:3/i })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /portrait 3:4/i }));
+      expect(screen.getByRole('button', { name: /^\S+ 3:4$/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^\S+ 4:3$/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^\S+ 3:4$/ }));
 
       const textarea = screen.getByRole('textbox', { name: /message input/i });
       await userEvent.type(textarea, 'a studio portrait');
@@ -3144,7 +3291,7 @@ describe('ChatComposerNew', () => {
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
       fireEvent.click(screen.getByRole('button', { name: googleModel!.label }));
       fireEvent.click(screen.getByRole('button', { name: /select aspect ratio/i }));
-      fireEvent.click(screen.getByRole('button', { name: /portrait 3:4/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^\S+ 3:4$/ }));
 
       fireEvent.click(screen.getByRole('button', { name: /select image model/i }));
       fireEvent.click(screen.getByRole('button', { name: openAiModel!.label }));
@@ -3153,8 +3300,8 @@ describe('ChatComposerNew', () => {
         'Auto',
       );
       fireEvent.click(screen.getByRole('button', { name: /select aspect ratio/i }));
-      expect(screen.queryByRole('button', { name: /portrait 3:4/i })).toBeNull();
-      expect(screen.getByRole('button', { name: /portrait 2:3/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^\S+ 3:4$/ })).toBeNull();
+      expect(screen.getByRole('button', { name: /^\S+ 2:3$/ })).toBeInTheDocument();
     });
 
     it('projects only live, nondeprecated, capability-backed media catalog entries', () => {
@@ -3623,6 +3770,9 @@ describe('ChatComposerNew', () => {
 
       fireEvent.click(row);
       expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+      expect(onUpgradeRequest).toHaveBeenCalledWith(lowestSelfServePlanWith('image_generation'), {
+        reason: billingPlanCapabilityPartOfLine('image_generation'),
+      });
       expect(screen.queryByRole('button', { name: /exit image generation mode/i })).toBeNull();
     });
 

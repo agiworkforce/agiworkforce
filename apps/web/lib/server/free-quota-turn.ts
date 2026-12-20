@@ -1,12 +1,15 @@
 import 'server-only';
 import { conversationInstructionBlock } from '@/lib/prompts/conversation-instructions';
-import {
-  freeFeatureAdmission,
-  freeUsageRefusalMessage,
-} from '@/lib/early-access/free-usage-program';
+import { freeFeatureAdmission, freeUsageRefusalError } from '@/lib/early-access/free-usage-program';
+import { createManagedUsageErrorBody } from '@/lib/services/managed-usage-request-service';
 
 import { createHash } from 'node:crypto';
 import { NextResponse, after, type NextRequest } from 'next/server';
+
+import {
+  clientOffersPlanUpgrade,
+  planLockedImageRequestNotice,
+} from '@/lib/prompts/plan-locked-request';
 import { z } from 'zod';
 import { MEMORY_COMMAND_KINDS } from '@agiworkforce/agent-core';
 import { isNamedProviderConsentCurrent, type NamedProviderConsent } from '@agiworkforce/compliance';
@@ -1131,8 +1134,17 @@ export async function serveFreeQuotaTurn(
             body.memory_command,
           )
         : null;
+    const imagePlanNotice = latestUserPrompt
+      ? planLockedImageRequestNotice({
+          planTier,
+          userMessage: freeOfferingContentText(latestUserPrompt.content),
+          turnOffersImageTool: false,
+          clientOffersUpgrade: clientOffersPlanUpgrade(request.headers),
+        })
+      : null;
     const contextBlocks: Parameters<typeof freeQuotaSystemMessages>[0]['blocks'] = [
       { layer: 'developer', text: memoryCommandNote ?? '' },
+      { layer: 'developer', text: imagePlanNotice ?? '' },
       ...personalContext.projectBlocks,
       ...personalContext.blocks,
       {
@@ -1201,11 +1213,10 @@ export async function serveFreeQuotaTurn(
     routeClass: 'provider_pool',
   });
   if (!program.admitted) {
-    return policyRefusal(
-      freeUsageRefusalMessage(program.reason, program.resetAt),
-      'free_trial_token_budget_reached',
-      429,
-    );
+    const refusal = freeUsageRefusalError(program.reason, program.resetAt);
+    return NextResponse.json(createManagedUsageErrorBody(refusal, 'insufficient_quota'), {
+      status: refusal.status,
+    });
   }
 
   const userPersistence = await persistFreeOfferingUser({
