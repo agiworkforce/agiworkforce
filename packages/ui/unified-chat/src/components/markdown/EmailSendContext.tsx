@@ -40,7 +40,8 @@ export type EmailSendCapability =
   | {
       state: 'send';
       connectorName: string;
-      accountLabel: string;
+      /** The sending account as the user knows it (its address), or null when the server cannot name it. */
+      accountLabel: string | null;
       send: (draft: EmailDraft, card: EmailCardRef) => Promise<EmailSendResult>;
       /**
        * The first fill-in label such as "[Your name]" left in the draft, by the
